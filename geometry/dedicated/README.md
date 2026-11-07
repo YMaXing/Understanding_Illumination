@@ -31,6 +31,7 @@ For more depth:
 
 | doc | covers |
 |---|---|
+| `docs/smoothness_weight.md` | how the weight w is computed, step by step: inputs, the three channels' formulas, the min, the deliverable, worked numbers |
 | `docs/geometry_channels.md` | the architecture: module map, data flow, interfaces, Stage B integration; §7 holds the decisions log and the default history |
 | `docs/depth_channel.md` | the depth-step channel |
 | `docs/fold_channel.md` | the fold (normal-discontinuity) channel |
