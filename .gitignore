@@ -233,3 +233,6 @@ __marimo__/
 
 # Local clone of depth networks
 DA3/
+
+# Task prompt files (kept locally, not tracked)
+/geometry/**/TASK_*.md
