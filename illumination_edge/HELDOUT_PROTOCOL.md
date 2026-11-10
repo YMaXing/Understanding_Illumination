@@ -1,5 +1,10 @@
 # Held-out protocol (15 randomly sampled images)
 
+> **STATUS: USED (scored once, 2026-11-09T21:17).** This held-out set is spent: outcome "not adopted", step − material
+> is the detector (`REPORT.md` §11, `heldout_results/`). Its images and labels may no longer serve as an unbiased test
+> of any method or change. Draw positions 1–25 are consumed; future test sets start at position 26 (§8). Sections 1–6
+> are kept as pre-registered; §7 holds the protocol notes from execution.
+
 **Purpose:** one unbiased evaluation of the frozen methods. The v2 dev pairs were used to design and select them
 (`REPORT.md` §3). The held-out images are drawn at random, annotated blind, frozen, and scored once by code that was
 frozen before any held-out label existed.
@@ -224,3 +229,38 @@ their dev ISD maps and v2 pairs:
 - every default-point count is identical to the dev scorer's for all five methods;
 - the weighted metrics and the decision statistic equal the dev evaluation's;
 - a regenerated ViT ISD map for 070 matches the dev map: median 0.003°, max 0.026°.
+
+## 7. Protocol notes from execution (2026-11-09; added after scoring, nothing above changed)
+
+- **Annotation autosave incident (step 2).** Every build of the annotation tool autosaves under one browser-storage
+  key (`pair_annot_v1`), and Chrome shares that storage across all `file://` pages. Opening the held-out tool
+  therefore restored the dev session's autosave: the 871 v2 dev pairs (identical by pair id to
+  `pairs_2026-11-09T05-33-47.json`), their 67 deletions and verdicts, and the dev `loaded_from` list.
+  - The held-out tool holds only held-out images, so the dev pairs were never displayed; they rode along in the save
+    `pairs_2026-11-10T04-23-53.json` (1,974 pairs = 871 dev + 1,103 held-out).
+  - They were removed by filtering to the manifest's images (`pairs_2026-11-10T04-23-53_heldout_only.json`) before
+    the hard-violation fixes and the freeze.
+  - The frozen snapshot and its CSV hold 0 pairs, 0 deletions, 0 verdicts and 0 image-log entries on dev stems.
+  - The tool was not changed (it is covered by SCORER_v4). A per-build storage key is the fix for any future set.
+- **Inclusion check.** Draw 15, visaria_keval_087, was excluded in the tool (2026-11-10T02:24:33Z) and replaced by
+  draw 16. The tool logs the action only. Reason (recorded afterwards by the annotator): not yet supplied.
+- **geom_v1_1 (step 6)** ran on a folder linking only the 15 scored images (the protocol's command named the
+  prepared folder of 25), offline from cached weights, git 8703f93.
+  - The first run crashed in a diagnostic panel (`viz_depth.render_depth`: r_gate statistics None) after saving 11
+    npz. It was resumed with the documented `--no-viz` (skip panels), which kept the 11 and computed the other 4.
+  - Check: re-running acharya_mrudula_039 (one of the first 11) alone with `--no-viz` reproduces the original run's
+    stage-A and stage-B npz (all 2 + 21 arrays) and candidate parquet files bit for bit. The sidecar JSON differs
+    only in timestamps, timings, git commit and `focal/f_pooled` (pooled over the run's images; QA only, not used).
+  - The current code also reproduces the dev geom_v1_1 npz of taiwei_cui_070 bit for bit.
+- **Report files.** The scorer's `report.md` is kept byte-identical (its SHA-256 is in score_log.jsonl); the
+  post-scoring tables are in `report_post.md` (`heldout_post.py`).
+
+## 8. Future test sets
+
+- Continue the seeded sequence in `outputs/heldout/sample.json` (tracked copy `heldout_frozen/sample.json`; seed
+  20261109, 492 eligible) **from position 26**, in order: 26 acharya_mrudula_106, 27 gade_surabhi_017, 28
+  adke_neel_039, 29 adke_neel_038, 30 amir_adnan_067, …
+- Skip every used or excluded image. Positions 1–25 are all consumed: 1–14 and 16 were scored, 15 was excluded,
+  and 17–25 were prepared as reserves and appeared in the held-out annotation tool, so they may have been seen.
+- Do not redraw: `sample` refuses to overwrite sample.json. A new set needs its own frozen snapshot, scorer
+  manifest and pre-registration before any of its images is annotated.

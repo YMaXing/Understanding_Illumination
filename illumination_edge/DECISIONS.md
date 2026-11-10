@@ -1594,3 +1594,25 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   primary numbers from report.json and checks they equal the scorer's) and `heldout_overlays.py`.
   - [flag] The scorer's `outputs/heldout/report.md` is left byte-identical (its SHA-256 is in score_log.jsonl); the
     post-scoring tables are in `report_post.md` next to it. Lean: keep it that way rather than appending.
+
+## 2026-11-09: after acceptance of the held-out result
+
+- **Commit** bed0b5a (yx_dev): all of illumination_edge/ and edges/. The deleted root pyproject.toml was left
+  unstaged (question to the owner).
+- **Snapshot cleanliness:** the frozen snapshot and CSV hold 0 pairs on dev stems. The 871 dev pairs in
+  `pairs_2026-11-10T04-23-53.json` are the v2 dev pairs (identical pair ids), restored from the shared browser
+  autosave (HELDOUT_PROTOCOL.md §7).
+- **Geometry protocol note:** acharya_mrudula_039 re-run alone with `--no-viz`: stage-A and stage-B npz and parquet
+  files bit-identical to the original run (§7).
+- **Exclusion reason** for visaria_keval_087: not yet supplied (the request carried a placeholder).
+- **m-confusion decomposition** (`mconf_decomp.py` → `heldout_results/mconf_decomp/`; descriptive, no decision
+  role). Harmful false relaxation (detection within 2 px of the material boundary, boundary not covered by geom
+  w < 0.5), share of all m pairs, unweighted / |s(4)|-weighted:
+  - held-out 0.176 / 0.248; dev 0.122 / 0.150; dev without 084 0.155 / 0.179.
+  - The cause is mostly (4) lightness-like: held-out 0.154 / 0.221 of all m pairs (dev 0.086 / 0.105). Every
+    "elsewhere" cause (2a–2d) is harmless by definition.
+  - Geometry already covers 0.196 / 0.312 (held-out) of the at-boundary confusions.
+  - [flag] "covered" = geom w < 0.5 at any pixel of the boundary zone (segment band, ±2 px along it). Lean: a
+    stricter "every boundary detection pixel" rule would raise the harmful share.
+- **Protocol:** marked USED; future test sets continue the draw sequence from position 26 (positions 17–25 were
+  prepared reserves shown in the tool, so they are skipped).

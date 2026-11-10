@@ -338,6 +338,10 @@ harder than v2's. Part of the gap is the label set, not the detector; the two ar
 - **High material confusion.** step − material relaxes smoothness at about 3/4 of the |s|-weighted material-pair
   segments (0.64 on long contours). The smoothness loss will be wrongly relaxed at many material boundaries;
   by the rationale in §5a, later tools must remove these.
+- **Harmful false relaxation** (descriptive, `heldout_results/mconf_decomp/`): step − material puts an illumination
+  detection within 2 px of the material boundary where geom_v1_1 does not already relax it on 17.6% of held-out m
+  pairs (24.8% |s|-weighted; dev 12.2% / 15.0%). Most of it is lightness-like boundaries (15.4% / 22.1%);
+  confusions elsewhere on the segment (offsets, patches, shading, texture) are not at the boundary.
 - **m label set changed between dev and held-out** (guide v3), so dev-vs-held-out confusion is not like for like.
 - **M tags too frequent to be informative** (69% of i/b pairs).
 - **Sky rule untested:** no held-out pair touches sky.
