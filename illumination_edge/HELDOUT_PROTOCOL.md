@@ -243,7 +243,7 @@ their dev ISD maps and v2 pairs:
   - The frozen snapshot and its CSV hold 0 pairs, 0 deletions, 0 verdicts and 0 image-log entries on dev stems.
   - The tool was not changed (it is covered by SCORER_v4). A per-build storage key is the fix for any future set.
 - **Inclusion check.** Draw 15, visaria_keval_087, was excluded in the tool (2026-11-10T02:24:33Z) and replaced by
-  draw 16. The tool logs the action only. Reason (recorded afterwards by the annotator): not yet supplied.
+  draw 16. The tool logs the action only. Reason (supplied by the annotator on 2026-11-09, after scoring; not in the tool's log): "The image has too many fragmented small blocks with different reflectance across the major illumination border, which makes it very hard to annotate."
 - **geom_v1_1 (step 6)** ran on a folder linking only the 15 scored images (the protocol's command named the
   prepared folder of 25), offline from cached weights, git 8703f93.
   - The first run crashed in a diagnostic panel (`viz_depth.render_depth`: r_gate statistics None) after saving 11

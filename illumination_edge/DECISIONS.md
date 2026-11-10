@@ -1604,7 +1604,8 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   autosave (HELDOUT_PROTOCOL.md §7).
 - **Geometry protocol note:** acharya_mrudula_039 re-run alone with `--no-viz`: stage-A and stage-B npz and parquet
   files bit-identical to the original run (§7).
-- **Exclusion reason** for visaria_keval_087: not yet supplied (the request carried a placeholder).
+- **Exclusion reason** for visaria_keval_087 (supplied by the annotator after scoring; the tool logs the action
+  only): "The image has too many fragmented small blocks with different reflectance across the major illumination border, which makes it very hard to annotate."
 - **m-confusion decomposition** (`mconf_decomp.py` → `heldout_results/mconf_decomp/`; descriptive, no decision
   role). Harmful false relaxation (detection within 2 px of the material boundary, boundary not covered by geom
   w < 0.5), share of all m pairs, unweighted / |s(4)|-weighted:

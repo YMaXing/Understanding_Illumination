@@ -48,7 +48,8 @@ Frozen 2026-11-09T20:52:47 by `heldout.py freeze` (tool A autosize on; no accept
 - **Manifest:** `outputs/heldout/manifest.json`, SHA-256 `04af6f68cfb6062e764553e3d1bafcc8e2debdbbcff12ecb5575902973325b08`.
 - **Contents:** 1,098 pairs on 15 images (i 500, m 501, b 97; 413 i/b pairs tagged M).
 - **Scored set (15, draw order):** draws 1–14 and draw 16 (amir_adnan_096). Draw 15, visaria_keval_087, was
-  excluded in the tool at 2026-11-10T02:24:33Z (no reason is logged; the tool records the action only).
+  excluded in the tool at 2026-11-10T02:24:33Z (the tool records the action only; reason supplied by the annotator
+  after scoring: "The image has too many fragmented small blocks with different reflectance across the major illumination border, which makes it very hard to annotate.").
 - **Tracked copies** (`illumination_edge/heldout_frozen/`, outside the git-ignored outputs/): the snapshot JSON, the
   CSV, tool A's report and review list, frozen.json (SHA-256 `e263f40d…`), manifest.json and sample.json.
 - **Annotation incident (before the freeze):** the held-out annotator restored the dev session's browser autosave
