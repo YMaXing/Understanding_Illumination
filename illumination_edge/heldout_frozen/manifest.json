@@ -1,0 +1,321 @@
+{
+ "prepared_at": "2026-11-09T15:20:13",
+ "image_dir": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/illumination_edge/outputs/heldout/images",
+ "draw_order": [
+  "baskar_akilan_099",
+  "baskar_akilan_068",
+  "acharya_mrudula_103",
+  "acharya_mrudula_112",
+  "visaria_keval_076",
+  "acharya_mrudula_079",
+  "gade_surabhi_046",
+  "gade_surabhi_003",
+  "acharya_mrudula_039",
+  "acharya_mrudula_101",
+  "baskar_akilan_047",
+  "baskar_akilan_076",
+  "visaria_keval_017",
+  "amir_adnan_023",
+  "visaria_keval_087",
+  "amir_adnan_096",
+  "visaria_keval_064",
+  "baskar_akilan_028",
+  "gade_surabhi_023",
+  "baskar_akilan_092",
+  "amir_adnan_039",
+  "acharya_mrudula_109",
+  "baskar_akilan_044",
+  "gade_surabhi_004",
+  "baskar_akilan_087"
+ ],
+ "n_target": 15,
+ "sample_sha256": "3f05e8bfba29a4ae7a25af9aa0c7476dbe1b601111ad1046e4f97a6936f567f4",
+ "images": [
+  {
+   "stem": "acharya_mrudula_039",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/acharya_mrudula_039.tif",
+   "sha256": "2ef8aa12e92681611c00e31ff1a561f32f3866fe3459fcdf343f3b3994537a6a",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9997,
+   "isd_sha256": "e76b1d71fcbdc0f8e22b88b7f2dd901bb747683d29fb374298b6b41d6f899a4e"
+  },
+  {
+   "stem": "acharya_mrudula_079",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/acharya_mrudula_079.tif",
+   "sha256": "9dd40e43a4625818a217a7373e76a33b6f9e24794042c7332a98d0e0570c240f",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9997,
+   "isd_sha256": "429591b9f5e58cda448ab63d12b5d18802b8e2b336b4f209935066fbd3f902f9"
+  },
+  {
+   "stem": "acharya_mrudula_101",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/acharya_mrudula_101.tif",
+   "sha256": "526bc5632ba1cf3b3211d0c525e7d35c21c1299ae1bcf2e53b746b6bca9f5ef8",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9993,
+   "isd_sha256": "5847c2143334017a2615a10e63c8ada411ac2d31bf33609f93c9840e4c4ade30"
+  },
+  {
+   "stem": "acharya_mrudula_103",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/acharya_mrudula_103.tif",
+   "sha256": "e02cd829c4075b6923db77bfbc1220e9ef4efa6122818d6037eaefef5c457998",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9991,
+   "isd_sha256": "615033f6bd726e8133006a66bb92e6ac4abd17deae3b5f23cfff719319617632"
+  },
+  {
+   "stem": "acharya_mrudula_109",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/acharya_mrudula_109.tif",
+   "sha256": "3b768e880c919600b0293bb59dc633e7ff45eaaae8ea5fc03bf6af628811c378",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9999,
+   "isd_sha256": "b510ac62a545fecf95e1474fadb5366681a9ef53cd111ea64f5294b0526c1303"
+  },
+  {
+   "stem": "acharya_mrudula_112",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/acharya_mrudula_112.tif",
+   "sha256": "3176dcdfcbe7e14fda9a36aa92771943eb20d71c24d70efefacecb4081e40671",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9996,
+   "isd_sha256": "15059da1c2c7ae6e0767de7b0806dcce1720724eb869bf8db4bbc62b45a0927a"
+  },
+  {
+   "stem": "amir_adnan_023",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/amir_adnan_023.tif",
+   "sha256": "a16a5043104d56ccb94c3630f7c7caeb89c615f32c908bb01daf7769756d4224",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9995,
+   "isd_sha256": "d9079115885b4e52f5441fef62f442fcb2e5bea7e06636a617fac932902515f9"
+  },
+  {
+   "stem": "amir_adnan_039",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/amir_adnan_039.tif",
+   "sha256": "0c688956729fa29e5b58c04d3ba90edd910d017179cfb8f5c65595a8845063e9",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9994,
+   "isd_sha256": "c0ae104f7b703a499aea36dea36ac811f0a94685faaed26da575184bd3104089"
+  },
+  {
+   "stem": "amir_adnan_096",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/amir_adnan_096.tif",
+   "sha256": "87478a1dca3232f670a5d499eba7882747cdc642393a31fa5856e260f4de8a28",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9999,
+   "isd_sha256": "70be57cbf073fc62a2df59151535e72c3850be39e340a45f3d2bdbefbfe36793"
+  },
+  {
+   "stem": "baskar_akilan_028",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/baskar_akilan_028.tif",
+   "sha256": "6a269008b5cac5c0d60db025107a85cb36d7704f96799dda5029c307368a107c",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9999,
+   "isd_sha256": "796bb2419ad92739cbe2affa8905ef8c0f15b463bfae8db9a10e44a0dbf9ee7f"
+  },
+  {
+   "stem": "baskar_akilan_044",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/baskar_akilan_044.tif",
+   "sha256": "ffcc750a5a1c7c0f82d403db024092df9e02f3cab78d3231c80ad504c65fdcfc",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9997,
+   "isd_sha256": "4230c99711920e5509550cfd15a04bc2cd875b960a1456f82e435f11cdae89f4"
+  },
+  {
+   "stem": "baskar_akilan_047",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/baskar_akilan_047.tif",
+   "sha256": "21eb01562c39d20383ffc4dd007d0c6b8ceb7947a8373cc73aa9a9b7c33e78fd",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9998,
+   "isd_sha256": "749f45608444cb69be8f5f177d745f1ac76929b8155ccb0e634f09ba80f6a295"
+  },
+  {
+   "stem": "baskar_akilan_068",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/baskar_akilan_068.tif",
+   "sha256": "6d1351a99ec92783c7f2bec7c260d973a76dd8fbf71fddff4eafd40834341e3b",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9998,
+   "isd_sha256": "52dd6306eb706d7af9700e3462c0aa27756821c9ef320d10e4602243b3ad3f5d"
+  },
+  {
+   "stem": "baskar_akilan_076",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/baskar_akilan_076.tif",
+   "sha256": "21a0ba84b82bb73b0c32e4e4f6f08765e616b6d18a84b4d35c8bb6ab5fc1bc52",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9998,
+   "isd_sha256": "74e5601f068c2f33c4a44fec697c812c67b38ab2a4c9d06c5b52b16a1aa57d8d"
+  },
+  {
+   "stem": "baskar_akilan_087",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/baskar_akilan_087.tif",
+   "sha256": "8c374704d44e1082a163bcca2d8d30bcdc1a86f22c456a6bf35578f754f7eb14",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 1.0,
+   "isd_sha256": "2465781feec85d85efa77d9f1f4209b1e58c2c0e4234a439b71893573a877fde"
+  },
+  {
+   "stem": "baskar_akilan_092",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/baskar_akilan_092.tif",
+   "sha256": "382d52a3a9644dd20d866ce6b19c1cb62092b1ba8e2001caf413a83e827bad11",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 0.9997,
+   "isd_sha256": "79801e891b5aa4238a10c620bc33e3b993cfe1054e7e857e96d6de49d1ae457d"
+  },
+  {
+   "stem": "baskar_akilan_099",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/baskar_akilan_099.tif",
+   "sha256": "fc23f85fcb645ec040e202ba866355ed9adecec9d91eac6c38af7e97158e36bb",
+   "shape": [
+    1023,
+    768
+   ],
+   "valid_frac": 1.0,
+   "isd_sha256": "4e89fb714d930e8174921dcd42f211e2fec5e9c1f7a8700a0c4c19dc67ac2b08"
+  },
+  {
+   "stem": "gade_surabhi_003",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/gade_surabhi_003.tif",
+   "sha256": "8777faf8cd992e0f3290cac23d2af57616845c747a576c74303cc458fdb8ad03",
+   "shape": [
+    1020,
+    768
+   ],
+   "valid_frac": 0.9997,
+   "isd_sha256": "747e7bcea5599daff228422a8bfbbcb2e7d79e3cb9e28d70012f51258f12dd35"
+  },
+  {
+   "stem": "gade_surabhi_004",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/gade_surabhi_004.tif",
+   "sha256": "08dee22c9a3cf64b977047aa2e436fc192c113301b5a3ad5396bbd0f69dbfc18",
+   "shape": [
+    1020,
+    768
+   ],
+   "valid_frac": 0.9989,
+   "isd_sha256": "584d2ea5146df47250aca7bfcd69ebf4c27680ee3861a237412b16b792186749"
+  },
+  {
+   "stem": "gade_surabhi_023",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/gade_surabhi_023.tif",
+   "sha256": "786ee91820c3574a3517f0beb9fb1d0a5b65de775d485ce87fe7438b7446262e",
+   "shape": [
+    1020,
+    768
+   ],
+   "valid_frac": 0.9994,
+   "isd_sha256": "02f14836367750f9d93d8b7a8298cc4a1b529254e70dffb290ae8dc7d286d9b4"
+  },
+  {
+   "stem": "gade_surabhi_046",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/gade_surabhi_046.tif",
+   "sha256": "18346ea61c43ea73de8164ad9e4ed86b3f2274fff5316951bbd4e825aa2badeb",
+   "shape": [
+    1020,
+    768
+   ],
+   "valid_frac": 0.9997,
+   "isd_sha256": "68c65585c838ca23647133d18d20bd7e47af9cc0e559db86fd2b0a47b4d5934c"
+  },
+  {
+   "stem": "visaria_keval_017",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/visaria_keval_017.tif",
+   "sha256": "25e41133f02f1805f8154a6bfdc21e6cf1af306a80ef95589a5b8f865c828f3c",
+   "shape": [
+    1365,
+    768
+   ],
+   "valid_frac": 0.9999,
+   "isd_sha256": "86bbafcef170e14d09ea3114e8e7bdec2bcccb1eaa3635dd4d4cae2c13264cb6"
+  },
+  {
+   "stem": "visaria_keval_064",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/visaria_keval_064.tif",
+   "sha256": "5451a4afe92688ce808cdc6baca6451f7c98a4ebbb5475782140b581c64f15f2",
+   "shape": [
+    1365,
+    768
+   ],
+   "valid_frac": 0.9993,
+   "isd_sha256": "94e94b9861d7eef006431959760e254afe9cdb7aa59681757d3cf74008f14316"
+  },
+  {
+   "stem": "visaria_keval_076",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/visaria_keval_076.tif",
+   "sha256": "a20892894b0f622ff6e0d01489ca8d6279ddd055c5680a092e17a7dd64663f55",
+   "shape": [
+    1365,
+    768
+   ],
+   "valid_frac": 0.9999,
+   "isd_sha256": "b201374c660c12f537864c73135093f6d22ef6efb71fa30489cab4c73e03d852"
+  },
+  {
+   "stem": "visaria_keval_087",
+   "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/visaria_keval_087.tif",
+   "sha256": "6c60c717629800432c2e60cc30b9f884a67e5eef46db9f10d22764bf209dbdc0",
+   "shape": [
+    1365,
+    768
+   ],
+   "valid_frac": 0.9994,
+   "isd_sha256": "d1b51533233818069b8c980e4dda41e3253e61514c3d65bf1197cdc9c7bd1849"
+  }
+ ],
+ "isd": {
+  "kind": "vit_resize512",
+  "script": "log_chromaticity/make_isd_and_logchroma.py",
+  "script_sha256": "fa269597f55de79c53353fe2ff7f0f7084a304163355b0d7cdb6085f7a3a087d",
+  "weights_sha256": "733084b9373fdac1613a2771c36865f4023e9aa64588c01b493b6ee8781b0875",
+  "device": "auto"
+ },
+ "selftest_allow_dev": false,
+ "tool": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/illumination_edge/outputs/heldout/annotate/annotate_heldout.html",
+ "annotate_pairs_sha256": "84684960e5e74a24c95b2fdca063e6a3f5a913921fe14522d092963698cfede6",
+ "note": "no detector has been run on these images"
+}

@@ -1,0 +1,32 @@
+{
+ "step": {
+  "detector": "step",
+  "channels": "luma",
+  "domain": "log",
+  "eps_rel": 0.001,
+  "sat_frac": 0.98,
+  "sigmas": [
+   2.0,
+   4.0,
+   8.0,
+   16.0
+  ],
+  "r_hi": 1.5,
+  "r_lo": 1.25,
+  "r_step": 1.4,
+  "persistence": false,
+  "d_mult": 3.0,
+  "a_min": 4.0,
+  "note": "../edges StepConfig defaults; the CLI passes no tuning flags"
+ },
+ "material_edges": {
+  "call": "material_edges.detect(img_rgb_uint16, raw_isd_map)",
+  "alpha": 0.06,
+  "floor": 0.03,
+  "lo": 2,
+  "hi": 4,
+  "noise": "material_edges.estimate_noise (its own)",
+  "note": "library defaults"
+ },
+ "remove_px": 2.0
+}

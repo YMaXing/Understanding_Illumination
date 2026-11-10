@@ -1,0 +1,155 @@
+{
+  "split": "dev",
+  "detectors": {
+    "canny": {
+      "detector": "canny",
+      "channels": "luma",
+      "domain": "log",
+      "eps_rel": 0.001,
+      "sat_frac": 0.98,
+      "sat_value": null,
+      "sigma": 2.0,
+      "threshold_mode": "quantile",
+      "low": 0.8,
+      "high": 0.9
+    },
+    "canny:sigma=4": {
+      "detector": "canny",
+      "channels": "luma",
+      "domain": "log",
+      "eps_rel": 0.001,
+      "sat_frac": 0.98,
+      "sat_value": null,
+      "sigma": 4.0,
+      "threshold_mode": "quantile",
+      "low": 0.8,
+      "high": 0.9
+    },
+    "step": {
+      "detector": "step",
+      "channels": "luma",
+      "domain": "log",
+      "eps_rel": 0.001,
+      "sat_frac": 0.98,
+      "sat_value": null,
+      "sigmas": [
+        2.0,
+        4.0,
+        8.0,
+        16.0
+      ],
+      "r_hi": 1.5,
+      "r_lo": 1.25,
+      "r_step": 1.4,
+      "persistence": false,
+      "r_step_top": 1.6,
+      "d_mult": 3.0,
+      "a_min": 4.0
+    },
+    "step:persistence=true": {
+      "detector": "step",
+      "channels": "luma",
+      "domain": "log",
+      "eps_rel": 0.001,
+      "sat_frac": 0.98,
+      "sat_value": null,
+      "sigmas": [
+        2.0,
+        4.0,
+        8.0,
+        16.0
+      ],
+      "r_hi": 1.5,
+      "r_lo": 1.25,
+      "r_step": 1.4,
+      "persistence": true,
+      "r_step_top": 1.6,
+      "d_mult": 3.0,
+      "a_min": 4.0
+    },
+    "step:r_step=1.0": {
+      "detector": "step",
+      "channels": "luma",
+      "domain": "log",
+      "eps_rel": 0.001,
+      "sat_frac": 0.98,
+      "sat_value": null,
+      "sigmas": [
+        2.0,
+        4.0,
+        8.0,
+        16.0
+      ],
+      "r_hi": 1.5,
+      "r_lo": 1.25,
+      "r_step": 1.0,
+      "persistence": false,
+      "r_step_top": 1.6,
+      "d_mult": 3.0,
+      "a_min": 4.0
+    }
+  },
+  "compare": [
+    "canny",
+    "step"
+  ],
+  "gt": {
+    "preprocess": {
+      "detector": "canny",
+      "channels": "luma",
+      "domain": "log",
+      "eps_rel": 0.001,
+      "sat_frac": 0.98,
+      "sat_value": null,
+      "sigma": 2.0,
+      "threshold_mode": "quantile",
+      "low": 0.8,
+      "high": 0.9
+    },
+    "labels_sha256": "975d4740102b7c09db4556a10a047e8b0e1983ff2f871994555df1ec945ce4c3",
+    "stems": [
+      "taiwei_cui_070",
+      "taiwei_cui_075",
+      "taiwei_cui_076",
+      "taiwei_cui_079",
+      "taiwei_cui_080",
+      "taiwei_cui_082",
+      "taiwei_cui_083",
+      "taiwei_cui_084",
+      "taiwei_cui_088",
+      "taiwei_cui_090"
+    ]
+  },
+  "images": {
+    "taiwei_cui_070": "depth_and_surface_normal_edges/taiwei_cui_070.tif",
+    "taiwei_cui_075": "depth_and_surface_normal_edges/taiwei_cui_075.tif",
+    "taiwei_cui_076": "depth_and_surface_normal_edges/taiwei_cui_076.tif",
+    "taiwei_cui_079": "depth_and_surface_normal_edges/taiwei_cui_079.tif",
+    "taiwei_cui_080": "depth_and_surface_normal_edges/taiwei_cui_080.tif",
+    "taiwei_cui_082": "depth_and_surface_normal_edges/taiwei_cui_082.tif",
+    "taiwei_cui_083": "depth_and_surface_normal_edges/taiwei_cui_083.tif",
+    "taiwei_cui_084": "depth_and_surface_normal_edges/taiwei_cui_084.tif",
+    "taiwei_cui_088": "depth_and_surface_normal_edges/taiwei_cui_088.tif",
+    "taiwei_cui_090": "depth_and_surface_normal_edges/taiwei_cui_090.tif"
+  },
+  "orientation_sigma_detections": 2.0,
+  "versions": {
+    "python": "3.12.11",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "skimage": "0.26.0",
+    "tifffile": "2026.10.15"
+  },
+  "git": {
+    "commit": "8703f93322a42c44fd23dcc836ec2177a498319c",
+    "edges_dir_dirty": true
+  },
+  "argv": [
+    "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/edges/eval/run.py",
+    "--split",
+    "dev",
+    "--reference",
+    "edges/prototype_ref"
+  ],
+  "timestamp": "2026-11-06T23:10:15-08:00"
+}

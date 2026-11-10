@@ -1,0 +1,10 @@
+{
+ "stem": "taiwei_cui_084",
+ "image": "depth_and_surface_normal_edges/taiwei_cui_084.tif",
+ "boundaries": [
+  {"dark_seed": [400, 650], "lit_seed": [150, 560], "roi": [100, 380, 640, 720]},
+  {"dark_seed": [900, 300], "lit_seed": [600, 280], "roi": [650, 200, 1023, 370]}
+ ],
+ "negatives": [[50, 270, 420, 390]],
+ "source": "prototype_ref/gt_specs.py"
+}

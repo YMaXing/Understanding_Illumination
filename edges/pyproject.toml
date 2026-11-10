@@ -1,0 +1,22 @@
+[project]
+name = "edges"
+version = "0.1.0"
+description = "Batch Canny edge detection on linear raw TIFFs (Understanding Illumination)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy",
+    "scipy",
+    "scikit-image",
+    "tifffile",
+    "imagecodecs",  # the TIFFs are LZW-compressed; tifffile needs this to decode them
+    "imageio",      # PNG writing (masks, previews)
+    "tqdm",
+    "pytest",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".."]  # repo root, so `import edges` resolves to this package

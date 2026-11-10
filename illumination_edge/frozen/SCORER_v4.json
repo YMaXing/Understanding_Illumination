@@ -1,0 +1,18 @@
+{
+ "frozen_at": "2026-11-09T15:01:06",
+ "supersedes": "frozen/SCORER_v3.json",
+ "files": {
+  "illumination_edge/heldout.py": "753017b142a3633a243384bf27fac57ba7798a7bffaca427c7caea4d5b86c5dc",
+  "illumination_edge/importance.py": "123064eb9113ef0f13f95e36475639e43115ea0a11fbaa16ab10e75f29065a87",
+  "illumination_edge/major_edges.py": "9399aa61d20c2ab0af6fc875f359e05764e3f17f639cb699b94fe734ca5c2f54",
+  "illumination_edge/major_sweep.py": "17b7665a9548efbe488c8ca4fb48bf02bb73ed9b518ae84c876b1e00831b19b6",
+  "illumination_edge/split_metrics.py": "bbe65d267195e8d73849bdc029cb270e1617c8c95d04803125a245a539fc52e7",
+  "illumination_edge/m_confusion.py": "21d436f27a88a37e74ef662a8c62fe982092aa971b2f6147ff9aa60ac4d2563c",
+  "illumination_edge/pairs_score.py": "1824b7e53a10e124cbcf93ee4dd6a80516777eec5eaeb7e1e73c1bb3523d5c1f",
+  "illumination_edge/phase45_diag.py": "715ac09c6d93e7b964b042cd97b3633aa64aca030854a91f905fd81fbb07aad6",
+  "illumination_edge/annotate_pairs.py": "84684960e5e74a24c95b2fdca063e6a3f5a913921fe14522d092963698cfede6",
+  "illumination_edge/optimize_patches.py": "6c6533c96380dee84075e06eee0839e8dc8050c83d23ee63eee2ed12a4aeeb53",
+  "illumination_edge/pairs_common.py": "26b70b04dc1a68cad623122782cf3bb9b13df5baba7628ad419edba1de1be774",
+  "illumination_edge/run.sh": "19d27efe817681ef9ef67580c8321a26ad4b6f64941df71239d53d540883b2de"
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "frozen_at": "2026-11-09T13:55:12",
+ "name": "challenger_bc_s4",
+ "sigma": 4.0,
+ "weights": "|s|",
+ "params": "params.json",
+ "params_sha256": "9f3f17584f71d740af958064d834aae6c3954b53afb9c8a55f88194f886e8833",
+ "synthetic_point": {
+  "fam": "bc",
+  "theta": 0.20964,
+  "wrecall1": 0.89838,
+  "wrecall2": 0.94405,
+  "recall": 0.7862,
+  "wconf1": 0.57795,
+  "wconf2": 0.78115,
+  "lightness_w1": 0.79779,
+  "coincident_albedo_w1": 0.05496,
+  "partial_albedo_w1": 0.04855,
+  "fa_long": 322.49606,
+  "fa_all": 426.74786,
+  "fa_long_own": 128.17802,
+  "fa_all_own": 246.02239
+ },
+ "rule": "largest theta with |s|-weighted recall >= 0.99 x theta=0",
+ "code": {
+  "illumination_edge/major_sweep.py": "17b7665a9548efbe488c8ca4fb48bf02bb73ed9b518ae84c876b1e00831b19b6",
+  "illumination_edge/major_edges.py": "9399aa61d20c2ab0af6fc875f359e05764e3f17f639cb699b94fe734ca5c2f54",
+  "illumination_edge/importance.py": "123064eb9113ef0f13f95e36475639e43115ea0a11fbaa16ab10e75f29065a87",
+  "illumination_edge/common.py": "c82eee1bcfe4d2600112ad2e2efb3f41b113470b3208e2ae93b402ce894dcb16",
+  "illumination_edge/illum_edges.py": "fb7bcedfc03dcea1c7fd8d8d2dd3e9a0e45f29dba3fb2b799d61371eec6a36fc",
+  "log_chromaticity/material_edges.py": "07ca7900feef74fd1ac256702049a5baab862ed674dcd47ab117f7cf4e66718b"
+ }
+}

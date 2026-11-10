@@ -1,0 +1,26 @@
+{
+ "phase4": {
+  "alpha": 0.06,
+  "alpha_pen": 0.06,
+  "k": 3.0,
+  "tau_rho": 99.0,
+  "tau_chi": 0.8,
+  "tau_pow": 0.0001,
+  "lo": 4.0,
+  "hi": 4.0,
+  "min_len": 5
+ },
+ "contour": {
+  "t_link": 3.0,
+  "L_min": 10,
+  "tau_s": 0.1,
+  "tau_dir": 5.0,
+  "tau_iso": 1.1,
+  "tau_chi_c": 99.0,
+  "tau_pow_c": 0.0004,
+  "c_wide": 7.0,
+  "L_carry": 50,
+  "m0": 99.0,
+  "col_j": 0
+ }
+}

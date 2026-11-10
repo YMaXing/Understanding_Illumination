@@ -1,0 +1,1596 @@
+# DECISIONS
+
+Log of choices, borderline calls (with lean) and findings. Newest phase last.
+
+## Phase 0: inventory (2026-11-07)
+
+**Images.** 10 uint16 LZW RGB TIFFs in `../image_data/depth_and_surface_normal_edges` (all `*.tif`, none `*.tiff`):
+taiwei_cui_070, 075, 076, 079, 080, 082, 083, 084, 088, 090. Landscape 1023×768 (W×H): 070, 075, 084, 088, 090.
+Portrait 768×1023: 076, 079, 080, 082, 083. Byte-identical copies sit in `../log_chromaticity/data/batch1/images/`.
+
+**ISD maps.** All 10 exist: `../log_chromaticity/data/batch1/output/<stem>_isd.tiff`. They are float32 with |v| = 65535
+and the same size as their images, and were written in one batch run on 2026-11-05 at 11:05.
+- **Route: default (512×512 and back), not `--full-res`.** The evidence is the ViT patch-seam periodicity in |∂²n|.
+  The 768-px axis peaks at 24 px (= 16·768/512) and never at 16 px. The 1023-px axis peaks at 32 px (= 16·1023/512).
+  On 082 the 768-px axis is flat, so that axis is inconclusive. Shell history also shows the command with no
+  `--full-res`. Check script: scratchpad `check_isd_period.py`, not kept.
+- Spatial spread: the median deviation from the image-mean n is 0.16–1.68°, and the maximum is 0.6–4.1°. The worst is
+  084, then 079.
+- **The median angle to neutral (1,1,1)/√3 is 2.5–10.7°.** It is lowest on 070 (2.5°), 079 (2.7°) and 082 (3.5°).
+  The lightness-only test (is Δp closer to neutral than to n?) can't be resolved there, because those angles are
+  comparable to the ISD error. That affects the Phase 4 ambiguous class.
+
+**Existing pipeline pieces (set difference).**
+- Step-edge detector: `../edges/step_edges.py`, run as `--detector step` of `edges.run_canny_batch`. It's an untracked uv
+  project with skimage and no cv2. Only a **canny** run exists on disk (`edges/runs/default`). No step run is saved; the
+  eval computes step detections on the fly.
+- geom_v1_1: `../geometry/dedicated/baseline_output/stage_b/geom_v1_1/<stem>.npz["w"]`, (H,W) float16 in [0.05, 1], in
+  the stored frame. All 10 stems are present. On 070, 19% of pixels have w < 0.5.
+- Material edges: `../log_chromaticity/material_edges.py`. **No outputs on disk.**
+- **The subtraction step itself was not found** in any code. `edges/README.md` describes it only as "a later step".
+- Bonus: `../edges/eval/labels/dev/` has 26 hand-labelled illumination boundaries plus texture-negative boxes on exactly
+  these 10 images. It could serve as a third real benchmark, for recall only.
+
+**Environment.** `illumination_edge/` has no uv project, and the repo-root `pyproject.toml` is deleted in the working
+tree (unstaged, not by me).
+- Lean: run with `uv run --project ../log_chromaticity`. It has numpy, scipy, cv2, tifffile and imagecodecs, which is
+  all `material_edges.py` needs.
+- Use `PYTHONDONTWRITEBYTECODE=1` so the import doesn't write `__pycache__` into the read-only directory.
+- Run the step detector through `--project ../edges` and consume its npz outputs, instead of adding skimage.
+- Prefix every command with `env -u PYTHONPATH` (ROS leak).
+
+**Doc mismatch.** `lcp2d_shared.py` lives in `../log_chromaticity/clustering/`, not at the top level.
+
+**Corrections and answers (2026-11-08):**
+- `edges/README.md` calls the 26 `edges/eval/labels/dev` boundaries "hand-placed"; the user says they are not.
+  Provenance is below. They are not scored for now.
+- The repo-root `pyproject.toml` question came back as an unfilled template, so I left it alone. It doesn't affect
+  `--project` runs.
+
+### Provenance of the 26 dev boundaries
+- They were converted by `edges/eval/convert_prototype_specs.py` from the literal `SPECS` dict in
+  `edges/prototype_ref/gt_specs.py`. No script that generates that dict exists anywhere in the repo.
+- The prototype files reference `/home/claude/raw`, `/home/claude/viz` and `/home/claude/exp`. That is the home
+  directory of a Claude sandbox session, so the specs were written in an AI-assistant session.
+  - `VIZ` held the vanilla-Canny `<stem>_edges.png` overlays, read by `evaluate.py`.
+  - 238 of the 268 coordinates are multiples of 10, and 97 are multiples of 50. So the seeds and ROIs were placed by
+    eye on previews, not measured. Whether the session looked at canny overlays when placing them can't be
+    determined from the files.
+- Pixel GT (`make_gt.py`, ported exactly as `edges/eval/gt.py`) involves **no edge detector**:
+  1. log luma with eps = 1e-3 · p99, then a σ = 3 mask-normalised Gaussian, giving S;
+  2. the 9×9 medians at the dark and lit seeds, and `mid` = their mean;
+  3. the connected component of `S < mid` containing the dark seed, inside the ROI expanded by 5 px;
+  4. its inner boundary, kept where a two-sided step at offsets t ∈ {6, 15, 30} px is ≥ half the seed difference.
+- What follows from that construction:
+  - It is luma-only and threshold-based, so any luminance boundary between the seeds qualifies, material or
+    illumination.
+  - It shares preprocessing with the step detector: same luma, same eps, same normalised Gaussian. Its acceptance
+    test is a far-sided two-sided step, like the detector's own step test.
+  - The detector variants were compared on these labels: r_step 1.3/1.4/1.6, persistence, σ.
+  - So the baseline is doubly favoured on them, through shared construction and through selection.
+
+## Phase 1: synthetic shadow benchmark (2026-11-08)
+
+Files:
+- `common.py`: paths, I/O, `isoline`, `dist_to`, `estimate_noise_robust`.
+- `make_benchmark.py`, `bench_score.py`, `check_benchmark.py`.
+- Outputs in `outputs/benchmark/`.
+- Run: `illumination_edge/run.sh <script>.py --help` from any directory (wrapper added 2026-11-08; the bare
+  `uv run --project ../log_chromaticity` form only works from inside `illumination_edge/`).
+
+### Full-res ISD maps
+- Written to `outputs/isd_fullres/` on the GPU.
+- Angle between the full-res and resize-512 maps: median 0.07–0.86° per image, p95 up to 3.1° (090), max 5.3°
+  (079).
+- The benchmark uses resize-512.
+
+### Design choices
+Borderline items are marked **[B]**, with my lean.
+- **[B] Twins.** Each of the 60 variants gets a δ = 0 twin `<id>_d0`: same occluder, s, w and noise draw. That's 120
+  injected images, which isolates the effect of ISD error. Alternative: 6 variants plus one δ = 0 variant per image.
+  Lean: twins.
+- **[B] Rotation axis.** It's random but ⊥ to the image-mean ISD (random azimuth). The realized error then equals δ
+  (median deviation from δ 0.005°). A fully random axis would give δ·|sin θ|, sometimes about 0. Lean: ⊥ axis.
+- **Parameter sampling.** s, w and δ are Latin-hypercube samples over all 60 variants, so the ranges are covered
+  evenly.
+- **Occluder types.** Per image, the cycle is blob, polygon, bars, blob, polygon, dappled: 20/20/10/10 overall.
+  Each variant draws 8 occluder candidates and keeps the one with the largest fraction of its isoline on lit pixels,
+  with at least 300 px of contour on lit pixels.
+- **Penumbra.** γ_inj = 1 − Gaussian(occluder, σ = w/2.563), so w is the 10–90 % width. Edges are antialiased:
+  polygons are rasterized at 1/16 px, and smooth-field masks use a first-order signed-distance threshold.
+- **Lit gating.** γ_eff = 1 − lit·(1 − γ_inj). This is the physics: an occluder changes nothing where direct light is
+  already blocked.
+- **[B] Lit criterion.**
+  1. Bin pixels by in-plane log chroma, using the per-pixel ISD and 0.08-log bins.
+  2. A pixel is lit if L ≥ (local same-bin max over 201 px) − 0.6 AND L ≥ (global same-bin p98) − 1.2.
+  3. Flip islands of either label smaller than 0.4 % of the image.
+  4. Exclude sky (geom_v1_1 `sky_mask`), invalid pixels and rare bins.
+  - Lean: keep it. Its errors are mostly conservative: dark materials and box faces called "not lit" only lose
+    coverage.
+  - Known non-conservative failure: 070's shadowed alley floor is called lit, so shadows are injected onto shadow.
+    Likely cause: 070's ISD is only 2.5° from neutral, so the shadow floor lands in another chroma bin.
+  - Review sheet: `outputs/benchmark/lit_sheet.png`.
+- **Lit coverage.**
+  - Pooled, **62.8 %** of the injected occluder isoline length falls on pixels judged lit. Per variant: median 72 %,
+    IQR 56–86 %, min 35 %.
+  - Per image, the median is 46 % (075) to 93 % (084). Per type: polygon 86 %, bars 73 %, blob 65 %, dappled 64 %.
+- **GT centreline.** The thin γ_inj = 0.5 isoline, on lit pixels (lit mask eroded 2 px), valid pixels, ≥ 8 px from
+  the frame. This gives 210,903 px over 60 variants; dappled carries 60 % of them.
+  → `bench_score` reports pooled and per-variant-mean metrics.
+- **Saturated / invalid pixels.** They are not injected (lit = 0), so they stay invalid for every detector.
+- **[B] Scoring.**
+  - "Not in the original output" means more than 2 px from an original detection (`--tol-orig`).
+  - Confusion counts only *new* material detections: more than 2 px from the original's material edges, so real
+    material edges crossing the contour don't count.
+  - False alarms also exclude pixels within t of the gate edge. That's where the lit gating ends an injected shadow:
+    it is a real illumination step of |s − s_real| that GT doesn't label.
+  - Lean: all three as described.
+- **Not done.** s is constant per variant, with no surface-orientation modulation. That favours Phase 5's
+  step-constancy test. Lean: add optional modulation before Phase 5.
+
+### Noise model
+**`material_edges.estimate_noise` overestimates low-intensity noise 10–50× on these images.**
+- Example: 070 R at I ≈ 270, fit 40,804 against a measured floor of 774.
+- Cause: the linear NNLS fit is dominated by bright bins whose 5th-percentile "floor" is contaminated by texture.
+- **This is not a silent fork.** `common.estimate_noise_robust` uses exactly the same floor statistic (bins, p5/0.75)
+  but fits var = g·I + r2 in log space, with one-sided trimming of upward outliers.
+  - Median log residual for I < 4000 is within ±0.13 on most image-channels.
+  - Exceptions: 084 G +0.66, 090 G +0.42 and 088 R +0.26. These underestimate noise, so the injected noise there is
+    too low.
+- The benchmark uses the robust fit by default (`--noise-model me` selects the original).
+- **[B] for Phase 4.** σ∥ depends on this model. Lean: use the robust fit there too. `material_edges` itself
+  (read-only, and used by the baseline) keeps its own fit; the baseline stays unchanged.
+
+### Checks (`check_benchmark.py`, 96 umbra regions)
+- Measured umbra step |Δlog| / s: 1.000 (p5–p95 1.000–1.004).
+- Angle to n_inj: median 0.009°, p95 0.105°.
+- Angle to the ISD minus δ: median 0.005°.
+- Noise on originally flat umbra pixels, median measured/model:
+
+  | channel | compensated, median (p5–p95) | uncompensated |
+  |---|---|---|
+  | R | 0.96 (0.74–1.05) | 0.23 |
+  | G | 0.96 (0.78–1.15) | 0.28 |
+  | B | 0.99 (0.85–1.10) | 0.29 |
+
+- Scorer self-test: oracle detections give recall 1, false alarms 0, confusion 0. Runtime: about 4 min for the
+  build and about 1 min for the check.
+
+## Phase 1b: review follow-ups (2026-11-08)
+
+The user's decisions: keep the lit criterion, the twins, the ⊥ axis and the three scoring definitions; use
+estimate_noise_robust in Phase 4 only (the reference baseline keeps material_edges' own fit). The 26 prototype
+boundaries are an optional overlay in the annotation tool and are never scored.
+
+### 070 manual exclusion
+- `masks/taiwei_cui_070_exclude.json`: two polygons forced to "not lit". Preview:
+  `masks/taiwei_cui_070_exclude_preview.png`.
+  - A: the alley floor and the shadowed band of the left wall below its shadow line (y ≈ 396–400). The sunlit floor
+    patch at the alley end (x 600–700, y 400–450) stays lit.
+  - B: the shaded face of the right building (x > 785).
+- **This is a proposal; it needs your check.**
+- 070's lit fraction drops from 70.0 % to 30.4 %. The pooled share of isoline length on lit pixels drops from
+  62.8 % to 59.1 %.
+
+### Metrics
+- **Primary metric: recall on lit-surface centreline pixels.** That is already what C is.
+- **Non-lit remainder `nonlit_new`:**
+  - Pixels: the occluder isoline on not-lit surfaces, where nothing was injected, excluding pixels within t of C.
+    Without that exclusion, even the oracle scores 0.017, because those pixels border the ends of the lit centreline.
+  - Value: the fraction of those pixels with a new illumination detection within t. Ideally 0.
+- **`bench_score` reports** each set (base / d0 / sv) twice: over all images, and without 070 (`--exclude-stems`).
+
+### Under-noised channels
+- A channel is flagged when the robust fit's median log residual for I < 4000 exceeds 0.2: **084 G (+0.66), 090 G
+  (+0.42), 088 R (+0.26).**
+- The flag appears in the manifest (`undernoised`), in per_variant.csv and as a stratum ("undernoised image").
+
+### Step variation: `_sv` variants
+There are 60 of them, one per base variant. Each shares its base's occluder, w, δ, n_inj and noise draw.
+- **Step field:** s(x) = s · m_surface(x) · (1 + a·f(x)).
+  - (a) a smooth Gaussian random field f ∈ [−1, 1] (σ 60–150 px, scaled by its 99th |percentile|), with
+    a ~ U[0.2, 0.3];
+  - (b) a per-surface multiplier m, log-uniform in [0.7, 1.3], over the surfaces separated by geom_v1_1 w < 0.5.
+  - Surfaces: 4-connected components of w ≥ 0.5 with area ≥ 0.5 %. Pixels on edge bands and small pieces take the
+    nearest surface's label. That gives 3–10 surfaces per image. The step is softened by a σ = 1 px blur.
+- **[B] Open bands.** The w < 0.5 bands don't always close, so some geometric edges separate no surfaces and get no
+  s step. An example is 070's left-wall/floor crease. Lean: accept.
+  - Alternative: derive s from the surface normals: s = log(1 + ρ·max(n̂·l, ε)) for a random sun direction l.
+    That's more physical and steps at every crease, but it isn't "w < 0.5" as specified.
+- **Measured:** 404 shadow/surface-boundary crossings. 46 of 60 `_sv` variants have at least one; the median is 3
+  per variant.
+- Relative s jump at a crossing (|Δs| / s): median 0.16 (IQR 0.09–0.25).
+- **Don't-care for false alarms.** Region boundaries inside the injected shadow (`sjump_edge`) are excluded from
+  false-alarm counting, like gate_edge: the s step makes a real but unlabelled edge there.
+
+### Checks after the rebuild
+- Step ratio is 1.000 in all three sets (p95 ≤ 1.003). For `_sv` it's measured against the mean of s_field over the
+  umbra.
+- Noise floor ratio: median 0.95–0.99. Uncompensated it would be 0.25–0.33.
+- Oracle: recall 1, false alarms 0, confusion 0, nonlit_new 0 in every set.
+- The build now takes 6.2 min and writes 180 images.
+
+## Phase 2: annotation tool (2026-11-08)
+
+### Choice of tool
+- WSLg is present (DISPLAY=:0) and tkinter imports, but **matplotlib is not installed**. So the tool is a single
+  self-contained HTML page with no dependency added. No question was needed.
+- `annotate_pairs.py build` writes `outputs/annotate/annotate_pairs.html` (32 MB). It embeds per image:
+  - the tonemapped view (p99.5, gamma 2.2), using `common.tone`, the same as the previews;
+  - a ×4 view;
+  - a bad-pixel overlay;
+  - the candidate overlay.
+- **Bad pixels:** saturated means any channel ≥ 65000. Near-black means any channel < max(64, 5·σ_read), with σ_read
+  from estimate_noise_robust. Specular highlights aren't detectable this way; the guide says to judge them by eye.
+
+### Candidates
+- The 26 boundaries are embedded unless `--no-candidates`. They are hidden until `c` is pressed.
+- What's shown: the ROI boxes, D and L seeds, and the magenta GT trace from `edges/eval/results/dev/gt`.
+- Verdict keys: 1 true / 2 partly / 3 not illumination. Verdicts go to the JSON and to `<out>_candidates.csv`.
+
+### Saving and export
+- **Saving:** localStorage autosave (wrapped in try/catch), `s` downloads the JSON, and `load JSON` resumes.
+- **[B] Pair index.** The pair label shown on screen is the global pair index, not a per-image one. It's only cosmetic.
+- **`export`:**
+  - the CSV with the specified columns;
+  - **[B] extra QC columns:** `a_n_valid, b_n_valid, a_n_bad, b_n_bad, isd_map`. Lean: keep them.
+  - the ISD defaults to resize-512 (`--isd-dir` switches);
+  - patch medians over valid pixels only;
+  - no pair is ever filtered.
+
+### Tests
+- **Headless self-test.** Windows Chrome `--headless --dump-dom` on `annotate_pairs.html#selftest` drives the real key
+  and click handlers through: A/B placement, i/m/b, `[ ]`, undo, image switching, e/x/c and a candidate verdict.
+  Result: PASS.
+  - Synthetic clicks need an integer zoom, because event coordinates are rounded to whole screen pixels.
+- Screenshot: `outputs/annotate/selftest_screenshot.png`.
+- **Export check** on 088 candidate #1's seeds, a real shadow: Δ∥ = 2.82 and 2.48 for the two pairs, at 3.3° and 1.1°
+  from the ISD.
+
+## Phase 2b: edit mode and review list (2026-11-08)
+
+Requested: an edit mode, JSON/CSV loading, a review CSV, an audit log, and tests. Existing behaviour and formats are
+kept, and `t` stays the stable pair ID. These are additions:
+
+- **[B] Edit-mode key is `E` (Shift+e), not `e`.** `e` was already the ×4 exposure toggle, so `E` keeps every existing
+  key unchanged. Lean: keep `E`. To swap, change one line in `keydown`. There is also a toolbar button.
+- **[B] With a review CSV loaded, `n`/`p` step through the listed pairs.** `N`/`P` (Shift) still change image, and
+  "close review" restores the old `n`/`p`. Opening a listed pair enters edit mode and selects it. A listed pair that
+  was deleted is drawn dashed; `r` restores it.
+- **[B] Pixel data for the patch QC is in a sidecar folder.** The raw uint16 pixels go to
+  `outputs/annotate/annotate_pairs_data/` (45 MB, one `.js` per image, loaded only when needed). They are lossless:
+  horizontal deltas split into byte planes, then zlib. Embedding them would have made the HTML about 77 MB. Keep the
+  folder next to the HTML. Without it, editing still works, but the QC lines say "pixel data missing".
+  - No ISD data is in the tool.
+- **Plateau check.** Each patch is moved `--plateau-shift` = 3 px further from the edge, along the A–B line. The check
+  is ‖median log RGB(moved) − median(original)‖ divided by the step ‖median A − median B‖. The info panel shows it per
+  patch next to the valid and bad counts, which use the exporter's definitions.
+  - **[B] `--plateau-tol` = 0.10** is the flag threshold and the `g` pass criterion. Lean: keep it.
+  - Browser and exporter agree exactly on the test patches: identical counts, median difference 0.
+- **`g` suggestion.** It proposes the largest h ≤ 4 for which both patches are fully valid (n_valid = (2h+1)², no bad
+  pixels) and both plateau fractions are ≤ tol. The suggestion is drawn dashed and is applied only on Enter.
+- **Per-endpoint half-sizes (Alt+[ / Alt+]).**
+  - When the two ends differ, the pair stores `half_a` and `half_b`, with `half` = min. Equal ends store `half` only,
+    as before.
+  - **[B] The CSV gets four columns appended at the end:** `t, half_a, half_b, n_edits`. All existing columns are
+    unchanged. `t` is what a review CSV needs.
+- **Audit log.**
+  - Each edit appends `{op, at, before, after}` to the pair's `edits`. `before` and `after` hold only the changed
+    fields.
+  - Consecutive arrow nudges of the same end within 1.5 s are merged into one edit and one undo step. A drag is one
+    edit.
+  - `u` restores the exact state before the edit, including its log entry. An undone edit therefore leaves no record.
+  - Delete moves the pair to the top-level `deleted` list, with `deleted_at` and `deleted_index`. Restore puts it back
+    at the same index and logs `restore`.
+  - **[B] Annotate-mode `u` on a committed pair** now also moves the pair to `deleted` (op `remove`) instead of
+    dropping it. Lean: keep it, since nothing disappears.
+- **Saving.**
+  - JSON `version` is now 2. It adds `deleted`, `loaded_from`, `n_pairs`, `n_edited` and `n_deleted`.
+  - The download name is always new: `pairs_<UTC time>[_k].json`. It never equals a loaded file's name or the
+    previous save.
+  - A browser can't overwrite files in any case.
+- **Export.**
+  - Several JSON files are merged by `t`. The newest `saved_at` wins, so successive snapshots of one session (the
+    usual `pairs_*.json` glob) no longer duplicate pairs, and a pair deleted later is not exported.
+  - Export reports how many exported pairs were edited, how many were deleted, and how many older records were
+    superseded.
+  - Export refuses to write onto an input JSON.
+- **Tests.**
+  - Headless Chrome `#selftest`: 64 checks, PASS. They cover the original annotate path, selection (segment hit,
+    hit-radius boundary, empty-click deselect, Esc, Tab and Shift+Tab), every edit key, nudge merging, drag, undo
+    chains, `g` with and without a usable suggestion (the usable case uses a pair across a real step, found by search),
+    Delete and Backspace, restore and the undo of both, review-CSV navigation (reasons, image switch, a deleted listed
+    pair, a missing t, end of list, `N`), a JSON save/load round trip through the real save blob, and save-name
+    uniqueness.
+  - Exporter check: two snapshots; the newer one edits pair 1, deletes pair 2 and adds pair 4. Rows exported: t 1, 3,
+    4. The edited values and `half_a`/`half_b` are correct, the counts are reported, and writing onto an input is
+    refused.
+
+## Phase 3: reference baseline on the synthetic benchmark (2026-11-08)
+
+Approved before this phase: edit mode, including decisions 1–6. `outputs/annotate/annotate_pairs_data/` is in
+`.gitignore`; `outputs/` already covered it.
+
+### Methods (`baseline_ref.py`; comparison only, nothing tuned)
+- **step_raw.** The `../edges` step detector at its defaults (`--detector step`, no other flags), run with
+  `uv run --project ../edges python -m edges.run_canny_batch` from the codebase root. Its npz `coords` are read back.
+  - The originals go through a folder of symlinks, `outputs/baseline/step/_orig_inputs`, because the image folder
+    also holds `archived/`.
+  - The config recorded in the npz meta is the defaults: σ 2/4/8/16, r_hi 1.5, r_lo 1.25, r_step 1.4.
+- **Material edges.** `material_edges.detect(img, isd)` at its defaults: α 0.06, floor 0.03, lo 2, hi 4, and its own
+  `estimate_noise`, which is the original fit, as decided.
+  - The ISD map is the raw resize-512 map, read as its CLI reads it. Every benchmark image gets the map of its source
+    image (manifest `isd`). That is the benchmark design: δ is the map's error.
+- **ref_w{0.5, 0.3, 0.7}.** Step pixels minus those within 2 px of (geom_v1_1 w < thr) or of a material edge.
+  `material` = the material edges.
+- **Diagnostics.** `diag_geom_w0.5` removes geometry only; `diag_mat` removes material only.
+
+### Scoring changes
+- **bench_score.** Pooled numbers now carry 95% bootstrap CIs over **variants** (2000 resamples, seed 0). Variants are
+  the independent units; pixels on one contour are not.
+- **pairs_score.py** (new; for the real pairs).
+  - The segment test reads `half_a`/`half_b`, falling back to `half`.
+  - The A–B segment is rasterised 4-connected, so no 8-connected 1-px curve can cross it unseen. Self-test: 2000
+    random crossings, none missed.
+  - Pixels inside either patch square are removed.
+  - i and b pairs are scored by default. m pairs are scored only with `--types m`, which waits for your m review.
+  - CIs: a bootstrap over pairs, as specified.
+  - **[B] An image-cluster bootstrap CI is added for the pooled numbers.** With only 10 images and correlated pairs,
+    the per-pair CI is too narrow. Lean: report both, and quote the image-level one in REPORT.md.
+  - Real pairs have not been scored yet; that waits for your cleaned export.
+
+### Results (base set, all images; per-variant CIs; full table in `outputs/scores/phase3_table.md`)
+
+| method | recall [95% CI] | material confusion | FA / 1k centreline px | non-lit new |
+|---|---|---|---|---|
+| step_raw | 0.842 [0.764, 0.923] | – | 223 | 0.041 |
+| ref_w0.5 | 0.707 [0.631, 0.787] | 0.035 [0.026, 0.045] | 185 | 0.031 |
+| ref_w0.3 | 0.729 [0.652, 0.808] | 0.035 | 194 | 0.034 |
+| ref_w0.7 | 0.690 [0.616, 0.769] | 0.035 | 178 | 0.030 |
+| diag_geom_w0.5 | 0.722 | – | 177 | 0.030 |
+| diag_mat | 0.816 | 0.035 | 245 | 0.045 |
+
+- **Recall loss in the reference.** Of the 13.5 points the reference loses, the geometric mask costs 12 and the
+  material removal 2.6. Shadows cross geometric edges often, and the 2 px removal cuts the shadow edge wherever it
+  does.
+- **Sensitivity to δ.** None: d0 and base agree to within 0.002. The step detector ignores the ISD, and material
+  confusion is 3.4% vs 3.5%.
+- **_sv set.** About 0.01 below base.
+- **Without 070.** About 0.015 lower.
+- **Weak spots of the step detector.**
+  - Small s: recall 0.63 for s < 1. r_step = 1.4 is a step of 0.34 in log luma, about s/√3 for a grey ISD, so s ≲ 0.6
+    is below its floor by design.
+  - Very hard edges: recall 0.63 for w < 3.
+  - Dappled occluders: 0.78.
+  - Image 075: 0.53.
+- **False alarms (step_raw).**
+  - 44% lie 1–2 t from an isoline, i.e. offset or double responses beside the shadow edge.
+  - 35% are in the umbra, 37% on the lit side.
+  - 69% come from variants with w ≥ 6.
+  - The FA metric counts injected-image detections that are not in the original. Removing pixels can therefore raise
+    it (`diag_mat` 245 vs 223), because the material edges differ between the original and the injected image.
+- **Synthetic-pair check of the segment scorer.** 1002 GT-derived i pairs, placed just outside the penumbra.
+  - Segment recall: step_raw 0.929 (image-CI [0.884, 0.965]), ref_w0.5 0.803.
+  - Material crossing for ref_w0.5: 0.114. It includes material edges already in the image, which a human annotator
+    would avoid.
+  - The scorer behaves sensibly. Segment recall is above pixel recall, as it should be for a crossing test.
+- **Runtime per image** (8 parallel workers, so contended): step 1.0 s; material 4.0 s (1.4 s alone).
+
+## Phase 3b: review follow-ups (2026-11-08)
+
+1. **Image-level bootstrap everywhere.**
+   - `bench_score` CIs now resample source images: all variants of an image move together.
+   - `pairs_score` pooled numbers carry the image CI.
+   - REPORT.md will quote image-level CIs.
+   - ref_w0.5 base recall: 0.707 [0.619, 0.789], against [0.631, 0.787] with the per-variant CI.
+2. **Coverage recall** = an illum detection within t, OR within 2 px of geom w < 0.5. It is in every summary and in
+   the table (`outputs/scores/phase3_table.md`).
+   - step_raw: 0.866 [0.798, 0.933]
+   - ref_w0.5: 0.852 [0.778, 0.921]
+   - The geometric mask therefore costs the reference 13.5 points of recall but only 1.4 points of coverage. The edges
+     it removes are mostly ones geometry explains.
+3. **Localization of step_raw** (`phase3_diag.py localization`; `outputs/scores/diag/localization_step_raw.png` and
+   `.json`). Signed distance from each centreline pixel to the nearest new detection; + = lit side.
+   - Overall:
+     - median −1.0 px; 64% of nearest detections on the shadow side, 21% on the lit side, 15% exact;
+     - 3.9% have no detection within 20 px;
+     - within t 0.782, within t+1 0.816.
+   - The shadow-side bias is expected. The GT centreline is the linear γ = 0.5 isoline. A log-domain step is centred
+     where L_A + γL_D = √(L_A(L_A+L_D)), i.e. at γ = (√(1+r) − 1)/r (0.27 for s = 2). On the blur profile that point
+     lies about 0.24 w toward the shadow, inside t = w/2.
+   - w < 3: median 0, 39% exact, within t 0.556, within t+1 0.599.
+     - The tails (5th and 95th percentiles at ±13 px) are genuine misses, not tolerance: t+1 adds only 4 points.
+     - Half of this stratum's centreline is 075 v5 (see 6).
+   - **recall_t1** (tolerance t+1) is in every summary: step_raw 0.871, ref_w0.5 0.736.
+4. **Locality.** False alarms more than 20 px from every pixel the injection changed are reported apart (`fa_far`).
+   - step_raw: 5.3 / 1k centreline px of 223, i.e. 2%. The step detector is essentially local.
+   - ref_w0.5: 16.4. diag_mat: 33.7.
+   - The extra non-local FA comes from the **material detector**. Its global noise fit (`ME.estimate_noise`, NNLS)
+     shifts with the injected shadow: on 10 base variants the per-channel g or r² changed by 0.39–6.4×.
+   - As a result, 8.3% of its material pixels more than 20 px from any change are new. The set difference then lets
+     different step pixels through far from the shadow.
+   - Phase 4 will report the same check for `estimate_noise_robust`.
+5. **Reference confusion vs δ** (`phase3_diag.py confusion`; image CIs; paired, so the same variants with only the
+   ISD rotation changed):
+
+   | variants | n | base (δ > 0) | δ = 0 twins | difference |
+   |---|---|---|---|---|
+   | all | 60 | 0.0353 [0.021, 0.048] | 0.0342 [0.021, 0.047] | +0.0011 [−0.0010, 0.0034] |
+   | δ ≤ 3.43° | 52 | 0.0345 | 0.0344 | +0.0001 [−0.0013, 0.0019] |
+   | δ > 3.43° | 8 | 0.0384 | 0.0333 | +0.0052 [−0.0018, 0.0114] |
+
+   - Nearly all material confusion on injected shadows is present at δ = 0. It doesn't come from ISD error; it comes
+     from the shadow itself, through texture-variance changes (D_tex) and the shifted noise fit.
+   - Above α = atan 0.06 = 3.43° there is a +0.5-point effect, but only 8 variants fall there and the CI includes 0.
+6. **Why 075's recall is 0.53.**
+   - 075's pooled recall is dominated by one variant: v5, a dappled shadow with s = 0.63 and w = 2.7. Its 10,796
+     centreline px are 65% of 075's, and its recall is 0.34. The other five variants range from 0.61 to 0.99, and
+     075's per-variant mean is 0.76.
+   - v5 is too weak for the step detector's thresholds.
+     - 075's ISD is bluish-deficient (mean n = 0.62, 0.62, 0.48), so a step of s = 0.63 along n is only 0.372 in log
+       luma (luma/s = 0.59 on all 075 variants).
+     - That clears the two-sided minimum ln r_step = 0.336 but not the hysteresis seed ln r_hi = 0.405. Only
+       pixels where texture or noise pushes the gradient over 0.405 seed an edge.
+   - Dapple size is secondary. Recall is 0.22–0.24 where the shadow or lit patch has an inscribed radius < 8 px, and
+     0.36–0.37 on larger ones.
+   - This is the step detector's floor, not a problem with 075's data.
+   - The same variant also makes up half of the w < 3 stratum, which explains most of that stratum's low recall.
+7. **[B] Recall definition.**
+   - The approved recall counts every injected-image illum detection within t, including ones already present in the
+     original image. On its own, that credits **chance recall**: the fraction of the centreline within t of the
+     original's detections. Chance recall is 0.159 for step_raw and 0.087 for ref_w0.5.
+   - Counting only new detections (more than 2 px from the original's), recall is 0.782 and 0.681.
+   - The inflation favours dense detectors, but the ranking doesn't change.
+   - Both numbers are now reported (`recall_chance`, `recall_new`).
+   - Lean: keep the approved recall as primary, always show `recall_chance` beside it, and apply the Phase 6 decision
+     rule to both recall and `recall_new`.
+
+## Phase 4: direct pixel-level detector (2026-11-08)
+
+`illum_edges.py`: subcommands `detect`, `features`, `tune` and `apply`; the full model is in its docstring.
+
+### What it computes
+- **Statistics.** Half-disk statistics come from material_edges' moment machinery, imported, not copied: 8
+  orientations at three scales.
+  - fine: full resolution, radius 4
+  - coarse: half resolution, radius 6
+  - coarser: quarter resolution, radius 6
+  - Noise model: `estimate_noise_robust`.
+- **E = |Δ∥| / σ∥.** σ∥ is the along-ISD spread of the two sides. Each pixel takes the scale and orientation with the
+  largest E.
+- **D is material_edges' formula.** Its numbers are identical to `ME.boundary_strength` (max abs diff 0).
+  - Material edges are built with `ME.detect`'s logic: the coarse scale decides existence and the fine scale
+    localizes within 3 px.
+  - Parity: with ME's own noise fit, IoU against `ME.detect` is 0.987–0.994. The small residual is the coarse-scale
+    validity mask.
+- **Runtime:** 3.0–4.3 s per real image (default threads); 3.2–4.3 s single-threaded. Under the 5 s target.
+- **Parity of the two paths:** `apply` (from the cache) is identical to `detect` on all 10 originals.
+
+### Design changes made during the phase (each forced by a measured failure)
+1. **[B] Penumbra allowance in signature 1.**
+   - Inside a penumbra, the log step between two partly lit levels is log(1+γ₁r) − log(1+γ₂r), with r = e^{s n} − 1.
+     It is not parallel to n: its tangent sweeps from r to r/(1+r), about ±5° at s = 3, within the n–neutral plane.
+   - On true shadow pixels the deviation was mostly along e₁, the in-plane direction toward neutral (median 1.9°, p90
+     8.1°), against e₂ (median 1.35°, p90 4.5°). Even at δ = 0 sig1 failed on 9–20% of them.
+   - So sig1 = |Δ·e₂| ≤ α|Δ∥| + k·se₂ AND |Δ·e₁| ≤ α_pen|Δ∥| + k·se₁.
+   - Tuning chose α_pen = α = 0.06 with k = 3. The allowance therefore ended up unused: the k·se term covers it at the
+     chosen operating point.
+2. **Texture uses the tangential gradient.**
+   - The log-texture variance ratio first failed on 39–45% of true shadow pixels. It contained the edge's own
+     asymmetric log ramp.
+   - The tangential derivative w.r.t. the 8 quantized orientations still leaked the ramp, through orientation
+     quantization and curved edges: ρ > 4 on the remaining failures.
+   - The fix: take the tangent from the gradient direction of L smoothed at σ = 3 px, per pixel.
+   - Texture energy and its histogram are noise-corrected. Below the noisier side's noise level they are equalized:
+     φ is added to both sides, and histogram bins below 2√φ are merged.
+   - Check: in the same umbra pixels, gradient energy is preserved by injection (inj/orig 1.00–1.07). After the fix, ρ
+     and χ² on injected shadow edges match those of the unshadowed originals at the same pixels (ρ median 0.64–0.79
+     vs 0.69–0.77).
+   - **The per-pixel texture test has little power.** Two half-disks of the *same* unshadowed surface already differ
+     by ρ ≈ 0.75, a factor of about 2 in energy. Tuning turned ρ off (τ_ρ = 99) and kept only a lenient χ²
+     (τ_χ = 0.8). Signature 2 belongs at contour level (Phase 5).
+3. **[B] Material class = D edges only; gate-failing step edges are dropped.** This follows "material score = existing
+   D". The dropped edges are saved as a `rejected` mask for diagnostics.
+   - Calling them material put 3–4 points of confusion on shadow penumbrae. No configuration then reached the
+     reference's confusion: floor 0.040–0.115.
+   - Lean: keep it this way.
+4. **[B] Tuning objective:** max recall subject to confusion ≤ 0.0353 (the reference) AND FA ≤ 184.6 / 1k
+   (the reference).
+   - Once material = D, the confusion constraint is slack: D edges alone give 1.2%.
+   - Without the FA cap, recall would be bought with false alarms.
+   - Lean: keep both caps.
+5. **The ambiguous class** is a per-pixel rule, not a per-image switch.
+   - Rule: "neutral" = the step is also within the α cone (plus k·se) of neutral g, which is where a pure albedo
+     scaling's log step lies. Then: colour-ambiguous AND no texture power → ambiguous.
+   - Fraction of strong sig1-passing candidates that are colour-ambiguous: 070 0.97, 079 0.94, 082 0.78 (075, 076, 084
+     0.66–0.75; 083, 088, 090 about 0.3). On the three near-neutral images, ambiguity therefore comes from the texture
+     test, as decided.
+   - **[B] Tuning set τ_pow = 1e-4,** so nearly every edge has "texture power", and ambiguous almost never fires: 0.3%
+     of centreline. The synthetic benchmark contains no lightness-only material edges, so tuning gets no penalty for
+     calling them illumination.
+   - On real 088 the white lane-marking and grate outlines come out as illum (`outputs/det/p4_detect/overlays/`).
+   - The m pairs will measure this.
+   - Lean: don't re-tune now. Report m-pair lightness-only confusion when your m review is done, and if it is bad,
+     set τ_pow from the real-image noise floor rather than from the benchmark.
+
+### Tuning
+- 600 random configurations, seed 0, on the base set (δ > 0) only, with 2-fold cross-validation by image.
+- **Chosen:** α 0.06, α_pen 0.06, k 3, τ_ρ off, τ_χ 0.8, τ_pow 1e-4, lo = hi = 4, min_len 5.
+- Held-out recall: 0.762 (confusion 0.015, FA 171) and 0.729 (0.013, 159).
+- In-sample: 0.792.
+
+### Results (image-level CIs; `outputs/scores/phase4_table.md`)
+
+| set | p4 recall | ref_w0.5 recall | p4 confusion | ref confusion | p4 FA / 1k | ref FA | p4 FA far | ref FA far |
+|---|---|---|---|---|---|---|---|---|
+| base | 0.792 [0.657, 0.918] | 0.707 [0.619, 0.789] | 0.014 | 0.035 | 161 | 185 | 4.9 | 16.4 |
+| d0 | 0.798 | 0.705 | 0.013 | 0.034 | 163 | 184 | 4.2 | 16.2 |
+| sv | 0.783 | 0.699 | 0.013 | 0.034 | 151 | 185 | 4.7 | 16.5 |
+
+- **Paired p4 − ref** (image bootstrap; `outputs/scores/diag/paired_p4_vs_ref.json`):
+  - recall +0.085 [−0.052, 0.213]: not significant with 10 images; p4 is higher on 8/10 images;
+  - recall_new +0.073 [−0.060, 0.192];
+  - confusion −0.022 [−0.030, −0.012]: significant.
+  - Without 070 the numbers are the same.
+- **Other metrics:**
+  - coverage: p4 0.826 vs ref 0.852;
+  - chance recall: 0.145 vs 0.087;
+  - non-lit new: 0.043 vs 0.031.
+- **Where p4 is better:** hard edges, w < 3 (0.81 vs 0.51); bars; δ in 1–3°; s ≥ 1.5 (0.93 vs 0.80); 075 (0.73 vs
+  0.38); 084 (0.87 vs 0.54).
+- **Where p4 is worse:**
+  - δ > 3.43° (0.55 vs 0.67). sig1 rejects these by design.
+  - s in [1, 1.5) (0.44).
+  - Images 080 (0.54 vs 0.73) and 088 (0.44 vs 0.68): strongly textured surfaces, where E = |Δ∥|/σ∥ of a weak shadow
+    stays below lo = 4. Median E at the centreline is 2.5–4.6. On 082 v1 (δ 3.9°), sig1 passes only 47%.
+  - Contour-level aggregation (Phase 5) is the obvious remedy for the textured cases.
+- **Locality is good:** FA farther than 20 px from any change: 4.9 / 1k (ref 16.4; step_raw 5.3). The robust noise fit
+  does not have the global drift that ME's NNLS fit has.
+
+## Annotation post-processing A: optimize_patches.py (2026-11-09)
+
+- **Input (definitive, 2026-11-09):** `pairs_2026-11-08T23-09-29.json`, the user's corrected snapshot: 929 pairs and
+  9 deleted. Its md5 is unchanged after the runs.
+  - An earlier run used `pairs_2026-11-08T22-41-01.json` by mistake. Its outputs were deleted.
+- **Output:** `outputs/annotate/pairs_2026-11-09T00-25-25_autosized{.json,_review.csv,_report.md}`.
+- **Counts on the definitive input:** 166 grown, 44 unchanged, 719 flagged (191 with a suggested move); patch_ok
+  210 of 929. The numbers below come from the earlier run and differ by at most a few pairs.
+- **Pixel-only decisions.** Every decision uses only pixels and the robust noise model. The ISD map is read only
+  after all decisions, for the aggregate per-type diagnostic the spec asked for.
+- **Edits.** Every change is logged in `edits` as `{op: autosize, tool, version, before, after, criteria, stopped_by}`.
+
+### Choices
+- **[B] Profile direction.** The profile is log RGB projected on the pair's own step direction (p_B − p_A), not
+  plain log brightness. For i pairs that is effectively log brightness. It also locates chroma-only boundaries in
+  m pairs. Lean: keep.
+- **Profile smoothing.** Smoothing is σ = 1 px to find the boundary and σ = 0.5 px for the 10–90% crossings. With
+  σ = 1 px for both, a sharp edge's transition widened by about 1 px. The share of i pairs that pass the own-side
+  check at their current size was 0.43 with σ = 1 px, 0.50 with σ = 0.5 px, and 0.54 on the raw profile.
+- **Boundary not locatable.** The boundary counts as not locatable when step < max(0.05, 6 × the profile noise).
+  The patch is then not grown (48 pairs, 44 of them m).
+- **[B] Contiguous growth.** h grows from the current size and stops at the first failing size. "Largest passing h"
+  could skip a failing size.
+- **[B] Flagged pairs stay entirely unchanged,** including the patch that passed.
+- **Plateau reference.** The plateau step is measured at the annotator's sizes, recovered from the edit history on
+  reruns. That is what makes the tool idempotent.
+- **[B] Homogeneity check 4 is exactly as specified, plus a side check 4b (default on).**
+  - MAD is robust to contamination: with max(1.5 × spread₁, 2σ) a patch passes until about 43% of it is the other
+    material.
+  - 4b compares each outer row/column median with the h = 1 core median. The threshold is 3 × the standard error +
+    0.02 log.
+  - Synthetic test 2 has a second material 2.5 px from the patch centre. 4b stops at h = 2, which is correct; check 4
+    alone grows the patch to 4.
+  - On the real pairs, check 4 alone gives 176 grown and 701 flagged; with 4b, 166 and 718.
+  - Lean: keep 4b.
+
+### Tests
+- **Synthetic** (`--selftest`):
+  - A linear-intensity penumbra between cols 96 and 104. On the log profile the 10–90% transition is cols 97.5–103.6,
+    so the expected sizes are A = 3 and B = 2. Got (3, 2).
+  - The second material: got (2, 2) with 4b.
+- **Idempotence on the real file:** a second run changes nothing (186 edit entries both times).
+- **Round trip:** the output loads in `annotate_pairs.html` (new `#roundtrip` mode, no localStorage), saves back
+  identical, and exports an identical 927-row CSV. The tool's own `#selftest` still passes.
+
+### Finding: 718 of 927 pairs (77%) fail a check at the annotator's own size
+Most patches are h = 1 and close to the edge: median segment 15 px, transition about 4 px.
+- **Own side: 562.** 46% fall short by ≤ 1 px and 29% by 1–2 px.
+- **Plateau: 336, mostly at h = 1.** A 3×3 median is noisy against small (often m) steps.
+- The diagnostic is unchanged by growth: i-pair step spread median 2.08° → 2.09°, ISD angle 1.97° → 1.99°.
+- Options for the user: a 1 px margin; plateau tolerance relative to the noise of the median; or review the flags in
+  the tool via the review CSV.
+
+### A review (user, 2026-11-09)
+- The autosized snapshot is accepted. The side check stays. Decisions 2–4 stay as implemented. Thresholds are not
+  loosened.
+- **No manual review.** Instead, optimize_patches 1.1 stores `patch_ok` and `patch_flags` per pair. A change is
+  logged as op `patch_qc`, and the report gives the ISD diagnostic for all pairs and for patch_ok-only.
+  - Detection scoring ignores both fields.
+  - Step-based analyses (the ISD-error diagnostic, later pair-loss training) report all pairs and patch_ok-only.
+  - Edits made later in the HTML tool don't update them; rerun the tool after editing.
+- The exporter appends `patch_ok, patch_flags, redundancy_group, weight, eval_subset`.
+- **pairs_score.py.** The primary rule is now "centre": a detection pixel within 1 px of the continuous segment
+  between the two patch centres, patches included. The old patch-excluded 4-connected rule ("excl") is reported
+  beside it as a sensitivity check.
+  - Self-test: 1647 random crossings caught by both rules; the 1 px tolerance holds, including the segment ends.
+  - Synthetic pairs, reference: centre 0.835 vs excl 0.803.
+
+## Annotation post-processing B: balance_pairs.py (2026-11-09)
+
+- **Input:** `pairs_2026-11-09T00-25-25_autosized.json`.
+- **Output:** `outputs/annotate/pairs_2026-11-09T00-25-43_balanced{.json,_report.md}` and the export
+  `outputs/annotate/pairs_balanced.csv`.
+- **Pixel-only.** Only patch medians of log RGB are used.
+
+### Choices
+- **Near-duplicate:** same image and type; midpoints ≤ 30 px apart; undirected orientation ≤ 30°; side-A and side-B
+  medians each ≤ 0.15 log in every channel.
+- **[B] Complete linkage.** A pair joins a group only if it is a near-duplicate of every member, so a long uniform
+  edge can't chain into one group. Pairs are processed in t order. Lean: keep.
+- **weight = 1 / group size.**
+- **Subset:** farthest-point sampling per image and type, K = 25.
+  - Units: 30 px, 0.15 log, and the doubled-angle chord, where 30° = 1.
+  - patch_ok pairs come first. A size bonus of 1 + 0.1(min half − 1) breaks near-ties. The first pick is the best
+    patch_ok pair with the largest patches and the earliest t.
+- Every change of `redundancy_group / weight / eval_subset` is logged as op `balance`.
+
+### Result
+- Groups: i 362 of 426 pairs; m 439 of 476; b 26 of 27. The largest group has 3 pairs, so there is little redundancy.
+- Subset: i 215 (129 patch_ok); m 233 (70); b 27.
+- **Below K = 25:**
+  - i on 070 (15), 075 (20), 076 (17), 080 (13);
+  - m on 079 (23), 080 (15), 082 (20);
+  - every b combination.
+  - No b pairs at all on 076, 082 and 090.
+
+### Tests
+- Idempotence: a second run changes nothing, for both tools.
+- Round trip: both outputs load and save identically through annotate_pairs.html, and export identical 929-row CSVs.
+- The input md5 is unchanged.
+- Fixed along the way: the exporter wrote weight 1.0 vs 1 depending on the source, so it now always writes floats.
+  The round-trip test now compares by value.
+- `pairs_score.py --weighting group --subset` runs on the real export. Smoke test only, with empty detections; no
+  method has been scored on real pairs.
+
+## Phase 4 review follow-ups, freeze, real-pair scoring (2026-11-09)
+
+User decisions:
+- Primary recall stays as approved. New-detection-only recall is reported beside it, and Phase 6 must win on both.
+- Phase 4 decisions 1–4 are kept.
+- A/B are accepted, including complete linkage.
+
+### Freeze
+- `outputs/annotate/pairs_2026-11-09T00-25-43_balanced.json`, SHA-256
+  `c8d99a82cbfd5bc9c8d5997ebab7cf6ff1a1260ad69cac5b0fd4405c392077c6`.
+- The file is now read-only. The record is in `FROZEN_SNAPSHOT.md`.
+- `real_pairs_report.py` refuses to run if the hash differs, and records the hash in its summary.
+
+### Synthetic lightness-only stress set (`stress_lightness.py`; decision 5, diagnostic only, no re-tuning)
+- **Sources:** 30: the 10 originals, plus for each the 2 base variants with the largest umbra.
+- **Masks:** 4 per source, with sharp binary edges; k drawn from [0.4, 0.85] or [1.2, 2.5].
+  - k < 1: noise is restored to the model level.
+  - k > 1: the noise is scaled by k, about √k too much; flagged.
+- **Boundary pixels:** 35,611 (lit 14,224; injected shadow 8,243; real non-lit 13,144).
+- **Tolerance:** 2 px.
+- **Reference refactor:** `baseline_ref.py` now exposes `step_batch`, `reference_masks` and `load_step(sub=…)`, so the
+  stress images go through identical code. Benchmark outputs are unchanged, verified bit-identical.
+- **Illumination rate on these edges** (should be ~0):
+
+  | method | rate [image CI] |
+  |---|---|
+  | step_raw | 0.701 [0.628, 0.772] |
+  | ref_w0.5 | 0.440 [0.371, 0.508] |
+  | p4 | 0.442 [0.316, 0.587] |
+
+  - p4's ambiguous output is 0.015; material 0.075. ref's material is 0.178.
+  - p4 per image follows the ISD's angle to neutral: 070 0.82, 079 0.73, 082 0.65 (ISD 2.5–3.9° from neutral)
+    against 088 0.15, 090 0.23, 080 0.27 (about 9°).
+  - This is expected physics. A lightness-only edge preserves log texture exactly, so the texture test cannot help,
+    and on near-neutral ISDs the colour test cannot either. Those edges should come out ambiguous. They come out
+    illum because τ_pow = 1e-4 makes "texture power" nearly always true.
+
+### Real pairs on the frozen snapshot (`real_pairs_report.py` → `outputs/scores_pairs/frozen/report.md`)
+- **Detections:** the methods as frozen at Phase 3/4 (`outputs/det/{step_raw, ref_w0.5, p4}`).
+- **Primary rule:** centre segment, 1 px tolerance. Image CIs.
+- **i+b recall** (all pairs, unweighted):
+  - step_raw 0.963 [0.930, 0.986]
+  - ref_w0.5 0.625 [0.419, 0.793]
+  - p4 0.817 [0.675, 0.930]
+  - p4 − ref: +0.192 [0.100, 0.264], higher on 8/10 images.
+  - Subset or group weighting: p4 − ref +0.13 to +0.18, CI excluding 0 every time.
+  - The excl rule gives about 0.01–0.03 lower recall for every method.
+  - b pairs: step 0.85, ref 0.22, p4 0.52. A b pair's step is a shadow combined with a material change, so it is not
+    along the ISD and sig1 rejects it.
+- **m pairs: illumination-detection rate** (material confusion on real material edges):
+  - step 0.658, ref 0.181 [0.108, 0.282], p4 0.340 [0.274, 0.399].
+  - Lightness-like m (step within 15° of the ISD, n = 197): step 0.766, ref 0.279, p4 0.421.
+  - p4 − ref: +0.160 [0.057, 0.253] overall and +0.142 [0.047, 0.279] on lightness-like. **p4 is significantly
+    worse here.**
+- **Consequence for the decision rule.**
+  - The synthetic "material confusion" counts material detections on shadows; p4 is better there.
+  - The real m-pair rate counts illum detections on material edges; p4 is worse there.
+  - So on real pairs p4 has higher recall AND higher confusion, and the comparison is not at matched confusion.
+  - Matching would need p4's operating point moved on real data, which the rules forbid until Phase 6 defines how.
+  - Flagged for the user.
+- **Image 084 dominates the recall gap:** ref 0.178 (the geometric mask removes shadows across the steps), p4 0.515,
+  step 0.99.
+- **Real ISD error from i pairs:**
+  - Median 2.0° (resize-512) and 1.97° (full-res). patch_ok: 1.82° and 1.65°.
+  - Tail beyond the benchmark: 25% of all i pairs exceed 4° (the benchmark's δ max is 3.93°); 14% of patch_ok pairs
+    do; 17.6% of all pairs exceed 6°.
+  - 084 is the outlier: median 6.9° over all pairs, 2.7° over patch_ok.
+  - Full-res vs resize-512 differ by at most 0.2° in median: no reason yet to switch maps.
+  - The benchmark's δ range covers the median but not the tail.
+
+## Phase 4.5 (2026-11-09)
+
+User decisions:
+- Recall: approved primary, plus new-only recall, with Phase 6 wins required on both.
+- Phase 4 decisions 1–4 kept.
+- The pixel-level ambiguous threshold is skipped. Phase 5 treats illum ∪ ambiguous as contour candidates.
+
+### 1. Benchmark v2 (`outputs/benchmark_v2`)
+- **Construction:** `make_benchmark.py --delta-quantiles 0:0,0.25:0.86,0.5:1.82,0.75:2.82,0.9:4.96,0.95:6.22,1:10`.
+  - The knots are the real patch_ok i-pair ISD-error percentiles (resize-512 map), with the tail ended at 10°.
+  - The inverse CDF is applied to the same Latin-hypercube draws, so v2 is identical to v1 except for δ: 0 of 180
+    variants differ in s, w, type or centreline.
+  - v2 δ percentiles 25/50/75/90/95: 0.87 / 1.84 / 2.86 / 4.94 / 5.88°; max 8.74°.
+  - v1 is kept unchanged.
+- **Plumbing:** `baseline_ref.py --tag v2` and `illum_edges.py --bench-tag v2` write to `det_v2/`, `material_v2/`,
+  `step/bench_v2/` and `p4_v2/`. bench_score's δ strata now reach 10°.
+- **Reference on v2:** recall 0.704, confusion 0.0424, FA 185.5. The caps for re-tuning were set to these v2 values.
+- **Re-tuning on v2** (600 configs, 2-fold CV by image, same objective) chose **exactly the Phase 4 parameters**:
+  α 0.06, α_pen 0.06, k 3, τ_χ 0.8, τ_pow 1e-4, lo = hi = 4, min_len 5. This happened with both the v1 caps and the
+  v2 caps.
+  - The FA cap binds, and the configuration that is best under it doesn't move.
+  - So **Phase 4-v2 ≡ Phase 4 (same parameters).** Its real-image and stress outputs are identical.
+  - Held-out recall on v2: 0.676 and 0.686. In-sample: 0.759.
+- **v2 results** (image CIs; `outputs/scores_v2/`):
+  - Recall: p4v2 0.759, ref 0.704, step 0.843.
+  - Paired p4v2 − ref: recall +0.055 [−0.075, 0.192], higher on 7/10 images; confusion −0.026 [−0.037, −0.013].
+  - By δ: p4v2 0.85 at δ ≤ 3.43° and 0.46 above it; the reference 0.72 and 0.66. sig1 with α = 0.06 rejects large ISD
+    errors, as designed.
+
+### 2. Stress sets
+- **(a) Lightness-only**, unchanged. p4 = p4v2: illum 0.442, ref 0.440, step 0.701.
+- **(b) Coincident set (`stress_coincident.py`)**
+  - 20 images: each original twice. 6 masks each on lit surfaces, two per kind:
+    - coincident: a chromatic albedo change plus a shadow with the same mask as occluder;
+    - albedo-only;
+    - shadow-only.
+  - Albedo change: log = a g + c e, a ±0.4, c 0.15–0.6.
+  - Shadow: make_benchmark's inject; w 1–6 px; s 0.5–3.5; δ from the v2 distribution.
+  - GT: the mask boundary, labelled by kind.
+
+  | method | coincident recall | albedo-only illum (absent) | shadow-only recall |
+  |---|---|---|---|
+  | step_raw | 0.855 | 0.222 | 0.921 |
+  | ref_w0.5 | 0.305 | 0.046 | 0.731 |
+  | p4 = p4v2 | **0.152** | 0.024 | 0.738 |
+
+  - A shadow on a chromatic boundary yields a step that is not along the ISD, so sig1 rejects it. This is the case
+    Phase 5's step constancy is for.
+
+### 3. Operating curves (`operating_curves.py` → `outputs/scores/curves/{curves.png, report.md, curves.csv}`)
+- **Families:**
+  - p4v2:E: lo = hi = E, from 2 to 17.
+  - p4v2:k: from 0.5 to 10, plus ∞ (sig1 off).
+  - ref:r: step-contrast threshold r from 1.4 (= ref_w0.5) to 4, post hoc and stricter only.
+- **Axes:**
+  - Synthetic confusion: illum rate on synthetic material edges (lightness-only and albedo-only pooled).
+  - Synthetic recall: v2 base.
+  - Real: i+b recall against m-pair illum rate.
+- **Operating points, chosen on synthetic data only:**
+  - ref default: synthetic confusion 0.352, v2 recall 0.704.
+  - p4v2 tuned (E 4, k 3): 0.361, 0.762.
+  - **p4v2 matched (k = 2):** synthetic confusion 0.301 ≤ the reference's; v2 recall 0.737.
+- **On the real curves:**
+
+  | point | real i+b recall | real m illum |
+  |---|---|---|
+  | ref | 0.625 [0.419, 0.793] | 0.181 [0.108, 0.282] |
+  | p4v2 matched | 0.795 [0.633, 0.924] | 0.275 [0.213, 0.335] |
+  | p4v2 tuned | 0.821 | 0.349 |
+
+  - A synthetic match does **not** transfer: at the synthetically matched point p4v2 still has +0.09 real m confusion.
+  - Descriptive only, nothing chosen: on the real curves p4v2:E at real m illum about 0.18 lies between E = 6
+    (0.212 / 0.799) and E = 8 (0.149 / 0.759), i.e. i+b recall about 0.78 against the reference's 0.625. The two
+    curves meet at very low confusion (≈ 0.07, recall ≈ 0.59).
+- **Why the synthetic and real maps differ:** the geometric mask (point 4).
+
+### 4. Coverage recall on real pairs (illum OR geom w < 0.5 within 1 px of the segment)
+- **The geometric mask alone crosses 0.376 of i-pair segments, 0.815 of b and 0.637 of m.**
+  - i pairs are on one surface by construction, so geom_v1_1's w < 0.5 fires on many real shadow boundaries.
+- Coverage is therefore about 0.95 for every method: step 0.978, ref 0.958, p4 0.956. It doesn't separate the methods
+  on real pairs.
+- **Decomposition of the reference on real pairs:**
+  - geom removal alone: i+b recall 0.963 → 0.651, m illum 0.658 → 0.263;
+  - material removal alone: 0.832 and 0.429.
+  - The reference's low real m confusion and its low real recall are both mostly the geometric mask removing step
+    edges wholesale. Much of real material and shadow structure lies inside w < 0.5 bands.
+
+## Phase 4.5 review and pre-Phase-5 diagnostics (2026-11-09)
+
+User decisions:
+- Tuned Phase 4 is Phase 5's input. The synthetically matched point (k = 2, `det/p4_k2`) is a second reference.
+- Every real-pair table now includes the diagnostics "p4 + geom" (`det/p4_geom`: illum/ambiguous minus 2 px around
+  w < 0.5, the reference's removal) and "ref without geom" (`det/ref_nogeom` → `diag_mat`).
+- **Comparison rule from now on (rule 3):**
+  - Read real i+b recall off each method's real curve at m-confusion 0.1, 0.2 and 0.3.
+  - CIs come from an image bootstrap that recomputes the whole curve per resample. Recall is made non-decreasing in
+    confusion (the upper envelope). A level outside the curve's range is not reached; there is no extrapolation.
+  - No operating point is chosen on real pairs.
+- Phase 5 targets: large ISD error, coincident edges, lightness-only edges. Phase 5 is tuned on synthetic v2 plus
+  both stress sets. **Not started:** the user asked for the diagnostics below first.
+- Tool: `phase45_diag.py {rule3, leak, isd, gate}` → `outputs/scores/phase45/*.md|json`, `leak_montage.png`.
+  - `operating_curves.py` now takes method families as a parameter. Its earlier output is unchanged, verified.
+  - `illum_edges.labels` gained an optional direction gate (`gate_c`, `gate_margin`). It is off by default.
+
+### Rule 3 on the frozen real pairs (recall at m-confusion 0.1 / 0.2 / 0.3)
+
+| method | @0.1 | @0.2 | @0.3 |
+|---|---|---|---|
+| step_raw (r ↑) | 0.433 [0.05, 0.80] | 0.691 | 0.813 |
+| ref_w0.5 (r ↑) | 0.604 [0.42, 0.77] | not reached (max 0.181) | – |
+| ref without geom | 0.663 [0.45, 0.90] | 0.762 | 0.796 |
+| **p4 (E)** | 0.684 [0.53, 0.86] | 0.791 [0.64, 0.92] | 0.817 |
+| p4 k = 2 | 0.690 | 0.780 | 0.797 |
+| p4 + geom | 0.597 | 0.618 | 0.633 (reach 0.55) |
+
+- **p4 − ref without geom:** +0.021 [−0.17, 0.15], +0.029 [−0.04, 0.11], +0.021 [−0.03, 0.08].
+- **p4 + geom − ref:** −0.008 [−0.08, 0.04] at 0.1.
+- **At matched real m-confusion, Phase 4 is indistinguishable from the step detector minus material edges.** Its
+  earlier real advantage over the reference came from the reference's geometric mask, which moves the reference
+  down the same curve.
+- Material removal and the direction test both beat the raw step detector at low confusion (+0.25 at 0.1, but with a
+  wide CI).
+
+### geom_v1_1 leak check
+- **Leak:** w < 0.5 is within 2 px of the i-pair step location (max |∇ log brightness|) in 0.305 of the pairs; in
+  0.197 of patch_ok pairs.
+- **Elsewhere on the segment:** 0.270 of the points more than 4 px from the step, and 0.333 of the pairs have at least
+  one such point. **So it is not a leak specific to shadow edges.** w < 0.5 covers broad regions.
+- 084 dominates: 0.742 at the step vs 0.664 elsewhere. 070 0.40/0.34, 090 0.25/0.24, 088 and 075 about 0.03–0.05.
+- The montage shows whole railings, wall faces and building corners under w < 0.5, not thin bands.
+- In leak cases the w at the step has median 0.06. In 92% of them w < 0.5 holds at the step pixel itself.
+
+### ISD-error characterization (real i pairs, resize-512)
+- **Total angle:** median 2.0° (patch_ok 1.8°). Using the map at A, B or the midpoint makes no difference (2.00 /
+  1.99 / 2.01).
+- **Signed components** (+ toward g means the measured ISD is closer to neutral than the map):
+  - toward-g: median +0.41 [IQR −0.99, 2.32];
+  - perpendicular: median −0.41 [−1.96, 0.23].
+- **Per-image mean bias** explains 0.44 of the mean squared error (patch_ok 0.32). Most of it is 084: +5.1° toward g
+  and −4.1° perpendicular. Other images' means are within ±1.5°.
+- **Relations:**
+  - θ = angle(n, g): no relation (ρ −0.03; per image +0.05).
+  - Distance to the nearest w < 0.5: ρ −0.38. Total median 3.8° within 2 px vs 1.6° beyond 20 px; confounded with
+    084.
+  - **Step size:** toward-g ρ +0.29 (patch_ok +0.47). Larger steps give a measured ISD closer to neutral (patch_ok
+    medians: −0.8° and −1.1° for the two smaller quartiles, +0.4° and +1.9° for the larger).
+- This is what the two-illuminant model predicts. With L_D/L_A = κ_c q, the ISD direction log(1 + κ_c q) depends on q:
+  small steps point along κ, large steps tend toward neutral plus log κ. **A single per-pixel ISD can't fit every step
+  size.** This supports target (a): estimate the ISD along each contour from its own step.
+
+### Two-hypothesis direction gate (diagnostic, nothing re-tuned)
+- Rule: angle(m, n) ≤ c and angle(m, g) − angle(m, n) ≥ margin, replacing sig1 and the neutral rule;
+  c ∈ {3.4, 5, 6, 8}, margin ∈ {0, 1, 2}.
+- **Synthetic, at E = 4:**
+  - Lightness-only illum falls from 0.457 to 0.12–0.19 at margin 0, and to 0.06–0.10 at margin 2.
+  - v2 recall falls from 0.762 to 0.59–0.73 (margin 0) and 0.51–0.63 (margin 2).
+  - Coincident recall: 0.04–0.20.
+- **Real, rule 3:** no configuration improves the real curve. At 0.1 the differences are +0.00 to +0.05, every CI
+  including 0. At 0.2 they are −0.004 to −0.097, and several CIs exclude 0 (c 3.4 / m 0 and m 1; c 5 / m 2).
+  - Margins hurt everywhere.
+  - Small c makes the curve end below 0.2–0.3 (not reached).
+- **Conclusion:** the gate moves the operating point along roughly the same real curve and removes no real confusion
+  that the E threshold doesn't. Real m-pair confusion isn't mainly a neutral-vs-ISD direction problem at the pixel
+  level.
+
+## Real m-pair confusion analysis (2026-11-09)
+
+User decisions:
+- geom_v1_1: no illumination leak. On 084 the rail/coping shadow coincides with a real depth edge, and the slanted
+  shadow across the steps is not in w. The mask's breadth comes from the Laplacian channel and is downstream; not
+  analyzed further here.
+- **Reporting rule from now on:** every pooled real-pair number is given with and without 084.
+  - `real_pairs_report.py`: the "without 070" column became "without 084", with image CIs, for i+b and m. Paired
+    differences come for all images and for without 084. Comparisons added: p4 − ref_nogeom and p4_geom − ref.
+  - `phase45_diag.py rule3` / `gate` add a without-084 table.
+
+### Tool: `m_confusion.py` → `outputs/scores/m_confusion/`
+Files: `report.md`, `<method>_pairs.csv`, montages `<method>_called.png` / `<method>_not_called.png` (40 each).
+- **Material-boundary location:** the maximum in-plane gradient along the segment, with the map ISD at the
+  midpoint projected out.
+  - Where the in-plane step is below max(0.05, 6 × the profile noise), the own-step gradient is used instead. That
+    applies to 22% of m pairs, mostly lightness-like.
+- **[B] Categories** (precedence 2 > 3 > 4 > 1):
+  - (2) no crossing within 2 px of the boundary;
+  - (3) darker side's per-pixel log noise ≥ 0.04;
+  - (4) step within 15° of the ISD;
+  - (1) otherwise.
+- **Also flagged:** the crossing lies only inside the A/B patch squares; the crossing contour also crosses an i/b
+  segment.
+
+### Results (called = centre rule)
+
+| method | images | called | (1) chromatic boundary | (2) elsewhere | (3) dark/noisy | (4) lightness-like | only inside patches |
+|---|---|---|---|---|---|---|---|
+| p4 | all | 162/476 (0.340) | 4 (2%) | 107 (66%) | 9 (6%) | 42 (26%) | 40 |
+| p4 | w/o 084 | 117/368 (0.318) | 3 | 66 (56%) | 8 | 40 (34%) | 22 |
+| ref_nogeom | all | 204/476 (0.429) | 37 (18%) | 91 (45%) | 13 (6%) | 63 (31%) | 42 |
+| ref_nogeom | w/o 084 | 151/368 (0.410) | 23 | 57 (38%) | 11 | 60 (40%) | 24 |
+
+- **The direction test does its job on chromatic boundaries:** p4 calls 4 of them illumination, against 37 for
+  step − material.
+- **p4's remaining confusion:**
+  - **Elsewhere on the segment (2).**
+    - Distances from the boundary: 2–4 px 34, 4–8 px 52, 8–16 px 20, > 16 px 1.
+    - 37 of these lie only inside the patches. The centre rule counts patches; the old excl rule didn't, which is
+      why p4's m rate is 0.340 under the centre rule and 0.221 under excl.
+    - What they are (montage):
+      - texture fragments on gravel, rock and grass (088);
+      - shading/shadow bands parallel to the material boundary (the 084 rail);
+      - offset responses a few px from the boundary.
+  - **Lightness-like boundaries (4).** These are physically ambiguous.
+- **Called vs not called (p4):**
+  - In-plane step median 0.27 vs 0.38.
+  - ISD angle median 12.6° vs 21.8°.
+  - Brightness and noise are similar: darker-side σ 0.017 vs 0.016. Dark/noise is a minor cause.
+- **"Contour also crosses an i/b segment": 0.00 (p4), 0.03 (ref_nogeom).** p4's illum output is highly fragmented
+  (088: 785 components, median 5 px). This is relevant to Phase 5's contour linking.
+
+### Without 084
+- **i+b recall at default:** ref 0.753, ref_nogeom 0.920, p4 0.903, p4_geom 0.736, step 0.955.
+- **m illum:** ref 0.215, ref_nogeom 0.410, p4 0.318, p4_geom 0.185.
+- **Rule 3** (recall at m 0.1 / 0.2 / 0.3):
+  - p4: 0.720 / 0.884 / 0.903
+  - ref without geom: 0.764 / 0.868 / 0.902
+  - p4 − ref without geom: −0.044 [−0.22, 0.15], +0.015 [−0.07, 0.10], +0.001 [−0.03, 0.06]
+  - p4 + geom − ref: −0.013 at 0.1, −0.004 at 0.2
+  - p4 k = 2: 0.764 / 0.884 / 0.896
+- The equivalence holds without 084 as well.
+
+## Split confusion metrics and blind review set (2026-11-09)
+
+User decisions:
+- m-confusion analysis accepted, including the categories and thresholds.
+- Confusion is split into three metrics:
+  - (a) boundary confusion: an illum crossing within 2 px of the located material boundary;
+  - (b) off-boundary FA on m segments;
+  - (c) patch FA rate: the share of pixels inside all pairs' patches, i, m and b, that carry an illum detection.
+- i+b recall stays on the centre rule.
+- Blind review: 80 m pairs per method, no overlay; the user reviews blind, and fixes go into a new snapshot.
+- Phase 5 is to be proposed before it is implemented. See `PHASE5_DESIGN.md`.
+
+### Tool: `split_metrics.py {metrics, blind}` → `outputs/scores/split/metrics.md|json`, `outputs/annotate/blind_review/`
+- **[B] Rule-3 levels on the split axes:** (a) at 0.05 / 0.10 / 0.15 and (c) at 0.001 / 0.002 / 0.003.
+  - The requested m-confusion levels 0.1 / 0.2 / 0.3 are outside these axes' ranges. At the default points (a) is
+    0.07–0.24 (step_raw 0.50) and (c) is 0.0035–0.011.
+  - The reference curves only extend downward from their default point, so higher levels go unreached.
+  - Lean: keep these levels for the split axes.
+
+### Default points
+
+| method | images | i+b recall | (a) boundary | (b) off-boundary | (c) patch FA |
+|---|---|---|---|---|---|
+| step_raw | all | 0.962 | 0.498 | 0.317 | 0.0091 |
+| ref_w0.5 | all | 0.625 | 0.116 | 0.099 | 0.0035 |
+| ref_nogeom | all | 0.832 | 0.237 | 0.254 | 0.0076 |
+| p4 | all | 0.817 | 0.116 | 0.265 | 0.0111 |
+| p4_k2 | all | 0.790 | 0.095 | 0.206 | 0.0088 |
+| p4_geom | all | 0.605 | 0.069 | 0.092 | 0.0053 |
+
+- Without 084: p4 0.903 / 0.139 / 0.228 / 0.0107; ref_nogeom 0.920 / 0.255 / 0.215 / 0.0066.
+- **p4's boundary confusion equals the full reference's (0.116) and is half that of ref_nogeom (0.237).** That is the
+  direction test working.
+- **Off-boundary FA and patch FA are where p4 is worst:** (b) 0.265 and (c) 0.0111, the highest of all methods. These
+  are the texture fragments, i.e. Phase 5 target (i).
+
+### Rule 3 on the split axes (image CIs)
+- **(a) boundary confusion, all images** (recall at 0.05 / 0.10 / 0.15):
+  - p4: 0.620 / 0.805 / 0.837
+  - ref without geom: 0.661 / 0.760 / 0.788
+  - difference: −0.041 [−0.32, 0.17], +0.045 [−0.14, 0.16], +0.049 [−0.03, 0.11] (reach 0.79)
+- **(a), without 084:**
+  - difference: −0.205 [−0.38, 0.01], −0.018, +0.022.
+  - At the very strict level 0.05, p4 is lower, because its curve reaches low boundary confusion only at high E.
+- **(c) patch FA, all images** (recall at 0.001 / 0.002 / 0.003):
+  - p4: 0.668 / 0.750 / 0.774
+  - ref without geom: 0.639 / 0.723 / 0.763
+  - difference: +0.03, +0.03, +0.01, every CI including 0
+- **(c), without 084:** −0.014 / +0.003 / −0.011.
+- **p4 + geom − ref on (c):** −0.035 [−0.08, −0.01] at 0.002 without 084. The geometric removal costs p4 slightly
+  more recall than it costs the reference.
+- **Conclusion:** on every axis, with and without 084, p4 and ref_nogeom are within noise of each other at matched
+  confusion. p4's advantage at boundaries is offset by more off-boundary and patch false alarms.
+
+### Blind review set (`outputs/annotate/blind_review/`; replaces the first per-method version)
+The user revised the request. The earlier per-method 80-pair set and its montages were deleted.
+- **Sample:** 100 m pairs of the frozen snapshot, 25 per group, shuffled (seed 2).
+  - Groups by who calls the pair illumination: both p4 and step − material; p4 only; step − material only; neither.
+  - Available pairs per group: 86, 76, 118 and 196.
+- **Review list:** `review_blind.csv` holds **only t and image**. The key, with order, group and the two calls, is in
+  `review_blind_key.csv`.
+- **Tool (annotate_pairs.html review mode):**
+  - Verdict keys for the selected listed pair: `k` keep, `f` fixed (it warns if no edit was made since the pair was
+    opened), `d` delete (the pair moves to the deleted list).
+  - Relabelling with `i/m/b/t` on a listed pair is logged as a `relabel` verdict (from/to).
+  - Verdicts are kept per pair in `review_verdicts` [{verdict, at, list, …}] and are undoable with `u`. The export
+    gets a `review_verdict` column (the last verdict).
+  - **[B] `f` clash:** in review mode `f` is the verdict key, so `F` (Shift+f) fits the view. Outside review mode, `f`
+    still fits.
+  - The tool contains no detection data (self-test check).
+  - Self-test: 72 checks PASS, 8 of them new for verdicts.
+  - Procedure: ANNOTATION_GUIDE.md §9.
+- **After the reviewed snapshot comes back:** unblind; report error and relabel rates per group with CIs; re-score
+  on both snapshots.
+
+### In-image confusion examples: SEALED (`outputs/scores/m_confusion/examples_SEALED/`, `m_confusion_examples.py`)
+- **Pairs used:** only those not in the blind set (verified: 0 overlap). For p4 and step − material, 3 examples per
+  cause, from different images where possible.
+- **Cause (2) is split** (precedence 2a > 2b > 2c > 2d):
+  - 2a inside a patch: every crossing pixel inside a patch square;
+  - 2b offset response: the nearest crossing 2–4 px from the boundary;
+  - 2c shading band: the crossing contour ≥ 20 px with its principal axis within 30° of the boundary tangent;
+  - 2d texture fragment: everything else.
+- **Each example:** a thumbnail with a box, and a zoomed crop showing the segment, both patches, the boundary tick,
+  illum (magenta) and material (cyan) detections. The caption gives the cause, |dperp|, dpar and ds.
+- **Output:** 41 examples in 14 panels. ref_nogeom 2c has only 2 eligible pairs.
+- The cause tallies with the sub-types are saved with the examples. **Not opened and not reported until the blind
+  review is returned.**
+
+## Blind review returned; snapshot v2; sky rule; re-scoring (2026-11-09)
+
+### 1. Provenance check
+- **Chain:** v2 `pairs_2026-11-09T05-33-47.json` has `loaded_from` = […, `pairs_2026-11-09T00-25-43_balanced.json`]. That
+  is v1, whose SHA-256 c8d99a82… is unchanged.
+- **Changes to pairs NOT in `review_blind.csv`: 37, none with a verdict**, all made during the session
+  (05:02–05:28).
+  - 36 m pairs were deleted: 26 on 070, 8 on 082, 2 on 084.
+  - 1 m pair was moved on 084.
+  - **34 of the 36 deletions are sky pairs.** v1 has 39 pairs with a patch on the sky mask. All 39 are deleted in v2;
+    34 lay outside the list and 5 inside.
+  - The only non-sky changes outside the list are 2 deletions and 1 move, all on 084.
+
+### 2. Unblinded (`unblind_review.py` → `outputs/annotate/blind_review/unblinded/{report.md, outcomes.csv}`)
+- **Outcome definition:** each pair's final state against v1. The verdict log is cross-checked; 5 listed pairs had no
+  verdict, and 1 "keep" was in fact moved.
+- **All 100 listed pairs:**
+  - keep 0.30, fix 0.47, relabel to b 0.01, relabel to i 0.00, delete 0.22;
+  - any error 0.70 [0.60, 0.78];
+  - label error (delete or relabel) 0.23 [0.16, 0.32].
+- **Per group,** any error / label error:
+
+  | group | any error | label error |
+  |---|---|---|
+  | both | 0.68 | 0.16 |
+  | p4 only | 0.80 | 0.28 |
+  | step − material only | 0.68 | 0.24 |
+  | neither | 0.64 | 0.24 |
+
+  - Chi-square across the 4 groups: p = 0.63 (any error), 0.78 (label error).
+  - Fisher, called groups vs neither: p = 0.46 and 1.00.
+- **Fixes (47):** median largest endpoint move 3.2 px (p75 5.2, max 12); 36 move more than 2 px; 7 change a half-size.
+- **With the sky rule** (95 pairs): label error 0.19 [0.12, 0.28]; any error 0.68.
+- **Decision rule:**
+  - Errors are similar across groups, so the labels are not biased toward either detector's calls, and the
+    m-confusion numbers were not inflated by the labels.
+  - **Overall error > 10%** (label errors alone 19–23%), so **recommend a full blind m review.**
+
+### 3. v2 frozen
+- `pairs_2026-11-09T05-33-47.json`: read-only, SHA-256 `6b71702d7ce46dff7a3cb3f48160a68a97279505f6bff85d5b4ad5954e28a952`,
+  recorded in FROZEN_SNAPSHOT.md.
+- Contents: 871 pairs (i 426, b 28, m 417) and 67 deleted.
+
+### 4. Sky rule (from now on, v1 and v2)
+- `pairs_score.read_pairs` excludes every pair with any patch pixel on the geom_v1_1 sky mask (upsampled nearest, as
+  `common.load_geom`).
+- **v1:** 39 excluded, all m (070 29, 082 10).
+- **v2:** 0 excluded.
+- **Snapshot switch:** real-pair scripts take `PAIRS_SNAPSHOT=v1|v2`, and v2 outputs go to `*_v2/`.
+- Not changed: the leak and ISD diagnostics and the m-confusion analysis stay v1 analyses.
+
+### 5. Re-scoring
+Files: `outputs/scores_pairs/frozen{,_v2}/report.md`, `outputs/scores/split{,_v2}/metrics.md`,
+`outputs/scores/phase45{,_v2}/rule3.md`.
+- **v1 (sky rule) and v2 agree within about 0.01 everywhere.**
+- **Default points:**
+
+  | snapshot | method | i+b recall | (a) boundary | (b) off-boundary | (c) patch FA |
+  |---|---|---|---|---|---|
+  | v2 | p4 | 0.817 | 0.122 | 0.273 | 0.0113 |
+  | v2 | ref_nogeom | 0.833 | 0.254 | 0.264 | 0.0072 |
+  | v2 | ref | 0.623 | 0.125 | 0.110 | 0.0034 |
+
+- **Rule 3, real m-confusion axis, v2:**
+  - p4 − ref without geom: +0.007 / +0.028 / +0.027 at 0.1 / 0.2 / 0.3, every CI including 0.
+  - Without 084: −0.111 / +0.006 / +0.007.
+  - p4 + geom − ref: −0.008 at 0.1.
+- **The sky rule changes the raw step detector most.** At m 0.1 it rises from 0.43 to 0.63 (v1), because sky m pairs
+  inflated its confusion.
+- **Split axes, v2:**
+  - (a) without 084: p4 − ref without geom at boundary confusion 0.05 is −0.274 [−0.44, −0.04]. At a very strict
+    boundary-confusion level, p4 is worse.
+  - (c) patch FA: p4 + geom − ref is −0.04 [−0.07, −0.02] at 0.002.
+  - Everything else is within noise.
+- **Conclusion:** unchanged. At matched real confusion, Phase 4 ≈ step − material.
+
+### 6. Examples unsealed (`outputs/scores/m_confusion/examples/`)
+Tallies: v1, no sky rule, all called m pairs.
+
+| cause | p4 | step − material |
+|---|---|---|
+| (1) chromatic boundary | 4 | 37 |
+| (2a) inside a patch | 37 | 35 |
+| (2b) offset response | 27 | 31 |
+| (2c) shading band | 13 | 6 |
+| (2d) texture fragment | 30 | 19 |
+| (3) dark/noisy | 9 | 13 |
+| (4) lightness-like | 42 | 63 |
+
+## Phase 5: contour-level detector (2026-11-09)
+
+User decisions:
+- Partially coincident stress set added. In the fully coincident set, ambiguous counts as acceptable.
+- Lightness-only contours become ambiguous. Recall is reported two ways (illum; illum ∪ ambiguous), with the cost on
+  070/079/082 given separately.
+- c_wide is tuned in 5–10° on v2.
+- Material output is unchanged.
+- Recall is also reported on textured images.
+- Tuning uses synthetic data only. Real pairs are evaluated on v2 with the split metrics.
+
+### New stress set (b′): `stress_partial.py` → `outputs/stress_partial`
+- 20 images, each original twice.
+- Per image: 2 partial masks and 2 albedo-only masks.
+- **Partial masks:**
+  - The shadow occluder is the material blob's polar radius plus d(φ). d = 0 on 30–70% of the angles and D sin² (D = 8–20
+    px) elsewhere, so the shadow leaves the material boundary tangentially. Corners would split contours.
+  - The coincident fraction of the shadow edges: median 0.47.
+  - GT kinds: coincident, shadow (clean part), albedo_in_shadow, albedo.
+
+### Implementation: `contours.py` (+ `contours_tune.py`); full description in its docstring
+- Candidates are Phase 4's NMS pixels with E ≥ t_link.
+- **Thinning:** Zhang–Suen, in numpy (no skimage or ximgproc available). Without it, 2–3 px thick NMS lines made most
+  pixels "junctions", and shadow contours had a median length of 1 px.
+- **Junctions:** crossing number ≥ 3.
+- **Linking:**
+  - Tangents must continue within 30°, and the gap may be up to 3 missing pixels.
+  - NMS lines of slanted edges come in shingled runs offset sideways by up to 3 px, so linking also accepts a lateral
+    offset of ≤ 3.5 px.
+  - Unit tests: straight line, blob, gap, crossing, shingled runs, two parallel lines (stay separate).
+  - With these fixes, the share of shadow pixels in contours shorter than 15 px fell from 71% to 27%.
+- **Contour features:**
+  - the contour's own ISD n_c (clean pixels within 6°), a_map, the neutral margin;
+  - piecewise step constancy;
+  - side-colour changes at constant step (K at 0.05 / 0.10 / 0.20);
+  - lightness-order flips, texture, candidate density.
+- **[B] Correction to the accepted design.**
+  - Texture-equality evidence (C) is dropped as positive evidence for illumination. An albedo scaling preserves log
+    texture exactly, like a shadow, so C passed on nearly every lightness-only contour and nothing came out ambiguous.
+  - Texture now only rejects: a contour whose sides differ in texture, with enough power, is not output.
+  - Illumination needs evidence A (off-neutral) or B (constant step across materials). This matches the user's plan:
+    texture under (i), constancy under (ii).
+- **Carrying:** clean pixels plus non-clean runs ≤ L_carry, or all pixels (`out_all`).
+- **Tuning:**
+  - 600 random configurations, 2-fold CV by image.
+  - Maximize v2 illum recall subject to: synthetic material-edge illum ≤ 0.352, FA ≤ 185.5, partial coincident recall
+    ≥ Phase 4's 0.149.
+  - 133 configurations were feasible.
+- **Chosen:** t_link 3, L_min 5, e_c 5, τ_s 0.1, τ_dir 5, τ_iso 1.1 (density rejection off), τ_flip 1.1 (off), c_wide 10,
+  m0 3, col_j 0, τ_χ 0.4, τ_pow 1.6e-3, L_carry 0, out_all 0.
+- **CV held-out v2 recall:** 0.753 (that configuration had FA 265 on its test fold) and 0.441.
+- **Runtime:** median 4.34 s, max 5.83 s per image (one image over 5 s).
+
+### Synthetic results (Phase 5 vs Phase 4)
+
+| measure | Phase 5 | Phase 4 |
+|---|---|---|
+| v2 base recall, illum | 0.624 | 0.759 |
+| v2 base recall, illum ∪ ambiguous | 0.703 | 0.762 |
+| v2 d0 recall | 0.643 | |
+| v2 sv recall | 0.602 | |
+| v2 FA / 1k | 157 | 157 |
+| v2 FA > 20 px from any change / 1k | 25.7 | 4.9 |
+| synthetic material-edge illum | 0.341 | 0.361 |
+| lightness-only: illum | 0.437 | 0.442 |
+| lightness-only: ambiguous | 0.167 | 0.015 |
+| fully coincident: recall | 0.343 | 0.152 |
+| fully coincident: recall incl. ambiguous | 0.364 | |
+| fully coincident: albedo illum | 0.005 | 0.024 |
+| partial: coincident recall | 0.355 | 0.149 |
+| partial: clean shadow sections | 0.608 | 0.652 |
+| partial: albedo in shadow called illum | 0.142 | 0.095 |
+
+- The non-local FA increase is a property of contour-level decisions: a contour crossing the injected region can
+  change class along its whole length.
+- On lightness-only edges, B fires. The stress masks multiply whatever lies underneath, so their boundaries cross
+  materials with a constant step, which is physically identical to a neutral-ISD shadow.
+
+### Real pairs, v2 (sky rule; `outputs/scores_pairs/frozen_v2`, `outputs/scores/split_v2`, `outputs/scores/phase45_v2`)
+- **Default points (Phase 5 / Phase 4):**
+
+  | measure | Phase 5 | Phase 4 |
+  |---|---|---|
+  | i+b recall | 0.760 | 0.817 |
+  | i+b recall without 084 | 0.856 | 0.904 |
+  | (a) boundary confusion | **0.211** | 0.122 |
+  | (b) off-boundary FA | **0.173** | 0.273 |
+  | (c) patch FA | **0.0047** | 0.0113 |
+  | lightness-like m called illum | 0.577 | 0.466 |
+
+- **Target (i) works:** off-boundary FA −37%, patch FA −58%.
+- **Boundary confusion rises.** Whole contours are labelled, so illumination spreads onto material boundaries that
+  join a contour, or that carry evidence B.
+- **Rule 3, recall at fixed confusion (Phase 5 illum ∪ ambiguous − Phase 4), image CIs:**
+  - m-confusion axis: at 0.2 −0.109, at 0.3 −0.057. Level 0.1 reached in only 0.80 of resamples.
+  - (a) boundary axis: at 0.10 −0.27 [−0.62, −0.06]; at 0.15 −0.15 [−0.56, −0.04].
+  - (c) patch axis: at 0.001 −0.07 [−0.19, −0.01]; at 0.002 −0.08 [−0.11, 0.00]; at 0.003 −0.04 [−0.10, 0.02].
+  - Without 084, similar or worse.
+  - **Phase 5 as tuned does not beat Phase 4 on real pairs on any axis.**
+- **Recall cost on the near-neutral images 070/079/082 (i+b, n = 109):**
+
+  | method | illum | illum ∪ ambiguous |
+  |---|---|---|
+  | p5 | 0.761 | 0.872 |
+  | p4 | 0.899 | 0.908 |
+  | ref_nogeom | 0.908 | 0.908 |
+
+  Making these contours ambiguous costs 0.11 recall here.
+- **Textured images** (Phase 4 candidate density: 088 0.203, 080 0.196, 090 0.173 ≥ the others' 0.148–0.171):
+
+  | images | p5 | p4 | ref_nogeom |
+  |---|---|---|---|
+  | top 3 by density | 0.925 | 0.947 | 0.977 |
+  | 080/088 | 0.845 | 0.897 | 0.948 |
+
+  - τ_iso was tuned to 1.1, i.e. dense-texture rejection is OFF. The loss there comes from other criteria (E, L_min,
+    step constancy).
+
+## Phase 5 review: stress-set correction and ablations (2026-11-09)
+
+User decisions:
+- Blind review accepted (no bias). The full blind m review is deferred until just before the Phase 6 decision: label
+  noise is non-differential, so it dilutes method differences.
+- **Stopping rule:** if no variant beats Phase 4 at matched real confusion on v2, say so, and recommend the simplest
+  method within noise of the best.
+
+### Stress sets
+- **Renamed "neutral-shadow"**: `outputs/stress` → `outputs/stress_neutral_shadow`; also det_stress, step/stress,
+  scores/stress and the p5 cache.
+  - Its masks multiply whatever lies underneath, so the boundaries cross other materials with a constant step:
+    physically a neutral-ISD shadow.
+  - Expected output there: illumination or ambiguous.
+  - The Phase 4.5 curves' "synthetic confusion" used this set as confusion. Those numbers are historical.
+- **New lightness-only set (`stress_lightonly.py` → `outputs/stress_lightness`):**
+  - 30 sources: each original and its 2 v2 base variants with the largest umbra.
+  - 99 masks, radius 12–35 px.
+  - Each mask lies inside one homogeneous region: distance ≥ 1.25 R + 6 px to the structure map (blurred log-RGB
+    gradient > 0.05, invalid or sky pixels, injected shadow edges).
+  - Homogeneity check: inside and in a 6 px ring outside, per-channel std ≤ 0.08 and the means differ by ≤ 0.05.
+  - The 084 original has no qualifying region (0 masks).
+  - Boundary px: lit 4,147, injected shadow 1,433, real non-lit 6,640.
+  - Illum rate: reference 0.637, Phase 4 0.453.
+- **[B] Ablation tuning used the corrected sets.**
+  - The synthetic-confusion cap is the reference's illum rate on lightness-only plus albedo-only edges, pooled: 0.368
+    (Phase 4: 0.258).
+  - The neutral-shadow set is reported but not penalized.
+  - The other constraints are unchanged: FA ≤ 185.5; partial coincident recall ≥ 0.149 for B, C and D.
+
+### Ablations (`ablations.py`, `ablation_report.py` → `outputs/ablations/report.md`; 400 configs each, 2-fold CV)
+Variants:
+- **A:** Phase 4 + contour veto (length, step/direction consistency, density, texture difference).
+- **B:** A + carry along supported contours.
+- **C:** B + an ambiguous class for evidence-free contours.
+- **D:** full Phase 5.
+- **A\*** (extra): A with Phase 5's veto parameters. **A tunes to almost no veto:** on synthetic data the FA cap is
+  not binding (Phase 4 is at 157), so fragments cost nothing.
+
+| variant | v2 recall illum / +amb | v2 FA | FA far (>20 px) | lightness-only illum (amb) | coincident set coinc (+amb) | partial coinc |
+|---|---|---|---|---|---|---|
+| Phase 4 | 0.759 / 0.762 | 157 | 4.9 | 0.453 (0.05) | 0.153 | 0.149 |
+| A | 0.753 / 0.755 | 151 | 5.5 | 0.439 | 0.150 | 0.147 |
+| A* | 0.726 / 0.728 | 158 | 13.8 | 0.434 | 0.139 | 0.143 |
+| B | 0.502 / 0.502 | 185 | 51.7 | 0.215 | 0.105 | 0.152 |
+| C | 0.602 / 0.759 | 184 | 35.0 | 0.355 (0.18) | 0.190 | 0.170 |
+| D | 0.624 / 0.703 | 157 | 25.7 | 0.440 (0.40) | 0.364 | 0.355 |
+
+- **Real v2 default points** (i+b recall illum / +amb; (a) boundary; (b) off-boundary; (c) patch):
+
+  | method | i+b recall | (a) | (b) | (c) |
+  |---|---|---|---|---|
+  | P4 | 0.817 / 0.822 | 0.122 | 0.273 | 0.0113 |
+  | A | 0.815 | 0.122 | 0.264 | 0.0112 |
+  | A* | 0.758 | 0.108 | 0.230 | 0.0097 |
+  | B | 0.692 | 0.103 | 0.153 | 0.0032 |
+  | C | 0.819 / 0.859 | 0.149 | 0.233 | 0.0066 |
+  | D | 0.760 / 0.788 | 0.211 | 0.173 | 0.0047 |
+  | step − material | 0.833 | 0.254 | 0.264 | 0.0072 |
+
+- **Rule 3, real m-confusion axis, v2, variant − Phase 4 at 0.1 / 0.2 / 0.3:**
+
+  | variant | @ 0.1 | @ 0.2 | @ 0.3 |
+  |---|---|---|---|
+  | A | 0.000 | −0.001 | −0.001 |
+  | A* | −0.04 | −0.05 | −0.05 |
+  | B | −0.11 | −0.10 | not reached |
+  | C | −0.12 [−0.20, −0.02] | −0.01 [−0.17, 0.03] | +0.026 [−0.02, 0.04] |
+  | D | −0.27 [−0.55, −0.02] | −0.11 [−0.36, −0.03] | −0.06 [−0.15, −0.01] |
+
+  - Without 084: C −0.13 / −0.06 / +0.02; D −0.44 / −0.18 / −0.05.
+  - Boundary axis (a): every variant ≤ Phase 4.
+  - Patch axis (c): C +0.026 at 0.003; everything else ≤ Phase 4.
+- **Readings:**
+  - The contour veto alone gains nothing on real pairs. With Phase 5's settings (A*) it costs 0.04–0.05 recall at
+    matched confusion.
+  - Carrying (B) hurts.
+  - The ambiguous class (C) recovers B's loss and lowers patch FA (0.0066 vs 0.0113). C is within noise of Phase 4
+    at 0.2–0.3 but worse at 0.1.
+  - Whole-contour classification (D) is worst on real pairs, though best on the coincident stress sets.
+  - Every contour stage raises non-local FA on synthetic data (A* 13.8 to B 51.7 vs 4.9).
+- **Stopping-rule status before step 3:**
+  - No variant beats Phase 4 at matched real confusion on v2.
+  - Phase 4 and step − material are within noise of each other on every axis. Without 084, step − material is better
+    at the strictest levels (m 0.1: +0.11; boundary 0.05: +0.27).
+
+## Phase 6 preparation (2026-11-09): frozen candidates, draft report, held-out protocol
+
+The ablations were accepted and the stopping rule fired: no step 3.
+
+### Frozen candidates (`frozen/`, `candidates.py`)
+- **Frozen:** step_minus_material (dev diag_mat / ref_nogeom), phase4 (p4) and variant_c (ablC).
+  - Each has `params.json` and a README.
+  - `frozen/MANIFEST.json` (read-only, SHA-256 2d51fb84…) holds the SHA-256 of the parameters and of every code file
+    each candidate runs, the output constants and the sweeps. Its `scorer` entry covers the held-out scorer and the
+    labelling tools.
+- **`candidates.py run`:**
+  - Refuses on any hash mismatch; `--allow-modified` overrides it and is recorded.
+  - Writes, per image: illum, ambiguous and material masks, `soft`, `w_illum`, `w_union` (with geom_v1_1) and
+    `p4_prob` (phase4 and variant_c).
+  - With `--sweep`, it also writes the dev curve families.
+  - step_raw and ref_w0.5 are available with `--baselines`.
+- **`ablations.prep` refactored** into `prep` plus `prep_from` (in-memory contours and Phase 4 candidates). The cached
+  path is unchanged.
+- **`candidates.py verify`:** on the 10 dev originals, every mask of the five methods and every point of the three
+  curve families is bit-identical to `outputs/det`.
+- **[flag] Soft map:** the same construction from the hard masks for all three candidates (the step detector has no
+  score):
+  - conf 1 (illum) or 0.5 (ambiguous) × exp(−max(d − 2, 0)² / 2) within 5 px;
+  - w_illum = 1 − 0.95 soft;
+  - w_union = clip(min(geom w, w_illum), 0.05, 1);
+  - material edges are not relaxed.
+  - On 090: 12–19% of pixels have w_illum < 0.5, against 31% for geom.
+  - Lean: keep it until the smoothness loss says otherwise.
+- **Runtime, one thread:** step_minus_material 2.2–3.1 s (plus about 10 s to start the ../edges environment once per
+  run); phase4 3.2–3.4 s; variant_c 4.1–4.5 s.
+
+### Draft report (`REPORT.md`; tables from `phase6_report.py` → `outputs/phase6/`)
+- **Contents:** the three candidates plus step_raw and ref_w0.5 on synthetic v2, the four stress sets, real v2
+  default points and rule 3 on the m, (a) and (c) axes, with and without 084.
+- **Two runs gave identical tables.** `det_stress_*/ref_nogeom` were built from the stored step and material outputs.
+- **It states that v2 has been used for development:** design diagnostics, metric levels, selection of 3 of 9
+  methods, and the blind label review.
+- **New readings:**
+  - step_raw is within noise of every candidate on the m axis with all images (without 084 it trails
+    step_minus_material at 0.1): the real m-pair test has little power.
+  - Without 084, step_minus_material beats phase4 at (a) 0.05: +0.27 [0.04, 0.44].
+- **Bug fixed in `ablation_report.py`:**
+  - The (a) and (c) "curve range" column showed the last family's (step − material's) range on every row. The
+    recalls at the levels were per method and correct.
+  - `outputs/ablations/report.md` still shows the wrong ranges until it is regenerated.
+
+### Held-out protocol (`HELDOUT_PROTOCOL.md`, `ANNOTATION_GUIDE_v2.md`, `heldout.py`)
+- **Commands:** prepare (ISD maps + tool, no detectors), check, freeze (tool A, SHA-256, read-only) and score
+  (verifies every hash; frozen candidates + baselines with sweeps; dev metrics).
+- **Guards:**
+  - freeze refuses if `det/` exists;
+  - score refuses before the freeze;
+  - prepare refuses dev stems, byte-identical files and re-encoded copies (pixel hash);
+  - reruns are logged.
+- **Self-test:**
+  - default-point counts are identical to the dev scorer for all five methods on two renamed dev images;
+  - a regenerated ViT ISD map matches the dev map (median 0.003°, max 0.026°).
+- **Guide v2:**
+  - half ≥ 2 is a hard rule (65% of v2 pairs are half 1); 3 is preferred;
+  - no sky pairs, with a 10 px margin;
+  - m pairs only under demonstrably the same illumination and orientation;
+  - in reviews, edit only listed pairs (checked by `check --before --review-csv`);
+  - no candidate overlay;
+  - [flag] a soft cap of about 60 pairs per image.
+- **[flag] Pre-registered analysis (proposal):**
+  - primary: the m axis at 0.1 / 0.2 / 0.3 vs step_minus_material and vs phase4;
+  - leave-one-image-out ranges replace "without 084";
+  - decision rule: keep step_minus_material unless another candidate wins at ≥ 2 of 3 levels with CIs excluding 0
+    and is not significantly worse on (a) or (c);
+  - the (c) levels stay the dev levels, though held-out patches are larger.
+- **[flag] geom_v1_1 runs after the freeze:** it is a detector output, needed for the sky rule, ref_w0.5 and w_union.
+- **[flag] Tool A runs at freeze, for parity with the dev labels;** `--no-autosize` freezes as annotated.
+
+## Major illumination boundaries (2026-11-09): diagnostics, importance weighting, variants (a)–(c)
+
+Objective: strong, large illumination boundaries, to relax the smoothness loss there. Working method: step − material.
+
+### Diagnostics (`major_diag.py` → `outputs/major/diag/`)
+- **084 wall edge.** Raw step edges cover 100% of the located edge; step − material covers 0%; material edges cover
+  100%. The miss comes from material subtraction: 3 i pairs cross the edge, raw hit and step − material miss on all.
+- **Best neutral S per i pair** (S < 0.95 × the smallest channel):
+  - 084: the median angle to the ISD drops from 6.9° to 0.6°; S is used on 84% of pairs, median 357.
+  - Matte images: S used on 5–31% (noise fits with one free parameter); 080 62%, 090 23%.
+  - Spatial clusters (surface proxy; there are no surface labels):
+    - 084/21 (x 654, y 113; coping and rails): S 464, 8.5° → 0.6°;
+    - 084/18 (wall): S 211;
+    - 084/17 (stairs): S 80, mostly unused;
+    - 090/5 (x 165, y 554): S 587.
+- **[flag] Ambient test.** With the patches moved 5 / 10 / 20 px, the step direction changes by a median 1.5 / 2.9 /
+  5.8°. On 084 the change is 50–66°: the moved 3×3 patches leave the thin rails and coping, so 084 is not a valid
+  ambient test.
+- **Black level.** No TIFF tags. Minima reach 0 in 4/10 images. No conversion code or notes in the repo. The geometry
+  audit set black level 0. S varies by surface within one image, so it is not a pedestal.
+- **Step − material recall losses (v2):**
+  - 76 missed: 17 step missed, 59 subtracted;
+  - of the subtracted: 10 b pairs, 46 additive (S explains the angle), 3 ISD error, 0 other;
+  - 47 of the 59 are on 084; without 084, 12 subtracted (9 b, 3 ISD).
+  - [flag] Order: b first, then additive before ISD error.
+- **m false alarms:** 189 of 417 m pairs are called:
+  - by category: (1) boundary 33, (2) elsewhere 83, (3) dark/noisy 11, (4) lightness 62;
+  - by contour length: 68 are on components ≥ 64 px;
+  - 58% have a geometric mask (w < 0.5) within 2 px of the boundary.
+
+### Importance weighting (`importance.py`)
+- **s(σ*):** the scale-space step of the mean log brightness, sampled 2σ* on either side of the max-gradient point
+  along the pair's segment.
+- **Standard error** from the noise model (white noise; 4π σ² effective area; correlation e⁻² between the two points).
+  A synthetic step check: the predicted SE is within 15% of the measured spread.
+- **s_min = 3 × median SE:** 0.006 / 0.003 / 0.002. Every annotated pair is above it; [flag] it does not separate
+  major from minor boundaries.
+- **Synthetic GT s:** exact for the benchmark (model log factor); for the stress sets, the smoothed difference of the
+  two images' L.
+
+### Variants (`major_edges.py`, frozen in `frozen/major/`)
+- **Glossy set:** the 54 v2 base images that have geometric regions under the shadow. A neutral S ~ U[100, 600] (plus
+  its shot noise) is added to the 1–2 regions carrying the most shadow centreline, in both the shadowed and the
+  original image.
+- **(a)** reproduces material_edges' fine statistics exactly (max |ΔD| = 0). S is fitted per pixel, smoothed per
+  contour (median within R_S) and accepted if D(S) < τ_S.
+  - [flag] Budgets: weighted confusion ≤ base + 0.02; long-contour FA ≤ 1.05 × base.
+  - No (a) configuration is feasible at any σ*: weighted recall +0.014 (glossy +0.027), but confusion
+    +0.028–0.041, all from lightness-only edges. So the tuned (a) is off.
+  - Diagnostic "(a) forced" (τ_S 1, R_S 20) is reported on real v2.
+- **(b)** feasible:
+  - σ* 2 and 4: L 128, |dpar| 0.5, spread 12°, CV 0.6, ratio 3;
+  - σ* 8: L 16, |dpar| 0.3, spread 12°, CV 0.4, ratio 1.5;
+  - synthetic coincident recall 0.35 → 0.66 at σ* 2 and 4.
+- **(c):** θ = the largest threshold keeping ≥ 99% of the weighted recall [flag]: 0.66 / 0.66 / 0.45.
+- **Real v2 (`outputs/major/report.md`)**, paired differences vs step − material:
+  - (b) at σ* 2 / 4: weighted recall +0.033 [0.002, 0.075] / +0.037 [0.002, 0.080]; weighted any-m confusion
+    +0.027 / +0.028 (CIs exclude 0); 084 wall edge 0 → 100%.
+  - (c) cancels most of the confusion increase (+0.005 / +0.007, CIs include 0) and keeps the recall gain
+    (+0.031 / +0.035).
+  - σ* 8: (b) inactive; (c) −0.015 confusion.
+  - (a) forced: recall gains only on 084; confusion +0.02 everywhere.
+  - The 090 cabinet (cluster 090/5) is already 11/11 for step − material.
+  - Geometric cover of the weighted i+b: 35% / 28% / 21%; detected or geometric: 0.97–0.99.
+
+### Held-out
+- **Annotation tool:** optional `M` major tag (annotate mode: the pair just placed, unlogged; edit mode: a logged
+  edit) and an export `major` column. The self-test passes all 77 checks. The dev annotator HTML was not rebuilt.
+- **Protocol §5a:** weighted recall and weighted any-m confusion at σ* are the primary metrics. σ* is to be fixed
+  before sampling. The variants are scored with paired differences vs step − material.
+- **Scorer v2** (`frozen/SCORER_v2.json`) supersedes the MANIFEST scorer entry. The held-out self-test passes; its
+  weighted metrics are identical to the dev evaluation's.
+
+## Importance-weighting review (2026-11-09): σ* = 4, |s| weights, single challenger, (c) sweep
+
+Accepted from the review:
+- σ* = 4 is a priority scale (2 and 8 are sensitivity only);
+- primary weight |s|, secondary s²;
+- (a) stays off;
+- no binary major subset in the primary metric; secondary: 80%-|s| subsets and the M tags;
+- the subset rules.
+
+### Pre-registered held-out decision
+A single challenger (b)+(c) at σ* = 4 with |s| weights vs step − material. Adopt only if the weighted-recall gain
+CI excludes 0 and the weighted m-confusion change CI has lower bound ≤ 0. Image-level bootstrap. Everything else is
+secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `heldout.py` (scorer v3,
+`frozen/SCORER_v3.json`).
+
+### (c) threshold sweep (`major_sweep.py` → `outputs/major/sweep/`; `major_edges.py` unchanged)
+- **Families:** (b)+(c) and step − material + (c), with θ ∈ {0} ∪ 28 log-spaced values in [1e-3, 30]. Importance is
+  Σ s(4)² over each output contour.
+- **[flag] Synthetic FA is now reported against two references.**
+  - (i) A fixed reference: step − material on the shadow-free source image.
+  - (ii) Each variant's own source-image detections (injection-induced FA only, as in major_edges.py).
+  - They bound the truth. (b) protects about 200 / 1k source-image edges that count as FA under (i) and not under
+    (ii); on synthetic data we can't tell real shadows from material edges there.
+  - At θ = 0, long-contour FA is 323 vs 117 under (i) and 122 vs 117 under (ii).
+- **Operating point (synthetic only):** the largest θ with |s|-weighted recall ≥ 0.99 × θ = 0, giving θ = 0.2096 for
+  both families. It is marked on the real curves (`curves_real.png`). The challenger is frozen at it:
+  `frozen/challenger/`, SHA-256 f87a2b44….
+- **Real v2 at θ\*:**
+  - challenger − step − material: weighted recall +0.032 [0.003, 0.063], weighted any-m confusion +0.019
+    [−0.010, 0.036];
+  - s² weights: +0.037 / +0.021;
+  - long-contour any-m confusion +0.029 [0.012, 0.043];
+  - 80%-subset recall +0.035;
+  - without 084: +0.019 [0.002, 0.050] / +0.015 [−0.019, 0.036].
+  - Across the whole sweep, the challenger's real curve lies above step − material + (c).
+- **Does (c) cut the baseline's own fragment FA without losing weighted recall? Yes, mildly.**
+  - At θ\* on synthetic data: all-contour FA 249 → 222 / 1k (−11%), long-contour FA 117 → 116, |s|-weighted recall
+    −0.8% (0.894 → 0.886).
+  - On real v2: weighted recall unchanged (+0.000), weighted any-m confusion −0.013 [−0.024, −0.004], patch FA (all
+    contours) 0.0072 → 0.0066.
+  - Larger θ cuts more fragments at a recall cost. For example θ = 3: synthetic FA all 136, recall −7.6%; real
+    weighted recall −0.011, confusion −0.097.
+
+## Pre-sampling review (2026-11-09): amended decision rule, random sampling, guide v3, power
+
+- **Decision rule amended** (HELDOUT_PROTOCOL.md §5a, dated amendment record):
+  - D(λ) = Δrecall − λ Δconfusion_long, with |s(4)| weights; Δconfusion_long counts only detections on contours
+    ≥ 16 px.
+  - The image-bootstrap CI must exclude 0.
+  - λ 0.25 decides; λ 0.5 is a robustness check. Outcomes: adopted (robust) / adopted (recall-first only) / not
+    adopted.
+  - The former two conditions are secondary.
+  - Scorer v4 (`frozen/SCORER_v4.json`) prints the outcome line. The self-test agrees with the dev computation:
+    D(0.25) = −0.0078 on 070 + 090.
+- **§5 marked superseded:** descriptive only; "please confirm" removed.
+- **Random sampling** (`heldout.py sample`):
+  - pool `image_data/val_set`: 503 TIFFs, 492 eligible after excluding the 10 dev stems and acharya_mrudula_068
+    (no byte-identical or re-encoded dev copies, no unreadable files);
+  - seed 20261109; the full sequence is in `outputs/heldout/sample.json` (read-only);
+  - no look-alikes of dev images among the first 25 draws (thumbnail correlation < 0.9).
+- **[flag] Pool composition.** The pool includes 23 non-dev taiwei_cui frames, some likely from the same scenes as
+  dev frames. They stay eligible, as specified. None of the first 25 draws is a taiwei_cui frame.
+- **prepare --sample** prepares the first 15 + 10 reserve draws in draw order. The scored set is the first 15
+  non-excluded images in draw order, computed at freeze from the snapshot's image log and recorded in frozen.json.
+  Pairs outside it are hard violations.
+- **Annotator:**
+  - `X` excludes / includes the current image: an append-only `image_log` in the JSON, a banner, and no new pairs on
+    an excluded image;
+  - `--stems` keeps the given order;
+  - `--targets 15 15` for held-out;
+  - the export adds an `image_excluded` column;
+  - the self-test passes all 80 checks.
+- **check** adds notes for same-type pairs < 40 px apart along the same edge (segments within 30°, < 10 px across)
+  and per-image counts against i ≥ 15, m ≥ 15.
+- **Guide v3** (`ANNOTATION_GUIDE_v3.md`; v2 marked superseded):
+  - spacing about one pair per 50 px, at most about 6 per edge, at least one per material or surface stretch;
+  - weak and thin edges at the same spacing;
+  - M = gut call;
+  - m pairs spread across chromatic, lightness-only and textured, and near / away from geometric edges; about as
+    many m as i, at least 15 each;
+  - b: A lit;
+  - glossy surfaces not avoided (glints still kept out of patches);
+  - [flag] v2's 60-pair cap dropped in favour of the spacing rule.
+- **Power** (`prereg_diag.py` → `outputs/major/prereg/report.md`), dev effect, 15 held-out images:
+  - all images: adopted (robust) 0.21, recall-first only 0.32, not adopted 0.47;
+  - without 084: 0.05 / 0.16 / 0.79.
+  - Dev itself: D(0.25) = +0.022 [−0.005, 0.050], which is "not adopted". Δconfusion_long (+0.039) exceeds the
+    any-contour Δconfusion (+0.019): (b) restores whole long contours.
+- **(b) restorations on v2:**
+  - 333 restored components: 317 cross no pair segment, 6 cross i/b only, 9 m only, 1 both;
+  - 12 i/b pairs newly hit vs 10 m pairs newly hit; 0 lost.
+  - By image: 084 has 7 i/b and 3 m new hits, 088 3 and 3, 075 0 and 3.
+
+## 2026-11-09: held-out scoring (HELDOUT_PROTOCOL.md §3 steps 5–7)
+
+- **Pre-flight:** frozen.json, the snapshot JSON and CSV, manifest.json, frozen/MANIFEST.json, frozen/major/,
+  frozen/challenger/ and frozen/SCORER_v4.json all verify; outputs/heldout/det/ did not exist before scoring. The
+  `scorer` entry inside frozen/MANIFEST.json no longer matches heldout.py and annotate_pairs.py; expected, it is
+  superseded (→ v2 → v3 → v4) and score checks v4.
+- **Step 5:** SHA-256 recorded in FROZEN_SNAPSHOT.md; tracked copies in `heldout_frozen/`.
+- **Step 6, geom_v1_1** (geometry/dedicated at git 8703f93, clean tree; configs/default.yaml; hashes in
+  `heldout_results/geom_code_version.txt`), on a folder linking only the 15 scored images, with HF_HUB_OFFLINE=1
+  (cached DA3METRIC-LARGE weights; nothing downloaded).
+  - The first run crashed in a diagnostic panel (viz_depth.render_depth: r_gate statistics None) after writing 11
+    npz. render_* runs after process_one has saved the npz, so the run was resumed with the documented `--no-viz`
+    (skip panels only); the 11 finished images were kept, the other 4 computed. [flag] Lean: npz unaffected.
+  - Same code as dev: re-running the current code on dev taiwei_cui_070 reproduces all 21 arrays of the dev
+    geom_v1_1 npz bit for bit (the dev outputs predate the window_cap / hysteresis options, which default to off).
+- **Step 7:** `heldout.py score --geom-dir …` ran once (score_log.jsonl: 1 entry). Sky rule: 0 pairs excluded.
+  **OUTCOME: not adopted.** D(0.25) = −0.0004 [−0.0146, 0.0095]; D(0.5) = −0.0128 [−0.0406, 0.0014]. step − material
+  stays.
+- **After scoring (no frozen file changed):** `heldout_post.py` (LOO, per image, dev vs held-out; recomputes the
+  primary numbers from report.json and checks they equal the scorer's) and `heldout_overlays.py`.
+  - [flag] The scorer's `outputs/heldout/report.md` is left byte-identical (its SHA-256 is in score_log.jsonl); the
+    post-scoring tables are in `report_post.md` next to it. Lean: keep it that way rather than appending.

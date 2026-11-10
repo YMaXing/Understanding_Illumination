@@ -1,0 +1,71 @@
+{
+ "frozen_at": "2026-11-09T13:29:28",
+ "variants": {
+  "a_s2": {
+   "params": "params_a_s2.json",
+   "params_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+   "sigma": 2.0,
+   "stages": "+ (a)"
+  },
+  "b_s2": {
+   "params": "params_b_s2.json",
+   "params_sha256": "40b191bf6b1ec0574b7614796d14ef3415b3455201a7c2cdd6eef612ba95d5cf",
+   "sigma": 2.0,
+   "stages": "+ (a) + (b)"
+  },
+  "c_s2": {
+   "params": "params_c_s2.json",
+   "params_sha256": "960a2eefb8858d7dafdac5fdc495ffeb476127c881d11515dc4775f49eb82fc8",
+   "sigma": 2.0,
+   "stages": "+ (a) + (b) + (c)"
+  },
+  "a_s4": {
+   "params": "params_a_s4.json",
+   "params_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+   "sigma": 4.0,
+   "stages": "+ (a)"
+  },
+  "b_s4": {
+   "params": "params_b_s4.json",
+   "params_sha256": "40b191bf6b1ec0574b7614796d14ef3415b3455201a7c2cdd6eef612ba95d5cf",
+   "sigma": 4.0,
+   "stages": "+ (a) + (b)"
+  },
+  "c_s4": {
+   "params": "params_c_s4.json",
+   "params_sha256": "960a2eefb8858d7dafdac5fdc495ffeb476127c881d11515dc4775f49eb82fc8",
+   "sigma": 4.0,
+   "stages": "+ (a) + (b) + (c)"
+  },
+  "a_s8": {
+   "params": "params_a_s8.json",
+   "params_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+   "sigma": 8.0,
+   "stages": "+ (a)"
+  },
+  "b_s8": {
+   "params": "params_b_s8.json",
+   "params_sha256": "321b1d9d1d0e0570873945150184211b7cbc6c5ed1d2e75e12569682abdc8d28",
+   "sigma": 8.0,
+   "stages": "+ (a) + (b)"
+  },
+  "c_s8": {
+   "params": "params_c_s8.json",
+   "params_sha256": "47f5713ca9755b56aee88cc0891088845ccf1da62523506805c0309eca66d1e5",
+   "sigma": 8.0,
+   "stages": "+ (a) + (b) + (c)"
+  }
+ },
+ "code": {
+  "illumination_edge/major_edges.py": "9399aa61d20c2ab0af6fc875f359e05764e3f17f639cb699b94fe734ca5c2f54",
+  "illumination_edge/importance.py": "123064eb9113ef0f13f95e36475639e43115ea0a11fbaa16ab10e75f29065a87",
+  "illumination_edge/common.py": "c82eee1bcfe4d2600112ad2e2efb3f41b113470b3208e2ae93b402ce894dcb16",
+  "illumination_edge/illum_edges.py": "fb7bcedfc03dcea1c7fd8d8d2dd3e9a0e45f29dba3fb2b799d61371eec6a36fc",
+  "log_chromaticity/material_edges.py": "07ca7900feef74fd1ac256702049a5baab862ed674dcd47ab117f7cf4e66718b",
+  "edges/step_edges.py": "1a4ddebd3f41952278b81fd7c20a1a1162f6f9d1d133bd2118a934710436f282",
+  "edges/canny_edges.py": "b9a9f1731d4cfc708a5a7b69741ae896ae550c83587e5792db2a9d989529ae82",
+  "edges/run_canny_batch.py": "f2b097066f54e3c3b78fd2891c1996e297ecbb1d5c697b7d850b0ec0e078ff7b",
+  "log_chromaticity/uv.lock": "f06f9d30af9483d056aa51ea4907348e87bc9175dda2c498063e3ef45b689019",
+  "edges/uv.lock": "ce57a31f67de5a4885ed13ecff966ecfeb0e2aae2a0393ca4e79ac431fb2e87a"
+ }
+}

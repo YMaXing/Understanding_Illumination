@@ -1,0 +1,159 @@
+{
+ "ran_at": "2026-11-09T21:15:50",
+ "images": [
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/baskar_akilan_099.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/baskar_akilan_068.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/acharya_mrudula_103.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/acharya_mrudula_112.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/visaria_keval_076.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/acharya_mrudula_079.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/gade_surabhi_046.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/gade_surabhi_003.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/acharya_mrudula_039.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/acharya_mrudula_101.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/baskar_akilan_047.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/baskar_akilan_076.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/visaria_keval_017.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/amir_adnan_023.tif",
+  "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/image_data/val_set/amir_adnan_096.tif"
+ ],
+ "image_sha256": {
+  "baskar_akilan_099": "fc23f85fcb645ec040e202ba866355ed9adecec9d91eac6c38af7e97158e36bb",
+  "baskar_akilan_068": "6d1351a99ec92783c7f2bec7c260d973a76dd8fbf71fddff4eafd40834341e3b",
+  "acharya_mrudula_103": "e02cd829c4075b6923db77bfbc1220e9ef4efa6122818d6037eaefef5c457998",
+  "acharya_mrudula_112": "3176dcdfcbe7e14fda9a36aa92771943eb20d71c24d70efefacecb4081e40671",
+  "visaria_keval_076": "a20892894b0f622ff6e0d01489ca8d6279ddd055c5680a092e17a7dd64663f55",
+  "acharya_mrudula_079": "9dd40e43a4625818a217a7373e76a33b6f9e24794042c7332a98d0e0570c240f",
+  "gade_surabhi_046": "18346ea61c43ea73de8164ad9e4ed86b3f2274fff5316951bbd4e825aa2badeb",
+  "gade_surabhi_003": "8777faf8cd992e0f3290cac23d2af57616845c747a576c74303cc458fdb8ad03",
+  "acharya_mrudula_039": "2ef8aa12e92681611c00e31ff1a561f32f3866fe3459fcdf343f3b3994537a6a",
+  "acharya_mrudula_101": "526bc5632ba1cf3b3211d0c525e7d35c21c1299ae1bcf2e53b746b6bca9f5ef8",
+  "baskar_akilan_047": "21eb01562c39d20383ffc4dd007d0c6b8ceb7947a8373cc73aa9a9b7c33e78fd",
+  "baskar_akilan_076": "21a0ba84b82bb73b0c32e4e4f6f08765e616b6d18a84b4d35c8bb6ab5fc1bc52",
+  "visaria_keval_017": "25e41133f02f1805f8154a6bfdc21e6cf1af306a80ef95589a5b8f865c828f3c",
+  "amir_adnan_023": "a16a5043104d56ccb94c3630f7c7caeb89c615f32c908bb01daf7769756d4224",
+  "amir_adnan_096": "87478a1dca3232f670a5d499eba7882747cdc642393a31fa5856e260f4de8a28"
+ },
+ "isd_dir": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/illumination_edge/outputs/heldout/isd",
+ "geom_dir": "illumination_edge/outputs/heldout/geom/stage_b/geom_v1_1",
+ "names": [
+  "step_minus_material",
+  "phase4",
+  "variant_c",
+  "step_raw",
+  "ref_w0.5"
+ ],
+ "sweep": true,
+ "frozen_manifest_sha256": "2d51fb846f10f9365bf740330b8f9bf39f69113a3c4efc962856fcf0076f087a",
+ "modified_frozen_files": [],
+ "note": "heldout score, snapshot 0308ad8111f5; modified scorer files: []",
+ "wall_s": 60.3,
+ "per_image_s": {
+  "baskar_akilan_099": {
+   "material_edges": 2.215,
+   "step": 0.833,
+   "phase4_features": 5.312,
+   "phase4_classify": 0.02,
+   "variant_c_contours": 0.959
+  },
+  "baskar_akilan_068": {
+   "material_edges": 2.21,
+   "step": 0.844,
+   "phase4_features": 5.434,
+   "phase4_classify": 0.017,
+   "variant_c_contours": 1.104
+  },
+  "acharya_mrudula_103": {
+   "material_edges": 2.205,
+   "step": 0.931,
+   "phase4_features": 5.42,
+   "phase4_classify": 0.019,
+   "variant_c_contours": 1.473
+  },
+  "acharya_mrudula_112": {
+   "material_edges": 2.218,
+   "step": 0.845,
+   "phase4_features": 5.425,
+   "phase4_classify": 0.016,
+   "variant_c_contours": 1.279
+  },
+  "visaria_keval_076": {
+   "material_edges": 2.573,
+   "step": 1.231,
+   "phase4_features": 6.278,
+   "phase4_classify": 0.02,
+   "variant_c_contours": 1.331
+  },
+  "acharya_mrudula_079": {
+   "material_edges": 1.919,
+   "step": 0.914,
+   "phase4_features": 5.131,
+   "phase4_classify": 0.017,
+   "variant_c_contours": 0.877
+  },
+  "gade_surabhi_046": {
+   "material_edges": 1.978,
+   "step": 0.888,
+   "phase4_features": 5.152,
+   "phase4_classify": 0.015,
+   "variant_c_contours": 1.21
+  },
+  "gade_surabhi_003": {
+   "material_edges": 1.994,
+   "step": 0.825,
+   "phase4_features": 5.065,
+   "phase4_classify": 0.016,
+   "variant_c_contours": 0.921
+  },
+  "acharya_mrudula_039": {
+   "material_edges": 1.682,
+   "step": 0.932,
+   "phase4_features": 4.714,
+   "phase4_classify": 0.018,
+   "variant_c_contours": 1.302
+  },
+  "acharya_mrudula_101": {
+   "material_edges": 1.813,
+   "step": 0.935,
+   "phase4_features": 4.952,
+   "phase4_classify": 0.016,
+   "variant_c_contours": 1.172
+  },
+  "baskar_akilan_047": {
+   "material_edges": 1.818,
+   "step": 0.834,
+   "phase4_features": 5.04,
+   "phase4_classify": 0.015,
+   "variant_c_contours": 1.138
+  },
+  "baskar_akilan_076": {
+   "material_edges": 2.108,
+   "step": 0.832,
+   "phase4_features": 4.213,
+   "phase4_classify": 0.016,
+   "variant_c_contours": 1.426
+  },
+  "visaria_keval_017": {
+   "material_edges": 3.393,
+   "step": 1.229,
+   "phase4_features": 6.181,
+   "phase4_classify": 0.024,
+   "variant_c_contours": 1.839
+  },
+  "amir_adnan_023": {
+   "material_edges": 2.382,
+   "step": 0.854,
+   "phase4_features": 4.862,
+   "phase4_classify": 0.016,
+   "variant_c_contours": 1.274
+  },
+  "amir_adnan_096": {
+   "material_edges": 2.362,
+   "step": 0.787,
+   "phase4_features": 4.844,
+   "phase4_classify": 0.013,
+   "variant_c_contours": 0.384
+  }
+ },
+ "single_thread": true
+}

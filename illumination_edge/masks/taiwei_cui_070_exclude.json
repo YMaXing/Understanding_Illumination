@@ -1,0 +1,8 @@
+{
+ "stem": "taiwei_cui_070",
+ "note": "Manual 'not lit' exclusion (proposed by Claude, to be checked by the user). Polygons in (x, y) = (col, row), stored frame. A: alley floor and the shadowed lower band of the left wall, below the sharp shadow line at y ~395-400, keeping the sunlit floor patch at the alley end (x ~600-700, y ~400-450) lit. B: the shaded face of the right-hand building (x > 785).",
+ "polygons": [
+  [[0, 396], [455, 400], [598, 452], [700, 452], [740, 440], [1023, 440], [1023, 768], [0, 768]],
+  [[785, 0], [1023, 0], [1023, 440], [785, 440]]
+ ]
+}

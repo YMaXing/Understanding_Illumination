@@ -1,0 +1,46 @@
+detector,prototype_name,metric,ours,prototype,diff,tolerance,pass
+canny,"vanilla (σ=2, quantile)",r3,0.851293,0.851293,0,abs 0.01,yes
+canny,"vanilla (σ=2, quantile)",r6,0.950844,0.950844,0,abs 0.01,yes
+canny,"vanilla (σ=2, quantile)",r3o,0.847345,0.847345,0,abs 0.01,yes
+canny,"vanilla (σ=2, quantile)",fp_per_1k_neg,24.1463,24.1463,0,rel 0.1,yes
+canny,"vanilla (σ=2, quantile)",edge_pct,3.93042,3.93042,4.44089e-16,rel 0.1,yes
+canny,"vanilla (σ=2, quantile)",n_boundaries_r6_lt_0.5,0,0,0,info,yes
+canny,"vanilla (σ=2, quantile)",n_boundaries_r3o_lt_0.8,6,6,0,info,yes
+canny,"vanilla (σ=2, quantile)",max_per_image_r6_diff,,,0,info,
+canny,"vanilla (σ=2, quantile)",max_per_image_gt_px_diff,,,0,info,
+canny:sigma=4,vanilla σ=4,r3,0.808407,0.808407,0,abs 0.01,yes
+canny:sigma=4,vanilla σ=4,r6,0.913841,0.913841,0,abs 0.01,yes
+canny:sigma=4,vanilla σ=4,r3o,0.807401,0.807401,0,abs 0.01,yes
+canny:sigma=4,vanilla σ=4,fp_per_1k_neg,5.14492,5.14492,0,rel 0.1,yes
+canny:sigma=4,vanilla σ=4,edge_pct,1.86718,1.86718,0,rel 0.1,yes
+canny:sigma=4,vanilla σ=4,n_boundaries_r6_lt_0.5,2,2,0,info,yes
+canny:sigma=4,vanilla σ=4,n_boundaries_r3o_lt_0.8,7,7,0,info,yes
+canny:sigma=4,vanilla σ=4,max_per_image_r6_diff,,,0,info,
+canny:sigma=4,vanilla σ=4,max_per_image_gt_px_diff,,,0,info,
+step,v1: + step test,r3,0.876451,0.876451,0,abs 0.01,yes
+step,v1: + step test,r6,0.977473,0.977473,0,abs 0.01,yes
+step,v1: + step test,r3o,0.870955,0.870955,0,abs 0.01,yes
+step,v1: + step test,fp_per_1k_neg,8.8867,8.8867,0,rel 0.1,yes
+step,v1: + step test,edge_pct,2.85427,2.85427,4.44089e-16,rel 0.1,yes
+step,v1: + step test,n_boundaries_r6_lt_0.5,0,0,0,info,yes
+step,v1: + step test,n_boundaries_r3o_lt_0.8,6,6,0,info,yes
+step,v1: + step test,max_per_image_r6_diff,,,0,info,
+step,v1: + step test,max_per_image_gt_px_diff,,,0,info,
+step:persistence=true,v3: + scale persistence,r3,0.834882,0.834882,0,abs 0.01,yes
+step:persistence=true,v3: + scale persistence,r6,0.947515,0.947515,0,abs 0.01,yes
+step:persistence=true,v3: + scale persistence,r3o,0.832172,0.832172,0,abs 0.01,yes
+step:persistence=true,v3: + scale persistence,fp_per_1k_neg,5.12061,5.12061,0,rel 0.1,yes
+step:persistence=true,v3: + scale persistence,edge_pct,1.85411,1.85411,2.22045e-16,rel 0.1,yes
+step:persistence=true,v3: + scale persistence,n_boundaries_r6_lt_0.5,0,0,0,info,yes
+step:persistence=true,v3: + scale persistence,n_boundaries_r3o_lt_0.8,8,8,0,info,yes
+step:persistence=true,v3: + scale persistence,max_per_image_r6_diff,,,0,info,
+step:persistence=true,v3: + scale persistence,max_per_image_gt_px_diff,,,0,info,
+step:r_step=1.0,"ablation: multi-scale abs, no step test",r3,0.887057,0.887057,0,abs 0.01,yes
+step:r_step=1.0,"ablation: multi-scale abs, no step test",r6,0.980415,0.980415,0,abs 0.01,yes
+step:r_step=1.0,"ablation: multi-scale abs, no step test",r3o,0.881793,0.881793,0,abs 0.01,yes
+step:r_step=1.0,"ablation: multi-scale abs, no step test",fp_per_1k_neg,41.309,41.309,0,rel 0.1,yes
+step:r_step=1.0,"ablation: multi-scale abs, no step test",edge_pct,5.63569,5.63569,0,rel 0.1,yes
+step:r_step=1.0,"ablation: multi-scale abs, no step test",n_boundaries_r6_lt_0.5,0,0,0,info,yes
+step:r_step=1.0,"ablation: multi-scale abs, no step test",n_boundaries_r3o_lt_0.8,4,4,0,info,yes
+step:r_step=1.0,"ablation: multi-scale abs, no step test",max_per_image_r6_diff,,,0,info,
+step:r_step=1.0,"ablation: multi-scale abs, no step test",max_per_image_gt_px_diff,,,0,info,
