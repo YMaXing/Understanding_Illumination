@@ -1,0 +1,13 @@
+{
+  "1794165859549": {
+    "image": "taiwei_cui_070", "case": "F4",
+    "class_verdict": "P-COLOURBLIND + P-LATENT (owner, 2026-11-11)",
+    "geom_note": "Laplacian-only w < 0.5, a geometric false positive on a smooth depth ramp (no depth or fold edge; normals constant)"
+  },
+  "1794165897383": {
+    "image": "taiwei_cui_070", "case": "F10",
+    "label_verdict": "b",
+    "reason": "crosses a very thin shadow under the car on a material boundary (owner, 2026-11-11)",
+    "relabel_status": "pending relabel policy (QUEUE G26); v2 not edited"
+  }
+}

@@ -1,0 +1,8 @@
+"set","image","t","type","failure","cause","note","at"
+"dev","taiwei_cui_070","1794176887209","i","recall","step detector did not fire","THIN, OFFSET","2026-11-10T18:49:47.365Z"
+"dev","taiwei_cui_070","1794179119792","b","recall","step detector did not fire","THIN, OFFSET","2026-11-10T18:46:24.573Z"
+"dev","taiwei_cui_070","1794179092305","i","recall","step detector did not fire","THIN, OFFSET","2026-11-10T18:48:22.899Z"
+"dev","taiwei_cui_070","1794165809557","m","precision","at boundary: dark/noisy","An object outline (depth edge plus a lightness-only material change) inside the alley shadow. Both sides get ambient light only. The colour test fails twice over: the step is lightness-like (1.3°), and the dark side’s noise swamps any in-plane gap. The material detector fires only on the lower right of the outline.","2026-11-10T21:46:08.412Z"
+"dev","taiwei_cui_070","1794165862685","m","precision","at boundary: lightness-like","A lightness-only material boundary in the most neutral-ISD image of the set (ISD 2.4° from neutral). Here the direction test can’t work at all: any lightness step is within α of the ISD.","2026-11-10T21:46:46.155Z"
+"dev","taiwei_cui_070","1794165859549","m","precision","elsewhere: offset response","Same lightness-blind case. The tool calls it harmless only because the step detection is 2.5 px off and geometry covers it. Your judgment says the loss should still be fully imposed here.","2026-11-10T21:46:54.188Z"
+"dev","taiwei_cui_075","1794166338440","i","recall","step detector did not fire","GLOSS, OFFSET","2026-11-11T06:46:22.911Z"

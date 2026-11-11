@@ -1,0 +1,106 @@
+# QUEUE.md: failure walkthrough work queue (step − material; descriptive only)
+
+Rules: no detector change, no label edit, no tuning. Every failure is counted; anything that fits no class, or is
+uncertain, goes to "unclassified / needs review" with a crop. Edits to this file and to the taxonomy
+(`TAXONOMY.md`) are proposed in the walkthrough reports and applied only after the owner approves them.
+
+Code: `walkthrough.py` (descriptors, taxonomy, notes importer), `walkthrough_step1.py` (Step-1 tables and case
+diagnostics), `step_probe.py` (the step detector's own per-scale quantities, run in `../edges`),
+`failure_review.py` (review tool). Per-pair descriptors: `outputs/walkthrough/desc_{dev,heldout}.json`.
+
+Status key: **done** (implemented and run), **step 3** (scheduled for Step 3), **open**.
+
+## A. Recall-miss causes
+
+| # | item (as given) | status | where |
+|---|---|---|---|
+| 1 | Split "step detector did not fire" into "did not fire" (> 3 px) and "fired nearby, gap or offset" (1–3 px). Report counts and \|s\|-weighted shares. | done | step1/report.md §A1 |
+| 2 | Thin-band descriptors per pair (all types): (a) thin if \|s(8)\|/\|s(2)\| < 0.4 (also 0.3, 0.5); (b) band width w by fitting \|s(σ)\| = S_full · erf(w / (2√2 σ)) at σ 2/4/8, S_full = the mean eq. 3 log step; (c) polarity (a bright band in a dark surround vs a dark band in a bright surround); (d) paired-edge flag: opposite-polarity raw-step edges within 8 px crossing the segment. Report w for misses vs hits, cross-tabulated with the miss causes. | done | §A2 |
+| 2e | (approved 2026-11-11) 084 thin removals: additive term vs material detector firing on thin bands. | done: 37 / 38 additive (D_pair 10.2 -> 0.0 after S) | step1/addendum.md §A2(e) |
+
+## B. Precision and harm
+
+| # | item | status | where |
+|---|---|---|---|
+| 3 | Weight-based harm: harmful if w_illum < 0.5 at the boundary pixel(s) and geom w ≥ 0.5 there (beside the zone and strict rules). | done | §B3 |
+| 4 | Geometry-caused relaxation at m boundaries (unweighted / \|s\|-weighted), split by geom channel (depth / fold / Laplacian). | done | §B4 |
+| 5 | Standalone confusion (no geometric cover) beside harm-now. | done | §B5 |
+| 6 | Detector-based class: chroma_gap = max(0, dperp − α\|dpar\|) relative to the floor ("no chroma evidence" if D < lo, "evidence present" if D ≥ hi), beside the angle class; report all applicable classes per pair. | done | §B6 |
+| 7 | Subtraction-failure class per m confusion at the boundary, checked in order: (o) saturation (either patch or the ±12 px zone has a pixel ≥ 65000), (i) no chroma evidence, (ii) coarse gating (fine D ≥ hi, no coarse support; with band width), (iii) offset (material edge 2–5 px from the surviving step pixels; with the offset distribution), (iv) other. | done | §B7 |
+| 8 | Subtraction-radius sensitivity 2/3/4 px, plus an orientation-aware variant (parallel material contour within 4 px, angle < 20°): i+b recall and m-confusion (any, boundary, harmful). | done | §B8 |
+
+## C. Artifact and scene-zone flags
+
+| # | item | status | where |
+|---|---|---|---|
+| 9 | m-confusion, boundary confusion and harm three ways: all m pairs / patch_ok-only / detections inside patches excluded. | done | §C9 |
+| 10 | Clutter: raw-step density within 10 px of the segment (excluding ±2 px); top decile = cluttered. | done | §C10–11 |
+| 11 | Far-field: depth percentile at the segment midpoint from geom_v1_1 (90th; also 80th). Report all recall and precision metrics with and without far-field pairs, and with and without cluttered pairs, unweighted and \|s\|-weighted. | done | §C10–11 |
+| 12 | Saturation fractions in A, B and the ±12 px boundary zone. Report all metrics with and without saturation-touching pairs. Check that the pairs missing an export QC angle are the saturated ones. Report the share of step − material's illumination pixels within 2 px of saturated pixels, per image. | done | §C12 |
+
+## D. Review tool
+
+| # | item | status | where |
+|---|---|---|---|
+| 13 | Show all the new fields and flags; add a layer-colour legend and a saturation overlay; update the explanation template. | done | `failure_review.py` |
+| 14 | Notes importer that tabulates my tags (LOWCON, SOFT, OFFSET, TEXT, DAPPLE, GLOSS, COINC, DARK, THIN, LIGHT, JOINT, PAINT, CREASE, SHADE, LABEL?, NOT-MAJOR, FAR, SAT, CUE:*) against the computed classes. | done (no notes file found yet) | `walkthrough.py notes CSV`; `failure_review.py build --notes CSV` |
+
+## E. Case diagnostics (Step 1)
+
+| # | item | status | where |
+|---|---|---|---|
+| 15 | F2 and F13: compare the step detector's support radius with the band widths (about 8 and 5 px). Plot the raw-step response across both edges (F2: gapped near edge vs continuous far edge; F13: no response). | done | §E15 |
+| 16 | F4: which geom channel(s) give w < 0.5? Show the depth and normal profiles across it (a real fold or panel corner vs a geometric false positive), and w_illum at the boundary. | done | §E16 |
+| 17 | F5: confirm the geometry is a depth edge (occlusion); report the standalone confusion there. | done | §E17 |
+| 18 | F6/F7/F9: confirm the detections are texture inside the patches; show how the item-9 variants count them. | done | §E18 |
+| 19 | F8/F10: depth percentile, clutter flag, weight-based harm. For F10, show the profile and both sides' brightness relative to the image's lit and shadowed references, as input for my label check. | done | §E19 |
+| 20 | F11: list all b pairs on that edge with eq. 3 step, angle to the ISD, raw-step and material-edge distances, geom coverage and channel. | done | §E20 |
+| 21 | F12: plot the raw-step response across the boundary (the 2.7 px offset; does the highlight shift it?). Report how many i/b misses (both sets) have best S > 1000 counts. | done | §E21 |
+| 22 | F14–F19: item-7 class, fine/coarse D at the boundary, material-to-step offset, structure width, saturation fractions (expected: F15 and F19 fully saturated bright patches; F14 not saturated, max about 48000). | done | §E22 |
+| 23 | F20/F21: item-7 class (expected (i); chroma gap about 0.01), stripe width (about 6–8 px), polarity, 10–90% transition widths of both edges. | done | §E23 |
+| 24 | F22–F24: confirm the detections lie on the seam's edges (paired-edge flag); seam width, geom coverage and channel, weight-based harm. | done | §E24 |
+
+## F. Coincident-edge accounting
+
+| # | item | status |
+|---|---|---|
+| 25 | For all b pairs (both sets): the share removed by subtraction, and of those the share covered by geometry. | step 3 |
+
+## G. Policy (proposal only)
+
+| # | item | status |
+|---|---|---|
+| 26 | A rule for relabelling dev pairs tagged LABEL?, and for saturated-patch pairs (exclude, or flag). Held-out labels stay frozen. Don't apply it yet. | step 3 |
+
+## H. Feasibility studies (descriptive)
+
+| # | item | status |
+|---|---|---|
+| 27 | Scene shadow-step magnitude cue: per image s_img (oracle from i pairs; automatic from long step − material contours ≥ 4σ*); AUC (image-bootstrap CI) of \|dpar − s_img\| / s_img for i vs colour-blind m pairs (both class definitions), overall and on 070/079/082; excluding saturation-touching pairs. | step 3 |
+| 28 | Lit/shadow reference availability for b and i pairs (same in-plane chroma within 0.05 and similar texture, offset by about s_img along the ISD). | step 3 |
+| 29 | Thin-structure material detection: skip the coarse check when fine D ≥ 2 × hi; m pairs removed vs i/b pairs lost. | step 3 |
+| 30 | Edge-sharpness cue: AUC of the 10–90% transition width, i pairs vs colour-blind m pairs, overall and excluding far-field pairs. | step 3 |
+| 31 | Thin-band polarity cue: polarity vs type among thin pairs. | step 3 |
+| 32 | Scale-aware relaxation what-if: drop thin-band illumination pixels (paired edges within 8 px, or w < 2σ*) from w_illum; report the change in \|s\|-weighted recall (thin vs non-thin i/b), m-confusion, boundary confusion and harm (all rules), overall and per item-7 class, with and without 084. | step 3 |
+| 33 | (added 2026-11-11) Soft-map width what-if: full strength within 1 / 2 / 3 px, Gaussian fall-off sigma 1 / 2 / 3 px; effect on harm (zone, strict, weight-based) vs i+b recall, unweighted and \|s\|-weighted, dev (with / without 084) and held-out. Descriptive only. Motivation: weight-based harm (held-out 0.42 \|s\|-weighted) far exceeds zone harm (0.25), so the soft map's fall-off width, not the centre-rule detection, decides much of the harm. | step 3 |
+
+## Approved edits (2026-11-11)
+
+- Precision order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING, P-OFFSET; every report gives the
+  primary class plus all flags.
+- Detections 2–4 px off the boundary count as near it for the mechanism classes (F4 = P-COLOURBLIND + P-LATENT).
+- A2(e) added (done); H33 added (Step 3).
+- Owner's label verdicts are recorded in `case_notes.json` (F10: LABEL? -> b), never applied to v2. The walkthrough
+  tables report affected images both ways (as labelled, and with the pending verdicts).
+
+## Findings recorded
+
+- Weight-based harm is much higher than zone-rule harm: held-out 0.42 vs 0.25, |s(4)|-weighted; dev 0.27 vs 0.15.
+  The w_illum band (2 px plateau, then σ = 1 px Gaussian fall-off) relaxes boundary pixels that the centre-rule
+  detection misses, so the soft map's fall-off width drives much of the harm (→ H33).
+- 084's thin removals are additive (A2(e)): the chroma the material detector saw vanishes once best S is removed.
+  Thin-band firing explains only 1 of the 38.
+
+## Proposed edits (awaiting approval)
+
+Listed in each walkthrough report's "Proposed QUEUE.md edits" section.

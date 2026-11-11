@@ -1617,3 +1617,69 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
     stricter "every boundary detection pixel" rule would raise the harmful share.
 - **Protocol:** marked USED; future test sets continue the draw sequence from position 26 (positions 17–25 were
   prepared reserves shown in the tool, so they are skipped).
+
+## 2026-11-09: strict harmful rule and the failure review tool (descriptive; held-out is spent)
+
+- **Strict pixel rule** (`mconf_decomp.py`; `m_record` now shared with the review tool; earlier columns unchanged on
+  all 918 m pairs): harmful if at the boundary and some step − material pixel within 2 px of the boundary on the
+  segment has geom w ≥ 0.5. It contains the zone-rule set. Unweighted / |s(4)|-weighted share of all m pairs:
+  - held-out: zone 0.176 / 0.248, strict 0.192 / 0.271;
+  - dev: zone 0.122 / 0.150, strict 0.134 / 0.173;
+  - dev without 084: zone 0.155 / 0.179, strict 0.170 / 0.208.
+- **Failure review tool** (`failure_review.py` → `outputs/failure_review/{heldout,dev}/failure_review_<set>.html`):
+  read-only, its own storage key `failure_review_v1:notes:<set>` (notes only, CSV export), never the annotators'.
+  - Self-test (build-time Python + headless Chrome on the page's own list filters): held-out 220/220, dev 141/141.
+    Recall misses and m confusions equal the scorer's per image; categories, at-boundary and both harmful rules equal
+    the decomposition's; held-out at-boundary also equals the scorer's (a) count; dev recall causes equal
+    major_diag failures.csv (17 not fired, 46 additive, 10 b pair, 3 ISD error).
+  - Held-out recall misses (50): 37 step not fired, 7 b pair, 3 additive (S), 3 ISD error. Dev (76): 17 / 10 / 46 / 3.
+    14 of the 50 held-out misses (54 of 76 dev) are covered by geom w < 0.5.
+  - [flag] i/b "geom coverage" uses the zone rule around the located step (max |grad L_4| on the segment); the
+    explanation says "w_union still relaxes it" when covered.
+  - [flag] 5 dev pairs have no export QC angle (NaN); the rule classes 2 of them (m confusions) as chromatic, as in
+    m_confusion.py; their explanation says so.
+
+## 2026-11-11: failure walkthrough, Step 1 (descriptive; no detector, label or parameter change)
+
+- **New code:**
+  - `step_probe.py`: the step detector's per-scale internals, run in ../edges; rebuilds raw step bit for bit, 25 / 25.
+  - `walkthrough.py` (cache / desc / step1 / notes): material-detector cache bit-identical to the saved material
+    masks, 25 / 25.
+  - `walkthrough_step1.py`.
+  - Docs: `walkthrough/QUEUE.md`, `walkthrough/TAXONOMY.md`, `walkthrough/step1/`.
+- **Review tool:** walkthrough fields, saturation layer, legend, class filter, notes tags. Self-test: held-out
+  235 / 235, dev 157 / 157.
+- **Check set:** 22 of 23 cases match the owner's diagnosis under a proposed context-first precision order (P-SAT,
+  P-PATCH, P-FAR, P-SEAM first). Under the stated order, 6 more disagree (F8, F9, F10, F22–F24), with the owner's
+  class always among the flags. F4: no material edge within 5 px, so not P-OFFSET (proposal: P-COLOURBLIND +
+  P-LATENT).
+- **[flag] Thresholds set on the check set:**
+  - dark dip 0.3 log, 4× roughness, ≤ 6 px, 3 px edge tolerance;
+  - P-SAT valid fraction 0.5;
+  - thin ratio guard 0.6;
+  - LABEL? ×/÷1.5.
+- **[flag] Order:** the proposed order edit, the "near boundary" edit and QUEUE A2(e) all await approval. No exported
+  notes CSV was found.
+
+## 2026-11-11: walkthrough Step 1 review (owner decisions applied)
+
+- **Adopted:**
+  - precision order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING, P-OFFSET (primary class plus all
+    flags);
+  - detections 2–4 px off the boundary count as near it;
+  - F4 = P-COLOURBLIND + P-LATENT, its geom cover a Laplacian-only false positive on a smooth depth ramp.
+  - The check set now agrees 23 / 23.
+- **F10:** owner's label verdict b ("crosses a very thin shadow under the car on a material boundary"), recorded in
+  `walkthrough/case_notes.json` as LABEL? -> b. v2 not edited; walkthrough tables report it both ways.
+- **A2(e):** 37 of 084's 38 thin removals are additive. Pair chroma gap / floor median 10.2 before vs 0.0 after the
+  best S. 1 is thin-band firing.
+- **Sensitivity (±25%):**
+  - most class counts move by ≤ 3;
+  - the seam width cap and "below both sides" move P-SEAM most (dev 33 / 42 / 44 and 46 / 42 / 36);
+  - the near-boundary cap moves P-OFFSET and unclassified (dev unclassified 33 / 24 / 22);
+  - the LABEL? band moves its flag count a lot (dev 1 / 5 / 7, held-out 10 / 18 / 26), so the flag is soft;
+  - P-SAT valid fraction: no change.
+- **Finding:** weight-based harm (held-out 0.42 vs zone 0.25, |s|-weighted) points at the soft map's fall-off width.
+  Queue item H33 added (Step 3, descriptive).
+- **Notes:** the owner's 7 notes (`walkthrough/notes/failure_review_notes_dev.csv`) are imported. Every tag agrees with
+  the primary class or a flag (`walkthrough/notes_vs_classes.md`).
