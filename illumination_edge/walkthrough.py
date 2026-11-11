@@ -66,6 +66,79 @@ def _cache_one(job):
     return stem, bool(np.array_equal(r["edges"].astype(bool), saved)), int((r["edges"].astype(bool) ^ saved).sum())
 
 
+def strength_components(img, isd, radius, n_orient, alpha, floor, guard, noise):
+    """material_edges.boundary_strength, mirrored (log_chromaticity is read-only), keeping the chroma-gap term D_mu and
+    the texture term D_tex at the winning orientation. D = hypot(D_mu, D_tex) must equal the detector's strength."""
+    ME = C.ME
+    H, W_, _ = img.shape
+    I = img.astype(np.float64)
+    valid = np.all((I > 0) & (I < 65000), axis=-1)
+    p = np.log(np.maximum(I, 1.0))
+    p -= p[valid].mean(axis=0)
+    var_log = np.stack([(g * I[..., c] + r2) / np.maximum(I[..., c], 1.0) ** 2 for c, (g, r2) in enumerate(noise)], -1).mean(-1)
+    inv = np.where(valid, 1.0 / var_log, 0.0)
+    k = inv[valid].mean()
+    w = inv / k
+    u = isd.astype(np.float64)
+    u /= np.maximum(np.linalg.norm(u, axis=-1, keepdims=True), 1e-12)
+    chans = [w] + [w * p[..., c] for c in range(3)] + [w * p[..., a] * p[..., b] for a, b in zip(*ME.IU)] + [valid.astype(np.float64)]
+    chans = [c.astype(np.float32) for c in chans]
+    u = u.astype(np.float32)
+    pairs, thetas = ME.half_disk_kernels(radius, n_orient, guard)
+    best, bmu, btex = (np.zeros((H, W_), np.float32) for _ in range(3))
+    for t, (kL, kR) in zip(thetas, pairs):
+        mL, SL, wL, nL = ME._side([ME.conv(f, kL) for f in chans])
+        mR, SR, wR, nR = ME._side([ME.conv(f, kR) for f in chans])
+        dm = [a - b for a, b in zip(mL, mR)]
+        dpar = sum(u[..., c] * dm[c] for c in range(3))
+        dmu = np.sqrt(np.maximum(sum(x * x for x in dm) - dpar ** 2, 0))
+        TL = np.maximum(ME._inplane_trace(SL, u) - 2 * nL / (k * wL), 0)
+        TR = np.maximum(ME._inplane_trace(SR, u) - 2 * nR / (k * wR), 0)
+        gap = np.maximum(dmu - alpha * np.abs(dpar), 0)
+        Dmu = gap / np.sqrt(floor ** 2 + (TL + TR) / 4)
+        Dtex = 0.5 * np.abs(np.log((TL / 2 + floor ** 2) / (TR / 2 + floor ** 2)))
+        D = np.hypot(Dmu, Dtex)
+        upd = D > best
+        best[upd], bmu[upd], btex[upd] = D[upd], Dmu[upd], Dtex[upd]
+    best[~valid] = 0
+    bmu[~valid] = 0
+    btex[~valid] = 0
+    return best, bmu, btex
+
+
+def _comp_one(job):
+    cv2.setNumThreads(1)
+    stem, img_path, isd_path, out = job
+    img = C.load_rgb(img_path)
+    isd = cv2.imread(str(isd_path), cv2.IMREAD_UNCHANGED)
+    H, W_ = img.shape[:2]
+    noise = C.ME.estimate_noise(img)
+    fD, fmu, ftex = strength_components(img, isd, 4.0, 8, ALPHA, FLOOR, 1.5, noise)
+    small = cv2.resize(img.astype(np.float32), (W_ // 2, H // 2), interpolation=cv2.INTER_AREA)
+    small_isd = cv2.resize(isd.astype(np.float32), (W_ // 2, H // 2), interpolation=cv2.INTER_AREA)
+    cD, cmu, ctex = strength_components(small, small_isd, 6.0, 8, ALPHA, FLOOR, 1.0, [(g / 4, r2 / 4) for g, r2 in noise])
+    up = lambda x: cv2.resize(x.astype(np.float32), (W_, H), interpolation=cv2.INTER_LINEAR)
+    me = np.load(out / f"{stem}_me.npz")
+    err_f = float(np.abs(fD.astype(np.float16).astype(np.float32) - me["fine"].astype(np.float32)).max())
+    err_c = float(np.abs(up(cD).astype(np.float16).astype(np.float32) - me["coarse"].astype(np.float32)).max())
+    np.savez_compressed(out / f"{stem}_comp.npz", fine_mu=fmu.astype(np.float16), fine_tex=ftex.astype(np.float16),
+                        coarse_mu=up(cmu).astype(np.float16), coarse_tex=up(ctex).astype(np.float16))
+    return stem, err_f, err_c
+
+
+def cmd_components(args):
+    jobs = []
+    for name in ("dev", "heldout"):
+        cfg = set_config(name)
+        jobs += [(s, cfg["img"][s], cfg["isd"][s], CACHE / "me") for s in cfg["stems"]]
+    with ProcessPoolExecutor(args.workers, initializer=cv2.setNumThreads, initargs=(1,)) as ex:
+        res = list(ex.map(_comp_one, jobs))
+    for s, ef, ec in res:
+        print(s, f"max |hypot(D_mu, D_tex) - detector strength|: fine {ef:.3g}, coarse {ec:.3g}")
+    if max(max(ef, ec) for _, ef, ec in res) > 1e-2:
+        raise SystemExit("components do not reproduce the detector's strength")
+
+
 def cmd_cache(args):
     (CACHE / "me").mkdir(parents=True, exist_ok=True)
     jobs = []
@@ -176,6 +249,8 @@ def _desc_one(job):
     raw = np.load(cfg["raw"] / f"{stem}.npz")["illum"].astype(bool)
     me = np.load(CACHE / "me" / f"{stem}_me.npz")
     fine, coarse, support = me["fine"].astype(np.float32), me["coarse"].astype(np.float32), me["support"].astype(bool)
+    cmp_ = np.load(CACHE / "me" / f"{stem}_comp.npz")
+    comp = {k: cmp_[k].astype(np.float32) for k in ("fine_mu", "fine_tex", "coarse_mu", "coarse_tex")}
     pr = load_probe(stem, (H, W))
     zg = np.load(Path(cfg["geom"]) / f"{stem}.npz")
     sky = CA.load_geom(cfg["geom"], stem, (H, W))[1]
@@ -377,6 +452,9 @@ def _desc_one(job):
         if len(zr):
             r["fine_D"] = float(fine[zr, zc].max())
             r["coarse_D"] = float(coarse[zr, zc].max())
+            jf, jc = int(np.argmax(fine[zr, zc])), int(np.argmax(coarse[zr, zc]))
+            r.update(fine_Dmu=float(comp["fine_mu"][zr[jf], zc[jf]]), fine_Dtex=float(comp["fine_tex"][zr[jf], zc[jf]]),
+                     coarse_Dmu=float(comp["coarse_mu"][zr[jc], zc[jc]]), coarse_Dtex=float(comp["coarse_tex"][zr[jc], zc[jc]]))
             r["support"] = bool(support[zr, zc].any())
             r["geom_zone"] = bool((gw[zr, zc] < 0.5).any())
             r["geom_channels"] = [k for k, v in ch.items() if (v[zr, zc] < 0.5).any()]
@@ -387,6 +465,7 @@ def _desc_one(job):
             r["geom_zone_nolap"] = bool((w_nl[zr, zc] < 0.5).any())
             r["harm_weight_nolap"] = bool(((w_illum[zr, zc] < 0.5) & (w_nl[zr, zc] >= 0.5)).any())
         else:
+            r.update(fine_Dmu=0.0, fine_Dtex=0.0, coarse_Dmu=0.0, coarse_Dtex=0.0)
             r.update(fine_D=0.0, coarse_D=0.0, support=False, geom_zone=False, geom_channels=[], w_illum_min=1.0,
                      harm_weight=False, w_illum_lt05=False, geom_zone_nolap=False, harm_weight_nolap=False)
         if q["type"] == "m":
@@ -525,7 +604,7 @@ def _desc_one(job):
 # ---------------------------------------------------------------- taxonomy
 # thresholds I set (walkthrough/TAXONOMY.md); the sensitivity analysis varies each by +-25%
 PARAMS = dict(dip_depth=0.3, dip_rough_k=4.0, dip_wmax=6.0, dip_edge_tol=3.0, dip_below=0.3, sat_valid=0.5,
-              thin_guard=0.6, label_band=1.5, near_max=4.0)
+              thin_guard=0.6, label_band=1.5, near_max=4.0, dip_noise_k=4.0)
 CASE_NOTES = DOC / "case_notes.json"
 
 
@@ -539,6 +618,7 @@ def dark_dip(r, P=PARAMS):
         return False
     return bool(r["dip_width"] <= P["dip_wmax"] and r.get("dip_below_sides", 0) >= P["dip_below"]
                 and r["dip_depth"] >= max(P["dip_depth"], P["dip_rough_k"] * r.get("dip_rough", np.inf))
+                and r["dip_depth"] >= P["dip_noise_k"] * r["sigma_dark"]            # noise guard (approved 2026-11-11)
                 and r["smm_dip_edge_dist"] <= P["dip_edge_tol"])
 
 
@@ -721,7 +801,7 @@ WT_FIELDS = ["class", "class_proposed", "class_v0", "case_note", "flags", "miss_
              "fine_D", "coarse_D", "support", "mat_offset", "geom_zone", "geom_channels", "w_illum_min", "harm_weight",
              "sat_A", "sat_B", "sat_zone", "max_zone", "sat_touch", "valid_fine", "valid_coarse", "depth_pct", "far90", "clutter",
              "cluttered", "test_max", "mag_over_k_max", "canny_any", "d_raw", "d_mat", "raw_edge", "near_edge_pos", "far_edge_pos",
-             "mat_at_edge", "par_angle_deg", "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
+             "mat_at_edge", "par_angle_deg", "fine_Dmu", "fine_Dtex", "coarse_Dmu", "coarse_Dtex", "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
 
 
 def wt_fields(d):
@@ -898,7 +978,7 @@ def cmd_notes(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for nm in ("cache", "desc", "step1"):
+    for nm in ("cache", "components", "desc", "step1"):
         s = sub.add_parser(nm)
         s.add_argument("--workers", type=int, default=8)
     n = sub.add_parser("notes")
@@ -909,7 +989,7 @@ def main():
         import walkthrough_step1 as W1
         W1.run(args)
     else:
-        dict(cache=cmd_cache, desc=cmd_desc, notes=cmd_notes)[args.cmd](args)
+        dict(cache=cmd_cache, components=cmd_components, desc=cmd_desc, notes=cmd_notes)[args.cmd](args)
 
 
 if __name__ == "__main__":

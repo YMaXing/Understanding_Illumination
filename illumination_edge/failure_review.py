@@ -576,6 +576,7 @@ function renderInfo() {
       row("dark dip depth / width; seam", `${fx(w.dip_depth, 2)} / ${fx(w.dip_width, 1)} px; ${b(w.dark_dip)}`) +
       row("chroma gap; D_pair; class (pair / fine D)", `${fx(w.chroma_gap, 3)}; ${fx(w.D_pair, 1)}; ${b(w.det_class)} / ${b(w.det_class_fine)}`) +
       row("fine D / coarse D / coarse support", `${fx(w.fine_D, 1)} / ${fx(w.coarse_D, 1)} / ${b(w.support)}`) +
+      row("D_mu / D_tex (chroma gap / texture term): fine; coarse", `${fx(w.fine_Dmu, 1)} / ${fx(w.fine_Dtex, 1)}; ${fx(w.coarse_Dmu, 1)} / ${fx(w.coarse_Dtex, 1)}`) +
       row("material-to-step offset", `${fx(w.mat_offset, 1)} px`) +
       row("geom w < 0.5 at the edge; channels", `${b(w.geom_zone)}; ${b((w.geom_channels || []).join(", ") || "none")}`) +
       row("w_illum min at the edge; weight-based harm", `${fx(w.w_illum_min, 2)}; ${b(w.harm_weight)}`) +

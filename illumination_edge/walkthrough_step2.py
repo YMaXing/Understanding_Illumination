@@ -33,7 +33,8 @@ def key_desc(r):
     where = "at boundary" if r["at_boundary"] else f"{f(r.get('ds'), 1)} px off ({r['cat']})"
     return (f"{where}; D_pair {f(r['D_pair'], 1)} (gap {f(r['chroma_gap'], 3)}), angle {f(r['angle_folded'], 1)} deg, sigma_dark "
             f"{f(r['sigma_dark'], 3)}; fine/coarse D {f(r['fine_D'], 1)}/{f(r['coarse_D'], 1)}, support {r['support']}; mat offset "
-            f"{f(r['mat_offset'], 1)}; dip {f(r['dip_depth'])}/{f(r['dip_width'], 1)} px; valid {f(r['valid_fine'])}/{f(r['valid_coarse'])}; "
+            f"{f(r['mat_offset'], 1)}; D_mu/D_tex fine {f(r.get('fine_Dmu'), 1)}/{f(r.get('fine_Dtex'), 1)}, coarse {f(r.get('coarse_Dmu'), 1)}/{f(r.get('coarse_Dtex'), 1)}; "
+            f"dip {f(r['dip_depth'])}/{f(r['dip_width'], 1)} px; valid {f(r['valid_fine'])}/{f(r['valid_coarse'])}; "
             f"depth pct {f(r['depth_pct'], 0)}; geom {', '.join(r['geom_channels']) or 'none'}; harm zone/strict/weight "
             f"{r['harmful']}/{r['harmful_strict']}/{r['harm_weight']}")
 
@@ -65,6 +66,20 @@ def counts(R, kind, order):
     if kind == "precision":
         L.append(f"| flag P-LABEL? (soft) | | | | | {sum('P-LABEL?' in r['flags'] for r in F)} |")
     return L, F
+
+
+def h32_line(R):
+    """Share of harmful confusions carrying the thin-band or paired-edge flag (those H32's scale-aware relaxation would
+    address), per harm rule, unweighted and |s(4)|-weighted."""
+    m = [r for r in R if r["type"] == "m" and r["failure"] == "precision"]
+    th = lambda r: W.thin_of(r) or r["paired_edge"]
+    out = []
+    for nm, k in (("zone", "harmful"), ("strict", "harmful_strict"), ("weight", "harm_weight")):
+        X = [r for r in m if r[k]]
+        wt = sum(r["w4"] for r in X)
+        out.append(f"{nm} {sum(th(r) for r in X)}/{len(X)} ({sum(th(r) for r in X) / max(len(X), 1):.2f} / "
+                   f"{sum(r['w4'] for r in X if th(r)) / max(wt, 1e-12):.2f})")
+    return "**Harmful confusions that H32 would address (thin band or paired edge), count (share / |s(4)|-weighted):** " + "; ".join(out) + "."
 
 
 def precision_line(R):
@@ -111,7 +126,7 @@ def run(stem):
         L += [f"Image totals: i+b recall {f(M['recall'][0], 3)} / {f(M['recall'][1], 3)} (unweighted / weighted, {len(ibv)} pairs); "
               f"any-m confusion {f(M['conf'][0], 3)} / {f(M['conf'][1], 3)} ({len(mv)} pairs); harm zone {f(M['harm'][1], 3)}, strict "
               f"{f(M['harm_s'][1], 3)}, weight-based {f(M['harm_w'][1], 3)} (weighted).", ""]
-        L += [precision_line(RV), ""]
+        L += [precision_line(RV), "", h32_line(RV), ""]
         if vname != "as labelled":
             ch = [r for r in RV if r.get("relabelled_from")]
             L += ["Relabelled pairs: " + "; ".join(f"t={r['t']} {r['relabelled_from']} -> {r['type']} ({notes[r['t']].get('reason', '')}): "

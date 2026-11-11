@@ -1715,3 +1715,18 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **Queue item 8 extended to parallel windows 4 / 6 / 8 px.** i+b recall cost: dev −0.026 / −0.049 / −0.074;
   held-out −0.018 / −0.045 / −0.065 (weighted). Zone harm falls from 0.150 to 0.122 / 0.111 / 0.107 (dev).
 - **070 is unchanged** under the new rules.
+
+## 2026-11-11: 076 walkthrough review
+
+- **Seam noise guard:** the dip must be ≥ 4 × the darker side's log σ.
+  - 070–076 reclassified: only 076's 1762743 moves (P-SEAM → P-DARK); 070 and 075 are unchanged.
+  - Dev P-SEAM 42 → 41; held-out unchanged (48).
+- **Material-detector strength components:**
+  - D_mu (chroma-gap term) and D_tex (texture term), fine and coarse, at the winning orientation. They are computed by
+    a mirrored `boundary_strength` (log_chromaticity untouched); hypot(D_mu, D_tex) equals the detector's fine and
+    coarse strength exactly on all 25 images.
+  - 076's 1788351: fine D is all D_mu (21.8 vs 0.0 texture). It stays unclassified.
+- **Orientation-aware subtraction dropped as a general fix:** about 1:1 recall-for-harm or worse. P-PARALLEL is kept
+  as a descriptive class.
+- **Per-image summaries** now report the share of harmful confusions with the thin-band or paired-edge flag (H32's
+  target).
