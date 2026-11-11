@@ -41,7 +41,7 @@ THIN_W = 2 * SIGMA_STAR                              # band width < 2 sigma* = t
 TAGS = ["LOWCON", "SOFT", "OFFSET", "TEXT", "DAPPLE", "GLOSS", "COINC", "DARK", "THIN", "LIGHT", "JOINT", "PAINT",
         "CREASE", "SHADE", "LABEL?", "NOT-MAJOR", "FAR", "SAT"]
 R_ORDER = ["R-SAT", "R-ADD", "R-THIN", "R-OFFSET", "R-COINC", "R-ISD", "R-WEAK"]   # R-SAT first (approved 2026-11-11)
-P_ORDER = ["P-SAT", "P-PATCH", "P-FAR", "P-SEAM", "P-COLOURBLIND", "P-DARK", "P-GATING", "P-OFFSET", "P-PARALLEL"]   # adopted 2026-11-11
+P_ORDER = ["P-SAT", "P-PATCH", "P-FAR", "P-SEAM", "P-COLOURBLIND", "P-DARK", "P-GATING", "P-SCALE?", "P-OFFSET", "P-PARALLEL"]   # adopted 2026-11-11
 P_ORDER_V0 = ["P-COLOURBLIND", "P-DARK", "P-GATING", "P-OFFSET", "P-SAT", "P-SEAM", "P-PATCH", "P-FAR"]     # as first given
 UNCL = "unclassified / needs review"
 
@@ -173,6 +173,7 @@ def _supp_one(job):
     fpre = fcand & support
     flab, m = ndi.label(fpre, structure=st)
     flen = np.bincount(flab.ravel(), minlength=m + 1)
+    flen[0] = 0                                           # background is not a piece
     final = fpre & (flen >= 10)[flab] & (flab > 0)
     me = np.load(out / f"{stem}_me.npz")
     ok_f = bool(np.array_equal(final, me["edges"].astype(bool)))
@@ -572,7 +573,8 @@ def _desc_one(job):
             else:
                 stage = "fine min length"
             r["supp_stage"] = stage
-            r["supp_fine_len"] = int(supp["flen"][fc].max()) if fc.any() else 0
+            fcs = fc & supp["support"].astype(bool)
+            r["supp_fine_len"] = int(supp["flen"][fcs].max()) if fcs.any() else 0     # longest piece within support
             r["supp_fine_peak"] = bool(fc.any())
             r["supp_support"] = bool((fc & supp["support"].astype(bool)).any())
             # if Laplacian relaxation were restricted (geometry = depth and fold only)
@@ -787,6 +789,8 @@ def classify(r, order=None, P=PARAMS, note=None):
     elif (valid and not near and r["cat"] != "2a" and r.get("ds") is not None and abs(r["ds"]) <= 8
           and r.get("fine_Dmu", 0) >= HI and not r["support"]):
         fl += ["P-GATING", "P-GATING-OFFSET"]            # approved 2026-11-11: fine chroma term >= hi, no coarse support, step <= 8 px
+    if near and valid and r["D_pair"] >= HI and r["fine_D"] < HI:
+        fl.append("P-SCALE?")                            # provisional (2026-11-11): patch chroma, the fine pass is weak
     if near and valid and r["mat_offset"] is not None and 2 < r["mat_offset"] <= 5:
         fl.append("P-OFFSET")
     ds_ = abs(r["ds"]) if r.get("ds") is not None else None
@@ -900,6 +904,7 @@ CLASS_SENT = {
     "P-SEAM": lambda d: f"P-SEAM: a {_f(d['dip_width'])} px dark groove ({_f(d['dip_depth'], 2)} log deep) lies at the boundary and the step detector fires on its edge.",
     "P-PATCH": lambda d: "P-PATCH: the detections lie only inside a patch (texture or clutter under the patch).",
     "P-FAR": lambda d: f"P-FAR: far field (depth percentile {_f(d['depth_pct'], 0)}).",
+    "P-SCALE?": lambda d: f"P-SCALE? (provisional): the patches show chroma (pair D {d['D_pair']:.1f} >= 4) but the detector's fine pass at the boundary is weak (fine D {d['fine_D']:.1f}; D_mu {_f(d.get('fine_Dmu'))}, D_tex {_f(d.get('fine_Dtex'))}).",
     "P-PARALLEL": lambda d: f"P-PARALLEL: a material edge sits at the boundary and the surviving step line runs parallel to it {_f(abs(d['ds']) if d.get('ds') is not None else None)} px off ({_f(d.get('par_angle_deg'), 0)} deg).",
 }
 

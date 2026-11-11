@@ -60,7 +60,7 @@ Recall (order R-SAT, R-ADD, R-THIN, R-OFFSET, R-COINC, R-ISD, R-WEAK):
   - or no Canny pixel within 3 px of the located edge at any σ;
   - or the best two-sided test < ln 1.4.
 
-Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING, P-OFFSET, P-PARALLEL):
+Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING, P-SCALE?, P-OFFSET, P-PARALLEL):
 - **P-COLOURBLIND:** near the boundary (§ approved edit 2), valid, darker side σ < 0.04, pair chroma gap / floor < lo (2), and detector
   fine D < hi.
 - **P-DARK:** near the boundary, valid, darker side σ ≥ 0.04.
@@ -72,6 +72,9 @@ Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING,
   fine chroma term D_mu ≥ hi at the boundary, and no coarse support → P-GATING with the flag P-GATING-OFFSET.
 - **P-FOLD-SHADING?** (flag, label semantics, 2026-11-11): pair D < hi, fold-channel cover, normal change > 30°.
 - **R-ADD-PARTIAL** (recall flag, 2026-11-11): R-ISD and best S lowers the angle by ≥ 2° but not to ≤ 3.4°.
+- **P-SCALE?** (provisional class after P-GATING, 2026-11-11): near the boundary, valid, pair chroma D_pair ≥ hi, but
+  the detector's fine D < hi at the boundary. The chroma difference exists at patch scale but not inside the
+  detector's 4 px half-disks. Cases: 083's 1794168502679, 084's 1794169457051.
 - **P-PARALLEL** (added 2026-11-11): valid, not in-patch, a material edge within 2 px of the located boundary, the
   nearest surviving step pixel 4–8 px off the boundary along the segment, and its contour within 20° of the material
   contour (structure-tensor orientations). Also reported as a flag under any primary class.
@@ -110,3 +113,4 @@ Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING,
 6. **P-GATING offset extension; flags P-FOLD-SHADING? and R-ADD-PARTIAL** (from 079).
 7. **P-SEAM-TEX? soft flag; P-PARALLEL noted as an adjacent illumination feature** (from 082).
 8. **R-SAT** first recall class; the far-edge label only for thin bands (from 083).
+9. **P-SCALE?** provisional class after P-GATING (from 084).

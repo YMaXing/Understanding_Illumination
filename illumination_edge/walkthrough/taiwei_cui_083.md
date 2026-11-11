@@ -29,9 +29,10 @@
 | P-COLOURBLIND | 3 (0.17 / 0.14) | 2 / 3 / 3 | 2 / 3 / 3 | 0 (0) / 1 | 3 |
 | P-DARK | 0 (0.00 / 0.00) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | 0 |
 | P-GATING | 4 (0.22 / 0.21) | 1 / 1 / 1 | 2 / 2 / 3 | 2 (1) / 1 | 7 |
+| P-SCALE? | 1 (0.06 / 0.07) | 0 / 0 / 1 | 0 / 0 / 1 | 0 (0) / 0 | 1 |
 | P-OFFSET | 1 (0.06 / 0.04) | 0 / 0 / 0 | 0 / 0 / 1 | 1 (1) / 0 | 4 |
 | P-PARALLEL | 0 (0.00 / 0.00) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | 0 |
-| unclassified / needs review | 3 (0.17 / 0.21) | 1 / 1 / 3 | 1 / 1 / 3 | 0 (0) / 0 | - |
+| unclassified / needs review | 2 (0.11 / 0.14) | 1 / 1 / 2 | 1 / 1 / 2 | 0 (0) / 0 | - |
 | **all** | 18 | 4 / 5 / 9 | 7 / 8 / 16 | 6 (4) / 3 | |
 | flag P-LABEL? (soft) | | | | | 0 |
 
@@ -100,41 +101,41 @@ Image totals: i+b recall 0.896 / 0.909 (unweighted / weighted, 67 pairs); any-m 
 ### P-PATCH (4 in this image)
 
 - t=1794168490277 (m), |s4| 1.81, flags P-PATCH
-  - 4.8 px off (2a); D_pair 6.0 (gap 0.181), angle 11.7 deg, sigma_dark 0.016; fine/coarse D 7.6/3.6, support True; mat offset 4.2; suppression stage kept: material edge at the boundary (fine piece 764717 px); D_mu/D_tex fine 7.6/0.0, coarse 3.4/1.1; dip 0.08/1.5 px; valid 1.00/1.00; depth pct 53; geom none; harm zone/strict/weight False/False/True
+  - 4.8 px off (2a); D_pair 6.0 (gap 0.181), angle 11.7 deg, sigma_dark 0.016; fine/coarse D 7.6/3.6, support True; mat offset 4.2; suppression stage kept: material edge at the boundary (fine piece 30 px); D_mu/D_tex fine 7.6/0.0, coarse 3.4/1.1; dip 0.08/1.5 px; valid 1.00/1.00; depth pct 53; geom none; harm zone/strict/weight False/False/True
   - P-PATCH: the detections lie only inside a patch (texture or clutter under the patch).
   - ![1794168490277](taiwei_cui_083/P-PATCH_1794168490277.png)
 - t=1794168508809 (m), |s4| 0.74, flags P-SEAM, P-SEAM-TEX?, P-PATCH
-  - -3.0 px off (2a); D_pair 35.1 (gap 1.053), angle 30.0 deg, sigma_dark 0.017; fine/coarse D 33.3/2.3, support False; mat offset 3.2; suppression stage coarse hysteresis (fine piece 764717 px); D_mu/D_tex fine 33.3/0.0, coarse 1.6/1.7; dip 2.34/4.5 px; valid 1.00/1.00; depth pct 42; geom none; harm zone/strict/weight False/False/True
+  - -3.0 px off (2a); D_pair 35.1 (gap 1.053), angle 30.0 deg, sigma_dark 0.017; fine/coarse D 33.3/2.3, support False; mat offset 3.2; suppression stage coarse hysteresis (fine piece 0 px); D_mu/D_tex fine 33.3/0.0, coarse 1.6/1.7; dip 2.34/4.5 px; valid 1.00/1.00; depth pct 42; geom none; harm zone/strict/weight False/False/True
   - P-PATCH: the detections lie only inside a patch (texture or clutter under the patch). The flanks are textured (roughness 0.275 > 0.1 log): the dip may be texture (P-SEAM-TEX?, soft). Also: P-SEAM.
   - ![1794168508809](taiwei_cui_083/P-PATCH_1794168508809.png)
 - t=1794169284442 (m), |s4| 0.32, flags P-PATCH, P-LATENT, P-LATENT-LAP, LAP-FP?
-  - -3.5 px off (2a); D_pair 3.9 (gap 0.116), angle 8.0 deg, sigma_dark 0.016; fine/coarse D 3.5/3.1, support True; mat offset 5.0; suppression stage kept: material edge at the boundary (fine piece 764717 px); D_mu/D_tex fine 3.3/0.9, coarse 2.9/0.9; dip 0.13/0.5 px; valid 1.00/1.00; depth pct 86; geom laplacian; harm zone/strict/weight False/False/False
+  - -3.5 px off (2a); D_pair 3.9 (gap 0.116), angle 8.0 deg, sigma_dark 0.016; fine/coarse D 3.5/3.1, support True; mat offset 5.0; suppression stage kept: material edge at the boundary (fine piece 0 px); D_mu/D_tex fine 3.3/0.9, coarse 2.9/0.9; dip 0.13/0.5 px; valid 1.00/1.00; depth pct 86; geom laplacian; harm zone/strict/weight False/False/False
   - P-PATCH: the detections lie only inside a patch (texture or clutter under the patch). Latent: geometry covers it today. The cover is Laplacian-only on smooth depth (LAP-FP?).
   - ![1794169284442](taiwei_cui_083/P-PATCH_1794169284442.png)
 
 ### P-FAR (3 in this image)
 
 - t=1794169293096 (m), |s4| 0.92, flags P-GATING, P-FAR, P-LATENT, P-LATENT-LAP
-  - at boundary; D_pair 8.5 (gap 0.254), angle 10.8 deg, sigma_dark 0.032; fine/coarse D 10.1/2.6, support False; mat offset 5.8; suppression stage coarse hysteresis (fine piece 764717 px); D_mu/D_tex fine 10.1/0.0, coarse 2.3/1.0; dip 0.55/1.5 px; valid 1.00/1.00; depth pct 94; geom laplacian; harm zone/strict/weight False/False/False
+  - at boundary; D_pair 8.5 (gap 0.254), angle 10.8 deg, sigma_dark 0.032; fine/coarse D 10.1/2.6, support False; mat offset 5.8; suppression stage coarse hysteresis (fine piece 0 px); D_mu/D_tex fine 10.1/0.0, coarse 2.3/1.0; dip 0.55/1.5 px; valid 1.00/1.00; depth pct 94; geom laplacian; harm zone/strict/weight False/False/False
   - P-FAR: far field (depth percentile 94). Latent: geometry covers it today. Also: P-GATING.
   - ![1794169293096](taiwei_cui_083/P-FAR_1794169293096.png)
 - t=1794169320892 (m), |s4| 0.41, flags P-GATING, P-FAR, P-LATENT, P-LATENT-LAP, LAP-FP?
-  - at boundary; D_pair 6.9 (gap 0.208), angle 8.8 deg, sigma_dark 0.015; fine/coarse D 8.6/2.6, support False; mat offset 9.2; suppression stage coarse hysteresis (fine piece 764717 px); D_mu/D_tex fine 8.6/0.0, coarse 2.1/1.4; dip 0.13/2.0 px; valid 1.00/1.00; depth pct 97; geom laplacian; harm zone/strict/weight False/False/False
+  - at boundary; D_pair 6.9 (gap 0.208), angle 8.8 deg, sigma_dark 0.015; fine/coarse D 8.6/2.6, support False; mat offset 9.2; suppression stage coarse hysteresis (fine piece 0 px); D_mu/D_tex fine 8.6/0.0, coarse 2.1/1.4; dip 0.13/2.0 px; valid 1.00/1.00; depth pct 97; geom laplacian; harm zone/strict/weight False/False/False
   - P-FAR: far field (depth percentile 97). Latent: geometry covers it today. The cover is Laplacian-only on smooth depth (LAP-FP?). Also: P-GATING.
   - ![1794169320892](taiwei_cui_083/P-FAR_1794169320892.png)
 - t=1794169308487 (m), |s4| 0.34, flags P-GATING, P-OFFSET, P-FAR, P-LATENT, P-LATENT-GEO
-  - at boundary; D_pair 7.6 (gap 0.229), angle 8.8 deg, sigma_dark 0.018; fine/coarse D 11.5/2.6, support False; mat offset 3.0; suppression stage kept: material edge at the boundary (fine piece 764717 px); D_mu/D_tex fine 11.5/0.0, coarse 2.5/0.2; dip 0.48/3.5 px; valid 1.00/1.00; depth pct 96; geom fold, laplacian; harm zone/strict/weight False/False/False
+  - at boundary; D_pair 7.6 (gap 0.229), angle 8.8 deg, sigma_dark 0.018; fine/coarse D 11.5/2.6, support False; mat offset 3.0; suppression stage kept: material edge at the boundary (fine piece 0 px); D_mu/D_tex fine 11.5/0.0, coarse 2.5/0.2; dip 0.48/3.5 px; valid 1.00/1.00; depth pct 96; geom fold, laplacian; harm zone/strict/weight False/False/False
   - P-FAR: far field (depth percentile 96). Latent: geometry covers it today. Also: P-GATING, P-OFFSET.
   - ![1794169308487](taiwei_cui_083/P-FAR_1794169308487.png)
 
 ### P-COLOURBLIND (3 in this image)
 
 - t=1794169195056 (m), |s4| 0.72, flags P-COLOURBLIND, P-COLOURBLIND-WEAK, P-LATENT, P-LATENT-GEO
-  - at boundary; D_pair 2.0 (gap 0.060), angle 5.9 deg, sigma_dark 0.015; fine/coarse D 2.7/0.8, support False; mat offset 19.4; suppression stage no coarse candidate (fine piece 764717 px); D_mu/D_tex fine 2.7/0.4, coarse 0.0/0.8; dip 0.41/4.0 px; valid 1.00/1.00; depth pct 65; geom fold, laplacian; harm zone/strict/weight False/True/True
+  - at boundary; D_pair 2.0 (gap 0.060), angle 5.9 deg, sigma_dark 0.015; fine/coarse D 2.7/0.8, support False; mat offset 19.4; suppression stage no coarse candidate (fine piece 0 px); D_mu/D_tex fine 2.7/0.4, coarse 0.0/0.8; dip 0.41/4.0 px; valid 1.00/1.00; depth pct 65; geom fold, laplacian; harm zone/strict/weight False/True/True
   - P-COLOURBLIND: weak chroma evidence (chroma gap 0.060, pair D 2.0; detector fine D 2.7 < 4). Latent: geometry covers it today. Weak chroma evidence (lo <= pair chroma < hi; provisional sub-flag).
   - ![1794169195056](taiwei_cui_083/P-COLOURBLIND_1794169195056.png)
 - t=1794169253321 (m), |s4| 0.56, flags P-COLOURBLIND
-  - at boundary; D_pair 1.9 (gap 0.056), angle 6.2 deg, sigma_dark 0.016; fine/coarse D 2.2/2.0, support False; mat offset 14.0; suppression stage no coarse candidate (fine piece 764717 px); D_mu/D_tex fine 2.2/0.0, coarse 1.8/0.7; dip 0.55/12.5 px; valid 1.00/1.00; depth pct 76; geom none; harm zone/strict/weight True/True/True
+  - at boundary; D_pair 1.9 (gap 0.056), angle 6.2 deg, sigma_dark 0.016; fine/coarse D 2.2/2.0, support False; mat offset 14.0; suppression stage no coarse candidate (fine piece 0 px); D_mu/D_tex fine 2.2/0.0, coarse 1.8/0.7; dip 0.55/12.5 px; valid 1.00/1.00; depth pct 76; geom none; harm zone/strict/weight True/True/True
   - P-COLOURBLIND: no chroma evidence (chroma gap 0.056, pair D 1.9; detector fine D 2.2 < 4).
   - ![1794169253321](taiwei_cui_083/P-COLOURBLIND_1794169253321.png)
 - t=1794169224395 (m), |s4| 0.32, flags P-COLOURBLIND, P-OFFSET
@@ -145,17 +146,24 @@ Image totals: i+b recall 0.896 / 0.909 (unweighted / weighted, 67 pairs); any-m 
 ### P-GATING (4 in this image)
 
 - t=1794168504760 (m), |s4| 0.84, flags P-GATING, P-GATING-OFFSET, P-LATENT, P-LATENT-LAP, LAP-FP?
-  - 5.7 px off (2d); D_pair 11.0 (gap 0.330), angle 24.4 deg, sigma_dark 0.011; fine/coarse D 5.5/3.3, support False; mat offset 15.0; suppression stage coarse hysteresis (fine piece 764717 px); D_mu/D_tex fine 5.1/2.0, coarse 3.1/0.9; dip 0.75/2.5 px; valid 1.00/1.00; depth pct 45; geom laplacian; harm zone/strict/weight False/False/False
+  - 5.7 px off (2d); D_pair 11.0 (gap 0.330), angle 24.4 deg, sigma_dark 0.011; fine/coarse D 5.5/3.3, support False; mat offset 15.0; suppression stage coarse hysteresis (fine piece 0 px); D_mu/D_tex fine 5.1/2.0, coarse 3.1/0.9; dip 0.75/2.5 px; valid 1.00/1.00; depth pct 45; geom laplacian; harm zone/strict/weight False/False/False
   - P-GATING: fine D 5.5 >= 4 but no coarse support where it matters (coarse D 3.3; structure about 131.0 px). Latent: geometry covers it today. The surviving step pixel is 5.7 px off (P-GATING-OFFSET). The cover is Laplacian-only on smooth depth (LAP-FP?).
   - ![1794168504760](taiwei_cui_083/P-GATING_1794168504760.png)
 - t=1794169193600 (m), |s4| 0.63, flags P-GATING
-  - at boundary; D_pair 6.7 (gap 0.200), angle 9.6 deg, sigma_dark 0.014; fine/coarse D 4.1/0.8, support False; mat offset 29.0; suppression stage no coarse candidate (fine piece 764717 px); D_mu/D_tex fine 4.1/0.0, coarse 0.1/0.8; dip 0.76/6.0 px; valid 1.00/1.00; depth pct 65; geom none; harm zone/strict/weight True/True/True
+  - at boundary; D_pair 6.7 (gap 0.200), angle 9.6 deg, sigma_dark 0.014; fine/coarse D 4.1/0.8, support False; mat offset 29.0; suppression stage no coarse candidate (fine piece 0 px); D_mu/D_tex fine 4.1/0.0, coarse 0.1/0.8; dip 0.76/6.0 px; valid 1.00/1.00; depth pct 65; geom none; harm zone/strict/weight True/True/True
   - P-GATING: fine D 4.1 >= 4 but no coarse support where it matters (coarse D 0.8; structure about 6.6 px).
   - ![1794169193600](taiwei_cui_083/P-GATING_1794169193600.png)
 - t=1794169275043 (m), |s4| 0.55, flags P-GATING, P-LATENT, P-LATENT-LAP
-  - at boundary; D_pair 30.2 (gap 0.907), angle 30.4 deg, sigma_dark 0.017; fine/coarse D 12.2/2.9, support False; mat offset 9.2; suppression stage coarse hysteresis (fine piece 764717 px); D_mu/D_tex fine 12.2/0.6, coarse 2.9/0.5; dip 1.43/7.0 px; valid 1.00/1.00; depth pct 86; geom laplacian; harm zone/strict/weight False/False/False
+  - at boundary; D_pair 30.2 (gap 0.907), angle 30.4 deg, sigma_dark 0.017; fine/coarse D 12.2/2.9, support False; mat offset 9.2; suppression stage coarse hysteresis (fine piece 0 px); D_mu/D_tex fine 12.2/0.6, coarse 2.9/0.5; dip 1.43/7.0 px; valid 1.00/1.00; depth pct 86; geom laplacian; harm zone/strict/weight False/False/False
   - P-GATING: fine D 12.2 >= 4 but no coarse support where it matters (coarse D 2.9; structure about 5.5 px). Latent: geometry covers it today.
   - ![1794169275043](taiwei_cui_083/P-GATING_1794169275043.png)
+
+### P-SCALE? (1 in this image)
+
+- t=1794168502679 (m), |s4| 0.83, flags P-SCALE?
+  - -2.6 px off (2b); D_pair 5.5 (gap 0.165), angle 9.2 deg, sigma_dark 0.012; fine/coarse D 2.2/3.0, support False; mat offset 28.3; suppression stage no coarse candidate (fine piece 0 px); D_mu/D_tex fine 1.5/1.6, coarse 3.0/0.5; dip 0.91/2.0 px; valid 1.00/1.00; depth pct 56; geom none; harm zone/strict/weight False/False/True
+  - P-SCALE? (provisional): the patches show chroma (pair D 5.5 >= 4) but the detector's fine pass at the boundary is weak (fine D 2.2; D_mu 1.5, D_tex 1.6).
+  - ![1794168502679](taiwei_cui_083/P-SCALE?_1794168502679.png)
 
 ### P-OFFSET (1 in this image)
 
@@ -164,14 +172,11 @@ Image totals: i+b recall 0.896 / 0.909 (unweighted / weighted, 67 pairs); any-m 
   - P-OFFSET: a material edge lies 3.0 px from the surviving step pixels, outside the 2 px subtraction radius. Latent: geometry covers it today. The cover is Laplacian-only on smooth depth (LAP-FP?).
   - ![1794169255438](taiwei_cui_083/P-OFFSET_1794169255438.png)
 
-## Unclassified / needs review (3)
+## Unclassified / needs review (2)
 
 - t=1794168519614 (m, precision), |s4| 1.08, flags none
   - -6.6 px off (2d); D_pair 22.5 (gap 0.675), angle 18.1 deg, sigma_dark 0.021; fine/coarse D 8.7/3.7, support True; mat offset 3.2; suppression stage kept: material edge at the boundary (fine piece 14 px); D_mu/D_tex fine 8.7/0.1, coarse 3.6/0.3; dip 0.81/2.0 px; valid 1.00/1.00; depth pct 30; geom none; harm zone/strict/weight False/False/True
   - ![1794168519614](taiwei_cui_083/UNCL_1794168519614.png)
-- t=1794168502679 (m, precision), |s4| 0.83, flags none
-  - -2.6 px off (2b); D_pair 5.5 (gap 0.165), angle 9.2 deg, sigma_dark 0.012; fine/coarse D 2.2/3.0, support False; mat offset 28.3; suppression stage no coarse candidate (fine piece 764717 px); D_mu/D_tex fine 1.5/1.6, coarse 3.0/0.5; dip 0.91/2.0 px; valid 1.00/1.00; depth pct 56; geom none; harm zone/strict/weight False/False/True
-  - ![1794168502679](taiwei_cui_083/UNCL_1794168502679.png)
 - t=1794168685850 (m, precision), |s4| 0.53, flags none
   - at boundary; D_pair 9.8 (gap 0.294), angle 17.3 deg, sigma_dark 0.018; fine/coarse D 8.3/4.3, support True; mat offset 10.0; suppression stage fine min length (fine piece 8 px); D_mu/D_tex fine 8.3/0.0, coarse 4.3/0.1; dip 0.09/2.0 px; valid 1.00/1.00; depth pct 75; geom none; harm zone/strict/weight True/True/True
   - ![1794168685850](taiwei_cui_083/UNCL_1794168685850.png)
@@ -180,7 +185,7 @@ Image totals: i+b recall 0.896 / 0.909 (unweighted / weighted, 67 pairs); any-m 
 
 ## Pooled
 
-- dev images walked so far (070, 075, 076, 079, 080, 082, 083): **Precision, 188 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 95 (0.576), at the boundary 59 (0.330), weight-based 97 (0.565). Harm now: zone 33 (0.187), strict 37 (0.225), weight 60 (0.367). If Laplacian relaxation were restricted: zone 41 (0.246), strict 43 (0.255), weight 80 (0.475).
+- dev images walked so far (070, 075, 076, 079, 080, 082, 083, 084): **Precision, 288 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 143 (0.567), at the boundary 77 (0.311), weight-based 144 (0.556). Harm now: zone 35 (0.148), strict 39 (0.176), weight 64 (0.284). If Laplacian relaxation were restricted: zone 51 (0.222), strict 54 (0.232), weight 98 (0.412).
 - all 10 dev images: **Precision, 417 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 189 (0.538), at the boundary 106 (0.307), weight-based 192 (0.539). Harm now: zone 51 (0.150), strict 56 (0.173), weight 88 (0.269). If Laplacian relaxation were restricted: zone 74 (0.223), strict 77 (0.230), weight 131 (0.389).
 - dev without 084: **Precision, 317 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 141 (0.536), at the boundary 88 (0.319), weight-based 145 (0.541). Harm now: zone 49 (0.179), strict 54 (0.208), weight 84 (0.324). If Laplacian relaxation were restricted: zone 64 (0.239), strict 66 (0.246), weight 113 (0.427).
 - held-out (15): **Precision, 501 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 276 (0.740), at the boundary 186 (0.560), weight-based 271 (0.736). Harm now: zone 88 (0.248), strict 96 (0.271), weight 158 (0.417). If Laplacian relaxation were restricted: zone 142 (0.417), strict 145 (0.431), weight 225 (0.602).
@@ -274,3 +279,7 @@ Image totals: i+b recall 0.896 / 0.909 (unweighted / weighted, 67 pairs); any-m 
 - **Held-out:** no coarse candidate 79, kept 69, coarse hysteresis 28, fine min length 9, coarse min length 3, fine
   NMS 1.
 - No class yet.
+
+## After the 084 review (2026-11-11)
+
+- 1794168502679 (line junction): unclassified → **P-SCALE?** (provisional class: pair D 5.5 ≥ hi, fine D 2.2).

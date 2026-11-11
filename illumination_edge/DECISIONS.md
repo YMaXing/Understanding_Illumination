@@ -1774,3 +1774,14 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
     length 4.
   - No class yet.
 - **No rule** for 083's grass-clump and line-junction cases.
+
+## 2026-11-11: 084 walkthrough review
+
+- **P-SCALE?:** provisional class after P-GATING (pair chroma ≥ hi near the boundary, fine D < hi). All walked images
+  reclassified.
+- **No rule** for 084's siding-ridge case.
+- **H29 evidence recorded:** coarse hysteresis 25 and no coarse candidate 20 of 75, vs fine min length 4.
+- **H35 queued (Step 3):** a constrained additive-term model for glossy surfaces (surface-shared neutral S bounded by
+  the surface's darkest pixel; a desaturation-direction test; benefit vs risk and per-constraint contributions; plus a
+  glossy lightness-only synthetic stress variant).
+- **Piece-length readout fixed** (the background label leaked into the length; stages unaffected).

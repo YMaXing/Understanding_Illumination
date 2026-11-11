@@ -86,3 +86,7 @@
 - **Held-out:** no coarse candidate 79, kept 69, coarse hysteresis 28, fine min length 9, coarse min length 3, fine
   NMS 1.
 - No class yet.
+
+## After the 084 review (2026-11-11)
+
+- 1794168502679 (line junction): unclassified → **P-SCALE?** (provisional class: pair D 5.5 ≥ hi, fine D 2.2).
