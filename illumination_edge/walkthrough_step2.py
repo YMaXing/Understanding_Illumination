@@ -89,7 +89,8 @@ def run(stem):
     out = W.DOC / stem
     out.mkdir(parents=True, exist_ok=True)
     for p in out.glob("*.png"):
-        p.unlink()
+        if not p.name.startswith("XPROF_"):          # keep the hand-requested cross-profiles
+            p.unlink()
     ib, m = [r for r in R if r["type"] != "m"], [r for r in R if r["type"] == "m"]
     L = [f"# Walkthrough: {stem} (dev v2; descriptive only)", "",
          f"{len(ib)} i/b pairs, {len(m)} m pairs. Classes: adopted rules (`TAXONOMY.md`); primary class plus all flags. "
