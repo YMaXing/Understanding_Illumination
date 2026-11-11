@@ -17,6 +17,7 @@ Status key: **done** (implemented and run), **step 3** (scheduled for Step 3), *
 | 1 | Split "step detector did not fire" into "did not fire" (> 3 px) and "fired nearby, gap or offset" (1–3 px). Report counts and \|s\|-weighted shares. | done | step1/report.md §A1 |
 | 2 | Thin-band descriptors per pair (all types): (a) thin if \|s(8)\|/\|s(2)\| < 0.4 (also 0.3, 0.5); (b) band width w by fitting \|s(σ)\| = S_full · erf(w / (2√2 σ)) at σ 2/4/8, S_full = the mean eq. 3 log step; (c) polarity (a bright band in a dark surround vs a dark band in a bright surround); (d) paired-edge flag: opposite-polarity raw-step edges within 8 px crossing the segment. Report w for misses vs hits, cross-tabulated with the miss causes. | done | §A2 |
 | 2e | (approved 2026-11-11) 084 thin removals: additive term vs material detector firing on thin bands. | done: 37 / 38 additive (D_pair 10.2 -> 0.0 after S) | step1/addendum.md §A2(e) |
+| 2f | (approved 2026-11-11, from 070) Thin-band misses: which band edge the raw step fired on (near / far / neither); a far-edge detection is flagged R-FAREDGE and no longer counts as R-OFFSET. | done | `walkthrough.py` desc (raw_edge) |
 
 ## B. Precision and harm
 
@@ -25,6 +26,7 @@ Status key: **done** (implemented and run), **step 3** (scheduled for Step 3), *
 | 3 | Weight-based harm: harmful if w_illum < 0.5 at the boundary pixel(s) and geom w ≥ 0.5 there (beside the zone and strict rules). | done | §B3 |
 | 4 | Geometry-caused relaxation at m boundaries (unweighted / \|s\|-weighted), split by geom channel (depth / fold / Laplacian). | done | §B4 |
 | 5 | Standalone confusion (no geometric cover) beside harm-now. | done | §B5 |
+| 5b | (approved 2026-11-11, from 070) Split P-LATENT by geom channel (P-LATENT-LAP / P-LATENT-GEO; R-LATENT-* for recall); LAP-FP? = Laplacian-only cover, no depth edge within 3 net px, normal change < 10° across the edge; harm if Laplacian relaxation were restricted (zone / strict / weight), per image and pooled; a standalone-precision line in every per-image summary. LABEL? is a soft flag in all summaries. | done | per-image walkthroughs |
 | 6 | Detector-based class: chroma_gap = max(0, dperp − α\|dpar\|) relative to the floor ("no chroma evidence" if D < lo, "evidence present" if D ≥ hi), beside the angle class; report all applicable classes per pair. | done | §B6 |
 | 7 | Subtraction-failure class per m confusion at the boundary, checked in order: (o) saturation (either patch or the ±12 px zone has a pixel ≥ 65000), (i) no chroma evidence, (ii) coarse gating (fine D ≥ hi, no coarse support; with band width), (iii) offset (material edge 2–5 px from the surviving step pixels; with the offset distribution), (iv) other. | done | §B7 |
 | 8 | Subtraction-radius sensitivity 2/3/4 px, plus an orientation-aware variant (parallel material contour within 4 px, angle < 20°): i+b recall and m-confusion (any, boundary, harmful). | done | §B8 |

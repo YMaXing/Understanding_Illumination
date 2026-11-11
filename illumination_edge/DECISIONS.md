@@ -1683,3 +1683,16 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   Queue item H33 added (Step 3, descriptive).
 - **Notes:** the owner's 7 notes (`walkthrough/notes/failure_review_notes_dev.csv`) are imported. Every tag agrees with
   the primary class or a flag (`walkthrough/notes_vs_classes.md`).
+
+## 2026-11-11: 070 walkthrough review (owner decisions applied retroactively to 070)
+
+- **P-LATENT split by channel:**
+  - P-LATENT-LAP / P-LATENT-GEO, and R-LATENT-* for recall;
+  - LAP-FP? = Laplacian-only cover, no `depth_edge_mask` within 3 net px, and a normal change < 10° between n_hat at
+    ±6 px. [flag] The 3 px and 10° are mine.
+  - Harm if Laplacian relaxation were restricted (geometry = min(depth, fold)) is reported per image and pooled.
+  - 070: harm, |s|-weighted, from zone / strict / weight 0.037 / 0.101 / 0.101 now to 0.157 / 0.157 / 0.427
+    restricted. LAP-FP? on F4, F8 and recall 2305.
+- **Thin-band raw-step position:** near / far / neither, from the steepest opposite-sign edge within 2–14 px. A
+  far-edge detection is flagged R-FAREDGE and no longer counts as R-OFFSET. 070: F2 (7209) is R-FAREDGE.
+- **LABEL?** is a soft flag in all summaries. Every per-image summary has a standalone-precision line.

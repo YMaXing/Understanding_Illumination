@@ -182,6 +182,9 @@ def _desc_one(job):
     up = lambda a: cv2.resize(a.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
     lap_key = "laplacian_w_fallback" if "laplacian_w_fallback" in zg.files else "laplacian_w_net"
     ch = {"depth": up(zg["depth_w_net"]), "fold": up(zg["fold_w_net"]), "laplacian": up(zg[lap_key])}
+    w_nl = np.minimum(ch["depth"], ch["fold"])            # geometric weight if Laplacian relaxation were restricted
+    dem = zg["depth_edge_mask"].astype(bool)
+    nvalid = zg["normal_valid"].astype(bool)
     Dn = zg["D"].astype(np.float64)
     Hn, Wn = Dn.shape
     sky_n = zg["sky_mask"].astype(bool)
@@ -343,8 +346,10 @@ def _desc_one(job):
         r["sub_near"] = bool((r["hit_raw"] and not r["hit"]) or (len(segraw3) and not len(segpx)))
         # surviving step pixels at the boundary (within 1 px of segment, within 2 px of the located edge)
         det_px = MC.seg_hits(q, il)
+        bnd_px = np.zeros((0, 2), int)
         if len(det_px):
             tp = (det_px[:, 0] - a[0]) * u[0] + (det_px[:, 1] - a[1]) * u[1]
+            bnd_px = det_px[np.abs(tp - te) <= 2]
             bpx = det_px[np.abs(tp - te) <= 2] if q["type"] == "m" and r.get("at_boundary") else det_px
             r["mat_offset"] = float(edt_mat[bpx[:, 0], bpx[:, 1]].min()) if len(bpx) else None
         else:
@@ -362,9 +367,50 @@ def _desc_one(job):
             r["w_illum_min"] = float(w_illum[zr, zc].min())
             r["harm_weight"] = bool(((w_illum[zr, zc] < 0.5) & (gw[zr, zc] >= 0.5)).any())
             r["w_illum_lt05"] = bool((w_illum[zr, zc] < 0.5).any())
+            # if Laplacian relaxation were restricted (geometry = depth and fold only)
+            r["geom_zone_nolap"] = bool((w_nl[zr, zc] < 0.5).any())
+            r["harm_weight_nolap"] = bool(((w_illum[zr, zc] < 0.5) & (w_nl[zr, zc] >= 0.5)).any())
         else:
             r.update(fine_D=0.0, coarse_D=0.0, support=False, geom_zone=False, geom_channels=[], w_illum_min=1.0,
-                     harm_weight=False, w_illum_lt05=False)
+                     harm_weight=False, w_illum_lt05=False, geom_zone_nolap=False, harm_weight_nolap=False)
+        if q["type"] == "m":
+            bnd = bool(r["called"] and r["at_boundary"])
+            r["harm_nolap"] = bnd and not r["geom_zone_nolap"]
+            r["harm_nolap_strict"] = bnd and bool(len(bnd_px) and (w_nl[bnd_px[:, 0], bnd_px[:, 1]] >= 0.5).any())
+        # ---- is the geometric cover real? depth edge near the located edge, normal change across it (net res)
+        rn_, cn_ = int(min(er * Hn / H, Hn - 1)), int(min(ec * Wn / W, Wn - 1))
+        r["depth_edge_near"] = bool(dem[max(rn_ - 3, 0):rn_ + 4, max(cn_ - 3, 0):cn_ + 4].any())
+        pa_, pb_ = (er - 6 * u[0], ec - 6 * u[1]), (er + 6 * u[0], ec + 6 * u[1])
+        nn = []
+        for pr_r, pr_c in (pa_, pb_):
+            i_, j_ = int(np.clip(pr_r * Hn / H, 0, Hn - 1)), int(np.clip(pr_c * Wn / W, 0, Wn - 1))
+            nn.append((nhat[i_, j_].astype(np.float64), bool(nvalid[i_, j_])))
+        if nn[0][1] and nn[1][1]:
+            n0, n1 = nn[0][0] / max(np.linalg.norm(nn[0][0]), 1e-9), nn[1][0] / max(np.linalg.norm(nn[1][0]), 1e-9)
+            r["normal_change_deg"] = float(np.degrees(np.arccos(np.clip(n0 @ n1, -1, 1))))
+        else:
+            r["normal_change_deg"] = None
+        # ---- thin-band misses: which band edge did the raw step fire on? (approved 2026-11-11)
+        if q["type"] != "m":
+            t3, r3, c3 = line_samples(q, 16.0, step=0.25)
+            p3 = samp(pr["L"].astype(np.float64), r3, c3)
+            g3 = np.gradient(p3, 0.25)
+            nr_ = np.abs(t3 - te) <= 3
+            j3 = int(np.flatnonzero(nr_)[np.argmax(np.abs(g3[nr_]))])
+            sg3 = np.sign(g3[j3])
+            far_ = (np.abs(t3 - t3[j3]) >= 2) & (np.abs(t3 - t3[j3]) <= 14) & (np.sign(g3) == -sg3)
+            r["near_edge_pos"] = float(t3[j3])
+            r["far_edge_pos"] = float(t3[int(np.flatnonzero(far_)[np.argmax(np.abs(g3[far_]))])]) if far_.any() else None
+            rr4, cc4, t4, _ = band_pixels(q, (H, W), tol=1.0, ext=16.0)
+            ts4 = np.sort(t4[raw[rr4, cc4]])
+            x4 = [float(np.mean(g)) for g in np.split(ts4, np.flatnonzero(np.diff(ts4) > 2) + 1)] if len(ts4) else []
+            if any(abs(x - r["near_edge_pos"]) <= 2 for x in x4):
+                r["raw_edge"] = "near"
+            elif r["far_edge_pos"] is not None and any(abs(x - r["far_edge_pos"]) <= 2 for x in x4):
+                r["raw_edge"] = "far"
+            else:
+                r["raw_edge"] = "neither (parallel run)" if (not x4 and r["d_raw"] <= 3) else "neither"
+            r["raw_crossings_ext16"] = [round(x, 1) for x in x4]
         # ---- chroma gap (item 6), pair-based, relative to the floor
         gap = max(0.0, r["dperp"] - ALPHA * abs(r["dpar"]))
         r["chroma_gap"] = gap
@@ -492,8 +538,10 @@ def classify(r, order=None, P=PARAMS, note=None):
             fl.append("R-ADD")
         if not r["hit_raw"] and thin:
             fl.append("R-THIN")
-        if not r["hit_raw"] and 1 < r["d_raw"] <= 3:
+        if not r["hit_raw"] and 1 < r["d_raw"] <= 3 and r.get("raw_edge") != "far":
             fl.append("R-OFFSET")
+        if not r["hit_raw"] and r.get("raw_edge") == "far":
+            fl.append("R-FAREDGE")                       # info flag: the raw step fired on the band's far edge
         if r["sub_near"] and r["geom_zone"]:
             fl.append("R-COINC")
         if r["sub_near"] and not additive and r["type"] != "b" and r.get("angle0") is not None and r["angle0"] > 3.4:
@@ -501,6 +549,8 @@ def classify(r, order=None, P=PARAMS, note=None):
         if not r["hit_raw"] and not thin and (r["S_full"] < math.log(R_STEP) or not r["canny_any"] or r["test_max"] < math.log(R_STEP)):
             fl.append("R-WEAK")
         prim = next((c for c in (order or R_ORDER) if c in fl), UNCL)
+        if r["geom_zone"]:
+            fl += latent_flags(r, "R")
         return prim, fl
     if not r["called"]:
         return None, []
@@ -528,9 +578,20 @@ def classify(r, order=None, P=PARAMS, note=None):
     prim = next((c for c in (order or P_ORDER) if c in fl), UNCL)
     if r["geom_cover"]:
         fl.append("P-LATENT")
+        fl += latent_flags(r)
     if label_flag(r, P) or (note or {}).get("label_verdict"):
         fl.append("P-LABEL?")
     return prim, fl
+
+
+def latent_flags(r, pre="P"):
+    """Split of the geometric cover by channel (approved 2026-11-11): P-LATENT-LAP (Laplacian only) or P-LATENT-GEO
+    (depth or fold), and LAP-FP? = Laplacian-only cover with no depth edge within 3 net px and a normal change < 10 deg."""
+    lap_only = "depth" not in r["geom_channels"] and "fold" not in r["geom_channels"]
+    out = [f"{pre}-LATENT-LAP" if lap_only else f"{pre}-LATENT-GEO"]
+    if lap_only and not r.get("depth_edge_near") and r.get("normal_change_deg") is not None and r["normal_change_deg"] < 10:
+        out.append("LAP-FP?")
+    return out
 
 
 def label_flag(r, P=PARAMS):
@@ -617,8 +678,12 @@ def class_sentence(d):
     if "P-LATENT" in extra:
         s += " Latent: geometry covers it today."
     if "P-LABEL?" in extra:
-        s += " Possible label error (P-LABEL?)."
-    other = [f for f in extra if f not in ("P-LATENT", "P-LABEL?")]
+        s += " Possible label error (P-LABEL?, soft flag)."
+    if "LAP-FP?" in extra:
+        s += " The cover is Laplacian-only on smooth depth (LAP-FP?)."
+    if "R-FAREDGE" in extra:
+        s += " The raw step fired on the band's far edge."
+    other = [f for f in extra if f not in ("P-LATENT", "P-LABEL?", "LAP-FP?", "R-FAREDGE", "P-LATENT-LAP", "P-LATENT-GEO", "R-LATENT-LAP", "R-LATENT-GEO")]
     if other:
         s += " Also: " + ", ".join(other) + "."
     return s
@@ -628,7 +693,8 @@ WT_FIELDS = ["class", "class_proposed", "class_v0", "case_note", "flags", "miss_
              "dip_depth", "dip_width", "dark_dip", "S_full", "D_pair", "chroma_gap", "det_class", "det_class_fine", "angle_class",
              "fine_D", "coarse_D", "support", "mat_offset", "geom_zone", "geom_channels", "w_illum_min", "harm_weight",
              "sat_A", "sat_B", "sat_zone", "max_zone", "sat_touch", "valid_fine", "valid_coarse", "depth_pct", "far90", "clutter",
-             "cluttered", "test_max", "mag_over_k_max", "canny_any", "d_raw", "d_mat"]
+             "cluttered", "test_max", "mag_over_k_max", "canny_any", "d_raw", "d_mat", "raw_edge", "near_edge_pos", "far_edge_pos",
+             "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
 
 
 def wt_fields(d):
