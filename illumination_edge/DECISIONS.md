@@ -1792,3 +1792,16 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   Reclassified all walked images and held-out.
 - **No rule** for 088's 1794170782232; it and 083's 1794168685850 are grouped in the suppression table as "material
   evidence at the boundary, edge lost or displaced" (`walkthrough/case_notes.json`).
+
+## 2026-11-11: 090 walkthrough and the all-10 summary
+
+- **090:** 0 recall misses. 9 confusions (P-GATING 3, P-FAR 2, P-SEAM / P-SCALE? / P-PATCH 1 each), 1 unclassified
+  (the 8–12 px parallel gap).
+- **`walkthrough/summary_all10.md`** (`walkthrough_summary.py`): per-image and pooled class tables, harm with and
+  without the sensitivity exclusions, the H32 / saturation / suppression lines, the soft-flag threshold sides with
+  keep / drop recommendations, and the remaining unclassified cases (dev 7, held-out 27).
+- **Recommendations** (awaiting the owner):
+  - keep P-COLOURBLIND-WEAK as a sub-flag;
+  - keep P-SEAM-TEX?, P-LABEL? and P-FOLD-SHADING? as soft flags (fragile on held-out; H34);
+  - keep P-SCALE?;
+  - keep P-PARALLEL at 8 px pending a check of the 8–12 px gap cases.
