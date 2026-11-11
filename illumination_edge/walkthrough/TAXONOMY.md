@@ -57,7 +57,7 @@ Recall (order R-ADD, R-THIN, R-OFFSET, R-COINC, R-ISD, R-WEAK):
   - or no Canny pixel within 3 px of the located edge at any σ;
   - or the best two-sided test < ln 1.4.
 
-Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING, P-OFFSET):
+Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING, P-OFFSET, P-PARALLEL):
 - **P-COLOURBLIND:** near the boundary (§ approved edit 2), valid, darker side σ < 0.04, pair chroma gap / floor < lo (2), and detector
   fine D < hi.
 - **P-DARK:** near the boundary, valid, darker side σ ≥ 0.04.
@@ -65,6 +65,11 @@ Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING,
   (thin, or paired edges ≤ 8 px) whose nearest material edge is > 5 px from the surviving step pixels.
 - **P-OFFSET:** near the boundary, valid, and the nearest material edge 2–5 px from
   the surviving step pixels.
+- **P-PARALLEL** (added 2026-11-11): valid, not in-patch, a material edge within 2 px of the located boundary, the
+  nearest surviving step pixel 4–8 px off the boundary along the segment, and its contour within 20° of the material
+  contour (structure-tensor orientations). Also reported as a flag under any primary class.
+- **P-COLOURBLIND-WEAK** (provisional sub-flag, 2026-11-11): as P-COLOURBLIND but lo ≤ pair chroma / floor < hi (weak
+  evidence); the pair takes P-COLOURBLIND with this sub-flag. Revisit after all 10 images.
 - **P-SAT:** `sat_invalid`.
 - **P-SEAM:** dark dip.
 - **P-PATCH:** category 2a (every crossing pixel inside a patch).
@@ -88,3 +93,4 @@ Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING,
      (`case_notes.json`).
 3. **P-LABEL?:** set by the rule, or by an owner's label verdict in `case_notes.json` (F10 -> b).
 4. **Thresholds** are in `walkthrough.PARAMS`; ±25% sensitivity in `step1/addendum.md`.
+5. **P-PARALLEL** class after P-OFFSET, and the provisional **P-COLOURBLIND-WEAK** sub-flag (from 075).

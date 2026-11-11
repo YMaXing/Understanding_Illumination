@@ -27,9 +27,11 @@ Status key: **done** (implemented and run), **step 3** (scheduled for Step 3), *
 | 4 | Geometry-caused relaxation at m boundaries (unweighted / \|s\|-weighted), split by geom channel (depth / fold / Laplacian). | done | §B4 |
 | 5 | Standalone confusion (no geometric cover) beside harm-now. | done | §B5 |
 | 5b | (approved 2026-11-11, from 070) Split P-LATENT by geom channel (P-LATENT-LAP / P-LATENT-GEO; R-LATENT-* for recall); LAP-FP? = Laplacian-only cover, no depth edge within 3 net px, normal change < 10° across the edge; harm if Laplacian relaxation were restricted (zone / strict / weight), per image and pooled; a standalone-precision line in every per-image summary. LABEL? is a soft flag in all summaries. | done | per-image walkthroughs |
+| 5c | (approved 2026-11-11, from 075) P-PARALLEL class (after P-OFFSET): material edge at the located boundary (within 2 px), surviving step line 4–8 px off it and parallel (< 20°) to the material contour; also a flag on any class. P-COLOURBLIND-WEAK provisional sub-flag (lo ≤ pair chroma < hi, fine D < hi): revisit after all 10 images. | done | per-image walkthroughs |
 | 6 | Detector-based class: chroma_gap = max(0, dperp − α\|dpar\|) relative to the floor ("no chroma evidence" if D < lo, "evidence present" if D ≥ hi), beside the angle class; report all applicable classes per pair. | done | §B6 |
 | 7 | Subtraction-failure class per m confusion at the boundary, checked in order: (o) saturation (either patch or the ±12 px zone has a pixel ≥ 65000), (i) no chroma evidence, (ii) coarse gating (fine D ≥ hi, no coarse support; with band width), (iii) offset (material edge 2–5 px from the surviving step pixels; with the offset distribution), (iv) other. | done | §B7 |
 | 8 | Subtraction-radius sensitivity 2/3/4 px, plus an orientation-aware variant (parallel material contour within 4 px, angle < 20°): i+b recall and m-confusion (any, boundary, harmful). | done | §B8 |
+| 8b | (approved 2026-11-11, from 075) Orientation-aware variant with parallel windows 4 / 6 / 8 px; i/b recall cost of each. | done | `item8_orientation.md` |
 
 ## C. Artifact and scene-zone flags
 

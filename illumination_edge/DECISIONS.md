@@ -1696,3 +1696,22 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **Thin-band raw-step position:** near / far / neither, from the steepest opposite-sign edge within 2–14 px. A
   far-edge detection is flagged R-FAREDGE and no longer counts as R-OFFSET. 070: F2 (7209) is R-FAREDGE.
 - **LABEL?** is a soft flag in all summaries. Every per-image summary has a standalone-precision line.
+
+## 2026-11-11: 075 walkthrough review
+
+- **P-PARALLEL** class, after P-OFFSET:
+  - definition: a material edge within 2 px of the located boundary; the surviving step line 4–8 px off it and
+    parallel (< 20°) to the material contour;
+  - it is also a flag under any class;
+  - 075: 1646951 and 1642560 → P-PARALLEL; the flag is on the seam cases 1651044 and 1594657;
+  - **not** on 1649570: its curved contour is 24.6° off. [flag] The 20° is the queue's orientation threshold; not
+    tuned.
+- **P-COLOURBLIND-WEAK:** provisional sub-flag (lo ≤ pair chroma < hi, fine D < hi); 075's 1602793 → P-COLOURBLIND.
+  To be revisited after all 10 images.
+- **Cross-profiles:**
+  - 1646951's parallel line is the outer edge of a 4 px shadow-like dark rim (along-ISD difference, same chroma);
+  - 1642560's is the edge of a 10 px lit strip that contains patch B. A and B differ almost only along the ISD, which
+    supports its soft LABEL? flag.
+- **Queue item 8 extended to parallel windows 4 / 6 / 8 px.** i+b recall cost: dev −0.026 / −0.049 / −0.074;
+  held-out −0.018 / −0.045 / −0.065 (weighted). Zone harm falls from 0.150 to 0.122 / 0.111 / 0.107 (dev).
+- **070 is unchanged** under the new rules.

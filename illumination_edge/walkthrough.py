@@ -41,7 +41,7 @@ THIN_W = 2 * SIGMA_STAR                              # band width < 2 sigma* = t
 TAGS = ["LOWCON", "SOFT", "OFFSET", "TEXT", "DAPPLE", "GLOSS", "COINC", "DARK", "THIN", "LIGHT", "JOINT", "PAINT",
         "CREASE", "SHADE", "LABEL?", "NOT-MAJOR", "FAR", "SAT"]
 R_ORDER = ["R-ADD", "R-THIN", "R-OFFSET", "R-COINC", "R-ISD", "R-WEAK"]
-P_ORDER = ["P-SAT", "P-PATCH", "P-FAR", "P-SEAM", "P-COLOURBLIND", "P-DARK", "P-GATING", "P-OFFSET"]   # adopted 2026-11-11
+P_ORDER = ["P-SAT", "P-PATCH", "P-FAR", "P-SEAM", "P-COLOURBLIND", "P-DARK", "P-GATING", "P-OFFSET", "P-PARALLEL"]   # adopted 2026-11-11
 P_ORDER_V0 = ["P-COLOURBLIND", "P-DARK", "P-GATING", "P-OFFSET", "P-SAT", "P-SEAM", "P-PATCH", "P-FAR"]     # as first given
 UNCL = "unclassified / needs review"
 
@@ -200,18 +200,25 @@ def _desc_one(job):
     # orientation-aware subtraction (item 8): raw pixels within 4 px of a material edge pixel whose normal is < 20 deg
     # from the raw pixel's normal
     om, osr = orient_map(mat), orient_map(raw)
-    near4 = raw & (edt_mat <= 4)
-    par = np.zeros_like(raw)
+    # orientation-aware: drop raw pixels within k px of a material edge pixel whose normal is < 20 deg from theirs
+    # (k = 4 as first queued; 6 and 8 added 2026-11-11)
     mp = np.argwhere(mat)
-    if len(mp) and near4.any():
-        tree = cKDTree(mp)
-        rp = np.argwhere(near4)
-        for (r, c), idx in zip(rp, tree.query_ball_point(rp, 4.0)):
+    tree = cKDTree(mp) if len(mp) else None
+    par = {k: np.zeros_like(raw) for k in (4, 6, 8)}
+    near8 = raw & (edt_mat <= 8)
+    if tree is not None and near8.any():
+        rp = np.argwhere(near8)
+        for (r, c), idx in zip(rp, tree.query_ball_point(rp, 8.0)):
             if idx:
-                dth = np.abs(((om[mp[idx, 0], mp[idx, 1]] - osr[r, c]) + np.pi / 2) % np.pi - np.pi / 2)
-                par[r, c] = bool((np.degrees(dth) < 20).any())
+                idx = np.array(idx)
+                dth = np.degrees(np.abs(((om[mp[idx, 0], mp[idx, 1]] - osr[r, c]) + np.pi / 2) % np.pi - np.pi / 2))
+                dd = np.hypot(mp[idx, 0] - r, mp[idx, 1] - c)
+                for k in (4, 6, 8):
+                    par[k][r, c] = bool(((dth < 20) & (dd <= k)).any())
     variants = {"r2": raw & ~(edt_mat <= 2), "r3": raw & ~(edt_mat <= 3), "r4": raw & ~(edt_mat <= 4)}
-    variants["orient"] = variants["r2"] & ~par
+    variants["orient"] = variants["r2"] & ~par[4]
+    variants["orient6"] = variants["r2"] & ~par[6]
+    variants["orient8"] = variants["r2"] & ~par[8]
     assert np.array_equal(variants["r2"], il), f"{stem}: raw & ~(dist <= 2) != step - material"
     vlab = {k: ndi.label(v, structure=np.ones((3, 3)))[0] for k, v in variants.items()}
     vsoft = {k: 1 - (1 - CA.OUTPUT["w_min"]) * CA.soft_map(v, np.zeros_like(v)) for k, v in variants.items()}
@@ -354,6 +361,15 @@ def _desc_one(job):
             r["mat_offset"] = float(edt_mat[bpx[:, 0], bpx[:, 1]].min()) if len(bpx) else None
         else:
             r["mat_offset"] = None
+        # ---- parallel double edge (P-PARALLEL, 2026-11-11): material edge at the located edge, step line parallel to it
+        r["mat_at_edge"] = bool(float(samp(edt_mat, [er], [ec])[0]) <= 2)
+        r["par_angle_deg"] = None
+        if len(det_px) and tree is not None:
+            k_ = int(np.argmin(np.abs(tp - te)))
+            sp_r, sp_c = det_px[k_]
+            dm_, im_ = tree.query([er, ec])
+            mr_, mc_ = mp[im_]
+            r["par_angle_deg"] = float(np.degrees(abs(((om[mr_, mc_] - osr[sp_r, sp_c]) + np.pi / 2) % np.pi - np.pi / 2)))
         # ---- zone around the located edge: segment band within 2 px along it
         zr, zc, zt, _ = band_pixels(q, (H, W), tol=1.0)
         zsel = np.abs(zt - te) <= 2
@@ -561,12 +577,18 @@ def classify(r, order=None, P=PARAMS, note=None):
     thin_struct = thin_of(r, P) or (r["seam_width"] is not None and r["seam_width"] <= THIN_W)
     if near and valid and r["sigma_dark"] < 0.04 and r["det_class"] == "no chroma evidence" and r["fine_D"] < HI:
         fl.append("P-COLOURBLIND")
+    elif near and valid and r["sigma_dark"] < 0.04 and r["det_class"] == "weak evidence" and r["fine_D"] < HI:
+        fl += ["P-COLOURBLIND", "P-COLOURBLIND-WEAK"]      # provisional sub-flag (2026-11-11): lo <= pair chroma < hi
     if near and valid and r["sigma_dark"] >= 0.04:
         fl.append("P-DARK")
     if near and valid and r["fine_D"] >= HI and (not r["support"] or (thin_struct and (r["mat_offset"] is None or r["mat_offset"] > 5))):
         fl.append("P-GATING")
     if near and valid and r["mat_offset"] is not None and 2 < r["mat_offset"] <= 5:
         fl.append("P-OFFSET")
+    ds_ = abs(r["ds"]) if r.get("ds") is not None else None
+    if (valid and r["cat"] != "2a" and ds_ is not None and P["near_max"] < ds_ <= 8 and r.get("mat_at_edge")
+            and r.get("par_angle_deg") is not None and r["par_angle_deg"] < 20):
+        fl.append("P-PARALLEL")
     if sat_inv:
         fl.append("P-SAT")
     if dark_dip(r, P):
@@ -653,7 +675,7 @@ CLASS_SENT = {
     "R-COINC": lambda d: f"R-COINC: depth, illumination and material change together; subtraction removed it but geometry ({', '.join(d['geom_channels'])}) relaxes it anyway.",
     "R-ISD": lambda d: f"R-ISD: the step is {_f(d.get('angle0'))} deg from the map ISD (> 3.4) and no additive term explains it.",
     "R-WEAK": lambda d: f"R-WEAK: the step is below the detector's thresholds (eq. 3 step {d['S_full']:.2f} log, best two-sided test {d['test_max']:.2f} vs ln 1.4 = 0.34).",
-    "P-COLOURBLIND": lambda d: f"P-COLOURBLIND: no chroma evidence (chroma gap {d['chroma_gap']:.3f}, D {d['D_pair']:.1f} < 2; detector fine D {d['fine_D']:.1f}).",
+    "P-COLOURBLIND": lambda d: f"P-COLOURBLIND: {'weak' if d['D_pair'] >= LO else 'no'} chroma evidence (chroma gap {d['chroma_gap']:.3f}, pair D {d['D_pair']:.1f}; detector fine D {d['fine_D']:.1f} < 4).",
     "P-DARK": lambda d: f"P-DARK: the darker side's log noise ({d['sigma_dark']:.3f} >= 0.04) swamps the chroma test.",
     "P-GATING": lambda d: f"P-GATING: fine D {d['fine_D']:.1f} >= 4 but no coarse support where it matters (coarse D {d['coarse_D']:.1f}; structure about {_f(d['band_w_fit'])} px).",
     "P-OFFSET": lambda d: f"P-OFFSET: a material edge lies {_f(d['mat_offset'])} px from the surviving step pixels, outside the 2 px subtraction radius.",
@@ -661,6 +683,7 @@ CLASS_SENT = {
     "P-SEAM": lambda d: f"P-SEAM: a {_f(d['dip_width'])} px dark groove ({_f(d['dip_depth'], 2)} log deep) lies at the boundary and the step detector fires on its edge.",
     "P-PATCH": lambda d: "P-PATCH: the detections lie only inside a patch (texture or clutter under the patch).",
     "P-FAR": lambda d: f"P-FAR: far field (depth percentile {_f(d['depth_pct'], 0)}).",
+    "P-PARALLEL": lambda d: f"P-PARALLEL: a material edge sits at the boundary and the surviving step line runs parallel to it {_f(abs(d['ds']) if d.get('ds') is not None else None)} px off ({_f(d.get('par_angle_deg'), 0)} deg).",
 }
 
 
@@ -679,11 +702,15 @@ def class_sentence(d):
         s += " Latent: geometry covers it today."
     if "P-LABEL?" in extra:
         s += " Possible label error (P-LABEL?, soft flag)."
+    if "P-COLOURBLIND-WEAK" in extra:
+        s += " Weak chroma evidence (lo <= pair chroma < hi; provisional sub-flag)."
+    if "P-PARALLEL" in extra:
+        s += " Parallel double edge (P-PARALLEL flag)."
     if "LAP-FP?" in extra:
         s += " The cover is Laplacian-only on smooth depth (LAP-FP?)."
     if "R-FAREDGE" in extra:
         s += " The raw step fired on the band's far edge."
-    other = [f for f in extra if f not in ("P-LATENT", "P-LABEL?", "LAP-FP?", "R-FAREDGE", "P-LATENT-LAP", "P-LATENT-GEO", "R-LATENT-LAP", "R-LATENT-GEO")]
+    other = [f for f in extra if f not in ("P-LATENT", "P-LABEL?", "LAP-FP?", "R-FAREDGE", "P-LATENT-LAP", "P-LATENT-GEO", "R-LATENT-LAP", "R-LATENT-GEO", "P-COLOURBLIND-WEAK", "P-PARALLEL")]
     if other:
         s += " Also: " + ", ".join(other) + "."
     return s
@@ -694,7 +721,7 @@ WT_FIELDS = ["class", "class_proposed", "class_v0", "case_note", "flags", "miss_
              "fine_D", "coarse_D", "support", "mat_offset", "geom_zone", "geom_channels", "w_illum_min", "harm_weight",
              "sat_A", "sat_B", "sat_zone", "max_zone", "sat_touch", "valid_fine", "valid_coarse", "depth_pct", "far90", "clutter",
              "cluttered", "test_max", "mag_over_k_max", "canny_any", "d_raw", "d_mat", "raw_edge", "near_edge_pos", "far_edge_pos",
-             "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
+             "mat_at_edge", "par_angle_deg", "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
 
 
 def wt_fields(d):

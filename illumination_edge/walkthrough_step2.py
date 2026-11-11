@@ -167,3 +167,64 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def cross_profile(stem, t, path, ext=12.0):
+    """Log luma, along-ISD component and in-plane chroma (relative to patch A) along the extended segment, with the
+    material-edge, step - material and raw-step crossings: what is the parallel line (rim, bevel, halo, shadow edge)?"""
+    import cv2
+    import common as C
+    cfg = W.set_config("dev")
+    P = W1.pairs_dev()
+    q = P[t]
+    img = C.load_rgb(cfg["img"][stem])
+    H, Wd = img.shape[:2]
+    isd = C.unit(cv2.imread(str(cfg["isd"][stem]), cv2.IMREAD_UNCHANGED).astype(np.float64))
+    lp = C.log_rgb(img)
+    tt, rr, cc = W.line_samples(q, ext, step=0.25)
+    prof = np.stack([W.samp(lp[..., k], rr, cc) for k in range(3)], 1)
+    a, b, L, u = W.geo(q)
+    mr, mc = int(round((a[0] + b[0]) / 2)), int(round((a[1] + b[1]) / 2))
+    n = isd[mr, mc] / np.linalg.norm(isd[mr, mc])
+    ref = prof[np.abs(tt) <= max(int(q["half_a"]), 1)].mean(0)
+    d = prof - ref
+    par = d @ n
+    perp = np.linalg.norm(d - par[:, None] * n[None], axis=1)
+    luma = prof.mean(1)
+    marks = []
+    for nm, col, m in (("mat", (220, 160, 0), np.load(cfg["det"] / f"{stem}.npz")["material"]),
+                       ("s-m", (0, 120, 255), np.load(cfg["det"] / f"{stem}.npz")["illum"]),
+                       ("raw", (0, 170, 220), np.load(cfg["raw"] / f"{stem}.npz")["illum"])):
+        r_, c_, t_, _ = W.band_pixels(q, (H, Wd), tol=1.0, ext=ext)
+        ts = np.sort(t_[m.astype(bool)[r_, c_]])
+        for g in (np.split(ts, np.flatnonzero(np.diff(ts) > 2) + 1) if len(ts) else []):
+            marks.append((float(np.mean(g)), nm, col))
+    D = {r["t"]: r for r in json.loads((W.OUT / "desc_dev.json").read_text())["recs"]}
+    vl = marks + [(0.0, "A", (0, 150, 0)), (L, "B", (150, 0, 150)), (D[t]["edge_pos"], "bnd", (0, 0, 0))]
+    W.plot([("mean log RGB", tt, luma, (40, 40, 40))], W.DOC / "_a.png", f"{stem} t={t}: mean log RGB along the segment", "t (px)", vlines=vl)
+    W.plot([("along ISD (n . d)", tt, par, (0, 0, 200)), ("in-plane chroma |d_perp|", tt, perp, (0, 150, 0))], W.DOC / "_b.png",
+           "change relative to patch A: along the ISD (shadow-like) and in-plane (material)", "t (px)", vlines=vl)
+    im = np.vstack([cv2.imread(str(W.DOC / f"_{k}.png")) for k in "ab"])
+    cv2.imwrite(str(path), im)
+    for k in "ab":
+        (W.DOC / f"_{k}.png").unlink()
+    return marks, dict(t=tt, luma=luma, par=par, perp=perp, edge=D[t]["edge_pos"])
+
+
+def orient_table():
+    """QUEUE item 8, extended (2026-11-11): orientation-aware subtraction with parallel windows 4 / 6 / 8 px."""
+    L = ["# Queue item 8, extended: orientation-aware subtraction windows (descriptive)", "",
+         "Variant: step - material (radius 2) minus every raw-step pixel within k px of a material-edge pixel whose normal is "
+         "< 20 deg from its own (k = 4 / 6 / 8). Recall cost = change in i+b recall vs the frozen radius 2. Unweighted / |s(4)|-weighted.", "",
+         *W.MHDR]
+    for name in ("dev", "heldout"):
+        R = json.loads((W.OUT / f"desc_{name}.json").read_text())["recs"]
+        for lab, X in W.scopes(name, R):
+            base = W.metrics(X, "r2")
+            L.append(W.mrow(f"{lab}: radius 2 (frozen)", base))
+            for k, nm in (("orient", "4"), ("orient6", "6"), ("orient8", "8")):
+                M = W.metrics(X, k)
+                L.append(W.mrow(f"{lab}: + parallel within {nm} px (recall cost {M['recall'][0] - base['recall'][0]:+.3f} / "
+                                f"{M['recall'][1] - base['recall'][1]:+.3f})", M))
+    (W.DOC / "item8_orientation.md").write_text("\n".join(L) + "\n")
+    return L
