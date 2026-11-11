@@ -263,3 +263,32 @@ def orient_table():
                                 f"{M['recall'][1] - base['recall'][1]:+.3f})", M))
     (W.DOC / "item8_orientation.md").write_text("\n".join(L) + "\n")
     return L
+
+
+def channel_profile(stem, t, path, ext=8.0):
+    """Per-channel log R, G, B along the segment across the boundary, each channel's edge position (max |gradient|
+    within +-4 px of the located boundary): a real colour band vs a chromatic-aberration fringe (channels shifted)."""
+    import cv2
+    import common as C
+    cfg = W.set_config("dev")
+    q = W1.pairs_dev()[t]
+    img = C.load_rgb(cfg["img"][stem])
+    lp = C.log_rgb(img)
+    tt, rr, cc = W.line_samples(q, ext, step=0.25)
+    prof = [W.samp(lp[..., k], rr, cc) for k in range(3)]
+    D = {r["t"]: r for r in json.loads((W.OUT / "desc_dev.json").read_text())["recs"]}
+    te = D[t]["edge_pos"]
+    nb = np.abs(tt - te) <= 4
+    pos = [float(tt[nb][np.argmax(np.abs(np.gradient(p, 0.25))[nb])]) for p in prof]
+    a, b, L, u = W.geo(q)
+    vl = [(0.0, "A", (0, 150, 0)), (L, "B", (150, 0, 150)), (te, "bnd", (0, 0, 0))] + [(x, c, col) for x, c, col in zip(pos, "RGB", ((0, 0, 220), (0, 160, 0), (220, 0, 0)))]
+    W.plot([("log R", tt, prof[0], (0, 0, 220)), ("log G", tt, prof[1], (0, 160, 0)), ("log B", tt, prof[2], (220, 0, 0))], W.DOC / "_a.png",
+           f"{stem} t={t}: per-channel log profile (channel edge positions R/G/B marked)", "t (px)", vlines=vl)
+    rel = [p - p[np.abs(tt) <= 1].mean() for p in prof]
+    W.plot([("R - G", tt, rel[0] - rel[1], (0, 0, 220)), ("B - G", tt, rel[2] - rel[1], (220, 0, 0))], W.DOC / "_b.png",
+           "channel differences relative to A (a CA fringe is a narrow +/- excursion at the edge)", "t (px)", vlines=vl)
+    im = np.vstack([cv2.imread(str(W.DOC / f"_{k}.png")) for k in "ab"])
+    cv2.imwrite(str(path), im)
+    for k in "ab":
+        (W.DOC / f"_{k}.png").unlink()
+    return pos, tt, prof

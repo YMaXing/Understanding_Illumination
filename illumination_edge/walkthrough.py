@@ -406,6 +406,18 @@ def _desc_one(job):
             while k1 < len(pl) - 1 and pl[k1 + 1] < half:
                 k1 += 1
             r.update(dip_depth=depth, dip_width=float(t1[k1] - t1[k0] + 0.5), dip_pos=tm, dip_edges=(float(t1[k0]), float(t1[k1])))
+            # continuity (approved 2026-11-11): the same dip in profiles offset +-3 px along the boundary
+            tv = np.array([-u[1], u[0]])
+            cont = []
+            for off in (-3.0, 3.0):
+                pls = samp(pr["L"].astype(np.float64), r1 + off * tv[0], c1 + off * tv[1])
+                ns = np.abs(t1 - tm) <= 1
+                js = int(np.flatnonzero(ns)[np.argmin(pls[ns])])
+                lfs = pls[(t1 >= t1[js] - 8) & (t1 <= t1[js] - 2)]
+                rfs = pls[(t1 >= t1[js] + 2) & (t1 <= t1[js] + 8)]
+                cont.append(float(min(lfs.max(), rfs.max()) - pls[js]) if len(lfs) and len(rfs) else 0.0)
+            r["dip_cont_depths"] = cont
+            r["dip_cont"] = bool(min(cont) >= 0.5 * depth)
             flank = np.concatenate([pl[(t1 >= tm - 8) & (t1 <= tm - 2)], pl[(t1 >= tm + 2) & (t1 <= tm + 8)]])
             r["dip_rough"] = float(1.4826 * np.median(np.abs(np.diff(flank)))) if len(flank) > 2 else float("nan")
             lA = float(np.median(pl[np.abs(t1) <= max(ha, 1)]))
@@ -416,6 +428,7 @@ def _desc_one(job):
             sm_x = [float(np.mean(g)) for g in np.split(ts_, np.flatnonzero(np.diff(ts_) > 2) + 1)] if len(ts_) else []
             r["smm_dip_edge_dist"] = min((min(abs(x - r["dip_edges"][0]), abs(x - r["dip_edges"][1])) for x in sm_x), default=None)
             r["smm_on_dip_edge"] = r["smm_dip_edge_dist"] is not None and r["smm_dip_edge_dist"] <= 3
+        r.setdefault("dip_cont", False)
         r["dark_dip"] = bool(r["dip_width"] is not None and r["dip_width"] <= 6 and r.get("dip_below_sides", 0) >= 0.3
                              and r["dip_depth"] >= max(0.3, 4 * r.get("dip_rough", np.inf)) and r.get("smm_on_dip_edge", False))
         # ---- distances, offsets
@@ -437,6 +450,15 @@ def _desc_one(job):
             r["mat_offset"] = float(edt_mat[bpx[:, 0], bpx[:, 1]].min()) if len(bpx) else None
         else:
             r["mat_offset"] = None
+        # ---- per-channel edge positions (log R, G, B) within +-4 px of the located edge: CA fringe check (2026-11-11)
+        tc_, rc_, cc_ = line_samples(q, 8.0, step=0.25)
+        nb = np.abs(tc_ - te) <= 4
+        pos_ = []
+        for k in range(3):
+            g_ = np.abs(np.gradient(samp(D["p"][..., k], rc_, cc_), 0.25))
+            pos_.append(float(tc_[nb][np.argmax(g_[nb])]) if nb.any() else float("nan"))
+        r["chan_edge_pos"] = pos_
+        r["chan_edge_spread"] = float(np.nanmax(pos_) - np.nanmin(pos_)) if nb.any() else None
         # ---- parallel double edge (P-PARALLEL, 2026-11-11): material edge at the located edge, step line parallel to it
         r["mat_at_edge"] = bool(float(samp(edt_mat, [er], [ec])[0]) <= 2)
         r["par_angle_deg"] = None
@@ -825,7 +847,7 @@ WT_FIELDS = ["class", "class_proposed", "class_v0", "case_note", "flags", "miss_
              "fine_D", "coarse_D", "support", "mat_offset", "geom_zone", "geom_channels", "w_illum_min", "harm_weight",
              "sat_A", "sat_B", "sat_zone", "max_zone", "sat_touch", "valid_fine", "valid_coarse", "depth_pct", "far90", "clutter",
              "cluttered", "test_max", "mag_over_k_max", "canny_any", "d_raw", "d_mat", "raw_edge", "near_edge_pos", "far_edge_pos",
-             "mat_at_edge", "par_angle_deg", "dist_bnd_to_det", "fine_Dmu", "fine_Dtex", "coarse_Dmu", "coarse_Dtex", "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
+             "mat_at_edge", "par_angle_deg", "dist_bnd_to_det", "dip_cont", "chan_edge_spread", "fine_Dmu", "fine_Dtex", "coarse_Dmu", "coarse_Dtex", "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
 
 
 def wt_fields(d):

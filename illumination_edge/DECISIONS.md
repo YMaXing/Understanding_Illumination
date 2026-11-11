@@ -1741,3 +1741,16 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **P-GATING offset extension** (fine D_mu ≥ hi, no coarse support, step ≤ 8 px; flag P-GATING-OFFSET). Moves
   unclassified → P-GATING: dev 3 (076's 1788351; 082's 1794168206947 and 083's 1794168504760, not yet walked) and
   held-out 1. Within 070–079 only 1788351 moves.
+
+## 2026-11-11: 080 walkthrough review
+
+- **Seam continuity check:** approved, then **not applied**, because it failed the owner's regression condition.
+  - With the ±1 px window, F22 and F23 lose P-SEAM; with ±3 px, F22 still does.
+  - The target, 080's vegetation dip, keeps P-SEAM either way.
+  - As specified it moved 13 dev and 8 held-out confusions out of P-SEAM. Reverted; all classes are identical to before.
+  - Proposed instead (not applied): a flank-roughness texture guard (≤ 0.1 log; vegetation 0.128, seams 0.031–0.055).
+- **080 1556570:** a contact-shadow-like band (−2.2 along the ISD, in-plane ≤ 0.37) between the stone and its material
+  edge.
+- **076 1788351:** a 5 px warm colour band (R − B about 0.8 on a plateau), not a chromatic-aberration fringe. No CA
+  flag added; `chan_edge_spread` is a descriptor only.
+- **Queue H34 (Step 3):** inspect a sample of the 32 held-out P-FOLD-SHADING? flags.

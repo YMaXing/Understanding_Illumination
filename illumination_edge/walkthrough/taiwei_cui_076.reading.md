@@ -54,3 +54,15 @@
    - Proposed: add the fine-D components (D_mu vs D_tex) to the descriptors, so we can see whether the material
      detector fires on texture contrast.
    - Decide the class once more cases accumulate. It stays unclassified for now.
+
+## After the 080 review (2026-11-11): colour band or chromatic-aberration fringe at 1788351?
+
+Per-channel log profile (`taiwei_cui_076/XPROF_CH_1794166788351.png`):
+- From the dark floor (R / G / B about 6.8 / 6.7 / 7.1), all channels rise at t ≈ 11–13 into a **warm plateau** at
+  t ≈ 13–18 (R 9.0, G 8.56, B 8.2; R − B about +0.8).
+- At t ≈ 18–20, G and B rise to meet R on a neutral bright surface (about 9.0 / 9.1 / 9.2).
+- That is a 5 px band with a flat plateau, a real colour band (a warm-toned rim), **not** a chromatic-aberration fringe.
+  A fringe would be a 1–2 px opposite-coloured excursion at a single high-contrast edge.
+- So I did not add the "possible CA fringe" flag.
+- The channel-edge-spread descriptor (`chan_edge_spread`, 1.75 px here) is unreliable on its own: inside the ±4 px
+  window R has no step, so its "edge position" is noise. It stays a descriptor only.
