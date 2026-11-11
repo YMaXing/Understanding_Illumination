@@ -68,6 +68,25 @@ def counts(R, kind, order):
     return L, F
 
 
+def fold_line(R):
+    """Sensitivity: the precision line with the P-FOLD-SHADING? pairs excluded (all m pairs meeting the flag's rule)."""
+    keep = [r for r in R if not (r["type"] == "m" and W.fold_shading(r))]
+    n = sum(1 for r in R if r["type"] == "m" and W.fold_shading(r))
+    return f"**Excluding the {n} P-FOLD-SHADING? m pairs (label-semantics sensitivity):** " + precision_line(keep).split(":**", 1)[1].strip()
+
+
+def weight_only_line(R):
+    """H33 input: weight-only harm (weight-harmful, not zone-harmful) and the distance from each boundary to the nearest
+    relaxed (step - material) detection pixel."""
+    X = [r for r in R if r["type"] == "m" and r["harm_weight"] and not r["harmful"]]
+    if not X:
+        return "**Weight-only harm (H33 input):** none."
+    d = [r["dist_bnd_to_det"] for r in X if r.get("dist_bnd_to_det") is not None]
+    return (f"**Weight-only harm (H33 input):** {len(X)} m pairs; distance from the located boundary point to the nearest relaxed "
+            f"(step - material) pixel (px): " + ", ".join(f"t={r['t'][-4:]} {f(r.get('dist_bnd_to_det'), 1)}{' (no centre-rule detection)' if not r['called'] else ''}" for r in X) +
+            (f"; median {np.median(d):.1f}." if d else "."))
+
+
 def h32_line(R):
     """Share of harmful confusions carrying the thin-band or paired-edge flag (those H32's scale-aware relaxation would
     address), per harm rule, unweighted and |s(4)|-weighted."""
@@ -126,7 +145,7 @@ def run(stem):
         L += [f"Image totals: i+b recall {f(M['recall'][0], 3)} / {f(M['recall'][1], 3)} (unweighted / weighted, {len(ibv)} pairs); "
               f"any-m confusion {f(M['conf'][0], 3)} / {f(M['conf'][1], 3)} ({len(mv)} pairs); harm zone {f(M['harm'][1], 3)}, strict "
               f"{f(M['harm_s'][1], 3)}, weight-based {f(M['harm_w'][1], 3)} (weighted).", ""]
-        L += [precision_line(RV), "", h32_line(RV), ""]
+        L += [precision_line(RV), "", h32_line(RV), "", fold_line(RV), "", weight_only_line(RV), ""]
         if vname != "as labelled":
             ch = [r for r in RV if r.get("relabelled_from")]
             L += ["Relabelled pairs: " + "; ".join(f"t={r['t']} {r['relabelled_from']} -> {r['type']} ({notes[r['t']].get('reason', '')}): "

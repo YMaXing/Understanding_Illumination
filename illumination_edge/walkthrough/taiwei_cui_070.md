@@ -40,6 +40,10 @@ Image totals: i+b recall 0.833 / 0.884 (unweighted / weighted, 18 pairs); any-m 
 
 **Harmful confusions that H32 would address (thin band or paired edge), count (share / |s(4)|-weighted):** zone 0/1 (0.00 / 0.00); strict 0/2 (0.00 / 0.00); weight 0/2 (0.00 / 0.00).
 
+**Excluding the 2 P-FOLD-SHADING? m pairs (label-semantics sensitivity):** standalone (no geometric cover): any-m confusion 9 (0.648), at the boundary 4 (0.202), weight-based 9 (0.634). Harm now: zone 1 (0.037), strict 2 (0.102), weight 2 (0.102). If Laplacian relaxation were restricted: zone 3 (0.158), strict 3 (0.158), weight 7 (0.431).
+
+**Weight-only harm (H33 input):** 1 m pairs; distance from the located boundary point to the nearest relaxed (step - material) pixel (px): t=4072 0.1; median 0.1.
+
 ## Counts (with the owner's pending label verdicts applied)
 
 ### Recall (i/b not hit)
@@ -77,6 +81,10 @@ Image totals: i+b recall 0.842 / 0.893 (unweighted / weighted, 19 pairs); any-m 
 **Precision, 20 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 8 (0.574), at the boundary 4 (0.238), weight-based 8 (0.558). Harm now: zone 1 (0.044), strict 2 (0.121), weight 2 (0.121). If Laplacian relaxation were restricted: zone 3 (0.187), strict 3 (0.187), weight 7 (0.507).
 
 **Harmful confusions that H32 would address (thin band or paired edge), count (share / |s(4)|-weighted):** zone 0/1 (0.00 / 0.00); strict 0/2 (0.00 / 0.00); weight 0/2 (0.00 / 0.00).
+
+**Excluding the 2 P-FOLD-SHADING? m pairs (label-semantics sensitivity):** standalone (no geometric cover): any-m confusion 8 (0.581), at the boundary 4 (0.241), weight-based 8 (0.564). Harm now: zone 1 (0.045), strict 2 (0.122), weight 2 (0.122). If Laplacian relaxation were restricted: zone 3 (0.189), strict 3 (0.189), weight 7 (0.513).
+
+**Weight-only harm (H33 input):** 1 m pairs; distance from the located boundary point to the nearest relaxed (step - material) pixel (px): t=4072 0.1; median 0.1.
 
 Relabelled pairs: t=1794165897383 m -> b (crosses a very thin shadow under the car on a material boundary (owner, 2026-11-11)): recall hit
 
@@ -156,7 +164,7 @@ Relabelled pairs: t=1794165897383 m -> b (crosses a very thin shadow under the c
 - t=1794165897383 (P-FAR): owner verdict b: crosses a very thin shadow under the car on a material boundary (owner, 2026-11-11)
 ## Pooled
 
-- dev images walked so far (070, 075, 076): **Precision, 98 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 54 (0.563), at the boundary 33 (0.316), weight-based 51 (0.504). Harm now: zone 22 (0.211), strict 25 (0.260), weight 36 (0.366). If Laplacian relaxation were restricted: zone 26 (0.268), strict 26 (0.268), weight 44 (0.443).
+- dev images walked so far (070, 075, 076, 079): **Precision, 120 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 66 (0.583), at the boundary 42 (0.342), weight-based 65 (0.541). Harm now: zone 24 (0.197), strict 27 (0.240), weight 42 (0.359). If Laplacian relaxation were restricted: zone 29 (0.258), strict 30 (0.263), weight 53 (0.452).
 - all 10 dev images: **Precision, 417 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 189 (0.538), at the boundary 106 (0.307), weight-based 192 (0.539). Harm now: zone 51 (0.150), strict 56 (0.173), weight 88 (0.269). If Laplacian relaxation were restricted: zone 74 (0.223), strict 77 (0.230), weight 131 (0.389).
 - dev without 084: **Precision, 317 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 141 (0.536), at the boundary 88 (0.319), weight-based 145 (0.541). Harm now: zone 49 (0.179), strict 54 (0.208), weight 84 (0.324). If Laplacian relaxation were restricted: zone 64 (0.239), strict 66 (0.246), weight 113 (0.427).
 - held-out (15): **Precision, 501 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 276 (0.740), at the boundary 186 (0.560), weight-based 271 (0.736). Harm now: zone 88 (0.248), strict 96 (0.271), weight 158 (0.417). If Laplacian relaxation were restricted: zone 142 (0.417), strict 145 (0.431), weight 225 (0.602).

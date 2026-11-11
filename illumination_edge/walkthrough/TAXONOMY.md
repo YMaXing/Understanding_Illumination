@@ -65,6 +65,10 @@ Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING,
   (thin, or paired edges ≤ 8 px) whose nearest material edge is > 5 px from the surviving step pixels.
 - **P-OFFSET:** near the boundary, valid, and the nearest material edge 2–5 px from
   the surviving step pixels.
+- **P-GATING offset extension** (2026-11-11): valid, not in-patch, not near, the nearest surviving step pixel ≤ 8 px off,
+  fine chroma term D_mu ≥ hi at the boundary, and no coarse support → P-GATING with the flag P-GATING-OFFSET.
+- **P-FOLD-SHADING?** (flag, label semantics, 2026-11-11): pair D < hi, fold-channel cover, normal change > 30°.
+- **R-ADD-PARTIAL** (recall flag, 2026-11-11): R-ISD and best S lowers the angle by ≥ 2° but not to ≤ 3.4°.
 - **P-PARALLEL** (added 2026-11-11): valid, not in-patch, a material edge within 2 px of the located boundary, the
   nearest surviving step pixel 4–8 px off the boundary along the segment, and its contour within 20° of the material
   contour (structure-tensor orientations). Also reported as a flag under any primary class.
@@ -94,3 +98,4 @@ Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING,
 3. **P-LABEL?:** set by the rule, or by an owner's label verdict in `case_notes.json` (F10 -> b).
 4. **Thresholds** are in `walkthrough.PARAMS`; ±25% sensitivity in `step1/addendum.md`.
 5. **P-PARALLEL** class after P-OFFSET, and the provisional **P-COLOURBLIND-WEAK** sub-flag (from 075).
+6. **P-GATING offset extension; flags P-FOLD-SHADING? and R-ADD-PARTIAL** (from 079).

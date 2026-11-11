@@ -27,7 +27,7 @@
 - **P-PARALLEL (1): 1736655.** Material edge at the boundary, step line 6.5 px off; fold + Laplacian cover.
 - **P-PATCH (1): 1571555,** negligible weight (|s4| 0.03).
 
-**Unclassified (1): t=1794166788351** (|s4| 1.81, the image's heaviest confusion).
+**Formerly unclassified: t=1794166788351 → P-GATING + P-GATING-OFFSET** under the approved extension (2026-11-11: fine chroma term ≥ hi, no coarse support, surviving step pixel ≤ 8 px). It is the image's heaviest confusion (|s4| 1.81). 076 now has 0 unclassified.
 - From a dark floor (A) to a tan, shaded surface (B).
 - No pair chroma (D 0.0, angle 2.7°), but the material detector's fine D is 21.8 at the boundary, with no coarse
   support (coarse 3.6).
@@ -39,7 +39,7 @@
   - So the material detector is **not** firing on texture: its 4 px half-disks at the boundary see a strong in-plane
     chroma step that the patch medians (pair D 0.0) don't. A narrow chromatic rim at the boundary is a likely
     explanation.
-  - It stays unclassified until more cases appear.
+  - Reclassified by the P-GATING offset extension (above).
 
 **LABEL?:** none.
 

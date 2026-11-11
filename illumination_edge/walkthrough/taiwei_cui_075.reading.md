@@ -40,7 +40,7 @@
 |---|---|---|---|
 | 1794171646951 | unclassified | **P-PARALLEL** | P-PARALLEL (4.5 px off, 6.5°) |
 | 1794171642560 | unclassified | **P-PARALLEL** | P-PARALLEL (5.2 px off, 0.0°), P-LATENT-LAP, P-LABEL? |
-| 1794171602793 | unclassified | **P-COLOURBLIND** | P-COLOURBLIND-WEAK (pair D 3.4, fine D 2.0), P-LATENT-GEO |
+| 1794171602793 | unclassified | **P-COLOURBLIND** | P-COLOURBLIND-WEAK (pair D 3.4, fine D 2.0), P-LATENT-GEO, P-FOLD-SHADING? (added after the 079 review) |
 | 1794171651044 | P-SEAM | P-SEAM | + P-PARALLEL flag (5.9 px, 5.0°) |
 | 1794171594657 | P-SEAM | P-SEAM | + P-PARALLEL flag (6.3 px, 0.6°) |
 | 1794171649570 | P-SEAM | P-SEAM | **no** P-PARALLEL flag: on the curved arch contour the step line is 24.6° off the material contour (limit 20°) |

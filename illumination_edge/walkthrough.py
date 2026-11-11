@@ -269,6 +269,7 @@ def _desc_one(job):
     soft = CA.soft_map(il, amb)
     w_illum = 1 - (1 - CA.OUTPUT["w_min"]) * soft
     edt_mat, edt_raw, edt_sat = C.dist_to(mat), C.dist_to(raw), C.dist_to(sat)
+    edt_il = C.dist_to(il)
     Lsig = {sg: IM.smooth(IM.lum(img), sg) for sg in (2.0, 4.0, 8.0)}
     L2 = Lsig[2.0]
     g2r, g2c = np.gradient(L2)
@@ -461,13 +462,14 @@ def _desc_one(job):
             r["w_illum_min"] = float(w_illum[zr, zc].min())
             r["harm_weight"] = bool(((w_illum[zr, zc] < 0.5) & (gw[zr, zc] >= 0.5)).any())
             r["w_illum_lt05"] = bool((w_illum[zr, zc] < 0.5).any())
+            r["dist_bnd_to_det"] = float(samp(edt_il, [er], [ec])[0])   # located boundary point -> nearest step - material pixel (H33 input)
             # if Laplacian relaxation were restricted (geometry = depth and fold only)
             r["geom_zone_nolap"] = bool((w_nl[zr, zc] < 0.5).any())
             r["harm_weight_nolap"] = bool(((w_illum[zr, zc] < 0.5) & (w_nl[zr, zc] >= 0.5)).any())
         else:
             r.update(fine_Dmu=0.0, fine_Dtex=0.0, coarse_Dmu=0.0, coarse_Dtex=0.0)
             r.update(fine_D=0.0, coarse_D=0.0, support=False, geom_zone=False, geom_channels=[], w_illum_min=1.0,
-                     harm_weight=False, w_illum_lt05=False, geom_zone_nolap=False, harm_weight_nolap=False)
+                     harm_weight=False, w_illum_lt05=False, geom_zone_nolap=False, harm_weight_nolap=False, dist_bnd_to_det=None)
         if q["type"] == "m":
             bnd = bool(r["called"] and r["at_boundary"])
             r["harm_nolap"] = bnd and not r["geom_zone_nolap"]
@@ -644,6 +646,9 @@ def classify(r, order=None, P=PARAMS, note=None):
             fl.append("R-ISD")
         if not r["hit_raw"] and not thin and (r["S_full"] < math.log(R_STEP) or not r["canny_any"] or r["test_max"] < math.log(R_STEP)):
             fl.append("R-WEAK")
+        if ("R-ISD" in fl and r.get("angle0") is not None and r.get("angle_S") is not None
+                and r["angle0"] - r["angle_S"] >= 2 and r["angle_S"] > 3.4):
+            fl.append("R-ADD-PARTIAL")                   # approved 2026-11-11: additive term explains part of the ISD error
         prim = next((c for c in (order or R_ORDER) if c in fl), UNCL)
         if r["geom_zone"]:
             fl += latent_flags(r, "R")
@@ -663,6 +668,9 @@ def classify(r, order=None, P=PARAMS, note=None):
         fl.append("P-DARK")
     if near and valid and r["fine_D"] >= HI and (not r["support"] or (thin_struct and (r["mat_offset"] is None or r["mat_offset"] > 5))):
         fl.append("P-GATING")
+    elif (valid and not near and r["cat"] != "2a" and r.get("ds") is not None and abs(r["ds"]) <= 8
+          and r.get("fine_Dmu", 0) >= HI and not r["support"]):
+        fl += ["P-GATING", "P-GATING-OFFSET"]            # approved 2026-11-11: fine chroma term >= hi, no coarse support, step <= 8 px
     if near and valid and r["mat_offset"] is not None and 2 < r["mat_offset"] <= 5:
         fl.append("P-OFFSET")
     ds_ = abs(r["ds"]) if r.get("ds") is not None else None
@@ -683,7 +691,17 @@ def classify(r, order=None, P=PARAMS, note=None):
         fl += latent_flags(r)
     if label_flag(r, P) or (note or {}).get("label_verdict"):
         fl.append("P-LABEL?")
+    if fold_shading(r):
+        fl.append("P-FOLD-SHADING?")
     return prim, fl
+
+
+def fold_shading(r):
+    """P-FOLD-SHADING? (approved 2026-11-11; label semantics): an m pair with no or weak chroma evidence (pair D < hi),
+    covered by the fold channel, with a normal change > 30 deg across the boundary: the lightness step may be
+    orientation shading, an illumination change, so relaxing it is physically correct."""
+    return bool(r["type"] == "m" and r["D_pair"] < HI and "fold" in r["geom_channels"]
+                and r.get("normal_change_deg") is not None and r["normal_change_deg"] > 30)
 
 
 def latent_flags(r, pre="P"):
@@ -782,6 +800,12 @@ def class_sentence(d):
         s += " Latent: geometry covers it today."
     if "P-LABEL?" in extra:
         s += " Possible label error (P-LABEL?, soft flag)."
+    if "P-GATING-OFFSET" in extra:
+        s += f" The surviving step pixel is {_f(abs(d['ds']) if d.get('ds') is not None else None)} px off (P-GATING-OFFSET)."
+    if "R-ADD-PARTIAL" in extra:
+        s += f" A neutral additive term explains part of the angle ({_f(d.get('angle0'))} -> {_f(d.get('angle_S'))} deg; R-ADD-PARTIAL)."
+    if "P-FOLD-SHADING?" in extra:
+        s += " Lightness-only across a real fold: possibly orientation shading (P-FOLD-SHADING?, label semantics)."
     if "P-COLOURBLIND-WEAK" in extra:
         s += " Weak chroma evidence (lo <= pair chroma < hi; provisional sub-flag)."
     if "P-PARALLEL" in extra:
@@ -790,7 +814,7 @@ def class_sentence(d):
         s += " The cover is Laplacian-only on smooth depth (LAP-FP?)."
     if "R-FAREDGE" in extra:
         s += " The raw step fired on the band's far edge."
-    other = [f for f in extra if f not in ("P-LATENT", "P-LABEL?", "LAP-FP?", "R-FAREDGE", "P-LATENT-LAP", "P-LATENT-GEO", "R-LATENT-LAP", "R-LATENT-GEO", "P-COLOURBLIND-WEAK", "P-PARALLEL")]
+    other = [f for f in extra if f not in ("P-LATENT", "P-LABEL?", "LAP-FP?", "R-FAREDGE", "P-LATENT-LAP", "P-LATENT-GEO", "R-LATENT-LAP", "R-LATENT-GEO", "P-COLOURBLIND-WEAK", "P-PARALLEL", "P-GATING-OFFSET", "R-ADD-PARTIAL", "P-FOLD-SHADING?")]
     if other:
         s += " Also: " + ", ".join(other) + "."
     return s
@@ -801,7 +825,7 @@ WT_FIELDS = ["class", "class_proposed", "class_v0", "case_note", "flags", "miss_
              "fine_D", "coarse_D", "support", "mat_offset", "geom_zone", "geom_channels", "w_illum_min", "harm_weight",
              "sat_A", "sat_B", "sat_zone", "max_zone", "sat_touch", "valid_fine", "valid_coarse", "depth_pct", "far90", "clutter",
              "cluttered", "test_max", "mag_over_k_max", "canny_any", "d_raw", "d_mat", "raw_edge", "near_edge_pos", "far_edge_pos",
-             "mat_at_edge", "par_angle_deg", "fine_Dmu", "fine_Dtex", "coarse_Dmu", "coarse_Dtex", "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
+             "mat_at_edge", "par_angle_deg", "dist_bnd_to_det", "fine_Dmu", "fine_Dtex", "coarse_Dmu", "coarse_Dtex", "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
 
 
 def wt_fields(d):

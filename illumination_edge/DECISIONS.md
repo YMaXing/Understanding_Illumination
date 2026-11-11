@@ -1730,3 +1730,14 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   as a descriptive class.
 - **Per-image summaries** now report the share of harmful confusions with the thin-band or paired-edge flag (H32's
   target).
+
+## 2026-11-11: 079 walkthrough review
+
+- **R-ADD-PARTIAL** (flag): 079's two R-ISD misses.
+- **P-FOLD-SHADING?** (label-semantics flag; relaxation is physically correct there): dev 10 confusions (079 6, 082 2,
+  075 1, 083 1), held-out 32. Every summary now has a sensitivity line with these pairs excluded.
+- **Weight-only harm:** the distance from the located boundary point to the nearest step − material pixel is recorded
+  (H33 input). Medians per image 0.1–3.3 px so far.
+- **P-GATING offset extension** (fine D_mu ≥ hi, no coarse support, step ≤ 8 px; flag P-GATING-OFFSET). Moves
+  unclassified → P-GATING: dev 3 (076's 1788351; 082's 1794168206947 and 083's 1794168504760, not yet walked) and
+  held-out 1. Within 070–079 only 1788351 moves.

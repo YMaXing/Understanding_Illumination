@@ -40,6 +40,10 @@ Image totals: i+b recall 0.741 / 0.807 (unweighted / weighted, 27 pairs); any-m 
 
 **Harmful confusions that H32 would address (thin band or paired edge), count (share / |s(4)|-weighted):** zone 6/9 (0.67 / 0.56); strict 7/11 (0.64 / 0.51); weight 14/18 (0.78 / 0.68).
 
+**Excluding the 1 P-FOLD-SHADING? m pairs (label-semantics sensitivity):** standalone (no geometric cover): any-m confusion 25 (0.515), at the boundary 14 (0.291), weight-based 23 (0.458). Harm now: zone 9 (0.197), strict 11 (0.259), weight 18 (0.394). If Laplacian relaxation were restricted: zone 11 (0.259), strict 11 (0.259), weight 21 (0.441).
+
+**Weight-only harm (H33 input):** 9 m pairs; distance from the located boundary point to the nearest relaxed (step - material) pixel (px): t=5247 3.5, t=9974 3.5, t=7688 2.1, t=5774 0.5, t=6853 2.2, t=1006 0.8, t=3690 1.7, t=6951 4.5, t=9570 3.5; median 2.2.
+
 ## Top failures per class (by |s(4)|; up to 3 each)
 
 ### R-ADD (1 in this image)
@@ -122,9 +126,9 @@ Image totals: i+b recall 0.741 / 0.807 (unweighted / weighted, 27 pairs); any-m 
   - at boundary; D_pair 0.0 (gap 0.000), angle 3.4 deg, sigma_dark 0.024; fine/coarse D 0.8/0.4, support False; mat offset 115.1; D_mu/D_tex fine 0.8/0.0, coarse 0.3/0.2; dip 0.07/2.0 px; valid 1.00/1.00; depth pct 55; geom none; harm zone/strict/weight True/True/True
   - P-COLOURBLIND: no chroma evidence (chroma gap 0.000, pair D 0.0; detector fine D 0.8 < 4).
   - ![1794166444532](taiwei_cui_075/P-COLOURBLIND_1794166444532.png)
-- t=1794171602793 (m), |s4| 0.62, flags P-COLOURBLIND, P-COLOURBLIND-WEAK, P-LATENT, P-LATENT-GEO
+- t=1794171602793 (m), |s4| 0.62, flags P-COLOURBLIND, P-COLOURBLIND-WEAK, P-LATENT, P-LATENT-GEO, P-FOLD-SHADING?
   - at boundary; D_pair 3.4 (gap 0.102), angle 7.4 deg, sigma_dark 0.013; fine/coarse D 2.0/2.6, support False; mat offset 21.9; D_mu/D_tex fine 2.0/0.0, coarse 2.6/0.1; dip 0.00/n/a px; valid 1.00/1.00; depth pct 49; geom depth, fold, laplacian; harm zone/strict/weight False/False/False
-  - P-COLOURBLIND: weak chroma evidence (chroma gap 0.102, pair D 3.4; detector fine D 2.0 < 4). Latent: geometry covers it today. Weak chroma evidence (lo <= pair chroma < hi; provisional sub-flag).
+  - P-COLOURBLIND: weak chroma evidence (chroma gap 0.102, pair D 3.4; detector fine D 2.0 < 4). Latent: geometry covers it today. Lightness-only across a real fold: possibly orientation shading (P-FOLD-SHADING?, label semantics). Weak chroma evidence (lo <= pair chroma < hi; provisional sub-flag).
   - ![1794171602793](taiwei_cui_075/P-COLOURBLIND_1794171602793.png)
 
 ### P-DARK (1 in this image)
@@ -181,7 +185,7 @@ Image totals: i+b recall 0.741 / 0.807 (unweighted / weighted, 27 pairs); any-m 
 - t=1794171649570 (P-SEAM): rule: |dpar| 1.28 x the image's i-pair median, dark side 0.71 x shadow ref, bright side 1.46 x lit ref, chroma evidence present
 ## Pooled
 
-- dev images walked so far (070, 075, 076): **Precision, 98 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 54 (0.563), at the boundary 33 (0.316), weight-based 51 (0.504). Harm now: zone 22 (0.211), strict 25 (0.260), weight 36 (0.366). If Laplacian relaxation were restricted: zone 26 (0.268), strict 26 (0.268), weight 44 (0.443).
+- dev images walked so far (070, 075, 076, 079): **Precision, 120 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 66 (0.583), at the boundary 42 (0.342), weight-based 65 (0.541). Harm now: zone 24 (0.197), strict 27 (0.240), weight 42 (0.359). If Laplacian relaxation were restricted: zone 29 (0.258), strict 30 (0.263), weight 53 (0.452).
 - all 10 dev images: **Precision, 417 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 189 (0.538), at the boundary 106 (0.307), weight-based 192 (0.539). Harm now: zone 51 (0.150), strict 56 (0.173), weight 88 (0.269). If Laplacian relaxation were restricted: zone 74 (0.223), strict 77 (0.230), weight 131 (0.389).
 - dev without 084: **Precision, 317 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 141 (0.536), at the boundary 88 (0.319), weight-based 145 (0.541). Harm now: zone 49 (0.179), strict 54 (0.208), weight 84 (0.324). If Laplacian relaxation were restricted: zone 64 (0.239), strict 66 (0.246), weight 113 (0.427).
 - held-out (15): **Precision, 501 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 276 (0.740), at the boundary 186 (0.560), weight-based 271 (0.736). Harm now: zone 88 (0.248), strict 96 (0.271), weight 158 (0.417). If Laplacian relaxation were restricted: zone 142 (0.417), strict 145 (0.431), weight 225 (0.602).
@@ -229,7 +233,7 @@ Image totals: i+b recall 0.741 / 0.807 (unweighted / weighted, 27 pairs); any-m 
 |---|---|---|---|
 | 1794171646951 | unclassified | **P-PARALLEL** | P-PARALLEL (4.5 px off, 6.5°) |
 | 1794171642560 | unclassified | **P-PARALLEL** | P-PARALLEL (5.2 px off, 0.0°), P-LATENT-LAP, P-LABEL? |
-| 1794171602793 | unclassified | **P-COLOURBLIND** | P-COLOURBLIND-WEAK (pair D 3.4, fine D 2.0), P-LATENT-GEO |
+| 1794171602793 | unclassified | **P-COLOURBLIND** | P-COLOURBLIND-WEAK (pair D 3.4, fine D 2.0), P-LATENT-GEO, P-FOLD-SHADING? (added after the 079 review) |
 | 1794171651044 | P-SEAM | P-SEAM | + P-PARALLEL flag (5.9 px, 5.0°) |
 | 1794171594657 | P-SEAM | P-SEAM | + P-PARALLEL flag (6.3 px, 0.6°) |
 | 1794171649570 | P-SEAM | P-SEAM | **no** P-PARALLEL flag: on the curved arch contour the step line is 24.6° off the material contour (limit 20°) |

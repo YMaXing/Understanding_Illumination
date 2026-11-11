@@ -27,10 +27,10 @@
 | P-SEAM | 7 (0.37 / 0.38) | 5 / 5 / 6 | 5 / 5 / 6 | 0 (0) / 1 | 8 |
 | P-COLOURBLIND | 8 (0.42 / 0.35) | 7 / 7 / 8 | 7 / 7 / 8 | 0 (0) / 0 | 11 |
 | P-DARK | 1 (0.05 / 0.08) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 1 | 1 |
-| P-GATING | 0 (0.00 / 0.00) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | 3 |
+| P-GATING | 1 (0.05 / 0.14) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | 4 |
 | P-OFFSET | 0 (0.00 / 0.00) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | 2 |
 | P-PARALLEL | 1 (0.05 / 0.05) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 1 | 1 |
-| unclassified / needs review | 1 (0.05 / 0.14) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | - |
+| unclassified / needs review | 0 (0.00 / 0.00) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | - |
 | **all** | 19 | 12 / 12 / 15 | 12 / 12 / 15 | 0 (0) / 3 | |
 | flag P-LABEL? (soft) | | | | | 0 |
 
@@ -39,6 +39,10 @@ Image totals: i+b recall 0.941 / 0.979 (unweighted / weighted, 17 pairs); any-m 
 **Precision, 31 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 19 (0.641), at the boundary 14 (0.453), weight-based 18 (0.547). Harm now: zone 12 (0.380), strict 12 (0.380), weight 16 (0.474). If Laplacian relaxation were restricted: zone 12 (0.380), strict 12 (0.380), weight 16 (0.474).
 
 **Harmful confusions that H32 would address (thin band or paired edge), count (share / |s(4)|-weighted):** zone 6/12 (0.50 / 0.59); strict 6/12 (0.50 / 0.59); weight 7/15 (0.47 / 0.57).
+
+**Excluding the 0 P-FOLD-SHADING? m pairs (label-semantics sensitivity):** standalone (no geometric cover): any-m confusion 19 (0.641), at the boundary 14 (0.453), weight-based 18 (0.547). Harm now: zone 12 (0.380), strict 12 (0.380), weight 16 (0.474). If Laplacian relaxation were restricted: zone 12 (0.380), strict 12 (0.380), weight 16 (0.474).
+
+**Weight-only harm (H33 input):** 4 m pairs; distance from the located boundary point to the nearest relaxed (step - material) pixel (px): t=1555 3.7, t=6312 3.7, t=0820 2.9, t=7674 2.9 (no centre-rule detection); median 3.3.
 
 ## Top failures per class (by |s(4)|; up to 3 each)
 
@@ -93,6 +97,13 @@ Image totals: i+b recall 0.941 / 0.979 (unweighted / weighted, 17 pairs); any-m 
   - P-DARK: the darker side's log noise (0.333 >= 0.04) swamps the chroma test. Latent: geometry covers it today. Also: P-OFFSET.
   - ![1794166762743](taiwei_cui_076/P-DARK_1794166762743.png)
 
+### P-GATING (1 in this image)
+
+- t=1794166788351 (m), |s4| 1.81, flags P-GATING, P-GATING-OFFSET
+  - -5.6 px off (2d); D_pair 0.0 (gap 0.000), angle 2.7 deg, sigma_dark 0.038; fine/coarse D 21.8/3.6, support False; mat offset 25.6; D_mu/D_tex fine 21.8/0.0, coarse 3.4/1.0; dip 0.08/5.0 px; valid 1.00/1.00; depth pct 28; geom none; harm zone/strict/weight False/False/False
+  - P-GATING: fine D 21.8 >= 4 but no coarse support where it matters (coarse D 3.6; structure about 16.9 px). The surviving step pixel is 5.6 px off (P-GATING-OFFSET).
+  - ![1794166788351](taiwei_cui_076/P-GATING_1794166788351.png)
+
 ### P-PARALLEL (1 in this image)
 
 - t=1794166736655 (m), |s4| 0.59, flags P-PARALLEL, P-LATENT, P-LATENT-GEO
@@ -100,17 +111,14 @@ Image totals: i+b recall 0.941 / 0.979 (unweighted / weighted, 17 pairs); any-m 
   - P-PARALLEL: a material edge sits at the boundary and the surviving step line runs parallel to it 6.5 px off (6 deg). Latent: geometry covers it today.
   - ![1794166736655](taiwei_cui_076/P-PARALLEL_1794166736655.png)
 
-## Unclassified / needs review (1)
+## Unclassified / needs review (0)
 
-- t=1794166788351 (m, precision), |s4| 1.81, flags none
-  - -5.6 px off (2d); D_pair 0.0 (gap 0.000), angle 2.7 deg, sigma_dark 0.038; fine/coarse D 21.8/3.6, support False; mat offset 25.6; D_mu/D_tex fine 21.8/0.0, coarse 3.4/1.0; dip 0.08/5.0 px; valid 1.00/1.00; depth pct 28; geom none; harm zone/strict/weight False/False/False
-  - ![1794166788351](taiwei_cui_076/UNCL_1794166788351.png)
 
 ## LABEL? candidates (0; soft flag)
 
 ## Pooled
 
-- dev images walked so far (070, 075, 076): **Precision, 98 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 54 (0.563), at the boundary 33 (0.316), weight-based 51 (0.504). Harm now: zone 22 (0.211), strict 25 (0.260), weight 36 (0.366). If Laplacian relaxation were restricted: zone 26 (0.268), strict 26 (0.268), weight 44 (0.443).
+- dev images walked so far (070, 075, 076, 079): **Precision, 120 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 66 (0.583), at the boundary 42 (0.342), weight-based 65 (0.541). Harm now: zone 24 (0.197), strict 27 (0.240), weight 42 (0.359). If Laplacian relaxation were restricted: zone 29 (0.258), strict 30 (0.263), weight 53 (0.452).
 - all 10 dev images: **Precision, 417 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 189 (0.538), at the boundary 106 (0.307), weight-based 192 (0.539). Harm now: zone 51 (0.150), strict 56 (0.173), weight 88 (0.269). If Laplacian relaxation were restricted: zone 74 (0.223), strict 77 (0.230), weight 131 (0.389).
 - dev without 084: **Precision, 317 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 141 (0.536), at the boundary 88 (0.319), weight-based 145 (0.541). Harm now: zone 49 (0.179), strict 54 (0.208), weight 84 (0.324). If Laplacian relaxation were restricted: zone 64 (0.239), strict 66 (0.246), weight 113 (0.427).
 - held-out (15): **Precision, 501 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 276 (0.740), at the boundary 186 (0.560), weight-based 271 (0.736). Harm now: zone 88 (0.248), strict 96 (0.271), weight 158 (0.417). If Laplacian relaxation were restricted: zone 142 (0.417), strict 145 (0.431), weight 225 (0.602).
@@ -145,7 +153,7 @@ Image totals: i+b recall 0.941 / 0.979 (unweighted / weighted, 17 pairs); any-m 
 - **P-PARALLEL (1): 1736655.** Material edge at the boundary, step line 6.5 px off; fold + Laplacian cover.
 - **P-PATCH (1): 1571555,** negligible weight (|s4| 0.03).
 
-**Unclassified (1): t=1794166788351** (|s4| 1.81, the image's heaviest confusion).
+**Formerly unclassified: t=1794166788351 → P-GATING + P-GATING-OFFSET** under the approved extension (2026-11-11: fine chroma term ≥ hi, no coarse support, surviving step pixel ≤ 8 px). It is the image's heaviest confusion (|s4| 1.81). 076 now has 0 unclassified.
 - From a dark floor (A) to a tan, shaded surface (B).
 - No pair chroma (D 0.0, angle 2.7°), but the material detector's fine D is 21.8 at the boundary, with no coarse
   support (coarse 3.6).
@@ -157,7 +165,7 @@ Image totals: i+b recall 0.941 / 0.979 (unweighted / weighted, 17 pairs); any-m 
   - So the material detector is **not** firing on texture: its 4 px half-disks at the boundary see a strong in-plane
     chroma step that the patch medians (pair D 0.0) don't. A narrow chromatic rim at the boundary is a likely
     explanation.
-  - It stays unclassified until more cases appear.
+  - Reclassified by the P-GATING offset extension (above).
 
 **LABEL?:** none.
 
