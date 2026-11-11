@@ -60,7 +60,7 @@ Recall (order R-SAT, R-ADD, R-THIN, R-OFFSET, R-COINC, R-ISD, R-WEAK):
   - or no Canny pixel within 3 px of the located edge at any σ;
   - or the best two-sided test < ln 1.4.
 
-Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING, P-SCALE?, P-OFFSET, P-PARALLEL):
+Precision (order P-SAT, P-PATCH, P-REMOTE, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING, P-SCALE?, P-OFFSET, P-PARALLEL):
 - **P-COLOURBLIND:** near the boundary (§ approved edit 2), valid, darker side σ < 0.04, pair chroma gap / floor < lo (2), and detector
   fine D < hi.
 - **P-DARK:** near the boundary, valid, darker side σ ≥ 0.04.
@@ -89,6 +89,9 @@ Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING,
 - **P-SAT:** `sat_invalid`.
 - **P-SEAM:** dark dip.
 - **P-PATCH:** category 2a (every crossing pixel inside a patch).
+- **P-REMOTE** (context class after P-PATCH, 2026-11-11): not in-patch, and the nearest detection on the segment is
+  > 12 px from the located boundary. The long m segment crosses another edge; the boundary is not relaxed. An
+  annotation-geometry artifact.
 - **P-FAR:** depth percentile at the segment midpoint ≥ 90.
 - **Flags:**
   - **P-LATENT:** the zone rule says geometry covers the boundary.
@@ -114,3 +117,4 @@ Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING,
 7. **P-SEAM-TEX? soft flag; P-PARALLEL noted as an adjacent illumination feature** (from 082).
 8. **R-SAT** first recall class; the far-edge label only for thin bands (from 083).
 9. **P-SCALE?** provisional class after P-GATING (from 084).
+10. **P-REMOTE** context class after P-PATCH (from 088).

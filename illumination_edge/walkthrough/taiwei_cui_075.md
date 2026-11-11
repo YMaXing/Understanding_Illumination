@@ -24,6 +24,7 @@
 |---|---|---|---|---|---|
 | P-SAT | 3 (0.12 / 0.19) | 1 / 3 / 3 | 3 / 3 / 3 | 2 (1) / 0 | 3 |
 | P-PATCH | 2 (0.08 / 0.09) | 0 / 0 / 0 | 0 / 0 / 1 | 1 (1) / 0 | 2 |
+| P-REMOTE | 0 (0.00 / 0.00) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | 0 |
 | P-FAR | 0 (0.00 / 0.00) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | 0 |
 | P-SEAM | 9 (0.35 / 0.30) | 2 / 2 / 7 | 2 / 2 / 7 | 1 (1) / 0 | 10 |
 | P-COLOURBLIND | 3 (0.12 / 0.07) | 2 / 2 / 2 | 2 / 2 / 2 | 0 (0) / 1 | 3 |
@@ -48,7 +49,7 @@ Image totals: i+b recall 0.741 / 0.807 (unweighted / weighted, 27 pairs); any-m 
 
 **Saturation-limited:** R-SAT 0 of 7 recall failures (|s(4)|-weighted 0.00); P-SAT 3 of 26 precision failures (|s(4)|-weighted 0.19).
 
-**Material-edge suppression stage** (m confusions with fine D >= lo at the boundary, 23): kept: material edge at the boundary 13, fine NMS: no peak above lo 0, no coarse candidate 4, coarse hysteresis 5, coarse min length 0, fine min length 1.
+**Material-edge suppression stage** (m confusions with fine D >= lo at the boundary, 23): kept: material edge at the boundary 13, fine NMS: no peak above lo 0, no coarse candidate 4, coarse hysteresis 5, coarse min length 0, fine min length 1. Group "material evidence at the boundary, edge lost or displaced" (owner, 2026-11-11): 0.
 
 ## Top failures per class (by |s(4)|; up to 3 each)
 
@@ -191,7 +192,7 @@ Image totals: i+b recall 0.741 / 0.807 (unweighted / weighted, 27 pairs); any-m 
 - t=1794171649570 (P-SEAM): rule: |dpar| 1.28 x the image's i-pair median, dark side 0.71 x shadow ref, bright side 1.46 x lit ref, chroma evidence present
 ## Pooled
 
-- dev images walked so far (070, 075, 076, 079, 080, 082, 083, 084): **Precision, 288 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 143 (0.567), at the boundary 77 (0.311), weight-based 144 (0.556). Harm now: zone 35 (0.148), strict 39 (0.176), weight 64 (0.284). If Laplacian relaxation were restricted: zone 51 (0.222), strict 54 (0.232), weight 98 (0.412).
+- dev images walked so far (070, 075, 076, 079, 080, 082, 083, 084, 088): **Precision, 366 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 180 (0.567), at the boundary 100 (0.322), weight-based 178 (0.559). Harm now: zone 46 (0.150), strict 51 (0.175), weight 80 (0.275). If Laplacian relaxation were restricted: zone 68 (0.229), strict 71 (0.237), weight 120 (0.399).
 - all 10 dev images: **Precision, 417 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 189 (0.538), at the boundary 106 (0.307), weight-based 192 (0.539). Harm now: zone 51 (0.150), strict 56 (0.173), weight 88 (0.269). If Laplacian relaxation were restricted: zone 74 (0.223), strict 77 (0.230), weight 131 (0.389).
 - dev without 084: **Precision, 317 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 141 (0.536), at the boundary 88 (0.319), weight-based 145 (0.541). Harm now: zone 49 (0.179), strict 54 (0.208), weight 84 (0.324). If Laplacian relaxation were restricted: zone 64 (0.239), strict 66 (0.246), weight 113 (0.427).
 - held-out (15): **Precision, 501 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 276 (0.740), at the boundary 186 (0.560), weight-based 271 (0.736). Harm now: zone 88 (0.248), strict 96 (0.271), weight 158 (0.417). If Laplacian relaxation were restricted: zone 142 (0.417), strict 145 (0.431), weight 225 (0.602).

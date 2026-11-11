@@ -109,8 +109,11 @@ def supp_line(R):
     """Material-edge suppression stage for m confusions with material evidence at the boundary (fine D >= lo)."""
     X = [r for r in R if r["failure"] == "precision" and r["fine_D"] >= W.LO]
     c = Counter(r.get("supp_stage") for r in X)
+    grp = [r for r in R if (r.get("case_note") or {}).get("supp_group")]
+    g = (' Group "material evidence at the boundary, edge lost or displaced" (owner, 2026-11-11): ' + str(len(grp))
+         + (" (" + ", ".join(r["t"] + ": " + str(r.get("supp_stage")) for r in grp) + ")" if grp else "") + ".")
     return (f"**Material-edge suppression stage** (m confusions with fine D >= lo at the boundary, {len(X)}): " +
-            ", ".join(f"{k} {c.get(k, 0)}" for k in SUPP_STAGES) + ".")
+            ", ".join(f"{k} {c.get(k, 0)}" for k in SUPP_STAGES) + "." + g)
 
 
 def h32_line(R):

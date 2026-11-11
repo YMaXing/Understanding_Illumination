@@ -1785,3 +1785,10 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   the surface's darkest pixel; a desaturation-direction test; benefit vs risk and per-constraint contributions; plus a
   glossy lightness-only synthetic stress variant).
 - **Piece-length readout fixed** (the background label leaked into the length; stages unaffected).
+
+## 2026-11-11: 088 walkthrough review
+
+- **P-REMOTE** context class after P-PATCH: the nearest detection on the segment is > 12 px from the boundary.
+  Reclassified all walked images and held-out.
+- **No rule** for 088's 1794170782232; it and 083's 1794168685850 are grouped in the suppression table as "material
+  evidence at the boundary, edge lost or displaced" (`walkthrough/case_notes.json`).

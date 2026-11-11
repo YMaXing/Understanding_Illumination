@@ -41,7 +41,7 @@ THIN_W = 2 * SIGMA_STAR                              # band width < 2 sigma* = t
 TAGS = ["LOWCON", "SOFT", "OFFSET", "TEXT", "DAPPLE", "GLOSS", "COINC", "DARK", "THIN", "LIGHT", "JOINT", "PAINT",
         "CREASE", "SHADE", "LABEL?", "NOT-MAJOR", "FAR", "SAT"]
 R_ORDER = ["R-SAT", "R-ADD", "R-THIN", "R-OFFSET", "R-COINC", "R-ISD", "R-WEAK"]   # R-SAT first (approved 2026-11-11)
-P_ORDER = ["P-SAT", "P-PATCH", "P-FAR", "P-SEAM", "P-COLOURBLIND", "P-DARK", "P-GATING", "P-SCALE?", "P-OFFSET", "P-PARALLEL"]   # adopted 2026-11-11
+P_ORDER = ["P-SAT", "P-PATCH", "P-REMOTE", "P-FAR", "P-SEAM", "P-COLOURBLIND", "P-DARK", "P-GATING", "P-SCALE?", "P-OFFSET", "P-PARALLEL"]   # adopted 2026-11-11
 P_ORDER_V0 = ["P-COLOURBLIND", "P-DARK", "P-GATING", "P-OFFSET", "P-SAT", "P-SEAM", "P-PATCH", "P-FAR"]     # as first given
 UNCL = "unclassified / needs review"
 
@@ -805,6 +805,8 @@ def classify(r, order=None, P=PARAMS, note=None):
             fl.append("P-SEAM-TEX?")                      # soft flag (2026-11-11): textured flanks; the dip may be texture
     if r["cat"] == "2a":
         fl.append("P-PATCH")
+    if r["cat"] != "2a" and r.get("ds") is not None and abs(r["ds"]) > 12:
+        fl.append("P-REMOTE")                            # approved 2026-11-11: the segment crosses another edge far from the boundary
     if r["depth_pct"] is not None and r["depth_pct"] >= 90:
         fl.append("P-FAR")
     prim = next((c for c in (order or P_ORDER) if c in fl), UNCL)
@@ -905,6 +907,7 @@ CLASS_SENT = {
     "P-PATCH": lambda d: "P-PATCH: the detections lie only inside a patch (texture or clutter under the patch).",
     "P-FAR": lambda d: f"P-FAR: far field (depth percentile {_f(d['depth_pct'], 0)}).",
     "P-SCALE?": lambda d: f"P-SCALE? (provisional): the patches show chroma (pair D {d['D_pair']:.1f} >= 4) but the detector's fine pass at the boundary is weak (fine D {d['fine_D']:.1f}; D_mu {_f(d.get('fine_Dmu'))}, D_tex {_f(d.get('fine_Dtex'))}).",
+    "P-REMOTE": lambda d: f"P-REMOTE: the nearest detection on the segment is {_f(abs(d['ds']) if d.get('ds') is not None else None)} px from the material boundary; the long segment crosses another edge, and the boundary itself is not relaxed.",
     "P-PARALLEL": lambda d: f"P-PARALLEL: a material edge sits at the boundary and the surviving step line runs parallel to it {_f(abs(d['ds']) if d.get('ds') is not None else None)} px off ({_f(d.get('par_angle_deg'), 0)} deg).",
 }
 
