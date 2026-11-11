@@ -69,10 +69,14 @@ def counts(R, kind, order):
 
 
 def fold_line(R):
-    """Sensitivity: the precision line with the P-FOLD-SHADING? pairs excluded (all m pairs meeting the flag's rule)."""
-    keep = [r for r in R if not (r["type"] == "m" and W.fold_shading(r))]
-    n = sum(1 for r in R if r["type"] == "m" and W.fold_shading(r))
-    return f"**Excluding the {n} P-FOLD-SHADING? m pairs (label-semantics sensitivity):** " + precision_line(keep).split(":**", 1)[1].strip()
+    """Sensitivity: the precision line with the P-FOLD-SHADING? pairs (all m pairs meeting the flag's rule) and the
+    P-PARALLEL confusions excluded; both are cases where the relaxation is physically justified (2026-11-11)."""
+    fs = lambda r: r["type"] == "m" and W.fold_shading(r)
+    pa = lambda r: r["type"] == "m" and "P-PARALLEL" in (r.get("flags") or [])
+    keep = [r for r in R if not (fs(r) or pa(r))]
+    nf, npa = sum(1 for r in R if fs(r)), sum(1 for r in R if pa(r))
+    return (f"**Excluding the {nf} P-FOLD-SHADING? and {npa} P-PARALLEL m pairs (relaxation physically justified; sensitivity):** "
+            + precision_line(keep).split(":**", 1)[1].strip())
 
 
 def weight_only_line(R):

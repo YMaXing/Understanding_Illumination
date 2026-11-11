@@ -703,6 +703,8 @@ def classify(r, order=None, P=PARAMS, note=None):
         fl.append("P-SAT")
     if dark_dip(r, P):
         fl.append("P-SEAM")
+        if r.get("dip_rough") is not None and r["dip_rough"] > 0.1:
+            fl.append("P-SEAM-TEX?")                      # soft flag (2026-11-11): textured flanks; the dip may be texture
     if r["cat"] == "2a":
         fl.append("P-PATCH")
     if r["depth_pct"] is not None and r["depth_pct"] >= 90:
@@ -822,6 +824,8 @@ def class_sentence(d):
         s += " Latent: geometry covers it today."
     if "P-LABEL?" in extra:
         s += " Possible label error (P-LABEL?, soft flag)."
+    if "P-SEAM-TEX?" in extra or (c == "P-SEAM" and "P-SEAM-TEX?" in d.get("flags", [])):
+        s += f" The flanks are textured (roughness {_f(d.get('dip_rough'), 3)} > 0.1 log): the dip may be texture (P-SEAM-TEX?, soft)."
     if "P-GATING-OFFSET" in extra:
         s += f" The surviving step pixel is {_f(abs(d['ds']) if d.get('ds') is not None else None)} px off (P-GATING-OFFSET)."
     if "R-ADD-PARTIAL" in extra:
@@ -836,14 +840,14 @@ def class_sentence(d):
         s += " The cover is Laplacian-only on smooth depth (LAP-FP?)."
     if "R-FAREDGE" in extra:
         s += " The raw step fired on the band's far edge."
-    other = [f for f in extra if f not in ("P-LATENT", "P-LABEL?", "LAP-FP?", "R-FAREDGE", "P-LATENT-LAP", "P-LATENT-GEO", "R-LATENT-LAP", "R-LATENT-GEO", "P-COLOURBLIND-WEAK", "P-PARALLEL", "P-GATING-OFFSET", "R-ADD-PARTIAL", "P-FOLD-SHADING?")]
+    other = [f for f in extra if f not in ("P-LATENT", "P-LABEL?", "LAP-FP?", "R-FAREDGE", "P-LATENT-LAP", "P-LATENT-GEO", "R-LATENT-LAP", "R-LATENT-GEO", "P-COLOURBLIND-WEAK", "P-PARALLEL", "P-GATING-OFFSET", "R-ADD-PARTIAL", "P-FOLD-SHADING?", "P-SEAM-TEX?")]
     if other:
         s += " Also: " + ", ".join(other) + "."
     return s
 
 
 WT_FIELDS = ["class", "class_proposed", "class_v0", "case_note", "flags", "miss_split", "ratio82", "band_w_fit", "polarity", "paired_edge", "seam_width",
-             "dip_depth", "dip_width", "dark_dip", "S_full", "D_pair", "chroma_gap", "det_class", "det_class_fine", "angle_class",
+             "dip_depth", "dip_width", "dip_rough", "dark_dip", "S_full", "D_pair", "chroma_gap", "det_class", "det_class_fine", "angle_class",
              "fine_D", "coarse_D", "support", "mat_offset", "geom_zone", "geom_channels", "w_illum_min", "harm_weight",
              "sat_A", "sat_B", "sat_zone", "max_zone", "sat_touch", "valid_fine", "valid_coarse", "depth_pct", "far90", "clutter",
              "cluttered", "test_max", "mag_over_k_max", "canny_any", "d_raw", "d_mat", "raw_edge", "near_edge_pos", "far_edge_pos",

@@ -40,7 +40,7 @@ Image totals: i+b recall 0.933 / 0.957 (unweighted / weighted, 30 pairs); any-m 
 
 **Harmful confusions that H32 would address (thin band or paired edge), count (share / |s(4)|-weighted):** zone 0/2 (0.00 / 0.00); strict 0/2 (0.00 / 0.00); weight 1/4 (0.25 / 0.16).
 
-**Excluding the 9 P-FOLD-SHADING? m pairs (label-semantics sensitivity):** standalone (no geometric cover): any-m confusion 6 (0.649), at the boundary 3 (0.304), weight-based 8 (0.833). Harm now: zone 2 (0.139), strict 2 (0.139), weight 6 (0.524). If Laplacian relaxation were restricted: zone 3 (0.304), strict 3 (0.304), weight 8 (0.833).
+**Excluding the 9 P-FOLD-SHADING? and 0 P-PARALLEL m pairs (relaxation physically justified; sensitivity):** standalone (no geometric cover): any-m confusion 6 (0.649), at the boundary 3 (0.304), weight-based 8 (0.833). Harm now: zone 2 (0.139), strict 2 (0.139), weight 6 (0.524). If Laplacian relaxation were restricted: zone 3 (0.304), strict 3 (0.304), weight 8 (0.833).
 
 **Weight-only harm (H33 input):** 4 m pairs; distance from the located boundary point to the nearest relaxed (step - material) pixel (px): t=2979 1.9 (no centre-rule detection), t=7148 1.5 (no centre-rule detection), t=6522 1.8, t=4418 1.9; median 1.8.
 
@@ -63,9 +63,9 @@ Image totals: i+b recall 0.933 / 0.957 (unweighted / weighted, 30 pairs); any-m 
   - -2.0 px off (2b); D_pair 29.4 (gap 0.881), angle 32.7 deg, sigma_dark 0.106; fine/coarse D 13.2/3.3, support True; mat offset 2.2; D_mu/D_tex fine 13.2/0.0, coarse 2.9/1.5; dip 0.11/5.5 px; valid 1.00/1.00; depth pct 100; geom laplacian; harm zone/strict/weight False/False/True
   - P-FAR: far field (depth percentile 100). Latent: geometry covers it today. Also: P-DARK, P-OFFSET.
   - ![1794167364418](taiwei_cui_079/P-FAR_1794167364418.png)
-- t=1794167361215 (m), |s4| 0.95, flags P-SEAM, P-FAR, P-LATENT, P-LATENT-LAP, LAP-FP?
+- t=1794167361215 (m), |s4| 0.95, flags P-SEAM, P-SEAM-TEX?, P-FAR, P-LATENT, P-LATENT-LAP, LAP-FP?
   - -7.5 px off (2c); D_pair 32.0 (gap 0.961), angle 46.6 deg, sigma_dark 0.056; fine/coarse D 27.4/6.0, support True; mat offset 4.2; D_mu/D_tex fine 27.4/0.0, coarse 5.9/0.7; dip 1.27/6.0 px; valid 1.00/1.00; depth pct 97; geom laplacian; harm zone/strict/weight False/False/False
-  - P-FAR: far field (depth percentile 97). Latent: geometry covers it today. The cover is Laplacian-only on smooth depth (LAP-FP?). Also: P-SEAM.
+  - P-FAR: far field (depth percentile 97). Latent: geometry covers it today. The flanks are textured (roughness 0.127 > 0.1 log): the dip may be texture (P-SEAM-TEX?, soft). The cover is Laplacian-only on smooth depth (LAP-FP?). Also: P-SEAM.
   - ![1794167361215](taiwei_cui_079/P-FAR_1794167361215.png)
 
 ### P-SEAM (3 in this image)
@@ -74,9 +74,9 @@ Image totals: i+b recall 0.933 / 0.957 (unweighted / weighted, 30 pairs); any-m 
   - at boundary; D_pair 0.0 (gap 0.000), angle 2.6 deg, sigma_dark 0.023; fine/coarse D 4.0/0.9, support False; mat offset 103.4; D_mu/D_tex fine 4.0/0.0, coarse 0.9/0.0; dip 0.48/2.5 px; valid 1.00/1.00; depth pct 76; geom fold; harm zone/strict/weight False/False/False
   - P-SEAM: a 2.5 px dark groove (0.48 log deep) lies at the boundary and the step detector fires on its edge. Latent: geometry covers it today. Lightness-only across a real fold: possibly orientation shading (P-FOLD-SHADING?, label semantics). Also: P-COLOURBLIND.
   - ![1794171720792](taiwei_cui_079/P-SEAM_1794171720792.png)
-- t=1794167346522 (m), |s4| 0.35, flags P-OFFSET, P-SEAM
+- t=1794167346522 (m), |s4| 0.35, flags P-OFFSET, P-SEAM, P-SEAM-TEX?
   - 2.1 px off (2b); D_pair 9.2 (gap 0.277), angle 15.1 deg, sigma_dark 0.014; fine/coarse D 2.6/1.8, support False; mat offset 4.2; D_mu/D_tex fine 2.5/0.8, coarse 1.8/0.3; dip 1.11/5.0 px; valid 1.00/1.00; depth pct 65; geom none; harm zone/strict/weight False/False/True
-  - P-SEAM: a 5.0 px dark groove (1.11 log deep) lies at the boundary and the step detector fires on its edge. Also: P-OFFSET.
+  - P-SEAM: a 5.0 px dark groove (1.11 log deep) lies at the boundary and the step detector fires on its edge. The flanks are textured (roughness 0.194 > 0.1 log): the dip may be texture (P-SEAM-TEX?, soft). Also: P-OFFSET.
   - ![1794167346522](taiwei_cui_079/P-SEAM_1794167346522.png)
 - t=1794167278417 (m), |s4| 0.13, flags P-GATING, P-SEAM
   - at boundary; D_pair 43.8 (gap 1.315), angle 66.7 deg, sigma_dark 0.016; fine/coarse D 6.0/2.2, support False; mat offset 36.8; D_mu/D_tex fine 5.7/1.9, coarse 1.3/1.7; dip 0.87/3.0 px; valid 1.00/1.00; depth pct 38; geom none; harm zone/strict/weight True/True/True
@@ -119,7 +119,7 @@ Image totals: i+b recall 0.933 / 0.957 (unweighted / weighted, 30 pairs); any-m 
 
 ## Pooled
 
-- dev images walked so far (070, 075, 076, 079): **Precision, 120 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 66 (0.583), at the boundary 42 (0.342), weight-based 65 (0.541). Harm now: zone 24 (0.197), strict 27 (0.240), weight 42 (0.359). If Laplacian relaxation were restricted: zone 29 (0.258), strict 30 (0.263), weight 53 (0.452).
+- dev images walked so far (070, 075, 076, 079, 080, 082): **Precision, 144 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 77 (0.586), at the boundary 49 (0.348), weight-based 77 (0.549). Harm now: zone 29 (0.205), strict 32 (0.244), weight 49 (0.361). If Laplacian relaxation were restricted: zone 34 (0.259), strict 35 (0.264), weight 61 (0.446).
 - all 10 dev images: **Precision, 417 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 189 (0.538), at the boundary 106 (0.307), weight-based 192 (0.539). Harm now: zone 51 (0.150), strict 56 (0.173), weight 88 (0.269). If Laplacian relaxation were restricted: zone 74 (0.223), strict 77 (0.230), weight 131 (0.389).
 - dev without 084: **Precision, 317 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 141 (0.536), at the boundary 88 (0.319), weight-based 145 (0.541). Harm now: zone 49 (0.179), strict 54 (0.208), weight 84 (0.324). If Laplacian relaxation were restricted: zone 64 (0.239), strict 66 (0.246), weight 113 (0.427).
 - held-out (15): **Precision, 501 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 276 (0.740), at the boundary 186 (0.560), weight-based 271 (0.736). Harm now: zone 88 (0.248), strict 96 (0.271), weight 158 (0.417). If Laplacian relaxation were restricted: zone 142 (0.417), strict 145 (0.431), weight 225 (0.602).

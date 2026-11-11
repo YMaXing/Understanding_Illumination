@@ -40,7 +40,7 @@ Image totals: i+b recall 1.000 / 1.000 (unweighted / weighted, 14 pairs); any-m 
 
 **Harmful confusions that H32 would address (thin band or paired edge), count (share / |s(4)|-weighted):** zone 1/3 (0.33 / 0.55); strict 1/3 (0.33 / 0.55); weight 1/4 (0.25 / 0.34).
 
-**Excluding the 0 P-FOLD-SHADING? m pairs (label-semantics sensitivity):** standalone (no geometric cover): any-m confusion 5 (0.473), at the boundary 3 (0.226), weight-based 6 (0.504). Harm now: zone 3 (0.226), strict 3 (0.226), weight 4 (0.368). If Laplacian relaxation were restricted: zone 3 (0.226), strict 3 (0.226), weight 4 (0.368).
+**Excluding the 0 P-FOLD-SHADING? and 1 P-PARALLEL m pairs (relaxation physically justified; sensitivity):** standalone (no geometric cover): any-m confusion 4 (0.386), at the boundary 3 (0.263), weight-based 5 (0.421). Harm now: zone 3 (0.263), strict 3 (0.263), weight 3 (0.263). If Laplacian relaxation were restricted: zone 3 (0.263), strict 3 (0.263), weight 3 (0.263).
 
 **Weight-only harm (H33 input):** 1 m pairs; distance from the located boundary point to the nearest relaxed (step - material) pixel (px): t=6570 1.6; median 1.6.
 
@@ -48,9 +48,9 @@ Image totals: i+b recall 1.000 / 1.000 (unweighted / weighted, 14 pairs); any-m 
 
 ### P-SEAM (1 in this image)
 
-- t=1794167608397 (m), |s4| 1.09, flags P-GATING, P-SEAM
+- t=1794167608397 (m), |s4| 1.09, flags P-GATING, P-SEAM, P-SEAM-TEX?
   - at boundary; D_pair 31.5 (gap 0.944), angle 26.0 deg, sigma_dark 0.035; fine/coarse D 5.6/2.9, support False; mat offset 15.2; D_mu/D_tex fine 5.5/0.4, coarse 2.9/0.4; dip 0.68/3.0 px; valid 1.00/1.00; depth pct 59; geom none; harm zone/strict/weight True/True/True
-  - P-SEAM: a 3.0 px dark groove (0.68 log deep) lies at the boundary and the step detector fires on its edge. Also: P-GATING.
+  - P-SEAM: a 3.0 px dark groove (0.68 log deep) lies at the boundary and the step detector fires on its edge. The flanks are textured (roughness 0.128 > 0.1 log): the dip may be texture (P-SEAM-TEX?, soft). Also: P-GATING.
   - ![1794167608397](taiwei_cui_080/P-SEAM_1794167608397.png)
 
 ### P-COLOURBLIND (2 in this image)
@@ -85,7 +85,7 @@ Image totals: i+b recall 1.000 / 1.000 (unweighted / weighted, 14 pairs); any-m 
 
 ## Pooled
 
-- dev images walked so far (070, 075, 076, 079, 080): **Precision, 135 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 71 (0.574), at the boundary 45 (0.333), weight-based 71 (0.539). Harm now: zone 27 (0.199), strict 30 (0.239), weight 46 (0.360). If Laplacian relaxation were restricted: zone 32 (0.255), strict 33 (0.260), weight 57 (0.445).
+- dev images walked so far (070, 075, 076, 079, 080, 082): **Precision, 144 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 77 (0.586), at the boundary 49 (0.348), weight-based 77 (0.549). Harm now: zone 29 (0.205), strict 32 (0.244), weight 49 (0.361). If Laplacian relaxation were restricted: zone 34 (0.259), strict 35 (0.264), weight 61 (0.446).
 - all 10 dev images: **Precision, 417 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 189 (0.538), at the boundary 106 (0.307), weight-based 192 (0.539). Harm now: zone 51 (0.150), strict 56 (0.173), weight 88 (0.269). If Laplacian relaxation were restricted: zone 74 (0.223), strict 77 (0.230), weight 131 (0.389).
 - dev without 084: **Precision, 317 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 141 (0.536), at the boundary 88 (0.319), weight-based 145 (0.541). Harm now: zone 49 (0.179), strict 54 (0.208), weight 84 (0.324). If Laplacian relaxation were restricted: zone 64 (0.239), strict 66 (0.246), weight 113 (0.427).
 - held-out (15): **Precision, 501 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 276 (0.740), at the boundary 186 (0.560), weight-based 271 (0.736). Harm now: zone 88 (0.248), strict 96 (0.271), weight 158 (0.417). If Laplacian relaxation were restricted: zone 142 (0.417), strict 145 (0.431), weight 225 (0.602).

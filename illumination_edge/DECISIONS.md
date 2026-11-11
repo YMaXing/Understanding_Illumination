@@ -1754,3 +1754,10 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **076 1788351:** a 5 px warm colour band (R − B about 0.8 on a plateau), not a chromatic-aberration fringe. No CA
   flag added; `chan_edge_spread` is a descriptor only.
 - **Queue H34 (Step 3):** inspect a sample of the 32 held-out P-FOLD-SHADING? flags.
+
+## 2026-11-11: 082 walkthrough review
+
+- **P-SEAM-TEX?:** soft flag (P-SEAM with flank roughness > 0.1 log), no class change; revisit after all 10 images.
+- **P-PARALLEL** recorded in TAXONOMY.md as an adjacent illumination feature: the detection is correct in all 3
+  examined cases. The summaries' sensitivity line now excludes P-FOLD-SHADING? and P-PARALLEL pairs.
+- The seam continuity revert is accepted; `dip_cont` stays a descriptor.

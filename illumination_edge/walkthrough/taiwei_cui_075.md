@@ -40,7 +40,7 @@ Image totals: i+b recall 0.741 / 0.807 (unweighted / weighted, 27 pairs); any-m 
 
 **Harmful confusions that H32 would address (thin band or paired edge), count (share / |s(4)|-weighted):** zone 6/9 (0.67 / 0.56); strict 7/11 (0.64 / 0.51); weight 14/18 (0.78 / 0.68).
 
-**Excluding the 1 P-FOLD-SHADING? m pairs (label-semantics sensitivity):** standalone (no geometric cover): any-m confusion 25 (0.515), at the boundary 14 (0.291), weight-based 23 (0.458). Harm now: zone 9 (0.197), strict 11 (0.259), weight 18 (0.394). If Laplacian relaxation were restricted: zone 11 (0.259), strict 11 (0.259), weight 21 (0.441).
+**Excluding the 1 P-FOLD-SHADING? and 4 P-PARALLEL m pairs (relaxation physically justified; sensitivity):** standalone (no geometric cover): any-m confusion 21 (0.476), at the boundary 14 (0.315), weight-based 21 (0.454). Harm now: zone 9 (0.213), strict 11 (0.280), weight 17 (0.404). If Laplacian relaxation were restricted: zone 11 (0.280), strict 11 (0.280), weight 19 (0.436).
 
 **Weight-only harm (H33 input):** 9 m pairs; distance from the located boundary point to the nearest relaxed (step - material) pixel (px): t=5247 3.5, t=9974 3.5, t=7688 2.1, t=5774 0.5, t=6853 2.2, t=1006 0.8, t=3690 1.7, t=6951 4.5, t=9570 3.5; median 2.2.
 
@@ -107,9 +107,9 @@ Image totals: i+b recall 0.741 / 0.807 (unweighted / weighted, 27 pairs); any-m 
   - -7.5 px off (2d); D_pair 11.2 (gap 0.336), angle 8.0 deg, sigma_dark 0.041; fine/coarse D 14.5/7.3, support True; mat offset 8.0; D_mu/D_tex fine 14.5/0.0, coarse 7.3/0.7; dip 0.47/5.5 px; valid 1.00/1.00; depth pct 41; geom none; harm zone/strict/weight False/False/True
   - P-SEAM: a 5.5 px dark groove (0.47 log deep) lies at the boundary and the step detector fires on its edge. Possible label error (P-LABEL?, soft flag).
   - ![1794171649570](taiwei_cui_075/P-SEAM_1794171649570.png)
-- t=1794171636853 (m), |s4| 1.76, flags P-GATING, P-SEAM
+- t=1794171636853 (m), |s4| 1.76, flags P-GATING, P-SEAM, P-SEAM-TEX?
   - 2.1 px off (2b); D_pair 7.8 (gap 0.233), angle 10.0 deg, sigma_dark 0.020; fine/coarse D 17.8/2.4, support False; mat offset 7.0; D_mu/D_tex fine 17.8/0.0, coarse 1.8/1.6; dip 2.22/6.0 px; valid 1.00/1.00; depth pct 18; geom none; harm zone/strict/weight False/False/True
-  - P-SEAM: a 6.0 px dark groove (2.22 log deep) lies at the boundary and the step detector fires on its edge. Also: P-GATING.
+  - P-SEAM: a 6.0 px dark groove (2.22 log deep) lies at the boundary and the step detector fires on its edge. The flanks are textured (roughness 0.186 > 0.1 log): the dip may be texture (P-SEAM-TEX?, soft). Also: P-GATING.
   - ![1794171636853](taiwei_cui_075/P-SEAM_1794171636853.png)
 - t=1794171651044 (m), |s4| 1.18, flags P-PARALLEL, P-SEAM
   - 5.9 px off (2d); D_pair 10.0 (gap 0.301), angle 7.5 deg, sigma_dark 0.045; fine/coarse D 12.8/4.1, support True; mat offset 3.6; D_mu/D_tex fine 12.8/0.0, coarse 3.9/1.3; dip 0.69/3.5 px; valid 1.00/1.00; depth pct 42; geom none; harm zone/strict/weight False/False/False
@@ -185,7 +185,7 @@ Image totals: i+b recall 0.741 / 0.807 (unweighted / weighted, 27 pairs); any-m 
 - t=1794171649570 (P-SEAM): rule: |dpar| 1.28 x the image's i-pair median, dark side 0.71 x shadow ref, bright side 1.46 x lit ref, chroma evidence present
 ## Pooled
 
-- dev images walked so far (070, 075, 076, 079): **Precision, 120 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 66 (0.583), at the boundary 42 (0.342), weight-based 65 (0.541). Harm now: zone 24 (0.197), strict 27 (0.240), weight 42 (0.359). If Laplacian relaxation were restricted: zone 29 (0.258), strict 30 (0.263), weight 53 (0.452).
+- dev images walked so far (070, 075, 076, 079, 080, 082): **Precision, 144 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 77 (0.586), at the boundary 49 (0.348), weight-based 77 (0.549). Harm now: zone 29 (0.205), strict 32 (0.244), weight 49 (0.361). If Laplacian relaxation were restricted: zone 34 (0.259), strict 35 (0.264), weight 61 (0.446).
 - all 10 dev images: **Precision, 417 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 189 (0.538), at the boundary 106 (0.307), weight-based 192 (0.539). Harm now: zone 51 (0.150), strict 56 (0.173), weight 88 (0.269). If Laplacian relaxation were restricted: zone 74 (0.223), strict 77 (0.230), weight 131 (0.389).
 - dev without 084: **Precision, 317 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 141 (0.536), at the boundary 88 (0.319), weight-based 145 (0.541). Harm now: zone 49 (0.179), strict 54 (0.208), weight 84 (0.324). If Laplacian relaxation were restricted: zone 64 (0.239), strict 66 (0.246), weight 113 (0.427).
 - held-out (15): **Precision, 501 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 276 (0.740), at the boundary 186 (0.560), weight-based 271 (0.736). Harm now: zone 88 (0.248), strict 96 (0.271), weight 158 (0.417). If Laplacian relaxation were restricted: zone 142 (0.417), strict 145 (0.431), weight 225 (0.602).

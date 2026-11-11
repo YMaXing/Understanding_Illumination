@@ -72,6 +72,12 @@ Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING,
 - **P-PARALLEL** (added 2026-11-11): valid, not in-patch, a material edge within 2 px of the located boundary, the
   nearest surviving step pixel 4–8 px off the boundary along the segment, and its contour within 20° of the material
   contour (structure-tensor orientations). Also reported as a flag under any primary class.
+  - **Note (owner, 2026-11-11): P-PARALLEL = adjacent illumination feature.** In every case examined so far, the
+    parallel line is a real illumination feature beside a material boundary, so the detection is correct:
+    075's shadow-like dark rim (1646951), 075's lit strip (1642560), and 080's contact shadow (1556570).
+    - Summaries report harm with the P-PARALLEL confusions excluded, as for P-FOLD-SHADING?.
+- **P-SEAM-TEX?** (soft flag, 2026-11-11): P-SEAM with flank roughness > 0.1 log. The dip may be texture (080's
+  vegetation case: 0.128; confirmed seams 0.031–0.055). No class change; revisit after all 10 images.
 - **P-COLOURBLIND-WEAK** (provisional sub-flag, 2026-11-11): as P-COLOURBLIND but lo ≤ pair chroma / floor < hi (weak
   evidence); the pair takes P-COLOURBLIND with this sub-flag. Revisit after all 10 images.
 - **P-SAT:** `sat_invalid`.
@@ -99,3 +105,4 @@ Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING,
 4. **Thresholds** are in `walkthrough.PARAMS`; ±25% sensitivity in `step1/addendum.md`.
 5. **P-PARALLEL** class after P-OFFSET, and the provisional **P-COLOURBLIND-WEAK** sub-flag (from 075).
 6. **P-GATING offset extension; flags P-FOLD-SHADING? and R-ADD-PARTIAL** (from 079).
+7. **P-SEAM-TEX? soft flag; P-PARALLEL noted as an adjacent illumination feature** (from 082).
