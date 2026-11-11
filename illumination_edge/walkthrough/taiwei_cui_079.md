@@ -8,6 +8,7 @@
 
 | class | primary: count (share / \|s(4)\|-weighted) | covered by geometry: Laplacian-only (LAP-FP?) / depth or fold | uncovered if Laplacian restricted | carries the flag |
 |---|---|---|---|---|
+| R-SAT | 0 (0.00 / 0.00) | 0 (0) / 0 | 0 | 0 |
 | R-ADD | 0 (0.00 / 0.00) | 0 (0) / 0 | 0 | 0 |
 | R-THIN | 0 (0.00 / 0.00) | 0 (0) / 0 | 0 | 0 |
 | R-OFFSET | 0 (0.00 / 0.00) | 0 (0) / 0 | 0 | 0 |
@@ -44,6 +45,10 @@ Image totals: i+b recall 0.933 / 0.957 (unweighted / weighted, 30 pairs); any-m 
 
 **Weight-only harm (H33 input):** 4 m pairs; distance from the located boundary point to the nearest relaxed (step - material) pixel (px): t=2979 1.9 (no centre-rule detection), t=7148 1.5 (no centre-rule detection), t=6522 1.8, t=4418 1.9; median 1.8.
 
+**Saturation-limited:** R-SAT 0 of 2 recall failures (|s(4)|-weighted 0.00); P-SAT 0 of 12 precision failures (|s(4)|-weighted 0.00).
+
+**Material-edge suppression stage** (m confusions with fine D >= lo at the boundary, 9): kept: material edge at the boundary 2, fine NMS: no peak above lo 0, no coarse candidate 2, coarse hysteresis 4, coarse min length 0, fine min length 1.
+
 ## Top failures per class (by |s(4)|; up to 3 each)
 
 ### R-ISD (2 in this image)
@@ -60,55 +65,55 @@ Image totals: i+b recall 0.933 / 0.957 (unweighted / weighted, 30 pairs); any-m 
 ### P-FAR (2 in this image)
 
 - t=1794167364418 (m), |s4| 0.97, flags P-DARK, P-OFFSET, P-FAR, P-LATENT, P-LATENT-LAP
-  - -2.0 px off (2b); D_pair 29.4 (gap 0.881), angle 32.7 deg, sigma_dark 0.106; fine/coarse D 13.2/3.3, support True; mat offset 2.2; D_mu/D_tex fine 13.2/0.0, coarse 2.9/1.5; dip 0.11/5.5 px; valid 1.00/1.00; depth pct 100; geom laplacian; harm zone/strict/weight False/False/True
+  - -2.0 px off (2b); D_pair 29.4 (gap 0.881), angle 32.7 deg, sigma_dark 0.106; fine/coarse D 13.2/3.3, support True; mat offset 2.2; suppression stage fine min length (fine piece 763926 px); D_mu/D_tex fine 13.2/0.0, coarse 2.9/1.5; dip 0.11/5.5 px; valid 1.00/1.00; depth pct 100; geom laplacian; harm zone/strict/weight False/False/True
   - P-FAR: far field (depth percentile 100). Latent: geometry covers it today. Also: P-DARK, P-OFFSET.
   - ![1794167364418](taiwei_cui_079/P-FAR_1794167364418.png)
 - t=1794167361215 (m), |s4| 0.95, flags P-SEAM, P-SEAM-TEX?, P-FAR, P-LATENT, P-LATENT-LAP, LAP-FP?
-  - -7.5 px off (2c); D_pair 32.0 (gap 0.961), angle 46.6 deg, sigma_dark 0.056; fine/coarse D 27.4/6.0, support True; mat offset 4.2; D_mu/D_tex fine 27.4/0.0, coarse 5.9/0.7; dip 1.27/6.0 px; valid 1.00/1.00; depth pct 97; geom laplacian; harm zone/strict/weight False/False/False
+  - -7.5 px off (2c); D_pair 32.0 (gap 0.961), angle 46.6 deg, sigma_dark 0.056; fine/coarse D 27.4/6.0, support True; mat offset 4.2; suppression stage kept: material edge at the boundary (fine piece 94 px); D_mu/D_tex fine 27.4/0.0, coarse 5.9/0.7; dip 1.27/6.0 px; valid 1.00/1.00; depth pct 97; geom laplacian; harm zone/strict/weight False/False/False
   - P-FAR: far field (depth percentile 97). Latent: geometry covers it today. The flanks are textured (roughness 0.127 > 0.1 log): the dip may be texture (P-SEAM-TEX?, soft). The cover is Laplacian-only on smooth depth (LAP-FP?). Also: P-SEAM.
   - ![1794167361215](taiwei_cui_079/P-FAR_1794167361215.png)
 
 ### P-SEAM (3 in this image)
 
 - t=1794171720792 (m), |s4| 0.63, flags P-COLOURBLIND, P-SEAM, P-LATENT, P-LATENT-GEO, P-FOLD-SHADING?
-  - at boundary; D_pair 0.0 (gap 0.000), angle 2.6 deg, sigma_dark 0.023; fine/coarse D 4.0/0.9, support False; mat offset 103.4; D_mu/D_tex fine 4.0/0.0, coarse 0.9/0.0; dip 0.48/2.5 px; valid 1.00/1.00; depth pct 76; geom fold; harm zone/strict/weight False/False/False
+  - at boundary; D_pair 0.0 (gap 0.000), angle 2.6 deg, sigma_dark 0.023; fine/coarse D 4.0/0.9, support False; mat offset 103.4; suppression stage no coarse candidate (fine piece 763926 px); D_mu/D_tex fine 4.0/0.0, coarse 0.9/0.0; dip 0.48/2.5 px; valid 1.00/1.00; depth pct 76; geom fold; harm zone/strict/weight False/False/False
   - P-SEAM: a 2.5 px dark groove (0.48 log deep) lies at the boundary and the step detector fires on its edge. Latent: geometry covers it today. Lightness-only across a real fold: possibly orientation shading (P-FOLD-SHADING?, label semantics). Also: P-COLOURBLIND.
   - ![1794171720792](taiwei_cui_079/P-SEAM_1794171720792.png)
 - t=1794167346522 (m), |s4| 0.35, flags P-OFFSET, P-SEAM, P-SEAM-TEX?
-  - 2.1 px off (2b); D_pair 9.2 (gap 0.277), angle 15.1 deg, sigma_dark 0.014; fine/coarse D 2.6/1.8, support False; mat offset 4.2; D_mu/D_tex fine 2.5/0.8, coarse 1.8/0.3; dip 1.11/5.0 px; valid 1.00/1.00; depth pct 65; geom none; harm zone/strict/weight False/False/True
+  - 2.1 px off (2b); D_pair 9.2 (gap 0.277), angle 15.1 deg, sigma_dark 0.014; fine/coarse D 2.6/1.8, support False; mat offset 4.2; suppression stage no coarse candidate (fine piece 763926 px); D_mu/D_tex fine 2.5/0.8, coarse 1.8/0.3; dip 1.11/5.0 px; valid 1.00/1.00; depth pct 65; geom none; harm zone/strict/weight False/False/True
   - P-SEAM: a 5.0 px dark groove (1.11 log deep) lies at the boundary and the step detector fires on its edge. The flanks are textured (roughness 0.194 > 0.1 log): the dip may be texture (P-SEAM-TEX?, soft). Also: P-OFFSET.
   - ![1794167346522](taiwei_cui_079/P-SEAM_1794167346522.png)
 - t=1794167278417 (m), |s4| 0.13, flags P-GATING, P-SEAM
-  - at boundary; D_pair 43.8 (gap 1.315), angle 66.7 deg, sigma_dark 0.016; fine/coarse D 6.0/2.2, support False; mat offset 36.8; D_mu/D_tex fine 5.7/1.9, coarse 1.3/1.7; dip 0.87/3.0 px; valid 1.00/1.00; depth pct 38; geom none; harm zone/strict/weight True/True/True
+  - at boundary; D_pair 43.8 (gap 1.315), angle 66.7 deg, sigma_dark 0.016; fine/coarse D 6.0/2.2, support False; mat offset 36.8; suppression stage coarse hysteresis (fine piece 763926 px); D_mu/D_tex fine 5.7/1.9, coarse 1.3/1.7; dip 0.87/3.0 px; valid 1.00/1.00; depth pct 38; geom none; harm zone/strict/weight True/True/True
   - P-SEAM: a 3.0 px dark groove (0.87 log deep) lies at the boundary and the step detector fires on its edge. Also: P-GATING.
   - ![1794167278417](taiwei_cui_079/P-SEAM_1794167278417.png)
 
 ### P-COLOURBLIND (5 in this image)
 
 - t=1794171717869 (m), |s4| 1.20, flags P-COLOURBLIND, P-LATENT, P-LATENT-GEO, P-FOLD-SHADING?
-  - at boundary; D_pair 0.7 (gap 0.022), angle 3.9 deg, sigma_dark 0.016; fine/coarse D 2.8/2.2, support False; mat offset 80.8; D_mu/D_tex fine 2.8/0.4, coarse 2.2/0.2; dip 0.28/3.5 px; valid 1.00/1.00; depth pct 74; geom fold, laplacian; harm zone/strict/weight False/False/False
+  - at boundary; D_pair 0.7 (gap 0.022), angle 3.9 deg, sigma_dark 0.016; fine/coarse D 2.8/2.2, support False; mat offset 80.8; suppression stage coarse hysteresis (fine piece 763926 px); D_mu/D_tex fine 2.8/0.4, coarse 2.2/0.2; dip 0.28/3.5 px; valid 1.00/1.00; depth pct 74; geom fold, laplacian; harm zone/strict/weight False/False/False
   - P-COLOURBLIND: no chroma evidence (chroma gap 0.022, pair D 0.7; detector fine D 2.8 < 4). Latent: geometry covers it today. Lightness-only across a real fold: possibly orientation shading (P-FOLD-SHADING?, label semantics).
   - ![1794171717869](taiwei_cui_079/P-COLOURBLIND_1794171717869.png)
 - t=1794171721695 (m), |s4| 0.80, flags P-COLOURBLIND, P-LATENT, P-LATENT-GEO, P-FOLD-SHADING?
-  - at boundary; D_pair 1.9 (gap 0.057), angle 6.0 deg, sigma_dark 0.025; fine/coarse D 2.2/2.6, support False; mat offset 113.9; D_mu/D_tex fine 2.2/0.0, coarse 2.5/0.5; dip 0.22/2.5 px; valid 1.00/1.00; depth pct 76; geom fold, laplacian; harm zone/strict/weight False/False/False
+  - at boundary; D_pair 1.9 (gap 0.057), angle 6.0 deg, sigma_dark 0.025; fine/coarse D 2.2/2.6, support False; mat offset 113.9; suppression stage coarse hysteresis (fine piece 763926 px); D_mu/D_tex fine 2.2/0.0, coarse 2.5/0.5; dip 0.22/2.5 px; valid 1.00/1.00; depth pct 76; geom fold, laplacian; harm zone/strict/weight False/False/False
   - P-COLOURBLIND: no chroma evidence (chroma gap 0.057, pair D 1.9; detector fine D 2.2 < 4). Latent: geometry covers it today. Lightness-only across a real fold: possibly orientation shading (P-FOLD-SHADING?, label semantics).
   - ![1794171721695](taiwei_cui_079/P-COLOURBLIND_1794171721695.png)
 - t=1794171714873 (m), |s4| 0.68, flags P-COLOURBLIND, P-LATENT, P-LATENT-GEO, P-FOLD-SHADING?
-  - at boundary; D_pair 0.0 (gap 0.000), angle 1.9 deg, sigma_dark 0.010; fine/coarse D 0.6/0.2, support False; mat offset 62.9; D_mu/D_tex fine 0.6/0.2, coarse 0.0/0.2; dip 0.07/7.0 px; valid 1.00/1.00; depth pct 54; geom fold, laplacian; harm zone/strict/weight False/False/False
+  - at boundary; D_pair 0.0 (gap 0.000), angle 1.9 deg, sigma_dark 0.010; fine/coarse D 0.6/0.2, support False; mat offset 62.9; suppression stage fine NMS: no peak above lo (fine piece 0 px); D_mu/D_tex fine 0.6/0.2, coarse 0.0/0.2; dip 0.07/7.0 px; valid 1.00/1.00; depth pct 54; geom fold, laplacian; harm zone/strict/weight False/False/False
   - P-COLOURBLIND: no chroma evidence (chroma gap 0.000, pair D 0.0; detector fine D 0.6 < 4). Latent: geometry covers it today. Lightness-only across a real fold: possibly orientation shading (P-FOLD-SHADING?, label semantics).
   - ![1794171714873](taiwei_cui_079/P-COLOURBLIND_1794171714873.png)
 
 ### P-DARK (1 in this image)
 
 - t=1794167356478 (m), |s4| 1.08, flags P-DARK, P-GATING, P-LATENT, P-LATENT-LAP
-  - at boundary; D_pair 15.3 (gap 0.459), angle 9.9 deg, sigma_dark 0.040; fine/coarse D 8.9/1.9, support False; mat offset 8.2; D_mu/D_tex fine 8.8/1.2, coarse 1.9/0.1; dip 0.82/2.5 px; valid 1.00/1.00; depth pct 77; geom laplacian; harm zone/strict/weight False/False/False
+  - at boundary; D_pair 15.3 (gap 0.459), angle 9.9 deg, sigma_dark 0.040; fine/coarse D 8.9/1.9, support False; mat offset 8.2; suppression stage coarse hysteresis (fine piece 763926 px); D_mu/D_tex fine 8.8/1.2, coarse 1.9/0.1; dip 0.82/2.5 px; valid 1.00/1.00; depth pct 77; geom laplacian; harm zone/strict/weight False/False/False
   - P-DARK: the darker side's log noise (0.040 >= 0.04) swamps the chroma test. Latent: geometry covers it today. Also: P-GATING.
   - ![1794167356478](taiwei_cui_079/P-DARK_1794167356478.png)
 
 ### P-OFFSET (1 in this image)
 
 - t=1794167293648 (m), |s4| 0.78, flags P-OFFSET
-  - at boundary; D_pair 20.0 (gap 0.600), angle 19.5 deg, sigma_dark 0.019; fine/coarse D 4.1/3.8, support True; mat offset 2.2; D_mu/D_tex fine 4.0/1.0, coarse 3.8/0.1; dip 1.14/3.0 px; valid 1.00/1.00; depth pct 68; geom none; harm zone/strict/weight True/True/True
+  - at boundary; D_pair 20.0 (gap 0.600), angle 19.5 deg, sigma_dark 0.019; fine/coarse D 4.1/3.8, support True; mat offset 2.2; suppression stage kept: material edge at the boundary (fine piece 763926 px); D_mu/D_tex fine 4.0/1.0, coarse 3.8/0.1; dip 1.14/3.0 px; valid 1.00/1.00; depth pct 68; geom none; harm zone/strict/weight True/True/True
   - P-OFFSET: a material edge lies 2.2 px from the surviving step pixels, outside the 2 px subtraction radius.
   - ![1794167293648](taiwei_cui_079/P-OFFSET_1794167293648.png)
 
@@ -119,7 +124,7 @@ Image totals: i+b recall 0.933 / 0.957 (unweighted / weighted, 30 pairs); any-m 
 
 ## Pooled
 
-- dev images walked so far (070, 075, 076, 079, 080, 082): **Precision, 144 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 77 (0.586), at the boundary 49 (0.348), weight-based 77 (0.549). Harm now: zone 29 (0.205), strict 32 (0.244), weight 49 (0.361). If Laplacian relaxation were restricted: zone 34 (0.259), strict 35 (0.264), weight 61 (0.446).
+- dev images walked so far (070, 075, 076, 079, 080, 082, 083): **Precision, 188 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 95 (0.576), at the boundary 59 (0.330), weight-based 97 (0.565). Harm now: zone 33 (0.187), strict 37 (0.225), weight 60 (0.367). If Laplacian relaxation were restricted: zone 41 (0.246), strict 43 (0.255), weight 80 (0.475).
 - all 10 dev images: **Precision, 417 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 189 (0.538), at the boundary 106 (0.307), weight-based 192 (0.539). Harm now: zone 51 (0.150), strict 56 (0.173), weight 88 (0.269). If Laplacian relaxation were restricted: zone 74 (0.223), strict 77 (0.230), weight 131 (0.389).
 - dev without 084: **Precision, 317 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 141 (0.536), at the boundary 88 (0.319), weight-based 145 (0.541). Harm now: zone 49 (0.179), strict 54 (0.208), weight 84 (0.324). If Laplacian relaxation were restricted: zone 64 (0.239), strict 66 (0.246), weight 113 (0.427).
 - held-out (15): **Precision, 501 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 276 (0.740), at the boundary 186 (0.560), weight-based 271 (0.736). Harm now: zone 88 (0.248), strict 96 (0.271), weight 158 (0.417). If Laplacian relaxation were restricted: zone 142 (0.417), strict 145 (0.431), weight 225 (0.602).

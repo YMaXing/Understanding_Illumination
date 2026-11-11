@@ -33,7 +33,7 @@ def key_desc(r):
     where = "at boundary" if r["at_boundary"] else f"{f(r.get('ds'), 1)} px off ({r['cat']})"
     return (f"{where}; D_pair {f(r['D_pair'], 1)} (gap {f(r['chroma_gap'], 3)}), angle {f(r['angle_folded'], 1)} deg, sigma_dark "
             f"{f(r['sigma_dark'], 3)}; fine/coarse D {f(r['fine_D'], 1)}/{f(r['coarse_D'], 1)}, support {r['support']}; mat offset "
-            f"{f(r['mat_offset'], 1)}; D_mu/D_tex fine {f(r.get('fine_Dmu'), 1)}/{f(r.get('fine_Dtex'), 1)}, coarse {f(r.get('coarse_Dmu'), 1)}/{f(r.get('coarse_Dtex'), 1)}; "
+            f"{f(r['mat_offset'], 1)}; suppression stage {r.get('supp_stage')} (fine piece {r.get('supp_fine_len')} px); D_mu/D_tex fine {f(r.get('fine_Dmu'), 1)}/{f(r.get('fine_Dtex'), 1)}, coarse {f(r.get('coarse_Dmu'), 1)}/{f(r.get('coarse_Dtex'), 1)}; "
             f"dip {f(r['dip_depth'])}/{f(r['dip_width'], 1)} px; valid {f(r['valid_fine'])}/{f(r['valid_coarse'])}; "
             f"depth pct {f(r['depth_pct'], 0)}; geom {', '.join(r['geom_channels']) or 'none'}; harm zone/strict/weight "
             f"{r['harmful']}/{r['harmful_strict']}/{r['harm_weight']}")
@@ -89,6 +89,28 @@ def weight_only_line(R):
     return (f"**Weight-only harm (H33 input):** {len(X)} m pairs; distance from the located boundary point to the nearest relaxed "
             f"(step - material) pixel (px): " + ", ".join(f"t={r['t'][-4:]} {f(r.get('dist_bnd_to_det'), 1)}{' (no centre-rule detection)' if not r['called'] else ''}" for r in X) +
             (f"; median {np.median(d):.1f}." if d else "."))
+
+
+def sat_line(R):
+    """Saturation-limited failures: R-SAT (recall) + P-SAT (precision), count and |s(4)|-weighted share of each kind."""
+    out = []
+    for kind, c in (("recall", "R-SAT"), ("precision", "P-SAT")):
+        F = [r for r in R if r["failure"] == kind]
+        X = [r for r in F if r["class"] == c]
+        out.append(f"{c} {len(X)} of {len(F)} {kind} failures (|s(4)|-weighted {sum(r['w4'] for r in X) / max(sum(r['w4'] for r in F), 1e-12):.2f})")
+    return "**Saturation-limited:** " + "; ".join(out) + "."
+
+
+SUPP_STAGES = ["kept: material edge at the boundary", "fine NMS: no peak above lo", "no coarse candidate", "coarse hysteresis",
+               "coarse min length", "fine min length"]
+
+
+def supp_line(R):
+    """Material-edge suppression stage for m confusions with material evidence at the boundary (fine D >= lo)."""
+    X = [r for r in R if r["failure"] == "precision" and r["fine_D"] >= W.LO]
+    c = Counter(r.get("supp_stage") for r in X)
+    return (f"**Material-edge suppression stage** (m confusions with fine D >= lo at the boundary, {len(X)}): " +
+            ", ".join(f"{k} {c.get(k, 0)}" for k in SUPP_STAGES) + ".")
 
 
 def h32_line(R):
@@ -149,7 +171,7 @@ def run(stem):
         L += [f"Image totals: i+b recall {f(M['recall'][0], 3)} / {f(M['recall'][1], 3)} (unweighted / weighted, {len(ibv)} pairs); "
               f"any-m confusion {f(M['conf'][0], 3)} / {f(M['conf'][1], 3)} ({len(mv)} pairs); harm zone {f(M['harm'][1], 3)}, strict "
               f"{f(M['harm_s'][1], 3)}, weight-based {f(M['harm_w'][1], 3)} (weighted).", ""]
-        L += [precision_line(RV), "", h32_line(RV), "", fold_line(RV), "", weight_only_line(RV), ""]
+        L += [precision_line(RV), "", h32_line(RV), "", fold_line(RV), "", weight_only_line(RV), "", sat_line(RV), "", supp_line(RV), ""]
         if vname != "as labelled":
             ch = [r for r in RV if r.get("relabelled_from")]
             L += ["Relabelled pairs: " + "; ".join(f"t={r['t']} {r['relabelled_from']} -> {r['type']} ({notes[r['t']].get('reason', '')}): "

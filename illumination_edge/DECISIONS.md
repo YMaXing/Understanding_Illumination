@@ -1761,3 +1761,16 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **P-PARALLEL** recorded in TAXONOMY.md as an adjacent illumination feature: the detection is correct in all 3
   examined cases. The summaries' sensitivity line now excludes P-FOLD-SHADING? and P-PARALLEL pairs.
 - The seam continuity revert is accepted; `dip_cont` stays a descriptor.
+
+## 2026-11-11: 083 walkthrough review
+
+- **R-SAT:** first recall class (raw miss, step-detector input saturated at the edge). 083's 1794169203876: R-WEAK →
+  R-SAT. Every summary has a saturation-limited line (R-SAT + P-SAT).
+- **Far-edge label only for thin bands:** 083's 1794169344198 and 1 held-out miss, unclassified → R-OFFSET.
+- **Material-edge suppression stage:**
+  - The detector's stages are rebuilt mask by mask; final and coarse edges equal the detector's on all 25 images.
+  - 1794168685850: fine min length (piece 8 px < 10).
+  - Walked images (75 confusions with fine D ≥ lo): kept 26, coarse hysteresis 25, no coarse candidate 20, fine min
+    length 4.
+  - No class yet.
+- **No rule** for 083's grass-clump and line-junction cases.

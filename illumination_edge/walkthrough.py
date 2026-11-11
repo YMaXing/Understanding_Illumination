@@ -40,7 +40,7 @@ SIGMA_STAR = 4.0
 THIN_W = 2 * SIGMA_STAR                              # band width < 2 sigma* = thin
 TAGS = ["LOWCON", "SOFT", "OFFSET", "TEXT", "DAPPLE", "GLOSS", "COINC", "DARK", "THIN", "LIGHT", "JOINT", "PAINT",
         "CREASE", "SHADE", "LABEL?", "NOT-MAJOR", "FAR", "SAT"]
-R_ORDER = ["R-ADD", "R-THIN", "R-OFFSET", "R-COINC", "R-ISD", "R-WEAK"]
+R_ORDER = ["R-SAT", "R-ADD", "R-THIN", "R-OFFSET", "R-COINC", "R-ISD", "R-WEAK"]   # R-SAT first (approved 2026-11-11)
 P_ORDER = ["P-SAT", "P-PATCH", "P-FAR", "P-SEAM", "P-COLOURBLIND", "P-DARK", "P-GATING", "P-OFFSET", "P-PARALLEL"]   # adopted 2026-11-11
 P_ORDER_V0 = ["P-COLOURBLIND", "P-DARK", "P-GATING", "P-OFFSET", "P-SAT", "P-SEAM", "P-PATCH", "P-FAR"]     # as first given
 UNCL = "unclassified / needs review"
@@ -85,7 +85,7 @@ def strength_components(img, isd, radius, n_orient, alpha, floor, guard, noise):
     chans = [c.astype(np.float32) for c in chans]
     u = u.astype(np.float32)
     pairs, thetas = ME.half_disk_kernels(radius, n_orient, guard)
-    best, bmu, btex = (np.zeros((H, W_), np.float32) for _ in range(3))
+    best, bmu, btex, bt = (np.zeros((H, W_), np.float32) for _ in range(4))
     for t, (kL, kR) in zip(thetas, pairs):
         mL, SL, wL, nL = ME._side([ME.conv(f, kL) for f in chans])
         mR, SR, wR, nR = ME._side([ME.conv(f, kR) for f in chans])
@@ -99,11 +99,11 @@ def strength_components(img, isd, radius, n_orient, alpha, floor, guard, noise):
         Dtex = 0.5 * np.abs(np.log((TL / 2 + floor ** 2) / (TR / 2 + floor ** 2)))
         D = np.hypot(Dmu, Dtex)
         upd = D > best
-        best[upd], bmu[upd], btex[upd] = D[upd], Dmu[upd], Dtex[upd]
+        best[upd], bmu[upd], btex[upd], bt[upd] = D[upd], Dmu[upd], Dtex[upd], t
     best[~valid] = 0
     bmu[~valid] = 0
     btex[~valid] = 0
-    return best, bmu, btex
+    return best, bmu, btex, bt
 
 
 def _comp_one(job):
@@ -113,10 +113,10 @@ def _comp_one(job):
     isd = cv2.imread(str(isd_path), cv2.IMREAD_UNCHANGED)
     H, W_ = img.shape[:2]
     noise = C.ME.estimate_noise(img)
-    fD, fmu, ftex = strength_components(img, isd, 4.0, 8, ALPHA, FLOOR, 1.5, noise)
+    fD, fmu, ftex, _ = strength_components(img, isd, 4.0, 8, ALPHA, FLOOR, 1.5, noise)
     small = cv2.resize(img.astype(np.float32), (W_ // 2, H // 2), interpolation=cv2.INTER_AREA)
     small_isd = cv2.resize(isd.astype(np.float32), (W_ // 2, H // 2), interpolation=cv2.INTER_AREA)
-    cD, cmu, ctex = strength_components(small, small_isd, 6.0, 8, ALPHA, FLOOR, 1.0, [(g / 4, r2 / 4) for g, r2 in noise])
+    cD, cmu, ctex, _ = strength_components(small, small_isd, 6.0, 8, ALPHA, FLOOR, 1.0, [(g / 4, r2 / 4) for g, r2 in noise])
     up = lambda x: cv2.resize(x.astype(np.float32), (W_, H), interpolation=cv2.INTER_LINEAR)
     me = np.load(out / f"{stem}_me.npz")
     err_f = float(np.abs(fD.astype(np.float16).astype(np.float32) - me["fine"].astype(np.float32)).max())
@@ -124,6 +124,75 @@ def _comp_one(job):
     np.savez_compressed(out / f"{stem}_comp.npz", fine_mu=fmu.astype(np.float16), fine_tex=ftex.astype(np.float16),
                         coarse_mu=up(cmu).astype(np.float16), coarse_tex=up(ctex).astype(np.float16))
     return stem, err_f, err_c
+
+
+def _nms(strength, theta):
+    """Non-maximum suppression along the edge normal, exactly as material_edges.thin_edges."""
+    H, W_ = strength.shape
+    rr, cc = np.mgrid[0:H, 0:W_].astype(np.float32)
+    dy, dx = np.sin(theta), np.cos(theta)
+    a = ndi.map_coordinates(strength, [rr + dy, cc + dx], order=1, mode="nearest")
+    b = ndi.map_coordinates(strength, [rr - dy, cc - dx], order=1, mode="nearest")
+    return strength * ((strength >= a) & (strength >= b))
+
+
+def _supp_one(job):
+    """The material detector's stages (material_edges.detect at its defaults), rebuilt mask by mask for the
+    suppression descriptor (2026-11-11): fine NMS candidates (> lo), coarse candidates, coarse hysteresis (component
+    reaches hi), coarse min length, support, fine pieces within support and their length. Verified: final edges and
+    coarse edges equal the detector's."""
+    cv2.setNumThreads(1)
+    stem, img_path, isd_path, out = job
+    img = C.load_rgb(img_path)
+    isd = cv2.imread(str(isd_path), cv2.IMREAD_UNCHANGED)
+    H, W_ = img.shape[:2]
+    noise = C.ME.estimate_noise(img)
+    fD, _, _, fT = strength_components(img, isd, 4.0, 8, ALPHA, FLOOR, 1.5, noise)
+    small = cv2.resize(img.astype(np.float32), (W_ // 2, H // 2), interpolation=cv2.INTER_AREA)
+    small_isd = cv2.resize(isd.astype(np.float32), (W_ // 2, H // 2), interpolation=cv2.INTER_AREA)
+    cD, _, _, cT = strength_components(small, small_isd, 6.0, 8, ALPHA, FLOOR, 1.0, [(g / 4, r2 / 4) for g, r2 in noise])
+    up = lambda x: cv2.resize(x.astype(np.float32), (W_, H), interpolation=cv2.INTER_LINEAR)
+    Sc = up(cD)
+    Tc = (np.arctan2(up(np.sin(2 * cT)), up(np.cos(2 * cT))) / 2) % np.pi
+    st = np.ones((3, 3))
+    cn = _nms(Sc, Tc)
+    clab, n = ndi.label(cn > LO, structure=st)
+    reach_hi = np.zeros(n + 1, bool)
+    reach_hi[np.unique(clab[cn > HI])] = True
+    clen = np.bincount(clab.ravel(), minlength=n + 1)
+    reach_hi[0] = False
+    long_ = clen >= 10
+    long_[0] = False
+    coarse_edges = (reach_hi & long_)[clab]
+    k7 = np.ones((7, 7), np.uint8)
+    support = cv2.dilate(coarse_edges.astype(np.uint8), k7) > 0
+    support_nohyst = cv2.dilate((long_[clab] & (clab > 0)).astype(np.uint8), k7) > 0        # if coarse hysteresis were off
+    support_nolen = cv2.dilate((reach_hi[clab] & (clab > 0)).astype(np.uint8), k7) > 0      # if coarse min length were off
+    fn = _nms(fD, fT)
+    fcand = fn > LO
+    fpre = fcand & support
+    flab, m = ndi.label(fpre, structure=st)
+    flen = np.bincount(flab.ravel(), minlength=m + 1)
+    final = fpre & (flen >= 10)[flab] & (flab > 0)
+    me = np.load(out / f"{stem}_me.npz")
+    ok_f = bool(np.array_equal(final, me["edges"].astype(bool)))
+    ok_c = bool(np.array_equal(coarse_edges, me["coarse_edges"].astype(bool)))
+    np.savez_compressed(out / f"{stem}_supp.npz", fcand=fcand, support=support, support_nohyst=support_nohyst,
+                        support_nolen=support_nolen, ccand=cn > LO, flen=flen[flab].astype(np.int32), final=final)
+    return stem, ok_f, ok_c
+
+
+def cmd_suppress(args):
+    jobs = []
+    for name in ("dev", "heldout"):
+        cfg = set_config(name)
+        jobs += [(s, cfg["img"][s], cfg["isd"][s], CACHE / "me") for s in cfg["stems"]]
+    with ProcessPoolExecutor(args.workers, initializer=cv2.setNumThreads, initargs=(1,)) as ex:
+        res = list(ex.map(_supp_one, jobs))
+    for s, a, b in res:
+        print(s, "final edges equal detector:", a, "| coarse edges equal:", b)
+    if not all(a and b for _, a, b in res):
+        raise SystemExit("rebuilt stages do not reproduce the detector")
 
 
 def cmd_components(args):
@@ -249,6 +318,9 @@ def _desc_one(job):
     raw = np.load(cfg["raw"] / f"{stem}.npz")["illum"].astype(bool)
     me = np.load(CACHE / "me" / f"{stem}_me.npz")
     fine, coarse, support = me["fine"].astype(np.float32), me["coarse"].astype(np.float32), me["support"].astype(bool)
+    sp_ = np.load(CACHE / "me" / f"{stem}_supp.npz")
+    supp = {k: sp_[k] for k in sp_.files}
+    edt_final = C.dist_to(supp["final"].astype(bool))
     cmp_ = np.load(CACHE / "me" / f"{stem}_comp.npz")
     comp = {k: cmp_[k].astype(np.float32) for k in ("fine_mu", "fine_tex", "coarse_mu", "coarse_tex")}
     pr = load_probe(stem, (H, W))
@@ -485,13 +557,32 @@ def _desc_one(job):
             r["harm_weight"] = bool(((w_illum[zr, zc] < 0.5) & (gw[zr, zc] >= 0.5)).any())
             r["w_illum_lt05"] = bool((w_illum[zr, zc] < 0.5).any())
             r["dist_bnd_to_det"] = float(samp(edt_il, [er], [ec])[0])   # located boundary point -> nearest step - material pixel (H33 input)
+            # material-edge suppression stage at the boundary (2026-11-11)
+            zm = np.zeros((H, W), bool)
+            zm[zr, zc] = True
+            zd = cv2.dilate(zm.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+            fc = supp["fcand"].astype(bool) & zd
+            if float(edt_final[zr, zc].min()) <= 2:
+                stage = "kept: material edge at the boundary"
+            elif not fc.any():
+                stage = "fine NMS: no peak above lo"
+            elif not (fc & supp["support"].astype(bool)).any():
+                stage = ("coarse hysteresis" if (fc & supp["support_nohyst"].astype(bool)).any() else
+                         "coarse min length" if (fc & supp["support_nolen"].astype(bool)).any() else "no coarse candidate")
+            else:
+                stage = "fine min length"
+            r["supp_stage"] = stage
+            r["supp_fine_len"] = int(supp["flen"][fc].max()) if fc.any() else 0
+            r["supp_fine_peak"] = bool(fc.any())
+            r["supp_support"] = bool((fc & supp["support"].astype(bool)).any())
             # if Laplacian relaxation were restricted (geometry = depth and fold only)
             r["geom_zone_nolap"] = bool((w_nl[zr, zc] < 0.5).any())
             r["harm_weight_nolap"] = bool(((w_illum[zr, zc] < 0.5) & (w_nl[zr, zc] >= 0.5)).any())
         else:
             r.update(fine_Dmu=0.0, fine_Dtex=0.0, coarse_Dmu=0.0, coarse_Dtex=0.0)
             r.update(fine_D=0.0, coarse_D=0.0, support=False, geom_zone=False, geom_channels=[], w_illum_min=1.0,
-                     harm_weight=False, w_illum_lt05=False, geom_zone_nolap=False, harm_weight_nolap=False, dist_bnd_to_det=None)
+                     harm_weight=False, w_illum_lt05=False, geom_zone_nolap=False, harm_weight_nolap=False, dist_bnd_to_det=None,
+                     supp_stage=None, supp_fine_len=0, supp_fine_peak=False, supp_support=False)
         if q["type"] == "m":
             bnd = bool(r["called"] and r["at_boundary"])
             r["harm_nolap"] = bnd and not r["geom_zone_nolap"]
@@ -658,10 +749,13 @@ def classify(r, order=None, P=PARAMS, note=None):
             fl.append("R-ADD")
         if not r["hit_raw"] and thin:
             fl.append("R-THIN")
-        if not r["hit_raw"] and 1 < r["d_raw"] <= 3 and r.get("raw_edge") != "far":
+        far_edge = r.get("raw_edge") == "far" and thin          # far-edge label only for thin bands (approved 2026-11-11)
+        if not r["hit_raw"] and 1 < r["d_raw"] <= 3 and not far_edge:
             fl.append("R-OFFSET")
-        if not r["hit_raw"] and r.get("raw_edge") == "far":
+        if not r["hit_raw"] and far_edge:
             fl.append("R-FAREDGE")                       # info flag: the raw step fired on the band's far edge
+        if not r["hit_raw"] and (r["valid_fine"] < 0.5 or max(r["sat_A"], r["sat_B"]) >= 0.5):
+            fl.append("R-SAT")                           # approved 2026-11-11: saturated input removed before Canny
         if r["sub_near"] and r["geom_zone"]:
             fl.append("R-COINC")
         if r["sub_near"] and not additive and r["type"] != "b" and r.get("angle0") is not None and r["angle0"] > 3.4:
@@ -791,6 +885,7 @@ def _f(x, d=1):
 
 
 CLASS_SENT = {
+    "R-SAT": lambda d: f"R-SAT: the step detector's input is saturated at the edge (patches {d['sat_A']:.0%} / {d['sat_B']:.0%} saturated, test window {d['valid_fine']:.0%} valid), so its validity mask removes the edge before Canny.",
     "R-ADD": lambda d: f"R-ADD: a neutral additive term (best S {_f(d.get('S'), 0)} counts; angle {_f(d.get('angle0'), 1)} -> {_f(d.get('angle_S'), 1)} deg) explains the off-ISD step that produced the material edge here.",
     "R-THIN": lambda d: f"R-THIN: a {d['polarity']} about {_f(d['band_w_fit'])} px wide (|s(8)|/|s(2)| = {d['ratio82']:.2f}) is narrower than the step test's 12 px reach, so its far sample lands back on the surround.",
     "R-OFFSET": lambda d: f"R-OFFSET: the raw step fired {_f(d['d_raw'])} px off the segment.",
@@ -851,7 +946,7 @@ WT_FIELDS = ["class", "class_proposed", "class_v0", "case_note", "flags", "miss_
              "fine_D", "coarse_D", "support", "mat_offset", "geom_zone", "geom_channels", "w_illum_min", "harm_weight",
              "sat_A", "sat_B", "sat_zone", "max_zone", "sat_touch", "valid_fine", "valid_coarse", "depth_pct", "far90", "clutter",
              "cluttered", "test_max", "mag_over_k_max", "canny_any", "d_raw", "d_mat", "raw_edge", "near_edge_pos", "far_edge_pos",
-             "mat_at_edge", "par_angle_deg", "dist_bnd_to_det", "dip_cont", "chan_edge_spread", "fine_Dmu", "fine_Dtex", "coarse_Dmu", "coarse_Dtex", "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
+             "mat_at_edge", "par_angle_deg", "dist_bnd_to_det", "supp_stage", "supp_fine_len", "dip_cont", "chan_edge_spread", "fine_Dmu", "fine_Dtex", "coarse_Dmu", "coarse_Dtex", "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
 
 
 def wt_fields(d):
@@ -1028,7 +1123,7 @@ def cmd_notes(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for nm in ("cache", "components", "desc", "step1"):
+    for nm in ("cache", "components", "suppress", "desc", "step1"):
         s = sub.add_parser(nm)
         s.add_argument("--workers", type=int, default=8)
     n = sub.add_parser("notes")
@@ -1039,7 +1134,7 @@ def main():
         import walkthrough_step1 as W1
         W1.run(args)
     else:
-        dict(cache=cmd_cache, components=cmd_components, desc=cmd_desc, notes=cmd_notes)[args.cmd](args)
+        dict(cache=cmd_cache, components=cmd_components, suppress=cmd_suppress, desc=cmd_desc, notes=cmd_notes)[args.cmd](args)
 
 
 if __name__ == "__main__":

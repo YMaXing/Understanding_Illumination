@@ -45,11 +45,14 @@ Shared quantities (per pair, `outputs/walkthrough/desc_<set>.json`):
   - ≥ 0.3 below both patch levels;
   - with a step − material crossing within 3 px of one of its edges.
 
-Recall (order R-ADD, R-THIN, R-OFFSET, R-COINC, R-ISD, R-WEAK):
+Recall (order R-SAT, R-ADD, R-THIN, R-OFFSET, R-COINC, R-ISD, R-WEAK):
+- **R-SAT** (added 2026-11-11, first): the raw step does not hit, and the step detector's input is saturated at the
+  edge: fine test-window valid fraction < 0.5, or a patch ≥ 50% saturated. Its validity mask removes the edge before
+  Canny.
 - **R-ADD:** (`sub_near` or a material edge within 2 px of the segment) and the additive explanation holds (best S
   ≥ 20 counts lowers the angle to the ISD by ≥ 1° to ≤ 3.4°); not a b pair.
 - **R-THIN:** raw step does not hit, and thin.
-- **R-OFFSET:** raw step does not hit, and the nearest raw-step pixel is 1–3 px from the segment.
+- **R-OFFSET:** raw step does not hit, and the nearest raw-step pixel is 1–3 px from the segment, unless the band is thin and the raw step sits on its far edge (then flag R-FAREDGE instead; 2026-11-11).
 - **R-COINC:** `sub_near`, and geom w < 0.5 within 2 px of the located edge (channels recorded).
 - **R-ISD:** `sub_near`, not additive, not a b pair, and an angle at S = 0 > 3.4°.
 - **R-WEAK:** raw step does not hit, not thin, and the step is below a detector threshold:
@@ -106,3 +109,4 @@ Precision (order P-SAT, P-PATCH, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK, P-GATING,
 5. **P-PARALLEL** class after P-OFFSET, and the provisional **P-COLOURBLIND-WEAK** sub-flag (from 075).
 6. **P-GATING offset extension; flags P-FOLD-SHADING? and R-ADD-PARTIAL** (from 079).
 7. **P-SEAM-TEX? soft flag; P-PARALLEL noted as an adjacent illumination feature** (from 082).
+8. **R-SAT** first recall class; the far-edge label only for thin bands (from 083).
