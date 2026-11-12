@@ -1952,3 +1952,25 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   alternative.
 - **[flag] Adopt-on-null for H35** (protocol §4b).
 - **QUEUE 37 added:** a glossy evaluation set.
+
+## 2026-11-11: validation protocol revised after owner review (still DRAFT)
+
+- **§1:** a re-use validation on the 15, labelled as such.
+  - The unbiased confirmation is a fresh random set from sample.json position 26 onward.
+  - It is kept separate from the gloss-selected H35 set (QUEUE 37).
+- **§4(a):** both adopted grades open test (b).
+- **§4(b):** three printed labels replace the adopt-on-null flag.
+  - Δ weight recall ≥ 0 holds by construction; the scorer checks per image that H35's mask contains candidate 1's.
+  - The confusion upper bound ≤ +0.01 is the binding condition.
+  - **[note]** Corner case under the literal rule: if pairs change, the bound holds and Δ weight recall = 0, the label
+    is "not adopted (non-inferiority failed)". That case is conservative, and the label wording overstates it.
+- **§9:** 60 held-out inputs pinned (image, raw ISD, step_raw, geom_v1_1 for each image) in
+  `heldout_frozen/validation_inputs.json`.
+  - The ISD maps go beyond the three requested input kinds, because the runner reads them.
+  - The scorer reads `heldout_frozen/desc_heldout.json` and refuses if it differs from the outputs copy.
+  - `score` re-hashes every pinned input before creating the output folder.
+- **No-decision report added:** absolute recall and confusion_long (both forms); harm under zone / strict / weight,
+  now and with the Laplacian restricted. The dev dry run reproduces Step 3.
+- **§7 power** (dev only, 10 → 15 resampling): weight D(0.25) lower bound > 0 in 98.3% of draws; D(0.5) in 100%.
+  Optimistic.
+- **Check:** `validation.py score` refuses while the status is DRAFT. Nothing has run on the 15.
