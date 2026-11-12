@@ -2072,3 +2072,23 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - Targets: P-COLOURBLIND (precision) and R-ADD / glossy surfaces (recall).
   - Data: dev v2, the 15 and synthetic. Every table is reported for dev, for the 15, and pooled.
   - Frozen variants stay unchanged.
+
+## 2026-11-11: Study 1b (photometric cues for P-COLOURBLIND; feasibility, no rule)
+
+- **Scope.** Study 1 (pretrained models) is on hold: no downloads, no new environment, no licence work. Study 1b ran on
+  dev v2 + the 15 with existing code and packages (`study1b_cues.py`; report `walkthrough/study1b/report.md`).
+- **Population.** i vs P-COLOURBLIND (frozen classes), with and without WEAK, sat_touch excluded (as in the Step 3 cue
+  study). **[flag]** That is the saturation definition used.
+- **Results (pooled AUC):**
+  - (a) neutral-vs-ISD position: p 0.73, z 0.76;
+  - (b1) texture variance ratio 0.55; (b2) gradient χ² 0.50;
+  - (c) no continuation 0.55 (continuation: 10% of i, 1% of colour-blind m);
+  - H27 (q75) 0.61; H28 (automatic) 0.55;
+  - logistic LOIO 0.66, below (a) alone.
+- **Operating point** (halving colour-blind weight-rule harm, pooled):
+  - logistic: recall cost 0.19;
+  - (a) z alone: recall cost 0.041, but it removes 0.59 of the 15's colour-blind harm against 0.10 of dev's.
+- **Choices (mine, flagged):**
+  - logistic: scipy L-BFGS (no sklearn), L2 λ 0.01 on standardised features, median imputation;
+  - H28 uses the automatic s75 instead of the oracle;
+  - (c) crossing: transverse ≥ 30°, within 1.5 px of a frozen material edge, BFS radius 200 px.
