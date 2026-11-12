@@ -22,10 +22,11 @@ out ranges. D(lambda) = delta recall - lambda delta confusion_long.
   (a) primary   candidate1 vs baseline, weight form: "adopted (robust)" if the D(0.25) and D(0.5) CI lower bounds are > 0,
                 "adopted (recall-first only)" if only D(0.25)'s is, else "not adopted". Either adopted grade opens (b).
   (b) gated     c1_h35 vs candidate1 (non-inferiority, margin +0.01 on the CI upper bound of delta weight confusion_long):
-                "adopted (non-inferior; benefit observed)" if the bound holds and delta weight recall > 0;
-                "adopted (non-inferior; no measurable benefit)" if no pair changes; else "not adopted (non-inferiority
-                failed)". H35 only releases material pixels, so its illum mask contains candidate 1's (checked per image)
-                and delta recall >= 0 by construction.
+                the rule passes when that bound holds and the point delta weight recall >= 0; then "adopted
+                (non-inferior; benefit observed)" if delta weight recall > 0, else "adopted (non-inferior; no
+                measurable benefit)" (the report says whether any pixels / pairs changed); if the bound fails, "not
+                adopted (non-inferiority failed)". H35 only releases material pixels, so its illum mask contains
+                candidate 1's (checked per image) and delta recall >= 0 by construction.
   secondary     centre form for both; G26 lines: owner-verdict overlay (none on held-out), P-SAT / R-SAT pairs excluded.
   no decision   absolute recall / confusion_long per variant (both forms); harm (|s|-weighted share of m pairs) under
                 the zone / strict / weight rules, now (geom_v1_1 w) and with the Laplacian restricted (min(depth, fold)).
@@ -146,7 +147,7 @@ def _cells_one(job):
             cell[str(q["t"])] = e
         out[v] = cell
     superset = bool(not (masks["candidate1"] & ~masks["c1_h35"]).any())
-    return stem, out, superset
+    return stem, out, (superset, int((masks["c1_h35"] ^ masks["candidate1"]).sum()))
 
 
 def ratio_arrays(R, cells, stems, v, kind, f):
@@ -182,16 +183,15 @@ def scores(R, cells, stems, ref, var):
     return out
 
 
-def h35_outcome(ws, changed):
-    ni = ws["dconf"][2] <= NI_MARGIN
-    if ni and ws["drec"][0] > 0:
-        return "adopted (non-inferior; benefit observed)"
-    if not changed:
-        return "adopted (non-inferior; no measurable benefit)"
+def h35_outcome(ws):
+    """Section 4(b): the rule passes when the CI upper bound of delta weight confusion_long <= +0.01 and the point
+    delta weight recall >= 0; the label then says whether delta recall > 0."""
+    if ws["dconf"][2] <= NI_MARGIN and ws["drec"][0] >= 0:
+        return "adopted (non-inferior; benefit observed)" if ws["drec"][0] > 0 else "adopted (non-inferior; no measurable benefit)"
     return "not adopted (non-inferiority failed)"
 
 
-def report(name, stems, R, cells, overlay, sat_t, log, heldout, superset):
+def report(name, stems, R, cells, overlay, sat_t, log, heldout, superset, pxdiff):
     f3 = lambda t: f"{t[0]:+.4f} [{t[1]:+.4f}, {t[2]:+.4f}]"
     fD = lambda t: f"{t[0]:+.4f} [{t[1]:+.4f}, {t[2]:+.4f}]; LOO {t[3]:+.4f} to {t[4]:+.4f}"
     label = "re-use validation (protocol §1)" if heldout else "dev dry run (development data; not an estimate)"
@@ -225,9 +225,13 @@ def report(name, stems, R, cells, overlay, sat_t, log, heldout, superset):
         S = scores(R, cells, stems, "candidate1", "c1_h35")
         ws = S["weight"]
         changed = [t for t in cells["candidate1"] if any(cells["candidate1"][t][f] != cells["c1_h35"][t][f] for f in FIELDS)]
-        b_out = h35_outcome(ws, changed)
+        b_out = h35_outcome(ws)
+        npx = sum(pxdiff.values())
         L += [f"**Outcome: H35 {b_out}.** Upper CI of Δ weight conf_long {ws['dconf'][2]:+.4f} (margin +{NI_MARGIN}); "
-              f"point Δ weight recall {ws['drec'][0]:+.4f}; pairs changed (any field) {len(changed)}."
+              f"point Δ weight recall {ws['drec'][0]:+.4f}.",
+              f"Changes vs candidate 1: {npx} illumination pixels on {sum(v > 0 for v in pxdiff.values())} images "
+              f"({', '.join(f'{s} {v}' for s, v in pxdiff.items() if v) or 'none'}); {len(changed)} pairs changed in any field "
+              "(centre hit, centre hit on long contours, weight relaxed, weight relaxed on long contours)."
               + ("" if heldout else " Dry run: the gate is evaluated regardless of (a)."), "",
               "| form | Δrecall [CI] | Δconf_long [CI] | D(0.25) [CI]; LOO | D(0.5) [CI]; LOO |", "|---|---|---|---|---|"]
         for form in ("weight", "centre"):
@@ -277,7 +281,8 @@ def execute(setname, out, workers, heldout):
     with ProcessPoolExecutor(workers, initializer=cv2.setNumThreads, initargs=(1,)) as ex:
         res = list(ex.map(_cells_one, jobs))
     cells = {v: {t: c for _, o, _ in res for t, c in o[v].items()} for v in VARS}
-    superset = {s: sup for s, _, sup in res}
+    superset = {s: sup[0] for s, _, sup in res}
+    pxdiff = {s: sup[1] for s, _, sup in res}
     R = [dict(t=str(r["t"]), image=r["image"], type=r["type"], w4=float(r["w4"])) for r in D]
     sat_t = {str(r["t"]) for r in D if r.get("class") in ("P-SAT", "R-SAT")}
     log = dict(at=dt.datetime.now().isoformat(timespec="seconds"), set=setname, stems=cfg["stems"],
@@ -285,7 +290,7 @@ def execute(setname, out, workers, heldout):
                desc_sha256=sha(cfg["desc"]), pairs_sha256=sha(cfg["pairs_file"]),
                inputs_sha256=sha(INPUTS) if heldout else None,
                manifests={v: sha(HERE / "frozen" / v / "MANIFEST.json") for v in ("candidate1", "c1_h35")})
-    L, outcome = report(setname, cfg["stems"], R, cells, cfg["overlay"], sat_t, log, heldout, superset)
+    L, outcome = report(setname, cfg["stems"], R, cells, cfg["overlay"], sat_t, log, heldout, superset, pxdiff)
     log["outcome"] = outcome
     (out / "report.md").write_text("\n".join(L) + "\n")
     (out / "cells.json").write_text(json.dumps(dict(cells=cells, R=R, stems=cfg["stems"])))

@@ -107,13 +107,16 @@ D(λ) = Δrecall − λ · Δconfusion_long (variant minus reference).
 **(b) Gated secondary: C1 + H35 vs candidate 1, as non-inferiority.**
 
 H35 only releases material pixels. Δ weight recall ≥ 0 therefore holds by construction, and the binding condition is
-the CI upper bound of Δ weight confusion_long ≤ +0.01. Exactly one of three outcome labels is printed:
+the CI upper bound of Δ weight confusion_long ≤ +0.01.
+
+**The rule passes** when the CI upper bound of Δ weight confusion_long is ≤ +0.01 and the point Δ weight recall is
+≥ 0. Exactly one of three labels is printed:
 
 | label | condition |
 |---|---|
-| **adopted (non-inferior; benefit observed)** | CI upper bound of Δ weight confusion_long ≤ +0.01 and point Δ weight recall > 0 |
-| **adopted (non-inferior; no measurable benefit)** | no pair changes: all four per-pair fields (centre hit, centre hit on long contours, weight relaxed, weight relaxed on long contours) are equal for every pair |
-| **not adopted (non-inferiority failed)** | otherwise |
+| **adopted (non-inferior; benefit observed)** | the rule passes and point Δ weight recall > 0 |
+| **adopted (non-inferior; no measurable benefit)** | the rule passes and point Δ weight recall = 0. The report also states whether any illumination pixels or pairs changed: the pixel count per image, and the number of pairs whose centre hit, centre hit on long contours, weight relaxed or weight relaxed on long contours differs. |
+| **not adopted (non-inferiority failed)** | the confusion bound fails |
 
 - The centre form and D(λ) of C1 + H35 vs C1 are reported, with no decision role.
 - If (a) does not adopt, (b) is not computed (`validation.py` enforces this). The report then says "not tested
@@ -205,7 +208,7 @@ images to resample.
 
 | file | SHA-256 |
 |---|---|
-| scorer `illumination_edge/validation.py` | `40933d8f2d213c513c52663c104e59c5f2f19b660df1ee1b72a983f7e3f780aa` |
+| scorer `illumination_edge/validation.py` | `b039cadd44243f8c05009ea7d59b84bfa1897455786bf7063ddab8ebb0248604` |
 | runner `illumination_edge/candidates_v2.py` | `270704eb69d8633fb7d1a62b68a7abf1ad60c8e12d9fd33cdcd224468a792319` |
 | manifest candidate1 `frozen/candidate1/MANIFEST.json` | `2f6f957ad6016e4d9e1f2e55dba1a24a82e39d38084631a5dcb89b4b63c69dc8` |
 | manifest c1_h35 `frozen/c1_h35/MANIFEST.json` | `80c26e44ad6c100b4cc5cc988344f5f46380f5138a71125e269c573e66785b24` |

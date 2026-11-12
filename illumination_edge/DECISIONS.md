@@ -1974,3 +1974,17 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **§7 power** (dev only, 10 → 15 resampling): weight D(0.25) lower bound > 0 in 98.3% of draws; D(0.5) in 100%.
   Optimistic.
 - **Check:** `validation.py score` refuses while the status is DRAFT. Nothing has run on the 15.
+
+## 2026-11-11: H35 outcome labels follow the §4(b) rule (owner)
+
+- **The rule passes** when the CI upper bound of Δ weight confusion_long is ≤ +0.01 and the point Δ weight recall is
+  ≥ 0.
+- **Labels:**
+  - passes with Δ recall > 0 → "adopted (non-inferior; benefit observed)";
+  - passes with Δ recall = 0 → "adopted (non-inferior; no measurable benefit)", and the report states the changed
+    illumination pixels per image and the changed pairs;
+  - confusion bound fails → "not adopted (non-inferiority failed)".
+- This replaces the earlier no-pair-changes mapping and removes the corner case.
+- **Dev dry run** reproduces the earlier figures. H35: benefit observed; 732 pixels changed on 8 images; 22 pairs
+  changed, all on 084.
+- **Scorer SHA-256** refreshed in protocol §9.
