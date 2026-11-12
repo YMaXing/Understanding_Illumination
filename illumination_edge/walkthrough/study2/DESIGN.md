@@ -21,17 +21,14 @@ Status: design only (2026-11-12). Data: synthetic, plus dev 084 descriptively. T
 The source is the per-image calibration of Study 1d: extended-continuation contours of the frozen detector,
 calibrated once, with no feedback loop.
 
-### Gloss evidence: a soft gate on H35's release (revised 2026-11-12, owner: do not fix 3.0°)
+### Gloss evidence: NOT declared for H35 (owner, 2026-11-12)
 
-- **Calibration:** the 40 glossy dev images were calibrated with the frozen detector (`study2_gate.py`;
-  `walkthrough/study2/gate.md`; numbers only).
-- **Proposed gate (to declare):** g(bias) = 1 / (1 + exp(−(bias − 3.07°) / 0.44°)) multiplies H35's release strength.
-  - Midpoint and slope come from the 75th percentiles of the 25 development images (+2.19°) and of category A
-    (+3.96°), giving g = 0.12 and 0.88 there.
-  - Uncalibrated images (< 3 contours): g = 0.
-- **[flag]** The medians overlap (development +1.47°, A +2.09°, C/D +1.82°), so a median-based gate is rejected.
-- **How g enters H35:** g scales the fitted S (S_eff = g S) before the release test. At g = 0 nothing is released; at
-  g = 1, H35 runs as frozen.
+- **Why not:** the calibrated bias toward neutral is not gloss-specific. Categories C/D look like A
+  (`walkthrough/study2/gate.md`).
+- **The gate:** H35's own per-surface tests (shared S, bound, neutrality, direction, and the tolerance below) remain
+  the gate.
+- **Descriptive arm only:** a bias-gated H35 variant, with soft gate g = 1 / (1 + exp(−(bias − 3.07°) / 0.44°)) scaling
+  S, plus g = 0 for uncalibrated images. It has no decision role.
 
 ### Acceptance tolerance (owner, 2026-11-12): 2 × the image's 68th-percentile scatter
 

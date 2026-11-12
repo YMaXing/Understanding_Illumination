@@ -1,6 +1,6 @@
 # Fresh random set: one bundled test (H29 + V2 vs step − material)
 
-Status: DRAFT (revised 2026-11-12: bundle chosen (H29 + V2) and drafted, not frozen; nothing scored; owner approval needed)
+Status: DRAFT (revised 2026-11-12: bundle H29 + V2 drafted (sigmoid t 1, w 6), design 20 i + 20 m × 80 images; not frozen; nothing scored; owner approval needed)
 
 ## 1. Purpose
 
@@ -30,9 +30,14 @@ Status: DRAFT (revised 2026-11-12: bundle chosen (H29 + V2) and drafted, not fro
   - z is the neutral-vs-ISD position. Its uncertainty uses the image's own σ_ISD, calibrated from the frozen
     detector's continuing contours (pooled development value when an image has < 3).
   - The soft map is multiplied by m of the nearest detection.
-- **Global (t, w) = (1, 6)**, fitted once on the 25 development images (pooled weight-form D(0.25) vs H29-only,
-  +0.026 in sample). The same (t, w) is used for secondary 2.
-  - **[flag, owner]** w = 6 is the largest value of the declared grid. A wider grid was not searched.
+- **Gate: sigmoid, global (t, w) = (1, 6).** The same (t, w) is used for secondary 2.
+  - **Search (owner, 2026-11-12):** leave-one-image-out over the 25 development images, on sigmoid w ∈ {1, 2, 3, 4, 6,
+    8, 12} and a linear form m = clip(1 − (z − t) / w, 0, 1) with w ∈ {2, 4, 6, 8, 12, 16}.
+  - **Result:** (sigmoid, 1, 6) on 22 of 25 folds, not at the grid edge, so the sigmoid is frozen.
+    `walkthrough/study1e/bundle_fit.md`.
+  - **Fit:** in-sample pooled D(0.25) vs H29-only +0.026.
+- **Global (t, w) vs per-image tuning (owner, 2026-11-12):** the freeze uses one global (t, w). The power estimate (§5)
+  uses the out-of-fold (per-fold tuned) development cells. The owner accepted this difference.
 - **Runner check:** `bundle_v2.py verify` reproduces the Study 1d evaluation on the 25 development images (0 pair
   mismatches for the bundle, H29 and baseline arms; 0 calibration mismatches).
 
@@ -48,8 +53,14 @@ Status: DRAFT (revised 2026-11-12: bundle chosen (H29 + V2) and drafted, not fro
   - Pair sampling, autosize and tool-A review follow HELDOUT_PROTOCOL §3–4.
   - A separate browser profile is used (the autosave incident, FROZEN_SNAPSHOT.md).
   - An image excluded under the tool's existing rules is replaced by the next position, and logged.
-- **The counted N** (the first N annotated images in draw order) **is fixed in this protocol before any scoring.**
-  Images annotated beyond N are not scored in this test.
+- **The counted set (owner, 2026-11-12):** the first **80** eligible images in draw order from position 26.
+  - Excluded: the 40 glossy dev images (`image_data/glossy/glossy_40_audit.csv`), positions 17–25 (reserves, possibly
+    seen), and every used or excluded image of `sample.json`.
+  - Today these are positions 26–109: 4 glossy images fall in that span. Annotation-tool exclusions extend it by one
+    position each.
+  - Images annotated beyond the 80th are not scored in this test.
+- **Annotation design (owner, 2026-11-12): 20 i + 20 m pairs per image**, about 3,200 pairs in total. b pairs are
+  labelled as the tool and guide label them. Pair placement otherwise follows HELDOUT_PROTOCOL §3–4.
 - **No scores, detections or development figures are computed on fresh images before the protocol is approved.** The
   only exception is the annotation tool itself.
   - Study 3's image-only gloss score G is computed on the whole pool, these images included. It is not a detector
@@ -102,10 +113,25 @@ ranges.
 | 20 i + 20 m (extension) | 80 / 100 / 120 | 3,206 / 4,008 / 4,807 | 0.83 / 0.89 / 0.94 | 1.00 |
 | 15 i + 25 m (extension) | 80 / 100 / 120 | 3,144 / 3,927 / 4,713 | 0.80 / 0.89 / 0.93 | 1.00 |
 
-- **Chosen (draft): full density, N = 60** (about 4,700 pairs). It is the cheapest design within the requested grid
-  (N 40–60) with P(D(0.25)) ≥ 0.8.
-- **[flag, owner] The fewest pairs:** 20 i + 20 m at N = 80 (about 3,200 pairs, power 0.83) needs about one third
-  fewer pairs, but 20 more images. Which is cheaper depends on whether the annotation cost is per pair or per image.
+- **Chosen (owner, 2026-11-12): 20 i + 20 m per image, N = 80** (about 3,200 pairs). Its power, 0.83, was estimated
+  with the Study 1d out-of-fold cells (sigmoid w ≤ 6).
+- **[flag, owner] Power recomputed after the widened gate search** (`bundle_v2.py power`, same method, out-of-fold
+  cells of the widened search, effect halved):
+
+| N (20 i + 20 m) | pairs | P(D(0.25) lower > 0) | P(D(0.5) lower > 0) |
+|---|---|---|---|
+| 80 | 3,206 | 0.55 | 1.00 |
+| 120 | 4,807 | 0.70 | 1.00 |
+| 160 | 6,412 | 0.84 | 1.00 |
+| 200 | 8,014 | 0.91 | 1.00 |
+
+  - The out-of-fold effect fell because the widened search changes the choice when acharya_mrudula_039 or
+    baskar_akilan_047 is held out. These are the two images that carry most of the gain, and the alternative settings
+    do worse on them.
+  - Pooled out-of-fold D(0.25) vs step − material is now +0.014 [−0.010, +0.039], against +0.026 before. The frozen
+    setting itself is unchanged.
+  - At this estimate, N = 80 has power 0.55 for λ 0.25. About 150 images would be needed for 0.8. λ 0.5 is fully
+    powered at N = 80.
 - **N is fixed here at approval.** If annotation has already passed N, the extra images are not scored. If it hasn't
   reached N, the test waits.
 - **Caveats:** the effect is concentrated in a few development images, and the subsampled designs assume the

@@ -2198,3 +2198,28 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - **not frozen:** `freeze` refuses without the owner's approval.
 - **FRESH_PROTOCOL.md updated (DRAFT):** bundle and secondaries defined; design table; chosen full density, N = 60.
   **[flag]** The 20 i + 20 m, N = 80 alternative.
+
+## 2026-11-12: bundle review (owner); gate grid widened; code copies; fresh design fixed (drafts)
+
+- **Fresh design (owner):** 20 i + 20 m per image, N = 80.
+  - Counted set: the first 80 eligible images in draw order from position 26, excluding the 40 glossy dev images and
+    positions 17–25. Today positions 26–109, with 4 glossy images skipped.
+- **Gate search widened once (owner):** sigmoid w ∈ {1, 2, 3, 4, 6, 8, 12} and a linear form, w′ ∈ {2, 4, 6, 8, 12, 16}
+  (my grid, flagged), by LOIO.
+  - Choice: sigmoid (t 1, w 6) on 22 of 25 folds, not at the edge, so the sigmoid is frozen.
+  - In-sample (fixed setting) vs SM: D(0.25) +0.036 [+0.003, +0.064], D(0.5) +0.108.
+  - Out-of-fold: D(0.25) +0.014 [−0.010, +0.039], D(0.5) +0.061 [+0.023, +0.102].
+  - The out-of-fold drop comes from the folds holding out acharya_mrudula_039 and baskar_akilan_047, which carry the
+    gain.
+- **Power recomputed with the widened out-of-fold cells** (20 i + 20 m, halved): 0.55 at N 80, 0.70 at 120, 0.84 at
+  160. **[flag, owner]** The N = 80 choice was made on 0.83, the Study 1d cells.
+- **Global (t, w) vs per-image tuning:** the owner accepted the difference; it is noted in FRESH_PROTOCOL.md.
+- **Gloss gate not declared for H35 (owner):** the bias is not gloss-specific. It is kept as a descriptive Study 2 arm.
+- **Freeze dependencies (owner):**
+  - the Study 1b–1e scripts are copied unchanged to `frozen_drafts/bundle_h29_v2/code/` and hashed there; the runner
+    imports the copies;
+  - walkthrough.py is recorded as import-only, not enforced **[flag]**;
+  - the development commands (fit / verify / power) point the copies' descriptor paths at the real files;
+  - re-verified: copies vs originals, 0 differing arrays over 25 images × 4 arms; runner vs the Study 1d evaluation,
+    0 pair mismatches.
+- **Nothing is frozen;** the owner approves the freeze and the protocol separately.

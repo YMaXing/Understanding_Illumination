@@ -1,7 +1,135 @@
 {
+ "form": "sigmoid",
  "t": 1,
  "w": 6,
- "fit_D025_vs_h29": 0.02573103705222498,
+ "fold_choices": {
+  "dev|taiwei_cui_070": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "dev|taiwei_cui_075": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "dev|taiwei_cui_076": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "dev|taiwei_cui_079": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "dev|taiwei_cui_080": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "dev|taiwei_cui_082": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "dev|taiwei_cui_083": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "dev|taiwei_cui_084": [
+   "sigmoid",
+   0.5,
+   1
+  ],
+  "dev|taiwei_cui_088": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "dev|taiwei_cui_090": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|acharya_mrudula_039": [
+   "linear",
+   -0.5,
+   2
+  ],
+  "heldout|acharya_mrudula_079": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|acharya_mrudula_101": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|acharya_mrudula_103": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|acharya_mrudula_112": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|amir_adnan_023": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|amir_adnan_096": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|baskar_akilan_047": [
+   "sigmoid",
+   1.5,
+   8
+  ],
+  "heldout|baskar_akilan_068": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|baskar_akilan_076": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|baskar_akilan_099": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|gade_surabhi_003": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|gade_surabhi_046": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|visaria_keval_017": [
+   "sigmoid",
+   1,
+   6
+  ],
+  "heldout|visaria_keval_076": [
+   "sigmoid",
+   1,
+   6
+  ]
+ },
+ "insample_D025_vs_h29": 0.02573103705222498,
  "grid": {
   "t": [
    -1,
@@ -14,12 +142,22 @@
    3,
    4
   ],
-  "w": [
+  "sigmoid_w": [
    1,
    2,
    3,
    4,
-   6
+   6,
+   8,
+   12
+  ],
+  "linear_w": [
+   2,
+   4,
+   6,
+   8,
+   12,
+   16
   ]
  },
  "pooled_sigma_isd_rad": 0.05185751626151269,
@@ -42,5 +180,5 @@
  },
  "remove_px": 2.0,
  "fitted_on": "dev v2 (10) + the 15 former held-out images (development data)",
- "fitted_at": "2026-11-12T12:48:29"
+ "fitted_at": "2026-11-12T14:26:52"
 }
