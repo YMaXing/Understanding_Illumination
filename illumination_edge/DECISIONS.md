@@ -1805,3 +1805,150 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - keep P-SEAM-TEX?, P-LABEL? and P-FOLD-SHADING? as soft flags (fragile on held-out; H34);
   - keep P-SCALE?;
   - keep P-PARALLEL at 8 px pending a check of the 8–12 px gap cases.
+
+## 2026-11-11: all-10 summary review; Step 3 plan
+
+- **All six flag recommendations accepted.**
+- **8–12 px gap cross-profiles:** 088's 1794170627126 is a shadow-like drop (−1.0 along the ISD, flat chroma) 10 px
+  before the material edge. 090's 1794171268035 is a soft shading ramp (−1.3 along the ISD, constant chroma) past the
+  material edge. Both are adjacent illumination features. [flag] Widening P-PARALLEL to 12 px is proposed but not
+  applied, because it would also reclassify 084's siding ridge (owner: no rule).
+- **Held-out protected:** Step 3 runs on dev v2 + synthetic only; H34 is deferred until after validation.
+
+## 2026-11-11: Step 3 review (1)+(2); runs (2) second pass and (3)
+
+- **P-PARALLEL physical test:** a shadow-like parallel step within 12 px; along-ISD ≥ ln 1.4 and in-plane D < 2 from
+  window medians across the detection. Applied uniformly.
+  - Dev: 084's siding ridge and 090's gap case → P-PARALLEL; 075's rim (D 3.3) and 076's 1736655 (D 2.8) →
+    unclassified; 088's gap case stays unclassified (D 3.0).
+  - Held-out: 1 each way.
+  - [flag] A first version using two single bilinear samples was too noisy and was replaced by window medians. At D < 4
+    the test would accept 11 of 27 dev parallel-geometry confusions, vs 7 at D < 2.
+- **H32, stricter AND rule:** no effect (removes 0.5–4% of pixels; harm unchanged). Neither pixel rule works.
+- **H33:** plateau 1 / σ 1 recorded as the candidate soft-map setting. The adaptive plateau is worse (weight harm
+  0.286 vs 0.269 frozen).
+- **H29 (coarse skip where fine D ≥ 8):** 4 i/b lost (0.004) vs 28 m confusions fixed (0.087); zone harm 0.150 → 0.130;
+  no new confusions. P-GATING 10 / 22 no longer confused.
+
+## 2026-11-11: H29 review
+
+- **P-PARALLEL:** keeps the strict in-plane D < 2 for classification and the sensitivity exclusion; D < 4 is reported
+  as a bound in the summary.
+- **H33:** adaptive plateau dropped; plateau 1 / σ 1 stays the candidate.
+- **H32:** closed; both pixel-level thin rules fail (too broad / no effect).
+- **H36 queued:** importance-weighted soft map, r = clip(|s_det(4)| / s_ref, 0, 1).
+- **Combined what-if H29 + plateau 1 / σ 1 run** (dev). Next: H27 / H28 / H30 / H31.
+
+## 2026-11-11: Step 3 (4), cue feasibility for P-COLOURBLIND (dev only)
+
+- **H27** (shadow-step magnitude):
+  - oracle s_img AUC 0.93–0.96;
+  - automatic s_img as the median of long-contour along-ISD steps fails (AUC 0.12–0.20; median 1.1–1.7 vs oracle
+    2.3–3.5);
+  - the 90th percentile tracks the oracle and gives AUC 0.90–0.96 (P-COLOURBLIND 0.947 [0.885, 0.990]).
+  - [flag] The quantile was chosen after seeing dev; it must be validated on held-out before use.
+- **H28** (reference availability): i 0.82 vs colour-blind m 0.32–0.35; AUC 0.74–0.75; depends on s_img.
+- **H30** (edge sharpness): AUC 0.61–0.68, CIs reach 0.5; weak.
+- **H31** (thin-band polarity): thin i 86% dark band vs thin colour-blind m 20–31%; strong among thin pairs.
+- **Combined what-if H29 + plateau 1 / σ 1:** weight harm 0.269 → 0.187 (dev), 0.324 → 0.225 (dev without 084), for
+  −0.003 non-thin recall.
+
+## 2026-11-11: step (4) review
+
+- **Candidate 1** recorded: step − material + H29 (coarse-check skip where fine D ≥ 8) + soft map plateau 1 / σ 1.
+  Not frozen.
+- **Next:** the P-COLOURBLIND soft rule on top of candidate 1 (dev only).
+
+## 2026-11-11: P-COLOURBLIND soft rule (dev; `step3/rule_colourblind.md`)
+
+- **s_img from shadow-like contours undershoots** (0.71 of the per-pixel oracle) and costs too much recall.
+  - The 75th percentile of the long-contour steps is closest (0.89).
+  - Post-hoc lean: the 75th percentile, τ 0.5. It costs −0.031 non-thin weight recall for −0.089 weight harm; needs
+    validation.
+- **Polarity (c):**
+  - drop the detection-pair form (0 / 23 P-COLOURBLIND marked);
+  - the profile form is a small trade on 3 thin colour-blind pairs, so it stays undecided.
+- **Flagged:** centre-rule, zone and strict figures under a soft rule use the effective detections (m ≥ 0.5).
+
+## 2026-11-11: step-size gates head to head (dev; `step3/gates.md`)
+
+- **Owner decisions:**
+  - weight-based figures are primary; centre-rule figures (effective mask, g ≥ 0.5) are secondary;
+  - profile polarity is a descriptor only.
+- **D(λ) on dev** (HELDOUT_PROTOCOL 5a statistic, image bootstrap 2000, seed 0):
+  - candidate 1 vs frozen passes at λ 0.25 and 0.5;
+  - no colour-blind gate (two- or one-sided, q75 / q90, τ 0.3 / 0.5 / 0.7) and not H36 passes vs candidate 1 at
+    λ 0.25 in the weight form. The best is one-sided q75 τ 0.7, at −0.0015 [−0.019, +0.012]; break-even is
+    λ ≈ 0.27–0.29.
+- **[flag]** Weight-form confusion_long counts an m pair when an edge-zone pixel has w_illum < 0.5 and its nearest
+  detection is on a ≥ 16 px contour (my definition).
+- **Lean:** no candidate 2; keep candidate 1 as the challenger. If confusion should weigh more (λ ≥ 0.3), the pick is
+  one-sided q75 τ 0.5.
+
+## 2026-11-11: gates review (owner)
+
+- **Candidate 2:** none. Candidate 1 (H29 + soft map 1/1) stays the only challenger.
+- **λ** is not changed (0.25 decides; 0.5 is the robustness check).
+- **Parked option:** one-sided colour-blind gate, s_img = q75, τ 0.5.
+  - Break-even λ ≈ 0.28.
+  - Revisit only if downstream loss results argue for λ ≥ 0.3.
+- **Weight-form confusion_long accepted.** An m pair counts when an edge-zone pixel has w_illum < 0.5 and the nearest
+  detection lies on a contour of 16 px or more.
+- **For the validation protocol:** the centre form cannot see a soft map, so candidate 1's soft-map gain (plateau 1 / σ 1)
+  shows only in the weight form. Its centre-form gain on dev comes from H29 alone. The validation protocol must
+  pre-register the weight form as primary.
+- **Next:** H35, reporting D(0.25) and D(0.5) in both forms for C1 + H35 vs C1; then F25, G26; then stop.
+  - After that review: freeze candidate 1 (plus H35 if it passes on dev) and draft VALIDATION_PROTOCOL.md.
+  - Nothing runs on the 15 until the owner approves the protocol.
+
+## 2026-11-11: H35, F25, G26 (dev + synthetic; held-out deferred)
+
+- **H35** (`step3/H35.md`): a surface-shared neutral S, bounded by the region's darkest pixel, with a direction test.
+  - **Dev:** 22 of 48 R-ADD recovered, all in 084; no new confusion.
+  - **D(0.25) vs C1:** +0.029 [+0.000, +0.079]. It does not pass (lower bound not > 0).
+  - **Constraints:** the bound and neutrality carry the safety; surface sharing and direction add little.
+    "Grows with darkness" is not supported.
+  - **New synthetic set:** `outputs/major/glossy_lightonly/` (seeded [0, i, 35]).
+  - **[flag]** The choices are mine: lo = 2 as the release threshold, cosine 0.5, chroma radius 0.05, the
+    mean-clipped-D fit, and the region minimum (5×5) as the bound.
+  - **Lean:** don't add H35 to the challenger; optionally a secondary on validation.
+- **F25** (`step3/F25.md`): 10 of 24 raw-hit b pairs are removed by subtraction; geometry covers all of them.
+- **G26** (`step3/G26.md`): a proposal only.
+  - Relabel by owner verdict, through an overlay.
+  - Flag saturated pairs (P-SAT / R-SAT) with a sensitivity line.
+  - The dev decision is insensitive to either.
+
+## 2026-11-11: freeze of the Step-3 candidates, G26 accepted, validation protocol drafted
+
+- **Frozen 2026-11-11T19:54:13** (`candidates_v2.py freeze`):
+  - `frozen/candidate1/`: step − material + H29 + soft map 1 / 1.
+  - `frozen/c1_h35/`: C1 + H35, all constraints.
+  - Each holds params.json, MANIFEST.json (code SHA-256) and a README. The runner refuses to start if anything
+    changed.
+  - Dev verification (`outputs/frozen_verify/candidates_v2_dev.json`): bit-identical masks, and identical
+    w_illum < 0.5 sets, on all 10 dev images.
+- **H35 settings, as frozen:**
+  - Candidates are material pixels within 2 px of a raw step pixel.
+  - Fine half-disk statistics come from major_edges.me_stats (radius 4, guard 1.5).
+  - Surfaces are geom regions split by lit-side in-plane log chroma (greedy clusters, radius 0.05).
+  - Each surface has one neutral S. It is fitted on a 40-value grid by minimising the mean of min(D(S), 8), and it is
+    bounded by the region's darkest valid 5×5 mean pixel (min over channels).
+  - A pixel is released when S > 0, D(S) < 2 (lo) and the direction cosine is ≥ 0.5.
+  - Pieces < 10 px are then dropped.
+- **[open] 084's bound.** 13 of 084's 26 released surfaces fit S = 223, which is 39/40 of the region bound: the bound
+  binds. Two readings remain open: the darkest 5×5 pixel is a different dark material (bound too tight), or the bound
+  correctly limits the offset. Not resolved. Candidate for the glossy set (QUEUE 37).
+- **G26 accepted** (options 1–3):
+  - relabelling only by owner verdict, through an overlay;
+  - saturated pairs kept, with a P-SAT / R-SAT exclusion sensitivity line;
+  - held-out labels frozen.
+- **Tracked descriptor copies:** `heldout_frozen/desc_heldout.json` and `walkthrough/desc_dev_frozen.json`. The
+  scorer reads |s(4)| and edge_pos from them (image-only fields).
+- **VALIDATION_PROTOCOL.md drafted** (status DRAFT). Scorer: `validation.py`.
+  - The dev dry run reproduces the Step 3 numbers exactly.
+  - `score` refuses until the protocol is APPROVED and quotes the current hashes.
+- **[flag] Re-use.** HELDOUT_PROTOCOL marks the 15 as spent, and the frozen detector's held-out aggregates were seen
+  before Step 3. This is a re-use validation (protocol §1). A fresh set from sample.json position 26 is the unbiased
+  alternative.
+- **[flag] Adopt-on-null for H35** (protocol §4b).
+- **QUEUE 37 added:** a glossy evaluation set.

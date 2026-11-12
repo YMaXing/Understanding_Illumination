@@ -532,6 +532,27 @@ def _desc_one(job):
             pos_.append(float(tc_[nb][np.argmax(g_[nb])]) if nb.any() else float("nan"))
         r["chan_edge_pos"] = pos_
         r["chan_edge_spread"] = float(np.nanmax(pos_) - np.nanmin(pos_)) if nb.any() else None
+        # ---- step across the surviving detection (P-PARALLEL physical test, 2026-11-11): log-RGB medians over two
+        #      windows 2-5 px on either side of the nearest detection along the segment (3 parallel lines 1 px apart),
+        #      split along the map ISD (midpoint) and in-plane, as the pair statistics (D = chroma gap / floor)
+        r.update(det_step_par=None, det_step_D=None)
+        if q["type"] == "m" and r.get("ds") is not None:
+            td = te + r["ds"]
+            tvec = np.array([-u[1], u[0]])
+            side = []
+            for lo_, hi_ in ((-5, -2), (2, 5)):
+                ts_ = np.arange(td + lo_, td + hi_ + 1e-9, 0.5)
+                vals = []
+                for off in (-1.0, 0.0, 1.0):
+                    rr_s, cc_s = a[0] + ts_ * u[0] + off * tvec[0], a[1] + ts_ * u[1] + off * tvec[1]
+                    vals.append(np.stack([samp(D["p"][..., k], rr_s, cc_s) for k in range(3)], 1))
+                side.append(np.median(np.concatenate(vals, 0), 0))
+            mr2, mc2 = int(round((a[0] + b[0]) / 2)), int(round((a[1] + b[1]) / 2))
+            nv = D["isd"][mr2, mc2] / max(np.linalg.norm(D["isd"][mr2, mc2]), 1e-12)
+            dd = side[1] - side[0]
+            par = float(dd @ nv)
+            perp = float(np.sqrt(max(dd @ dd - par ** 2, 0)))
+            r.update(det_step_par=par, det_step_D=max(0.0, perp - ALPHA * abs(par)) / FLOOR)
         # ---- parallel double edge (P-PARALLEL, 2026-11-11): material edge at the located edge, step line parallel to it
         r["mat_at_edge"] = bool(float(samp(edt_mat, [er], [ec])[0]) <= 2)
         r["par_angle_deg"] = None
@@ -794,9 +815,10 @@ def classify(r, order=None, P=PARAMS, note=None):
     if near and valid and r["mat_offset"] is not None and 2 < r["mat_offset"] <= 5:
         fl.append("P-OFFSET")
     ds_ = abs(r["ds"]) if r.get("ds") is not None else None
-    if (valid and r["cat"] != "2a" and ds_ is not None and P["near_max"] < ds_ <= 8 and r.get("mat_at_edge")
-            and r.get("par_angle_deg") is not None and r["par_angle_deg"] < 20):
-        fl.append("P-PARALLEL")
+    shadow_like = (r.get("det_step_D") is not None and r["det_step_D"] < LO and abs(r["det_step_par"]) >= math.log(R_STEP))
+    if (valid and r["cat"] != "2a" and ds_ is not None and 2 < ds_ <= 12 and r.get("mat_at_edge")
+            and r.get("par_angle_deg") is not None and r["par_angle_deg"] < 20 and shadow_like):
+        fl.append("P-PARALLEL")                          # physical test (2026-11-11): a shadow-like parallel step within 12 px
     if sat_inv:
         fl.append("P-SAT")
     if dark_dip(r, P):
@@ -908,7 +930,7 @@ CLASS_SENT = {
     "P-FAR": lambda d: f"P-FAR: far field (depth percentile {_f(d['depth_pct'], 0)}).",
     "P-SCALE?": lambda d: f"P-SCALE? (provisional): the patches show chroma (pair D {d['D_pair']:.1f} >= 4) but the detector's fine pass at the boundary is weak (fine D {d['fine_D']:.1f}; D_mu {_f(d.get('fine_Dmu'))}, D_tex {_f(d.get('fine_Dtex'))}).",
     "P-REMOTE": lambda d: f"P-REMOTE: the nearest detection on the segment is {_f(abs(d['ds']) if d.get('ds') is not None else None)} px from the material boundary; the long segment crosses another edge, and the boundary itself is not relaxed.",
-    "P-PARALLEL": lambda d: f"P-PARALLEL: a material edge sits at the boundary and the surviving step line runs parallel to it {_f(abs(d['ds']) if d.get('ds') is not None else None)} px off ({_f(d.get('par_angle_deg'), 0)} deg).",
+    "P-PARALLEL": lambda d: f"P-PARALLEL: a material edge sits at the boundary and the surviving detection lies {_f(abs(d['ds']) if d.get('ds') is not None else None)} px off on a parallel ({_f(d.get('par_angle_deg'), 0)} deg), shadow-like step (along-ISD {_f(d.get('det_step_par'), 2)}, in-plane D {_f(d.get('det_step_D'), 1)} < 2): an adjacent illumination feature.",
 }
 
 
@@ -954,7 +976,7 @@ WT_FIELDS = ["class", "class_proposed", "class_v0", "case_note", "flags", "miss_
              "fine_D", "coarse_D", "support", "mat_offset", "geom_zone", "geom_channels", "w_illum_min", "harm_weight",
              "sat_A", "sat_B", "sat_zone", "max_zone", "sat_touch", "valid_fine", "valid_coarse", "depth_pct", "far90", "clutter",
              "cluttered", "test_max", "mag_over_k_max", "canny_any", "d_raw", "d_mat", "raw_edge", "near_edge_pos", "far_edge_pos",
-             "mat_at_edge", "par_angle_deg", "dist_bnd_to_det", "supp_stage", "supp_fine_len", "dip_cont", "chan_edge_spread", "fine_Dmu", "fine_Dtex", "coarse_Dmu", "coarse_Dtex", "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
+             "mat_at_edge", "par_angle_deg", "det_step_par", "det_step_D", "dist_bnd_to_det", "supp_stage", "supp_fine_len", "dip_cont", "chan_edge_spread", "fine_Dmu", "fine_Dtex", "coarse_Dmu", "coarse_Dtex", "geom_zone_nolap", "harm_nolap", "harm_nolap_strict", "harm_weight_nolap", "depth_edge_near", "normal_change_deg"]
 
 
 def wt_fields(d):

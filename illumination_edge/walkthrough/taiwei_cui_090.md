@@ -32,8 +32,8 @@
 | P-GATING | 3 (0.33 / 0.18) | 2 / 2 / 2 | 3 / 3 / 3 | 1 (0) / 0 | 4 |
 | P-SCALE? | 1 (0.11 / 0.08) | 1 / 1 / 1 | 1 / 1 / 1 | 0 (0) / 0 | 1 |
 | P-OFFSET | 0 (0.00 / 0.00) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | 2 |
-| P-PARALLEL | 0 (0.00 / 0.00) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | 0 |
-| unclassified / needs review | 1 (0.11 / 0.10) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 1 | - |
+| P-PARALLEL | 1 (0.11 / 0.10) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 1 | 1 |
+| unclassified / needs review | 0 (0.00 / 0.00) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | - |
 | **all** | 9 | 5 / 5 / 5 | 6 / 6 / 6 | 2 (0) / 2 | |
 | flag P-LABEL? (soft) | | | | | 0 |
 
@@ -43,7 +43,7 @@ Image totals: i+b recall 1.000 / 1.000 (unweighted / weighted, 75 pairs); any-m 
 
 **Harmful confusions that H32 would address (thin band or paired edge), count (share / |s(4)|-weighted):** zone 0/5 (0.00 / 0.00); strict 0/5 (0.00 / 0.00); weight 0/5 (0.00 / 0.00).
 
-**Excluding the 2 P-FOLD-SHADING? and 0 P-PARALLEL m pairs (relaxation physically justified; sensitivity):** standalone (no geometric cover): any-m confusion 9 (0.271), at the boundary 6 (0.169), weight-based 14 (0.372). Harm now: zone 5 (0.161), strict 5 (0.161), weight 8 (0.224). If Laplacian relaxation were restricted: zone 6 (0.169), strict 6 (0.169), weight 11 (0.302).
+**Excluding the 2 P-FOLD-SHADING? and 1 P-PARALLEL m pairs (relaxation physically justified; sensitivity):** standalone (no geometric cover): any-m confusion 8 (0.250), at the boundary 6 (0.174), weight-based 13 (0.354). Harm now: zone 5 (0.165), strict 5 (0.165), weight 8 (0.231). If Laplacian relaxation were restricted: zone 6 (0.174), strict 6 (0.174), weight 11 (0.310).
 
 **Weight-only harm (H33 input):** 3 m pairs; distance from the located boundary point to the nearest relaxed (step - material) pixel (px): t=9054 4.0 (no centre-rule detection), t=3391 4.3 (no centre-rule detection), t=9332 2.7 (no centre-rule detection); median 4.0.
 
@@ -100,11 +100,15 @@ Image totals: i+b recall 1.000 / 1.000 (unweighted / weighted, 75 pairs); any-m 
   - P-SCALE? (provisional): the patches show chroma (pair D 14.7 >= 4) but the detector's fine pass at the boundary is weak (fine D 3.6; D_mu 3.5, D_tex 0.6).
   - ![1794171244017](taiwei_cui_090/P-SCALE?_1794171244017.png)
 
-## Unclassified / needs review (1)
+### P-PARALLEL (1 in this image)
 
-- t=1794171268035 (m, precision), |s4| 0.67, flags P-LATENT, P-LATENT-GEO
+- t=1794171268035 (m), |s4| 0.67, flags P-PARALLEL, P-LATENT, P-LATENT-GEO
   - 9.3 px off (2d); D_pair 18.9 (gap 0.567), angle 21.2 deg, sigma_dark 0.017; fine/coarse D 15.2/2.9, support True; mat offset 5.4; suppression stage kept: material edge at the boundary (fine piece 23 px); D_mu/D_tex fine 15.2/0.0, coarse 2.9/0.1; dip 0.31/1.5 px; valid 1.00/1.00; depth pct 90; geom fold, laplacian; harm zone/strict/weight False/False/False
-  - ![1794171268035](taiwei_cui_090/UNCL_1794171268035.png)
+  - P-PARALLEL: a material edge sits at the boundary and the surviving detection lies 9.3 px off on a parallel (6 deg), shadow-like step (along-ISD -0.90, in-plane D 1.7 < 2): an adjacent illumination feature. Latent: geometry covers it today.
+  - ![1794171268035](taiwei_cui_090/P-PARALLEL_1794171268035.png)
+
+## Unclassified / needs review (0)
+
 
 ## LABEL? candidates (0; soft flag)
 

@@ -81,3 +81,11 @@ Frozen 2026-11-09T20:52:47 by `heldout.py freeze` (tool A autosize on; no accept
   image was sampled.
 - `outputs/heldout/sample.json` (read-only): pool `image_data/val_set`, 492 eligible of 503, seed 20261109, n = 15,
   and the full ordered draw sequence. It lives under the git-ignored `outputs/`, so keep a copy with the protocol.
+
+## Step-3 candidates (2026-11-11)
+
+- **Frozen 2026-11-11T19:54:13** by `candidates_v2.py freeze`.
+  - `frozen/candidate1/MANIFEST.json`: SHA-256 `2f6f957ad6016e4d9e1f2e55dba1a24a82e39d38084631a5dcb89b4b63c69dc8`.
+  - `frozen/c1_h35/MANIFEST.json`: SHA-256 `80c26e44ad6c100b4cc5cc988344f5f46380f5138a71125e269c573e66785b24`.
+- **Read-only.** `candidates_v2.py verify` (dev): bit-identical to the Step 3 code.
+- **Validation:** `VALIDATION_PROTOCOL.md` (draft; nothing has run on the 15).

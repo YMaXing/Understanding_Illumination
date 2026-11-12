@@ -1,0 +1,23 @@
+{
+ "lo": 2.0,
+ "hi": 4.0,
+ "h29_fine_skip": 8.0,
+ "h29_float16": true,
+ "min_len": 10,
+ "remove_px": 2.0,
+ "soft": {
+  "r0": 1.0,
+  "sigma": 1.0,
+  "w_min": 0.05
+ },
+ "h35": {
+  "config": "all constraints",
+  "tau": 2.0,
+  "cos": 0.5,
+  "chroma_r": 0.05,
+  "n_grid": 40,
+  "clip": 8.0,
+  "bound": "geom region darkest valid 5x5 mean, min over channels",
+  "candidates": "material px within 2 px of raw step"
+ }
+}

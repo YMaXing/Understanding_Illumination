@@ -32,8 +32,8 @@
 | P-GATING | 6 (0.12 / 0.20) | 0 / 0 / 0 | 3 / 3 / 3 | 3 (0) / 3 | 14 |
 | P-SCALE? | 1 (0.02 / 0.04) | 1 / 1 / 1 | 1 / 1 / 1 | 0 (0) / 0 | 2 |
 | P-OFFSET | 9 (0.19 / 0.13) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 9 | 10 |
-| P-PARALLEL | 1 (0.02 / 0.02) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 1 | 1 |
-| unclassified / needs review | 1 (0.02 / 0.01) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 1 | - |
+| P-PARALLEL | 2 (0.04 / 0.02) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 2 | 2 |
+| unclassified / needs review | 0 (0.00 / 0.00) | 0 / 0 / 0 | 0 / 0 / 0 | 0 (0) / 0 | - |
 | **all** | 48 | 2 / 2 / 3 | 10 / 11 / 13 | 10 (2) / 33 | |
 | flag P-LABEL? (soft) | | | | | 1 |
 
@@ -43,7 +43,7 @@ Image totals: i+b recall 0.525 / 0.644 (unweighted / weighted, 101 pairs); any-m
 
 **Harmful confusions that H32 would address (thin band or paired edge), count (share / |s(4)|-weighted):** zone 1/2 (0.50 / 0.49); strict 1/2 (0.50 / 0.49); weight 2/3 (0.67 / 0.55).
 
-**Excluding the 0 P-FOLD-SHADING? and 1 P-PARALLEL m pairs (relaxation physically justified; sensitivity):** standalone (no geometric cover): any-m confusion 47 (0.540), at the boundary 18 (0.260), weight-based 46 (0.529). Harm now: zone 2 (0.040), strict 2 (0.040), weight 4 (0.055). If Laplacian relaxation were restricted: zone 10 (0.159), strict 11 (0.171), weight 18 (0.240).
+**Excluding the 0 P-FOLD-SHADING? and 2 P-PARALLEL m pairs (relaxation physically justified; sensitivity):** standalone (no geometric cover): any-m confusion 46 (0.538), at the boundary 18 (0.261), weight-based 46 (0.532). Harm now: zone 2 (0.040), strict 2 (0.040), weight 4 (0.055). If Laplacian relaxation were restricted: zone 10 (0.160), strict 11 (0.172), weight 18 (0.242).
 
 **Weight-only harm (H33 input):** 2 m pairs; distance from the located boundary point to the nearest relaxed (step - material) pixel (px): t=2730 4.8 (no centre-rule detection), t=7383 3.4; median 4.1.
 
@@ -164,25 +164,26 @@ Image totals: i+b recall 0.525 / 0.644 (unweighted / weighted, 101 pairs); any-m
   - P-OFFSET: a material edge lies 3.0 px from the surviving step pixels, outside the 2 px subtraction radius. Latent: geometry covers it today.
   - ![1794169570025](taiwei_cui_084/P-OFFSET_1794169570025.png)
 
-### P-PARALLEL (1 in this image)
+### P-PARALLEL (2 in this image)
 
 - t=1794169558132 (m), |s4| 0.43, flags P-PARALLEL, P-LATENT, P-LATENT-GEO
   - -5.0 px off (2d); D_pair 41.1 (gap 1.234), angle 52.2 deg, sigma_dark 0.016; fine/coarse D 37.2/29.8, support True; mat offset 4.0; suppression stage kept: material edge at the boundary (fine piece 63 px); D_mu/D_tex fine 37.2/0.2, coarse 29.8/0.3; dip 0.19/2.0 px; valid 1.00/1.00; depth pct 41; geom depth, fold, laplacian; harm zone/strict/weight False/False/False
-  - P-PARALLEL: a material edge sits at the boundary and the surviving step line runs parallel to it 5.0 px off (9 deg). Latent: geometry covers it today.
+  - P-PARALLEL: a material edge sits at the boundary and the surviving detection lies 5.0 px off on a parallel (9 deg), shadow-like step (along-ISD -0.72, in-plane D 0.1 < 2): an adjacent illumination feature. Latent: geometry covers it today.
   - ![1794169558132](taiwei_cui_084/P-PARALLEL_1794169558132.png)
-
-## Unclassified / needs review (1)
-
-- t=1794169555225 (m, precision), |s4| 0.27, flags P-LATENT, P-LATENT-GEO
+- t=1794169555225 (m), |s4| 0.27, flags P-PARALLEL, P-LATENT, P-LATENT-GEO
   - -8.8 px off (2d); D_pair 43.9 (gap 1.317), angle 68.3 deg, sigma_dark 0.011; fine/coarse D 46.1/30.8, support True; mat offset 5.4; suppression stage kept: material edge at the boundary (fine piece 71 px); D_mu/D_tex fine 46.1/0.1, coarse 30.8/0.2; dip 0.35/6.0 px; valid 1.00/1.00; depth pct 26; geom depth, fold, laplacian; harm zone/strict/weight False/False/False
-  - ![1794169555225](taiwei_cui_084/UNCL_1794169555225.png)
+  - P-PARALLEL: a material edge sits at the boundary and the surviving detection lies 8.8 px off on a parallel (12 deg), shadow-like step (along-ISD -0.54, in-plane D 0.0 < 2): an adjacent illumination feature. Latent: geometry covers it today.
+  - ![1794169555225](taiwei_cui_084/P-PARALLEL_1794169555225.png)
+
+## Unclassified / needs review (0)
+
 
 ## LABEL? candidates (1; soft flag)
 
 - t=1794169700989 (P-GATING): rule: |dpar| 0.90 x the image's i-pair median, dark side 1.17 x shadow ref, bright side 1.48 x lit ref, chroma evidence present
 ## Pooled
 
-- dev images walked so far (070, 075, 076, 079, 080, 082, 083, 084, 088): **Precision, 366 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 180 (0.567), at the boundary 100 (0.322), weight-based 178 (0.559). Harm now: zone 46 (0.150), strict 51 (0.175), weight 80 (0.275). If Laplacian relaxation were restricted: zone 68 (0.229), strict 71 (0.237), weight 120 (0.399).
+- dev images walked so far (070, 075, 076, 079, 080, 082, 083, 084, 088, 090): **Precision, 417 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 189 (0.538), at the boundary 106 (0.307), weight-based 192 (0.539). Harm now: zone 51 (0.150), strict 56 (0.173), weight 88 (0.269). If Laplacian relaxation were restricted: zone 74 (0.223), strict 77 (0.230), weight 131 (0.389).
 - all 10 dev images: **Precision, 417 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 189 (0.538), at the boundary 106 (0.307), weight-based 192 (0.539). Harm now: zone 51 (0.150), strict 56 (0.173), weight 88 (0.269). If Laplacian relaxation were restricted: zone 74 (0.223), strict 77 (0.230), weight 131 (0.389).
 - dev without 084: **Precision, 317 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 141 (0.536), at the boundary 88 (0.319), weight-based 145 (0.541). Harm now: zone 49 (0.179), strict 54 (0.208), weight 84 (0.324). If Laplacian relaxation were restricted: zone 64 (0.239), strict 66 (0.246), weight 113 (0.427).
 - held-out (15): **Precision, 501 m pairs (count and |s(4)|-weighted share):** standalone (no geometric cover): any-m confusion 276 (0.740), at the boundary 186 (0.560), weight-based 271 (0.736). Harm now: zone 88 (0.248), strict 96 (0.271), weight 158 (0.417). If Laplacian relaxation were restricted: zone 142 (0.417), strict 145 (0.431), weight 225 (0.602).

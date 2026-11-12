@@ -75,7 +75,12 @@ Precision (order P-SAT, P-PATCH, P-REMOTE, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK,
 - **P-SCALE?** (provisional class after P-GATING, 2026-11-11): near the boundary, valid, pair chroma D_pair ≥ hi, but
   the detector's fine D < hi at the boundary. The chroma difference exists at patch scale but not inside the
   detector's 4 px half-disks. Cases: 083's 1794168502679, 084's 1794169457051.
-- **P-PARALLEL** (added 2026-11-11): valid, not in-patch, a material edge within 2 px of the located boundary, the
+- **P-PARALLEL**, physical test (owner, 2026-11-11; replaces the 4–8 px window). Valid, not in-patch, a material
+  edge within 2 px of the located boundary, the nearest surviving detection 2–12 px off the boundary on a contour within
+  20° of the material contour, and **shadow-like**. Shadow-like: across the detection, the log-RGB change between
+  window medians 2–5 px on either side has an along-ISD part ≥ ln 1.4 and an in-plane D = max(0, dperp − 0.06|dpar|) /
+  0.03 < lo (2). Applied uniformly (no exception for 084's siding ridge).
+- **P-PARALLEL** (first version, superseded): valid, not in-patch, a material edge within 2 px of the located boundary, the
   nearest surviving step pixel 4–8 px off the boundary along the segment, and its contour within 20° of the material
   contour (structure-tensor orientations). Also reported as a flag under any primary class.
   - **Note (owner, 2026-11-11): P-PARALLEL = adjacent illumination feature.** In every case examined so far, the
@@ -118,3 +123,5 @@ Precision (order P-SAT, P-PATCH, P-REMOTE, P-FAR, P-SEAM, P-COLOURBLIND, P-DARK,
 8. **R-SAT** first recall class; the far-edge label only for thin bands (from 083).
 9. **P-SCALE?** provisional class after P-GATING (from 084).
 10. **P-REMOTE** context class after P-PATCH (from 088).
+11. **Flag dispositions (all-10 summary, accepted):** P-COLOURBLIND-WEAK a sub-flag; P-SEAM-TEX?, P-LABEL?, P-FOLD-SHADING? soft only; P-SCALE? kept; P-PARALLEL at 8 px pending the gap check.
+12. **P-PARALLEL physical test** (shadow-like parallel step within 12 px), replacing the distance-only window (Step 3 review).

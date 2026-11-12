@@ -30,8 +30,8 @@ Classes under the adopted rules (`TAXONOMY.md`, `QUEUE.md`); held-out is spent a
 | P-GATING | 1 (0.09) | 4 (0.15) | 1 (0.14) | 0 | 0 | 1 (0.15) | 4 (0.21) | 6 (0.20) | 2 (0.04) | 3 (0.18) | 22 (0.13) | 16 (0.11) | 25 (0.11) |
 | P-SCALE? | 0 | 0 | 0 | 0 | 0 | 0 | 1 (0.07) | 1 (0.04) | 0 | 1 (0.08) | 3 (0.02) | 2 (0.01) | 5 (0.01) |
 | P-OFFSET | 0 | 2 (0.10) | 0 | 1 (0.09) | 0 | 0 | 1 (0.04) | 9 (0.13) | 3 (0.06) | 0 | 16 (0.07) | 7 (0.05) | 24 (0.07) |
-| P-PARALLEL | 0 | 2 (0.07) | 1 (0.05) | 0 | 1 (0.30) | 0 | 0 | 1 (0.02) | 1 (0.02) | 0 | 6 (0.04) | 5 (0.04) | 5 (0.02) |
-| unclassified / needs review | 0 | 0 | 0 | 0 | 0 | 0 | 2 (0.14) | 1 (0.01) | 3 (0.06) | 1 (0.10) | 7 (0.03) | 6 (0.03) | 21 (0.04) |
+| P-PARALLEL | 0 | 1 (0.03) | 0 | 0 | 1 (0.30) | 0 | 0 | 2 (0.02) | 1 (0.02) | 1 (0.10) | 6 (0.03) | 4 (0.03) | 5 (0.01) |
+| unclassified / needs review | 0 | 1 (0.04) | 1 (0.05) | 0 | 0 | 0 | 2 (0.14) | 0 | 3 (0.06) | 0 | 7 (0.03) | 7 (0.04) | 21 (0.05) |
 | **all** | 9 | 26 | 19 | 12 | 5 | 6 | 18 | 48 | 37 | 9 | 189 | 141 | 276 |
 
 ## 3. Harm (|s(4)|-weighted share of all m pairs)
@@ -57,18 +57,18 @@ Columns: harm now (zone / strict / weight), harm if Laplacian relaxation were re
 | scope (exclusions applied) | m pairs | harm now | if Laplacian restricted | standalone |
 |---|---|---|---|---|
 | 070 | 19 | 0.037 / 0.102 / 0.102 | 0.158 / 0.158 / 0.431 | 0.648 / 0.202 |
-| 075 | 41 | 0.213 / 0.280 / 0.404 | 0.280 / 0.280 / 0.436 | 0.476 / 0.315 |
-| 076 | 30 | 0.391 / 0.391 / 0.488 | 0.391 / 0.391 / 0.488 | 0.631 / 0.467 |
+| 075 | 43 | 0.203 / 0.267 / 0.395 | 0.267 / 0.267 / 0.425 | 0.501 / 0.300 |
+| 076 | 31 | 0.380 / 0.380 / 0.474 | 0.380 / 0.380 / 0.474 | 0.641 / 0.453 |
 | 079 | 13 | 0.139 / 0.139 / 0.524 | 0.304 / 0.304 / 0.833 | 0.649 / 0.304 |
 | 080 | 14 | 0.263 / 0.263 / 0.263 | 0.263 / 0.263 / 0.263 | 0.386 / 0.263 |
 | 082 | 7 | 0.485 / 0.485 / 0.576 | 0.485 / 0.485 / 0.664 | 0.761 / 0.485 |
 | 083 | 42 | 0.094 / 0.127 / 0.409 | 0.180 / 0.213 / 0.656 | 0.517 / 0.228 |
-| 084 | 99 | 0.040 / 0.040 / 0.055 | 0.159 / 0.171 / 0.240 | 0.540 / 0.260 |
-| 088 | 76 | 0.165 / 0.179 / 0.230 | 0.275 / 0.275 / 0.333 | 0.555 / 0.397 |
-| 090 | 49 | 0.161 / 0.161 / 0.224 | 0.169 / 0.169 / 0.302 | 0.271 / 0.169 |
-| dev (10) | 390 | 0.161 / 0.186 / 0.278 | 0.239 / 0.244 / 0.399 | 0.513 / 0.299 |
-| dev w/o 084 | 291 | 0.195 / 0.226 / 0.340 | 0.261 / 0.264 / 0.443 | 0.506 / 0.310 |
-| held-out (15) | 454 | 0.285 / 0.308 / 0.464 | 0.479 / 0.488 / 0.669 | 0.711 / 0.535 |
+| 084 | 98 | 0.040 / 0.040 / 0.055 | 0.160 / 0.172 / 0.242 | 0.538 / 0.261 |
+| 088 | 77 | 0.163 / 0.176 / 0.226 | 0.270 / 0.270 / 0.328 | 0.562 / 0.390 |
+| 090 | 48 | 0.165 / 0.165 / 0.231 | 0.174 / 0.174 / 0.310 | 0.250 / 0.174 |
+| dev (10) | 392 | 0.159 / 0.183 / 0.277 | 0.235 / 0.241 / 0.396 | 0.519 / 0.295 |
+| dev w/o 084 | 294 | 0.191 / 0.222 / 0.337 | 0.256 / 0.260 / 0.438 | 0.515 / 0.304 |
+| held-out (15) | 454 | 0.286 / 0.310 / 0.461 | 0.481 / 0.490 / 0.666 | 0.710 / 0.537 |
 
 ## 4. H32-addressable share, saturation-limited, suppression stage
 
@@ -122,7 +122,7 @@ Columns: harm now (zone / strict / weight), harm if Laplacian relaxation were re
 | P-SEAM-TEX? | flank roughness 0.1 log | ≤ 0.1: 42 | > 0.1: 10 | 0.08–0.12: 2 |
 | P-SCALE? | pair D 4 (hi), near, fine D < hi | D < 2: 31; 2–4: 8 | ≥ 4: 5 | 4–6: 2 |
 | P-FOLD-SHADING? | normal change 30° (fold cover, pair D < hi; all m pairs) | ≤ 30°: 4 | > 30°: 18 | 20–40°: 2 |
-| P-PARALLEL | 4–8 px, < 20° (material edge at the boundary) | in window: 9 | 4–8 px but 20–30°: 3; 8–12 px and < 20°: 3 | (the 8–12 px gap) |
+| P-PARALLEL (physical test) | shadow-like parallel step within 12 px: in-plane D < 2 (classification) | parallel geometry 2–12 px, < 20°: 27; P-PARALLEL flag (D < 2): 7 | bound at D < 4: 11 | D 2–4: 5 |
 | P-LABEL? | ×/÷1.5 reference band | flagged: 5 | | ±25% band: see step1/addendum.md |
 
 ### held-out
@@ -133,7 +133,7 @@ Columns: harm now (zone / strict / weight), harm if Laplacian relaxation were re
 | P-SEAM-TEX? | flank roughness 0.1 log | ≤ 0.1: 49 | > 0.1: 9 | 0.08–0.12: 12 |
 | P-SCALE? | pair D 4 (hi), near, fine D < hi | D < 2: 119; 2–4: 17 | ≥ 4: 7 | 4–6: 2 |
 | P-FOLD-SHADING? | normal change 30° (fold cover, pair D < hi; all m pairs) | ≤ 30°: 18 | > 30°: 38 | 20–40°: 23 |
-| P-PARALLEL | 4–8 px, < 20° (material edge at the boundary) | in window: 9 | 4–8 px but 20–30°: 2; 8–12 px and < 20°: 1 | (the 8–12 px gap) |
+| P-PARALLEL (physical test) | shadow-like parallel step within 12 px: in-plane D < 2 (classification) | parallel geometry 2–12 px, < 20°: 24; P-PARALLEL flag (D < 2): 9 | bound at D < 4: 12 | D 2–4: 4 |
 | P-LABEL? | ×/÷1.5 reference band | flagged: 18 | | ±25% band: see step1/addendum.md |
 
 ## 6. Remaining unclassified (dev)
@@ -142,13 +142,13 @@ Columns: harm now (zone / strict / weight), harm if Laplacian relaxation were re
 
 | image | t | type | \|s4\| | key descriptors | harm (zone / strict / weight) |
 |---|---|---|---|---|---|
+| 075 | 1794171646951 | m | 1.27 | 4.5 px off (2d); D_pair 11.4 (gap 0.343), angle 8.2 deg, sigma_dark 0.039; fine/coarse D 16.6/11.9, support True; mat offset 5.0; suppression stage kept: material edge at the boundary (fine piece 54 px); D_mu/D_tex fine 16.6/0.0,  | False / False / True |
+| 076 | 1794166736655 | m | 0.59 | -6.5 px off (2d); D_pair 5.9 (gap 0.177), angle 10.5 deg, sigma_dark 0.007; fine/coarse D 3.4/2.9, support True; mat offset 7.2; suppression stage kept: material edge at the boundary (fine piece 34 px); D_mu/D_tex fine 3.4/0.0, co | False / False / False |
 | 083 | 1794168519614 | m | 1.08 | -6.6 px off (2d); D_pair 22.5 (gap 0.675), angle 18.1 deg, sigma_dark 0.021; fine/coarse D 8.7/3.7, support True; mat offset 3.2; suppression stage kept: material edge at the boundary (fine piece 14 px); D_mu/D_tex fine 8.7/0.1, c | False / False / True |
 | 083 | 1794168685850 | m | 0.53 | at boundary; D_pair 9.8 (gap 0.294), angle 17.3 deg, sigma_dark 0.018; fine/coarse D 8.3/4.3, support True; mat offset 10.0; suppression stage fine min length (fine piece 8 px); D_mu/D_tex fine 8.3/0.0, coarse 4.3/0.1; dip 0.09/2. | True / True / True |
-| 084 | 1794169555225 | m | 0.27 | -8.8 px off (2d); D_pair 43.9 (gap 1.317), angle 68.3 deg, sigma_dark 0.011; fine/coarse D 46.1/30.8, support True; mat offset 5.4; suppression stage kept: material edge at the boundary (fine piece 71 px); D_mu/D_tex fine 46.1/0.1 | False / False / False |
 | 088 | 1794170782232 | m | 0.45 | at boundary; D_pair 7.6 (gap 0.227), angle 23.4 deg, sigma_dark 0.036; fine/coarse D 7.8/4.1, support True; mat offset 9.5; suppression stage no coarse candidate (fine piece 0 px); D_mu/D_tex fine 7.8/0.0, coarse 4.1/0.0; dip 0.08 | False / True / True |
 | 088 | 1794170627126 | m | 0.38 | -9.3 px off (2d); D_pair 22.9 (gap 0.686), angle 29.3 deg, sigma_dark 0.038; fine/coarse D 24.8/27.2, support True; mat offset 2.2; suppression stage kept: material edge at the boundary (fine piece 94 px); D_mu/D_tex fine 24.8/0.0 | False / False / False |
 | 088 | 1794170624313 | m | 0.34 | -6.6 px off (2c); D_pair 25.5 (gap 0.765), angle 53.6 deg, sigma_dark 0.036; fine/coarse D 19.2/21.0, support True; mat offset 5.0; suppression stage kept: material edge at the boundary (fine piece 71 px); D_mu/D_tex fine 19.2/0.0 | False / False / False |
-| 090 | 1794171268035 | m | 0.67 | 9.3 px off (2d); D_pair 18.9 (gap 0.567), angle 21.2 deg, sigma_dark 0.017; fine/coarse D 15.2/2.9, support True; mat offset 5.4; suppression stage kept: material edge at the boundary (fine piece 23 px); D_mu/D_tex fine 15.2/0.0,  | False / False / False |
 
 ## 7. Reading (reviewer; 2026-11-11)
 
@@ -209,3 +209,14 @@ Columns: harm now (zone / strict / weight), harm if Laplacian relaxation were re
 
 - QUEUE F25, G26 and H27–H35 are pending.
 - The two flags to re-test on held-out first are P-SEAM-TEX? and P-FOLD-SHADING? (H34).
+
+### Update after the Step 3 review (2026-11-11): P-PARALLEL by the physical test
+
+P-PARALLEL is now decided by a physical test (a shadow-like parallel step within 12 px; `TAXONOMY.md`), applied
+uniformly. The tables above are regenerated under it.
+- **Dev moves:**
+  - 084's siding ridge (1794169555225) and 090's 1794171268035 → P-PARALLEL;
+  - 075's rim (1794171646951; in-plane D 3.3) and 076's 1794166736655 (D 2.8) → unclassified.
+- **The 088 gap case** (1794170627126, D 3.0) stays unclassified.
+- **Held-out:** 1 moves each way.
+- The per-image readings for 075, 076, 084 and 090 describe the earlier rule; their regenerated tables use the new one.

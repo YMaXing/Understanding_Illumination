@@ -57,3 +57,14 @@
 
 - QUEUE F25, G26 and H27–H35 are pending.
 - The two flags to re-test on held-out first are P-SEAM-TEX? and P-FOLD-SHADING? (H34).
+
+### Update after the Step 3 review (2026-11-11): P-PARALLEL by the physical test
+
+P-PARALLEL is now decided by a physical test (a shadow-like parallel step within 12 px; `TAXONOMY.md`), applied
+uniformly. The tables above are regenerated under it.
+- **Dev moves:**
+  - 084's siding ridge (1794169555225) and 090's 1794171268035 → P-PARALLEL;
+  - 075's rim (1794171646951; in-plane D 3.3) and 076's 1794166736655 (D 2.8) → unclassified.
+- **The 088 gap case** (1794170627126, D 3.0) stays unclassified.
+- **Held-out:** 1 moves each way.
+- The per-image readings for 075, 076, 084 and 090 describe the earlier rule; their regenerated tables use the new one.

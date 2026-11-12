@@ -1,0 +1,17 @@
+{
+ "frozen_at": "2026-11-11T19:54:13",
+ "name": "candidate1",
+ "description": "step - material + H29 (coarse check skipped where fine strength >= 8) + soft map plateau 1 / sigma 1",
+ "params": "params.json",
+ "params_sha256": "157195df1ca24b47b312314f5c4da6625c2474c80b534ebe1dc62c1aa7a41963",
+ "code": {
+  "illumination_edge/candidates_v2.py": "270704eb69d8633fb7d1a62b68a7abf1ad60c8e12d9fd33cdcd224468a792319",
+  "illumination_edge/walkthrough_h35.py": "b4282935cd7911cce235409d219c92c98e674d6f7ac3c418a44ff68ac0da2734",
+  "illumination_edge/major_edges.py": "9399aa61d20c2ab0af6fc875f359e05764e3f17f639cb699b94fe734ca5c2f54",
+  "illumination_edge/make_benchmark.py": "8960554a6254a941b18b4c2610143d0d69322bf45a3b5ff026086c81becfc99e",
+  "illumination_edge/common.py": "c82eee1bcfe4d2600112ad2e2efb3f41b113470b3208e2ae93b402ce894dcb16",
+  "log_chromaticity/material_edges.py": "07ca7900feef74fd1ac256702049a5baab862ed674dcd47ab117f7cf4e66718b"
+ },
+ "dev_verify": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/illumination_edge/outputs/frozen_verify/candidates_v2_dev.json",
+ "dev_verify_sha256": "7ad563d1dad42c02bd6df2ea623458c2cb6547cbebb9586099c6246ddf767cb4"
+}

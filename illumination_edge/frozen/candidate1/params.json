@@ -1,0 +1,13 @@
+{
+ "lo": 2.0,
+ "hi": 4.0,
+ "h29_fine_skip": 8.0,
+ "h29_float16": true,
+ "min_len": 10,
+ "remove_px": 2.0,
+ "soft": {
+  "r0": 1.0,
+  "sigma": 1.0,
+  "w_min": 0.05
+ }
+}
