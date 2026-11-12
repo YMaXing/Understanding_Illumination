@@ -1,0 +1,31 @@
+{
+ "status": "DRAFT (not frozen; owner approval required)",
+ "drafted_at": "2026-11-12T12:49:57",
+ "name": "bundle_h29_v2",
+ "description": "H29 + V2 colour-blind contour gate (primary); H29 alone and V2 alone (secondaries); baseline",
+ "params": "params.json",
+ "params_sha256": "aca6565d118d58bbc27c2499398d6310e8ff780b7294c9e8d6abca1aad5abde9",
+ "code": {
+  "illumination_edge/bundle_v2.py": "57482b2a91514858d3a45880cc1cac00cb494f007bd287b49bda3051ed51de79",
+  "illumination_edge/candidates_v2.py": "270704eb69d8633fb7d1a62b68a7abf1ad60c8e12d9fd33cdcd224468a792319",
+  "illumination_edge/study1c.py": "ee4c4bdd0029b3d765aaa2eab7273ffe39e1248d2ac63d299efbd9faebfd0056",
+  "illumination_edge/study1d.py": "f7183078e08397e1b62a3cef70532113646f195c3bda2f7054df84440478d01e",
+  "illumination_edge/study1e.py": "960a21786601fa0f5da6fa62bed8cc2b77b71cd60ae86fc395808c47a14c7984",
+  "illumination_edge/study1b_cues.py": "d3970cd47968202901da250343b88dd5eb064ab73213a0076395edf9123a567d",
+  "illumination_edge/walkthrough_h35.py": "b4282935cd7911cce235409d219c92c98e674d6f7ac3c418a44ff68ac0da2734",
+  "illumination_edge/major_edges.py": "9399aa61d20c2ab0af6fc875f359e05764e3f17f639cb699b94fe734ca5c2f54",
+  "illumination_edge/make_benchmark.py": "8960554a6254a941b18b4c2610143d0d69322bf45a3b5ff026086c81becfc99e",
+  "illumination_edge/importance.py": "123064eb9113ef0f13f95e36475639e43115ea0a11fbaa16ab10e75f29065a87",
+  "illumination_edge/common.py": "c82eee1bcfe4d2600112ad2e2efb3f41b113470b3208e2ae93b402ce894dcb16",
+  "log_chromaticity/material_edges.py": "07ca7900feef74fd1ac256702049a5baab862ed674dcd47ab117f7cf4e66718b"
+ },
+ "depends_on": {
+  "frozen/candidate1/MANIFEST.json": "2f6f957ad6016e4d9e1f2e55dba1a24a82e39d38084631a5dcb89b4b63c69dc8",
+  "frozen/MANIFEST.json": "2d51fb846f10f9365bf740330b8f9bf39f69113a3c4efc962856fcf0076f087a"
+ },
+ "verify": {
+  "file": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/illumination_edge/outputs/bundle_v2/verify.json",
+  "ok": true,
+  "sha256": "a94aecf54be73bf33bdbe0c886c1e2a4ca5af97afa7bb26fd21f7cea7f04ad40"
+ }
+}

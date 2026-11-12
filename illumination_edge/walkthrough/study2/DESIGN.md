@@ -21,24 +21,23 @@ Status: design only (2026-11-12). Data: synthetic, plus dev 084 descriptively. T
 The source is the per-image calibration of Study 1d: extended-continuation contours of the frozen detector,
 calibrated once, with no feedback loop.
 
-### Gloss evidence (gate on H35 release)
+### Gloss evidence: a soft gate on H35's release (revised 2026-11-12, owner: do not fix 3.0°)
 
-- **Rule:** H35 may release material pixels only in images whose calibrated bias toward neutral (median θ1) is at
-  least **θ_gloss = 3.0°**, and only where that image has its own calibration (≥ 3 contours; the pooled fallback never
-  qualifies).
-- **[flag, owner] Threshold choice:** θ_gloss = 3.0° is about twice the pooled median bias (+1.47°).
-- **What it would admit on the 25 development images:** 084 (+6.32°) and baskar_akilan_076 (+3.09°).
-- **Just below:** acharya_mrudula_103 (+2.97°) and baskar_akilan_047 (+2.82°).
-- **Physics:** an additive neutral term pulls shadow steps toward neutral, and the calibrated bias measures that pull
-  on real shadows in the same image.
+- **Calibration:** the 40 glossy dev images were calibrated with the frozen detector (`study2_gate.py`;
+  `walkthrough/study2/gate.md`; numbers only).
+- **Proposed gate (to declare):** g(bias) = 1 / (1 + exp(−(bias − 3.07°) / 0.44°)) multiplies H35's release strength.
+  - Midpoint and slope come from the 75th percentiles of the 25 development images (+2.19°) and of category A
+    (+3.96°), giving g = 0.12 and 0.88 there.
+  - Uncalibrated images (< 3 contours): g = 0.
+- **[flag]** The medians overlap (development +1.47°, A +2.09°, C/D +1.82°), so a median-based gate is rejected.
+- **How g enters H35:** g scales the fitted S (S_eff = g S) before the release test. At g = 0 nothing is released; at
+  g = 1, H35 runs as frozen.
 
-### Acceptance tolerance (replaces nothing; added to H35's release test)
+### Acceptance tolerance (owner, 2026-11-12): 2 × the image's 68th-percentile scatter
 
-- **Rule:** after the S correction, a candidate pixel's step direction must lie within the image's own shadow scatter.
-  That is |θ1(S) − bias1| ≤ q95_img, the empirical 95th percentile of |θ1 − bias1| over the image's calibration
-  contours (noise not removed, because test pixels carry noise too).
-- **Pooled fallback:** for images with fewer than 3 contours.
-- **[flag, owner]** The alternative is 2 × q68 (spread-based).
+- **Rule:** after the S correction, a candidate pixel's step direction must satisfy |θ1(S) − bias1| ≤ 2 × q68_img.
+  q68_img is the empirical 68th percentile of |θ1 − bias1| over the image's calibration contours, noise not removed.
+- **Pooled fallback:** for images with fewer than 3 contours (where g = 0 anyway).
 
 ### Relation to Study 1e
 

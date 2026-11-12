@@ -2171,3 +2171,30 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - **gloss evidence:** H35 releases only in images with an own-calibration bias ≥ 3.0° **[flag]**;
   - **acceptance tolerance:** |θ1(S) − bias| ≤ the image's empirical 95th percentile **[flag]**;
   - **comparison arm:** loosen-only tolerance.
+
+## 2026-11-12: Study 1e review (owner); design power; glossy calibration; bundle freeze draft
+
+- **Owner decisions:**
+  - bundle = H29 + V2; V2g rejected; the per-image tolerance stays out of the bundle; loosen-only alpha is a Study 2
+    comparison arm;
+  - fresh test: λ 0.25 primary, λ 0.5 robustness;
+  - H35 acceptance tolerance: 2 × the image's 68th-percentile scatter;
+  - the three other recorded choices are accepted.
+- **Design power** (H29 + V2 vs SM, effect halved; `walkthrough/study1e/power_designs.md`, `_ext.md`):
+  - within N 40–60, only full density at N = 60 reaches P(D(0.25)) ≥ 0.8 (0.86; about 4,700 pairs);
+  - extension: 20 i + 20 m at N = 80 gives 0.83 with about 3,200 pairs **[flag: per-pair vs per-image cost]**;
+  - the subsampled designs at N ≤ 60: 0.52–0.72.
+  - **[note]** The power used the out-of-fold (LOIO) development cells. The freeze uses one global (t, w).
+- **Glossy dev calibration** (`walkthrough/study2/gate.md`):
+  - the frozen detector ran on the 40 images (local ViT ISD maps; outputs in `outputs/glossy_dev/`; numbers only, no
+    overlays); 33 calibrate;
+  - bias medians: A +2.09°, B +3.11°, C/D +1.82°, development +1.47°; share ≥ 3°: 0.39 / 0.60 / 0.40 / 0.10;
+  - proposed soft gate: midpoint +3.07°, s 0.44° (from the 75th percentiles) **[flag: C/D behave like A]**.
+- **Bundle freeze DRAFT** (`frozen_drafts/bundle_h29_v2/`: params.json, MANIFEST.draft.json, README; runner
+  `bundle_v2.py`):
+  - global (t, w) = (1, 6) fitted on the 25 development images **[flag: w at the grid edge]**;
+  - verification: 0 pair mismatches vs the Study 1d evaluation (bundle, H29, baseline), 0 calibration mismatches;
+  - the V2-alone arm has no Study 1d reference to verify against: same code path, step − material mask;
+  - **not frozen:** `freeze` refuses without the owner's approval.
+- **FRESH_PROTOCOL.md updated (DRAFT):** bundle and secondaries defined; design table; chosen full density, N = 60.
+  **[flag]** The 20 i + 20 m, N = 80 alternative.

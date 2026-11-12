@@ -1,0 +1,46 @@
+{
+ "t": 1,
+ "w": 6,
+ "fit_D025_vs_h29": 0.02573103705222498,
+ "grid": {
+  "t": [
+   -1,
+   -0.5,
+   0,
+   0.5,
+   1,
+   1.5,
+   2,
+   3,
+   4
+  ],
+  "w": [
+   1,
+   2,
+   3,
+   4,
+   6
+  ]
+ },
+ "pooled_sigma_isd_rad": 0.05185751626151269,
+ "pooled_bias_rad": [
+  0.025623792361789223,
+  -0.004641119671024213
+ ],
+ "sigma_floor_rad": 0.005235987755982988,
+ "calibration": {
+  "min_contours": 3,
+  "contour_min_px": 16,
+  "spread": "68th percentile of |theta1 - median theta1|",
+  "noise": "median own-direction variance removed"
+ },
+ "veto": "continuation type M or R (study1c)",
+ "soft": {
+  "r0": 2.0,
+  "sigma": 1.0,
+  "w_min": 0.05
+ },
+ "remove_px": 2.0,
+ "fitted_on": "dev v2 (10) + the 15 former held-out images (development data)",
+ "fitted_at": "2026-11-12T12:48:29"
+}

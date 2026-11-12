@@ -422,13 +422,96 @@ def cmd_power(a):
     (DOC / "power_density.md").write_text("\n".join(L) + "\n")
 
 
+def cmd_power_designs(a):
+    """Owner 2026-11-12: power for H29 + V2 vs step - material (development effect halved per pair) for asymmetric
+    annotation designs (i, m) per image in {(15, 25), (10, 30), (20, 20)} plus full density, at N = 40 / 50 / 60.
+    Per simulated image: n_i i pairs and n_m m pairs drawn without replacement (all if fewer), b pairs in proportion to
+    i (round(n_i x n_b / n_i_image)). 2000 simulated sets (seed 1), each with the protocol's image bootstrap (2000,
+    seed 0). Pair count = the mean pairs drawn per image x N."""
+    DOC.mkdir(parents=True, exist_ok=True)
+    Z, desc, keys, by_img = S1D.load()
+    B = json.loads((C.OUT / "study1d" / "best.json").read_text())
+    ca = B["cells"]
+    cr = {}
+    for k in keys:
+        cr.update(S1D.cells_for(Z[k], "SM", {}, None))
+    per = []
+    for k in keys:
+        rows = {"i": [], "b": [], "m": []}
+        for r in by_img[k]:
+            t, w = r["t"], r["w4"]
+            if r["type"] == "m":
+                a_, r_ = ca[t]["wrel_long"], cr[t]["wrel_long"]
+                rows["m"].append([0, 0, 0, w * (r_ + 0.5 * (a_ - r_)), w, w * r_])
+            else:
+                a_, r_ = ca[t]["wrel"], cr[t]["wrel"]
+                rows[r["type"]].append([w * (r_ + 0.5 * (a_ - r_)), w, w * r_, 0, 0, 0])
+        per.append({g: np.array(v).reshape(-1, 6) for g, v in rows.items()})
+
+    def sample(img, rng, design):
+        if design is None:
+            X = np.concatenate([img["i"], img["b"], img["m"]])
+            return X.sum(0), len(X)
+        di, dm = design
+        ni, nm, nb = len(img["i"]), len(img["m"]), len(img["b"])
+        kb = int(round(di * nb / max(ni, 1)))
+        parts, cnt = [], 0
+        for g, kk, n in (("i", di, ni), ("m", dm, nm), ("b", kb, nb)):
+            if n:
+                sel = rng.choice(n, min(kk, n), replace=False)
+                parts.append(img[g][sel])
+                cnt += len(sel)
+        return np.concatenate(parts).sum(0), cnt
+
+    def lower(rows_, idx):
+        S_ = rows_[idx].sum(1)
+        dr = (S_[:, 0] - S_[:, 2]) / np.maximum(S_[:, 1], 1e-12)
+        dc = (S_[:, 3] - S_[:, 5]) / np.maximum(S_[:, 4], 1e-12)
+        return np.percentile(dr - 0.25 * dc, 2.5), np.percentile(dr - 0.5 * dc, 2.5)
+
+    designs = [("15 i + 25 m", (15, 25)), ("10 i + 30 m", (10, 30)), ("20 i + 20 m", (20, 20)), ("full density", None)]
+    if a.designs:
+        tag = {"15i25m": "15 i + 25 m", "10i30m": "10 i + 30 m", "20i20m": "20 i + 20 m", "full": "full density"}
+        designs = [d for d in designs if d[0] in {tag[x] for x in a.designs}]
+    L = ["# Fresh-set power by annotation design (H29 + V2 vs step − material; development effect halved)", "",
+         "Method: `study1e.py power-designs` docstring. λ 0.25 primary, λ 0.5 robustness.", "",
+         "| design | N | pairs (mean per image × N) | P(D(0.25) lower > 0) | P(D(0.5) lower > 0) |", "|---|---|---|---|---|"]
+    res = {}
+    for name, dsg in designs:
+        for n in a.ns:
+            idx = np.random.default_rng(0).integers(0, n, (2000, n))
+            rng = np.random.default_rng(1)
+            h25 = h5 = 0
+            cnts = []
+            for _ in range(2000):
+                imgs = rng.integers(0, len(per), n)
+                S_ = [sample(per[j], rng, dsg) for j in imgs]
+                rows_ = np.array([x[0] for x in S_])
+                cnts.append(np.mean([x[1] for x in S_]))
+                l25, l5 = lower(rows_, idx)
+                h25 += l25 > 0
+                h5 += l5 > 0
+            res[(name, n)] = (h25 / 2000, h5 / 2000, float(np.mean(cnts)) * n)
+            L.append(f"| {name} | {n} | {res[(name, n)][2]:.0f} | {res[(name, n)][0]:.3f} | {res[(name, n)][1]:.3f} |")
+            print(L[-1], flush=True)
+    ok = [(v[2], k) for k, v in res.items() if v[0] >= 0.8]
+    L += ["", ("Cheapest design with P(D(0.25)) >= 0.8: **" + min(ok)[1][0] + f", N = {min(ok)[1][1]}** ({min(ok)[0]:.0f} pairs)."
+               if ok else "No design in the grid reaches P(D(0.25)) >= 0.8."), "",
+          "Caveats: as study1d power (selection on the 25 development images, hence the halving; concentrated effects); "
+          "the subsampled designs assume the annotated pairs are a random subset of a full annotation."]
+    (DOC / a.out_name).write_text("\n".join(L) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["compute", "report", "auc", "power"])
+    ap.add_argument("cmd", choices=["compute", "report", "auc", "power", "power-designs"])
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--ns", type=int, nargs="+", default=[40, 50, 60], help="power-designs: image counts N")
+    ap.add_argument("--designs", nargs="+", default=None, help="power-designs: subset, e.g. '20i20m' '15i25m'")
+    ap.add_argument("--out-name", default="power_designs.md")
     a = ap.parse_args()
     cv2.setNumThreads(1)
-    {"compute": cmd_compute, "report": cmd_report, "auc": cmd_auc, "power": cmd_power}[a.cmd](a)
+    {"compute": cmd_compute, "report": cmd_report, "auc": cmd_auc, "power": cmd_power, "power-designs": cmd_power_designs}[a.cmd](a)
 
 
 if __name__ == "__main__":
