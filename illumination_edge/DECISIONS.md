@@ -1988,3 +1988,87 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **Dev dry run** reproduces the earlier figures. H35: benefit observed; 732 pixels changed on 8 images; 22 pairs
   changed, all on 084.
 - **Scorer SHA-256** refreshed in protocol §9.
+
+## 2026-11-11T20:39: validation result (re-use validation on the 15; VALIDATION_PROTOCOL.md, status USED)
+
+- **Outcome under the pre-registered rule:**
+  - **(a) candidate 1 vs step − material: not adopted.**
+    - Weight D(0.25) +0.0038 [−0.0056, +0.0183] (LOO −0.0005 to +0.0063).
+    - D(0.5) +0.0145 [−0.0014, +0.0411].
+    - Centre form (secondary) D(0.25) +0.0059 [+0.0000, +0.0142].
+  - **(b) gate closed** (not tested). Step − material stays the detector.
+- **Run record:**
+  - run log SHA-256 `050a141c2306b42b160b8de5d53ad95bb39b4201383bc0091c41c0ef59da5be0`;
+  - protocol as run `303142380ffda27b…`;
+  - tracked copies in `heldout_results/validation_2026-11-11/`.
+  - No reruns, and no change to any frozen variant.
+- **Interpretation (owner):**
+  - **Candidate 1 is a real trade on the 15.** Δ weight recall −0.0068 [−0.0132, −0.0016]; Δ weight confusion_long
+    −0.0426 [−0.0953, −0.0122]; both CIs exclude 0. Break-even λ ≈ 0.16.
+  - **It was not demonstrated at λ 0.25.**
+  - **C1 + H35 equals candidate 1 on every held-out metric.** No pair changed; 197 illumination pixels on 10 images
+    differed, none of which changed any pair's scored fields.
+- **Against the dev prediction:** dev D(0.25) was +0.0244 and the dev-resampled power was 98.3%. The held-out effect is
+  about 1/6 of dev's, and the gain in confusion is much smaller (−0.043 vs −0.150).
+- **Rule for future power estimates:** they must not resample the selection set unadjusted. The dev power estimate
+  (98.3%) resampled the set that selected candidate 1 and treated its effect as true; the selection bias made it
+  meaningless.
+  - Future power uses an independent estimate (here: the held-out effect, about +0.004), or a selection-adjusted one
+    (for example a shrunken effect, or a split that was not used for selection). The adjustment must be stated.
+
+## 2026-11-11: after validation (exploratory analysis, downstream export, two protocol drafts)
+
+- **Exploratory, post-validation attribution on the 15** (`walkthrough/post_validation/attribution.md`). It reuses the
+  validation masks; no detector was re-run.
+  - **H29 alone:** Δ weight recall 0.000, Δ conf_long −0.023 (all of it P-GATING: 6 pairs), post hoc D(0.25)
+    +0.0058 [+0.0010, +0.0137].
+  - **Soft 1/1 alone:** Δ recall −0.0068 (6 pairs: thin bands, 1 R-ADD, b), Δ conf_long −0.017, D(0.25) −0.0026.
+  - **Interaction:** about 0.
+  - **P-COLOURBLIND** (82 pairs) is untouched.
+  - **[caution]** H29 alone was selected on the 15 after the fact. It can only be tested on new data.
+- **Downstream export:** `export_weights.py`.
+  - It exports w_illum and w_union for step − material, candidate 1 and C1 + H35. The soft-map width is a declared
+    loss hyperparameter (`--soft-r0`, `--soft-sigma`, the same for every arm; omitted, each arm uses its frozen
+    width). The width is recorded in meta.json and in every npz.
+  - **[deviation, flagged]** The owner asked for this in candidates_v2.py. It is a wrapper instead, because
+    candidates_v2.py is hashed in both frozen manifests: editing it would break the freeze and make `run` refuse.
+  - The wrapper imports the frozen functions unchanged and runs the manifest check first.
+  - Dev verification: default widths reproduce the frozen runner's illum and w_illum bit-identically on all 10 dev
+    images and all 3 arms.
+- **FRESH_PROTOCOL.md (draft).**
+  - Power uses the held-out effect (D(0.25) +0.0038), not dev.
+  - 80% power for the pooled D(0.25) needs about 200 fresh images (fresh-only about 220). D(0.5) needs about 30–40.
+  - **[flag]** N_f; lean: don't test candidate 1 at λ 0.25 again, and move the λ question downstream.
+  - **[flag]** H29 alone as a pre-registered secondary.
+- **GLOSSY_PROTOCOL.md (draft).**
+  - An image-only specular-highlight criterion (neutral highlights on chromatic surfaces; top 20% of the pool; dev
+    check: 084 in the top 3).
+  - Six arms (SM, SM + H35, C1, C1 + H35, and the ×1.5 bound variants of both H35 arms).
+  - Rule per comparison: recall superiority plus confusion non-inferiority (+0.01), in a fixed sequence.
+  - **[flags]** The criterion is a highlight proxy for an additive term; the test ordering; N_g = 20 with scenario
+    power only.
+- **QUEUE:** 37 drafted; 38 (fresh random set) added.
+
+## 2026-11-11: post-validation review (owner): new phase
+
+- **The 15 held-out images are development data from here on.**
+  - Both test uses are spent (the 2026-11-09 scoring and the 2026-11-11 re-use validation).
+  - They may be used in Study 1 onward, alongside dev v2. HELDOUT_PROTOCOL.md is updated.
+  - Consequence: any future test on the fresh set is **fresh-only**, with no pooling with the 15.
+- **The fresh set is reserved for one bundled test later.**
+  - Primary: H29 + a colour-blind fix (if Study 1 produces one) vs step − material, fresh-only.
+  - Pre-registered secondaries: H29 alone (candidate 1's detections at soft width 2/1) and the colour-blind fix alone.
+  - Candidate 1 alone is **not** tested at λ 0.25 (about 200 images would be needed).
+  - The soft-map width goes to the downstream loss study as a declared hyperparameter.
+  - Power will come from the bundle's development effect, shrunk by half.
+  - The owner may start blind annotation in draw order from position 26, in batches. The counted N is fixed in the
+    protocol before any scoring. FRESH_PROTOCOL.md stays a draft, updated.
+- **GLOSSY_PROTOCOL.md stays a draft.**
+  - Fixed-sequence order: SM + H35, then C1 + H35, then the Study 2 variants.
+  - 20 images.
+  - Freeze only after Study 2 defines the variants. Selection and annotation do not depend on the variants.
+- **Presentation summary:** the owner's summary is committed as `docs/failure_summary_2026-11-11.md`.
+- **New phase (Part B).**
+  - Targets: P-COLOURBLIND (precision) and R-ADD / glossy surfaces (recall).
+  - Data: dev v2, the 15 and synthetic. Every table is reported for dev, for the 15, and pooled.
+  - Frozen variants stay unchanged.

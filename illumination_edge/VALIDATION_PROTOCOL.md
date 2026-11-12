@@ -1,6 +1,29 @@
 # Validation protocol: frozen Step-3 candidates on the 15 held-out images
 
-Status: DRAFT (2026-11-11; for owner approval; nothing has run on the 15)
+Status: USED (approved by ymaxing 11/11/2026; scored once 2026-11-11T20:39:54; no reruns)
+
+> **OUTCOME (pre-registered rule):**
+> - **(a) not adopted.** Weight D(0.25) = +0.0038 [−0.0056, +0.0183], LOO −0.0005 to +0.0063. D(0.5) = +0.0145
+>   [−0.0014, +0.0411].
+> - **(b) gate closed (not tested).**
+> - Step − material stays the detector.
+>
+> **Run record:**
+> - run log `outputs/validation/heldout/log.json`, SHA-256 `050a141c2306b42b160b8de5d53ad95bb39b4201383bc0091c41c0ef59da5be0`;
+> - report SHA-256 `431081a550e5dc7ba0064816da5e09c7c0d534749a9d86b38fde89a78b2c45bc`;
+> - protocol as run SHA-256 `303142380ffda27bcbbb99ba9a8b8c775cdc73343348a86a41606a7176a833c4`;
+> - tracked copies in `heldout_results/validation_2026-11-11/`.
+>
+> **Interpretation (owner, recorded 2026-11-11):**
+> - **Candidate 1 is a real trade on the 15.** Δ weight recall is −0.0068 [−0.0132, −0.0016] and Δ weight
+>   confusion_long is −0.0426 [−0.0953, −0.0122]; both CIs exclude 0. Break-even λ ≈ 0.16.
+> - **It was not demonstrated at λ 0.25.**
+> - **C1 + H35 equals candidate 1 on every held-out metric.** No pair changed; 197 illumination pixels on 10 images
+>   changed, none of which changed any pair's scored fields.
+> - Nothing frozen is changed. Any later held-out analysis is exploratory, post-validation.
+>
+> The pre-registered text below is unchanged except for this status block. The exact text as run is
+> `heldout_results/validation_2026-11-11/VALIDATION_PROTOCOL_as_run.md`.
 
 > `validation.py score` refuses to run unless all of the following hold:
 > - the line above reads `Status: APPROVED (owner, <date>)`;

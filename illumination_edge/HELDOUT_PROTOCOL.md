@@ -4,6 +4,18 @@
 > is the detector (`REPORT.md` §11, `heldout_results/`). Its images and labels may no longer serve as an unbiased test
 > of any method or change. Draw positions 1–25 are consumed; future test sets start at position 26 (§8). Sections 1–6
 > are kept as pre-registered; §7 holds the protocol notes from execution.
+>
+> **SECOND USE (2026-11-11T20:39:54): re-use validation** of the frozen Step-3 candidates, under
+> `VALIDATION_PROTOCOL.md` (owner decision 2026-11-11; labelled re-use, not unbiased).
+> - Outcome: (a) candidate 1 vs step − material **not adopted**, weight D(0.25) +0.0038 [−0.0056, +0.0183]; (b) gate
+>   closed.
+> - Run log SHA-256 `050a141c2306b42b160b8de5d53ad95bb39b4201383bc0091c41c0ef59da5be0`
+>   (`heldout_results/validation_2026-11-11/`).
+> - The 15 are now used twice. Any further work on them is exploratory.
+>
+> **STATUS CHANGE (owner, 2026-11-11): the 15 are development data from here on.**
+> - Both test uses are spent. The 15 may be used for development (Study 1 onward), alongside dev v2.
+> - No future test may pool with them; the fresh set's test is fresh-only (FRESH_PROTOCOL.md).
 
 **Purpose:** one unbiased evaluation of the frozen methods. The v2 dev pairs were used to design and select them
 (`REPORT.md` §3). The held-out images are drawn at random, annotated blind, frozen, and scored once by code that was
