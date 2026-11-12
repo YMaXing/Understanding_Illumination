@@ -2092,3 +2092,25 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - logistic: scipy L-BFGS (no sklearn), L2 λ 0.01 on standardised features, median imputation;
   - H28 uses the automatic s75 instead of the oracle;
   - (c) crossing: transverse ≥ 30°, within 1.5 px of a frozen material edge, BFS radius 200 px.
+
+## 2026-11-11: Study 1c (development data; descriptive; `walkthrough/study1c/report.md`)
+
+- **Calibration** (s_cal from contours with continuation, or with z ≤ −2 and |dpar| ≥ 2): median ratio to the oracle
+  0.95 (s75: 0.88), range 0.34–2.04; 2 images have none. H27 / H28 with s_cal: pooled AUC 0.60 / 0.57, not carried.
+- **Extended continuation** (frozen material-edge or strong raw-edge crossings): i 12% (from 10%), colour-blind m 2%,
+  b 8%.
+- **Texture on bands:** b1, b2 and b1c are dropped (< 0.6). b2c is 0.606 [0.43, 0.71], inverted on dev.
+  **[flag]** Lean: drop it too.
+- **Structured rule:** contour-level z, veto by continuation (M or R), sigmoid gate, (t, w) by LOIO; (1.5, 2) on 23 of
+  25 folds, with w at the grid edge **[flag]**.
+  - H29 + rule vs SM, pooled: D(0.25) +0.024 [−0.020, +0.058]; D(0.5) +0.083 [+0.019, +0.136].
+  - Vs H29-only: D(0.25) +0.014 [−0.033, +0.051].
+  - It removes 0.33 of the colour-blind weight-rule harm (dev 0.07, the 15 0.38).
+  - The effects are concentrated: recall cost in visaria_keval_076 and amir_adnan_096; gains in baskar_akilan_047 and
+    acharya_mrudula_039.
+  - The H27 variant hurts and is dropped.
+- **Choices (mine, flagged):**
+  - the rule acts per detected contour (component), with m applied through the nearest detection;
+  - contour z uses 1.4826 MAD / sqrt(n) per channel plus the 1.8° ISD error;
+  - a type R crossing needs log-luma contrast ≥ ln 1.25 and a gradient-direction difference ≥ 30°;
+  - the rule metrics use all pairs (no saturation exclusion), as the validation metric does.
