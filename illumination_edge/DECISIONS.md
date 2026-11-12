@@ -2145,3 +2145,29 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   D(0.5) +0.042).
   - 80% power: about 50 fresh images for D(0.25) (0.75 at 45, 0.88 at 60); 15 for D(0.5) (0.94).
   - Optimistic: the effect is concentrated in a few images.
+
+## 2026-11-12: Study 1d review (owner); V2g; Study 1e; z AUC; light-density power; Study 2 design
+
+- **Accepted (owner):** the five estimation choices of Study 1d.
+- **V2g (declared):** V2 + guard (no down-weighting at contour |dpar| ≥ 4).
+  - D(0.25) lower bound vs SM falls from +0.0002 to −0.0108; colour-blind harm removed falls from 0.41 to 0.12.
+  - Both conditions fail, so **V2 stays**. Bundle: H29 + V2.
+- **Study 1e, per-image tolerance** (`walkthrough/study1e/report.md`): alpha = clip(tan(k σ_ISD), 0.04, 0.09),
+  calibrated once from the frozen detector.
+  - **Loosen-only:** helps only 084 (+0.165 weight recall on step − material, 19 R-ADD).
+  - **Tighten-only:** trims confusions (k 1: D(0.25) +0.010, D(0.5) +0.027 ✓).
+  - **On top of H29 + V2:** increment +0.008 pooled, +0.001 without 084.
+  - **Lean:** not in the colour-blind bundle. Use loosen-only as a comparison arm for H35 in Study 2.
+  - **[flag]** spread_img = σ_ISD (noise removed); (t, w) on H29_α reuse H29 + V2's per-image choice; the
+    continuation veto uses the frozen material edges.
+  - **Bug found and fixed before reporting:** images left at alpha 0.06 copied all base cells and overwrote other
+    images. Only the reported (fixed) version stands.
+- **Study 1b's z with per-image σ_ISD** (pair level): pooled AUC 0.725 vs 0.761 with the constant (`z_auc.md`).
+  **[flag]** The noise-only variance is approximated by subtracting the in-plane half of the 1.8° Monte Carlo term.
+- **Light-density power** (10 i + 10 m per image, H29 + V2 vs SM, effect halved):
+  - D(0.25): 0.42 / 0.47 / 0.53 at N 40 / 50 / 60, against 0.72 / 0.80 / 0.86 at full density;
+  - D(0.5): ≥ 0.96 at all three.
+- **Study 2 design** (`walkthrough/study2/DESIGN.md`, not run):
+  - **gloss evidence:** H35 releases only in images with an own-calibration bias ≥ 3.0° **[flag]**;
+  - **acceptance tolerance:** |θ1(S) − bias| ≤ the image's empirical 95th percentile **[flag]**;
+  - **comparison arm:** loosen-only tolerance.

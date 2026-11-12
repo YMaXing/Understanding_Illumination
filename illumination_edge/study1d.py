@@ -21,6 +21,8 @@ with their median step vector v, median ISD u and per-channel noise sv).
     V3  as V2 after rotating u by the image bias (u' = norm(u + tan(b1) e1 + tan(b2) e2)), p and sigma recomputed;
     V4  V3 + strong-step guard: m = 1 when the contour's |dpar|_c >= 4; run only if V3's strongest-bin (|dpar| > 4)
         recall cost vs H29-only (pooled) > 0.03.
+    V2g (declared 2026-11-12) V2 + the same strong-step guard. Chosen over V2 only if its pooled D(0.25) CI lower bound
+        (H29 + V vs step - material) is higher and its pooled colour-blind harm removed drops by < 0.05.
     m = sigmoid(-(z - t) / w); soft x m(nearest detection); weight form as the validation metric (all pairs).
 (c) Case checks: visaria_keval_076, amir_adnan_096 (recall losses); baskar_akilan_047, acharya_mrudula_039 (gains).
 power: the best variant (highest pooled D(0.25) of H29 + V vs step - material); its per-image development effect
@@ -248,6 +250,8 @@ def cmd_report(a):
                 rows.append((refn, sc, bins, tot, rem, len(hb)))
         return rows
 
+    res["V2g"] = run_variant(Z, keys, by_img, base_cells, zmaps["V2"], guard=True)       # declared 2026-11-12 (owner)
+    zmaps["V2g"] = zmaps["V2"]
     v3_cost = [r for r in cost_tables("V3") if r[0] == "H29-only" and r[1] == "pooled"][0][2][-1]
     run_v4 = v3_cost > 0.03
     if run_v4:
@@ -277,7 +281,15 @@ def cmd_report(a):
     for v in res:
         for refn, sc, bins, tot, rem, nh in cost_tables(v):
             L.append(f"| {v} | {refn} | {sc} | " + " | ".join(f"{x:.3f}" for x in bins) + f" | {tot:.3f} | {rem:.2f} ({nh}) |")
-    L += ["", f"**Best variant** (highest pooled D(0.25) vs step − material): **{best_v}** ({best:+.4f}).", ""]
+    # V2g decision rule (declared 2026-11-12): V2g over V2 only if its pooled D(0.25) lower bound vs SM is higher AND its
+    # colour-blind harm removed (pooled, vs SM) drops by < 0.05
+    lb = {v: summary[(v, "vs step − material", "pooled")][0.25][1] for v in ("V2", "V2g")}
+    hr = {v: [r for r in cost_tables(v) if r[0] == "SM" and r[1] == "pooled"][0][4] for v in ("V2", "V2g")}
+    pick = "V2g" if (lb["V2g"] > lb["V2"] and hr["V2"] - hr["V2g"] < 0.05) else "V2"
+    L += ["", f"**V2g vs V2 (declared rule):** D(0.25) lower bound vs step − material: V2 {lb['V2']:+.4f}, V2g {lb['V2g']:+.4f}; "
+          f"colour-blind harm removed: V2 {hr['V2']:.2f}, V2g {hr['V2g']:.2f} (drop {hr['V2'] - hr['V2g']:+.2f}). **Chosen: {pick}.**", ""]
+    best_v = pick
+    L += [f"**Bundle variant carried forward:** H29 + {best_v}.", ""]
     # ---- (c) case checks
     L += ["## (c) Case checks", "", "### Recall losses", ""]
     for img in CASES_LOSS:
@@ -335,7 +347,9 @@ def cmd_report(a):
             hw = sum(base_cells["H29"][r["t"]]["harm"] for r in X)
             L.append(f"| {v} | {len(X)} | " + ", ".join(f"{a} {b}" for a, b in cls.most_common()) + f" | {dict(fl) or 'none'} | {hw} |")
         L.append("")
-    (OUT / "best.json").write_text(json.dumps(dict(best=best_v, cells={t: c for t, c in res[best_v][0].items()})))
+    (OUT / "best.json").write_text(json.dumps(dict(best=best_v, cells={t: c for t, c in res[best_v][0].items()},
+                                                   chosen={k: list(v) for k, v in res[best_v][1].items()},
+                                                   cal={k: {kk: vv for kk, vv in c.items() if kk != "A"} for k, c in cal.items()})))
     rd = DOC / "report.reading.md"
     if rd.exists():
         L += ["", rd.read_text().rstrip()]
