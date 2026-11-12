@@ -193,7 +193,8 @@ def contour_features(mask, ids, ctx, rng_seed=0):
         j = int(np.argmin(np.hypot(rr - cy, cc - cx)))
         seed = (int(rr[j]), int(cc[j]))
         cM, cR = continuation(seed, ctx) if ctx["raw"][seed] else (False, False)
-        out[k] = dict(n=int(len(rr)), z=z, p=p, dpar=dpar, cM=bool(cM), cR=bool(cR))
+        out[k] = dict(n=int(len(rr)), z=z, p=p, dpar=dpar, cM=bool(cM), cR=bool(cR),
+                      v=[float(x) for x in v], u=[float(x) for x in u], sv=[float(x) for x in sv])
     return out, lab
 
 

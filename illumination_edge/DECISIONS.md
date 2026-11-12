@@ -2114,3 +2114,34 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - contour z uses 1.4826 MAD / sqrt(n) per channel plus the 1.8° ISD error;
   - a type R crossing needs log-luma contrast ≥ ln 1.25 and a gradient-direction difference ≥ 30°;
   - the rule metrics use all pairs (no saturation exclusion), as the validation metric does.
+
+## 2026-11-12: Study 1d (development data; descriptive; `walkthrough/study1d/`)
+
+- **Owner (Study 1c review):** all texture statistics are dropped (b2c included), and H27 / H28 are dropped from the
+  rule.
+- **(a) Per-image calibration** from extended-continuation contours, empirical quantiles:
+  - σ_ISD (68th percentile, own noise removed, floor 0.3°) ranges 0.8–7.0° (pooled 3.0°);
+  - bias: shadows sit +1.5° toward neutral (pooled median);
+  - 5 images use the pooled fallback (< 3 contours).
+- **(b) Variants:**
+  - V1 (constant 1.8°): D(0.25) vs SM +0.025 [−0.019, +0.058].
+  - **V2 (per-image σ_ISD): D(0.25) vs SM +0.026 [+0.0002, +0.049], D(0.5) +0.085.** It is the best variant.
+  - V3 (bias-corrected ISD): the effect vanishes (LOIO turns the rule nearly off). The bias is treated as part of the
+    physics.
+  - V4 not run (its pre-declared gate was not met).
+  - **[flag]** V2's strongest-bin recall cost is 0.049. A guard on V2 would be a new variant.
+- **(c) Cases:**
+  - The recall losses (visaria_keval_076, amir_adnan_096) come from a large shadow-direction spread or an ISD close to
+    neutral, not from a local map error. V2 recovers most (16 → 6 pairs; 4 → 0).
+  - The gains (baskar_akilan_047, acharya_mrudula_039) are mainly P-COLOURBLIND and P-SEAM. About 1 in 6 carry label
+    flags.
+- **Choices (mine, flagged):**
+  - median as the bias estimate (the request said "mean offset"; the median is the robust version);
+  - 68th percentile as the spread;
+  - noise removed by subtracting the median own-direction variance;
+  - floor 0.3°;
+  - the pooled fallback uses the median of the image biases.
+- **Fresh-set power** (`walkthrough/study1d/power.md`): H29 + V2 vs SM, development effect halved (D(0.25) +0.013,
+  D(0.5) +0.042).
+  - 80% power: about 50 fresh images for D(0.25) (0.75 at 45, 0.88 at 60); 15 for D(0.5) (0.94).
+  - Optimistic: the effect is concentrated in a few images.
