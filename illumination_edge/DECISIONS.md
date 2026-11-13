@@ -2370,3 +2370,35 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   development data.**
 - **Guide rule approved (owner):** no patches on bare metal, chrome or glass in the glossy subset
   (GLOSSY_ANNOTATION.md §4).
+
+## 2026-11-12: bundle recall cost at δ = 0 — mechanism (`walkthrough/study2/d0_mechanism.md`)
+
+- **(a) make_benchmark.py** injects shadows by linear-light mixing: k = (L_A + γ L_D) / (L_A + L_D) per channel; the
+  penumbra follows a curved log path. It is not a log-linear ramp.
+- **(b) The cost is V2's:** V2 alone −0.096, bundle −0.105, H29 alone −0.011.
+- **(c) By width:** synthetic −0.03 (w < 6) → −0.17 (w 10–16); real i pairs (widths mostly 2–8 px) about −0.03 flat.
+- **(d) Merging:** 93 % of the V2-lost weight is on injected-only contours.
+- **Mechanism (not curvature):**
+  - wide penumbras fragment the detection into short contours (median 8–16 px);
+  - none of them gets the continuation veto;
+  - the shallow frozen sigmoid (t 1, w 6) gives m ≈ 0.5–0.65 even near the ISD (median z −0.3), so relaxation is
+    removed (m < 0.526) or the relaxed band shrinks from 3.1 to 2.3 px.
+- **[flag]** V2 on non-vetoed contours acts largely as a blanket ~0.55 down-weighting. A z-free control gate on the
+  development images would show how much of V2's development gain is z discrimination. Not run.
+- **frozen/bundle_h35/ not frozen** (owner: not until this is understood).
+
+## 2026-11-12: d0 mechanism reviewed (owner); bundle interpretation open
+
+- **The frozen V2 gate (sigmoid, t = 1, w = 6)** gives m from about 0.42 to 0.66 over z in [−3, 3] (m(3) = 0.42,
+  m(−3) = 0.66). On non-vetoed contours it therefore acts largely as a blanket halving of relaxation.
+- **bundle_h29_v2 stays frozen, but its interpretation is open** until the z-free control gate is run.
+- **bundle_h35 stays unfrozen.**
+- **Glossy guide edits applied** (GLOSSY_ANNOTATION.md):
+  - metal / chrome / glass excluded for all pair types (painted metal allowed);
+  - A on the glossy side for one-sided m pairs (b: A lit);
+  - A–B close on one smooth surface part;
+  - ≥ 5 G m pairs per image where available;
+  - thin-band i pairs only if the shadow patch fits inside;
+  - post-freeze changes only through the G26 overlay.
+- **QC:** reports G i / G m / G b per image. The < 8 G i and < 5 G m marks are **soft warnings**: printed, never in the
+  hard list, and they do not block a freeze.

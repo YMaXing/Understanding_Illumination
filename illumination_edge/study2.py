@@ -675,14 +675,218 @@ def cmd_isd_error(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- delta = 0 cost: mechanism (owner, 2026-11-12)
+def _d0_one(row):
+    """d0 twin: weight-form GT recall for the four frozen bundle_v2 arms; for GT pixels lost by V2 alone (relaxed by
+    step - material, not by SM + gate), the step - material contour that relaxes them (nearest detection) and whether
+    it mixes injected and real (pre-existing) contour pixels."""
+    cv2.setNumThreads(1)
+    import bundle_v2 as BV
+    import major_edges as MJ
+    import study1c as S1C
+    import study1d as S1D
+    import study1e as S1E
+    from scipy.ndimage import distance_transform_edt
+    P = BV.params()
+    img = C.load_rgb(C.OUT / "benchmark_v2" / "images" / f"{row['id']}.tif")
+    isd_raw = cv2.imread(row["isd"], cv2.IMREAD_UNCHANGED)
+    raw, _ = MJ.step_load(C.OUT / "baseline" / "step" / "bench_v2" / f"{row['id']}.npz")
+    arms, cal = BV.arm_gates(img, isd_raw, raw, P)
+    W_ = {a: BV.apply_width(m, mm, 2.0, 1.0, 0.05)["w_illum"] for a, (m, mm) in arms.items()}
+    gtw = MJ.gt_weights("v2", row["id"], img, isd_raw, dict(gt=str(C.OUT / "benchmark_v2" / row["gt"]), w=float(row["w"]), is_orig=False))
+    r_, c_ = gtw["gt_r"].astype(int), gtw["gt_c"].astype(int)
+    wt = np.abs(gtw["gt_s4"].astype(np.float64))
+    rel = {a: W_[a][r_, c_] < 0.5 for a in W_}
+    res = {a: (float((wt * rel[a]).sum()), float(wt.sum()), int(rel[a].sum()), len(r_)) for a in W_}
+    # contours behind V2-only losses
+    sm = arms["baseline"][0]
+    lost = rel["baseline"] & ~rel["v2"]
+    info = dict(lost_w=float(wt[lost].sum()), types={}, z=[])
+    dsm = C.dist_to(sm)
+    mm = arms["v2"][1] if arms["v2"][1] is not None else np.ones(sm.shape)
+    # distance of GT pixels to the nearest step - material detection and the gate m there: lost vs all relaxed-by-SM
+    info["lost_d"] = np.round(dsm[r_[lost], c_[lost]], 2).tolist()
+    info["lost_m"] = np.round(mm[r_[lost], c_[lost]], 3).tolist()
+    info["lost_wt"] = wt[lost].tolist()
+    keep = rel["baseline"] & rel["v2"]
+    info["kept_d"] = np.round(dsm[r_[keep], c_[keep]], 2).tolist()
+    info["kept_wt"] = wt[keep].tolist()
+    if lost.any():
+        lab, n = ndi.label(sm, structure=np.ones((3, 3)))
+        _, (ir, ic) = distance_transform_edt(~sm, return_indices=True)
+        cid = lab[ir[r_[lost], c_[lost]], ic[r_[lost], c_[lost]]]
+        orig = np.load(C.OUT / "det" / "diag_mat" / f"{row['stem']}.npz")["illum"].astype(bool)
+        near_orig = C.dist_to(orig) <= 1
+        gt = np.load(C.OUT / "benchmark_v2" / row["gt"])
+        near_inj = C.dist_to(gt["centerline"].astype(bool)) <= max(2.0, float(row["w"]) / 2) + 2
+        ctx = S1E.build_ctx(img, isd_raw, raw, np.load(C.OUT / "baseline" / "material_v2" / f"{row['id']}.npz")["edges"].astype(bool)
+                            if (C.OUT / "baseline" / "material_v2" / f"{row['id']}.npz").exists() else C.ME.detect(img, isd_raw)["edges"].astype(bool))
+        ctx["lab_cache"] = {id(sm): lab}
+        ids = sorted(set(int(k) for k in cid))
+        feats, _ = S1C.contour_features(sm, ids, ctx)
+        for k in ids:
+            m = lab == k
+            fr = float((m & near_orig & ~near_inj).sum() / max(m.sum(), 1))
+            fi = float((m & near_inj).sum() / max(m.sum(), 1))
+            typ = "mixed (real + injected)" if fr >= 0.2 and fi >= 0.2 else ("injected only" if fi >= 0.2 else "other")
+            wk = float(wt[lost][cid == k].sum())
+            info["types"][typ] = info["types"].get(typ, 0.0) + wk
+            f = feats.get(k)
+            if f:
+                info["z"].append(dict(type=typ, w=wk, z=S1D.z_variant(f, cal, "V2"), p=f["p"], n=f["n"], real_frac=fr, inj_frac=fi,
+                                      cont=bool(f["cM"] or f["cR"])))
+    return dict(id=row["id"], w=float(row["w"]), s=float(row["s"]), res=res, info=info, cal=cal["src"], sigma=cal["sigma"])
+
+
+def pair_widths(setname):
+    """10-90 % transition width at the located edge, unsmoothed log luma along the segment (walkthrough_cues H30)."""
+    import walkthrough as W
+    cfg = W.set_config(setname)
+    desc = {"dev": HERE / "walkthrough" / "desc_dev_frozen.json", "heldout": HERE / "heldout_frozen" / "desc_heldout.json"}
+    D = json.loads(desc[setname].read_text())["recs"]
+    pairs = {q["t"]: q for q in cfg["pairs"]}
+    out = {}
+    for stem in cfg["stems"]:
+        img = C.load_rgb(cfg["img"][stem])
+        Lraw = W.load_probe(stem, img.shape[:2])["L"].astype(np.float64)
+        for r in D:
+            if r["image"] != stem or r["type"] != "i":
+                continue
+            q = pairs[r["t"]]
+            tt, r1, c1 = W.line_samples(q, 16.0, step=0.25)
+            p = W.samp(Lraw, r1, c1)
+            gp = np.gradient(p, 0.25)
+            near = np.abs(tt - r["edge_pos"]) <= 3
+            if not near.any():
+                continue
+            j = int(np.flatnonzero(near)[np.argmax(np.abs(gp[near]))])
+            sgn = np.sign(gp[j])
+            lo_side = p[max(j - 24, 0):max(j - 12, 1)] if sgn > 0 else p[j + 12:j + 24]
+            hi_side = p[j + 12:j + 24] if sgn > 0 else p[max(j - 24, 0):max(j - 12, 1)]
+            if not (len(lo_side) and len(hi_side)):
+                continue
+            lo, hi = float(np.median(lo_side)), float(np.median(hi_side))
+            if hi - lo < 0.05:
+                continue
+            x10, x90 = lo + 0.1 * (hi - lo), lo + 0.9 * (hi - lo)
+            k0 = k1 = j
+            while k0 > 0 and (p[k0] > x10 if sgn > 0 else p[k0] < x90):
+                k0 -= 1
+            while k1 < len(p) - 1 and (p[k1] < x90 if sgn > 0 else p[k1] > x10):
+                k1 += 1
+            out[str(r["t"])] = float(tt[k1] - tt[k0])
+    return out
+
+
+def cmd_d0_mechanism(a):
+    import bundle_v2 as BV
+    if a.report_only and (OUT / "d0_mechanism.json").exists():
+        Z = json.loads((OUT / "d0_mechanism.json").read_text())
+        syn, widths = Z["syn"], Z["widths"]
+    else:
+        rows = [r for r in csv.DictReader(open(C.OUT / "benchmark_v2" / "manifest.csv")) if r["set"] == "d0"]
+        with ProcessPoolExecutor(a.workers, initializer=cv2.setNumThreads, initargs=(1,)) as ex:
+            syn = list(ex.map(_d0_one, rows))
+            widths = {}
+            for w_ in ex.map(pair_widths, ["dev", "heldout"]):
+                widths.update(w_)
+        (OUT / "d0_mechanism.json").write_text(json.dumps(dict(syn=syn, widths=widths), default=float))
+    arms = ["baseline", "h29", "v2", "bundle"]
+    names = dict(baseline="step − material", h29="H29 alone", v2="V2 alone (SM + gate)", bundle="bundle (H29 + gate)")
+    rate = lambda R, arm: (lambda x: x[0] / max(x[1], 1e-12))(np.sum([r["res"][arm] for r in R], 0))
+    L = ["# Bundle recall cost at δ = 0 (synthetic): mechanism", "",
+         "Benchmark v2 δ = 0 twins (60 images); weight form (GT centreline pixels with w_illum < 0.5, |s(4)|-weighted). Frozen "
+         "bundle_h29_v2 arms (soft 2 / 1). `study2.py d0-mechanism`.", "",
+         "## (a) Injection model (make_benchmark.py)", "",
+         "Linear-light mixing: I'_c = I_c k_c with k_c = exp(−v_c) (1 + γ (exp(v_c) − 1)) = (L_A + γ L_D) / (L_A + L_D), v = s n_inj, "
+         "γ = 1 − blur(occluder, σ = w / 2.563) (10–90 % width w). The full lit-to-umbra step is exactly −v along n_inj (a "
+         "straight log step); partial steps inside the penumbra follow the curved path log(1 + γ r). It is not a log-linear ramp.", "",
+         "## (b) Cost by arm (vs step − material)", "", "| arm | recall | Δ vs step − material |", "|---|---|---|"]
+    base = rate(syn, "baseline")
+    for arm in arms:
+        L.append(f"| {names[arm]} | {rate(syn, arm):.3f} | {rate(syn, arm) - base:+.3f} |")
+    L += ["", "## (c) Cost by penumbra width", "", "Synthetic (injected w, δ = 0 twins):", "",
+          "| w (px) | images | step − material | H29 alone Δ | V2 alone Δ | bundle Δ |", "|---|---|---|---|---|---|"]
+    for lo, hi in ((0, 3), (3, 6), (6, 10), (10, 16)):
+        R = [r for r in syn if lo <= r["w"] < hi]
+        if R:
+            b0 = rate(R, "baseline")
+            L.append(f"| {lo}–{hi} | {len(R)} | {b0:.3f} | " + " | ".join(f"{rate(R, x) - b0:+.3f}" for x in ("h29", "v2", "bundle")) + " |")
+    # real: dev + the 15 i pairs, by measured transition width
+    import study1d as S1D
+    Zd, desc, keys, by_img = BV.dev_load()
+    cal, _ = S1D.calibrate(Zd)
+    P = BV.params()
+    cells = {a_: {} for a_ in arms}
+    for k in keys:
+        zs = {cid: S1D.z_variant(f, cal[k], "V2") for cid, f in Zd[k]["arms"]["SM"]["feats"].items()}
+        zh = {cid: S1D.z_variant(f, cal[k], "V2") for cid, f in Zd[k]["arms"]["H29"]["feats"].items()}
+        cells["baseline"].update(BV.cells_form(Zd[k], "SM", {}, None))
+        cells["h29"].update(BV.cells_form(Zd[k], "H29", {}, None))
+        cells["v2"].update(BV.cells_form(Zd[k], "SM", zs, P))
+        cells["bundle"].update(BV.cells_form(Zd[k], "H29", zh, P))
+    IP = [r for k in keys for r in by_img[k] if r["type"] == "i" and r["t"] in widths]
+    L += ["", f"Real: dev v2 + the 15, i pairs with a measured 10–90 % transition width ({len(IP)} of "
+          f"{sum(1 for k in keys for r in by_img[k] if r['type'] == 'i')}); Δ = |s|-weighted share of the bin's i pairs relaxed (weight form), arm minus step − material.", "",
+          "| width (px) | i pairs | step − material relaxed | H29 alone Δ | V2 alone Δ | bundle Δ |", "|---|---|---|---|---|---|"]
+    for lo, hi in ((0, 2), (2, 4), (4, 8), (8, 16), (16, 99)):
+        Y = [r for r in IP if lo <= widths[r["t"]] < hi]
+        if not Y:
+            continue
+        wy = sum(r["w4"] for r in Y)
+        f = lambda a_: sum(r["w4"] for r in Y if cells[a_][r["t"]]["wrel"]) / wy
+        L.append(f"| {lo}–{hi if hi < 99 else '∞'} | {len(Y)} | {f('baseline'):.3f} | " + " | ".join(f"{f(x) - f('baseline'):+.3f}" for x in ("h29", "v2", "bundle")) + " |")
+    # (d) V2-attributed losses: contour types
+    tot = sum(r["info"]["lost_w"] for r in syn)
+    agg = {}
+    for r in syn:
+        for t_, w_ in r["info"]["types"].items():
+            agg[t_] = agg.get(t_, 0.0) + w_
+    Zs = [z for r in syn for z in r["info"]["z"]]
+    L += ["", "## (d) GT weight lost by V2 alone, by the relaxing contour's composition", "",
+          "Contour = the step − material component nearest to the lost GT pixel (the gate acts through the nearest detection). "
+          "Real pixels: within 1 px of the original image's step − material detections and away from the injected centreline; injected: "
+          "within max(2, w / 2) + 2 px of the injected centreline. Mixed = ≥ 20 % of each.", "",
+          "| contour type | share of the V2-lost GT weight | contours | median z (V2) | median p | median size (px) |", "|---|---|---|---|---|---|"]
+    for t_ in ("injected only", "mixed (real + injected)", "other"):
+        zz = [z for z in Zs if z["type"] == t_]
+        if not zz and t_ not in agg:
+            continue
+        med = lambda k: float(np.median([z[k] for z in zz if z[k] is not None])) if zz else float("nan")
+        L.append(f"| {t_} | {agg.get(t_, 0) / max(tot, 1e-12):.2f} | {len(zz)} | {med('z'):+.2f} | {med('p'):+.2f} | {med('n'):.0f} |")
+    # (e) where the lost pixels sit: distance to the nearest step - material detection, and the gate m
+    ld = np.concatenate([np.array(r["info"].get("lost_d", [])) for r in syn]) if syn else np.zeros(0)
+    lm = np.concatenate([np.array(r["info"].get("lost_m", [])) for r in syn]) if syn else np.zeros(0)
+    lw = np.concatenate([np.array(r["info"].get("lost_wt", [])) for r in syn]) if syn else np.zeros(0)
+    kd = np.concatenate([np.array(r["info"].get("kept_d", [])) for r in syn]) if syn else np.zeros(0)
+    kw = np.concatenate([np.array(r["info"].get("kept_wt", [])) for r in syn]) if syn else np.zeros(0)
+    if len(ld):
+        bins = [(0, 1.01), (1.01, 2.01), (2.01, 2.5), (2.5, 3.2), (3.2, 99)]
+        L += ["", "## (e) Where the V2-lost GT pixels sit (distance to the nearest step − material detection; gate m there)", "",
+              "With the frozen soft map (plateau 2, σ 1) a pixel is relaxed when 0.95 · soft · m > 0.5: at m = 1 out to d ≈ 3.13 px; "
+              "at m = 0.55 only out to d ≈ 2.3 px.", "",
+              "| d (px) | share of lost GT weight | share of kept GT weight (relaxed by both) | median m of lost pixels |", "|---|---|---|---|"]
+        for lo, hi in bins:
+            sl, sk = (ld >= lo) & (ld < hi), (kd >= lo) & (kd < hi)
+            L.append(f"| {lo:g}–{hi if hi < 99 else '∞'} | {lw[sl].sum() / max(lw.sum(), 1e-12):.2f} | {kw[sk].sum() / max(kw.sum(), 1e-12):.2f} | "
+                     f"{np.median(lm[sl]) if sl.any() else float('nan'):.2f} |")
+        L += ["", f"Gate m of the lost pixels: median {np.median(lm):.2f}, 10th–90th pct {np.percentile(lm, 10):.2f}–{np.percentile(lm, 90):.2f}. "
+              f"For reference, the frozen sigmoid (t 1, w 6) gives m = 0.54 at z = 0, 0.58 at z = −1, 0.66 at z = −3, 0.76 at z = −6."]
+    rd = DOC / "d0_mechanism.reading.md"
+    if rd.exists():
+        L += ["", rd.read_text().rstrip()]
+    (DOC / "d0_mechanism.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["gloss", "build", "run", "report", "isd-error"])
+    ap.add_argument("cmd", choices=["gloss", "build", "run", "report", "isd-error", "d0-mechanism"])
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--report-only", action="store_true", help="isd-error: re-report from the saved results")
     a = ap.parse_args()
     cv2.setNumThreads(1)
-    {"gloss": cmd_gloss, "build": cmd_build, "run": cmd_run, "report": cmd_report, "isd-error": cmd_isd_error}[a.cmd](a)
+    {"gloss": cmd_gloss, "build": cmd_build, "run": cmd_run, "report": cmd_report, "isd-error": cmd_isd_error, "d0-mechanism": cmd_d0_mechanism}[a.cmd](a)
 
 
 if __name__ == "__main__":

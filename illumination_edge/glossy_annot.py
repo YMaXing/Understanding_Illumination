@@ -171,9 +171,10 @@ def cmd_check(a):
         print(f"HARD: file session {d.get('session')!r} is not {SESSION!r}")
     from collections import Counter
     g = Counter((q["image"], q["type"]) for q in d["pairs"] if q.get("glossy"))
-    print("glossy-tagged pairs per image (target: >= 8 glossy i pairs where available):")
+    print("glossy-tagged pairs per image (targets where available: >= 8 G i pairs, >= 5 G m pairs):")
     for s in STEMS:
-        print(f"  {s}: glossy i {g[(s, 'i')]}, glossy m {g[(s, 'm')]}, glossy b {g[(s, 'b')]}")
+        short = [f"G i {g[(s, 'i')]} < 8" for _ in [0] if g[(s, 'i')] < 8] + [f"G m {g[(s, 'm')]} < 5" for _ in [0] if g[(s, 'm')] < 5]
+        print(f"  {s}: G i {g[(s, 'i')]}, G m {g[(s, 'm')]}, G b {g[(s, 'b')]}" + (f"  (below target: {'; '.join(short)})" if short else ""))
     print("sky rule: needs geom_v1_1 sky masks for these images (none computed yet); applied at scoring once they exist.")
     return rep
 

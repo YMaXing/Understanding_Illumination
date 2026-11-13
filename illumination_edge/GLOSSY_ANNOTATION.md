@@ -19,6 +19,7 @@ definitions (§4), the major tag (§6) and reviews (§7). Only what differs or i
 
 - About **15 i + 15 m per image** (the top bar shows the 15 / 15 targets).
 - **At least 8 i pairs on glossy surfaces** per image where the image has them.
+- **At least 5 m pairs tagged G** per image where available, including lightness-only boundaries where they exist.
 - Matte pairs at normal density: annotate the matte parts of each image as in guide v3, and don't skip them to reach
   the glossy counts.
 
@@ -27,6 +28,8 @@ definitions (§4), the major tag (§6) and reviews (§7). Only what differs or i
 - **Tag a pair `G` when its patches lie on a glossy surface:** car paint, painted metal or wood with visible sheen,
   glazed ceramic, polished stone, varnished or lacquered surfaces.
   - For b and m pairs: tag G when at least one side is a glossy surface.
+  - **m pair with only one glossy side: put patch A on the glossy side.** For b pairs A stays on the lit side
+    (guide v3 §4 takes precedence).
 - **In annotate mode** `G` tags the pair just placed (press again to remove). **In edit mode** it toggles the selected
   pair (logged).
 - Pairs show `G` in their label; the info panel shows "glossy yes / no".
@@ -42,6 +45,10 @@ definitions (§4), the major tag (§6) and reviews (§7). Only what differs or i
   paint in light. That is exactly what this subset is for: label it `i` if it is a cast shadow on the same surface.
 - Prefer shadow edges at least about 50 px long on the glossy surface; place several pairs along long ones (spacing
   §1).
+- **Keep A and B close, on one smooth part of the same surface.** The A–B segment must not cross a crease, a panel
+  gap, or a visible change in what is reflected.
+- **Thin shadow bands:** an i pair is allowed only if its shadow patch fits wholly inside the band, clear of both
+  edges. Otherwise prefer wider shadows.
 
 ## 4. m pairs on glossy material boundaries
 
@@ -50,8 +57,9 @@ definitions (§4), the major tag (§6) and reviews (§7). Only what differs or i
   - **taiwei_cui_097:** the bands;
   - **visaria_keval_036:** the tiles.
 - Also chromatic glossy boundaries (for example two paint colours).
-- **No patches on bare metal, chrome or glass, for any pair type** (owner, 2026-11-12). These mostly show
-  reflections rather than their own surface; the screening criterion for the glossy test set excludes metal too.
+- **Only one side glossy:** patch A goes on the glossy side (§2).
+- **No patches on bare, brushed or polished metal, chrome or glass, for any pair type** (owner, 2026-11-12).
+  **Painted metal is fine:** the paint is the surface.
 
 ## 5. b pairs
 
@@ -67,10 +75,11 @@ definitions (§4), the major tag (§6) and reviews (§7). Only what differs or i
    `illumination_edge/glossy_dev/annotation/`.
 3. **QC:** `illumination_edge/run.sh glossy_annot.py check illumination_edge/glossy_dev/annotation/pairs_<latest>.json`.
    - It reports hard violations (patches leaving the image, half < 2, bad pixels in a patch, a wrong session), the
-     per-image counts and the glossy counts.
+     per-image counts and the glossy counts (G i and G m pairs per image).
    - Fix the hard violations in edit mode and save again.
-4. **Freeze:** after QC is clean, the snapshot is frozen and hashed. The labels never change after that.
-   `glossy_annot.py export` writes `pairs.csv` with the `glossy` column.
+4. **Freeze:** after QC is clean, the snapshot is frozen and hashed. After that, labels change only through the
+   owner-verdict overlay (G26), as for dev; the snapshot itself is never edited. `glossy_annot.py export` writes
+   `pairs.csv` with the `glossy` column.
 
 **Sky rule:** as guide v3 §2, no patch pixel on the sky and about a 10 px margin from the skyline. At scoring, pairs on
 geom_v1_1 sky masks are dropped. These images have no geom_v1_1 run yet; that runs before scoring, never shown in the
