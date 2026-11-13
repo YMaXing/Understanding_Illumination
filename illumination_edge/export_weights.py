@@ -10,6 +10,10 @@ Arms (detections are frozen; only the loss-side soft map is a free choice):
   step_minus_material  frozen step - material                         (frozen soft width r0 2, sigma 1)
   candidate1           step - material + H29                          (frozen soft width r0 1, sigma 1)
   c1_h35               candidate 1 + H35 (all constraints)            (frozen soft width r0 1, sigma 1)
+  h29                  H29 alone (candidate 1's detections)           (bundle default width r0 2, sigma 1)
+  bundle               H29 + V2 colour-blind gate (bundle_v2, frozen-draft code copies)   (default r0 2, sigma 1)
+  For the gated arm the gate m (per detected contour, applied through the nearest detection) multiplies the soft map
+  at whatever width is declared: w_illum = 1 - (1 - w_illum_width) m.
 Soft-map width (loss hyperparameter): soft = exp(-max(d - r0, 0)^2 / (2 sigma^2)) for d <= r0 + 3 sigma, d = distance
 to the arm's illumination pixels; w_illum = 1 - 0.95 soft; w_union = clip(min(geom_v1_1 w, w_illum), 0.05, 1) (as
 candidates.py). --soft-r0 / --soft-sigma set the same width for every arm (so arms differ only in their detections);
@@ -28,10 +32,13 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+import bundle_v2 as BV          # first: puts the bundle's frozen-draft code copies on sys.path
 import common as C
 import candidates_v2 as CV
 
-ARMS = {"step_minus_material": ("baseline", (2.0, 1.0)), "candidate1": ("candidate1", (1.0, 1.0)), "c1_h35": ("c1_h35", (1.0, 1.0))}
+ARMS = {"step_minus_material": ("baseline", (2.0, 1.0)), "candidate1": ("candidate1", (1.0, 1.0)), "c1_h35": ("c1_h35", (1.0, 1.0)),
+        "h29": ("h29", (2.0, 1.0)), "bundle": ("bundle", (2.0, 1.0))}
+BUNDLE_ARMS = {"h29", "bundle"}            # computed by bundle_v2 (frozen-draft code copies)
 W_MIN = 0.05
 
 
@@ -48,13 +55,19 @@ def _one(job):
     gw = np.load(geom_p)["w"].astype(np.float32)
     if gw.shape != raw.shape:
         raise ValueError(f"{stem}: geom w {gw.shape} vs image {raw.shape}")
-    res, _ = CV.run_image(img, isd, raw, gw)
+    res = CV.run_image(img, isd, raw, gw)[0] if set(arms) - BUNDLE_ARMS else {}
+    gates = BV.arm_gates(img, isd, raw, BV.params())[0] if set(arms) & BUNDLE_ARMS else {}
     for arm in arms:
         key, frozen_w = ARMS[arm]
         r0, sg = width if width else frozen_w
-        il = res[key][0]
-        wi = CV.w_illum(il, r0, sg, W_MIN)
-        wu = np.clip(np.minimum(gw, wi), W_MIN, 1).astype(np.float32)
+        if arm in BUNDLE_ARMS:
+            mask, mm = gates[key]
+            rr = BV.apply_width(mask, mm, r0, sg, W_MIN, gw)
+            il, wi, wu = rr["illum"], rr["w_illum"], rr["w_union"]
+        else:
+            il = res[key][0]
+            wi = CV.w_illum(il, r0, sg, W_MIN)
+            wu = np.clip(np.minimum(gw, wi), W_MIN, 1).astype(np.float32)
         (Path(out) / arm).mkdir(parents=True, exist_ok=True)
         np.savez_compressed(Path(out) / arm / f"{stem}.npz", illum=il, w_illum=wi, w_union=wu, soft_r0=np.float32(r0), soft_sigma=np.float32(sg))
     return stem
@@ -62,6 +75,7 @@ def _one(job):
 
 def run(stems, img_dir, isd_dir, raw_dir, geom_dir, out, arms, width, workers):
     CV.check_frozen()
+    bundle_manifest = BV.check_manifest() if set(arms) & BUNDLE_ARMS else None
     Path(out).mkdir(parents=True, exist_ok=True)
     jobs = [(s, Path(img_dir) / f"{s}.tif", Path(isd_dir) / f"{s}_isd.tiff", Path(raw_dir) / f"{s}.npz", Path(geom_dir) / f"{s}.npz",
              str(out), arms, width) for s in stems]
@@ -71,7 +85,8 @@ def run(stems, img_dir, isd_dir, raw_dir, geom_dir, out, arms, width, workers):
                 soft_width={a: dict(r0=(width or ARMS[a][1])[0], sigma=(width or ARMS[a][1])[1],
                                     source="declared (--soft-r0/--soft-sigma)" if width else "frozen arm default") for a in arms},
                 w_min=W_MIN, w_union="clip(min(geom_v1_1 w, w_illum), 0.05, 1)", exporter_sha256=sha(__file__),
-                manifests={v: sha(CV.FROZEN / v / "MANIFEST.json") for v in CV.VARIANTS})
+                manifests={v: sha(CV.FROZEN / v / "MANIFEST.json") for v in CV.VARIANTS},
+                bundle=dict(manifest=bundle_manifest, code_dir=str(BV.CODE_DIR), params_sha256=sha(BV.DRAFT / "params.json")) if bundle_manifest else None)
     (Path(out) / "meta.json").write_text(json.dumps(meta, indent=1))
 
 
@@ -89,11 +104,14 @@ def cmd_verify(a):
     import validation as V
     cfg = V.config("dev")
     out = C.OUT / "export_verify_dev"
-    run(cfg["stems"], C.IMAGE_DIR, C.ISD_DIR, cfg["raw"], cfg["geom"], out, list(ARMS), None, a.workers)
+    base_arms = [x for x in ARMS if x not in BUNDLE_ARMS]          # the bundle arms have their own check (verify-bundle)
+    run(cfg["stems"], C.IMAGE_DIR, C.ISD_DIR, cfg["raw"], cfg["geom"], out, base_arms, None, a.workers)
     ref = C.OUT / "validation" / "dev_dryrun" / "det"
     ok = True
     for s in cfg["stems"]:
         for arm, (key, _) in ARMS.items():
+            if arm in BUNDLE_ARMS:
+                continue
             z, r = np.load(out / arm / f"{s}.npz"), np.load(ref / key / f"{s}.npz")
             e1, e2 = np.array_equal(z["illum"], r["illum"]), np.array_equal(z["w_illum"], r["w_illum"])
             ok &= e1 and e2
@@ -102,6 +120,34 @@ def cmd_verify(a):
     print("VERIFY", "OK" if ok else "FAILED")
     if not ok:
         raise SystemExit(1)
+
+
+def cmd_verify_bundle(a):
+    """Dev v2 + the 15: the exported h29 / bundle arms at default width equal the bundle runner (bundle_v2.run_image)
+    array for array (illum, w_illum, w_union)."""
+    import validation as V
+    out = C.OUT / "export_verify_bundle"
+    diffs, n = 0, 0
+    for setname in ("dev", "heldout"):
+        cfg = V.config(setname)
+        groups = {}
+        for s in cfg["stems"]:
+            groups.setdefault((str(Path(cfg["img"][s]).parent), str(Path(cfg["isd"][s]).parent)), []).append(s)
+        for (idir, sdir), ss in groups.items():
+            run(ss, idir, sdir, cfg["raw"], cfg["geom"], out / setname, ["h29", "bundle"], None, a.workers)
+        for s in cfg["stems"]:
+            img = C.load_rgb(cfg["img"][s])
+            isd = cv2.imread(str(cfg["isd"][s]), cv2.IMREAD_UNCHANGED)
+            raw = np.load(cfg["raw"] / f"{s}.npz")["illum"].astype(bool)
+            gw = np.load(cfg["geom"] / f"{s}.npz")["w"].astype(np.float32)
+            ref, _ = BV.run_image(img, isd, raw, gw)
+            for arm in ("h29", "bundle"):
+                z = np.load(out / setname / arm / f"{s}.npz")
+                for k in ("illum", "w_illum", "w_union"):
+                    diffs += not np.array_equal(z[k], ref[arm][k])
+                n += 1
+    print(f"export vs bundle runner: {n} image-arms, arrays differing {diffs} | VERIFY", "OK" if diffs == 0 else "FAILED")
+    (C.OUT / "export_verify_bundle" / "verify.json").write_text(json.dumps(dict(ok=diffs == 0, image_arms=n, arrays_differing=diffs), indent=1))
 
 
 def main():
@@ -114,11 +160,11 @@ def main():
     r.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS))
     r.add_argument("--soft-r0", type=float, help="loss hyperparameter: soft-map plateau (px), all arms")
     r.add_argument("--soft-sigma", type=float, help="loss hyperparameter: soft-map fall-off sigma (px), all arms")
-    for p in (r, sub.add_parser("verify")):
+    for p in (r, sub.add_parser("verify"), sub.add_parser("verify-bundle")):
         p.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()
     cv2.setNumThreads(1)
-    {"run": cmd_run, "verify": cmd_verify}[a.cmd](a)
+    {"run": cmd_run, "verify": cmd_verify, "verify-bundle": cmd_verify_bundle}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 # Fresh-set power for the best Study-1d variant (development effect shrunk by half)
 
+> **Correction (2026-11-12):** the "effect halved" in this file was not applied in effect. Scaling each pair's arm − reference difference by 0.5 scales D and every bootstrap replicate alike, so the power below is the power at the FULL (unshrunk) development effect. Shrinkage by shifting is in `walkthrough/study1e/bundle_fit.md` (bundle_v2.py power).
+
 Arm: H29 + V2 vs step − material (weight form). Development D(0.25) +0.0261, D(0.5) +0.0846; after halving: D(0.25) +0.0130, D(0.5) +0.0423. Simulation: `study1d.py` docstring.
 
 | fresh images N | P(D(0.25) lower > 0) | P(D(0.5) lower > 0) |

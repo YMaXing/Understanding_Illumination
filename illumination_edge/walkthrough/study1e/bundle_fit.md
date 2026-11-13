@@ -27,12 +27,18 @@ Most frequent: ('sigmoid', 1, 6) (in-sample D(0.25) vs H29-only +0.0257). Grid e
 
 In-sample D(0.25) vs H29-only, best per form: sigmoid: ('sigmoid', 1, 6) +0.0257; linear: ('linear', -0.5, 2) +0.0250
 
-
-## Fresh-set power for the chosen gate (sigmoid, t 1, w 6; 20 i + 20 m; out-of-fold development effect halved)
+## Fresh-set power for the chosen gate (sigmoid, t 1, w 6; 20 i + 20 m; effect: oof x 1.0 by shift, target pooled D(0.25) +0.0142, D(0.5) +0.0609)
 
 | N | pairs | P(D(0.25) lower > 0) | P(D(0.5) lower > 0) |
 |---|---|---|---|
 | 80 | 3206 | 0.551 | 1.000 |
 | 120 | 4807 | 0.698 | 1.000 |
 | 160 | 6412 | 0.842 | 1.000 |
-| 200 | 8014 | 0.912 | 1.000 |
+
+## Fresh-set power for the chosen gate (sigmoid, t 1, w 6; 20 i + 20 m; effect: insample x 0.5 by shift, target pooled D(0.25) +0.0180, D(0.5) +0.0540)
+
+| N | pairs | P(D(0.25) lower > 0) | P(D(0.5) lower > 0) |
+|---|---|---|---|
+| 80 | 3206 | 0.301 | 0.808 |
+| 120 | 4807 | 0.421 | 0.929 |
+| 160 | 6412 | 0.521 | 0.986 |

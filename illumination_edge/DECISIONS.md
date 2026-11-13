@@ -2223,3 +2223,61 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - re-verified: copies vs originals, 0 differing arrays over 25 images × 4 arms; runner vs the Study 1d evaluation,
     0 pair mismatches.
 - **Nothing is frozen;** the owner approves the freeze and the protocol separately.
+
+## 2026-11-12: power correction, walkthrough copy, per-image D, export arms (owner review of the bundle round)
+
+- **[correction] Every earlier "halved" power figure was unshrunk.**
+  - Affected: Study 1d power.md; Study 1e power_density.md, power_designs.md, power_designs_ext.md; the FRESH_PROTOCOL
+    §5 table; the bundle power of the last round.
+  - Cause: scaling each pair's arm − reference difference by 0.5 scales D and every bootstrap replicate alike, so the
+    sign of the lower bound (the power) does not change.
+  - Fix (bundle_v2.py power): shrink by shifting the bootstrap distribution of D, variability kept. Correction notes
+    were added to those files.
+  - The scripts study1d.py / study1e.py keep the old power code (they are hashed copies in the draft; the runner does
+    not use their power functions).
+- **Power (information only; 20 i + 20 m):**
+  - LOIO effect unhalved (D(0.25) +0.014): 0.55 / 0.70 / 0.84 at N 80 / 120 / 160 (3,206 / 4,807 / 6,412 pairs);
+  - in-sample effect halved (+0.018): 0.30 / 0.42 / 0.52;
+  - D(0.5): ≥ 0.81 everywhere.
+  - The in-sample-halved case is lower despite its larger target, because the shift keeps the in-sample cells' larger
+    image-to-image variability.
+- **FRESH_PROTOCOL.md held, except for two owner-requested additions:**
+  - per-image contributions to D among the secondaries;
+  - the power correction note in §5.
+- **walkthrough.py:** copied unchanged into `frozen_drafts/bundle_h29_v2/code/`; its hash is now enforced (no
+  import-only entries left). Re-verified: copies vs originals bit-identical; 0 pair mismatches vs Study 1d.
+- **Linear-form grid accepted (owner).**
+- **export_weights.py arms `h29` and `bundle`:**
+  - they read the frozen-draft code copies (bundle_v2 imported first), and the soft width is still the declared loss
+    hyperparameter (the gate multiplies the soft map at any width);
+  - `verify-bundle`: 25 images × 2 arms, illum / w_illum / w_union identical to the bundle runner;
+  - the original `verify` (3 arms) still passes.
+
+## 2026-11-12T19:59: bundle_h29_v2 FROZEN (owner approval of the draft as drafted)
+
+- **Frozen:** `frozen/bundle_h29_v2/` (params.json, code/ with the unchanged copies of study1b_cues / study1c /
+  study1d / study1e / walkthrough, MANIFEST.json SHA-256
+  `1b51fb0a7bebc5a1b47a558ed070ef78c8b72a5d909ec9affa587ab9f156f1dc`, README); read-only.
+  - Runner: `bundle_v2.py run`, which refuses if any file changed.
+  - Export: `export_weights.py` arms `h29` / `bundle`.
+- **Gate:** sigmoid, t = 1, w = 6 (global), continuation veto (M or R), per-image σ_ISD (pooled fallback), soft width
+  2 / 1 as the detector default; the width is a declared loss hyperparameter downstream.
+- **Verification:**
+  - pre-freeze: copies vs originals bit-identical; 0 pair mismatches vs the Study 1d evaluation;
+  - post-freeze (frozen code copies): the same, OK.
+- **Study 1 development results** (dev v2 + the 15, 25 images; weight form; vs frozen step − material):
+
+| estimate | Δrecall | Δconf_long | D(0.25) [95% CI] | D(0.5) [95% CI] |
+|---|---|---|---|---|
+| in sample (fixed t 1, w 6) | −0.036 | −0.287 | +0.036 [+0.003, +0.064] | +0.108 [+0.049, +0.162] |
+| leave-one-image-out | −0.032 | −0.187 | +0.014 [−0.010, +0.039] | +0.061 [+0.023, +0.102] |
+
+  - Versus H29-only: in sample +0.026 [−0.010, +0.057]; LOIO +0.004 [−0.020, +0.029].
+  - The effect is concentrated in a few scenes. Recall losses: visaria_keval_076, amir_adnan_096 (largely fixed by the
+    per-image σ). Gains: baskar_akilan_047, acharya_mrudula_039.
+- **Status: PARKED.**
+  - FRESH_PROTOCOL.md is ON HOLD until a downstream loss pilot. At λ 0.25 it would need about 160 images (6,400 pairs)
+    for 0.84 power at the LOIO effect, and it does not reach 0.8 under the in-sample-halved scenario.
+  - No further tuning on the 25 development images (owner).
+- **Accepted (owner):** the enforced walkthrough.py copy, the per-image D contributions (fresh secondaries), and the
+  export arms `h29` / `bundle`.

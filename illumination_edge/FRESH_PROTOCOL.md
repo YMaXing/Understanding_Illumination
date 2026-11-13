@@ -1,6 +1,12 @@
 # Fresh random set: one bundled test (H29 + V2 vs step − material)
 
-Status: DRAFT (revised 2026-11-12: bundle H29 + V2 drafted (sigmoid t 1, w 6), design 20 i + 20 m × 80 images; not frozen; nothing scored; owner approval needed)
+Status: ON HOLD (owner, 2026-11-12). Reopen only after a downstream loss pilot.
+
+> **Why on hold:** at λ 0.25 the bundle test (frozen `bundle_h29_v2` vs step − material, 20 i + 20 m per image) needs
+> about 160 images (about 6,400 pairs) for 0.84 power at the leave-one-image-out development effect (D(0.25)
+> +0.014). It does not reach 0.8 at N ≤ 160 under the in-sample-halved scenario (+0.018 by shift: 0.30 / 0.42 / 0.52 at
+> N 80 / 120 / 160). If the test is ever reopened, λ 0.25 stays primary (λ 0.5 robustness). The text below is the draft
+> as held.
 
 ## 1. Purpose
 
@@ -84,7 +90,11 @@ ranges.
   - the centre form;
   - the G26 P-SAT / R-SAT exclusion line;
   - harm under zone / strict / weight, now and with the Laplacian restricted;
-  - per-class (where classes are available) and per-image tables.
+  - per-class (where classes are available) and per-image tables;
+  - **per-image contributions to D** (owner, added 2026-11-12). For each image: its share of the
+    pooled Δrecall and Δconfusion_long (|s|-weighted, over the pooled totals) and its contribution to D(0.25) and
+    D(0.5), sorted. Also the D left after removing the top 1, 2 and 3 contributing images. This makes dependence on a
+    few scenes visible.
 - **One logged run**, with `validation.py score`'s safeguards:
   - approval line;
   - quoted hashes;
@@ -115,6 +125,15 @@ ranges.
 
 - **Chosen (owner, 2026-11-12): 20 i + 20 m per image, N = 80** (about 3,200 pairs). Its power, 0.83, was estimated
   with the Study 1d out-of-fold cells (sigmoid w ≤ 6).
+- **[correction, 2026-11-12] The "halved" power figures in this section were not halved.** They scaled each pair's
+  arm − reference difference by 0.5. D and every bootstrap replicate scale with it, so the sign of the lower bound,
+  and hence the power, was unchanged. They are the power at the full development effect.
+  - The figures the owner requested (information only; `walkthrough/study1e/bundle_fit.md`) shrink by shifting the
+    effect, with variability kept:
+    - LOIO unhalved (D(0.25) +0.014): 0.55 / 0.70 / 0.84 at N 80 / 120 / 160;
+    - in-sample halved (+0.018): 0.30 / 0.42 / 0.52.
+    - D(0.5): 1.00 and 0.81 / 0.93 / 0.99 respectively.
+  - This section is otherwise held as is, pending the owner's decision on the fresh set.
 - **[flag, owner] Power recomputed after the widened gate search** (`bundle_v2.py power`, same method, out-of-fold
   cells of the widened search, effect halved):
 

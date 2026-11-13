@@ -1,5 +1,7 @@
 # Fresh-set power by annotation design (H29 + V2 vs step − material; development effect halved)
 
+> **Correction (2026-11-12):** the "effect halved" in this file was not applied in effect. Scaling each pair's arm − reference difference by 0.5 scales D and every bootstrap replicate alike, so the power below is the power at the FULL (unshrunk) development effect. Shrinkage by shifting is in `walkthrough/study1e/bundle_fit.md` (bundle_v2.py power).
+
 Method: `study1e.py power-designs` docstring. λ 0.25 primary, λ 0.5 robustness.
 
 | design | N | pairs (mean per image × N) | P(D(0.25) lower > 0) | P(D(0.5) lower > 0) |

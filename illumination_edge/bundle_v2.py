@@ -57,11 +57,11 @@ OUT = C.OUT / "bundle_v2"
 T_GRID = [-1, -0.5, 0, 0.5, 1, 1.5, 2, 3, 4]
 SIG_W = [1, 2, 3, 4, 6, 8, 12]
 LIN_W = [2, 4, 6, 8, 12, 16]
-COPIES = ["study1b_cues.py", "study1c.py", "study1d.py", "study1e.py"]
+COPIES = ["study1b_cues.py", "study1c.py", "study1d.py", "study1e.py", "walkthrough.py"]
 CODE = ["illumination_edge/bundle_v2.py", "illumination_edge/candidates_v2.py", "illumination_edge/walkthrough_h35.py",
         "illumination_edge/major_edges.py", "illumination_edge/make_benchmark.py", "illumination_edge/importance.py",
         "illumination_edge/common.py", "log_chromaticity/material_edges.py"]
-IMPORT_ONLY = ["illumination_edge/walkthrough.py"]       # imported by the copies at module load; no function of it runs in the runner
+IMPORT_ONLY = []                                          # walkthrough.py is a hashed copy since 2026-11-12 (owner)
 DESC = {"dev": HERE / "walkthrough" / "desc_dev_frozen.json", "heldout": HERE / "heldout_frozen" / "desc_heldout.json"}
 
 
@@ -215,12 +215,12 @@ def gate_mask(mask, ctx, cal, P):
     return lab, m_of
 
 
-def run_image(img, isd_raw, raw, gw=None, P=None):
+def arm_gates(img, isd_raw, raw, P):
+    """Masks of the four arms and, for the gated arms, the per-pixel gate m (None = ungated)."""
     import candidates_v2 as CV
     import study1c as S1C
     import study1d as S1D
     import study1e as S1E
-    P = P or params()
     mat2, mat0 = CV.material_h29(img, isd_raw)
     sm = raw & ~(C.dist_to(mat0) <= P["remove_px"])
     h29 = raw & ~(C.dist_to(mat2) <= P["remove_px"])
@@ -238,19 +238,34 @@ def run_image(img, isd_raw, raw, gw=None, P=None):
         cal = dict(sigma=float(sig), b1=b1, b2=float(np.median([x["t2"] for x in A])), src="image", n=len(A))
     else:
         cal = dict(sigma=P["pooled_sigma_isd_rad"], b1=P["pooled_bias_rad"][0], b2=P["pooled_bias_rad"][1], src="pooled", n=len(A))
-    out = {}
+    arms = {}
     for arm, mask, gated in (("baseline", sm, False), ("h29", h29, False), ("v2", sm, True), ("bundle", h29, True)):
-        wi = CV.w_illum(mask, P["soft"]["r0"], P["soft"]["sigma"])
+        mm = None
         if gated and mask.any():
             lab, m_of = gate_mask(mask, ctx, cal, P)
             _, (ir, ic) = distance_transform_edt(~mask, return_indices=True)
             mm = m_of[lab[ir, ic]]
-            wi = np.where(mm >= 1.0, wi, 1.0 - (1.0 - wi.astype(np.float64)) * mm).astype(np.float32)
-        r = dict(illum=mask, w_illum=wi.astype(np.float32))
-        if gw is not None:
-            r["w_union"] = np.clip(np.minimum(gw, wi), P["soft"]["w_min"], 1).astype(np.float32)
-        out[arm] = r
-    return out, cal
+        arms[arm] = (mask, mm)
+    return arms, cal
+
+
+def apply_width(mask, mm, r0, sigma, w_min, gw=None):
+    """w_illum (and w_union) of one arm at soft width (r0, sigma): the gate m (per pixel, from the nearest detection)
+    scales the soft map: w_illum = 1 - (1 - w_illum_width) m."""
+    import candidates_v2 as CV
+    wi = CV.w_illum(mask, r0, sigma)
+    if mm is not None:
+        wi = np.where(mm >= 1.0, wi, 1.0 - (1.0 - wi.astype(np.float64)) * mm).astype(np.float32)
+    r = dict(illum=mask, w_illum=wi.astype(np.float32))
+    if gw is not None:
+        r["w_union"] = np.clip(np.minimum(gw, wi), w_min, 1).astype(np.float32)
+    return r
+
+
+def run_image(img, isd_raw, raw, gw=None, P=None):
+    P = P or params()
+    arms, cal = arm_gates(img, isd_raw, raw, P)
+    return {arm: apply_width(mask, mm, P["soft"]["r0"], P["soft"]["sigma"], P["soft"]["w_min"], gw) for arm, (mask, mm) in arms.items()}, cal
 
 
 def check_manifest():
@@ -362,11 +377,21 @@ def cmd_verify(a):
 
 
 def cmd_power(a):
-    """Fresh-set power for the chosen gate (out-of-fold cells from `fit`) at the chosen design: 20 i + 20 m per image,
-    N = 80; effect halved; as study1e power-designs."""
+    """Fresh-set power for the chosen gate at 20 i + 20 m per image. Effect: the out-of-fold cells from `fit` (--effect
+    oof) or the fixed chosen setting in sample (--effect insample), kept at --shrink of its size by SHIFTING the
+    bootstrap distribution of D (variability unchanged). Simulation otherwise as study1e power-designs."""
     import study1d as S1D
     Z, desc, keys, by_img = dev_load()
-    ca = json.loads((OUT / "oof_cells.json").read_text())
+    P0 = params()
+    if a.effect == "oof":
+        ca = json.loads((OUT / "oof_cells.json").read_text())
+    else:
+        cal, _ = S1D.calibrate(Z)
+        ca = {}
+        for k in keys:
+            zmap = {cid: S1D.z_variant(f, cal[k], "V2") for cid, f in Z[k]["arms"]["H29"]["feats"].items()}
+            ca.update(cells_form(Z[k], "H29", zmap, P0))
+    sh = a.shrink
     cr = {}
     for k in keys:
         cr.update(cells_form(Z[k], "SM", {}, None))
@@ -377,11 +402,17 @@ def cmd_power(a):
             t, w = r["t"], r["w4"]
             if r["type"] == "m":
                 a_, r_ = ca[t]["wrel_long"], cr[t]["wrel_long"]
-                rows["m"].append([0, 0, 0, w * (r_ + 0.5 * (a_ - r_)), w, w * r_])
+                rows["m"].append([0, 0, 0, w * a_, w, w * r_])
             else:
                 a_, r_ = ca[t]["wrel"], cr[t]["wrel"]
-                rows[r["type"]].append([w * (r_ + 0.5 * (a_ - r_)), w, w * r_, 0, 0, 0])
+                rows[r["type"]].append([w * a_, w, w * r_, 0, 0, 0])
         per.append({g: np.array(v).reshape(-1, 6) for g, v in rows.items()})
+    # Shrinking the effect = shifting it (variability kept): scaling the per-pair differences would scale every
+    # bootstrap D by the same factor and leave the sign of the lower bound, hence the power, unchanged.
+    X = np.concatenate([np.concatenate([p_["i"], p_["b"], p_["m"]]) for p_ in per]).sum(0)
+    d_dev = {lam: (X[0] - X[2]) / X[1] - lam * (X[3] - X[5]) / X[4] for lam in (0.25, 0.5)}
+    shift = {lam: (1 - sh) * d_dev[lam] for lam in d_dev}
+    d_eff = sh * d_dev[0.25]
     di, dm = 20, 20
     lines = []
     for n in a.ns:
@@ -403,13 +434,13 @@ def cmd_power(a):
         S_ = rows_[idx].sum(1)
         dr = (S_[:, 0] - S_[:, 2]) / np.maximum(S_[:, 1], 1e-12)
         dc = (S_[:, 3] - S_[:, 5]) / np.maximum(S_[:, 4], 1e-12)
-        h25 += np.percentile(dr - 0.25 * dc, 2.5) > 0
-        h5 += np.percentile(dr - 0.5 * dc, 2.5) > 0
+        h25 += np.percentile(dr - 0.25 * dc, 2.5) - shift[0.25] > 0
+        h5 += np.percentile(dr - 0.5 * dc, 2.5) - shift[0.5] > 0
       P = params()
       lines.append(f"| {n} | {np.mean(cnt) * n:.0f} | {h25 / 2000:.3f} | {h5 / 2000:.3f} |")
       print(lines[-1], flush=True)
     with open(HERE / "walkthrough" / "study1e" / "bundle_fit.md", "a") as f:
-        f.write(f"\n## Fresh-set power for the chosen gate ({P['form']}, t {P['t']}, w {P['w']}; 20 i + 20 m; out-of-fold development effect halved)\n\n"
+        f.write(f"\n## Fresh-set power for the chosen gate ({P['form']}, t {P['t']}, w {P['w']}; 20 i + 20 m; effect: {a.effect} x {sh} by shift, target pooled D(0.25) {d_eff:+.4f}, D(0.5) {sh * d_dev[0.5]:+.4f})\n\n"
                 "| N | pairs | P(D(0.25) lower > 0) | P(D(0.5) lower > 0) |\n|---|---|---|---|\n" + "\n".join(lines) + "\n")
 
 
@@ -437,9 +468,37 @@ def cmd_draft(a):
 
 
 def cmd_freeze(a):
+    """Owner-approved freeze: the draft (params, code copies) is copied to frozen/bundle_h29_v2/, re-hashed there, the
+    MANIFEST.json written, and every file made read-only. Refuses if the draft manifest no longer matches its files."""
+    import shutil
     if not a.approved:
         raise SystemExit("refusing: the freeze needs the owner's approval (--approved)")
-    raise SystemExit("not implemented until approval: copy the draft (params, code/, manifest), re-hash, chmod 444")
+    if (FROZEN / "MANIFEST.json").exists():
+        raise SystemExit(f"{FROZEN} is already frozen")
+    D = json.loads((DRAFT / "MANIFEST.draft.json").read_text())
+    stale = [p for p, h in D["code"].items() if sha(C.CODEBASE / p) != h]
+    stale += [f"code/{p}" for p, h in D["code_copies"].items() if sha(DRAFT / "code" / p) != h]
+    if sha(DRAFT / "params.json") != D["params_sha256"] or not D["verify"]["ok"]:
+        stale.append("params.json or verify")
+    if stale:
+        raise SystemExit(f"draft manifest stale: {stale}; re-run verify and draft first")
+    (FROZEN / "code").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(DRAFT / "params.json", FROZEN / "params.json")
+    for p in D["code_copies"]:
+        shutil.copyfile(DRAFT / "code" / p, FROZEN / "code" / p)
+    M = dict(D)
+    M.update(status="FROZEN", frozen_at=dt.datetime.now().isoformat(timespec="seconds"), approved=a.note,
+             params_sha256=sha(FROZEN / "params.json"), code_copies={p: sha(FROZEN / "code" / p) for p in D["code_copies"]},
+             code_copies_note=D["code_copies_note"].replace("taken", "taken (draft)") + "; frozen copies in frozen/bundle_h29_v2/code/",
+             draft_manifest_sha256=sha(DRAFT / "MANIFEST.draft.json"))
+    (FROZEN / "MANIFEST.json").write_text(json.dumps(M, indent=1))
+    P = params()
+    (FROZEN / "README.md").write_text(f"# bundle_h29_v2 (FROZEN {M['frozen_at']})\n\nH29 + V2 colour-blind contour gate ({P['form']}, t = {P['t']}, "
+                                      f"w = {P['w']}); arms baseline / h29 / v2 / bundle. Runner: `bundle_v2.py run` (refuses if any file in "
+                                      "MANIFEST.json changed); code copies in `code/`. Approved: " + a.note + ". Read-only.\n")
+    for f in [FROZEN / "params.json", FROZEN / "MANIFEST.json", FROZEN / "README.md"] + [FROZEN / "code" / p for p in D["code_copies"]]:
+        f.chmod(0o444)
+    print("frozen:", FROZEN, M["frozen_at"], "| MANIFEST.json", sha(FROZEN / "MANIFEST.json"))
 
 
 def main():
@@ -449,6 +508,8 @@ def main():
         sub.add_parser(n)
     pw = sub.add_parser("power")
     pw.add_argument("--ns", type=int, nargs="+", default=[80])
+    pw.add_argument("--effect", choices=["oof", "insample"], default="oof", help="out-of-fold cells, or the fixed chosen setting in sample")
+    pw.add_argument("--shrink", type=float, default=0.5, help="share of the development effect kept (1 = unshrunk)")
     v = sub.add_parser("verify")
     v.add_argument("--workers", type=int, default=6)
     r = sub.add_parser("run")
@@ -460,6 +521,7 @@ def main():
     r.add_argument("--use-originals", action="store_true", help="verification only: import the original Study scripts")
     f = sub.add_parser("freeze")
     f.add_argument("--approved", action="store_true")
+    f.add_argument("--note", default="owner, 2026-11-12 (chat review)")
     a = ap.parse_args()
     cv2.setNumThreads(1)
     {"fit": cmd_fit, "verify": cmd_verify, "draft": cmd_draft, "run": cmd_run, "freeze": cmd_freeze, "power": cmd_power}[a.cmd](a)
