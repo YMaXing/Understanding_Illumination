@@ -2402,3 +2402,24 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - post-freeze changes only through the G26 overlay.
 - **QC:** reports G i / G m / G b per image. The < 8 G i and < 5 G m marks are **soft warnings**: printed, never in the
   hard list, and they do not block a freeze.
+
+## 2026-11-12: Study 1f — frozen V2 gate vs a z-free control (`walkthrough/study1f/report.md`)
+
+- **Control:** m = 0.563 (V2's pooled median m over 868 non-vetoed, zone-relevant H29 contours), ignoring z; same veto;
+  with H29.
+- **Weight form vs step − material, pooled:**
+  - bundle D(0.25) +0.036 [+0.003, +0.064], colour-blind harm removed 0.50;
+  - control +0.013 [+0.004, +0.023], colour-blind harm removed 0.00;
+  - steep V2 (t 1, w 1) +0.019 [+0.008, +0.032], colour-blind harm removed 0.20.
+- **Continuous metric (mean edge-zone relaxation retained vs step − material), i+b / colour-blind m:**
+  - bundle 0.64 / 0.55 (ratio 0.86);
+  - control 0.63 / 0.58 (ratio 0.93);
+  - steep 0.86 / 0.68 (ratio 0.78).
+- **Reading:**
+  - The bundle's thresholded gain is real z discrimination, but it acts as a soft threshold near z ≈ 0.6 (m crossing
+    0.526).
+  - Continuously it is close to a blanket one-third cut of relaxation on shadows as well. The bundle's interpretation
+    stays open; bundle_h35 stays unfrozen.
+- **Rule (owner):** the continuous metric is a secondary in every future comparison table. Per group (i+b,
+  P-COLOURBLIND m, other m): |s|-weighted mean of (1 − w_illum) over the edge zone, and the ratio retained (arm /
+  step − material).
