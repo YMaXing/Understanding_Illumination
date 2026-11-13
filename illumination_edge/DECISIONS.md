@@ -2313,3 +2313,60 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
     - 084: bundle + H35 R-ADD 7 → 13 relaxed; the S-corrected z gives +0.007 recall; no new m relaxation.
   - **[choice]** the variant definitions are recorded in the `study2.py` docstring (5th-percentile bound, β grid,
     orientation bins, 30% / 10° plausibility).
+
+## 2026-11-12: review decisions (owner); bundle × ISD error; glossy screen; glossy subset annotation setup
+
+- **Gloss criterion:** the automatic score is dropped. GLOSSY_PROTOCOL §2 is now a **pre-registered manual screen**.
+  - The screen runs in draw order from position 200 (after the fresh set's maximum range, counted image 160 =
+    position 199). 267 screenable images.
+  - Inclusion: a cast-shadow edge ≥ 50 px on a non-metal glossy surface. Yes / no plus a one-line reason for every
+    image. Test set = the first 20 yes.
+  - Page: `glossy_screen.py build` → `outputs/glossy_screen/screen.html` (key `glossy_screen_v1`, tonemapped
+    previews only).
+- **Bundle × ISD error** (`walkthrough/study2/isd_error.md`): the bundle's synthetic recall cost does **not** vanish
+  at δ = 0 (−0.105 on the zero-error twins, −0.119 on the base set).
+  - At δ ≥ 2° it concentrates toward neutral: −0.201 vs −0.091 away.
+  - **[hypothesis]** Penumbra physics: partial steps across a soft penumbra point closer to neutral than the full ISD
+    step.
+- **Glossy-test arm declared:** "bundle + H35 with z computed on the S-corrected step" (no further tuning).
+  - It will be frozen as `frozen/bundle_h35/` together with step − material + H35 (frozen H35 settings), **on owner
+    approval** (not yet).
+- **Study 2 closed:**
+  - variants (a), (b), (c), the bias gate and the 2 × q68 acceptance tolerance are closed; frozen H35 stays;
+  - the 084 bound question moves to the real glossy subset (development data).
+- **Glossy dev subset annotation (12 images; development data).**
+  - Tool: the held-out annotator (`annotate_pairs.py`) with two opt-in build options, `--session` (own storage
+    key and cross-session load guard) and `--glossy-tag` (per-pair G toggle; export column `glossy`).
+  - Session root: `outputs/glossy_dev_annot/` (manifest, ISD copies, tool). Exports go to
+    `glossy_dev/annotation/`.
+  - Helper: `glossy_annot.py` (prepare / selftest / check / export).
+  - Draft guide addendum: `GLOSSY_ANNOTATION.md`.
+  - Self-tests pass: the tool's own self-test on the session build and on a portrait-first build (768×1365 /
+    768×1020); JS-vs-Python patch-statistics parity; the pixel-data sidecar decodes exactly for all 12 images (incl.
+    768×1365, 768×1020, 1023×768); a default build regression (82 checks, no session / no G behaves as before).
+  - **[flag] annotate_pairs.py no longer matches frozen/SCORER_v4.json**
+    (`84684960…` → `2078d9facc5c275a…`).
+    - The changes are opt-in, and the default behaviour is unchanged (regression self-test).
+    - But `heldout.py freeze / score` would refuse without --allow-modified, and any future test set (fresh,
+      glossy) that names SCORER_v4 must name a new scorer manifest (SCORER_v5) instead.
+    - The v4 version is kept as a copy in the scratchpad and in git history (bed0b5a).
+  - **[flag]** The frozen detector was run on these 12 images for the Study 2 calibration (numbers only, never
+    shown). The labels are not detector-blind in the held-out sense; this is development data.
+  - **[flag]** The sky rule needs geom_v1_1 sky masks for the 12 images; none have been computed yet (needed before
+    any scoring).
+
+## 2026-11-12: annotator split (owner); detector-blind status; metal / glass rule
+
+- **annotate_pairs.py restored to its frozen SCORER_v4 content** (SHA-256 `84684960…`).
+  - heldout.py's scorer check reports no modified files; its own self-test passes (80 checks).
+- **The glossy-session features** (separate storage key, session refusal, G toggle, glossy export column) live in a
+  copy, **annotate_pairs_v5.py**.
+  - The glossy tool is built from v5 (`glossy_annot.py` uses v5).
+  - Self-tests pass: session and portrait builds; patch-statistics parity; pixel-data sidecar exact for all 12
+    images.
+  - **Future test sets will name a SCORER_v5 manifest covering annotate_pairs_v5.py.**
+- **The 12-image glossy subset is not detector-blind in the held-out sense.** The frozen detector was run on these
+  images for the Study 2 calibration; the numbers were never shown to the owner. **The owner accepts this for
+  development data.**
+- **Guide rule approved (owner):** no patches on bare metal, chrome or glass in the glossy subset
+  (GLOSSY_ANNOTATION.md §4).

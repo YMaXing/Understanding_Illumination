@@ -604,13 +604,85 @@ def cmd_report(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- bundle x ISD error (owner, 2026-11-12)
+def _isd_one(job):
+    """Benchmark v2 image: weight-form shadow recall of frozen step - material and of the frozen bundle (GT centreline
+    pixels with w_illum < 0.5; |s(4)| weights as major_edges.gt_weights)."""
+    cv2.setNumThreads(1)
+    import bundle_v2 as BV
+    import major_edges as MJ
+    import make_benchmark as MB
+    row = job
+    img = C.load_rgb(C.OUT / "benchmark_v2" / "images" / f"{row['id']}.tif")
+    isd_raw = cv2.imread(row["isd"], cv2.IMREAD_UNCHANGED)
+    raw, _ = MJ.step_load(C.OUT / "baseline" / "step" / "bench_v2" / f"{row['id']}.npz")
+    res, cal = BV.run_image(img, isd_raw, raw)
+    gtw = MJ.gt_weights("v2", row["id"], img, isd_raw, dict(gt=str(C.OUT / "benchmark_v2" / row["gt"]), w=float(row["w"]), is_orig=False))
+    r_, c_ = gtw["gt_r"].astype(int), gtw["gt_c"].astype(int)
+    wt = np.abs(gtw["gt_s4"].astype(np.float64))
+    out = {}
+    for arm in ("baseline", "bundle"):
+        hit = res[arm]["w_illum"][r_, c_] < 0.5
+        out[arm] = ((wt * hit).sum(), wt.sum(), int(hit.sum()), len(hit))
+    gt = np.load(C.OUT / "benchmark_v2" / row["gt"])
+    isd = C.unit(isd_raw.astype(np.float64))
+    valid = np.all((img > 0) & (img < 65000), -1)
+    nm = C.unit(isd[valid].mean(0))
+    n = np.ones(3) / np.sqrt(3)
+    toward = None
+    if float(row["delta"]) > 0:
+        n_inj = MB.rotation(gt["axis"], float(row["delta"])) @ nm
+        ang = lambda v: np.degrees(np.arccos(np.clip(abs(C.unit(v) @ n), -1, 1)))
+        toward = bool(ang(n_inj) < ang(nm))
+    return dict(id=row["id"], set=row["set"], delta=float(row["delta"]), toward=toward, res=out, cal_src=cal["src"])
+
+
+def cmd_isd_error(a):
+    if a.report_only and (OUT / "isd_error.json").exists():
+        res = json.loads((OUT / "isd_error.json").read_text())
+    else:
+        rows = [r for r in csv.DictReader(open(C.OUT / "benchmark_v2" / "manifest.csv")) if r["set"] in ("base", "d0")]
+        with ProcessPoolExecutor(a.workers, initializer=cv2.setNumThreads, initargs=(1,)) as ex:
+            res = list(ex.map(_isd_one, rows))
+        (OUT / "isd_error.json").write_text(json.dumps(res, default=float))
+    rate = lambda R, arm: (lambda x: (x[0] / max(x[1], 1e-12), x[2] / max(x[3], 1)))(np.sum([r["res"][arm] for r in R], 0))
+    L = ["# Bundle × ISD error on benchmark v2 (synthetic; weight form)", "",
+         "Shadow recall = GT centreline pixels with w_illum < 0.5 (|s(4)|-weighted; unweighted in brackets). The bundle is the frozen "
+         "bundle_h29_v2; step − material the frozen baseline (soft 2 / 1). δ = the injected ISD error; the detector gets the "
+         "unrotated map. Toward neutral = the rotation moves the image-mean ISD closer to (1,1,1). `study2.py isd-error`.", "",
+         "| group | images | step − material | bundle | Δ (bundle − SM) |", "|---|---|---|---|---|"]
+    groups = [("δ = 0 twins (d0)", [r for r in res if r["set"] == "d0"]), ("benchmark v2 base, all", [r for r in res if r["set"] == "base"])]
+    for lo, hi in ((0, 1), (1, 2), (2, 3), (3, 4), (4, 99)):
+        groups.append((f"base, δ {lo}–{hi}°" if hi < 99 else f"base, δ > {lo}°", [r for r in res if r["set"] == "base" and lo <= r["delta"] < hi]))
+    groups += [("base, rotated toward neutral", [r for r in res if r["set"] == "base" and r["toward"] is True]),
+               ("base, rotated away from neutral", [r for r in res if r["set"] == "base" and r["toward"] is False])]
+    for nm_, R in groups:
+        if not R:
+            L.append(f"| {nm_} | 0 | – | – | – |")
+            continue
+        a_, b_ = rate(R, "baseline"), rate(R, "bundle")
+        L.append(f"| {nm_} | {len(R)} | {a_[0]:.3f} ({a_[1]:.3f}) | {b_[0]:.3f} ({b_[1]:.3f}) | {b_[0] - a_[0]:+.3f} |")
+    for lo, hi in ((0, 2), (2, 99)):
+        for tw in (True, False):
+            R = [r for r in res if r["set"] == "base" and lo <= r["delta"] < hi and r["toward"] is tw]
+            if R:
+                a_, b_ = rate(R, "baseline"), rate(R, "bundle")
+                L.append(f"| base, δ {lo}–{hi if hi < 99 else 'max'}°, {'toward' if tw else 'away'} | {len(R)} | {a_[0]:.3f} | {b_[0]:.3f} | {b_[0] - a_[0]:+.3f} |")
+    rd = DOC / "isd_error.reading.md"
+    if rd.exists():
+        L += ["", rd.read_text().rstrip()]
+    (DOC / "isd_error.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["gloss", "build", "run", "report"])
+    ap.add_argument("cmd", choices=["gloss", "build", "run", "report", "isd-error"])
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--report-only", action="store_true", help="isd-error: re-report from the saved results")
     a = ap.parse_args()
     cv2.setNumThreads(1)
-    {"gloss": cmd_gloss, "build": cmd_build, "run": cmd_run, "report": cmd_report}[a.cmd](a)
+    {"gloss": cmd_gloss, "build": cmd_build, "run": cmd_run, "report": cmd_report, "isd-error": cmd_isd_error}[a.cmd](a)
 
 
 if __name__ == "__main__":

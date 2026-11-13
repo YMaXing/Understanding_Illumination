@@ -1,0 +1,77 @@
+# Glossy dev subset: annotation addendum to guide v3 (reviewed 2026-11-12)
+
+**Scope.** 12 glossy dev images. These are **development data, not a test set**.
+
+**Unchanged from `ANNOTATION_GUIDE_v3.md`:** spacing (§1), patch rules (§2), the m-pair definition (§3), the i / b
+definitions (§4), the major tag (§6) and reviews (§7). Only what differs or is added is written here.
+
+- **You see no detections and no ISD.** The tool shows the tonemapped image, the ×4 view and the bad-pixel overlay
+  (saturated / near-black) only.
+- **Tool:** `annotate_pairs_v5.py` (the held-out annotator plus the session and G-tag options). **Session:** `glossy_dev_12`.
+  - Own browser storage key `pair_annot_v1__glossy_dev_12`.
+  - The tool refuses files from any other session, and files with pairs on images outside these 12.
+- **Images, in this order:** acharya_mrudula_072, baskar_akilan_005, adke_neel_037, taiwei_cui_105,
+  baskar_akilan_030, gade_surabhi_013, acharya_mrudula_113, taiwei_cui_100, visaria_keval_025, baskar_akilan_013,
+  taiwei_cui_097, visaria_keval_036.
+- **No inclusion check** (`X`): every image is annotated. Use `X` only if an image turns out unusable, and note why.
+
+## 1. Targets
+
+- About **15 i + 15 m per image** (the top bar shows the 15 / 15 targets).
+- **At least 8 i pairs on glossy surfaces** per image where the image has them.
+- Matte pairs at normal density: annotate the matte parts of each image as in guide v3, and don't skip them to reach
+  the glossy counts.
+
+## 2. The G tag (new; key `G` = Shift+g)
+
+- **Tag a pair `G` when its patches lie on a glossy surface:** car paint, painted metal or wood with visible sheen,
+  glazed ceramic, polished stone, varnished or lacquered surfaces.
+  - For b and m pairs: tag G when at least one side is a glossy surface.
+- **In annotate mode** `G` tags the pair just placed (press again to remove). **In edit mode** it toggles the selected
+  pair (logged).
+- Pairs show `G` in their label; the info panel shows "glossy yes / no".
+- G is a property of the surface, not of the edge. It is independent of `M` (major).
+
+## 3. i pairs on glossy surfaces
+
+- **Same rules as guide v3 §4:** A lit, B in shadow, same material and surface.
+- **Patches off specular highlights and sharp reflections.** Check with `x` (saturated pixels) and by eye. The
+  patches themselves must not contain reflected objects, sky reflections or glints.
+- **A shadow next to a highlight is fine:** place the lit patch beside the highlight, not on it.
+- **The sheen itself is not a reason to skip.** On a glossy surface the shadow may look greyer or bluer than the same
+  paint in light. That is exactly what this subset is for: label it `i` if it is a cast shadow on the same surface.
+- Prefer shadow edges at least about 50 px long on the glossy surface; place several pairs along long ones (spacing
+  §1).
+
+## 4. m pairs on glossy material boundaries
+
+- **Material boundaries on glossy surfaces,** same illumination on both sides (both lit, or both in the same umbra).
+- **Deliberately include lightness-only ones**, where the hue is the same and only the lightness differs:
+  - **taiwei_cui_097:** the bands;
+  - **visaria_keval_036:** the tiles.
+- Also chromatic glossy boundaries (for example two paint colours).
+- **No patches on bare metal, chrome or glass, for any pair type** (owner, 2026-11-12). These mostly show
+  reflections rather than their own surface; the screening criterion for the glossy test set excludes metal too.
+
+## 5. b pairs
+
+- **Shadows crossing glossy material boundaries:** the shadow edge coincides with a boundary between two materials, at
+  least one of them glossy. **A on the lit side** (guide v3 §4). Tag G.
+
+## 6. Workflow
+
+1. **Open the tool:** `illumination_edge/outputs/glossy_dev_annot/annotate/annotate_glossy_dev.html`, with its
+   `annotate_glossy_dev_data/` folder next to it. From Windows:
+   `F:\NEU_Seattle\CS_7980 Research Capstone\Project\codebase\illumination_edge\outputs\glossy_dev_annot\annotate\annotate_glossy_dev.html`.
+2. **Save often.** Press `s`; every save downloads a new `pairs_<time>.json`. Copy the saves into
+   `illumination_edge/glossy_dev/annotation/`.
+3. **QC:** `illumination_edge/run.sh glossy_annot.py check illumination_edge/glossy_dev/annotation/pairs_<latest>.json`.
+   - It reports hard violations (patches leaving the image, half < 2, bad pixels in a patch, a wrong session), the
+     per-image counts and the glossy counts.
+   - Fix the hard violations in edit mode and save again.
+4. **Freeze:** after QC is clean, the snapshot is frozen and hashed. The labels never change after that.
+   `glossy_annot.py export` writes `pairs.csv` with the `glossy` column.
+
+**Sky rule:** as guide v3 §2, no patch pixel on the sky and about a 10 px margin from the skyline. At scoring, pairs on
+geom_v1_1 sky masks are dropped. These images have no geom_v1_1 run yet; that runs before scoring, never shown in the
+tool.

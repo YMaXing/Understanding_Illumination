@@ -1,6 +1,6 @@
 # Glossy evaluation set: H35's benefit (QUEUE 37)
 
-Status: DRAFT (revised 2026-11-12: test order with the frozen bundle; the 40 glossy dev images excluded; the gloss criterion FAILED its calibration check (§2); nothing selected, annotated or run)
+Status: DRAFT (revised 2026-11-12: manual pre-registered screen replaces the gloss score; two tests: SM + H35, bundle + H35 (S-corrected z); Study 2 variants closed; nothing screened, annotated or run)
 
 ## 1. Purpose and why a selected set
 
@@ -14,53 +14,28 @@ Status: DRAFT (revised 2026-11-12: test order with the frozen bundle; the 40 glo
 - **Consequences of selecting:** the result applies to gloss-selected images only. It is **not** an estimate for
   random images, and this set is kept separate from the fresh random set (FRESH_PROTOCOL.md).
 
-## 2. Image pool and selection (image-only; no detector outputs)
+## 2. Image pool and selection: pre-registered manual screen (owner, 2026-11-12)
 
-- **Pool:** the seeded sequence `outputs/heldout/sample.json` (tracked copy `heldout_frozen/sample.json`; seed
-  20261109).
-  - Positions 1–25 are consumed.
-  - The fresh random set takes the first N_f eligible images from position 26 (FRESH_PROTOCOL.md §3).
-  - The fresh random set is annotated from position 26 in batches, and its N is fixed later (FRESH_PROTOCOL.md §3).
-  - **The glossy scan therefore starts at position 251**, which leaves positions 26–250 to the fresh set. It skips
-    used and excluded images, and any image already annotated for the fresh set.
-  - **The 40 glossy dev images** (`image_data/glossy/`, owner's audit) are development data and are excluded from this
-    test set (owner, 2026-11-12).
-  - **[flag, owner]** 251 is my choice: the fresh set needs at most about 120 images plus skips (FRESH_PROTOCOL §5).
-    Lean: 251.
-- **Gloss criterion G** (computed from the image file only; no detector, ISD-free, no geometry network, no labels).
-  On the 16-bit linear RGB image I:
-  1. valid pixels: 0 < I_c < 65000 in every channel;
-  2. blur at 5×5. Luma Y = mean_c I; chroma c = (max_c I − min_c I) / max_c I;
-  3. highlight pixels: valid, Y ≥ the image's 99th percentile of valid Y, c ≤ 0.08 (near-neutral);
-  4. highlight components: 8-connected, ≥ 4 px. One counts as **specular on a chromatic surface** when the median
-     chroma of its 3–9 px outer ring is ≥ 0.25;
-  5. **G** = the number of counted highlight pixels / the number of valid pixels × 10⁴. That is highlight area per
-     10,000 px on chromatic surfaces.
-- **Selection:**
-  - Compute G on every eligible image of the pool before any annotation.
-  - T = the 80th percentile of G over that pool. The file of G values is hashed and its SHA-256 recorded here.
-  - Walk the sequence in draw order from the start position and take every image with G ≥ T until **N_g = 20**
-    images are collected (§6).
-  - Images excluded by the annotation tool's existing rules are skipped and logged.
-- **Calibration check (Study 3), before selection** (this may revise the criterion; nothing else may):
-  - On the whole val_set pool, 084 must rank in the top 20% by G.
-  - The matte dev images (for example 075, 076, 082) should rank low.
-  - Study 3 also reports the share of pool images flagged.
-  - On the synthetic glossy set, G is reported but not required: the synthetic offset is a uniform sheen without
-    highlights.
-  - If the check fails, the criterion is revised on dev only and the check rerun. Every revision is logged.
-- **[result 2026-11-12] The check FAILED** (`walkthrough/study2/gloss_prevalence.md`).
-  - 084 has G = 0: rank 172 of 503, at the 33rd percentile, not flagged.
-  - The matte dev images 075 and 076 are flagged (88th and 92nd percentiles).
-  - Only 8 of the 27 category-A glossy images are flagged; 10 of 40 in all.
-  - The specular-highlight criterion does not capture the gloss in these images. A revised criterion (on dev only)
-    needs an owner decision before any selection.
-- **[flag, owner] The criterion targets specular highlights, while H35 models an additive neutral term (sheen or
-  ambient).** Both arise on glossy surfaces, but highlights are only a proxy for H35's condition.
-  - The alternative is a chroma–luma slope: on additive-term surfaces, dark pixels are less saturated than bright
-    pixels of the same hue. It is closer to H35's physics but confounded by the ISD (shadow colour), which is why it
-    is not the default.
-  - Lean: highlights as primary; report the slope statistic per selected image as a descriptor.
+The automatic gloss score was dropped: it failed its calibration check (084 had G = 0; matte 075 and 076 were
+flagged). The record is in `walkthrough/study2/gloss_prevalence.md`.
+
+- **Pool and order:** the seeded draw sequence (`heldout_frozen/sample.json`), starting after the fresh set's maximum
+  range.
+  - The fresh set's maximum range is 160 counted images, the 160th eligible image from position 26 being at
+    **position 199**, so screening starts at **position 200**.
+  - Skipped: the 40 glossy dev images (development data, excluded from this test set), the held-out images, and
+    sample.json's excluded list.
+  - 267 screenable images (`glossy_test/screening/screen_list.json`).
+- **Screen:** by the owner, blind to detector outputs, on tonemapped previews only, in strict draw order.
+  - Tool: `glossy_screen.py build` → `outputs/glossy_screen/screen.html`. Own storage key `glossy_screen_v1`; no
+    overlays.
+- **Inclusion criterion (as shown on the page):** the image has a cast-shadow edge at least 50 px long on a
+  **non-metal glossy surface**: car paint, painted metal or wood with visible sheen, glazed ceramic, polished stone.
+- **Recording:** every screened image gets yes / no and a one-line reason (`glossy_screen.py export` →
+  `glossy_test/screening/screening.csv`). This also estimates the prevalence.
+- **Test set:** the first 20 included images in draw order (`glossy_test/screening/test_set.json`).
+- **No re-screening after annotation starts.** The screening file is hashed before any annotation, and its SHA-256 is
+  recorded here.
 
 ## 3. Annotation
 
@@ -74,10 +49,10 @@ Status: DRAFT (revised 2026-11-12: test order with the frozen bundle; the 40 glo
 | arm | definition | status |
 |---|---|---|
 | SM | frozen step − material | frozen (`frozen/MANIFEST.json`) |
-| SM + H35 | H35 (all constraints, frozen settings) releasing pixels from the frozen material edges | **to freeze** (new manifest) |
+| SM + H35 | H35 (all constraints, frozen settings) releasing pixels from the frozen material edges | **to freeze in `frozen/bundle_h35/`** on owner approval |
 | bundle | H29 + V2 colour-blind gate (soft 2/1) | frozen (`frozen/bundle_h29_v2/`, 2026-11-12) |
-| bundle + H35 | the bundle with H35 (all constraints) releasing pixels from its H29 material edges before the gate; whether V2's z uses the S-corrected step is decided from Study 2 item 7 before the freeze | **to freeze** |
-| Study 2 variants | defined by Study 2 before any glossy-set data: (a) percentile darkest-pixel bound on same-surface pixels; (b) S on the direct–ambient illuminant line; (c) scene-calibrated S. Each is applied to its base as Study 2 specifies. | **to define and freeze after Study 2** |
+| bundle + H35 | the bundle with H35 (all constraints, frozen settings) releasing pixels from its H29 material edges before the gate, **with V2's z computed on the S-corrected step** (declared 2026-11-12; no further tuning) | **to freeze as `frozen/bundle_h35/`** (with SM + H35), on owner approval |
+| ~~Study 2 variants~~ | **closed (owner, 2026-11-12):** (a), (b), (c), the bias gate and the 2 × q68 tolerance did not improve on frozen H35 on synthetic data (`walkthrough/study2/synthetic.md`). Frozen H35 stays; the 084 bound question moves to the real glossy subset (development data). | closed |
 
 - Each H35 arm is compared with its own base, using that base's soft map (SM 2/1, bundle 2/1). bundle + H35 replaces
   C1 + H35 (owner, 2026-11-12).
@@ -97,14 +72,14 @@ Status: DRAFT (revised 2026-11-12: test order with the frozen bundle; the 40 glo
   - **and non-inferiority on confusion:** the Δ weight confusion_long CI upper bound is ≤ +0.01.
 - **Order (fixed sequence, owner decision 2026-11-11; each test only if the previous passed):**
   1. SM + H35 vs SM;
-  2. bundle + H35 vs bundle (replacing C1 + H35; owner, 2026-11-12);
-  3. the Study 2 variants, in an order fixed at the freeze.
+  2. bundle + H35 (z on the S-corrected step) vs bundle (replacing C1 + H35; owner, 2026-11-12).
+  (The Study 2 variants are closed; no third test.)
 - **Labels:** "superior and non-inferior" / "not shown" / "not tested (sequence stopped)".
 - **No decision role:**
   - harm under zone / strict / weight, now and with the Laplacian restricted;
   - per-image R-ADD-like recoveries;
   - released-pixel counts;
-  - the per-image G and the slope statistic.
+  - per-image screening reasons (from the screen).
 
 ## 6. Sample size (descriptive; to be finalised before selection)
 
@@ -126,8 +101,7 @@ Status: DRAFT (revised 2026-11-12: test order with the frozen bundle; the 40 glo
 
 ## 7. Pre-registration files (to fill before selection)
 
-- G values on the pool and T;
-- the selection log;
-- the manifests of SM + H35 and the Study 2 variants;
+- the screening file (`glossy_test/screening/screening.csv`) and the test set (SHA-256);
+- the manifest of `frozen/bundle_h35/` (SM + H35, bundle + H35 with S-corrected z);
 - the snapshot of the glossy pairs;
 - the scorer and its dev dry run.
