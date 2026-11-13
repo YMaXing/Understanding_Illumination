@@ -357,7 +357,7 @@ def cmd_auc(a):
 def cmd_power(a):
     """Item 5: fresh-set power for H29 + V2 vs step - material at a lighter annotation density: per simulated image,
     10 i pairs, 10 m pairs and round(10 n_b / n_i) b pairs drawn without replacement (all if fewer). Development effect
-    shrunk by half per pair (arm contribution moved halfway to the reference). 2000 simulated sets (seed 1), each with
+    shrunk by half by SHIFTING the bootstrap D by half the development D (corrected 2026-11-12). 2000 simulated sets (seed 1), each with
     the protocol's image bootstrap (2000, seed 0). Full density reported beside it."""
     DOC.mkdir(parents=True, exist_ok=True)
     Z, desc, keys, by_img = S1D.load()
@@ -373,10 +373,10 @@ def cmd_power(a):
             t, w = r["t"], r["w4"]
             if r["type"] == "m":
                 a_, r_ = ca[t]["wrel_long"], cr[t]["wrel_long"]
-                rows["m"].append([0, 0, 0, w * (r_ + 0.5 * (a_ - r_)), w, w * r_])
+                rows["m"].append([0, 0, 0, w * a_, w, w * r_])
             else:
                 a_, r_ = ca[t]["wrel"], cr[t]["wrel"]
-                rows[r["type"]].append([w * (r_ + 0.5 * (a_ - r_)), w, w * r_, 0, 0, 0])
+                rows[r["type"]].append([w * a_, w, w * r_, 0, 0, 0])
         per.append({g: np.array(v).reshape(-1, 6) for g, v in rows.items()})
 
     def sample(img, rng, light):
@@ -391,11 +391,15 @@ def cmd_power(a):
                 parts.append(img[g][sel])
         return np.concatenate(parts).sum(0)
 
+    # shrinkage by SHIFT (corrected 2026-11-12): half the development D is subtracted from every bootstrap D
+    _T = sum(np.concatenate([p_["i"], p_["b"], p_["m"]]).sum(0) for p_ in per)
+    shift = {lam: 0.5 * ((_T[0] - _T[2]) / _T[1] - lam * (_T[3] - _T[5]) / _T[4]) for lam in (0.25, 0.5)}
+
     def lower(rows_, idx):
         S_ = rows_[idx].sum(1)
         dr = (S_[:, 0] - S_[:, 2]) / np.maximum(S_[:, 1], 1e-12)
         dc = (S_[:, 3] - S_[:, 5]) / np.maximum(S_[:, 4], 1e-12)
-        return np.percentile(dr - 0.25 * dc, 2.5), np.percentile(dr - 0.5 * dc, 2.5)
+        return np.percentile(dr - 0.25 * dc, 2.5) - shift[0.25], np.percentile(dr - 0.5 * dc, 2.5) - shift[0.5]
 
     mean_pairs = np.mean([len(p["i"]) + len(p["m"]) + len(p["b"]) for p in per])
     L = ["# Fresh-set power at a lighter annotation density (H29 + V2 vs step − material; effect halved)", "",
@@ -423,7 +427,7 @@ def cmd_power(a):
 
 
 def cmd_power_designs(a):
-    """Owner 2026-11-12: power for H29 + V2 vs step - material (development effect halved per pair) for asymmetric
+    """Owner 2026-11-12: power for H29 + V2 vs step - material (development effect halved by shift) for asymmetric
     annotation designs (i, m) per image in {(15, 25), (10, 30), (20, 20)} plus full density, at N = 40 / 50 / 60.
     Per simulated image: n_i i pairs and n_m m pairs drawn without replacement (all if fewer), b pairs in proportion to
     i (round(n_i x n_b / n_i_image)). 2000 simulated sets (seed 1), each with the protocol's image bootstrap (2000,
@@ -442,10 +446,10 @@ def cmd_power_designs(a):
             t, w = r["t"], r["w4"]
             if r["type"] == "m":
                 a_, r_ = ca[t]["wrel_long"], cr[t]["wrel_long"]
-                rows["m"].append([0, 0, 0, w * (r_ + 0.5 * (a_ - r_)), w, w * r_])
+                rows["m"].append([0, 0, 0, w * a_, w, w * r_])
             else:
                 a_, r_ = ca[t]["wrel"], cr[t]["wrel"]
-                rows[r["type"]].append([w * (r_ + 0.5 * (a_ - r_)), w, w * r_, 0, 0, 0])
+                rows[r["type"]].append([w * a_, w, w * r_, 0, 0, 0])
         per.append({g: np.array(v).reshape(-1, 6) for g, v in rows.items()})
 
     def sample(img, rng, design):
@@ -463,11 +467,15 @@ def cmd_power_designs(a):
                 cnt += len(sel)
         return np.concatenate(parts).sum(0), cnt
 
+    # shrinkage by SHIFT (corrected 2026-11-12): half the development D is subtracted from every bootstrap D
+    _T = sum(np.concatenate([p_["i"], p_["b"], p_["m"]]).sum(0) for p_ in per)
+    shift = {lam: 0.5 * ((_T[0] - _T[2]) / _T[1] - lam * (_T[3] - _T[5]) / _T[4]) for lam in (0.25, 0.5)}
+
     def lower(rows_, idx):
         S_ = rows_[idx].sum(1)
         dr = (S_[:, 0] - S_[:, 2]) / np.maximum(S_[:, 1], 1e-12)
         dc = (S_[:, 3] - S_[:, 5]) / np.maximum(S_[:, 4], 1e-12)
-        return np.percentile(dr - 0.25 * dc, 2.5), np.percentile(dr - 0.5 * dc, 2.5)
+        return np.percentile(dr - 0.25 * dc, 2.5) - shift[0.25], np.percentile(dr - 0.5 * dc, 2.5) - shift[0.5]
 
     designs = [("15 i + 25 m", (15, 25)), ("10 i + 30 m", (10, 30)), ("20 i + 20 m", (20, 20)), ("full density", None)]
     if a.designs:

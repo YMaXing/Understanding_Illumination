@@ -2281,3 +2281,35 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - No further tuning on the 25 development images (owner).
 - **Accepted (owner):** the enforced walkthrough.py copy, the per-image D contributions (fresh secondaries), and the
   export arms `h29` / `bundle`.
+
+## 2026-11-12: power audit (owner: scale-vs-shift); FRESH ON HOLD; GLOSSY order; Study 2 (no-annotation parts)
+
+- **Power audit, every power computation in the repo:**
+  - **Affected:** study1d.py `power`, study1e.py `power` and `power-designs`, and their reports (study1d/power.md,
+    study1e/power_density.md, power_designs.md, power_designs_ext.md), plus the FRESH_PROTOCOL §5 design table.
+    - All are corrected (shrinkage by shift), recomputed and annotated.
+    - Corrected: H29 + V2 vs SM with the effect halved (D(0.25) +0.013) reaches 0.8 at λ 0.25 only at N 240 (full
+      density); no annotation design does at N ≤ 120. For λ 0.5: about 45 images at full density.
+  - **Unaffected (no shrinkage):** prereg_diag.py (HELDOUT_PROTOCOL power), validation.py power (VALIDATION_PROTOCOL
+    §7), post_validation.py fresh-power (the FRESH §7 candidate-1 archive), bundle_v2.py power (fixed last round).
+    GLOSSY_PROTOCOL §6 scenario power has not been computed; it is a mixture scenario, annotated.
+  - The frozen code copies of study1d / study1e keep the old power functions. The runner does not use them.
+- **FRESH_PROTOCOL.md: ON HOLD** (owner), with the reason recorded at its head; reopen only after a downstream loss
+  pilot; λ 0.25 stays primary.
+- **GLOSSY_PROTOCOL.md (draft):**
+  - test order: SM + H35, then bundle + H35 (replacing C1 + H35), then the Study 2 variants;
+  - the 40 glossy dev images are excluded from its test set.
+- **Gloss prevalence (item 5): the specular-highlight criterion FAILS its calibration check.**
+  - 084 has G = 0 (rank 172 / 503); 075 and 076 are flagged; 10 / 40 glossy images are flagged.
+  - **[flag, owner]** A criterion revision is needed before selection.
+- **Study 2 synthetic** (`walkthrough/study2/synthetic.md`):
+  - **Variants:** none beats frozen H35's recall-for-risk trade. (a) has the highest risk (+0.086 on glossy
+    lightness-only); (b) has the best neutral-glossy gain (+0.012) at +0.041 risk; (c) no gain; bias-gated is nearly
+    inert; the 2 × q68 tolerance barely binds.
+  - **H35 × V2:**
+    - the bundle cuts the synthetic lightness-only illumination rate 0.785 → 0.181;
+    - **[flag]** but it costs about 0.11 synthetic shadow recall, on the v2 base too: probably benchmark v2's 0–4° ISD
+      error;
+    - 084: bundle + H35 R-ADD 7 → 13 relaxed; the S-corrected z gives +0.007 recall; no new m relaxation.
+  - **[choice]** the variant definitions are recorded in the `study2.py` docstring (5th-percentile bound, β grid,
+    orientation bins, 30% / 10° plausibility).

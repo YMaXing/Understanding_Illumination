@@ -26,7 +26,8 @@ with their median step vector v, median ISD u and per-channel noise sv).
     m = sigmoid(-(z - t) / w); soft x m(nearest detection); weight form as the validation metric (all pairs).
 (c) Case checks: visaria_keval_076, amir_adnan_096 (recall losses); baskar_akilan_047, acharya_mrudula_039 (gains).
 power: the best variant (highest pooled D(0.25) of H29 + V vs step - material); its per-image development effect
-    shrunk by half (arm numerators moved halfway back to the reference); 25 development images resampled to N
+    shrunk by half by SHIFTING the bootstrap distribution of D by half the development D (corrected 2026-11-12: the earlier
+    scaling of the arm numerators left the power unchanged); 25 development images resampled to N
     (2000 simulated sets, seed 1), each with the protocol's image bootstrap (2000, seed 0).
 """
 
@@ -372,20 +373,20 @@ def cmd_power(a):
         rows.append([sum(r["w4"] * ca[r["t"]]["wrel"] for r in ib), sum(r["w4"] for r in ib), sum(r["w4"] * cr[r["t"]]["wrel"] for r in ib),
                      sum(r["w4"] * ca[r["t"]]["wrel_long"] for r in m), sum(r["w4"] for r in m), sum(r["w4"] * cr[r["t"]]["wrel_long"] for r in m)])
     X = np.array(rows)
-    Xh = X.copy()
-    Xh[:, 0] = X[:, 2] + 0.5 * (X[:, 0] - X[:, 2])
-    Xh[:, 3] = X[:, 5] + 0.5 * (X[:, 3] - X[:, 5])
+    Xh = X                     # shrinkage is a SHIFT of the bootstrap distribution (corrected 2026-11-12; scaling the
+    #                            per-pair differences would scale every bootstrap D alike and leave the power unchanged)
 
     def lower(rows_, idx):
         S_ = rows_[idx].sum(1)
         dr = (S_[:, 0] - S_[:, 2]) / np.maximum(S_[:, 1], 1e-12)
         dc = (S_[:, 3] - S_[:, 5]) / np.maximum(S_[:, 4], 1e-12)
-        return np.percentile(dr - 0.25 * dc, 2.5), np.percentile(dr - 0.5 * dc, 2.5)
+        return np.percentile(dr - 0.25 * dc, 2.5) - shift[0.25], np.percentile(dr - 0.5 * dc, 2.5) - shift[0.5]
 
     point = lambda R_, lam: (R_[:, 0].sum() - R_[:, 2].sum()) / R_[:, 1].sum() - lam * (R_[:, 3].sum() - R_[:, 5].sum()) / R_[:, 4].sum()
-    L = ["# Fresh-set power for the best Study-1d variant (development effect shrunk by half)", "",
+    shift = {lam: 0.5 * point(X, lam) for lam in (0.25, 0.5)}
+    L = ["# Fresh-set power for the best Study-1d variant (development effect shrunk by half, by shift)", "",
          f"Arm: H29 + {B['best']} vs step − material (weight form). Development D(0.25) {point(X, 0.25):+.4f}, D(0.5) {point(X, 0.5):+.4f}; "
-         f"after halving: D(0.25) {point(Xh, 0.25):+.4f}, D(0.5) {point(Xh, 0.5):+.4f}. Simulation: `study1d.py` docstring.", "",
+         f"after halving (shift): D(0.25) {0.5 * point(X, 0.25):+.4f}, D(0.5) {0.5 * point(X, 0.5):+.4f}. Simulation: `study1d.py` docstring.", "",
          "| fresh images N | P(D(0.25) lower > 0) | P(D(0.5) lower > 0) |", "|---|---|---|"]
     rng = np.random.default_rng(1)
     res = {}

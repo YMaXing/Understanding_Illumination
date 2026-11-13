@@ -1,6 +1,6 @@
 # Glossy evaluation set: H35's benefit (QUEUE 37)
 
-Status: DRAFT (revised 2026-11-11 after the post-validation review; nothing selected, annotated or run; arms are frozen only after Study 2 defines the variants)
+Status: DRAFT (revised 2026-11-12: test order with the frozen bundle; the 40 glossy dev images excluded; the gloss criterion FAILED its calibration check (§2); nothing selected, annotated or run)
 
 ## 1. Purpose and why a selected set
 
@@ -23,6 +23,8 @@ Status: DRAFT (revised 2026-11-11 after the post-validation review; nothing sele
   - The fresh random set is annotated from position 26 in batches, and its N is fixed later (FRESH_PROTOCOL.md §3).
   - **The glossy scan therefore starts at position 251**, which leaves positions 26–250 to the fresh set. It skips
     used and excluded images, and any image already annotated for the fresh set.
+  - **The 40 glossy dev images** (`image_data/glossy/`, owner's audit) are development data and are excluded from this
+    test set (owner, 2026-11-12).
   - **[flag, owner]** 251 is my choice: the fresh set needs at most about 120 images plus skips (FRESH_PROTOCOL §5).
     Lean: 251.
 - **Gloss criterion G** (computed from the image file only; no detector, ISD-free, no geometry network, no labels).
@@ -47,6 +49,12 @@ Status: DRAFT (revised 2026-11-11 after the post-validation review; nothing sele
   - On the synthetic glossy set, G is reported but not required: the synthetic offset is a uniform sheen without
     highlights.
   - If the check fails, the criterion is revised on dev only and the check rerun. Every revision is logged.
+- **[result 2026-11-12] The check FAILED** (`walkthrough/study2/gloss_prevalence.md`).
+  - 084 has G = 0: rank 172 of 503, at the 33rd percentile, not flagged.
+  - The matte dev images 075 and 076 are flagged (88th and 92nd percentiles).
+  - Only 8 of the 27 category-A glossy images are flagged; 10 of 40 in all.
+  - The specular-highlight criterion does not capture the gloss in these images. A revised criterion (on dev only)
+    needs an owner decision before any selection.
 - **[flag, owner] The criterion targets specular highlights, while H35 models an additive neutral term (sheen or
   ambient).** Both arise on glossy surfaces, but highlights are only a proxy for H35's condition.
   - The alternative is a chroma–luma slope: on additive-term surfaces, dark pixels are less saturated than bright
@@ -67,11 +75,12 @@ Status: DRAFT (revised 2026-11-11 after the post-validation review; nothing sele
 |---|---|---|
 | SM | frozen step − material | frozen (`frozen/MANIFEST.json`) |
 | SM + H35 | H35 (all constraints, frozen settings) releasing pixels from the frozen material edges | **to freeze** (new manifest) |
-| C1 | candidate 1 (H29 + soft 1/1) | frozen (`frozen/candidate1/`) |
-| C1 + H35 | as validated | frozen (`frozen/c1_h35/`) |
+| bundle | H29 + V2 colour-blind gate (soft 2/1) | frozen (`frozen/bundle_h29_v2/`, 2026-11-12) |
+| bundle + H35 | the bundle with H35 (all constraints) releasing pixels from its H29 material edges before the gate; whether V2's z uses the S-corrected step is decided from Study 2 item 7 before the freeze | **to freeze** |
 | Study 2 variants | defined by Study 2 before any glossy-set data: (a) percentile darkest-pixel bound on same-surface pixels; (b) S on the direct–ambient illuminant line; (c) scene-calibrated S. Each is applied to its base as Study 2 specifies. | **to define and freeze after Study 2** |
 
-- Each H35 arm is compared with its own base, using that base's soft map (SM 2/1, C1 1/1).
+- Each H35 arm is compared with its own base, using that base's soft map (SM 2/1, bundle 2/1). bundle + H35 replaces
+  C1 + H35 (owner, 2026-11-12).
 - **The earlier ×1.5 bound variant is superseded by Study 2 variant (a)**, which addresses the same open question
   (084's bound binds).
 - Before the freeze, Study 2 reports each variant's synthetic risk: glossy, glossy lightness-only (neutral and
@@ -88,7 +97,7 @@ Status: DRAFT (revised 2026-11-11 after the post-validation review; nothing sele
   - **and non-inferiority on confusion:** the Δ weight confusion_long CI upper bound is ≤ +0.01.
 - **Order (fixed sequence, owner decision 2026-11-11; each test only if the previous passed):**
   1. SM + H35 vs SM;
-  2. C1 + H35 vs C1;
+  2. bundle + H35 vs bundle (replacing C1 + H35; owner, 2026-11-12);
   3. the Study 2 variants, in an order fixed at the freeze.
 - **Labels:** "superior and non-inferior" / "not shown" / "not tested (sequence stopped)".
 - **No decision role:**
@@ -109,6 +118,11 @@ Status: DRAFT (revised 2026-11-11 after the post-validation review; nothing sele
     effect, and reported here before selection.
   - Whether 20 is enough depends on p, which the gloss criterion's hit rate decides. A null here means "not shown on
     gloss-selected images", not "no effect".
+  - **[power audit 2026-11-12]** No scenario power has been computed yet.
+    - The mixture scenario (a share p of images respond like 084) changes the effect through which images carry it, not
+      by scaling per-pair differences, so it is not affected by the scale-vs-shift error.
+    - Any shrinkage of an effect here must be a shift of the bootstrap distribution, with variability kept (DECISIONS.md
+      2026-11-12).
 
 ## 7. Pre-registration files (to fill before selection)
 

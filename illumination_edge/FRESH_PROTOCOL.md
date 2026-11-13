@@ -116,12 +116,16 @@ ranges.
 
 | annotation design per image | N | pairs | P(D(0.25) lower > 0) | P(D(0.5) lower > 0) |
 |---|---|---|---|---|
-| 15 i + 25 m | 40 / 50 / 60 | 1,572 / 1,964 / 2,357 | 0.55 / 0.64 / 0.70 | ≥ 0.99 |
-| 10 i + 30 m | 40 / 50 / 60 | 1,469 / 1,837 / 2,206 | 0.52 / 0.59 / 0.65 | ≥ 0.99 |
-| 20 i + 20 m | 40 / 50 / 60 | 1,603 / 2,004 / 2,405 | 0.55 / 0.65 / 0.72 | ≥ 0.99 |
-| full density (as HELDOUT §3) | 40 / 50 / 60 | 3,148 / 3,936 / 4,727 | 0.72 / 0.80 / 0.86 | 1.00 |
-| 20 i + 20 m (extension) | 80 / 100 / 120 | 3,206 / 4,008 / 4,807 | 0.83 / 0.89 / 0.94 | 1.00 |
-| 15 i + 25 m (extension) | 80 / 100 / 120 | 3,144 / 3,927 / 4,713 | 0.80 / 0.89 / 0.93 | 1.00 |
+| 15 i + 25 m | 40 / 50 / 60 | 1,572 / 1,964 / 2,357 | 0.22 / 0.25 / 0.27 | 0.64 / 0.74 / 0.80 |
+| 10 i + 30 m | 40 / 50 / 60 | 1,469 / 1,837 / 2,206 | 0.22 / 0.25 / 0.27 | 0.63 / 0.72 / 0.78 |
+| 20 i + 20 m | 40 / 50 / 60 | 1,603 / 2,004 / 2,405 | 0.20 / 0.22 / 0.25 | 0.61 / 0.71 / 0.79 |
+| full density (as HELDOUT §3) | 40 / 50 / 60 | 3,148 / 3,936 / 4,727 | 0.26 / 0.31 / 0.34 | 0.79 / 0.86 / 0.92 |
+| 20 i + 20 m (extension) | 80 / 100 / 120 | 3,206 / 4,008 / 4,807 | 0.30 / 0.37 / 0.42 | 0.89 / 0.94 / 0.97 |
+| 15 i + 25 m (extension) | 80 / 100 / 120 | 3,144 / 3,927 / 4,713 | 0.31 / 0.41 / 0.45 | 0.89 / 0.94 / 0.98 |
+
+- **[corrected 2026-11-12, power audit]** This table now applies the halving as a shift: Study 1d V2 out-of-fold
+  effect, D(0.25) +0.026 → +0.013. The earlier version (scaled differences) showed the power at the full effect, e.g.
+  0.83 for 20 i + 20 m at N = 80. No design here reaches 0.8 at λ 0.25.
 
 - **Chosen (owner, 2026-11-12): 20 i + 20 m per image, N = 80** (about 3,200 pairs). Its power, 0.83, was estimated
   with the Study 1d out-of-fold cells (sigmoid w ≤ 6).
@@ -171,3 +175,5 @@ ranges.
   - D(0.25): about 200 pooled, about 220 fresh-only;
   - D(0.5): about 30–40.
 - This drove the owner's decision not to test candidate 1 alone at λ 0.25.
+- **[power audit 2026-11-12] Unaffected.** This estimate used the held-out effect as is (`post_validation.py
+  fresh-power`): no shrinkage, so no scale-vs-shift error.
