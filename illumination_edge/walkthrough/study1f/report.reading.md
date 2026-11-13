@@ -24,3 +24,48 @@
     metrics.
   - **[flag, owner]** This argues for judging any gate, and the downstream loss pilot, on the continuous metric too.
     A steeper gate is the more selective one.
+
+## Reading, round 2 (2026-11-12): continuous D(λ), confident gate, H29 power
+
+**Metric rule (owner):** for arms that rescale weights (gates, soft-map width, relaxation strength) the continuous
+D(λ) is primary; pass/fail stays primary for mask changes (H29).
+
+- **Break-even λ, pooled, vs step − material** (continuous / pass/fail):
+  - H29 alone 0.04 / 0.05;
+  - bundle **1.47** / 0.12;
+  - control 1.62 / 0.07;
+  - steep 0.70 / 0.11;
+  - confident gate 0.03 / 0.04.
+- **Continuous D(0.25), pooled, vs step − material:**
+  - H29 +0.009 [+0.004, +0.015];
+  - bundle −0.257 [−0.286, −0.233];
+  - control −0.275 [−0.300, −0.253];
+  - steep −0.076 [−0.098, −0.055];
+  - confident gate +0.013 [+0.007, +0.019].
+- **Every rescaling gate fails the continuous criterion at λ 0.25 and 0.5.** It sheds about 3× more i+b relaxation
+  than long-contour m relaxation: bundle Δ −0.310 vs −0.211.
+- **Confident gate (post hoc, unfitted):** it selects 15 of 868 non-vetoed H29 contours (z ≥ 2, ≥ 16 px).
+  - Recall cost: identical to H29 alone in every |dpar| and width bin (i+b total 0.002 vs step − material); Δ(i+b)
+    relaxation vs H29 is 0.000.
+  - Gain vs H29 alone, pooled: continuous D(0.25) +0.003 [+0.001, +0.007], pass/fail +0.005 [+0.002, +0.009], positive
+    in both subsets.
+  - **But it is not a colour-blind fix.** Colour-blind harm removed 0.02 (62 pairs); colour-blind relaxation retained
+    0.98. The gain comes from other m pairs: retained 0.85 → 0.82.
+  - Why: the contours that harm colour-blind pairs are mostly not confidently neutral by z (median z 0.21,
+    10–90 % −2.34 to 1.47). Of 64 harming contour incidences, 54 have z < 2, 4 are short and only 4 are selected.
+  - **[flag]** So the V2 z score carries little confident signal on the colour-blind edges. The bundle's 0.50 of harm
+    removed came from m dipping just below 0.53 at z ≈ 0.6, not from confident detection.
+- **H29 alone, fresh-set power** (`power_h29.md`; 20 i + 20 m per image; P(lower 95 % bound of D(0.25) > 0)):
+
+  | N | pass/fail, 25-image effect | continuous, 25-image effect | pass/fail, shifted to the 15-image effect | continuous, shifted to the 15-image effect |
+  |---|---|---|---|---|
+  | 20 | 0.78 | 0.90 | 0.21 | 0.33 |
+  | 40 | 0.97 | 0.99 | 0.39 | 0.62 |
+  | 60 | 1.00 | 1.00 | 0.56 | 0.81 |
+  | 80 | 1.00 | 1.00 | 0.68 | 0.90 |
+
+  - **[flag, lean: plan on the shifted rows]** The requested 25-image effect includes dev v2, H29's selection set
+    (dev D(0.25) +0.019 vs +0.006 on the 15).
+  - The shifted rows (15-image effect, 25-image spread) follow the rule against resampling the selection set
+    unadjusted.
+  - H29 is a mask change, so pass/fail is primary: N = 80 gives 0.68 power at the 15-image effect.

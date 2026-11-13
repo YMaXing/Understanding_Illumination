@@ -2,7 +2,8 @@
 """Study 1f: is the frozen V2 gate z discrimination or a blanket down-weighting? (25 development images; descriptive;
 nothing fitted except the control's constant, stated below; no tuning).
 
-    illumination_edge/run.sh study1f.py        # -> walkthrough/study1f/report.md
+    illumination_edge/run.sh study1f.py          # -> walkthrough/study1f/report.md
+    illumination_edge/run.sh study1f.py --power  # -> walkthrough/study1f/power_h29.md (H29 alone, fresh-set power)
 
 Arms (all with the frozen soft map 2 / 1 and the frozen continuation veto, type M or R; zone-level evaluation as
 study1d / bundle_v2.cells_form, which reproduces the frozen runner exactly):
@@ -13,10 +14,15 @@ study1d / bundle_v2.cells_form, which reproduces the frozen runner exactly):
                        m_c = V2's pooled median m over those contours (the H29 contours that relax any edge zone, all
                        25 images; contours, unweighted)
   steep V2 reference   H29 + V2 with t = 1, w = 1 (descriptive only)
+  confident gate       POST HOC, declared by the owner 2026-11-12, unfitted: H29 + m = 0 on non-vetoed contours
+                       >= 16 px with z >= 2 (V2 z), m = 1 everywhere else
 Metrics: weight form (w_illum < 0.5 in the edge zone; D(lambda) with image-bootstrap CI and LOO ranges), colour-blind
 weight-rule harm removed, recall cost by |dpar| bin and by the measured 10-90 % transition width (study2 d0-mechanism);
 and the continuous metric (owner, 2026-11-12): mean relaxation (1 - w_illum) over the edge-zone pixels, |s(4)|-weighted
 over pairs, for i+b pairs, P-COLOURBLIND m pairs and other m pairs, with the ratio retained (arm / step - material).
+Continuous D(lambda) (owner rule 2026-11-12; primary for weight-rescaling arms): delta(mean relaxation on i+b) -
+lambda * delta(mean relaxation on m pairs counting only zone pixels whose nearest detection is on a contour >= 16 px),
+|s|-weighted pooled ratios, image bootstrap (2000, seed 0); break-even lambda = delta_ib / delta_m_long.
 """
 
 import json
@@ -47,13 +53,14 @@ def eval_arm(d, base, m_fn):
     for t, z in A["zones"].items():
         wi = np.array(z["wi"], dtype=np.float32)
         if not len(wi):
-            out[t] = dict(wrel=False, wrel_long=False, harm=False, relax=0.0)
+            out[t] = dict(wrel=False, wrel_long=False, harm=False, relax=0.0, relax_long=0.0)
             continue
         mm = np.array([m_of.get(int(c), 1.0) for c in z["cid"]])
         wn = np.where(mm >= 1.0, wi, 1.0 - (1.0 - wi.astype(np.float64)) * mm)
         rel = wn < 0.5
         out[t] = dict(wrel=bool(rel.any()), wrel_long=bool((rel & np.array(z["nl"], bool)).any()),
-                      harm=bool((rel & np.array(z["gh"], bool)).any()), relax=float(np.mean(1.0 - wn)))
+                      harm=bool((rel & np.array(z["gh"], bool)).any()), relax=float(np.mean(1.0 - wn)),
+                      relax_long=float(np.mean((1.0 - wn) * np.array(z["nl"], bool))))
     return out
 
 
@@ -74,6 +81,7 @@ def main():
         "bundle (frozen V2, t 1, w 6)": ("H29", lambda k, f, key=None: None),
         f"control (z-free, m = {m_c:.3f})": ("H29", None),
         "steep V2 reference (t 1, w 1)": ("H29", None),
+        "confident gate (post hoc; z >= 2 on >= 16 px -> m 0)": ("H29", None),
     }
     cells = {a: {} for a in arms}
     for k in keys:
@@ -82,6 +90,8 @@ def main():
         cells["bundle (frozen V2, t 1, w 6)"].update(eval_arm(Z[k], "H29", lambda cid, f, k=k: None if zH[k][cid] is None else sig(zH[k][cid], P["t"], P["w"])))
         cells[f"control (z-free, m = {m_c:.3f})"].update(eval_arm(Z[k], "H29", lambda cid, f, k=k: None if zH[k][cid] is None else m_c))
         cells["steep V2 reference (t 1, w 1)"].update(eval_arm(Z[k], "H29", lambda cid, f, k=k: None if zH[k][cid] is None else sig(zH[k][cid], 1.0, 1.0)))
+        cells["confident gate (post hoc; z >= 2 on >= 16 px -> m 0)"].update(eval_arm(
+            Z[k], "H29", lambda cid, f, k=k: 0.0 if (zH[k][cid] is not None and zH[k][cid] >= 2 and f["n"] >= 16) else None))
     # check: the bundle cells reproduce bundle_v2.cells_form (the verified frozen evaluation)
     chk = 0
     for k in keys:
@@ -140,6 +150,51 @@ def main():
         L += ["", f"{sc}: retained (i+b / P-COLOURBLIND m / other m): " + "; ".join(
             f"{a.split(' (')[0]} " + " / ".join(f"{(sum(r['w4'] * cells[a][r['t']]['relax'] for r in Y) / max(sum(r['w4'] for r in Y), 1e-12)) / max(b0[g], 1e-12):.2f}" for g, Y in gs.items())
             for a in gated)]
+    # continuous D(lambda) (owner, 2026-11-12): delta mean relaxation on i+b - lambda delta mean relaxation on m pairs
+    # counting only relaxation from contours >= 16 px; |s|-weighted pooled ratios; image bootstrap (2000, seed 0)
+    def cstats(ks, ca, cr):
+        si = {k: i for i, k in enumerate(ks)}
+        A = {nm: (np.zeros((len(ks), 2)), np.zeros((len(ks), 2))) for nm in ("a", "r")}
+        for k in ks:
+            for r in by_img[k]:
+                for nm, cl in (("a", ca), ("r", cr)):
+                    if r["type"] != "m":
+                        A[nm][0][si[k]] += (r["w4"] * cl[r["t"]]["relax"], r["w4"])
+                    else:
+                        A[nm][1][si[k]] += (r["w4"] * cl[r["t"]]["relax_long"], r["w4"])
+        idx = np.random.default_rng(0).integers(0, len(ks), (2000, len(ks)))
+        rat = lambda x: x[:, 0].sum() / max(x[:, 1].sum(), 1e-12)
+        bs = lambda x: x[idx, 0].sum(1) / np.maximum(x[idx, 1].sum(1), 1e-12)
+        dr, dc = rat(A["a"][0]) - rat(A["r"][0]), rat(A["a"][1]) - rat(A["r"][1])
+        drb, dcb = bs(A["a"][0]) - bs(A["r"][0]), bs(A["a"][1]) - bs(A["r"][1])
+        o = dict(dr=dr, dc=dc)
+        for lam in (0.25, 0.5):
+            o[lam] = (dr - lam * dc, *np.percentile(drb - lam * dcb, [2.5, 97.5]))
+        return o
+
+    def breakeven(dr, dc):
+        if dc < 0 and dr < 0:
+            return f"{dr / dc:.2f}"
+        if dc < 0 <= dr:
+            return "any λ ≥ 0"
+        if dc >= 0 and dr < 0:
+            return "never"
+        return "– (no confusion gain)"
+
+    L += ["", "## Continuous D(λ) = Δ mean relaxation (i+b) − λ · Δ mean relaxation (m, contours ≥ 16 px); and pass/fail D for comparison", "",
+          "Image bootstrap (2000, seed 0). Break-even λ = the λ at which D = 0 (D > 0 for larger λ).", "",
+          "| arm | vs | scope | continuous Δ(i+b) / Δ(m long) | continuous D(0.25) | continuous D(0.5) | break-even λ (continuous) | pass/fail D(0.25) | break-even λ (pass/fail) |",
+          "|---|---|---|---|---|---|---|---|---|"]
+    for a in gated:
+        for refn, ref in (("step − material", cells["step − material"]), ("H29 alone", cells["H29 alone"])):
+            if a == "H29 alone" and refn == "H29 alone":
+                continue
+            for sc, ks in scopes:
+                o = cstats(ks, cells[a], ref)
+                R = [r for k in ks for r in by_img[k]]
+                pf = S1C.stats(R, cells[a], ref, ks)
+                L.append(f"| {a} | {refn} | {sc} | {o['dr']:+.4f} / {o['dc']:+.4f} | {fm(o[0.25])} | {fm(o[0.5])} | {breakeven(o['dr'], o['dc'])} | "
+                         f"{fm(pf[0.25])} | {breakeven(pf['dr'], pf['dc'])} |")
     rd = DOC / "report.reading.md"
     if rd.exists():
         L += ["", rd.read_text().rstrip()]
@@ -147,5 +202,81 @@ def main():
     print("\n".join(L))
 
 
+def power_h29():
+    """Fresh-set power for H29 alone vs step - material, 20 i + 20 m per image (b in proportion), N = 20 / 40 / 60 / 80:
+    the 25-image development effect and spread (no shrinkage, so the shift is 0), pass/fail and continuous D(0.25) / D(0.5).
+    2000 simulated sets (seed 1), each with the protocol's image bootstrap (2000, seed 0)."""
+    Z, desc, keys, by_img = BV.dev_load()
+    ca, cr = {}, {}
+    for k in keys:
+        ca.update(eval_arm(Z[k], "H29", None))
+        cr.update(eval_arm(Z[k], "SM", None))
+    per = []
+    for k in keys:
+        rows = {"i": [], "b": [], "m": []}
+        for r in by_img[k]:
+            t, w = r["t"], r["w4"]
+            if r["type"] == "m":
+                rows["m"].append([0, 0, 0, w * ca[t]["wrel_long"], w, w * cr[t]["wrel_long"], 0, 0, 0, w * ca[t]["relax_long"], w, w * cr[t]["relax_long"]])
+            else:
+                rows[r["type"]].append([w * ca[t]["wrel"], w, w * cr[t]["wrel"], 0, 0, 0, w * ca[t]["relax"], w, w * cr[t]["relax"], 0, 0, 0])
+        per.append({g: np.array(v).reshape(-1, 12) for g, v in rows.items()})
+    out = {}
+    for n in (20, 40, 60, 80):
+        idx = np.random.default_rng(0).integers(0, n, (2000, n))
+        rng = np.random.default_rng(1)
+        lows = []
+        cnt = []
+        for _ in range(2000):
+            rows_ = []
+            for j in rng.integers(0, len(per), n):
+                im = per[j]
+                ni, nm, nb = len(im["i"]), len(im["m"]), len(im["b"])
+                kb = int(round(20 * nb / max(ni, 1)))
+                parts = [im[g][rng.choice(nn, min(kk, nn), replace=False)] for g, kk, nn in (("i", 20, ni), ("m", 20, nm), ("b", kb, nb)) if nn]
+                X = np.concatenate(parts)
+                rows_.append(X.sum(0))
+                cnt.append(len(X))
+            S_ = np.array(rows_)[idx].sum(1)
+            lo = []
+            for base in (0, 6):
+                dr = (S_[:, base] - S_[:, base + 2]) / np.maximum(S_[:, base + 1], 1e-12)
+                dc = (S_[:, base + 3] - S_[:, base + 5]) / np.maximum(S_[:, base + 4], 1e-12)
+                lo += [np.percentile(dr - 0.25 * dc, 2.5), np.percentile(dr - 0.5 * dc, 2.5)]
+            lows.append(lo)
+        out[n] = (np.array(lows), float(np.mean(cnt)) * n)
+    Tof = lambda sel: sum(np.concatenate([p_["i"], p_["b"], p_["m"]]).sum(0) for k, p_ in zip(keys, per) if sel(k))
+    T, T15 = Tof(lambda k: True), Tof(lambda k: k.startswith("heldout|"))
+    effT = lambda T, b0, lam: (T[b0] - T[b0 + 2]) / T[b0 + 1] - lam * (T[b0 + 3] - T[b0 + 5]) / T[b0 + 4]
+    eff = lambda b0, lam: effT(T, b0, lam)
+    # sensitivity (flagged): the dev 10 are H29's selection set; shift the 25-image spread to the 15-image effect
+    shift = np.array([eff(0, 0.25) - effT(T15, 0, 0.25), eff(0, 0.5) - effT(T15, 0, 0.5),
+                      eff(6, 0.25) - effT(T15, 6, 0.25), eff(6, 0.5) - effT(T15, 6, 0.5)])
+    L = ["", "## Fresh-set power for H29 alone vs step − material (20 i + 20 m per image; 25-image effect and spread, unshrunk)", "",
+         f"Development effect: pass/fail D(0.25) {eff(0, 0.25):+.4f}, D(0.5) {eff(0, 0.5):+.4f}; continuous D(0.25) {eff(6, 0.25):+.4f}, D(0.5) {eff(6, 0.5):+.4f}.", "",
+         "| N | pairs | pass/fail P(D(0.25) lower > 0) | pass/fail P(D(0.5)) | continuous P(D(0.25) lower > 0) | continuous P(D(0.5)) |", "|---|---|---|---|---|---|"]
+    for n, (lw, pairs) in out.items():
+        h = (lw > 0).mean(0)
+        L.append(f"| {n} | {pairs:.0f} | {h[0]:.3f} | {h[1]:.3f} | {h[2]:.3f} | {h[3]:.3f} |")
+    L += ["", "### Sensitivity (flagged): shifted to the 15-image effect (the dev 10 are H29's selection set)", "",
+          f"15-image effect: pass/fail D(0.25) {effT(T15, 0, 0.25):+.4f}, D(0.5) {effT(T15, 0, 0.5):+.4f}; continuous D(0.25) "
+          f"{effT(T15, 6, 0.25):+.4f}, D(0.5) {effT(T15, 6, 0.5):+.4f}. Every bootstrap D is shifted down by the difference "
+          f"({', '.join(f'{x:.4f}' for x in shift)}); the spread stays the 25-image spread.", "",
+          "| N | pass/fail P(D(0.25)) | pass/fail P(D(0.5)) | continuous P(D(0.25)) | continuous P(D(0.5)) |", "|---|---|---|---|---|"]
+    for n, (lw, pairs) in out.items():
+        h = (lw - shift > 0).mean(0)
+        L.append(f"| {n} | {h[0]:.3f} | {h[1]:.3f} | {h[2]:.3f} | {h[3]:.3f} |")
+    return L
+
+
 if __name__ == "__main__":
-    main()
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--power", action="store_true", help="H29-alone fresh-set power (2000 sets, seed 1) instead of the report")
+    if ap.parse_args().power:
+        L = power_h29()
+        with open(DOC / "power_h29.md", "w") as f:
+            f.write("# H29 alone: fresh-set power (`study1f.py --power`)\n" + "\n".join(L) + "\n")
+        print("\n".join(L))
+    else:
+        main()

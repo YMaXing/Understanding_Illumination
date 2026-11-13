@@ -2423,3 +2423,40 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **Rule (owner):** the continuous metric is a secondary in every future comparison table. Per group (i+b,
   P-COLOURBLIND m, other m): |s|-weighted mean of (1 − w_illum) over the edge zone, and the ratio retained (arm /
   step − material).
+
+## 2026-11-12: frozen bundle relabelled; metric rule; confident gate; H29 power (owner; `walkthrough/study1f/`)
+
+- **bundle_h29_v2 = "mostly blanket weakening"** (owner).
+  - Under the continuous metric the frozen bundle retains 0.64 of i+b relaxation. It is barely more selective than a
+    constant gate: colour-blind ÷ i+b retained 0.86, against 0.93 for the control.
+  - Its pass/fail advantage comes from weights straddling the 0.5 threshold.
+  - It stays frozen as a record (files unchanged; `frozen/` is read-only). **It is not the colour-blind fix and not a
+    downstream arm.**
+- **Metric rule** (owner):
+  - For any arm that rescales weights (gates, soft-map width, relaxation strength) the **continuous metric is
+    primary**. Pass/fail stays primary for mask changes (for example H29).
+  - Continuous D(λ) = Δ(mean relaxation on i+b) − λ·Δ(mean relaxation on m pairs on contours ≥ 16 px).
+    - It is |s|-weighted, with an image bootstrap (2000 draws, seed 0).
+    - The m side counts only relaxation at zone pixels whose nearest detection is on a contour ≥ 16 px.
+    - Break-even λ = Δ_ib / Δ_m,long.
+  - Pooled break-even λ vs step − material (continuous / pass/fail): H29 0.04 / 0.05, bundle 1.47 / 0.12, control
+    1.62 / 0.07, steep 0.70 / 0.11.
+  - All three gates have a negative continuous D(0.25) and D(0.5).
+- **Confident gate** (declared by the owner, unfitted; evaluated post hoc on the 25 images):
+  - Rule: H29 with m = 0 on non-vetoed contours ≥ 16 px with z ≥ 2, m = 1 elsewhere. It selects 15 of 868 contours.
+  - Vs step − material, pooled: continuous D(0.25) +0.013 [+0.007, +0.019]; pass/fail +0.015 [+0.009, +0.022].
+  - Vs H29 alone: +0.003 [+0.001, +0.007] continuous, with zero added recall cost in every |dpar| bin.
+  - Colour-blind harm removed: **0.02**. The harming contours mostly have z < 2 (median 0.21).
+  - So it trims other-m confusion, not the colour-blind failure. No parameter search was done.
+- **H29 alone fresh-set power** (shift method; 20 i + 20 m per image; `power_h29.md`), P(D(0.25) lower bound > 0):
+  - With the 25-image effect and spread, as requested:
+    - pass/fail 0.78 / 0.97 / 1.00 / 1.00 at N = 20 / 40 / 60 / 80;
+    - continuous 0.90 / 0.99 / 1.00 / 1.00.
+  - **[flag, lean: plan on these]** With the spread shifted to the 15-image effect (the dev 10 are H29's selection
+    set):
+    - pass/fail 0.21 / 0.39 / 0.56 / 0.68;
+    - continuous 0.33 / 0.62 / 0.81 / 0.90.
+- **bundle_h35 stays unfrozen** (owner).
+- **[flag, open] GLOSSY_PROTOCOL.md** (draft) still lists "bundle + H35 vs bundle" as a test.
+  - Given the relabelling, my lean is to replace it with H29 + H35 vs H29 (a mask change, so pass/fail is primary).
+  - Not changed; the owner decides.
