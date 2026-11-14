@@ -2513,3 +2513,60 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **Process note:** the side check's forked process pool deadlocked at start-up and was restarted with spawned
   workers. A Materialistic run with all 18 queries at once spilled past 16 GB; it was rerun with chunks of 6 and
   per-image resume.
+
+## 2026-11-13: Study 3, first-principles characterisation of precision failures (set-up; development data; no detector change)
+
+- **Arms** (frozen step − material; "confused" = desc failure "precision"; harmful = weight-rule harm, latent = confused but
+  covered by geometry):
+  - **A:** no chroma evidence (pair D < 2), 198 pairs (dev 41, the 15 157).
+  - **B:** evidence present (D ≥ 4), 222 pairs (dev 129, the 15 93).
+  - **[flag]** The 45 confused pairs with weak evidence (2 ≤ D < 4) are in neither arm unless they are anchors.
+- **Anchors** (21, identified from the Mapillary classes and descriptors, checked by eye on crops):
+  - 076 Road / Lane Marking pairs (white paint / asphalt);
+  - 076 Junction Box pairs (signal-box frame);
+  - 080 1794167608397 (grass);
+  - 080 Wall / Wall lightness-like pairs (tiled wall).
+  - 8 of the 21 are not confused; they are included as anchors only.
+- **Controls:** 420 i pairs from the same image and |dpar| bin, without replacement (seed 0).
+  - **[flag]** 245 had to fall back to the nearest |dpar| on the same image, because the bin was used up (many cases
+    per image on the 15). 8 cases are unmatched.
+- **Review package:** `outputs/precision_char/review/`.
+  - Two pages, dev (discovery) and the 15 (confirmation), each with its own storage key, shuffled and unlabelled; the
+    key is in `key.json`.
+  - **[flag, lean: keep]** The label-check list adds "cast shadow", so controls can be labelled. The yes / no items add
+    "unsure".
+  - The harm status is worded neutrally for every item ("step − material relaxes the edge; geometry covers it").
+  - The shown pair D can hint at the arm. It was kept because it was requested.
+- **Item 4 link:** a pair takes the step − material contour at its located edge (≤ 3 px). Otherwise it takes the one
+  on its A–B segment nearest the edge. This was needed for P-PATCH / P-OFFSET confusions away from the boundary.
+
+## 2026-11-13: Study 3, round 2 (owner changes) and the arm-B what-if (`walkthrough/precision_char/`)
+
+- **Key v2** (`precision_char.py update`; v1 kept as `key_v1.json`).
+  - **All 848 review ids keep their pairs**, so answers already saved in the pages' storage stay attached to the same
+    items.
+  - 44 weak-evidence pairs (2 ≤ pair D < 4) join arm A, flagged WEAK (the 45th is an anchor). 38 new controls were
+    added; 14 cases are unmatched in total.
+  - New items get new ids and are inserted at seeded random positions in the page order. **[flag]** Their id numbers
+    (above 348 / 500) show that they were added later, but not their arm.
+- **Anchors** (21) have arm "anchor" and are excluded from every count and share. They are listed with crops in
+  `outputs/precision_char/anchors/anchors.html` and `walkthrough/precision_char/anchors.md` for the owner's
+  confirmation.
+- **Harm status** is no longer shown in the pages. It is in `precision_char.py merge` (exports + key + harm status →
+  `review_merged.csv`).
+- **The 15, 40 % subset page:** `review_15_subset40.html` (220 items, stratified by arm, seed 0). It has its own storage
+  key (`precision_review_v1__15_subset40`) and the same item ids as the full page.
+- **Arm B tables in three versions.** Share of "subtraction offset > 2 px", pooled:
+  - (a) all: 0.56;
+  - (b) without on-segment linkages: 0.39;
+  - (c) without P-PATCH / P-REMOTE: 0.50.
+  - The share changes, mainly because 76 of the 128 offset cases are linked away from the boundary.
+- **Arm-B what-if (item 6; mask changes, pass/fail primary; thresholds declared: evidence ≥ 4, parallel ≤ 4 px and
+  < 20°).**
+  - (i) contour evidence veto, (ii) proximity + evidence, (iii) H35 then (ii). Each was run alone and on H29.
+  - **None is shown to improve on its base.** Pooled D(0.25) vs base: SM + (i) −0.013, SM + (ii) −0.005, H29 + (i)
+    −0.021 (CI below 0), H29 + (ii) −0.005, (iii) vs its H35 base −0.007.
+  - Break-even λ is about 0.4. H35 changes only 084.
+  - Continuous D (secondary) agrees.
+- **Process note:** the variants run used spawned workers (forked pools deadlocked earlier). The rebuilt SM / H29
+  cells reproduce study1c's (0 mismatches).
