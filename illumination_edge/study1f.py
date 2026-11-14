@@ -258,7 +258,9 @@ def power_h29():
     for n, (lw, pairs) in out.items():
         h = (lw > 0).mean(0)
         L.append(f"| {n} | {pairs:.0f} | {h[0]:.3f} | {h[1]:.3f} | {h[2]:.3f} | {h[3]:.3f} |")
-    L += ["", "### Sensitivity (flagged): shifted to the 15-image effect (the dev 10 are H29's selection set)", "",
+    L += ["", "### Planning rows (owner, 2026-11-13): shifted to the 15-image effect (the dev 10 are H29's selection set)", "",
+          "Caveat: the 25-image rows above resample dev v2, the set H29 was selected on (dev D(0.25) +0.019 vs +0.006 on the 15); "
+          "they overstate power and are not used for planning. No fresh-set work now.", "",
           f"15-image effect: pass/fail D(0.25) {effT(T15, 0, 0.25):+.4f}, D(0.5) {effT(T15, 0, 0.5):+.4f}; continuous D(0.25) "
           f"{effT(T15, 6, 0.25):+.4f}, D(0.5) {effT(T15, 6, 0.5):+.4f}. Every bootstrap D is shifted down by the difference "
           f"({', '.join(f'{x:.4f}' for x in shift)}); the spread stays the 25-image spread.", "",

@@ -1,6 +1,6 @@
 # Glossy evaluation set: H35's benefit (QUEUE 37)
 
-Status: DRAFT (revised 2026-11-12: manual pre-registered screen replaces the gloss score; two tests: SM + H35, bundle + H35 (S-corrected z); Study 2 variants closed; nothing screened, annotated or run)
+Status: DRAFT (revised 2026-11-12: manual pre-registered screen replaces the gloss score; two tests: SM + H35, H29 + H35 (2026-11-13, replacing bundle + H35); Study 2 variants closed; nothing screened, annotated or run)
 
 ## 1. Purpose and why a selected set
 
@@ -50,12 +50,13 @@ flagged). The record is in `walkthrough/study2/gloss_prevalence.md`.
 |---|---|---|
 | SM | frozen step − material | frozen (`frozen/MANIFEST.json`) |
 | SM + H35 | H35 (all constraints, frozen settings) releasing pixels from the frozen material edges | **to freeze in `frozen/bundle_h35/`** on owner approval |
-| bundle | H29 + V2 colour-blind gate (soft 2/1) | frozen (`frozen/bundle_h29_v2/`, 2026-11-12) |
-| bundle + H35 | the bundle with H35 (all constraints, frozen settings) releasing pixels from its H29 material edges before the gate, **with V2's z computed on the S-corrected step** (declared 2026-11-12; no further tuning) | **to freeze as `frozen/bundle_h35/`** (with SM + H35), on owner approval |
+| H29 | H29 material edges (coarse check skipped where fine strength ≥ 8, pieces ≥ 10), frozen soft map 2/1, no gate | code frozen in `frozen/bundle_h29_v2/` (arm `h29`) |
+| H29 + H35 | H29 with H35 (all constraints, frozen settings) releasing pixels from its material edges; soft map 2/1; no gate (declared 2026-11-13; no further tuning) | **to freeze as `frozen/bundle_h35/`** (with SM + H35), on owner approval |
+| ~~bundle + H35~~ | **replaced by H29 + H35 (owner, 2026-11-13):** the frozen bundle is "mostly blanket weakening", not the colour-blind fix and not a downstream arm (DECISIONS.md 2026-11-12) | dropped |
 | ~~Study 2 variants~~ | **closed (owner, 2026-11-12):** (a), (b), (c), the bias gate and the 2 × q68 tolerance did not improve on frozen H35 on synthetic data (`walkthrough/study2/synthetic.md`). Frozen H35 stays; the 084 bound question moves to the real glossy subset (development data). | closed |
 
-- Each H35 arm is compared with its own base, using that base's soft map (SM 2/1, bundle 2/1). bundle + H35 replaces
-  C1 + H35 (owner, 2026-11-12).
+- Each H35 arm is compared with its own base, using that base's soft map (SM 2/1, H29 2/1). H29 + H35 replaces
+  bundle + H35 (owner, 2026-11-13), which had replaced C1 + H35 (2026-11-12).
 - **The earlier ×1.5 bound variant is superseded by Study 2 variant (a)**, which addresses the same open question
   (084's bound binds).
 - Before the freeze, Study 2 reports each variant's synthetic risk: glossy, glossy lightness-only (neutral and
@@ -63,16 +64,17 @@ flagged). The record is in `walkthrough/study2/gloss_prevalence.md`.
 - **Selection and annotation do not depend on the variants.** They may proceed before the freeze. No arm is run on a
   glossy-set image before the freeze.
 
-## 5. Analysis (weight form primary; as VALIDATION_PROTOCOL §4)
+## 5. Analysis (pass/fail weight form primary; as VALIDATION_PROTOCOL §4)
 
-- Metrics: weight-form recall and confusion_long; centre form secondary.
+- Metrics: weight-form (pass/fail) recall and confusion_long are primary: both tests are mask changes (metric rule,
+  DECISIONS.md 2026-11-12). Secondary: the continuous D(λ) (`study1f.py` definition) and the centre form.
 - CIs: image bootstrap, 2000 draws, seed 0; LOO ranges.
 - **Rule per comparison (H35 arm vs its base):**
   - **superiority on recall:** the Δ weight recall CI lower bound is > 0;
   - **and non-inferiority on confusion:** the Δ weight confusion_long CI upper bound is ≤ +0.01.
 - **Order (fixed sequence, owner decision 2026-11-11; each test only if the previous passed):**
   1. SM + H35 vs SM;
-  2. bundle + H35 (z on the S-corrected step) vs bundle (replacing C1 + H35; owner, 2026-11-12).
+  2. H29 + H35 vs H29 (owner, 2026-11-13; replacing bundle + H35, which had replaced C1 + H35).
   (The Study 2 variants are closed; no third test.)
 - **Labels:** "superior and non-inferior" / "not shown" / "not tested (sequence stopped)".
 - **No decision role:**
@@ -102,6 +104,6 @@ flagged). The record is in `walkthrough/study2/gloss_prevalence.md`.
 ## 7. Pre-registration files (to fill before selection)
 
 - the screening file (`glossy_test/screening/screening.csv`) and the test set (SHA-256);
-- the manifest of `frozen/bundle_h35/` (SM + H35, bundle + H35 with S-corrected z);
+- the manifest of `frozen/bundle_h35/` (SM + H35, H29 + H35);
 - the snapshot of the glossy pairs;
 - the scorer and its dev dry run.

@@ -1,0 +1,5 @@
+.venv/
+weights/
+third_party/
+__pycache__/
+!uv.lock

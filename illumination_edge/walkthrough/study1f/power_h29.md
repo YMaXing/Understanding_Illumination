@@ -11,7 +11,9 @@ Development effect: pass/fail D(0.25) +0.0104, D(0.5) +0.0232; continuous D(0.25
 | 60 | 2405 | 0.997 | 1.000 | 1.000 | 1.000 |
 | 80 | 3206 | 0.999 | 1.000 | 1.000 | 1.000 |
 
-### Sensitivity (flagged): shifted to the 15-image effect (the dev 10 are H29's selection set)
+### Planning rows (owner, 2026-11-13): shifted to the 15-image effect (the dev 10 are H29's selection set)
+
+Caveat: the 25-image rows above resample dev v2, the set H29 was selected on (dev D(0.25) +0.019 vs +0.006 on the 15); they overstate power and are not used for planning. No fresh-set work now.
 
 15-image effect: pass/fail D(0.25) +0.0058, D(0.5) +0.0116; continuous D(0.25) +0.0061, D(0.5) +0.0122. Every bootstrap D is shifted down by the difference (0.0046, 0.0116, 0.0031, 0.0079); the spread stays the 25-image spread.
 

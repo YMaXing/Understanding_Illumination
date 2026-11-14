@@ -2460,3 +2460,56 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **[flag, open] GLOSSY_PROTOCOL.md** (draft) still lists "bundle + H35 vs bundle" as a test.
   - Given the relabelling, my lean is to replace it with H29 + H35 vs H29 (a mask change, so pass/fail is primary).
   - Not changed; the owner decides.
+
+## 2026-11-13: glossy test arm, H29 power planning, Study 1 model track (owner; `walkthrough/study1g/`, `walkthrough/study1h/`)
+
+- **GLOSSY_PROTOCOL.md (draft):** "bundle + H35 vs bundle" is replaced by **H29 + H35 vs H29**. Pass/fail is primary,
+  since both tests are mask changes, and the continuous D(λ) is secondary. H29 runs with the frozen soft map 2 / 1 and
+  no gate. `frozen/bundle_h35/` would hold SM + H35 and H29 + H35.
+- **H29 power:** plan on the rows shifted to the 15-image effect (`walkthrough/study1f/power_h29.md`). The 25-image
+  rows resample dev v2, H29's selection set, and overstate power. No fresh-set work now.
+- **Model track: downloads (scoped exception, owner).**
+  - Covered: Mask2Former Swin-L Mapillary Vistas semantic (official model-zoo `.pkl` with detectron2), SILT PVT v2-B5
+    SBU, and Materialistic.
+  - Official sources only. SHA-256s are in `models/DOWNLOADS.md`. Weights are never committed.
+  - SDDNet: code cloned, weights not needed.
+  - DINO: code only (Apache-2.0); its weights come from the Materialistic checkpoint.
+  - gdown was added to the models environment only, for the Google Drive links.
+- **Model track: environment.** `illumination_edge/models/` is a separate uv project, Python 3.12, pinned, with a
+  committed `uv.lock` (un-ignored locally). detectron2 is pinned to commit 247691a and built without CUDA ops (no nvcc;
+  pure-PyTorch deformable attention). `../log_chromaticity` is untouched.
+- **Model track: licences (`models/LICENCES.md`).**
+  - Mask2Former MIT; detectron2 and DINO Apache-2.0; Mapillary Vistas training data CC BY-NC-SA.
+  - **SILT, SDDNet and Materialistic have no licence file.** The owner accepted them for internal feasibility only,
+    with no redistribution and no use beyond feasibility without the authors' permission.
+- **Model track: tone mapping.** One fixed rule (`models/README.md`): P99.5 exposure, clip, sRGB OETF, uint8. The
+  camera-like variant (median luminance → 0.18, ACES filmic roll-off, sRGB) was declared once, not tuned, for the two
+  retests.
+- **Study 1h, feasibility (no rule), pooled AUC i vs P-COLOURBLIND m.** Study 1b's z is 0.761 for reference. Δ is the
+  gain when added to z.
+
+  | cue | AUC | fires on i pairs | Δ AUC added to z |
+  |---|---|---|---|
+  | SILT distance to shadow boundary | 0.730 | 44 % (no boundary within 3 px) | +0.047 [−0.044, +0.184] |
+  | Materialistic, round 1 | 0.673 | 7 % | +0.025 [−0.091, +0.137] |
+  | Materialistic, native retest | 0.640 / 0.641 (standard / camera tone map) | 3–4 % | +0.05 [−0.03, +0.13] |
+  | Mask2Former class change | 0.596 | 3 % | +0.047 [−0.017, +0.151] |
+  | Mask2Former road marking | 0.552 | 0.1 % | +0.037 [−0.008, +0.119] |
+
+  - **No cue beats z alone. No pairwise combination with z is shown to help (every CI includes 0).**
+- **Class-pair breakdown:** 0.81 of the |s|-weighted colour-blind harm is on same-class pairs (Building / Building
+  alone 0.66). Lane marking / road is 0.09 and curb / road 0.01.
+- **SILT dropped (owner rule).** The median shadow fraction per image is 0.47 under the standard tone map and 0.41
+  under the camera-like one, both > 25 %.
+  - **[flag]** "A typical sunny scene" was read as the median of the 25 images; there are no shadow labels.
+- **Materialistic checkpoint valid.** A strict load gives 0 missing and 0 unexpected keys, and all 150 DINO keys come
+  from the checkpoint. The round-1 result stands. The retest lowers firing on i pairs but does not raise the AUC.
+  Positive controls: chromatic m 40–42 %, b 27–32 %.
+- **Side check (`walkthrough/study1g/report.md`): full-resolution ViT ISD vs resize-to-512, detections held fixed.**
+  - Maps differ by a median of 0.07–0.98° per image.
+  - Per-image σ_ISD: median 2.62° vs 2.48°.
+  - z AUC paired Δ (full − 512): −0.002 [−0.027, +0.014].
+  - **Keep the resize-to-512 maps.**
+- **Process note:** the side check's forked process pool deadlocked at start-up and was restarted with spawned
+  workers. A Materialistic run with all 18 queries at once spilled past 16 GB; it was rerun with chunks of 6 and
+  per-image resume.

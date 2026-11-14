@@ -1,0 +1,60 @@
+{
+ "files": {
+  "weights/mask2former/model_final_90ee2d.pkl": {
+   "bytes": 865948958,
+   "sha256": "15fd6b005ba1644bcf03794116b963754c4644b80d8599fcb1358993a96a2ccc",
+   "source": "facebookresearch/Mask2Former MODEL_ZOO.md, Mapillary Vistas semantic, Swin-L (IN21k), 300k iters",
+   "url": "https://dl.fbaipublicfiles.com/maskformer/mask2former/mapillary_vistas/semantic/maskformer2_swin_large_IN21k_384_bs16_300k/model_final_90ee2d.pkl",
+   "at": "2026-11-13T16:50:44Z"
+  },
+  "weights/silt/silt_pvtv2b5_sbu.ckpt": {
+   "bytes": 344995837,
+   "sha256": "32f8366f0eac7b8d323fec08df83aa5dd44673c38822b2e13734f105f67e8e02",
+   "source": "hanyangclarence/SILT README, Pretrained Model table: PVT v2-B5, SBU column (BER 4.19)",
+   "url": "gdrive:1CvO6xoXdUw72xGFyhHfroi4LjGyEjBKD",
+   "at": "2026-11-13T16:51:02Z"
+  },
+  "weights/materialistic/checkpoints.zip": {
+   "bytes": 484812520,
+   "sha256": "e402ef5459b679fecd12a58978a304155d08105d26d009f4f4538daf1c2a462b",
+   "source": "prafull7/materialistic README, Pretrained Models link",
+   "url": "gdrive:1AlHQ6InyVrYk6-F7P_1bHRctrzfi5Hhz",
+   "at": "2026-11-13T16:51:25Z"
+  },
+  "weights/materialistic/__MACOSX/._materialistic_checkpoint": {
+   "bytes": 313,
+   "sha256": "eac80374ada2dd0560056f4a82b7a858fbabad32081798a67ac6b04fa0ecbc5e",
+   "source": "prafull7/materialistic README, Pretrained Models link (extracted from checkpoints.zip)",
+   "url": "gdrive:1AlHQ6InyVrYk6-F7P_1bHRctrzfi5Hhz",
+   "at": "2026-11-13T16:52:01Z"
+  },
+  "weights/materialistic/materialistic_checkpoint/model.ckpt": {
+   "bytes": 543286485,
+   "sha256": "6258ed940a5e6733c55b89e46b5e305654a2f2322d2789a77eefda7e7395cdfc",
+   "source": "prafull7/materialistic README, Pretrained Models link (extracted from checkpoints.zip)",
+   "url": "gdrive:1AlHQ6InyVrYk6-F7P_1bHRctrzfi5Hhz",
+   "at": "2026-11-13T16:52:08Z"
+  },
+  "weights/materialistic/__MACOSX/materialistic_checkpoint/._model.ckpt": {
+   "bytes": 213,
+   "sha256": "7fb6699d42609bc581f34e2646e277c852203ad5d2e0787a959b9fd2eb6e9f61",
+   "source": "prafull7/materialistic README, Pretrained Models link (extracted from checkpoints.zip)",
+   "url": "gdrive:1AlHQ6InyVrYk6-F7P_1bHRctrzfi5Hhz",
+   "at": "2026-11-13T16:52:08Z"
+  },
+  "weights/materialistic/materialistic_checkpoint/args.pkl": {
+   "bytes": 1236,
+   "sha256": "c5102ebb4467ffe73c01bc91ac260ca31eb772c659116982231e695c8a175843",
+   "source": "prafull7/materialistic README, Pretrained Models link (extracted from checkpoints.zip)",
+   "url": "gdrive:1AlHQ6InyVrYk6-F7P_1bHRctrzfi5Hhz",
+   "at": "2026-11-13T16:52:08Z"
+  },
+  "weights/materialistic/__MACOSX/materialistic_checkpoint/._args.pkl": {
+   "bytes": 213,
+   "sha256": "7fb6699d42609bc581f34e2646e277c852203ad5d2e0787a959b9fd2eb6e9f61",
+   "source": "prafull7/materialistic README, Pretrained Models link (extracted from checkpoints.zip)",
+   "url": "gdrive:1AlHQ6InyVrYk6-F7P_1bHRctrzfi5Hhz",
+   "at": "2026-11-13T16:52:08Z"
+  }
+ }
+}
