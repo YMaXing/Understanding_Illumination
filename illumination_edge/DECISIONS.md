@@ -2570,3 +2570,41 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - Continuous D (secondary) agrees.
 - **Process note:** the variants run used spawned workers (forked pools deadlocked earlier). The rebuilt SM / H29
   cells reproduce study1c's (0 mismatches).
+
+## 2026-11-13: arm-B rules not adopted; offset share corrected; review form v2 (owner)
+
+- **Arm-B rules (i)–(iii) are not adopted.**
+  - Break-even λ is about 0.4, and none passes D(0.25) on either base.
+  - (i) on H29 is significantly worse: D(0.25) vs H29 −0.021 [−0.039, −0.002].
+- **Arm-B offset share corrected.** "Subtraction offset > 2 px" is **0.39** without the on-segment linkages (0.56 with
+  them). The coarse stages (hysteresis 0.31 + gating 0.17) are about half of the at-boundary losses.
+- **Review form v2.** `REVIEW_GUIDE.md` and an in-page "?" per field (definition, decision rules, anchor example crops).
+  - Structure adds "object / occlusion boundary". "Bare metal or glass on either side" is a separate flag.
+  - Label adds "material + geometry". "Same light" = the same illumination state AND a similar surface orientation.
+  - Orientation: "aligned" = along any structural direction in that part of the scene; "oblique" = along none.
+  - Occluder adds "n/a (outline of an object or material region)".
+  - The sunlight fields name the darker side (A or B, by mean log luminance) on the page.
+  - "Repeated" and "closed shape" are defined.
+  - A / B labels are larger and outlined on both crops.
+  - Item ids are unchanged (930); existing field keys are kept, so saved answers still load.
+
+## 2026-11-13: arm-B round 2 diagnostics and variants (`walkthrough/armb2/report.md`; descriptive; declared, not tuned)
+
+- **Mixed contours (item 3):** 0.00 of (i)'s or (ii)'s recall cost is on units also carrying an m or b pair.
+  - **[caveat]** This is measured only where pairs were annotated on the same unit.
+  - Item 7 is not run (condition ≥ 50 % not met).
+- **Shadows near material edges (item 4):** 0.181 of i+b recall weight lies within 8 px of a frozen material edge.
+  - Of that weight: major 0.42 (about 7.6 % of all i+b weight), thin 0.27, geometry-covered 0.31 (Laplacian).
+  - (ii)'s losses: 0.013 of weight, mostly thin glossy shadows on 084.
+- **H29h (item 5):** H29's own coarse edges plus strong-fine-seeded coarse candidates.
+  - No gain over H29: D(0.25) −0.000 [−0.004, +0.003]; 4 more arm-B cases recovered.
+  - **Not adopted.**
+  - **[note]** The cache's float16 coarse strength reproduces the detector's coarse edges on 24 / 25 images (18 px
+    differ on acharya_mrudula_103). H29h was built on the detector's own coarse edges, so the difference does not
+    affect it.
+- **Continuation override (item 6):** not shown.
+  - SM: +0.004 [−0.002, +0.012]; H29: +0.004 [−0.002, +0.012].
+  - It recovers 8 R-COINC misses and no b pairs, with no added weight-rule harm.
+  - **Not adopted.**
+- **Along-boundary decomposition (item 8):** b pairs on marked stretches 0.01, m pairs 0.02. 93 of 125 b pairs have no
+  frozen material contour at the pair. Item 9 is not run (condition not met).

@@ -303,6 +303,12 @@ def _image(job):
         zm[zr[zs], zc[zs]] = True
         zd = cv2.dilate(zm.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
         o["coarse_cand_zone"] = bool((ccand & zd).any())
+        # darker side by mean log luminance (mean of the patch log-RGB means, as exported)
+        try:
+            o["logL_A"] = float(np.mean([float(q["a_logR"]), float(q["a_logG"]), float(q["a_logB"])]))
+            o["logL_B"] = float(np.mean([float(q["b_logR"]), float(q["b_logG"]), float(q["b_logB"])]))
+        except (KeyError, ValueError):
+            o["logL_A"] = o["logL_B"] = None
         # transition width (10-90 %, unsmoothed log luma; study2.pair_widths, for every pair type)
         tt, r1, c1 = W.line_samples(q, 16.0, step=0.25)
         p = W.samp(Lraw, r1, c1)
@@ -352,10 +358,19 @@ def _image(job):
                 P = lambda v: (int(round((v[1] - c0 + 0.5) * sc - 0.5)), int(round((v[0] - r0 + 0.5) * sc - 0.5)))
                 ha, hb = int(float(q.get("half_a", q["half"]))), int(float(q.get("half_b", q["half"])))
                 cv2.line(cr, P(a_), P(b_), (255, 255, 255), 1, cv2.LINE_AA)
+                fs, th_ = (0.55, 1) if sc == 1 else (0.9, 2)
                 for v, h, col, txt in ((a_, ha, (80, 220, 80), "A"), (b_, hb, (220, 80, 220), "B")):
                     x, y = P(v)
-                    cv2.rectangle(cr, (x - h * sc, y - h * sc), (x + h * sc, y + h * sc), col, 1)
-                    cv2.putText(cr, txt, (x + h * sc + 2, y - h * sc), cv2.FONT_HERSHEY_SIMPLEX, 0.35 if sc == 1 else 0.5, col, 1, cv2.LINE_AA)
+                    cv2.rectangle(cr, (x - h * sc, y - h * sc), (x + h * sc, y + h * sc), col, 2 if sc > 1 else 1)
+                    # label outside the patch, on the side away from the other patch, with a dark outline
+                    o_ = np.array(P(a_ if txt == "B" else b_), float)
+                    d_ = np.array([x, y], float) - o_
+                    d_ = d_ / max(np.linalg.norm(d_), 1e-9)
+                    tw_, tht = cv2.getTextSize(txt, cv2.FONT_HERSHEY_SIMPLEX, fs, th_)[0]
+                    lx = int(np.clip(x + d_[0] * (h * sc + 4 + tw_) - tw_ / 2, 1, cr.shape[1] - tw_ - 1))
+                    ly = int(np.clip(y + d_[1] * (h * sc + 4 + tht) + tht / 2, tht + 1, cr.shape[0] - 2))
+                    cv2.putText(cr, txt, (lx, ly), cv2.FONT_HERSHEY_SIMPLEX, fs, (0, 0, 0), th_ + 3, cv2.LINE_AA)
+                    cv2.putText(cr, txt, (lx, ly), cv2.FONT_HERSHEY_SIMPLEX, fs, col, th_, cv2.LINE_AA)
                 x, y = P(ep)
                 cv2.circle(cr, (x, y), 2 if sc == 1 else 4, (0, 200, 255), 1, cv2.LINE_AA)
                 cv2.imwrite(str(cropdir / f"{t}_{nm}.jpg"), cr, [cv2.IMWRITE_JPEG_QUALITY, 92])
@@ -569,19 +584,63 @@ def cmd_evidence(a):
 # ---------------------------------------------------------------- items 1, 2, 5: review package
 FORM = [
     ("structure", "Physical structure", ["panel seam", "trim", "frame", "sign", "paint marking", "brick-mortar", "tile tone",
-                                         "recess or corner shading", "attached shadow", "reflection edge", "vegetation or texture boundary", "other"]),
-    ("label", "Label check", ["true material under the same light", "shading or attached shadow", "cast shadow", "reflection", "unsure"]),
+                                         "recess or corner shading", "attached shadow", "reflection edge", "vegetation or texture boundary",
+                                         "object / occlusion boundary", "other"]),
+    ("metal_glass", "Bare metal or glass on either side", ["yes", "no", "unsure"]),
+    ("label", "Label check", ["true material under the same light", "material + geometry (different objects or orientations)",
+                              "shading or attached shadow", "cast shadow", "reflection", "unsure"]),
     ("groove", "Groove or seam at the boundary", ["yes", "no", "unsure"]),
     ("sharp", "Boundary", ["sharp", "diffuse", "unsure"]),
     ("plane", "Same plane on both sides", ["yes", "no", "unsure"]),
-    ("orient", "Orientation vs facade or ground axes", ["aligned (horizontal / vertical on the surface)", "oblique", "curved / irregular", "unsure"]),
+    ("orient", "Orientation vs the scene's structural directions", ["aligned (along a structural direction)", "oblique (along none)", "curved / irregular", "unsure"]),
     ("repeat", "Repetition or closure", ["repeated", "closed shape", "both", "neither", "unsure"]),
-    ("occluder", "Visible occluder", ["yes", "no", "unsure"]),
+    ("occluder", "Visible occluder", ["yes", "no", "unsure", "n/a (outline of an object or material region)"]),
     ("dark_sun", "Darker side in direct sunlight", ["yes", "no", "unsure"]),
     ("dark_mat_shadow", "Darker side's material visible in shadow elsewhere", ["yes", "no", "unsure"]),
     ("bright_vs_sun", "Brighter side brighter than any sunlit surface of the darker side's material", ["yes", "no", "unsure"]),
 ]
-
+# help per field (REVIEW_GUIDE.md is the long form); examples are anchors (t, caption)
+EX = {"paint": ("1794166666312", "076: white crosswalk paint on asphalt, both lit"), "frame": ("1794166726029", "076: frame / sticker border on the signal box"),
+      "grass": ("1794167608397", "080: green / dry-yellow grass, both lit"), "tile": ("1794167680811", "080: tile tone change on the planter wall"),
+      "base": ("1794166588871", "076: signal-box base against the plinth (one object in front of another)")}
+HELP = {
+    "structure": ("What physical thing makes the boundary at the located edge (yellow ring)? Pick the most specific option.",
+                  ["Paint marking: paint on a surface (road or kerb paint). Sign: a sign or label face. Frame / trim: a border, moulding or "
+                   "edge strip of an object. Panel seam: the joint between two panels. Brick-mortar / tile tone: masonry or tile pattern.",
+                   "Recess or corner shading / attached shadow: the surface turns away from the light (no separate occluder).",
+                   "Object / occlusion boundary: one object in front of another (outline of a box, pole, kerb top against road).",
+                   "If two apply (a frame that is also a seam), pick the one that explains the colour or brightness change; mention the other in the note.",
+                   "Bare metal or glass is a separate flag below, not a structure."], ["frame", "paint", "base"]),
+    "metal_glass": ("Is either side bare (unpainted) metal, chrome or glass?", ["Painted metal counts as paint: answer no.",
+                    "Answer yes if either patch, or the surface right at the boundary, is bare metal or glass."], []),
+    "label": ("What really causes the change between A and B?",
+              ["True material under the same light: different materials, same illumination state AND similar surface orientation on both sides.",
+               "Material + geometry: different objects or surface orientations (a box face vs the pavement, a wall vs the ground).",
+               "Shading or attached shadow: the same surface turning away from the light. Cast shadow: an occluder blocks the light on one side.",
+               "Reflection: a specular highlight or mirrored scene on one side.",
+               "If both a material change and a cast shadow coincide, pick cast shadow and note the material change."], ["paint", "base"]),
+    "groove": ("Is there a groove, joint or seam line exactly at the boundary?", ["A thin dark line (crack, joint, panel gap) counts as yes.",
+               "A wide shadow band is not a groove."], ["frame"]),
+    "sharp": ("Sharp: the change happens within about 2 px at the close crop's scale. Diffuse: a gradual transition (a soft shadow edge, a blurred mark).", [], []),
+    "plane": ("Are A and B on the same flat surface?", ["Same plane = same surface and orientation (both on the road, both on one wall face).",
+              "A kerb top vs the road, or a box face vs the pavement, is no."], ["paint", "base"]),
+    "orient": ("Does the boundary run along a structural direction of that part of the scene?",
+               ["Aligned: along any structural direction there: facade horizontals and verticals, stair or ramp slope, rails, kerbs, "
+                "paving and road axes.", "Oblique: along none of them (typical of cast shadows, whose direction follows the sun).",
+                "Curved / irregular: no straight run over the close crop."], ["paint", "grass"]),
+    "repeat": ("Repetition or closure of the boundary in the context crop.", ["Repeated: parallel copies of the same edge nearby (stripes, tiles, "
+               "panel seams, rails).", "Closed shape: the boundary closes on itself around a region (a sign, a patch, a manhole).",
+               "Both: repeated closed shapes (tiles)."], ["tile", "paint"]),
+    "occluder": ("For shadow-like edges: is there an object in view that could cast this edge?", ["Yes / no / unsure for shadow-like edges.",
+                 "n/a: the edge is the outline of an object or of a material region, so the question does not apply."], ["base"]),
+    "dark_sun": ("Is the darker side (shown above) in direct sunlight?", ["Direct sunlight: lit by the sun, not in a cast shadow or turned away.",
+                 "Compare with nearby surfaces you are sure are sunlit."], ["paint"]),
+    "dark_mat_shadow": ("Can you see the darker side's material in shadow somewhere else in the context crop?",
+                        ["Yes if the same material appears in a clear cast shadow elsewhere, so you can compare its shadowed look."], []),
+    "bright_vs_sun": ("Is the brighter side brighter than any sunlit surface of the darker side's material?",
+                      ["Yes means the brighter side cannot be the darker material in sun: a material change.",
+                       "Unsure if no sunlit sample of the darker material is visible."], []),
+}
 PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Precision review</title><style>
 :root{--bg:#141414;--panel:#1f1f1f;--fg:#e6e6e6;--dim:#9a9a9a;--acc:#ffcc00;--ok:#2e7d32}
@@ -596,13 +655,16 @@ html,body{margin:0;background:var(--bg);color:var(--fg);font:14px system-ui,sans
 .info td:first-child{color:var(--dim)}
 form{min-width:320px;max-width:480px}
 fieldset{border:1px solid #333;margin:0 0 6px;padding:4px 8px}legend{color:var(--acc);font-size:13px}
+.q{margin-left:6px;font:12px system-ui;padding:0 6px;cursor:pointer}.help{display:none;background:#101820;border:1px solid #2c4a66;padding:6px;margin:4px 0;font-size:12.5px}
+.help.on{display:block}.help ul{margin:4px 0 4px 16px;padding:0}.help img{image-rendering:pixelated;border:1px solid #333;margin:4px 6px 0 0}
+.dark{color:#ffcc00;font-weight:600}
 fieldset label{display:inline-block;margin:1px 8px 1px 0;font-size:13px}
 textarea{width:100%;height:60px;background:#111;color:var(--fg);border:1px solid #333;font:inherit}
 .done{color:var(--ok)}svg text{fill:var(--dim);font-size:10px}
 </style></head><body>
 <div id="bar"><b id="ttl"></b><span id="pos"></span><span id="cnt"></span>
 <button id="prev">◀ prev (←)</button><button id="next">next (→)</button><button id="nextun">next unreviewed (n)</button>
-<button id="csv">export CSV</button><button id="save">save JSON</button><label>load JSON <input type="file" id="load" accept=".json"></label></div>
+<a href="../../../REVIEW_GUIDE.md" style="color:#8cf">guide</a><button id="csv">export CSV</button><button id="save">save JSON</button><label>load JSON <input type="file" id="load" accept=".json"></label></div>
 <div id="main"><div class="imgs"><img id="ctx" width="300" height="300" alt="context crop"><img id="close" width="300" height="300" alt="close crop"></div>
 <div class="info"><table id="tab"></table><div id="prof"></div></div><form id="f"></form></div>
 <script>
@@ -615,10 +677,15 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", 
 function buildForm() {
   let h = "";
   for (const [k, lab, opts] of D.form) {
-    h += `<fieldset><legend>${esc(lab)}</legend>` + opts.map(o => `<label><input type="radio" name="${k}" value="${esc(o)}"> ${esc(o)}</label>`).join("") + "</fieldset>";
+    const hp = D.help[k];
+    const ex = hp ? hp[2].map(e => `<figure style="display:inline-block;margin:0"><img src="${D.ex[e][0]}" width="160"><figcaption>${esc(D.ex[e][1])}</figcaption></figure>`).join("") : "";
+    const help = hp ? `<div class="help" id="help_${k}"><div>${esc(hp[0])}</div>${hp[1].length ? "<ul>" + hp[1].map(x => `<li>${esc(x)}</li>`).join("") + "</ul>" : ""}${ex}</div>` : "";
+    h += `<fieldset><legend><span class="lg" data-k="${k}">${esc(lab)}</span><button type="button" class="q" data-k="${k}" aria-label="help">?</button></legend>${help}` +
+         opts.map(o => `<label><input type="radio" name="${k}" value="${esc(o)}"> ${esc(o)}</label>`).join("") + "</fieldset>";
   }
   h += `<fieldset><legend>Free note</legend><textarea name="note"></textarea></fieldset>`;
   $("f").innerHTML = h;
+  $("f").addEventListener("click", e => { const b = e.target.closest(".q"); if (b) $("help_" + b.dataset.k).classList.toggle("on"); });
   $("f").addEventListener("change", save1); $("f").addEventListener("input", save1);
 }
 function save1() {
@@ -646,6 +713,11 @@ function show() {
   $("ctx").src = it.ctx; $("close").src = it.close;
   $("tab").innerHTML = it.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("");
   $("prof").innerHTML = prof(it.prof);
+  for (const el of document.querySelectorAll(".lg")) {
+    const base = D.form.find(f => f[0] === el.dataset.k)[1];
+    el.innerHTML = ["dark_sun", "dark_mat_shadow", "bright_vs_sun"].includes(el.dataset.k)
+      ? esc(base) + ` <span class="dark">(darker side = ${it.darker})</span>` : esc(base);
+  }
   const r = S.rec[it.rid] || {};
   for (const el of $("f").elements) {
     if (el.type === "radio") el.checked = r[el.name] === el.value;
@@ -676,10 +748,18 @@ buildForm(); show();
 """
 
 
+def darker(r):
+    a_, b_ = r.get("logL_A"), r.get("logL_B")
+    return "–" if a_ is None or b_ is None else ("A" if a_ < b_ else "B")
+
+
 def item_rows(r):
     """Fields shown per item (no harm status: kept for the merge only, owner 2026-11-13)."""
     f3 = lambda v, d=2: "–" if v is None or (isinstance(v, float) and not np.isfinite(v)) else f"{v:.{d}f}"
-    return [("stem", r["image"]), ("pair id", r["t"]), ("Mapillary class A / B", f"{r.get('m2f_a')} / {r.get('m2f_b')}"),
+    dk = darker(r)
+    return [("stem", r["image"]), ("pair id", r["t"]),
+            ("darker side (mean log luminance A / B)", f"{dk} ({f3(r.get('logL_A'))} / {f3(r.get('logL_B'))})"),
+            ("Mapillary class A / B", f"{r.get('m2f_a')} / {r.get('m2f_b')}"),
             ("z / p", f"{f3(r.get('z'))} / {f3(r.get('p'))}"), ("|dpar|", f3(abs(r["dpar"]))),
             ("transition width (10–90 %, px)", f3(r.get("width"), 1)), ("chroma gap (pair D)", f"{r['chroma_gap']:.3f} ({r['D_pair']:.1f})"),
             ("band width (fit, px)", f3(r.get("band_w_fit"), 1)), ("texture roughness A / B (log)", f"{f3(r.get('rough_A'), 3)} / {f3(r.get('rough_B'), 3)}"),
@@ -692,8 +772,10 @@ def write_page(rev, R, K, rids, page, key, title):
     for rid in rids:
         t = K["key"][rid]["t"]
         r = R[t]
-        items.append(dict(rid=rid, stem=r["image"], t=t, ctx=f"crops/{t}_ctx.jpg", close=f"crops/{t}_close.jpg", rows=item_rows(r), prof=r["prof"]))
-    data = dict(key=key, page=page, form=FORM, items=items, title=title)
+        items.append(dict(rid=rid, stem=r["image"], t=t, ctx=f"crops/{t}_ctx.jpg", close=f"crops/{t}_close.jpg", rows=item_rows(r), prof=r["prof"],
+                          darker=darker(r)))
+    ex = {k: (f"crops/{t}_close.jpg", cap) for k, (t, cap) in EX.items()}
+    data = dict(key=key, page=page, form=FORM, items=items, title=title, help=HELP, ex=ex)
     (rev / f"review_{page}.html").write_text(PAGE.replace("__DATA__", json.dumps(data)), encoding="utf-8")
     cs = rev / "contact_sheets"
     cs.mkdir(exist_ok=True)
