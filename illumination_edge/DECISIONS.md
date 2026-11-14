@@ -2608,3 +2608,21 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - **Not adopted.**
 - **Along-boundary decomposition (item 8):** b pairs on marked stretches 0.01, m pairs 0.02. 93 of 125 b pairs have no
   frozen material contour at the pair. Item 9 is not run (condition not met).
+
+## 2026-11-13: two parked candidates (owner; definitions fixed as run, no retuning)
+
+- **Defined by `armb2.py` at commit b31fcf6** (`override`, `stretches`, and the masks `<base> + override` /
+  `<base> + stretch keep`). Recorded in `walkthrough/QUEUE.md` "Parked candidates".
+- **P1, continuation override.**
+  - Rule: step contours with extended continuation (a constant along-ISD step within 20 % for ≥ 16 px on each side of
+    a crossing) are not subtracted.
+  - Development result: D(0.25) +0.004 [−0.002, +0.012] on step − material and on H29; 8 R-COINC misses recovered; no
+    added weight-rule harm; gain only on dev.
+- **P2, along-boundary decomposition.**
+  - Rule: 12 px sliding windows along material contours. A stretch is marked where dpar exceeds the contour's
+    lowest-dpar stretch by ≥ 0.5 × the calibrated shadow step while dperp stays within 20 %. Step pixels on marked
+    stretches are not subtracted.
+  - Untested: only 1 of 125 b pairs fell on marked stretches, because 93 of 125 b pairs have no material contour
+    within 3 px.
+- **Re-test trigger:** both are pre-registered secondaries (on H29) in any future fresh or glossy test-set protocol.
+  Re-run the item-8 diagnostic first on any new annotated set.

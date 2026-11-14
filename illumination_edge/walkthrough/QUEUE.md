@@ -115,6 +115,17 @@ Status key: **done** (implemented and run), **step 3** (scheduled for Step 3), *
 - Owner's label verdicts are recorded in `case_notes.json` (F10: LABEL? -> b), never applied to v2. The walkthrough
   tables report affected images both ways (as labelled, and with the pending verdicts).
 
+## Parked candidates (owner, 2026-11-13; definitions fixed as run, no retuning)
+
+Both are defined by `armb2.py` at commit **b31fcf6**: functions `override` and `stretches`, and the masks
+`<base> + override` and `<base> + stretch keep` in `_image`. Constants are as committed: windows 12 px, stride 3,
+mark 0.5 × s_cal, dperp tolerance 0.2, pair-on-stretch 3 px, s_cal = study1c's per-image calibrated shadow step.
+
+| # | candidate | fixed definition | development result (25 images) | status / re-test trigger |
+|---|---|---|---|---|
+| P1 | Continuation override | In the step − material subtraction, subtracted raw-step gaps (8-connected, within 2 px of the base material edges) are not subtracted when they touch (3 × 3) a base contour of ≥ 16 px with extended continuation. Extended continuation: study1c.continuation from the contour pixel nearest its centroid, crossing a material or strong raw edge with a constant along-ISD step within 20 % for ≥ 16 px on each side. | D(0.25) +0.004 [−0.002, +0.012] on step − material and on H29. 8 R-COINC misses recovered, no added weight-rule harm, gain only on dev. | **parked.** Pre-registered secondary (on H29) in any future fresh or glossy test-set protocol. |
+| P2 | Along-boundary decomposition | On material contours carrying a step detection, pixels ordered along the contour. 12 px sliding windows (stride 3) of the step vector across the contour (3–6 px). A stretch is marked if dpar ≥ the contour's lowest-dpar window + 0.5 × s_cal and dperp is within 20 % of that window's value. Step pixels within 2 px of marked stretches are not subtracted. | Untested: only 1 of 125 b pairs fell on marked stretches (m 14 of 918), because 93 of 125 b pairs have no material contour within 3 px. | **parked.** Pre-registered secondary (on H29) in any future fresh or glossy test-set protocol. Re-run the item-8 diagnostic first on any new annotated set. |
+
 ## Findings recorded
 
 - Weight-based harm is much higher than zone-rule harm: held-out 0.42 vs 0.25, |s(4)|-weighted; dev 0.27 vs 0.15.
