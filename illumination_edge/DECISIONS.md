@@ -2626,3 +2626,16 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
     within 3 px.
 - **Re-test trigger:** both are pre-registered secondaries (on H29) in any future fresh or glossy test-set protocol.
   Re-run the item-8 diagnostic first on any new annotated set.
+
+## 2026-11-14: glossy subset QC notes (owner; for later, no action now)
+
+- **Dense annotation.** The glossy subset is densely annotated: 1,460 pairs in `pairs_2026-11-14T23-00-18.json`, 535
+  of them closer than the guide's spacing (about one pair per 50 px along an edge).
+  - The analysis will use a **declared deterministic spacing-thinning rule as primary**, with all pairs as secondary.
+  - The rule is to be fixed before any scoring.
+- **G on m pairs.** No m pair carries a glossy tag; this is not a tool fault.
+  - `annotate_pairs_v5.py` saves G on i, m and b pairs in annotate and edit mode. The self-tests were extended to all
+    three types and pass on both builds.
+  - The file's edit log has 35 edit-mode G toggles (34 i, 1 b) and none on m. Annotate-mode G presses are not logged
+    by design.
+  - So the tags were never applied, and there is nothing to recover from the log.

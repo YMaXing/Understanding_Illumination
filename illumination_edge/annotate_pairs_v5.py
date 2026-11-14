@@ -1153,17 +1153,19 @@ if (S.test) (async () => {
       ok("major test pair removed", S.pairs.length === nb); }
 
     // glossy tag (--glossy-tag builds): as the major tag
-    if (DATA.glossy_tag) { const nb = S.pairs.length; zoom4(); click(210, 300); click(230, 330); key("i");
+    if (DATA.glossy_tag) for (const ty of ["i", "m", "b"]) { const nb = S.pairs.length; zoom4(); click(210, 300); click(230, 330); key(ty);
       const TG = S.pairs[S.pairs.length - 1].t, PG = () => S.pairs.find(q => q.t === TG);
-      key("G"); ok("annotate: G tags the pair just placed, not logged", PG().glossy === true && !PG().edits);
-      key("G"); ok("annotate: G again removes the tag", !PG().glossy);
+      ok(`${ty} pair placed for the glossy test`, PG() && PG().type === ty);
+      key("G"); ok(`annotate (${ty} pair): G tags the pair just placed, not logged`, PG().glossy === true && !PG().edits);
+      ok(`annotate (${ty} pair): the tag is in the saved file's state`, JSON.parse(JSON.stringify(state())).pairs.some(q => q.t === TG && q.glossy === true));
+      key("G"); ok(`annotate (${ty} pair): G again removes the tag`, !PG().glossy);
       key("E"); select(PG()); key("G");
-      ok("edit: G toggles glossy as a logged edit", PG().glossy === true && PG().edits.length === 1 &&
+      ok(`edit (${ty} pair): G toggles glossy as a logged edit`, PG().glossy === true && PG().edits.length === 1 &&
          PG().edits[0].op === "glossy" && PG().edits[0].after.glossy === true && PG().edits[0].before.glossy === null, PG().edits);
-      key("u"); ok("edit: u undoes the glossy edit", !PG().glossy && !PG().edits);
+      key("u"); ok(`edit (${ty} pair): u undoes the glossy edit`, !PG().glossy && !PG().edits);
       key("Escape"); key("E");
       S.pairs.splice(S.pairs.findIndex(q => q.t === TG), 1);
-      ok("glossy test pair removed", S.pairs.length === nb); }
+      ok(`glossy test ${ty} pair removed`, S.pairs.length === nb); }
     else ok("glossy tag disabled in this build: G does nothing", (() => { const nb = S.pairs.length; key("G"); return S.pairs.length === nb; })());
     // session isolation (--session builds)
     if (SESSION) {

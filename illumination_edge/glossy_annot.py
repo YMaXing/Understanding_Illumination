@@ -5,6 +5,7 @@
     illumination_edge/run.sh glossy_annot.py selftest           # headless Chrome self-tests + Python patch-stat parity
     illumination_edge/run.sh glossy_annot.py check  JSON        # QC (heldout.check rules) + glossy counts
     illumination_edge/run.sh glossy_annot.py export JSON [...]  # -> glossy_dev/annotation/pairs.csv (with the glossy column)
+    illumination_edge/run.sh glossy_annot.py hardlist JSON      # -> glossy_dev/annotation/qc/: hard-violation CSV + half-size-1 band check
 
 Tool: annotate_pairs_v5.py build --session glossy_dev_12 --glossy-tag --no-candidates --targets 15 15, images in the
 owner's order. Own browser storage key "pair_annot_v1__glossy_dev_12"; files from another session (or with pairs on
@@ -179,6 +180,117 @@ def cmd_check(a):
     return rep
 
 
+def band_fit(L, q, which, half_new=2):
+    """Item 3 (owner, 2026-11-14): would a half-size-`half_new` patch centred at the same point stay inside its band?
+    Profile: log luminance (mean of log RGB) along the A-B line through the patch centre, 0.25 px steps, extended
+    20 px beyond the patch away from the other patch. Band = the contiguous run around the centre on the patch's side
+    of the midpoint level (L_A + L_B) / 2, with L_A / L_B the 3 x 3 medians at the centres. Fits if both band edges are
+    >= half_new + 0.5 px from the centre. Returns (fits, distance towards the other patch, distance away)."""
+    a = np.array([float(q["a_row"]), float(q["a_col"])])
+    b = np.array([float(q["b_row"]), float(q["b_col"])])
+    c, o = (a, b) if which == "A" else (b, a)
+    u = (o - c) / max(np.linalg.norm(o - c), 1e-9)
+    Lseg = float(np.linalg.norm(o - c))
+    med = lambda p: float(np.median(L[max(int(p[0]) - 1, 0):int(p[0]) + 2, max(int(p[1]) - 1, 0):int(p[1]) + 2]))
+    lc, lo_ = med(c), med(o)
+    mid = (lc + lo_) / 2
+    ts = np.arange(-20, Lseg + 1e-9, 0.25)
+    from scipy import ndimage as ndi
+    prof = ndi.map_coordinates(L, [c[0] + ts * u[0], c[1] + ts * u[1]], order=1, mode="nearest")
+    inside = prof < mid if lc < lo_ else prof > mid
+    j0 = int(np.argmin(np.abs(ts)))
+    if not inside[j0]:
+        return False, 0.0, 0.0
+    k = j0
+    while k + 1 < len(ts) and inside[k + 1]:
+        k += 1
+    m_ = j0
+    while m_ - 1 >= 0 and inside[m_ - 1]:
+        m_ -= 1
+    d_to, d_away = float(ts[k] - 0) + 0.25, float(0 - ts[m_]) + 0.25
+    if m_ == 0:
+        d_away = float("inf")                                   # band continues past the profile's 20 px extension
+    need = half_new + 0.5
+    return bool(d_to >= need and d_away >= need), d_to, d_away
+
+
+def cmd_hardlist(a):
+    """Items 2-3 (owner, 2026-11-14): hard-violation CSV sorted by image, and the half-size-1 band check."""
+    import csv
+    import heldout as HO
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):
+        rep = HO.check(a.json, ROOT)
+    d = json.loads(Path(a.json).read_text())
+    P = {str(q["t"]): q for q in d["pairs"]}
+    stats = {}
+    ex = ROOT / "_check_export.csv"
+    if ex.exists():
+        stats = {r["t"]: r for r in csv.DictReader(open(ex))}
+    out_dir = EXPORT / "qc"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = Path(a.json).stem.replace("pairs_", "")
+    rows = []
+    rx = re.compile(r"^(\S+) t=(\d+) \(([ibm])\): (.*)$")
+    for h in rep["hard"]:
+        m = rx.match(h)
+        if not m:
+            rows.append(dict(image="", t="", type="", violation=h, patch="", details=""))
+            continue
+        img, t, ty, msg = m.groups()
+        q = P.get(t, {})
+        ha, hb = q.get("half_a", q.get("half")), q.get("half_b", q.get("half"))
+        if msg.startswith("half-size"):
+            viol, patch = "half-size < 2", "+".join(x for x, h_ in (("A", ha), ("B", hb)) if h_ is not None and int(h_) < 2)
+        elif "leaves the image" in msg:
+            viol, patch = "patch leaves the image", msg.split("patch ")[1].split(" ")[0]
+        elif msg.startswith("bad pixels"):
+            nA, nB = re.findall(r"A (\d+), B (\d+)", msg)[0]
+            viol, patch = "bad pixels in a patch", "+".join(x for x, n_ in (("A", nA), ("B", nB)) if int(n_))
+        else:
+            viol, patch = msg, ""
+        det = f"{msg}; A ({q.get('a_row')}, {q.get('a_col')}) half {ha}; B ({q.get('b_row')}, {q.get('b_col')}) half {hb}"
+        rows.append(dict(image=img, t=t, type=ty, violation=viol, patch=patch, details=det))
+    rows.sort(key=lambda r: (r["image"], r["violation"], r["t"]))
+    f1 = out_dir / f"hard_violations_{stamp}.csv"
+    with open(f1, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["image", "t", "type", "violation", "patch", "details"])
+        w.writeheader()
+        w.writerows(rows)
+    # half-size-1 check
+    cache, out = {}, []
+    for r in rows:
+        if r["violation"] != "half-size < 2":
+            continue
+        q = P[r["t"]]
+        if r["image"] not in cache:
+            cache[r["image"]] = C.log_rgb(C.load_rgb(GLOSSY / f"{r['image']}.tif")).astype(np.float64).mean(-1)
+        L = cache[r["image"]]
+        la = float(np.median(L[int(q["a_row"]) - 1:int(q["a_row"]) + 2, int(q["a_col"]) - 1:int(q["a_col"]) + 2]))
+        lb = float(np.median(L[int(q["b_row"]) - 1:int(q["b_row"]) + 2, int(q["b_col"]) - 1:int(q["b_col"]) + 2]))
+        dk = "A" if la < lb else "B"
+        res = {w_: band_fit(L, q, w_) for w_ in ("A", "B")}
+        fd, br = res[dk], res["B" if dk == "A" else "A"]
+        rec = "enlarge to 2" if fd[0] and br[0] else ("enlarge the brighter patch only, delete or move the darker" if br[0] and not fd[0]
+              else "delete or move (darker band too narrow)" if not fd[0] else "enlarge the darker patch; check the brighter one")
+        out.append(dict(image=r["image"], t=r["t"], type=r["type"], darker=dk, dark_fits_half2=fd[0], dark_band_to_edge_px=round(fd[1], 2),
+                        dark_band_away_px=round(fd[2], 2) if np.isfinite(fd[2]) else "> 20", bright_fits_half2=br[0],
+                        step_log=round(abs(la - lb), 3), suggestion=rec))
+    f2 = out_dir / f"half1_check_{stamp}.csv"
+    if out:
+        with open(f2, "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(out[0]))
+            w.writeheader()
+            w.writerows(out)
+    from collections import Counter
+    print(f"{f1}: {len(rows)} hard violations")
+    print(Counter((r["image"], r["violation"]) for r in rows))
+    print(f"{f2}: {len(out)} half-size-1 pairs")
+    print("darker patch fits half 2:", Counter((o["image"], o["type"], o["dark_fits_half2"]) for o in out))
+    print("suggestions:", Counter(o["suggestion"] for o in out))
+
+
 def cmd_export(a):
     subprocess.run([sys.executable, str(HERE / "annotate_pairs_v5.py"), "export", *map(str, a.json), "--images", str(GLOSSY),
                     "--isd-dir", str(ROOT / "isd"), "--out", str(EXPORT / "pairs.csv"), "--glossy-tag"], check=True)
@@ -188,13 +300,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("prepare")
+    h = sub.add_parser("hardlist")
+    h.add_argument("json", type=Path)
     sub.add_parser("selftest")
     c = sub.add_parser("check")
     c.add_argument("json", type=Path)
     e = sub.add_parser("export")
     e.add_argument("json", nargs="+", type=Path)
     a = ap.parse_args()
-    {"prepare": cmd_prepare, "selftest": cmd_selftest, "check": cmd_check, "export": cmd_export}[a.cmd](a)
+    {"prepare": cmd_prepare, "selftest": cmd_selftest, "check": cmd_check, "export": cmd_export, "hardlist": cmd_hardlist}[a.cmd](a)
 
 
 if __name__ == "__main__":
