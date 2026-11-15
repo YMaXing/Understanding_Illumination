@@ -2750,3 +2750,31 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **H29:** not shown on the G set (D(0.25) −0.003); it cuts glass-side confusion 0.37 → 0.10.
 - **Loosen-only α (k = 1):** worse on the whole main set (D(0.25) −0.013 [−0.026, −0.003]).
 - **No adoption decisions.**
+
+## 2026-11-15: glossy H35 bound variants, declared before running (owner; development data; no freeze)
+
+- **Variants.** All are run on step − material (SM) and on H29. Each keeps H35's surface-shared S, the direction test
+  (cos ≥ 0.5) and the release threshold D < 2. Only the bound changes; no tuning.
+  - **V1, surface bound (candidate):** per H35 surface, S ≤ the 5th percentile, over the surface's candidate pixels, of
+    0.95 × min(A, B) taking the smallest channel. This replaces the geom region's darkest 5 × 5 pixel. Neutral S.
+  - **V2, region 2nd-percentile bound (candidate):** per geom region, the bound per channel is the 2nd percentile of
+    the region's valid 5 × 5 means instead of the minimum. Neutral S ≤ the smallest channel's value, as H35.
+  - **V3, coloured S under the surface bound (descriptive only; cannot be selected):** V1's bound per channel (the 5th
+    percentile of 0.95 × min(A, B) for that channel), with a surface-shared 3-vector S (8 levels per channel), as
+    H35's neutrality ablation.
+- **Selection rule (pre-declared; thinned 30 px, primary).**
+  - **Choose** the candidate (V1 or V2) with the higher **median leave-one-image-out whole-main-set D(0.25)**, vs its
+    base.
+  - **Provided** it (a) recovers ≥ 50 % of the unconstrained ceiling's glossy-recall gain on the same base, and (b)
+    raises whole-main-set conf_long by ≤ +0.01 vs its base.
+  - Otherwise select none.
+  - Ceiling gains (`walkthrough/study2/h35_audit.md`, thinned main G i/b weight recall): SM 0.796 → 0.938 (+0.142),
+    H29 0.789 → 0.938 (+0.149).
+  - **[interpretation, flagged]** The rule is applied separately on each base (SM and H29). The median is over the 12
+    leave-one-out values. "Glossy-recall gain" = main-set G i/b weight-form recall vs the same base.
+- **Reported:**
+  - thinned primary and all pairs secondary: glossy shadow recall, main G m conf, 097 bands, whole-main-set conf;
+  - D(0.25) / D(0.5) on the main G set and on the whole main set (CI, LOO range, value without baskar_akilan_030);
+  - per-image tables; per-pair lists with crops (newly relaxed G i/b, newly confused m); the bare-metal misfire
+    check;
+  - synthetic glossy / lightness-only / glossy lightness-only rates (frozen material edges, as walkthrough_h35).
