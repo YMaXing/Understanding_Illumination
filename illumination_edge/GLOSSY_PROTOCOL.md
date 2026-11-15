@@ -31,6 +31,11 @@ flagged). The record is in `walkthrough/study2/gloss_prevalence.md`.
     overlays.
 - **Inclusion criterion (as shown on the page):** the image has a cast-shadow edge at least 50 px long on a
   **non-metal glossy surface**: car paint, painted metal or wood with visible sheen, glazed ceramic, polished stone.
+- **Screening note (annotation-rule amendment, owner, 2026-11-14):** glass with an opaque backing (fabric or paper
+  behind it) where the cast shadow is clearly visible counts as a non-metal glossy surface. The backing is the body
+  reflection and the glass front surface is the additive term, as in H35's model. Clear glass and bare metal stay
+  excluded. Pairs on such glass form a separate "glass-over-backing" stratum, reported separately in any glossy
+  analysis (GLOSSY_ANNOTATION.md §4).
 - **Recording:** every screened image gets yes / no and a one-line reason (`glossy_screen.py export` →
   `glossy_test/screening/screening.csv`). This also estimates the prevalence.
 - **Test set:** the first 20 included images in draw order (`glossy_test/screening/test_set.json`).

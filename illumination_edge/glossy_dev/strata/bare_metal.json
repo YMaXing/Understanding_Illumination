@@ -1,0 +1,260 @@
+{
+ "stratum": "bare-metal",
+ "status": "owner decisions 2026-11-15; final confirmation pending before the freeze",
+ "defined": "2026-11-14 / 2026-11-15 (owner)",
+ "definition": "At least one patch on a metallic-looking finish (bare, polished, chrome, or metallic-finish alloy); opaque paint on metal stays in the main set.",
+ "use": "excluded from all glossy analyses; H35 misfire check only",
+ "source_file": "glossy_dev/annotation/pairs_2026-11-15T19-09-15.json",
+ "position_note": "position_in_image = 1-based index among the image's pairs in the saved order (all types); t is the stable id",
+ "pairs": [
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678060442,
+   "type": "i",
+   "position_in_image": 1,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678067487,
+   "type": "i",
+   "position_in_image": 2,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678073179,
+   "type": "i",
+   "position_in_image": 3,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678088183,
+   "type": "i",
+   "position_in_image": 4,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678099508,
+   "type": "i",
+   "position_in_image": 5,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678110694,
+   "type": "i",
+   "position_in_image": 6,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678124158,
+   "type": "i",
+   "position_in_image": 7,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678132912,
+   "type": "i",
+   "position_in_image": 8,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678136435,
+   "type": "i",
+   "position_in_image": 9,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678139992,
+   "type": "i",
+   "position_in_image": 10,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678143473,
+   "type": "i",
+   "position_in_image": 11,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678150436,
+   "type": "i",
+   "position_in_image": 12,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794678166692,
+   "type": "i",
+   "position_in_image": 13,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679562199,
+   "type": "m",
+   "position_in_image": 151,
+   "glossy_tag": false,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679566558,
+   "type": "m",
+   "position_in_image": 152,
+   "glossy_tag": false,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679568217,
+   "type": "m",
+   "position_in_image": 153,
+   "glossy_tag": false,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679569721,
+   "type": "m",
+   "position_in_image": 154,
+   "glossy_tag": false,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679578798,
+   "type": "m",
+   "position_in_image": 155,
+   "glossy_tag": false,
+   "group": "acharya_mrudula_113 steel bin lid, liner and rim, minus 2"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679463153,
+   "type": "m",
+   "position_in_image": 139,
+   "glossy_tag": false,
+   "group": "acharya_mrudula_113 alloy wheel rims (m139-m144)"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679465515,
+   "type": "m",
+   "position_in_image": 140,
+   "glossy_tag": false,
+   "group": "acharya_mrudula_113 alloy wheel rims (m139-m144)"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679467608,
+   "type": "m",
+   "position_in_image": 141,
+   "glossy_tag": false,
+   "group": "acharya_mrudula_113 alloy wheel rims (m139-m144)"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679472137,
+   "type": "m",
+   "position_in_image": 142,
+   "glossy_tag": false,
+   "group": "acharya_mrudula_113 alloy wheel rims (m139-m144)"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679473916,
+   "type": "m",
+   "position_in_image": 143,
+   "glossy_tag": false,
+   "group": "acharya_mrudula_113 alloy wheel rims (m139-m144)"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679477795,
+   "type": "m",
+   "position_in_image": 144,
+   "glossy_tag": false,
+   "group": "acharya_mrudula_113 alloy wheel rims (m139-m144)"
+  },
+  {
+   "image": "visaria_keval_036",
+   "t": 1794695936432,
+   "type": "m",
+   "position_in_image": 62,
+   "glossy_tag": true,
+   "group": "visaria_keval_036 brushed-stainless pillar (m62, m63, m79, m80)"
+  },
+  {
+   "image": "visaria_keval_036",
+   "t": 1794695940779,
+   "type": "m",
+   "position_in_image": 63,
+   "glossy_tag": true,
+   "group": "visaria_keval_036 brushed-stainless pillar (m62, m63, m79, m80)"
+  },
+  {
+   "image": "visaria_keval_036",
+   "t": 1794726598149,
+   "type": "m",
+   "position_in_image": 79,
+   "glossy_tag": true,
+   "group": "visaria_keval_036 brushed-stainless pillar (m62, m63, m79, m80)"
+  },
+  {
+   "image": "visaria_keval_036",
+   "t": 1794726604573,
+   "type": "m",
+   "position_in_image": 80,
+   "glossy_tag": true,
+   "group": "visaria_keval_036 brushed-stainless pillar (m62, m63, m79, m80)"
+  },
+  {
+   "image": "visaria_keval_036",
+   "t": 1794696005803,
+   "type": "m",
+   "position_in_image": 64,
+   "glossy_tag": true,
+   "group": "visaria_keval_036 in-ground light metal ring (m64, m65, m18)"
+  },
+  {
+   "image": "visaria_keval_036",
+   "t": 1794696009473,
+   "type": "m",
+   "position_in_image": 65,
+   "glossy_tag": true,
+   "group": "visaria_keval_036 in-ground light metal ring (m64, m65, m18)"
+  },
+  {
+   "image": "visaria_keval_036",
+   "t": 1794692723963,
+   "type": "m",
+   "position_in_image": 18,
+   "glossy_tag": true,
+   "group": "visaria_keval_036 in-ground light metal ring (m64, m65, m18)"
+  }
+ ],
+ "candidates_not_included": []
+}

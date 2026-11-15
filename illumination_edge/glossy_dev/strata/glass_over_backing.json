@@ -1,0 +1,76 @@
+{
+ "stratum": "glass-over-backing",
+ "status": "owner decisions 2026-11-15; final confirmation pending before the freeze",
+ "defined": "2026-11-14 / 2026-11-15 (owner)",
+ "definition": "Glass with an opaque backing (fabric / paper behind it) where the cast shadow is clearly visible: a glossy non-metal surface (backing = body reflection, glass front surface = additive term, as H35's model). Patches off reflection streaks, tagged G.",
+ "use": "reported separately in any glossy analysis",
+ "source_file": "glossy_dev/annotation/pairs_2026-11-15T19-09-15.json",
+ "position_note": "position_in_image = 1-based index among the image's pairs in the saved order (all types); t is the stable id",
+ "pairs": [
+  {
+   "image": "baskar_akilan_005",
+   "t": 1794551037027,
+   "type": "i",
+   "position_in_image": 1,
+   "glossy_tag": true,
+   "group": "all 8 (baskar_akilan_005)"
+  },
+  {
+   "image": "baskar_akilan_005",
+   "t": 1794551044257,
+   "type": "i",
+   "position_in_image": 2,
+   "glossy_tag": true,
+   "group": "all 8 (baskar_akilan_005)"
+  },
+  {
+   "image": "baskar_akilan_005",
+   "t": 1794551048695,
+   "type": "i",
+   "position_in_image": 3,
+   "glossy_tag": true,
+   "group": "all 8 (baskar_akilan_005)"
+  },
+  {
+   "image": "baskar_akilan_005",
+   "t": 1794551052502,
+   "type": "i",
+   "position_in_image": 4,
+   "glossy_tag": true,
+   "group": "all 8 (baskar_akilan_005)"
+  },
+  {
+   "image": "baskar_akilan_005",
+   "t": 1794712715890,
+   "type": "m",
+   "position_in_image": 66,
+   "glossy_tag": true,
+   "group": "all 8 (baskar_akilan_005)"
+  },
+  {
+   "image": "baskar_akilan_005",
+   "t": 1794712719156,
+   "type": "m",
+   "position_in_image": 67,
+   "glossy_tag": true,
+   "group": "all 8 (baskar_akilan_005)"
+  },
+  {
+   "image": "baskar_akilan_005",
+   "t": 1794712722282,
+   "type": "m",
+   "position_in_image": 68,
+   "glossy_tag": true,
+   "group": "all 8 (baskar_akilan_005)"
+  },
+  {
+   "image": "baskar_akilan_005",
+   "t": 1794712724364,
+   "type": "m",
+   "position_in_image": 69,
+   "glossy_tag": true,
+   "group": "all 8 (baskar_akilan_005)"
+  }
+ ],
+ "candidates_not_included": []
+}

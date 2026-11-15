@@ -26,7 +26,8 @@ definitions (§4), the major tag (§6) and reviews (§7). Only what differs or i
 ## 2. The G tag (new; key `G` = Shift+g)
 
 - **Tag a pair `G` when its patches lie on a glossy surface:** car paint, painted metal or wood with visible sheen,
-  glazed ceramic, polished stone, varnished or lacquered surfaces.
+  glazed ceramic, polished stone, varnished or lacquered surfaces, and glass with an opaque backing (§4 amendment,
+  2026-11-14).
   - For b and m pairs: tag G when at least one side is a glossy surface.
   - **m pair with only one glossy side: put patch A on the glossy side.** For b pairs A stays on the lit side
     (guide v3 §4 takes precedence).
@@ -60,6 +61,28 @@ definitions (§4), the major tag (§6) and reviews (§7). Only what differs or i
 - **Only one side glossy:** patch A goes on the glossy side (§2).
 - **No patches on bare, brushed or polished metal, chrome or glass, for any pair type** (owner, 2026-11-12).
   **Painted metal is fine:** the paint is the surface.
+- **Amendment (owner, 2026-11-14): glass with an opaque backing.**
+  - Glass with fabric or paper behind it, where the cast shadow is clearly visible, is treated as a **glossy non-metal
+    surface**. The backing is the body reflection and the glass front surface is the additive term, matching H35's
+    model.
+  - Pairs on it are allowed, with patches off reflection streaks, and are tagged **G**.
+  - **Clear glass and bare metal stay excluded.**
+  - These pairs form the **glass-over-backing stratum**, reported separately in any glossy analysis
+    (`glossy_dev/strata/glass_over_backing.json`).
+- **Amendment (owner, 2026-11-14): m pairs with one patch on clear glass.**
+  - An m pair may have one patch on clear glass when the material edge is clear and the glass patch lies wholly on one
+    pane without sharp reflections or glare (consistent with guide v3).
+  - **i and b pairs on clear glass stay excluded.** Glass-over-backing stays allowed (amendment above).
+  - All pairs with a patch on clear glass form the **glass-side stratum** (`glossy_dev/strata/glass_side.json`). It is
+    kept in the general precision data, **excluded from H35's glossy risk analysis even if tagged G**, and reported
+    separately.
+- **Amendment (owner, 2026-11-14): bare-metal stratum.**
+  - Pairs already placed on bare metal may be kept, but only as a separate **bare-metal stratum**
+    (`glossy_dev/strata/bare_metal.json`): acharya_mrudula_113's steel bin lid, liner and rim (20 pairs), plus any
+    chrome pairs the owner keeps (to be named).
+  - The stratum is **excluded from all glossy analyses** and used only as an **H35 misfire check**.
+  - The exclusion of bare metal from the glossy analyses is unchanged. A G tag on these pairs does not bring them into
+    the glossy analysis.
 
 ## 5. b pairs
 

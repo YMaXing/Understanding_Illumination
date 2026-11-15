@@ -2639,3 +2639,103 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - The file's edit log has 35 edit-mode G toggles (34 i, 1 b) and none on m. Annotate-mode G presses are not logged
     by design.
   - So the tags were never applied, and there is nothing to recover from the log.
+
+## 2026-11-14: annotation-rule amendment, glass with an opaque backing (owner)
+
+- **The rule.** Glass with an opaque backing (fabric or paper behind it), where the cast shadow is clearly visible, is
+  treated as a glossy non-metal surface. The backing is the body reflection and the glass front surface is the
+  additive term, matching H35's model.
+  - Pairs on it are allowed, with patches off reflection streaks, and are tagged G.
+  - Clear glass and bare metal stay excluded.
+  - Recorded in GLOSSY_ANNOTATION.md §2 and §4, and in the GLOSSY_PROTOCOL.md §2 screening note.
+- **"Glass-over-backing" stratum**, reported separately in any glossy analysis: `glossy_dev/strata/glass_over_backing.json`.
+  - baskar_akilan_005 i pairs 1794551037027, 1794551044257, 1794551048695, 1794551052502.
+  - baskar_akilan_005 m pairs 1794712715890, 1794712719156, 1794712722282, 1794712724364.
+- **[flag] G tags:** in `pairs_2026-11-15T03-49-04.json` the 4 m pairs carry G but the 4 i pairs do not; the labels
+  are unchanged (owner's call).
+- **[flag] Screen page:** `glossy_screen.py`'s on-page criterion text does not mention the amendment. The screening
+  has not started (no screening.csv); not changed.
+
+## 2026-11-14: annotation-rule amendment, bare-metal stratum (owner)
+
+- **Rule.** Bare-metal pairs that were annotated on the glossy subset are kept as a **bare-metal stratum**, recorded
+  in `glossy_dev/strata/bare_metal.json` (like the glass-over-backing stratum).
+  - It is **excluded from all glossy analyses** and used only as an **H35 misfire check**.
+  - The rule that bare metal is not a glossy surface is unchanged. A G tag on these pairs does not bring them into the
+    glossy analysis.
+  - Noted in GLOSSY_ANNOTATION.md §4.
+- **Members:**
+  - acharya_mrudula_113 (steel bin lid, liner and rim): 20 pairs, 15 i and 5 m.
+    - i pairs 1794678060442, 1794678067487, 1794678073179, 1794678088183, 1794678099508, 1794678110694,
+      1794678124158, 1794678132912, 1794678136435, 1794678139992, 1794678143473, 1794678150436, 1794678166692,
+      1794678635974, 1794678640731.
+    - m pairs 1794679562199, 1794679566558, 1794679568217, 1794679569721, 1794679578798.
+    - All present in `pairs_2026-11-15T03-49-04.json`. 13 of the i pairs carry a G tag, which the exclusion overrides.
+  - **Pending:** any chrome pairs the owner keeps, to be named.
+
+## 2026-11-14: annotation-rule amendment, m pairs with one patch on clear glass; glass-side stratum (owner)
+
+- **Rule.** An m pair may have one patch on clear glass when the material edge is clear and the glass patch lies wholly
+  on one pane without sharp reflections or glare (consistent with guide v3).
+  - i and b pairs on clear glass stay excluded. Glass-over-backing stays allowed.
+  - Recorded in GLOSSY_ANNOTATION.md §4.
+- **Glass-side stratum** (`glossy_dev/strata/glass_side.json`): all pairs with a patch on clear glass.
+  - Kept in the general precision data, excluded from H35's glossy risk analysis even if tagged G, and reported
+    separately.
+  - **Provisional list:** visaria_keval_025's facade window pairs (107, 115–122, 125–159 except 157) and 54–64 where
+    the patch is on glass. 54 m pairs, stored by t. The owner confirms the final list after their edits.
+  - **[flag] Numbering:** the numbers were read as 1-based positions among the image's pairs in the saved order (all
+    types); all 54 resolve to m pairs. The tool's on-canvas labels use the global list index (m942–m1101 on this
+    image), so the owner should confirm the mapping. t ids are the stable reference, because positions shift when
+    pairs are deleted.
+
+## 2026-11-15: glossy dev labels final; strata, thinning and the evaluation plan confirmed (owner)
+
+- **Labels:** `glossy_dev/annotation/pairs_2026-11-15T19-09-15.json`. It replaces `pairs_2026-11-15T07-13-48.json`; only
+  G tags were added.
+  - 1,428 pairs: i 671, m 589, b 168; G i 276, G m 182, G b 30.
+  - 0 hard violations. Frozen with `glossy_annot.py freeze`: a read-only snapshot and CSV in `glossy_dev/frozen/`,
+    SHA-256 in `frozen.json`.
+  - **Not a blind freeze:** the frozen detector ran on these images for the Study 2 calibration (numbers only). Later
+    changes only through an owner-verdict overlay.
+- **Strata** (`glossy_dev/strata/*.json`, resolved to t on the labels file; no pairs deleted):
+  - **glass-over-backing, 8:** all 8 on baskar_akilan_005.
+  - **glass-side, 51:** all on visaria_keval_025 except the headlight group.
+    - Facade windows (107, 115–122, 125–159 except 157) minus 6 without a glass patch: 1794680914984,
+      1794681033528, 1794681035845, 1794681038532, 1794681048356, 1794681049525.
+    - 54–64 minus 9: 1794680689642, 1794680691231, 1794680692226, 1794680712949, 1794680711716, 1794680709869,
+      1794680707554, 1794680729781, 1794680726384.
+    - 50–53.
+    - Other facade pairs 1794680978413, 1794681047034, 1794681052097.
+    - acharya_mrudula_113 headlight (clear lens over a chrome reflector): m162–m165 and b137 (b137 = 1794679391213,
+      m165 = 1794679656542).
+  - **bare-metal, 31.** Definition: at least one patch on a metallic-looking finish (bare, polished, chrome, or
+    metallic-finish alloy); opaque paint on metal stays in the main set.
+    - acharya_mrudula_113 steel bin lid, liner and rim, minus 1794678635974 and 1794678640731.
+    - acharya_mrudula_113 alloy wheel rims m139–m144.
+    - visaria_keval_036 brushed-stainless pillar m62, m63, m79, m80.
+    - visaria_keval_036 in-ground light ring m64, m65, m18.
+    - The headlight pairs are not bare-metal; they are glass-side.
+  - Treatment:
+    - glass-over-backing: reported separately.
+    - glass-side: kept in general precision data, excluded from H35's glossy risk measures even if tagged G,
+      reported separately.
+    - bare-metal: excluded from all glossy analyses; H35 misfire check only.
+- **Thinning: D = 30 px** (within image and type, annotation order, greedy on A–B midpoints). Thinned is primary, all
+  pairs secondary.
+  - Kept: 1,015 of 1,428; main set 950 of 1,338; main G set 314 of 449.
+  - Strata: 8 / 32 / 25.
+- **Plan** (`walkthrough/study2/DEV_EVAL_PLAN.md`):
+  - Loosen-only α with **k = 1**.
+  - **"097 bands"** = taiwei_cui_097's G m pairs.
+  - Added: per-pair lists with crops of the G i / b pairs H35 newly relaxes and the G m pairs it newly confuses (per
+    arm vs its base), and the baseline's G i / b misses classified with the walkthrough recall taxonomy.
+- **Frozen 2026-11-15:**
+  - `glossy_dev/frozen/pairs_2026-11-15T19-09-15.json`, SHA-256
+    `73a0f96b434e8159391c6c8835c38e9699bb2acc04ceb5b3fea0e8a4031283f9`;
+  - `glossy_dev/frozen/glossy_dev_pairs.csv`, SHA-256
+    `b774c8ac997dd971de9dfda7d4fe24ec92187bd5616bea3b0fe7ab0b043c2214`;
+  - the strata files' hashes are in `glossy_dev/frozen/frozen.json`.
+- **geom_v1_1 for the 12 images:** generated 2026-11-15 with the project's geometry pipeline into
+  `outputs/glossy_dev/geom` (locally cached weights, offline, no visualisations). Sky masks are non-zero on
+  visaria_keval_025, taiwei_cui_097 and acharya_mrudula_113.

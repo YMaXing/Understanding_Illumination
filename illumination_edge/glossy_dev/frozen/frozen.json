@@ -1,0 +1,25 @@
+{
+ "frozen_at": "2026-11-15T11:25:48",
+ "session": "glossy_dev_12",
+ "input_json": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/illumination_edge/glossy_dev/annotation/pairs_2026-11-15T19-09-15.json",
+ "json": "glossy_dev/frozen/pairs_2026-11-15T19-09-15.json",
+ "json_sha256": "73a0f96b434e8159391c6c8835c38e9699bb2acc04ceb5b3fea0e8a4031283f9",
+ "csv": "glossy_dev/frozen/glossy_dev_pairs.csv",
+ "csv_sha256": "b774c8ac997dd971de9dfda7d4fe24ec92187bd5616bea3b0fe7ab0b043c2214",
+ "n_pairs": 1428,
+ "n_deleted": 110,
+ "check": {
+  "hard": [],
+  "n_soft": 978
+ },
+ "strata_sha256": {
+  "bare_metal.json": "313f8310c2ccf88d4bb4e3de5fbd37c910cdfcd485697584fbdcaaba5d0e1aed",
+  "glass_over_backing.json": "9cd706691bec584e83a5b8c436b98a42b0c08a24023463321a4638076045920a",
+  "glass_side.json": "a2b9927f03ff0bbe65c0ad27449e1d8f8031c36496293e1d15b64b20427fb663",
+  "thinning_kept.json": "12085b3560b08d592ed5be28eee2524a110a9c3517029be88c2d7670a0c76805"
+ },
+ "annotate_pairs_v5_sha256": "05b9a83c9e90594b258bc63dbeeb2e52a1e36ff899e7e7f1e4e44fdbcf05b663",
+ "manifest_sha256": "8f11e8940f4a39fb19895a7c0a51045b33d1f6e57c3b94fc417827e546e533a0",
+ "blind": false,
+ "note": "development data; the frozen detector ran on these images for the Study 2 calibration (numbers only)"
+}

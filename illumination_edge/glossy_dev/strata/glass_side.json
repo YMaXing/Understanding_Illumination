@@ -1,0 +1,420 @@
+{
+ "stratum": "glass-side",
+ "status": "owner decisions 2026-11-15; final confirmation pending before the freeze",
+ "defined": "2026-11-14 / 2026-11-15 (owner)",
+ "definition": "Pairs with a patch on clear glass (m pairs: one patch on clear glass, clear material edge, glass patch wholly on one pane without sharp reflections or glare), incl. a clear headlight lens over a chrome reflector.",
+ "use": "kept in general precision data; excluded from H35's glossy risk analysis even if tagged G; reported separately",
+ "source_file": "glossy_dev/annotation/pairs_2026-11-15T19-09-15.json",
+ "position_note": "position_in_image = 1-based index among the image's pairs in the saved order (all types); t is the stable id",
+ "pairs": [
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680957145,
+   "type": "m",
+   "position_in_image": 115,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680958929,
+   "type": "m",
+   "position_in_image": 116,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680959999,
+   "type": "m",
+   "position_in_image": 117,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680962233,
+   "type": "m",
+   "position_in_image": 118,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680964245,
+   "type": "m",
+   "position_in_image": 119,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680965687,
+   "type": "m",
+   "position_in_image": 120,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680966832,
+   "type": "m",
+   "position_in_image": 121,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680977058,
+   "type": "m",
+   "position_in_image": 122,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680981032,
+   "type": "m",
+   "position_in_image": 125,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680984508,
+   "type": "m",
+   "position_in_image": 126,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680985220,
+   "type": "m",
+   "position_in_image": 127,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680986651,
+   "type": "m",
+   "position_in_image": 128,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680987860,
+   "type": "m",
+   "position_in_image": 129,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680990024,
+   "type": "m",
+   "position_in_image": 130,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680992714,
+   "type": "m",
+   "position_in_image": 131,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680995857,
+   "type": "m",
+   "position_in_image": 132,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680996983,
+   "type": "m",
+   "position_in_image": 133,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680998036,
+   "type": "m",
+   "position_in_image": 134,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680998974,
+   "type": "m",
+   "position_in_image": 135,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681000695,
+   "type": "m",
+   "position_in_image": 136,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681001612,
+   "type": "m",
+   "position_in_image": 137,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681003145,
+   "type": "m",
+   "position_in_image": 138,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681005963,
+   "type": "m",
+   "position_in_image": 139,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681011933,
+   "type": "m",
+   "position_in_image": 140,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681013265,
+   "type": "m",
+   "position_in_image": 141,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681014278,
+   "type": "m",
+   "position_in_image": 142,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681019717,
+   "type": "m",
+   "position_in_image": 143,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681020698,
+   "type": "m",
+   "position_in_image": 144,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681024826,
+   "type": "m",
+   "position_in_image": 145,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681026625,
+   "type": "m",
+   "position_in_image": 146,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681027862,
+   "type": "m",
+   "position_in_image": 147,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681039975,
+   "type": "m",
+   "position_in_image": 151,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681040966,
+   "type": "m",
+   "position_in_image": 152,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681042111,
+   "type": "m",
+   "position_in_image": 153,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681043485,
+   "type": "m",
+   "position_in_image": 154,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681044956,
+   "type": "m",
+   "position_in_image": 155,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681045997,
+   "type": "m",
+   "position_in_image": 156,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 facade windows (107, 115-122, 125-159 except 157), minus 6 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680679059,
+   "type": "m",
+   "position_in_image": 54,
+   "glossy_tag": true,
+   "group": "visaria_keval_025 54-64, minus 9 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680680437,
+   "type": "m",
+   "position_in_image": 55,
+   "glossy_tag": true,
+   "group": "visaria_keval_025 54-64, minus 9 without a glass patch"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680663500,
+   "type": "m",
+   "position_in_image": 50,
+   "glossy_tag": true,
+   "group": "visaria_keval_025 50-53"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680674386,
+   "type": "m",
+   "position_in_image": 51,
+   "glossy_tag": true,
+   "group": "visaria_keval_025 50-53"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680676043,
+   "type": "m",
+   "position_in_image": 52,
+   "glossy_tag": true,
+   "group": "visaria_keval_025 50-53"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680677747,
+   "type": "m",
+   "position_in_image": 53,
+   "glossy_tag": true,
+   "group": "visaria_keval_025 50-53"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794680978413,
+   "type": "m",
+   "position_in_image": 123,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 other facade pairs kept (owner's t list)"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681047034,
+   "type": "m",
+   "position_in_image": 157,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 other facade pairs kept (owner's t list)"
+  },
+  {
+   "image": "visaria_keval_025",
+   "t": 1794681052097,
+   "type": "m",
+   "position_in_image": 160,
+   "glossy_tag": false,
+   "group": "visaria_keval_025 other facade pairs kept (owner's t list)"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679648617,
+   "type": "m",
+   "position_in_image": 162,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 headlight, clear lens over a chrome reflector (m162-m165, b137)"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679650938,
+   "type": "m",
+   "position_in_image": 163,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 headlight, clear lens over a chrome reflector (m162-m165, b137)"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679652680,
+   "type": "m",
+   "position_in_image": 164,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 headlight, clear lens over a chrome reflector (m162-m165, b137)"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679656542,
+   "type": "m",
+   "position_in_image": 165,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 headlight, clear lens over a chrome reflector (m162-m165, b137)"
+  },
+  {
+   "image": "acharya_mrudula_113",
+   "t": 1794679391213,
+   "type": "b",
+   "position_in_image": 137,
+   "glossy_tag": true,
+   "group": "acharya_mrudula_113 headlight, clear lens over a chrome reflector (m162-m165, b137)"
+  }
+ ],
+ "candidates_not_included": []
+}

@@ -6,6 +6,7 @@
     illumination_edge/run.sh glossy_annot.py check  JSON        # QC (heldout.check rules) + glossy counts
     illumination_edge/run.sh glossy_annot.py export JSON [...]  # -> glossy_dev/annotation/pairs.csv (with the glossy column)
     illumination_edge/run.sh glossy_annot.py hardlist JSON      # -> glossy_dev/annotation/qc/: hard-violation CSV + half-size-1 band check
+    illumination_edge/run.sh glossy_annot.py freeze JSON        # once: glossy_dev/frozen/ (read-only JSON + CSV, SHA-256 in frozen.json)
 
 Tool: annotate_pairs_v5.py build --session glossy_dev_12 --glossy-tag --no-candidates --targets 15 15, images in the
 owner's order. Own browser storage key "pair_annot_v1__glossy_dev_12"; files from another session (or with pairs on
@@ -291,6 +292,49 @@ def cmd_hardlist(a):
     print("suggestions:", Counter(o["suggestion"] for o in out))
 
 
+FROZEN = HERE / "glossy_dev" / "frozen"
+
+
+def cmd_freeze(a):
+    """Freeze the glossy dev labels once (GLOSSY_ANNOTATION.md §6): hard check (0 hard violations, session must be
+    glossy_dev_12), copy the JSON to glossy_dev/frozen/ (read-only), export the CSV with the glossy column, and record
+    SHA-256 of the JSON, the CSV, the strata files and the thinning list in glossy_dev/frozen/frozen.json. Later label
+    changes only through an owner-verdict overlay. Note: unlike the held-out set this is not a blind freeze; the frozen
+    detector ran on these images for the Study 2 calibration (numbers only, never shown)."""
+    import datetime as dt
+    import os
+    import contextlib
+    import io
+    import heldout as HO
+    if (FROZEN / "frozen.json").exists():
+        raise SystemExit(f"{FROZEN / 'frozen.json'} exists: the glossy dev labels are frozen. Never edit them.")
+    src = Path(a.json).resolve()
+    d = json.loads(src.read_text())
+    if d.get("session") != SESSION:
+        raise SystemExit(f"session {d.get('session')!r} is not {SESSION!r}")
+    with contextlib.redirect_stdout(io.StringIO()):
+        rep = HO.check(src, ROOT)
+    if rep["hard"]:
+        raise SystemExit(f"{len(rep['hard'])} hard violations: fix them first")
+    FROZEN.mkdir(parents=True, exist_ok=True)
+    js = FROZEN / src.name
+    shutil.copyfile(src, js)
+    csv_path = FROZEN / "glossy_dev_pairs.csv"
+    subprocess.run([sys.executable, str(HERE / "annotate_pairs_v5.py"), "export", str(js), "--images", str(GLOSSY),
+                    "--isd-dir", str(ROOT / "isd"), "--out", str(csv_path), "--glossy-tag"], check=True)
+    strata = {p.name: sha(p) for p in sorted((HERE / "glossy_dev" / "strata").glob("*.json"))}
+    F = dict(frozen_at=dt.datetime.now().isoformat(timespec="seconds"), session=SESSION, input_json=str(src), json=str(js.relative_to(HERE)),
+             json_sha256=sha(js), csv=str(csv_path.relative_to(HERE)), csv_sha256=sha(csv_path), n_pairs=len(d["pairs"]),
+             n_deleted=len(d.get("deleted", [])), check=dict(hard=rep["hard"], n_soft=len(rep["soft"])), strata_sha256=strata,
+             annotate_pairs_v5_sha256=sha(HERE / "annotate_pairs_v5.py"), manifest_sha256=sha(ROOT / "manifest.json"),
+             blind=False, note="development data; the frozen detector ran on these images for the Study 2 calibration (numbers only)")
+    for p in (js, csv_path):
+        os.chmod(p, 0o444)
+    (FROZEN / "frozen.json").write_text(json.dumps(F, indent=1) + "\n")
+    os.chmod(FROZEN / "frozen.json", 0o444)
+    print(json.dumps({k: F[k] for k in ("json", "json_sha256", "csv", "csv_sha256", "n_pairs")}, indent=1))
+
+
 def cmd_export(a):
     subprocess.run([sys.executable, str(HERE / "annotate_pairs_v5.py"), "export", *map(str, a.json), "--images", str(GLOSSY),
                     "--isd-dir", str(ROOT / "isd"), "--out", str(EXPORT / "pairs.csv"), "--glossy-tag"], check=True)
@@ -300,6 +344,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("prepare")
+    fz = sub.add_parser("freeze")
+    fz.add_argument("json", type=Path)
     h = sub.add_parser("hardlist")
     h.add_argument("json", type=Path)
     sub.add_parser("selftest")
@@ -308,7 +354,7 @@ def main():
     e = sub.add_parser("export")
     e.add_argument("json", nargs="+", type=Path)
     a = ap.parse_args()
-    {"prepare": cmd_prepare, "selftest": cmd_selftest, "check": cmd_check, "export": cmd_export, "hardlist": cmd_hardlist}[a.cmd](a)
+    {"prepare": cmd_prepare, "selftest": cmd_selftest, "check": cmd_check, "export": cmd_export, "hardlist": cmd_hardlist, "freeze": cmd_freeze}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,2 @@
+image,t,type,violation,patch,details
+baskar_akilan_030,1794611778009,m,bad pixels in a patch,B,"bad pixels in the patches (A 0, B 2); A (697, 16) half 3; B (717, 17) half 3"

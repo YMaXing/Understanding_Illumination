@@ -1,0 +1,105 @@
+image,t,type,darker,dark_fits_half2,dark_band_to_edge_px,dark_band_away_px,bright_fits_half2,step_log,suggestion
+baskar_akilan_013,1794681417751,i,B,True,9.0,> 20,True,1.067,enlarge to 2
+baskar_akilan_013,1794681425360,i,B,True,6.25,> 20,True,1.009,enlarge to 2
+baskar_akilan_013,1794681436909,i,B,True,7.25,> 20,True,0.953,enlarge to 2
+baskar_akilan_013,1794681460225,i,B,True,6.0,> 20,True,0.959,enlarge to 2
+baskar_akilan_013,1794681466117,i,B,True,5.75,> 20,True,0.947,enlarge to 2
+baskar_akilan_013,1794681476272,i,B,True,7.75,> 20,True,0.965,enlarge to 2
+baskar_akilan_013,1794681481590,i,B,True,7.0,> 20,True,0.999,enlarge to 2
+baskar_akilan_013,1794681499927,i,B,True,10.0,> 20,True,0.514,enlarge to 2
+baskar_akilan_013,1794681504002,i,B,True,6.5,> 20,True,0.498,enlarge to 2
+baskar_akilan_013,1794681507606,i,B,True,10.0,> 20,True,0.498,enlarge to 2
+baskar_akilan_030,1794611622087,m,B,False,1.75,> 20,True,0.648,"enlarge the brighter patch only, delete or move the darker"
+baskar_akilan_030,1794611632790,m,B,True,6.25,11.0,True,0.817,enlarge to 2
+baskar_akilan_030,1794611634482,m,B,True,6.0,12.25,True,0.505,enlarge to 2
+taiwei_cui_097,1794691915984,i,B,False,4.0,2.0,True,1.732,"enlarge the brighter patch only, delete or move the darker"
+taiwei_cui_097,1794691921674,i,B,True,3.5,3.0,True,1.667,enlarge to 2
+taiwei_cui_097,1794691924780,i,B,True,3.0,2.75,True,1.803,enlarge to 2
+taiwei_cui_097,1794691927022,i,B,True,3.5,2.5,True,1.852,enlarge to 2
+taiwei_cui_097,1794691929223,i,B,True,4.0,> 20,True,1.379,enlarge to 2
+taiwei_cui_097,1794691931122,i,B,True,4.25,> 20,True,1.402,enlarge to 2
+taiwei_cui_097,1794691932964,i,B,True,4.0,> 20,True,1.552,enlarge to 2
+taiwei_cui_097,1794692314616,m,A,True,6.75,3.25,True,0.858,enlarge to 2
+taiwei_cui_097,1794692316117,m,A,True,10.0,12.25,True,1.001,enlarge to 2
+taiwei_cui_097,1794692317188,m,A,True,7.0,16.5,True,0.863,enlarge to 2
+taiwei_cui_097,1794692319613,m,A,True,9.0,5.0,True,1.03,enlarge to 2
+taiwei_cui_097,1794692320813,m,A,True,11.75,11.75,True,1.02,enlarge to 2
+taiwei_cui_097,1794692322218,m,A,True,12.25,8.25,True,1.046,enlarge to 2
+taiwei_cui_097,1794692323767,m,A,True,9.25,5.75,True,0.972,enlarge to 2
+taiwei_cui_097,1794692326276,m,A,True,2.5,2.75,True,1.101,enlarge to 2
+taiwei_cui_097,1794692328958,m,A,True,4.0,8.75,True,1.034,enlarge to 2
+taiwei_cui_097,1794692337914,m,A,True,3.75,5.25,True,1.034,enlarge to 2
+taiwei_cui_097,1794692341830,m,A,True,3.75,6.75,True,0.925,enlarge to 2
+taiwei_cui_097,1794692344933,m,A,True,4.0,7.25,True,0.868,enlarge to 2
+taiwei_cui_097,1794692346968,m,A,True,3.75,4.5,True,0.968,enlarge to 2
+taiwei_cui_097,1794692368383,m,A,True,7.0,2.75,True,0.835,enlarge to 2
+taiwei_cui_097,1794692371371,m,A,True,4.25,2.75,True,0.731,enlarge to 2
+taiwei_cui_105,1794552354578,i,B,True,5.25,4.5,True,1.471,enlarge to 2
+taiwei_cui_105,1794552366426,i,B,True,5.0,4.75,True,1.36,enlarge to 2
+taiwei_cui_105,1794552372887,i,B,True,4.75,4.0,True,1.266,enlarge to 2
+taiwei_cui_105,1794552377270,i,B,True,5.0,4.25,True,1.372,enlarge to 2
+taiwei_cui_105,1794552396963,i,B,True,5.0,3.5,True,1.243,enlarge to 2
+taiwei_cui_105,1794552404166,i,B,True,4.0,4.0,True,1.279,enlarge to 2
+taiwei_cui_105,1794552409217,i,B,True,4.0,4.25,True,1.342,enlarge to 2
+taiwei_cui_105,1794552416910,i,B,True,4.0,4.25,True,1.338,enlarge to 2
+taiwei_cui_105,1794552420432,i,B,True,3.5,3.75,True,1.283,enlarge to 2
+taiwei_cui_105,1794552428014,i,B,True,4.75,4.5,True,1.447,enlarge to 2
+taiwei_cui_105,1794552437011,i,B,True,3.5,5.0,True,1.232,enlarge to 2
+taiwei_cui_105,1794552453476,i,B,True,4.75,5.75,True,1.314,enlarge to 2
+taiwei_cui_105,1794552464621,i,B,True,4.5,4.75,True,1.238,enlarge to 2
+taiwei_cui_105,1794552485381,i,B,True,4.5,3.75,True,1.282,enlarge to 2
+taiwei_cui_105,1794552499860,i,B,True,4.75,5.25,True,1.321,enlarge to 2
+taiwei_cui_105,1794552514267,i,B,True,5.5,5.0,True,1.333,enlarge to 2
+taiwei_cui_105,1794552556928,i,B,True,6.25,9.25,True,1.249,enlarge to 2
+taiwei_cui_105,1794552561840,i,B,True,5.0,8.5,True,1.251,enlarge to 2
+taiwei_cui_105,1794552576386,i,B,True,3.25,3.0,True,1.348,enlarge to 2
+taiwei_cui_105,1794552581429,i,B,False,2.25,3.0,True,1.506,"enlarge the brighter patch only, delete or move the darker"
+taiwei_cui_105,1794552615799,i,B,True,3.0,2.5,True,1.322,enlarge to 2
+taiwei_cui_105,1794552622551,i,B,True,2.5,2.5,True,1.397,enlarge to 2
+taiwei_cui_105,1794552656719,i,B,False,5.0,2.25,True,1.303,"enlarge the brighter patch only, delete or move the darker"
+taiwei_cui_105,1794552673085,i,B,True,4.5,4.5,True,1.396,enlarge to 2
+taiwei_cui_105,1794552727893,i,B,True,5.75,6.0,True,1.621,enlarge to 2
+taiwei_cui_105,1794552733847,i,B,True,6.0,5.25,True,1.658,enlarge to 2
+taiwei_cui_105,1794552751795,i,B,True,4.75,4.5,True,1.731,enlarge to 2
+taiwei_cui_105,1794552759631,i,B,True,5.5,6.0,True,1.526,enlarge to 2
+taiwei_cui_105,1794552764371,i,B,True,4.5,4.25,True,1.719,enlarge to 2
+taiwei_cui_105,1794552769223,i,B,True,5.5,4.75,True,1.86,enlarge to 2
+taiwei_cui_105,1794552778264,i,B,True,4.25,> 20,True,1.851,enlarge to 2
+taiwei_cui_105,1794552789820,i,B,True,4.75,4.0,True,1.771,enlarge to 2
+taiwei_cui_105,1794552861299,i,B,True,6.75,5.25,True,1.75,enlarge to 2
+taiwei_cui_105,1794552866777,i,B,True,6.5,6.75,True,1.899,enlarge to 2
+taiwei_cui_105,1794552873459,i,B,True,2.75,2.75,True,1.158,enlarge to 2
+taiwei_cui_105,1794553527519,i,B,True,6.0,4.25,True,1.585,enlarge to 2
+taiwei_cui_105,1794553532371,b,B,True,4.75,5.0,True,2.105,enlarge to 2
+taiwei_cui_105,1794553730346,b,B,True,5.75,> 20,True,1.224,enlarge to 2
+taiwei_cui_105,1794553974389,i,B,True,7.5,8.25,True,1.249,enlarge to 2
+taiwei_cui_105,1794553995596,i,B,True,7.5,10.75,True,1.223,enlarge to 2
+taiwei_cui_105,1794554000375,i,B,True,9.0,9.25,True,1.186,enlarge to 2
+taiwei_cui_105,1794554007563,b,B,True,8.0,10.25,True,0.738,enlarge to 2
+taiwei_cui_105,1794554010400,i,B,True,7.75,11.5,True,1.241,enlarge to 2
+taiwei_cui_105,1794554012755,i,B,True,6.0,12.0,True,1.251,enlarge to 2
+taiwei_cui_105,1794554020412,i,B,True,7.0,12.25,True,1.155,enlarge to 2
+taiwei_cui_105,1794554025156,i,B,True,7.75,12.5,True,1.144,enlarge to 2
+taiwei_cui_105,1794554026497,i,B,True,5.75,14.0,True,1.523,enlarge to 2
+taiwei_cui_105,1794554030361,i,B,True,4.0,17.25,True,1.443,enlarge to 2
+taiwei_cui_105,1794554031580,i,B,True,4.5,16.0,True,1.464,enlarge to 2
+taiwei_cui_105,1794554044015,i,B,True,4.25,> 20,True,0.361,enlarge to 2
+taiwei_cui_105,1794554047925,i,B,False,4.5,2.25,True,0.359,"enlarge the brighter patch only, delete or move the darker"
+taiwei_cui_105,1794554066396,b,B,True,4.0,> 20,True,0.658,enlarge to 2
+taiwei_cui_105,1794554074175,i,B,True,2.75,6.0,True,0.289,enlarge to 2
+taiwei_cui_105,1794554083039,i,B,False,1.75,3.75,True,0.192,"enlarge the brighter patch only, delete or move the darker"
+taiwei_cui_105,1794554087456,i,B,False,2.0,> 20,True,0.335,"enlarge the brighter patch only, delete or move the darker"
+taiwei_cui_105,1794554092597,i,B,True,2.75,20.0,True,0.344,enlarge to 2
+taiwei_cui_105,1794554097123,i,B,True,6.0,15.25,True,1.281,enlarge to 2
+taiwei_cui_105,1794554100710,i,B,True,6.75,14.0,True,1.426,enlarge to 2
+taiwei_cui_105,1794554110691,i,B,True,6.5,13.25,True,1.371,enlarge to 2
+taiwei_cui_105,1794554113029,i,B,True,7.0,13.75,True,1.368,enlarge to 2
+taiwei_cui_105,1794554114878,i,B,True,6.75,13.5,True,1.399,enlarge to 2
+taiwei_cui_105,1794554116404,i,B,True,6.0,16.0,True,1.343,enlarge to 2
+taiwei_cui_105,1794554118037,i,B,True,7.0,15.5,True,1.344,enlarge to 2
+taiwei_cui_105,1794554126766,i,B,True,6.25,13.0,True,1.149,enlarge to 2
+taiwei_cui_105,1794554128387,i,B,True,7.75,10.5,True,1.332,enlarge to 2
+taiwei_cui_105,1794554149721,i,B,True,6.75,11.5,True,1.198,enlarge to 2
+taiwei_cui_105,1794554151361,i,B,True,6.25,11.0,True,1.126,enlarge to 2
+taiwei_cui_105,1794554152647,i,B,True,7.25,10.25,True,1.325,enlarge to 2
+taiwei_cui_105,1794554155081,i,B,True,7.0,9.0,True,0.9,enlarge to 2

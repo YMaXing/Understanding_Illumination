@@ -316,6 +316,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px sy
  <label>load JSON<input type="file" id="load" accept=".json,application/json"></label>
  <label>load review CSV<input type="file" id="loadcsv" accept=".csv,text/csv"></label>
  <button id="revclose" style="display:none">close review</button>
+ <input id="goto" type="text" placeholder="go to pair t (Enter)" size="20" title="type a pair id t and press Enter">
  <button id="savebtn">save (s)</button><button id="helpbtn">help (h)</button></div>
 <canvas id="cv"></canvas>
 <div id="status"></div><div id="toast"></div><div id="info"></div>
@@ -342,6 +343,13 @@ On the selected pair: <span class="k">i m b</span> set type, <span class="k">t</
 <span class="k">a</span>/<span class="k">z</span> active end A/B, arrows nudge 1 px (Shift 5), drag a patch,
 <span class="k">Del</span> delete, <span class="k">g</span> suggest a half-size (<span class="k">Enter</span> applies),
 <span class="k">u</span> undo any edit, <span class="k">r</span> restore the last deleted pair here (or the listed one).<br>
+<b>QC navigation</b>: <span class="k">v</span> / <span class="k">V</span> next / previous pair with a <b>hard violation</b>
+(half-size &lt; 2, a patch leaving the image, bad pixels in a patch: the same rules as glossy_annot.py check), selected and zoomed,
+with the violation shown in a banner; the <b>go to pair t</b> box (top bar) jumps to any pair id. A hard_violations_*.csv can also be
+loaded as a review list (load review CSV; <span class="k">n</span>/<span class="k">p</span>).<br>
+<b>m-pair review</b>: <span class="k">j</span> / <span class="k">J</span> next / previous <b>m</b> pair (per image, in order), selected and
+zoomed in edit mode, with large <b>A</b> / <b>B</b> labels and a <b>G</b> badge when tagged glossy; <span class="k">G</span> toggles the glossy
+tag and <span class="k">w</span> swaps A and B (both logged; the swap exchanges both patches and their sizes).<br>
 <b>Review verdicts</b> (review list loaded, listed pair selected): <span class="k">k</span> keep, <span class="k">f</span> fixed
 (after an edit), <span class="k">d</span> delete; relabelling with <span class="k">i m b t</span> is logged as a verdict too.
 In review mode <span class="k">F</span> (Shift+f) fits the view.
@@ -553,6 +561,75 @@ function cycle(dir) {
   const q = L[k < 0 ? (dir > 0 ? 0 : L.length - 1) : (k + dir + L.length) % L.length];
   select(q); ensureVisible(q);
 }
+// ---- QC navigation (2026-11-14): hard violations as glossy_annot.py check / heldout.check (MIN_HALF 2), go to pair t
+const MIN_HALF = 2;
+function hardOf(q) {   // list of violation texts; null if the bad-pixel check needs pixel data that is still loading
+  const d = imgOf(q.image), ha = hA(q), hb = hB(q), out = [];
+  if (Math.min(ha, hb) < MIN_HALF) out.push(`half-size ${ha}/${hb} < ${MIN_HALF}`);
+  for (const [e, r, c, h] of [["A", q.a_row, q.a_col, ha], ["B", q.b_row, q.b_col, hb]])
+    if (r - h < 0 || c - h < 0 || r + h >= d.H || c + h >= d.W) out.push(`patch ${e} leaves the image`);
+  if (!raw(q.image)) return out.length ? out : null;
+  const sa = patchStats(q.image, q.a_row, q.a_col, ha), sb = patchStats(q.image, q.b_row, q.b_col, hb);
+  if (sa.nBad || sb.nBad) out.push(`bad pixels in the patches (A ${sa.nBad}, B ${sb.nBad})`);
+  return out;
+}
+function orderedPairs(filter) {   // images in build order, pairs in list order within an image
+  const L = [];
+  for (const d of DATA.images) for (const q of S.pairs) if (q.image === d.stem && (!filter || filter(q))) L.push(q);
+  return L;
+}
+function goPair(q, del) {
+  const ii = DATA.images.findIndex(d => d.stem === q.image);
+  if (ii < 0) { toast(`image ${q.image} is not in this build`); return false; }
+  if (!S.edit) setEdit(true);
+  if (ii !== S.i) { S.i = ii; S.a = S.b = null; }
+  zoomTo(q); ensureRaw(q.image);
+  if (del) { S.selT = null; S.suggest = null; S.revDel = q.t; draw(); } else select(q);
+  return true;
+}
+function nextViolation(dir) {
+  const L = orderedPairs();
+  if (!L.length) { toast("no pairs"); return; }
+  const cur = selPair();
+  let k = cur ? L.findIndex(q => q.t === cur.t) : -1;
+  if (k < 0) { const j = L.findIndex(q => DATA.images.findIndex(d => d.stem === q.image) >= S.i); k = dir > 0 ? (j < 0 ? L.length : j) - 1 : (j < 0 ? L.length : j); }
+  for (let n = 0; n < L.length; n++) {
+    k += dir;
+    if (k < 0 || k >= L.length) { toast(dir > 0 ? "no further pair with a hard violation" : "no earlier pair with a hard violation"); S.viol = null; draw(); return; }
+    const v = hardOf(L[k]);
+    if (v === null) { ensureRaw(L[k].image); toast(`loading pixel data for ${L[k].image} (bad-pixel check); press ${dir > 0 ? "v" : "V"} again`); return; }
+    if (v.length) { S.mrev = false; S.viol = {t: L[k].t, text: v.join("; ")}; goPair(L[k]); toast(`${L[k].type} pair t=${L[k].t}: ${S.viol.text}`); return; }
+  }
+}
+function gotoT(t) {
+  let q = S.pairs.find(x => x.t === t), del = false;
+  if (!q) { q = S.deleted.find(x => x.t === t); del = !!q; }
+  if (!q) { toast(`t=${t} is not among the loaded pairs`); return false; }
+  S.mrev = false; const v = del ? null : hardOf(q);
+  S.viol = v && v.length ? {t: q.t, text: v.join("; ")} : null;
+  goPair(q, del); toast(`${del ? "deleted " : ""}${q.type} pair t=${q.t}` + (S.viol ? `: ${S.viol.text}` : ""));
+  return true;
+}
+// ---- m-pair review (2026-11-14): step through m pairs only, per image, in order
+function mStep(dir) {
+  const L = orderedPairs(q => q.type === "m");
+  if (!L.length) { toast("no m pairs"); return; }
+  const cur = selPair();
+  let k = cur && cur.type === "m" ? L.findIndex(q => q.t === cur.t) : -1;
+  if (k < 0) { const j = L.findIndex(q => DATA.images.findIndex(d => d.stem === q.image) >= S.i); k = dir > 0 ? (j < 0 ? L.length : j) - 1 : (j < 0 ? L.length : j); }
+  k += dir;
+  if (k < 0 || k >= L.length) { toast(dir > 0 ? "last m pair" : "first m pair"); return; }
+  S.mrev = true; S.viol = null; goPair(L[k]);
+}
+function bigLabel(r, c, h, txt, col) {
+  const [x0, y0] = scr(c - h, r - h);
+  ctx.font = "bold 22px system-ui"; ctx.lineWidth = 4; ctx.strokeStyle = "#000";
+  ctx.strokeText(txt, x0 - 20, y0 - 4); ctx.fillStyle = col; ctx.fillText(txt, x0 - 20, y0 - 4);
+}
+function banner(txt, col) {
+  ctx.font = "bold 15px system-ui"; const w = ctx.measureText(txt).width + 20;
+  ctx.fillStyle = "rgba(0,0,0,.75)"; ctx.fillRect(8, 6, w, 26); ctx.fillStyle = col; ctx.fillText(txt, 18, 24);
+}
 function ensureVisible(q) {
   const v = view(), pts = [scr(q.a_col, q.a_row), scr(q.b_col, q.b_row)];
   if (pts.every(([x, y]) => x > 20 && y > 20 && x < cv.width - 20 && y < cv.height - 20)) return;
@@ -652,6 +729,15 @@ function draw() {
     patchRect(sq.a_row, sq.a_col, S.suggest.h, "#ffffff", "", {dash: [3, 3]});
     patchRect(sq.b_row, sq.b_col, S.suggest.h, "#ffffff", "", {dash: [3, 3]});
   }
+  if (S.edit && sq && S.mrev && sq.type === "m") {
+    bigLabel(sq.a_row, sq.a_col, hA(sq), "A", "#7dff7d"); bigLabel(sq.b_row, sq.b_col, hB(sq), "B", "#ff9a3d");
+    if (sq.glossy) { const [mx, my] = scr((sq.a_col + sq.b_col) / 2 + .5, (sq.a_row + sq.b_row) / 2 + .5);
+      ctx.fillStyle = "#ffd400"; ctx.beginPath(); ctx.arc(mx, my - 22, 12, 0, 7); ctx.fill();
+      ctx.font = "bold 16px system-ui"; ctx.fillStyle = "#000"; ctx.fillText("G", mx - 6, my - 16); }
+    const L = orderedPairs(q => q.type === "m"), k = L.findIndex(q => q.t === sq.t), Li = L.filter(q => q.image === sq.image);
+    banner(`m review ${k + 1}/${L.length} (this image ${Li.findIndex(q => q.t === sq.t) + 1}/${Li.length})   glossy: ${sq.glossy ? "YES" : "no"} (G)   ` +
+           `A = green, B = orange (w swaps)   j / J next / previous`, "#00e5ff");
+  } else if (S.edit && sq && S.viol && S.viol.t === sq.t) banner(`hard violation, ${sq.type} pair t=${sq.t}: ${S.viol.text}   (v / V next / previous)`, "#ff7a59");
   if (S.a) patchRect(S.a.r, S.a.c, S.half, "#7dff7d", "A");
   if (S.b) { patchRect(S.b.r, S.b.c, S.half, "#ff9a3d", "B");
              seg({a_row: S.a.r, a_col: S.a.c, b_row: S.b.r, b_col: S.b.c}, "#ffffff"); }
@@ -678,7 +764,7 @@ function status() {
     `half ${S.half} (${2 * S.half + 1}px)` + (S.x4 ? "  x4" : "") + (S.bad ? "  bad-px" : "") + (S.cand ? "  candidates" : "");
   document.getElementById("revclose").style.display = S.review ? "" : "none";
   const m = S.mouse ? `row ${S.mouse.r}  col ${S.mouse.c}` : "";
-  const next = S.edit ? (selPair() ? "edit: i/m/b t w  [ ] Alt+[ ]  a/z  arrows  drag  Del  g  u  (E leaves)"
+  const next = S.edit ? (selPair() ? "edit: i/m/b t w G  [ ] Alt+[ ]  a/z  arrows  drag  Del  g  u   v/V violations  j/J m pairs  (E leaves)"
                                    : "edit mode: click a pair or press Tab (E leaves)")
              : !S.a ? "click side A" : !S.b ? "click side B" : "press i / m / b (or click to restart A)";
   document.getElementById("status").textContent =
@@ -822,7 +908,7 @@ function loadReviewText(text, name) {
   if (!rows.length) throw new Error("empty CSV");
   const hdr = rows[0].map(h => h.trim()), ti = hdr.findIndex(h => h.toLowerCase() === "t");
   if (ti < 0) throw new Error("no t column");
-  const ri = hdr.findIndex(h => /^(reason|reasons|why|note|notes|flag|flags|issue)$/i.test(h));
+  const ri = hdr.findIndex(h => /^(reason|reasons|why|note|notes|flag|flags|issue|violation)$/i.test(h));
   const list = rows.slice(1).filter(r => (r[ti] || "").trim() !== "").map(r => ({t: Number(r[ti]),
     reason: ri >= 0 ? r[ri] : hdr.map((h, j) => j === ti || !r[j] ? "" : `${h}=${r[j]}`).filter(Boolean).join("  ").slice(0, 240)}));
   S.review = {name, list, k: -1}; saveReview();
@@ -986,7 +1072,14 @@ function editKey(e) {   // edit-mode keys; returns true if handled
 }
 addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey) return;
+  if (e.target && e.target.id === "goto") {
+    if (e.key === "Enter") { const t = Number(e.target.value.trim()); if (t) { gotoT(t); e.target.blur(); } else toast("type a pair id t"); e.preventDefault(); }
+    else if (e.key === "Escape") e.target.blur();
+    return;
+  }
   const k = e.key;
+  if (!e.altKey && (k === "v" || k === "V")) { nextViolation(k === "v" ? 1 : -1); e.preventDefault(); return; }
+  if (!e.altKey && (k === "j" || k === "J")) { mStep(k === "j" ? 1 : -1); e.preventDefault(); return; }
   if (k === "E" && !e.altKey) { setEdit(!S.edit); toast(S.edit ? "edit mode" : "annotate mode"); e.preventDefault(); return; }
   if (S.edit && editKey(e)) { e.preventDefault(); return; }
   if (e.altKey) return;
@@ -1167,6 +1260,52 @@ if (S.test) (async () => {
       S.pairs.splice(S.pairs.findIndex(q => q.t === TG), 1);
       ok(`glossy test ${ty} pair removed`, S.pairs.length === nb); }
     else ok("glossy tag disabled in this build: G does nothing", (() => { const nb = S.pairs.length; key("G"); return S.pairs.length === nb; })());
+    // QC navigation and m-pair review (2026-11-14)
+    { if (S.edit) key("E");
+      const nb = S.pairs.length, st = im().stem;
+      for (let w = 0; w < 200 && !raw(st); w++) await new Promise(r => setTimeout(r, 100));
+      ok("pixel data ready for the QC navigation test", !!raw(st));
+      zoom4(); key("["); key("["); key("["); key("["); key("["); const h0 = S.half;   // half 1
+      click(220, 300); click(240, 330); key("m"); const TV = S.pairs[S.pairs.length - 1].t;
+      key("]"); key("]"); key("]");                                                   // back to half 4
+      click(260, 300); click(280, 330); key("m"); const TM2 = S.pairs[S.pairs.length - 1].t;
+      click(300, 300); click(320, 330); key("i"); const TI = S.pairs[S.pairs.length - 1].t;
+      ok("QC test pairs placed (half 1, then half 4)", h0 === 1 && S.pairs.find(q => q.t === TV).half === 1 && S.pairs.length === nb + 3);
+      select(null);
+      let hit = false;
+      for (let n = 0; n < 50 && !hit; n++) { key("v"); hit = S.selT === TV; }
+      ok("v reaches the half-size-1 pair, selected in edit mode", hit && S.edit, {selT: S.selT, viol: S.viol});
+      ok("v shows the violation text", !!S.viol && S.viol.t === TV && S.viol.text.includes("half-size 1/1 < 2"), S.viol);
+      ok("every pair v stops on has a hard violation", (() => { select(null); S.i = 0; const seen = [];
+        for (let n = 0; n < 30; n++) { const t0 = S.selT; key("v"); if (S.selT === t0) break; seen.push(hardOf(selPair()).length > 0); }
+        return seen.length > 0 && seen.every(Boolean); })());
+      const gi = document.getElementById("goto"); gi.value = String(TI);
+      gi.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+      ok("go to pair t selects that pair", S.selT === TI && S.edit);
+      gi.value = "123"; gi.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+      ok("go to an unknown t keeps the selection and says so", S.selT === TI && /not among/.test(S.lastToast), S.lastToast);
+      ok("typing in the go-to box does not trigger keys", (() => { const n0 = S.pairs.length; gi.value = ""; gi.dispatchEvent(new KeyboardEvent("keydown", {key: "m", bubbles: true}));
+        return S.pairs.length === n0 && S.selT === TI; })());
+      // m review: j steps through m pairs only, in order; G toggles (logged); w swaps (logged, patches and sizes)
+      select(null); S.i = DATA.images.findIndex(d => d.stem === st);
+      const Lm = orderedPairs(q => q.type === "m").filter(q => q.image === st).map(q => q.t);
+      key("j"); const first = S.selT;
+      ok("j selects the first m pair of this image, m review on", first === Lm[0] && S.mrev && S.edit, {first, Lm});
+      let steps = [first];
+      for (let n = 1; n < Lm.length; n++) { key("j"); steps.push(S.selT); }
+      ok("j visits m pairs only, in order (the i pair is skipped)", same(steps, Lm) && !steps.includes(TI), steps);
+      key("J"); ok("J goes back one m pair", S.selT === Lm[Lm.length - 2]);
+      while (S.selT !== TV) key(Lm.indexOf(S.selT) < Lm.indexOf(TV) ? "j" : "J");
+      const QV = () => S.pairs.find(q => q.t === TV);
+      setHalves(QV(), 1, 3); const before = ends(QV());
+      key("G"); ok("m review: G tags glossy (logged)", QV().glossy === true && QV().edits.slice(-1)[0].op === "glossy");
+      key("w"); const e_ = QV().edits.slice(-1)[0];
+      ok("m review: w swaps A and B, both patches and sizes (logged)", same(ends(QV()), [before[2], before[3], before[0], before[1]]) &&
+         hA(QV()) === 3 && hB(QV()) === 1 && e_.op === "swap", {ends: ends(QV()), ha: hA(QV()), hb: hB(QV()), e_});
+      key("u"); key("u"); ok("m review: u undoes the swap and the tag", !QV().glossy && same(ends(QV()), before));
+      for (const t of [TV, TM2, TI]) S.pairs.splice(S.pairs.findIndex(q => q.t === t), 1);
+      if (S.edit) key("E"); S.half = DEF.half; S.mrev = false; S.viol = null;
+      ok("QC test pairs removed", S.pairs.length === nb); }
     // session isolation (--session builds)
     if (SESSION) {
       const nb = S.pairs.length, st0 = im().stem;
