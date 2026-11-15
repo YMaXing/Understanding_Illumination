@@ -2778,3 +2778,9 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - per-image tables; per-pair lists with crops (newly relaxed G i/b, newly confused m); the bare-metal misfire
     check;
   - synthetic glossy / lightness-only / glossy lightness-only rates (frozen material edges, as walkthrough_h35).
+- **Outcome (2026-11-15, under the pre-declared rule): V1 (surface bound) selected on both bases.**
+  - Median-LOO whole-main-set D(0.25) +0.027; recall gain 0.67 (SM) / 0.64 (H29) of the ceiling; Δconf +0.0078.
+  - V2 is not eligible (0.42 / 0.40 of the ceiling).
+  - **[flag]** The selection rests on 2 images (030, 105; whole-main-set D(0.25) without 030: +0.003).
+  - **[flag]** On the synthetic glossy lightness-only set V1 raises the illumination rate 0.593 → 0.679 (H35: 0.604).
+  - **Owner (2026-11-15): V1 is a candidate for the glossy test only, not adopted** (`walkthrough/study2/h35_variants.md`).
