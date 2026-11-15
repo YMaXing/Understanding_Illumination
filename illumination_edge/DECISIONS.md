@@ -2892,3 +2892,84 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - With no L m pairs in the test set, the L check is "not evaluable".
 - **Annotation target: at least 10 L m pairs (G and L, main set) in the glossy test set** (GLOSSY_PROTOCOL.md §3).
   - **[flag]** Lean: counted after thinning at 30 px; the unthinned count is reported too.
+
+## 2026-11-15: power for an alternative part (b′) (owner; protocol unchanged)
+
+- **(b′):** non-inferiority on overall weight-form D(0.25) (SM + H35-SB vs SM, all main-set pairs, thinned). The 95 %
+  lower bound must be > −δ, δ ∈ {0.005, 0.010}. It replaces the whole-set confusion margin; (a) and the L point check
+  are kept.
+  - `glossy_power_2part.py --alt-b` → `walkthrough/study2/h35sb_power_2part_altb.md`. Same draws as the two-part
+    power; D gets its own shift.
+  - **[flag]** In the halved scenario, D's target is half the all-pairs recall gain − 0.25 × the dev confusion change.
+  - P(a and b′) at N = 20 / 30 / 40:
+
+    | scenario | δ = 0.005 | δ = 0.010 |
+    |---|---|---|
+    | dev effect (unshifted P(a)) | 0.44 / 0.76 / 0.93 | 0.44 / 0.76 / 0.93 |
+    | halved | 0.10 / 0.23 / 0.33 | 0.17 / 0.30 / 0.41 |
+    | without 030 | 0.04 / 0.05 / 0.08 | 0.07 / 0.12 / 0.16 |
+
+  - The shifted dev row reads 1.00 because of the P(a) shift artefact.
+  - With λ = 0.25, (b′) admits a confusion rise up to 4δ when there is no recall gain.
+- **The protocol is not changed** (owner).
+
+## 2026-11-15: frozen H35-SB on the 25 development images (owner; descriptive, no tuning)
+
+- `dev25_h35sb.py` → `walkthrough/study2/dev25_h35sb.md`; crops in `outputs/dev25_h35sb/lists/` (084.html,
+  newly_confused.html).
+- **Setup:**
+  - Arms run with the frozen runner's code (manifests checked).
+  - The sm arm equals the frozen detector on all 25 images.
+  - The per-pixel diagnostic replica is asserted equal to the frozen release.
+- **084:** H35-SB recovers 36 / 43 of the 47 R-ADD misses (centre / weight-relaxed) on SM, and 35 / 42 on H29.
+  - Comparisons: frozen H35 on the same bases 22 / 30 and 22 / 29; on candidate 1 22 / 28; loosen-only α 19.
+  - Weight recall 0.697 → 0.945 on SM; no new confusion.
+  - **[flag]** The step-3 "48" is 47 on 084 + 1 on 075.
+  - **[flag]** The colour heuristic places all 47 on the blue wall (the rail shadows fall on it).
+  - First failing condition of the 11 remaining misses: D ≥ 2 below the bound 6, S = 0 3, at the bound 1, no raw step 1.
+- **25 images:**
+  - SM + H35-SB vs SM: D(0.25) +0.022 [−0.000, +0.066].
+  - Without 084: +0.001 [−0.000, +0.003].
+  - H29 + H35-SB vs H29, without 084: −0.000 [−0.003, +0.003].
+  - 6 newly confused m pairs, all on dev (088, 075), 5 of them on the H29 base. No new confusion on the 15 held-out
+    images.
+
+## 2026-11-15: working default detector = H29 + H35-SB (owner; engineering decision, NOT a validated adoption)
+
+- **Decision:** the working default illumination-edge detector is **H29 + H35-SB on step − material**
+  (`frozen/h29_h35sb/`).
+  - This is an engineering decision on development evidence, **not a validated adoption**.
+  - **The validated reference stays frozen step − material** (`frozen/MANIFEST.json`; REPORT.md §11).
+- **Evidence (development data):**
+  - **H29 vs step − material**, 25 dev images (dev v2 + the 15): weight D(0.25) +0.010 [+0.005, +0.017]
+    (`walkthrough/study1c/report.md`).
+  - **H35-SB:**
+    - 084: 36 of the 47 R-ADD misses recovered on SM (35 on H29).
+    - Glossy dev G i/b recall 0.796 → 0.892.
+    - Confusion +0.0004 on the SM base (25 images).
+  - **H35-SB on top of H29 vs H29**, 25 images: D(0.25) +0.022 [−0.002, +0.068] (`walkthrough/study2/dev25_h35sb.md`).
+  - **[flag]** The "+0.022 combination" figure is H35-SB's increment over H29, not the combination against step −
+    material. Computed for this entry from the same cells, H29 + H35-SB vs step − material on 25 images:
+    - D(0.25) +0.032 [+0.006, +0.081], D(0.5) +0.044 [+0.011, +0.098];
+    - without 084: D(0.25) +0.009 [+0.004, +0.016], D(0.5) +0.019 [+0.009, +0.031].
+    - In the same computation H29 alone gives +0.010 [+0.004, +0.017].
+- **Open risks:**
+  - **Not validated.** No pre-registered test has scored this combination. The 15 held-out images are spent (re-use).
+  - **Lightness-only glossy risk unmeasured on real data.** On synthetic data the glossy lightness-only illumination
+    rate rises 0.593 → 0.679 (+0.086). The glossy test's L check (GLOSSY_PROTOCOL.md) is where it gets measured.
+  - **Gains concentrated in few images:** 084 on the 25; 030 and 105 on the glossy dev subset.
+  - **H29 × H35-SB interaction:** 5 newly confused m pairs on the H29 base against 1 on SM (all dev: 4 on 088, 1 on
+    075).
+    - **[flag]** Four are low weight (|s(4)| 0.28–0.41). 075's dark/noisy pair has |s(4)| 1.81.
+- **Implementation:** `export_weights.py`.
+  - `default` is an alias for `h29_h35sb` and is the `--arms` default.
+  - New arms `h29_h35sb` and `sm_h35sb` run on the frozen runner's code. All other arms stay available.
+  - meta.json records `arm_resolved`, `aliases`, `default_arm` and `default_status`; every npz records `arm`.
+  - The process pool is now spawned (standing practice).
+  - **Checks:**
+    - `verify-default` (dev v2 + the 15): default, h29_h35sb and sm_h35sb equal `glossy_h35sb.py run` bit for bit,
+      and default equals h29_h35sb (75 image-arms, 0 arrays differing).
+    - The existing `verify` and `verify-bundle` still pass.
+  - **[flag]** Calling `run` without `--arms` now exports only `default`. It used to export every arm.
+- **Docs:** `frozen/README.md` (working-default section and status table) and REPORT.md (dated notes at the top, §7
+  and §11.6; the Phase 6 text is unchanged).

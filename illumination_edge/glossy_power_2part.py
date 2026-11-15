@@ -3,6 +3,7 @@
 (2000 draws, seed 0), thinned at 30 px, main set (strata excluded), weight form, |s(4)|-weighted.
 
     illumination_edge/run.sh glossy_power_2part.py [--sims 2000]   # -> walkthrough/study2/h35sb_power_2part.md
+    illumination_edge/run.sh glossy_power_2part.py --alt-b         # -> walkthrough/study2/h35sb_power_2part_altb.md
 
   (a) superiority: Δ recall on main-set G i/b pairs; pass if the 95 % lower bound (2.5 % percentile) is > 0.
   (b) non-inferiority: Δ conf_long on all main-set m pairs, 95 % upper bound (97.5 % percentile) <= +0.01, AND
@@ -23,6 +24,11 @@ Scenarios (targets):
   halved          - recall gain halved; conf and L conf at the dev values ([flag] conservative: the harm is not
                     halved with the benefit);
   without 030     - all three at their 11-image values (without baskar_akilan_030).
+Alternative part (b') (--alt-b; owner, 2026-11-15; not in the protocol): replaces the whole-set confusion margin (b1) by
+non-inferiority on overall weight-form D(0.25) = Δ recall (all main-set i/b pairs) - 0.25 Δ conf_long (all main-set m
+pairs), thinned: pass if the 95 % lower bound > -delta, delta in {0.005, 0.010}; (a) and the L point check (b2) are
+kept: b' = (D lower bound > -delta) and b2. Same draws and shifts; D gets its own shift. Halved scenario: D's target is
+half the all-pairs recall gain minus 0.25 x the dev confusion change ([flag] as for (a) / (b1): harm not halved).
 A benefiting image is a drawn image whose G i/b recall gain is > 0; the share of simulated sets with >= 4 benefiting
 images is reported (unaffected by the shift).
 """
@@ -55,7 +61,7 @@ def load():
     S = set().union(*({str(r["t"]) for r in json.loads((GE.STRATA / f"{n}.json").read_text())["pairs"]} for n in ("glass_over_backing", "glass_side", "bare_metal")))
     kept = {str(t) for t in json.loads((GE.STRATA / "thinning_kept.json").read_text())["30"]}
     G = lambda q: q.get("glossy") in ("1", 1, True, "True")
-    per = {s: np.zeros(9) for s in cfg["stems"]}
+    per = {s: np.zeros(12) for s in cfg["stems"]}      # [9:12]: all main-set i/b recall (for D, --alt-b)
     n = {"G i/b": 0, "m": 0, "L": 0}
     for q in cfg["pairs"]:
         t = str(q["t"])
@@ -69,9 +75,11 @@ def load():
             if G(q) and r.get("angle_class") == "lightness-like":
                 v[6:9] += [w * ca[t]["wrel_long"], w, w * cr[t]["wrel_long"]]
                 n["L"] += 1
-        elif G(q):
-            v[0:3] += [w * ca[t]["wrel"], w, w * cr[t]["wrel"]]
-            n["G i/b"] += 1
+        else:
+            v[9:12] += [w * ca[t]["wrel"], w, w * cr[t]["wrel"]]
+            if G(q):
+                v[0:3] += [w * ca[t]["wrel"], w, w * cr[t]["wrel"]]
+                n["G i/b"] += 1
     return cfg["stems"], per, n
 
 
@@ -85,13 +93,20 @@ def stats(A):
     return np.stack(out, -1)
 
 
+def dstat(A, lam=0.25):
+    """Overall weight-form D(lam) = Δ recall (all main-set i/b) - lam Δ conf_long (all main-set m)."""
+    r = (A[..., 9] - A[..., 11]) / np.maximum(A[..., 10], 1e-12)
+    c = (A[..., 3] - A[..., 5]) / np.maximum(A[..., 4], 1e-12)
+    return r - lam * c
+
+
 def simulate(per, stems, n, sims):
     rng = np.random.default_rng(1)
     idx = np.random.default_rng(0).integers(0, n, (2000, n))
     P = np.array([per[s] for s in stems])
     gain = stats(P)[:, 0]
     benefit = np.nan_to_num(gain) > 0
-    pts, lo_a, hi_c, hi_l, nben = [], [], [], [], []
+    pts, lo_a, hi_c, hi_l, nben, ptD, loD = [], [], [], [], [], [], []
     for _ in range(sims):
         j = rng.integers(0, len(stems), n)
         A = P[j]
@@ -101,7 +116,57 @@ def simulate(per, stems, n, sims):
         hi_c.append(np.nanpercentile(B[:, 1], 97.5))
         hi_l.append(np.nanpercentile(B[:, 2], 97.5) if np.isfinite(B[:, 2]).any() else np.nan)
         nben.append(int(benefit[j].sum()))
-    return dict(pts=np.array(pts), lo_a=np.array(lo_a), hi_c=np.array(hi_c), hi_l=np.array(hi_l), nben=np.array(nben))
+        ptD.append(dstat(A.sum(0)))
+        loD.append(np.percentile(dstat(A[idx].sum(1)), 2.5))
+    return dict(pts=np.array(pts), lo_a=np.array(lo_a), hi_c=np.array(hi_c), hi_l=np.array(hi_l), nben=np.array(nben),
+                ptD=np.array(ptD), loD=np.array(loD))
+
+
+def evaluate_alt(R, target, targetD, deltas=(0.005, 0.010)):
+    d = np.nanmean(R["pts"], 0) - np.asarray(target)
+    dD = R["ptD"].mean() - targetD
+    pa = R["lo_a"] - d[0] > 0
+    noL = ~np.isfinite(R["pts"][:, 2])
+    pb2 = noL | (R["pts"][:, 2] - d[2] <= MARGIN_L)
+    out = dict(a=pa.mean(), shiftD=dD)
+    for de in deltas:
+        pd = R["loD"] - dD > -de
+        out[de] = dict(d=pd.mean(), b=(pd & pb2).mean(), ab=(pa & pd & pb2).mean())
+    return out
+
+
+def main_alt(a, stems, per):
+    P = np.array([per[s] for s in stems])
+    P11 = np.array([per[s] for s in stems if s != NO30])
+    dev, no30 = stats(P.sum(0)), stats(P11.sum(0))
+    T = P.sum(0)
+    rall = (T[9] - T[11]) / T[10]
+    Ddev, D30 = float(dstat(T)), float(dstat(P11.sum(0)))
+    scen = {"dev effect": (dev, Ddev), "halved": (np.array([dev[0] / 2, dev[1], dev[2]]), rall / 2 - 0.25 * dev[1]), "without 030": (no30, D30)}
+    L = ["# Glossy test: power for an alternative part (b') — non-inferiority on overall D(0.25) (not in the protocol)", "",
+         "SM + H35-SB vs SM; thinned 30 px; main set. (a) Δ recall G i/b, 95 % lower bound > 0 (unchanged). "
+         "(b') overall weight-form D(0.25) (all main-set pairs), 95 % lower bound > −δ, AND the L point check ≤ +0.05 (unchanged). "
+         f"Method: `glossy_power_2part.py` docstring (shift method; {a.sims} simulated sets, seed 1; inner image bootstrap 2000, seed 0); "
+         "the draws are those of `h35sb_power_2part.md`.", "",
+         "| quantity | dev (12 images) | halved | without 030 (11 images) |", "|---|---|---|---|",
+         f"| Δ recall, all main-set i/b | {rall:+.4f} | {rall / 2:+.4f} | {(P11.sum(0)[9] - P11.sum(0)[11]) / P11.sum(0)[10]:+.4f} |",
+         f"| Δ conf_long, all main-set m | {dev[1]:+.4f} | {dev[1]:+.4f} | {no30[1]:+.4f} |",
+         f"| **overall D(0.25)** | **{Ddev:+.4f}** | **{scen['halved'][1]:+.4f}** | **{D30:+.4f}** |", "",
+         "Per image: overall D(0.25) " + ", ".join(f"{s} {float(dstat(v)):+.3f}" for s, v in zip(stems, P)) + ".", "",
+         "| scenario | N | P(a) | P(b'), δ = 0.005 | P(a and b'), δ = 0.005 | P(b'), δ = 0.010 | P(a and b'), δ = 0.010 | P(D lower bound > −δ) alone, 0.005 / 0.010 |",
+         "|---|---|---|---|---|---|---|---|"]
+    runs = {N: simulate(per, stems, N, a.sims) for N in (20, 30, 40)}
+    for sname, (tgt, tD) in scen.items():
+        for N in (20, 30, 40):
+            e = evaluate_alt(runs[N], tgt, tD)
+            print(sname, N, round(float(e["a"]), 3), {k: v for k, v in e.items() if k in (0.005, 0.010)}, "shiftD", round(float(e["shiftD"]), 4), flush=True)
+            L.append(f"| {sname} | {N} | {e['a']:.3f} | {e[0.005]['b']:.3f} | **{e[0.005]['ab']:.3f}** | {e[0.010]['b']:.3f} | **{e[0.010]['ab']:.3f}** | "
+                     f"{e[0.005]['d']:.3f} / {e[0.010]['d']:.3f} |")
+    rd = DOC / "h35sb_power_2part_altb.reading.md"
+    if rd.exists():
+        L += ["", rd.read_text().rstrip()]
+    (DOC / "h35sb_power_2part_altb.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
 
 
 def evaluate(R, target):
@@ -119,8 +184,11 @@ def evaluate(R, target):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sims", type=int, default=2000)
+    ap.add_argument("--alt-b", action="store_true", help="power for the alternative part (b') (non-inferiority on overall D(0.25))")
     a = ap.parse_args()
     stems, per, n = load()
+    if a.alt_b:
+        return main_alt(a, stems, per)
     P = np.array([per[s] for s in stems])
     dev = stats(P.sum(0))
     no30 = stats(np.array([per[s] for s in stems if s != NO30]).sum(0))

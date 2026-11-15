@@ -1,5 +1,30 @@
 # Frozen illumination-edge candidates (Phase 6)
 
+## Working default detector (2026-11-15)
+
+**Working default: H29 + H35-SB on step − material (`h29_h35sb/`).** This is an engineering decision on development
+evidence, **not a validated adoption**. The **validated reference stays `step_minus_material/`** (this folder's
+`MANIFEST.json`; held-out result in `REPORT.md` §11).
+
+- **Get it:** `illumination_edge/run.sh export_weights.py run ... --arms default`. `default` is an alias for
+  `h29_h35sb`; it is the exporter's default. The resolved arm is recorded in `meta.json` and in every npz.
+  - Every other arm (step_minus_material, candidate1, c1_h35, h29, bundle, sm_h35sb) stays available by name.
+  - Frozen runner: `glossy_h35sb.py run`. Soft map: plateau 2 px, σ 1 px.
+- **Exporter check:** `export_weights.py verify-default` reproduces the frozen runner bit-exactly (dev v2 + the 15
+  held-out images).
+- **Evidence and open risks:** DECISIONS.md, 2026-11-15, "working default detector".
+
+| folder | what it is | status |
+|---|---|---|
+| `step_minus_material/` | step − material | **validated reference** (held-out, 2026-11-09) |
+| `h29_h35sb/` | H29 + H35-SB (surface bound) | **working default** (development evidence; not validated) |
+| `sm_h35sb/` | step − material + H35-SB | frozen; glossy-test primary arm (GLOSSY_PROTOCOL.md, draft) |
+| `candidate1/`, `c1_h35/` | step − material + H29 (soft 1 / 1), + H35 | frozen; not adopted (re-use validation, 2026-11-11) |
+| `bundle_h29_v2/` | H29 + V2 colour-blind gate | frozen; not adopted |
+| `phase4/`, `variant_c/` | Phase 6 candidates | frozen; not chosen |
+
+## Phase 6 candidates
+
 Three candidates, frozen 2026-11-09 after the Phase 5 ablations, when the stopping rule fired. Each folder holds its
 parameters (`params.json`) and a short README. `MANIFEST.json` (read-only) records the SHA-256 of every parameter
 file and of every code file each candidate runs. `candidates.py run` refuses to start if any of them changed.
