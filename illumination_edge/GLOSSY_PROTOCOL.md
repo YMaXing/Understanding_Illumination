@@ -1,11 +1,15 @@
 # Glossy evaluation set: H35's benefit (QUEUE 37)
 
-Status: DRAFT (revised 2026-11-12: manual pre-registered screen replaces the gloss score; two tests: SM + H35, H29 + H35 (2026-11-13, replacing bundle + H35); Study 2 variants closed; nothing screened, annotated or run)
+Status: DRAFT (revised 2026-11-15: the primary test is now SM + H35-SB vs SM, with frozen H35-SB = H35 with a surface bound, selected on the glossy dev subset; H29 + H35-SB secondary; frozen H35 descriptive; strata and thinning as the dev subset; a lightness-only risk check with its margin still to be set by the owner. Nothing screened, annotated or run.)
 
 ## 1. Purpose and why a selected set
 
-- **Test:** does H35 (the constrained additive-term model) recover shadow edges on glossy surfaces without adding
-  confusion?
+- **Test (revised 2026-11-15):** does **H35-SB** recover shadow edges on glossy surfaces without adding net confusion?
+  - H35-SB is the constrained additive-term model with its darkest-pixel bound replaced by a surface bound
+    (`frozen/sm_h35sb`, `frozen/h29_h35sb`).
+  - Why the change: on the 12-image glossy dev subset, frozen H35 changed no glossy pair. The darkest-pixel bound
+    blocked 0.92 of its target (R-ADD) misses, and H35-SB was selected under a pre-declared rule
+    (`walkthrough/study2/h35_audit.md`, `h35_variants.md`).
 - **Why not a random set:**
   - On dev its whole effect was one image (084: 22 of 48 R-ADD misses recovered).
   - On the 15 held-out images it changed no pair.
@@ -44,71 +48,107 @@ flagged). The record is in `walkthrough/study2/gloss_prevalence.md`.
 
 ## 3. Annotation
 
-- Blind, with the frozen annotation tools (`frozen/SCORER_v4.json`).
-- Pair sampling and review follow HELDOUT_PROTOCOL §3–4 (the same pair types and the same autosize / tool-A rules).
-  The annotator never sees detections or G.
+- Blind, with the frozen annotation tools (`frozen/SCORER_v4.json`; the glossy session features of
+  `annotate_pairs_v5.py`).
+- Pair sampling and review follow HELDOUT_PROTOCOL §3–4. The annotator never sees detections.
+- **Glossy tags and rules as the dev subset** (GLOSSY_ANNOTATION.md, including the 2026-11-14 amendments):
+  - **G** on pairs on glossy surfaces.
+  - Patches off specular highlights.
+  - Glass-with-backing allowed, tagged G.
+  - m pairs may have one patch on clear glass.
+  - Bare metal and chrome are not glossy surfaces.
+- **New tag, required for the risk check (§5): lightness-only.**
+  - The owner tags each G m pair whose two sides differ in lightness only (same hue), as for the dev subset's 097
+    bands and 036 tiles.
+  - It is tagged in screening or annotation, before any detection exists on the test images.
+  - **[to do before annotation]** The annotator needs this tag: an `L` toggle like `G`, an annotate_pairs_v5 build
+    option, self-tested.
+- **Strata, defined before scoring, as the dev subset:**
+
+  | stratum | membership | treatment |
+  |---|---|---|
+  | glass-over-backing | patches on glass with an opaque backing | reported separately |
+  | glass-side | a patch on clear glass | kept in the general precision data, excluded from the glossy risk measures even if tagged G, reported separately |
+  | bare-metal | at least one patch on a metallic-looking finish (bare, polished, chrome, metallic-finish alloy); opaque paint on metal stays in the main set | excluded from all glossy analyses; H35 / H35-SB misfire check only |
+
+  - The owner lists the members after annotation and before scoring.
+  - **Main set** = all pairs in no stratum.
+- **Thinning (as the dev subset): D = 30 px.**
+  - Within each (image, type), annotation order, greedy on A–B midpoints (`glossy_strata.py thin`).
+  - **Thinned is primary, all pairs secondary.**
 - Its own frozen snapshot (SHA-256 recorded before scoring) and its own manifest.
 
 ## 4. Arms (all frozen before selection)
 
-| arm | definition | status |
-|---|---|---|
-| SM | frozen step − material | frozen (`frozen/MANIFEST.json`) |
-| SM + H35 | H35 (all constraints, frozen settings) releasing pixels from the frozen material edges | **to freeze in `frozen/bundle_h35/`** on owner approval |
-| H29 | H29 material edges (coarse check skipped where fine strength ≥ 8, pieces ≥ 10), frozen soft map 2/1, no gate | code frozen in `frozen/bundle_h29_v2/` (arm `h29`) |
-| H29 + H35 | H29 with H35 (all constraints, frozen settings) releasing pixels from its material edges; soft map 2/1; no gate (declared 2026-11-13; no further tuning) | **to freeze as `frozen/bundle_h35/`** (with SM + H35), on owner approval |
-| ~~bundle + H35~~ | **replaced by H29 + H35 (owner, 2026-11-13):** the frozen bundle is "mostly blanket weakening", not the colour-blind fix and not a downstream arm (DECISIONS.md 2026-11-12) | dropped |
-| ~~Study 2 variants~~ | **closed (owner, 2026-11-12):** (a), (b), (c), the bias gate and the 2 × q68 tolerance did not improve on frozen H35 on synthetic data (`walkthrough/study2/synthetic.md`). Frozen H35 stays; the 084 bound question moves to the real glossy subset (development data). | closed |
+| arm | definition | role | status |
+|---|---|---|---|
+| SM | frozen step − material, soft map 2 / 1 | base | frozen (`frozen/MANIFEST.json`) |
+| **SM + H35-SB** | H35-SB (surface bound: S ≤ the 5th percentile over the surface's candidate pixels of 0.95 min(A, B); otherwise H35: surface-shared neutral S, cos ≥ 0.5, D < 2) releasing pixels from the frozen material edges; soft 2 / 1 | **primary** | **frozen 2026-11-15** (`frozen/sm_h35sb/`; runner `glossy_h35sb.py run`) |
+| H29 | H29 material edges (coarse check skipped where fine strength ≥ 8, pieces ≥ 10); soft 2 / 1 | base of the secondary | frozen (`frozen/candidate1/` material; `glossy_h35sb.py` arm `h29`) |
+| **H29 + H35-SB** | H35-SB on H29's material edges; soft 2 / 1 | **secondary** | **frozen 2026-11-15** (`frozen/h29_h35sb/`) |
+| SM + H35, H29 + H35 | frozen H35 (all constraints; `frozen/c1_h35` code, `walkthrough_h35`) on each base; soft 2 / 1 | descriptive only | code frozen |
+| ~~bundle + H35~~, ~~Study 2 variants~~ | replaced / closed (DECISIONS.md 2026-11-12, -13) | – | dropped |
 
-- Each H35 arm is compared with its own base, using that base's soft map (SM 2/1, H29 2/1). H29 + H35 replaces
-  bundle + H35 (owner, 2026-11-13), which had replaced C1 + H35 (2026-11-12).
-- **The earlier ×1.5 bound variant is superseded by Study 2 variant (a)**, which addresses the same open question
-  (084's bound binds).
-- Before the freeze, Study 2 reports each variant's synthetic risk: glossy, glossy lightness-only (neutral and
-  coloured S) and lightness-only.
-- **Selection and annotation do not depend on the variants.** They may proceed before the freeze. No arm is run on a
-  glossy-set image before the freeze.
+- **Verification:** `glossy_h35sb.py verify` reproduced the dev H35-SB and base cells exactly (0 mismatches) before the freeze
+  (`outputs/frozen_verify/glossy_h35sb_dev.json`).
+- No arm is run on a glossy-test image before the labels are frozen.
 
-## 5. Analysis (pass/fail weight form primary; as VALIDATION_PROTOCOL §4)
+## 5. Analysis
 
-- Metrics: weight-form (pass/fail) recall and confusion_long are primary: both tests are mask changes (metric rule,
-  DECISIONS.md 2026-11-12). Secondary: the continuous D(λ) (`study1f.py` definition) and the centre form.
-- CIs: image bootstrap, 2000 draws, seed 0; LOO ranges.
-- **Rule per comparison (H35 arm vs its base):**
-  - **superiority on recall:** the Δ weight recall CI lower bound is > 0;
-  - **and non-inferiority on confusion:** the Δ weight confusion_long CI upper bound is ≤ +0.01.
-- **Order (fixed sequence, owner decision 2026-11-11; each test only if the previous passed):**
-  1. SM + H35 vs SM;
-  2. H29 + H35 vs H29 (owner, 2026-11-13; replacing bundle + H35, which had replaced C1 + H35).
-  (The Study 2 variants are closed; no third test.)
-- **Labels:** "superior and non-inferior" / "not shown" / "not tested (sequence stopped)".
-- **No decision role:**
-  - harm under zone / strict / weight, now and with the Laplacian restricted;
-  - per-image R-ADD-like recoveries;
-  - released-pixel counts;
-  - per-image screening reasons (from the screen).
+- **Metrics:** weight form (pass/fail) is primary for these mask changes (metric rule, DECISIONS.md 2026-11-12):
+  - recall = i+b pairs with w_illum < 0.5 in the edge zone;
+  - conf_long = m pairs relaxed in the edge zone with the nearest detection on a contour ≥ 16 px.
+  - |s(4)|-weighted, pooled over images.
+  - The continuous D(λ) and the centre form are secondary.
+- **CIs:** image bootstrap (2000 draws, seed 0), plus LOO ranges.
+- **Primary (decision): SM + H35-SB vs SM.**
+  - Statistic: pass/fail weight-form **D(0.25) = Δrecall − 0.25 Δconf_long on all main-set pairs** of the test
+    images (i, b and m, glossy or not; strata excluded), thinned at 30 px.
+  - **Adopt if:**
+    1. the 95 % image-bootstrap **lower bound of D(0.25) > 0**; **and**
+    2. the **required risk check** passes: weight conf_long on the **G m lightness-only pairs** (owner-tagged, §3) does
+       not increase by more than **M = [margin: to be set by the owner before scoring]**. Statistic: the CI upper bound
+       of Δconf_long on those pairs ≤ M.
+  - Otherwise: "not shown" (D) or "risk check failed".
+  - **[flag]** "All main-set pairs" is read as all pair types of the main set, thinned as the dev subset. The all-pairs
+    (unthinned) value is reported as secondary.
+- **Secondary (reported, no adoption role): H29 + H35-SB vs H29**, the same statistic and risk check.
+- **Descriptive:**
+  - frozen H35 on each base;
+  - glossy shadow recall (G i/b) and G m confusion;
+  - the 097-like lightness-only bands;
+  - per image and per stratum;
+  - per-pair lists with crops (newly relaxed G i/b, newly confused m);
+  - the bare-metal misfire check;
+  - the continuous metric.
+- **No decision role:** harm under zone / strict / weight; released-pixel counts; per-image screening reasons.
 
-## 6. Sample size (descriptive; to be finalised before selection)
+## 6. Sample size (descriptive; the owner sets N before selection)
 
-- **No independent effect estimate exists.** The only data are one dev image (084), which is also the selection
-  image, and the synthetic glossy set (shadow recall +0.007).
-  - Per the power rule (DECISIONS.md 2026-11-11), the dev images must not be resampled unadjusted.
-- **N_g = 20 images** (owner decision 2026-11-11). Power is stated as a scenario rather than an estimate.
-  - Scenario: a share p of the selected images respond like 084 (weight recall +0.15 on that image), and the others
-    show no change.
-  - The power for p ∈ {0.1, 0.2, 0.3} is computed from the 15 held-out images (no H35 change) plus 084's per-image
-    effect, and reported here before selection.
-  - Whether 20 is enough depends on p, which the gloss criterion's hit rate decides. A null here means "not shown on
-    gloss-selected images", not "no effect".
-  - **[power audit 2026-11-12]** No scenario power has been computed yet.
-    - The mixture scenario (a share p of images respond like 084) changes the effect through which images carry it, not
-      by scaling per-pair differences, so it is not affected by the scale-vs-shift error.
-    - Any shrinkage of an effect here must be a shift of the bootstrap distribution, with variability kept (DECISIONS.md
-      2026-11-12).
+- **Power for the primary** (`walkthrough/study2/h35sb_power.md`; shift method on the 12 glossy dev images, 2000
+  simulated sets; adopt if the 95 % lower bound of D(0.25) > 0):
+
+  | design | target effect | N = 20 | N = 30 | N = 40 |
+  |---|---|---|---|---|
+  | dev density, thinned (primary) | dev effect halved (+0.0127) | 0.08 | 0.13 | 0.17 |
+  | dev density, thinned (primary) | without baskar_akilan_030 (+0.0034) | 0.02 | 0.02 | 0.03 |
+  | dev density, all pairs (secondary) | halved (+0.0186) | 0.18 | 0.28 | 0.37 |
+  | dev density, all pairs (secondary) | without 030 (+0.0172) | 0.16 | 0.24 | 0.32 |
+  | 15 i + 15 m per image | halved (+0.0127) | 0.12 | 0.23 | 0.34 |
+  | 15 i + 15 m per image | without 030 (+0.0034) | 0.01 | 0.01 | 0.03 |
+
+- **Power is low at every N considered.** The dev effect rests on two images, so the image-level spread is large, and
+  the halved or without-030 effects are small against it.
+- **A null here means "not shown on gloss-selected images", not "no effect".**
+- The shift method is used throughout: the dev images are not resampled unadjusted, and variability is kept
+  (DECISIONS.md 2026-11-11, -12).
+- The owner sets N (the earlier decision was N_g = 20, 2026-11-11).
 
 ## 7. Pre-registration files (to fill before selection)
 
 - the screening file (`glossy_test/screening/screening.csv`) and the test set (SHA-256);
-- the manifest of `frozen/bundle_h35/` (SM + H35, H29 + H35);
-- the snapshot of the glossy pairs;
-- the scorer and its dev dry run.
+- the manifests of `frozen/sm_h35sb/` and `frozen/h29_h35sb/` (SHA-256), and the runner `glossy_h35sb.py`;
+- the risk-check margin M and the lightness-only tag build (self-tested);
+- the snapshot of the glossy pairs (SHA-256), the strata lists and the thinning list;
+- the scorer (the glossy_eval cells and statistics, frozen with the test protocol) and its dev dry run (the 12 dev
+  images reproduce `walkthrough/study2/h35_variants.md`).

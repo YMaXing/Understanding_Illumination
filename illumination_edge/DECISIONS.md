@@ -2755,15 +2755,15 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 
 - **Variants.** All are run on step − material (SM) and on H29. Each keeps H35's surface-shared S, the direction test
   (cos ≥ 0.5) and the release threshold D < 2. Only the bound changes; no tuning.
-  - **V1, surface bound (candidate):** per H35 surface, S ≤ the 5th percentile, over the surface's candidate pixels, of
+  - **H35-SB, surface bound (candidate):** per H35 surface, S ≤ the 5th percentile, over the surface's candidate pixels, of
     0.95 × min(A, B) taking the smallest channel. This replaces the geom region's darkest 5 × 5 pixel. Neutral S.
-  - **V2, region 2nd-percentile bound (candidate):** per geom region, the bound per channel is the 2nd percentile of
+  - **H35-RP, region 2nd-percentile bound (candidate):** per geom region, the bound per channel is the 2nd percentile of
     the region's valid 5 × 5 means instead of the minimum. Neutral S ≤ the smallest channel's value, as H35.
-  - **V3, coloured S under the surface bound (descriptive only; cannot be selected):** V1's bound per channel (the 5th
+  - **H35-CS, coloured S under the surface bound (descriptive only; cannot be selected):** H35-SB's bound per channel (the 5th
     percentile of 0.95 × min(A, B) for that channel), with a surface-shared 3-vector S (8 levels per channel), as
     H35's neutrality ablation.
 - **Selection rule (pre-declared; thinned 30 px, primary).**
-  - **Choose** the candidate (V1 or V2) with the higher **median leave-one-image-out whole-main-set D(0.25)**, vs its
+  - **Choose** the candidate (H35-SB or H35-RP) with the higher **median leave-one-image-out whole-main-set D(0.25)**, vs its
     base.
   - **Provided** it (a) recovers ≥ 50 % of the unconstrained ceiling's glossy-recall gain on the same base, and (b)
     raises whole-main-set conf_long by ≤ +0.01 vs its base.
@@ -2778,9 +2778,58 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - per-image tables; per-pair lists with crops (newly relaxed G i/b, newly confused m); the bare-metal misfire
     check;
   - synthetic glossy / lightness-only / glossy lightness-only rates (frozen material edges, as walkthrough_h35).
-- **Outcome (2026-11-15, under the pre-declared rule): V1 (surface bound) selected on both bases.**
+- **Outcome (2026-11-15, under the pre-declared rule): H35-SB (surface bound) selected on both bases.**
   - Median-LOO whole-main-set D(0.25) +0.027; recall gain 0.67 (SM) / 0.64 (H29) of the ceiling; Δconf +0.0078.
-  - V2 is not eligible (0.42 / 0.40 of the ceiling).
+  - H35-RP is not eligible (0.42 / 0.40 of the ceiling).
   - **[flag]** The selection rests on 2 images (030, 105; whole-main-set D(0.25) without 030: +0.003).
-  - **[flag]** On the synthetic glossy lightness-only set V1 raises the illumination rate 0.593 → 0.679 (H35: 0.604).
-  - **Owner (2026-11-15): V1 is a candidate for the glossy test only, not adopted** (`walkthrough/study2/h35_variants.md`).
+  - **[flag]** On the synthetic glossy lightness-only set H35-SB raises the illumination rate 0.593 → 0.679 (H35: 0.604).
+  - **Owner (2026-11-15): H35-SB is a candidate for the glossy test only, not adopted** (`walkthrough/study2/h35_variants.md`).
+
+## 2026-11-15: H35-SB frozen for the glossy test; protocol revised; power (owner)
+
+- **H35-SB's 26 newly relaxed glossy shadow pairs** (SM and H29 bases alike) are all R-ADD i pairs; there are no R-THIN or
+  other classes.
+  - baskar_akilan_030: 11 pairs, |s| 25.0, median 2.37; 8 kept after thinning.
+  - taiwei_cui_105: 15 pairs, |s| 16.8, median 1.12; only 3 kept after thinning (dense pairs along one edge).
+  - Median |s(4)| 1.29, against 0.91 for all main-set G i/b.
+- **Frozen 2026-11-15:** `frozen/sm_h35sb/` and `frozen/h29_h35sb/` (runner `glossy_h35sb.py`; code copies, params, MANIFEST
+  with SHA-256 of the originals and copies; read-only).
+  - Verified first on the 12 glossy dev images: 0 cell mismatches in sm / h29 / sm_h35sb / h29_h35sb, and the sm arm equals
+    the frozen detector bit-exactly.
+  - Nothing else frozen.
+- **GLOSSY_PROTOCOL.md (draft) revised:**
+  - Primary: SM + H35-SB vs SM. Weight-form D(0.25) on all main-set pairs (thinned 30 px); adopt if the 95 % lower bound
+    is > 0 and the G m lightness-only confusion rises by no more than **M (placeholder, owner)**.
+  - Secondary: H29 + H35-SB vs H29. Frozen H35: descriptive.
+  - Strata and thinning as the dev subset.
+  - **[to do]** a lightness-only tag in the annotator.
+- **Power for the primary** (shift method; `walkthrough/study2/h35sb_power.md`). Dev density, thinned, at N = 20 / 30 / 40:
+  - halved effect (+0.0127): 0.08 / 0.13 / 0.17;
+  - without 030 (+0.0034): 0.02 / 0.02 / 0.03.
+  - All pairs reach at most 0.37; 15 i + 15 m per image at most 0.34.
+  - **Low power at every N considered.**
+
+## 2026-11-15: glossy H35 variants renamed; freeze directories renamed (owner)
+
+- **Renamed everywhere**, to avoid confusion with Study 1d's V1–V4 z-gate variants (including the frozen bundle's V2):
+  - V1 → **H35-SB** (surface bound);
+  - V2 → **H35-RP** (region percentile);
+  - V3 → **H35-CS** (coloured S).
+  - This covers files, results, DECISIONS.md and GLOSSY_PROTOCOL.md. Runner `glossy_v1.py` → `glossy_h35sb.py`;
+    `walkthrough/study2/v1_power.md` → `h35sb_power.md`.
+  - The earlier entries above are rewritten with the new names.
+- **Freeze directories:** `frozen/sm_v1/` and `frozen/h29_v1/` (created earlier today, never committed) were removed
+  and the arms refrozen as **`frozen/sm_h35sb/`** and **`frozen/h29_h35sb/`**. The manifests now name the renamed
+  runner.
+  - The dev verification was rerun first: 0 cell mismatches in sm / h29 / sm_h35sb / h29_h35sb.
+  - Results are unchanged: the stored cells were relabelled, not recomputed, and the power rerun is identical.
+- **H35-SB is the real-data re-test of Study 2 variant (a)** (the percentile bound), which synthetic data had closed
+  ("worst trade": glossy lightness-only illumination rate 0.593 → 0.679; `walkthrough/study2/synthetic.md`).
+  - **[flag] The definitions differ:**
+    - (a): per geom region, the 5th percentile per channel of 5 × 5 means, with the 2 × q68 tolerance.
+    - H35-SB: per H35 surface, the 5th percentile of its candidate pixels' 0.95 min(A, B), smallest channel; no
+      tolerance.
+  - Their synthetic profiles nearly coincide: glossy 0.887 / 0.887; lightness-only 0.790 / 0.795; glossy
+    lightness-only 0.679 / 0.679.
+  - So the synthetic lightness-only risk that closed (a) applies to H35-SB too, and the glossy test's lightness-only
+    risk check (GLOSSY_PROTOCOL.md §5) is the place it gets tested on real data.

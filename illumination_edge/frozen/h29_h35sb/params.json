@@ -1,0 +1,23 @@
+{
+ "bound": "surface: 5th percentile over the surface's candidate pixels of 0.95 min(A, B), smallest channel",
+ "bound_pct": 5.0,
+ "shared_s": true,
+ "neutral": true,
+ "tau": 2.0,
+ "cos": 0.5,
+ "chroma_r": 0.05,
+ "n_grid": 40,
+ "clip": 8.0,
+ "candidates_px": 2.0,
+ "min_len": 10,
+ "remove_px": 2.0,
+ "soft": {
+  "r0": 2.0,
+  "sigma": 1.0,
+  "w_min": 0.05
+ },
+ "regions": "make_benchmark.geom_regions(geom_v1_1 w, 0.005)",
+ "selected": "glossy dev subset, pre-declared rule (DECISIONS.md 2026-11-15); candidate for the glossy test only",
+ "arm": "h29_h35sb",
+ "base": "H29 (candidate 1 material edges)"
+}

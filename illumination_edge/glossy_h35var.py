@@ -7,11 +7,11 @@ descriptive; no freeze, no tuning).
 
 Every variant keeps H35's surfaces (walkthrough_h35.surfaces), surface-shared S (argmin of mean(min(D, 8)) over a
 grid), the direction test (cos >= 0.5) and the release threshold D < 2; only the bound on S changes:
-  V1 surface bound (candidate)        neutral S <= 5th percentile over the surface's candidate pixels of
+  H35-SB surface bound (candidate)        neutral S <= 5th percentile over the surface's candidate pixels of
                                       0.95 min(A, B) (smallest channel)
-  V2 region 2nd-percentile (candidate) neutral S <= min over channels of the geom region's 2nd percentile of valid
+  H35-RP region 2nd-percentile (candidate) neutral S <= min over channels of the geom region's 2nd percentile of valid
                                       5 x 5 means (H35: the minimum)
-  V3 coloured S, surface bound        3-vector S (8 levels per channel), channel c <= 5th percentile over the surface of
+  H35-CS coloured S, surface bound      3-vector S (8 levels per channel), channel c <= 5th percentile over the surface of
      (descriptive only)               0.95 min(A, B)_c
 Bases: step - material (frozen material edges) and H29. Synthetic (frozen material edges, as walkthrough_h35's
 synthetic check): glossy shadow recall, lightness-only and glossy lightness-only illumination rates.
@@ -34,7 +34,7 @@ import walkthrough as W
 HERE = Path(__file__).resolve().parent
 OUT = C.OUT / "glossy_h35var"
 DOC = HERE / "walkthrough" / "study2"
-VARS = ["V1 surface bound", "V2 region p2 bound", "V3 coloured S (descriptive)"]
+VARS = ["H35-SB surface bound", "H35-RP region p2 bound", "H35-CS coloured S (descriptive)"]
 CAND = VARS[:2]
 P_SURF, P_REG = 5.0, 2.0
 CEIL = {"SM": (0.796, 0.938), "H29": (0.789, 0.938)}        # thinned main G i/b recall: base, unconstrained (h35_audit.md)
@@ -60,7 +60,7 @@ def release_var(P, surf, reg, dark_p2, var):
     rel = np.zeros(n, bool)
     for s_ in np.unique(surf):
         idx = np.flatnonzero(surf == s_)
-        if var.startswith("V3"):
+        if var.startswith("H35-CS"):
             smax = np.array([np.percentile(P["pmax"][idx, c], P_SURF) for c in range(3)])
             grid = [np.maximum(smax[c], 0) * np.arange(WH.NNN) / WH.NNN for c in range(3)]
             combos = np.stack(np.meshgrid(*grid, indexing="ij"), -1).reshape(-1, 3)
@@ -74,7 +74,7 @@ def release_var(P, surf, reg, dark_p2, var):
                     best, bk, bD = cost[kk], j + kk, D[:, kk]
             Svec, Dk = combos[bk], bD
         else:
-            smax = np.percentile(P["pmax"][idx].min(1), P_SURF) if var.startswith("V1") else dark_p2[reg[idx[0]]].min()
+            smax = np.percentile(P["pmax"][idx].min(1), P_SURF) if var.startswith("H35-SB") else dark_p2[reg[idx[0]]].min()
             Sk = np.maximum(smax, 0) * np.arange(WH.NS) / WH.NS
             Sv = np.broadcast_to(np.repeat(Sk[:, None], 3, 1)[None], (len(idx), WH.NS, 3))
             D = WH.D_of(P, idx, Sv)
@@ -199,7 +199,7 @@ def cmd_report(a):
     arms_all = ["SM", "SM + unconstrained"] + [f"SM + {v}" for v in VARS] + ["H29", "H29 + unconstrained"] + [f"H29 + {v}" for v in VARS]
     L = ["# Glossy dev subset: H35 bound variants (declared 2026-11-15 before running; development data; descriptive)", "",
          f"Frozen labels verified (SHA-256 {F['json_sha256'][:16]}…). Definitions: `glossy_h35var.py` docstring; selection rule in "
-         "DECISIONS.md (2026-11-15). V3 is descriptive only. Thinned (30 px) primary, all pairs secondary; |s(4)|-weighted.", ""]
+         "DECISIONS.md (2026-11-15). H35-CS is descriptive only. Thinned (30 px) primary, all pairs secondary; |s(4)|-weighted.", ""]
     sel_inputs = {}
 
     def dstats(TS, arm, ref):

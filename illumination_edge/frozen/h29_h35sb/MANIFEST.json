@@ -1,0 +1,33 @@
+{
+ "frozen_at": "2026-11-15T12:17:26",
+ "name": "h29_h35sb",
+ "description": "H29 + H35-SB (surface bound)",
+ "params": "params.json",
+ "params_sha256": "c0400d48e19a9149b044709d938c3cb9cbba5695b1b2ee50cb3bf063b3d2b775",
+ "code": {
+  "illumination_edge/glossy_h35sb.py": "62f821baa034df82e663f9aa21b002a7c9c54855a9c055d232e024fb38dab0cf",
+  "illumination_edge/walkthrough_h35.py": "b4282935cd7911cce235409d219c92c98e674d6f7ac3c418a44ff68ac0da2734",
+  "illumination_edge/candidates_v2.py": "270704eb69d8633fb7d1a62b68a7abf1ad60c8e12d9fd33cdcd224468a792319",
+  "illumination_edge/major_edges.py": "9399aa61d20c2ab0af6fc875f359e05764e3f17f639cb699b94fe734ca5c2f54",
+  "illumination_edge/make_benchmark.py": "8960554a6254a941b18b4c2610143d0d69322bf45a3b5ff026086c81becfc99e",
+  "illumination_edge/common.py": "c82eee1bcfe4d2600112ad2e2efb3f41b113470b3208e2ae93b402ce894dcb16",
+  "log_chromaticity/material_edges.py": "07ca7900feef74fd1ac256702049a5baab862ed674dcd47ab117f7cf4e66718b"
+ },
+ "code_copies": {
+  "glossy_h35sb.py": "62f821baa034df82e663f9aa21b002a7c9c54855a9c055d232e024fb38dab0cf",
+  "walkthrough_h35.py": "b4282935cd7911cce235409d219c92c98e674d6f7ac3c418a44ff68ac0da2734",
+  "candidates_v2.py": "270704eb69d8633fb7d1a62b68a7abf1ad60c8e12d9fd33cdcd224468a792319",
+  "major_edges.py": "9399aa61d20c2ab0af6fc875f359e05764e3f17f639cb699b94fe734ca5c2f54",
+  "make_benchmark.py": "8960554a6254a941b18b4c2610143d0d69322bf45a3b5ff026086c81becfc99e",
+  "common.py": "c82eee1bcfe4d2600112ad2e2efb3f41b113470b3208e2ae93b402ce894dcb16",
+  "material_edges.py": "07ca7900feef74fd1ac256702049a5baab862ed674dcd47ab117f7cf4e66718b"
+ },
+ "code_copies_note": "unchanged copies of the files in `code` at freeze; the runner checks the originals' SHA-256",
+ "depends_on": {
+  "frozen/MANIFEST.json": "2d51fb846f10f9365bf740330b8f9bf39f69113a3c4efc962856fcf0076f087a",
+  "frozen/candidate1/MANIFEST.json": "2f6f957ad6016e4d9e1f2e55dba1a24a82e39d38084631a5dcb89b4b63c69dc8"
+ },
+ "dev_verify": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/illumination_edge/outputs/frozen_verify/glossy_h35sb_dev.json",
+ "dev_verify_sha256": "3052d69452ef47e3a1f2ba1a8e5cfdc8730f92b5dac3463f677dc09ef96ef889",
+ "approved": "owner instruction 2026-11-15 (chat): freeze H35-SB on step - material and on H29"
+}
