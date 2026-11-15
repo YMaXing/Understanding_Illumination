@@ -2739,3 +2739,14 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **geom_v1_1 for the 12 images:** generated 2026-11-15 with the project's geometry pipeline into
   `outputs/glossy_dev/geom` (locally cached weights, offline, no visualisations). Sky masks are non-zero on
   visaria_keval_025, taiwei_cui_097 and acharya_mrudula_113.
+
+## 2026-11-15: glossy dev evaluation run (DEV_EVAL_PLAN.md; `walkthrough/study2/dev_eval.md`; descriptive)
+
+- **Inputs:** frozen labels (SHA-256 verified at run time); walkthrough descriptors for the glossy set (step probe,
+  material cache reproduced bit-exactly, `walkthrough.py --sets glossy`); geom_v1_1; strata; thinning 30 px.
+- **H35:** no change to any G pair in either base. Bare-metal misfire check clean.
+- **Baseline glossy recall** 0.796 vs matte 0.970. R-ADD is 0.78 of the missed G i/b weight, yet H35 releases nothing
+  there. The bound hits (up to 0.35 of surfaces) suggest its constraints block it (hypothesis, not checked).
+- **H29:** not shown on the G set (D(0.25) −0.003); it cuts glass-side confusion 0.37 → 0.10.
+- **Loosen-only α (k = 1):** worse on the whole main set (D(0.25) −0.013 [−0.026, −0.003]).
+- **No adoption decisions.**

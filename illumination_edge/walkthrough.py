@@ -3,6 +3,7 @@
 
     illumination_edge/run.sh walkthrough.py cache          # material-detector internals per image (both sets)
     illumination_edge/run.sh walkthrough.py desc           # per-pair descriptors + taxonomy (both sets)
+    (cache / components / suppress / desc take --sets dev heldout glossy; default dev heldout)
     illumination_edge/run.sh walkthrough.py step1          # QUEUE.md A-C tables, E diagnostics, check set F1-F24
     illumination_edge/run.sh walkthrough.py notes CSV      # import exported failure_review notes; tags vs classes
 Needs the step probe first (outputs/walkthrough/cache/step/<stem>_step.npz; see step_probe.py, run in ../edges).
@@ -185,7 +186,7 @@ def _supp_one(job):
 
 def cmd_suppress(args):
     jobs = []
-    for name in ("dev", "heldout"):
+    for name in getattr(args, "sets", None) or ("dev", "heldout"):
         cfg = set_config(name)
         jobs += [(s, cfg["img"][s], cfg["isd"][s], CACHE / "me") for s in cfg["stems"]]
     with ProcessPoolExecutor(args.workers, initializer=cv2.setNumThreads, initargs=(1,)) as ex:
@@ -198,7 +199,7 @@ def cmd_suppress(args):
 
 def cmd_components(args):
     jobs = []
-    for name in ("dev", "heldout"):
+    for name in getattr(args, "sets", None) or ("dev", "heldout"):
         cfg = set_config(name)
         jobs += [(s, cfg["img"][s], cfg["isd"][s], CACHE / "me") for s in cfg["stems"]]
     with ProcessPoolExecutor(args.workers, initializer=cv2.setNumThreads, initargs=(1,)) as ex:
@@ -212,7 +213,7 @@ def cmd_components(args):
 def cmd_cache(args):
     (CACHE / "me").mkdir(parents=True, exist_ok=True)
     jobs = []
-    for name in ("dev", "heldout"):
+    for name in getattr(args, "sets", None) or ("dev", "heldout"):
         cfg = set_config(name)
         jobs += [(s, cfg["img"][s], cfg["isd"][s], cfg["det"] / f"{s}.npz", CACHE / "me") for s in cfg["stems"]]
     with ProcessPoolExecutor(args.workers, initializer=cv2.setNumThreads, initargs=(1,)) as ex:
@@ -877,7 +878,7 @@ def label_flag(r, P=PARAMS):
 def cmd_desc(args):
     OUT.mkdir(parents=True, exist_ok=True)
     notes_cases = json.loads(CASE_NOTES.read_text()) if CASE_NOTES.exists() else {}
-    for name in ("dev", "heldout"):
+    for name in getattr(args, "sets", None) or ("dev", "heldout"):
         cfg = set_config(name)
         jobs = [(name, s, cfg) for s in cfg["stems"]]
         with ProcessPoolExecutor(args.workers, initializer=cv2.setNumThreads, initargs=(1,)) as ex:
@@ -1129,7 +1130,7 @@ def read_notes(path):
 def cmd_notes(args):
     N = read_notes(args.csv)
     recs = {}
-    for name in ("dev", "heldout"):
+    for name in getattr(args, "sets", None) or ("dev", "heldout"):
         for r in json.loads((OUT / f"desc_{name}.json").read_text())["recs"]:
             recs[(name, r["t"])] = r
     L = ["# Review notes vs computed classes", "", f"Notes file: `{args.csv}` ({len(N)} notes).", "",
@@ -1156,6 +1157,7 @@ def main():
     for nm in ("cache", "components", "suppress", "desc", "step1"):
         s = sub.add_parser(nm)
         s.add_argument("--workers", type=int, default=8)
+        s.add_argument("--sets", nargs="+", choices=["dev", "heldout", "glossy"], help="sets to process (default: dev heldout)")
     n = sub.add_parser("notes")
     n.add_argument("csv")
     args = ap.parse_args()
