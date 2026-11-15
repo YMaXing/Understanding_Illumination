@@ -1,6 +1,11 @@
 # Glossy evaluation set: H35's benefit (QUEUE 37)
 
-Status: DRAFT (revised 2026-11-15: the primary test is now SM + H35-SB vs SM, with frozen H35-SB = H35 with a surface bound, selected on the glossy dev subset; H29 + H35-SB secondary; frozen H35 descriptive; strata and thinning as the dev subset; a lightness-only risk check with its margin still to be set by the owner. Nothing screened, annotated or run.)
+Status: DRAFT (revised 2026-11-15: the primary test is SM + H35-SB vs SM, with frozen H35-SB = H35 with a surface bound, selected on the glossy dev subset. Second revision the same day: the primary is a two-part test, (a) superiority on glossy shadow recall and (b) non-inferiority on confusion, overall and on lightness-only glossy m pairs (§5). Overall D(0.25) / D(0.5) and H29 + H35-SB are secondary; frozen H35 is descriptive. Strata and thinning as the dev subset; L tag in the annotator. Nothing screened, annotated or run.)
+
+**Naming (owner, 2026-11-15).** The glossy H35 variants were numbered V1–V3 on the dev subset: **V1 = H35-SB** (surface
+bound), **V2 = H35-RP** (region percentile), **V3 = H35-CS** (coloured S). These are unrelated to Study 1d's V1–V4
+z-gate variants (including the frozen bundle's V2). H35-SB is frozen as `frozen/sm_h35sb/` and `frozen/h29_h35sb/`;
+the frozen directories are not renamed.
 
 ## 1. Purpose and why a selected set
 
@@ -57,12 +62,22 @@ flagged). The record is in `walkthrough/study2/gloss_prevalence.md`.
   - Glass-with-backing allowed, tagged G.
   - m pairs may have one patch on clear glass.
   - Bare metal and chrome are not glossy surfaces.
-- **New tag, required for the risk check (§5): lightness-only.**
+- **New tag, required for the non-inferiority part (b) of the primary (§5): lightness-only (L).**
   - The owner tags each G m pair whose two sides differ in lightness only (same hue), as for the dev subset's 097
     bands and 036 tiles.
-  - It is tagged in screening or annotation, before any detection exists on the test images.
-  - **[to do before annotation]** The annotator needs this tag: an `L` toggle like `G`, an annotate_pairs_v5 build
-    option, self-tested.
+  - It is tagged in annotation, before any detection exists on the test images.
+  - Tool: the `L` toggle, `annotate_pairs_v5.py build --lightness-tag` (added 2026-11-15).
+    - It works on m pairs only and is refused on i / b pairs.
+    - It tags the pair just placed; in edit mode and the m review it toggles the selected pair as a logged edit.
+    - It is shown on the overlay ("L") and in the m-review banner and badge, saved as `"lightness": true`, and exported
+      as the `lightness` column (`export --lightness-tag`).
+    - Self-tested in builds with session + G + L, session + G, and no options (all PASS).
+  - **L m pairs** = main-set m pairs tagged both G and L.
+  - **Annotation target (owner, 2026-11-15): at least 10 L m pairs in the test set.**
+    - **[flag]** Lean: counted after the 30 px thinning, since the L check is scored on thinned pairs. The unthinned
+      count is reported too.
+- **Spacing: annotate at the guide spacing, about 1 pair per 50 px along an edge** (ANNOTATION_GUIDE.md). Thinning at
+  30 px (below) then removes only denser placements.
 - **Strata, defined before scoring, as the dev subset:**
 
   | stratum | membership | treatment |
@@ -101,18 +116,24 @@ flagged). The record is in `walkthrough/study2/gloss_prevalence.md`.
   - |s(4)|-weighted, pooled over images.
   - The continuous D(λ) and the centre form are secondary.
 - **CIs:** image bootstrap (2000 draws, seed 0), plus LOO ranges.
-- **Primary (decision): SM + H35-SB vs SM.**
-  - Statistic: pass/fail weight-form **D(0.25) = Δrecall − 0.25 Δconf_long on all main-set pairs** of the test
-    images (i, b and m, glossy or not; strata excluded), thinned at 30 px.
-  - **Adopt if:**
-    1. the 95 % image-bootstrap **lower bound of D(0.25) > 0**; **and**
-    2. the **required risk check** passes: weight conf_long on the **G m lightness-only pairs** (owner-tagged, §3) does
-       not increase by more than **M = [margin: to be set by the owner before scoring]**. Statistic: the CI upper bound
-       of Δconf_long on those pairs ≤ M.
-  - Otherwise: "not shown" (D) or "risk check failed".
-  - **[flag]** "All main-set pairs" is read as all pair types of the main set, thinned as the dev subset. The all-pairs
-    (unthinned) value is reported as secondary.
-- **Secondary (reported, no adoption role): H29 + H35-SB vs H29**, the same statistic and risk check.
+- **Primary (decision; revised 2026-11-15): SM + H35-SB vs SM, a two-part test.**
+  - Image bootstrap, 2000 draws, seed 0. Main set (strata excluded), thinned at 30 px, weight form, |s(4)|-weighted.
+  - **(a) Superiority:** Δ recall on the **main-set G i/b pairs**. Passes if the **95 % lower bound is > 0**.
+  - **(b) Non-inferiority, both of:**
+    1. Δ conf_long (weight form, contours ≥ 16 px) on the **whole main set** (all m pairs). Passes if the **95 % upper
+       bound is ≤ +0.01**.
+    2. Δ conf_long on the **owner-tagged glossy lightness-only (L) m pairs** (§3). Passes if it is **≤ +0.05**.
+  - **Adopt if (a) and (b) both pass.** Otherwise report "benefit not shown" (a) or "non-inferiority not shown" (b1 or
+    b2).
+  - **Readings of the rule (accepted by the owner, 2026-11-15):**
+    - 95 % bounds are the 2.5 % and 97.5 % percentiles of the bootstrap, as in every earlier test.
+    - (b2) is read as the **point estimate** ≤ +0.05, since the rule gives a bound only for (b1). The 95 % upper bound
+      for (b2) is reported alongside it.
+    - If the test set has no L m pairs, (b2) cannot be evaluated. Report that, and decide on (a) and (b1) only.
+- **Secondary (reported, no adoption role):**
+  - weight-form D(0.25) and D(0.5) on all main-set pairs, with CI and LOO (the former primary statistic);
+  - H29 + H35-SB vs H29, with the same two-part test;
+  - all pairs (unthinned) for every primary quantity.
 - **Descriptive:**
   - frozen H35 on each base;
   - glossy shadow recall (G i/b) and G m confusion;
@@ -125,30 +146,41 @@ flagged). The record is in `walkthrough/study2/gloss_prevalence.md`.
 
 ## 6. Sample size (descriptive; the owner sets N before selection)
 
-- **Power for the primary** (`walkthrough/study2/h35sb_power.md`; shift method on the 12 glossy dev images, 2000
-  simulated sets; adopt if the 95 % lower bound of D(0.25) > 0):
+- **Power for the two-part primary** (`walkthrough/study2/h35sb_power_2part.md`, `glossy_power_2part.py`).
+  - Shift method on the 12 glossy dev images: 2000 simulated sets (seed 1), inner image bootstrap 2000 (seed 0),
+    thinned main set.
+  - **[flag]** L is untagged on dev. Its proxy is the G m pairs whose descriptor angle class is "lightness-like".
+  - Scenarios:
+    - dev effect;
+    - halved: recall gain halved, confusion at the dev values (conservative);
+    - without baskar_akilan_030: all quantities at their 11-image values.
 
-  | design | target effect | N = 20 | N = 30 | N = 40 |
-  |---|---|---|---|---|
-  | dev density, thinned (primary) | dev effect halved (+0.0127) | 0.08 | 0.13 | 0.17 |
-  | dev density, thinned (primary) | without baskar_akilan_030 (+0.0034) | 0.02 | 0.02 | 0.03 |
-  | dev density, all pairs (secondary) | halved (+0.0186) | 0.18 | 0.28 | 0.37 |
-  | dev density, all pairs (secondary) | without 030 (+0.0172) | 0.16 | 0.24 | 0.32 |
-  | 15 i + 15 m per image | halved (+0.0127) | 0.12 | 0.23 | 0.34 |
-  | 15 i + 15 m per image | without 030 (+0.0034) | 0.01 | 0.01 | 0.03 |
+  | scenario | N | P(a) | P(b) | P(a and b) | share ≥ 4 benefiting images |
+  |---|---|---|---|---|---|
+  | dev effect | 20 / 30 / 40 | 1.00 / 1.00 / 1.00 (unshifted 0.44 / 0.76 / 0.93) | 0.15 / 0.15 / 0.16 | 0.15 / 0.15 / 0.16 | 0.44 / 0.76 / 0.93 |
+  | halved | 20 / 30 / 40 | 0.18 / 0.30 / 0.41 | 0.15 / 0.15 / 0.16 | 0.03 / 0.04 / 0.05 | 0.44 / 0.76 / 0.93 |
+  | without 030 | 20 / 30 / 40 | 0.10 / 0.16 / 0.21 | 0.12 / 0.11 / 0.10 | 0.01 / 0.01 / 0.02 | 0.44 / 0.76 / 0.93 |
 
-- **Power is low at every N considered.** The dev effect rests on two images, so the image-level spread is large, and
-  the halved or without-030 effects are small against it.
+- **(b1) binds.** The dev Δconf_long on the whole main set (+0.0078) is close to the +0.01 margin, and comes from two
+  images (taiwei_cui_105, taiwei_cui_100).
+  - P(b1) stays at 0.10–0.16 for every N.
+  - A margin of about +0.018 to +0.024 would give P(b1) = 0.8.
+- **(b2) is uninformative on dev.** The L proxy shows no change on any dev image. The synthetic glossy lightness-only
+  rise (+0.086) exceeds +0.05.
+- **(a) depends on how many benefiting images are drawn** (dev: 030 and 105).
+  - The unshifted P(a) equals the share of sets with ≥ 4 benefiting images.
+  - At the dev effect, the shifted P(a) = 1.00 is an artefact of a negative shift.
 - **A null here means "not shown on gloss-selected images", not "no effect".**
-- The shift method is used throughout: the dev images are not resampled unadjusted, and variability is kept
-  (DECISIONS.md 2026-11-11, -12).
+- The shift method is used throughout: the dev images are not resampled unadjusted, and per-pair differences are
+  never scaled (DECISIONS.md 2026-11-11, -12).
+- The former primary's power (`h35sb_power.md`) is kept for the record.
 - The owner sets N (the earlier decision was N_g = 20, 2026-11-11).
 
 ## 7. Pre-registration files (to fill before selection)
 
 - the screening file (`glossy_test/screening/screening.csv`) and the test set (SHA-256);
 - the manifests of `frozen/sm_h35sb/` and `frozen/h29_h35sb/` (SHA-256), and the runner `glossy_h35sb.py`;
-- the risk-check margin M and the lightness-only tag build (self-tested);
+- the two-part rule as written in §5 (margins +0.01 and +0.05), and the `--lightness-tag` build (self-tested);
 - the snapshot of the glossy pairs (SHA-256), the strata lists and the thinning list;
 - the scorer (the glossy_eval cells and statistics, frozen with the test protocol) and its dev dry run (the 12 dev
   images reproduce `walkthrough/study2/h35_variants.md`).

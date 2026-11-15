@@ -2833,3 +2833,62 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
     lightness-only 0.679 / 0.679.
   - So the synthetic lightness-only risk that closed (a) applies to H35-SB too, and the glossy test's lightness-only
     risk check (GLOSSY_PROTOCOL.md §5) is the place it gets tested on real data.
+
+## 2026-11-15: glossy naming note; two-part primary; L tag; power for the two-part primary (owner)
+
+- **Naming (recorded here and in GLOSSY_PROTOCOL.md).** On the glossy dev subset, glossy V1 = **H35-SB** (surface
+  bound), V2 = **H35-RP** (region percentile), V3 = **H35-CS** (coloured S). They are distinct from Study 1d's V1–V4.
+  - **Frozen directories are not renamed.**
+  - **[flag]** The owner's note named them `frozen/sm_v1/` and `frozen/h29_v1/`. Those were never committed and no
+    longer exist: they were removed and refrozen as `frozen/sm_h35sb/` and `frozen/h29_h35sb/` under the previous
+    renaming instruction (committed in 751cc22).
+  - Read as "keep the frozen directories as they are now". Lean: `sm_h35sb` / `h29_h35sb` stay as frozen. Restoring
+    the v1 names would mean freezing again.
+- **GLOSSY_PROTOCOL.md (draft) primary revised to a two-part test.** SM + H35-SB vs SM; image bootstrap 2000, seed 0;
+  main set, thinned at 30 px; weight form, |s(4)|-weighted.
+  - (a) Superiority: Δ recall on main-set G i/b pairs, 95 % lower bound > 0.
+  - (b) Non-inferiority, both of:
+    - Δ conf_long on the whole main set (contours ≥ 16 px), 95 % upper bound ≤ +0.01;
+    - Δ conf_long on owner-tagged glossy lightness-only (L) m pairs ≤ +0.05.
+  - Adopt if (a) and (b) both pass.
+  - Secondary: overall D(0.25) / D(0.5) and H29 + H35-SB. Annotation at guide spacing (about 1 pair per 50 px along an
+    edge).
+  - **[flag] Readings:**
+    - 95 % bounds are the 2.5 / 97.5 % percentiles.
+    - The L part is a point estimate (the bound is reported).
+    - With no L m pairs in the test set, the L part is reported as not evaluable.
+- **L toggle in `annotate_pairs_v5.py`** (`build --lightness-tag`, `export --lightness-tag`).
+  - Key `L`, m pairs only (refused on i / b). The tag is saved, exported (`lightness` column), shown on the overlay, in
+    the info panel and in the m review (banner and badge).
+  - Edit-mode toggle, logged as op `lightness`, undoable.
+  - Refusal rules as G: in annotate mode it tags only the pair just placed in this browser session with no edits;
+    session load guards unchanged.
+  - Self-tests extended, all PASS in builds with session + G + L, session + G (L inert), and no options. Patch-stat
+    parity ok.
+  - **Fixed a pre-existing self-test bug:** the m-review test pressed G in builds without `--glossy-tag` and failed
+    there. It was guarded; the test code only.
+  - **[flag]** An L-tagged m pair that is retyped keeps its tag (it can be removed in edit mode). The analysis takes
+    L only on m pairs tagged G.
+- **Power for the two-part primary** (`glossy_power_2part.py` → `walkthrough/study2/h35sb_power_2part.md`).
+  - Shift method from the 12 dev images; draws shared across scenarios.
+  - **[flag]** The dev L proxy is the G m pairs whose angle class is "lightness-like".
+  - **[flag]** In the halved scenario, confusion stays at the dev values.
+  - P(a and b) at N = 20 / 30 / 40:
+    - dev effect: 0.15 / 0.15 / 0.16;
+    - halved: 0.03 / 0.04 / 0.05;
+    - without 030: 0.01 / 0.01 / 0.02.
+  - Share of sets with ≥ 4 benefiting images: 0.44 / 0.76 / 0.93.
+  - **(b1) binds:** P(b1) is 0.10–0.16 at every N. The dev Δconf (+0.0078; images 105 and 100) is close to the +0.01
+    margin, and about +0.02 would be needed for P(b1) = 0.8.
+  - (b2) is uninformative on dev (Δ = 0 on the proxy).
+  - **[flag]** P(a) = 1.00 at the dev effect is a shift artefact. The unshifted P(a) equals the ≥ 4-benefiting share.
+
+## 2026-11-15: two-part primary readings accepted; L annotation target (owner)
+
+- `frozen/sm_h35sb/` and `frozen/h29_h35sb/` stay as they are.
+- **Readings accepted:**
+  - 95 % bounds are the 2.5 / 97.5 % bootstrap percentiles.
+  - The L check uses the point estimate (≤ +0.05), with the upper bound reported.
+  - With no L m pairs in the test set, the L check is "not evaluable".
+- **Annotation target: at least 10 L m pairs (G and L, main set) in the glossy test set** (GLOSSY_PROTOCOL.md §3).
+  - **[flag]** Lean: counted after thinning at 30 px; the unthinned count is reported too.

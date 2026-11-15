@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Real-image pair annotation, v5: annotate_pairs.py (frozen in frozen/SCORER_v4.json) plus the opt-in glossy-session
-options below (--session, --glossy-tag). Future test sets name a SCORER_v5 manifest covering this file.
+options below (--session, --glossy-tag, --lightness-tag). Future test sets name a SCORER_v5 manifest covering this file.
 
-    illumination_edge/run.sh annotate_pairs_v5.py build  [--out ...html] [--no-candidates] [--session NAME] [--glossy-tag]
-    illumination_edge/run.sh annotate_pairs_v5.py export /mnt/c/Users/<you>/Downloads/pairs_*.json [--out ...csv] [--glossy-tag]
+    illumination_edge/run.sh annotate_pairs_v5.py build  [--out ...html] [--no-candidates] [--session NAME] [--glossy-tag] [--lightness-tag]
+    illumination_edge/run.sh annotate_pairs_v5.py export /mnt/c/Users/<you>/Downloads/pairs_*.json [--out ...csv] [--glossy-tag] [--lightness-tag]
     (run.sh works from any directory: it resolves ../log_chromaticity and this script from its own location)
 
 OpenCV here is headless and matplotlib is not installed, so the tool is an HTML file with no dependencies (open it in
@@ -30,11 +30,16 @@ export reads one or more saved JSON files and writes one CSV row per current pai
   major                                               1 if the annotator tagged the pair "major" (key M), else 0
   image_excluded                                      1 if the pair's image is excluded in the tool's image log (key X)
   glossy                                              (export --glossy-tag only) 1 if tagged "glossy surface" (key G)
+  lightness                                           (export --lightness-tag only) 1 if tagged "lightness-only" (key L;
+                                                      m pairs only; the tag is exported as stored)
 Opt-in build options (added 2026-11-12; without them the tool behaves exactly as before):
   --session NAME  own browser storage key "pair_annot_v1__NAME" (the default key is never read); saved files carry
                   "session": NAME, and the tool refuses to restore or load pairs whose session differs or that lie on
                   images outside its list
   --glossy-tag    per-pair "G" toggle (patch pair on a glossy surface; Shift+g), saved as "glossy": true
+  --lightness-tag (added 2026-11-15) per-m-pair "L" toggle (the two sides differ in lightness only, same hue; Shift+l),
+                  saved as "lightness": true; refused on i / b pairs; like G otherwise (tags the pair just placed;
+                  edit mode toggles the selected pair as a logged edit; shown on the overlay and in the m review)
 Several JSON files may be snapshots of the same session: records are merged by t and the newest file (saved_at) wins,
 so a pair edited or deleted in a later file is exported in its latest state or not at all. Deleted pairs are never
 exported; their count is reported. Pairs are never rejected or filtered by ISD agreement. Candidate verdicts go to
@@ -139,6 +144,7 @@ def build(args):
     build_id = dt.datetime.now().strftime("%Y%m%d%H%M%S")
     data = dict(images=images, build_id=build_id, has_candidates=not args.no_candidates,
                 image_dir=str(args.images), raw_dir=raw_dir.name, session=args.session or "", glossy_tag=bool(args.glossy_tag),
+                lightness_tag=bool(args.lightness_tag),
                 defaults=dict(half=4, hit_px=6, plateau_shift=args.plateau_shift, plateau_tol=args.plateau_tol,
                               suggest_max=4, targets=dict(i=args.targets[0], m=args.targets[1])))
     html = HTML.replace("__DATA__", json.dumps(data)).replace("__TITLE__", "Pair annotator")
@@ -229,7 +235,8 @@ def export(args):
                          eval_subset=q.get("eval_subset", ""),
                          review_verdict=(q.get("review_verdicts") or [{}])[-1].get("verdict", ""),
                          major=int(bool(q.get("major"))), image_excluded=int(bool(EXCLUDED.get(stem))),
-                         **({"glossy": int(bool(q.get("glossy")))} if args.glossy_tag else {})))
+                         **({"glossy": int(bool(q.get("glossy")))} if args.glossy_tag else {}),
+                         **({"lightness": int(bool(q.get("lightness")))} if args.lightness_tag else {})))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     if rows:
         with open(args.out, "w", newline="") as f:
@@ -277,6 +284,7 @@ def main():
                    help="per-image minimum i and m pair counts shown in the top bar (default 10 5; held-out 15 15)")
     b.add_argument("--session", default="", help="own storage key and load guard (see the docstring); default: the shared key")
     b.add_argument("--glossy-tag", action="store_true", help="enable the per-pair G (glossy surface) toggle")
+    b.add_argument("--lightness-tag", action="store_true", help="enable the per-m-pair L (lightness-only) toggle")
     e = sub.add_parser("export", help="saved JSON -> CSV")
     e.add_argument("json", nargs="+", type=Path)
     e.add_argument("--images", type=Path, default=C.IMAGE_DIR)
@@ -284,6 +292,7 @@ def main():
                    help="ISD maps for the QC columns (default resize-512; outputs/isd_fullres for full-res)")
     e.add_argument("--out", type=Path, default=C.OUT / "annotate" / "pairs.csv")
     e.add_argument("--glossy-tag", action="store_true", help="add the glossy column (tools built with --glossy-tag)")
+    e.add_argument("--lightness-tag", action="store_true", help="add the lightness column (tools built with --lightness-tag)")
     args = ap.parse_args()
     build(args) if args.cmd == "build" else export(args)
 
@@ -329,6 +338,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px sy
 <span class="k">X</span> (Shift+x) exclude / include this image (held-out inclusion check; logged) &nbsp;
 <span class="k">M</span> (Shift+m) tag the pair just placed as <b>major</b> (optional; edit mode: toggles the selected pair, logged)<br>
 <span class="k">G</span> (Shift+g; glossy-tag builds only) tag the pair just placed as on a <b>glossy surface</b> (edit mode: toggles, logged)<br>
+<span class="k">L</span> (Shift+l; lightness-tag builds only) tag the <b>m</b> pair just placed as <b>lightness-only</b> (the two sides differ in
+lightness only, same hue; m pairs only; edit mode and m review: toggles, logged)<br>
 <b>View</b>: wheel zoom &nbsp; right-, middle- or shift-drag pan &nbsp; <span class="k">f</span> fit
 &nbsp; <span class="k">e</span> x4 exposure &nbsp; <span class="k">x</span> bad pixels (red saturated, blue near-black)
 &nbsp; <span class="k">n</span>/<span class="k">p</span> next/previous image (with a review list loaded: next/previous
@@ -348,8 +359,8 @@ On the selected pair: <span class="k">i m b</span> set type, <span class="k">t</
 with the violation shown in a banner; the <b>go to pair t</b> box (top bar) jumps to any pair id. A hard_violations_*.csv can also be
 loaded as a review list (load review CSV; <span class="k">n</span>/<span class="k">p</span>).<br>
 <b>m-pair review</b>: <span class="k">j</span> / <span class="k">J</span> next / previous <b>m</b> pair (per image, in order), selected and
-zoomed in edit mode, with large <b>A</b> / <b>B</b> labels and a <b>G</b> badge when tagged glossy; <span class="k">G</span> toggles the glossy
-tag and <span class="k">w</span> swaps A and B (both logged; the swap exchanges both patches and their sizes).<br>
+zoomed in edit mode, with large <b>A</b> / <b>B</b> labels and a <b>G</b> badge when tagged glossy (<b>L</b> badge: lightness-only); <span class="k">G</span> toggles the glossy
+tag, <span class="k">L</span> the lightness-only tag (lightness-tag builds) and <span class="k">w</span> swaps A and B (both logged; the swap exchanges both patches and their sizes).<br>
 <b>Review verdicts</b> (review list loaded, listed pair selected): <span class="k">k</span> keep, <span class="k">f</span> fixed
 (after an edit), <span class="k">d</span> delete; relabelling with <span class="k">i m b t</span> is logged as a verdict too.
 In review mode <span class="k">F</span> (Shift+f) fits the view.
@@ -372,7 +383,7 @@ const S = {i: 0, half: DEF.half, x4: false, bad: false, cand: false, a: null, b:
 const TYPE_COL = {i: "#ffd400", m: "#00e5ff", b: "#ff4dff"};
 const VER_COL = {0: "#ffffff", 1: "#46e846", 2: "#ffd400", 3: "#ff4d4d"};
 const TYPES = ["i", "m", "b"];
-const FIELDS = ["type", "a_row", "a_col", "b_row", "b_col", "half", "half_a", "half_b", "major", "glossy"];
+const FIELDS = ["type", "a_row", "a_col", "b_row", "b_col", "half", "half_a", "half_b", "major", "glossy", "lightness"];
 const imgs = DATA.images.map(() => ({}));
 const RAW = {};
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[ch]));
@@ -721,7 +732,7 @@ function draw() {
     if (q.image !== d.stem) return;
     const col = TYPE_COL[q.type], sel = S.edit && q.t === S.selT;
     seg(q, col, {halo: sel, major: !!q.major});
-    patchRect(q.a_row, q.a_col, hA(q), col, q.type + (k + 1) + (q.major ? "M" : "") + (q.glossy ? "G" : "") + "A", {active: sel && S.active === "a"});
+    patchRect(q.a_row, q.a_col, hA(q), col, q.type + (k + 1) + (q.major ? "M" : "") + (q.glossy ? "G" : "") + (q.lightness ? "L" : "") + "A", {active: sel && S.active === "a"});
     patchRect(q.b_row, q.b_col, hB(q), col, "B", {active: sel && S.active === "b"});
   });
   const sq = selPair();
@@ -734,8 +745,12 @@ function draw() {
     if (sq.glossy) { const [mx, my] = scr((sq.a_col + sq.b_col) / 2 + .5, (sq.a_row + sq.b_row) / 2 + .5);
       ctx.fillStyle = "#ffd400"; ctx.beginPath(); ctx.arc(mx, my - 22, 12, 0, 7); ctx.fill();
       ctx.font = "bold 16px system-ui"; ctx.fillStyle = "#000"; ctx.fillText("G", mx - 6, my - 16); }
+    if (sq.lightness) { const [mx, my] = scr((sq.a_col + sq.b_col) / 2 + .5, (sq.a_row + sq.b_row) / 2 + .5);
+      ctx.fillStyle = "#b388ff"; ctx.beginPath(); ctx.arc(mx + 28, my - 22, 12, 0, 7); ctx.fill();
+      ctx.font = "bold 16px system-ui"; ctx.fillStyle = "#000"; ctx.fillText("L", mx + 23, my - 16); }
     const L = orderedPairs(q => q.type === "m"), k = L.findIndex(q => q.t === sq.t), Li = L.filter(q => q.image === sq.image);
     banner(`m review ${k + 1}/${L.length} (this image ${Li.findIndex(q => q.t === sq.t) + 1}/${Li.length})   glossy: ${sq.glossy ? "YES" : "no"} (G)   ` +
+           (DATA.lightness_tag ? `lightness-only: ${sq.lightness ? "YES" : "no"} (L)   ` : "") +
            `A = green, B = orange (w swaps)   j / J next / previous`, "#00e5ff");
   } else if (S.edit && sq && S.viol && S.viol.t === sq.t) banner(`hard violation, ${sq.type} pair t=${sq.t}: ${S.viol.text}   (v / V next / previous)`, "#ff7a59");
   if (S.a) patchRect(S.a.r, S.a.c, S.half, "#7dff7d", "A");
@@ -787,7 +802,8 @@ function info() {   // patch QC only; deliberately nothing about the ISD
            `${new Date(q.t).toISOString().slice(0, 19).replace("T", " ")} UTC</span>`);
     L.push(`type <b>${q.type}</b> &nbsp; half A ${hA(q)} / B ${hB(q)} &nbsp; active end <b>${S.active.toUpperCase()}</b>` +
            ` &nbsp; edits ${(q.edits || []).filter(e => e.op !== "delete" && e.op !== "restore").length}` +
-           ` &nbsp; major <b>${q.major ? "yes" : "no"}</b>` + (DATA.glossy_tag ? ` &nbsp; glossy <b>${q.glossy ? "yes" : "no"}</b>` : ""));
+           ` &nbsp; major <b>${q.major ? "yes" : "no"}</b>` + (DATA.glossy_tag ? ` &nbsp; glossy <b>${q.glossy ? "yes" : "no"}</b>` : "") +
+           (DATA.lightness_tag ? ` &nbsp; lightness-only <b>${q.lightness ? "yes" : "no"}</b>` : ""));
     const p = plateau(q);
     if (!p) L.push(`<span class="dim">pixel data: ${RAW[q.image] ? RAW[q.image].state : "loading"}</span>`);
     else {
@@ -984,6 +1000,15 @@ function glossyLast() {
   if (q.glossy) delete q.glossy; else q.glossy = true;
   autosave(); toast(q.glossy ? "tagged glossy" : "glossy tag removed"); draw();
 }
+// optional "lightness-only" tag (--lightness-tag builds, 2026-11-15): an m pair whose sides differ in lightness only
+function lightLast() {
+  let q = null;
+  for (let k = S.pairs.length - 1; k >= 0; k--) if (S.pairs[k].image === im().stem) { q = S.pairs[k]; break; }
+  if (!q || q.t < S.session || (q.edits && q.edits.length)) { toast("L tags the pair just placed; use edit mode (E) for other pairs"); return; }
+  if (q.type !== "m") { toast("L (lightness-only) is for m pairs only"); return; }
+  if (q.lightness) delete q.lightness; else q.lightness = true;
+  autosave(); toast(q.lightness ? "tagged lightness-only" : "lightness-only tag removed"); draw();
+}
 function undo() {
   if (S.b) S.b = null;
   else if (S.a) S.a = null;
@@ -1052,6 +1077,9 @@ function editKey(e) {   // edit-mode keys; returns true if handled
   else if (k === "w") swapAB();
   else if (k === "M") edit("major", q => { if (q.major) delete q.major; else q.major = true; });
   else if (k === "G" && DATA.glossy_tag) edit("glossy", q => { if (q.glossy) delete q.glossy; else q.glossy = true; });
+  else if (k === "L" && DATA.lightness_tag) {
+    if (q.type !== "m" && !q.lightness) toast("L (lightness-only) is for m pairs only");
+    else edit("lightness", q => { if (q.lightness) delete q.lightness; else q.lightness = true; }); }
   else if (k === "[" || k === "]") { const d = k === "[" ? -1 : 1; edit("half", q => setHalves(q, hA(q) + d, hB(q) + d)); }
   else if (k === "a" || k === "z") { S.active = k === "a" ? "a" : "b"; S.co = null; draw(); }
   else if (k.startsWith("Arrow")) {
@@ -1086,6 +1114,7 @@ addEventListener("keydown", e => {
   if (k === "i" || k === "m" || k === "b") commit(k);
   else if (k === "M") majorLast();
   else if (k === "G" && DATA.glossy_tag) glossyLast();
+  else if (k === "L" && DATA.lightness_tag) lightLast();
   else if (k === "[") { S.half = Math.max(1, S.half - 1); draw(); }
   else if (k === "]") { S.half = Math.min(25, S.half + 1); draw(); }
   else if (k === "u") undo();
@@ -1260,6 +1289,31 @@ if (S.test) (async () => {
       S.pairs.splice(S.pairs.findIndex(q => q.t === TG), 1);
       ok(`glossy test ${ty} pair removed`, S.pairs.length === nb); }
     else ok("glossy tag disabled in this build: G does nothing", (() => { const nb = S.pairs.length; key("G"); return S.pairs.length === nb; })());
+
+    // lightness-only tag (--lightness-tag builds, 2026-11-15): as G, m pairs only, same refusal rules
+    if (DATA.lightness_tag) { const nb = S.pairs.length; zoom4(); click(210, 300); click(230, 330); key("m");
+      const TL = S.pairs[S.pairs.length - 1].t, PL = () => S.pairs.find(q => q.t === TL);
+      ok("m pair placed for the lightness test", PL() && PL().type === "m");
+      key("L"); ok("annotate (m pair): L tags the pair just placed, not logged", PL().lightness === true && !PL().edits);
+      ok("annotate (m pair): the tag is in the saved file's state", JSON.parse(JSON.stringify(state())).pairs.some(q => q.t === TL && q.lightness === true));
+      key("L"); ok("annotate (m pair): L again removes the tag", !PL().lightness);
+      const s0 = S.session; S.session = TL + 1; key("L");
+      ok("annotate: L refused on a pair from before this browser session", !PL().lightness); S.session = s0;
+      key("E"); select(PL()); key("L");
+      ok("edit (m pair): L toggles lightness as a logged edit", PL().lightness === true && PL().edits.length === 1 &&
+         PL().edits[0].op === "lightness" && PL().edits[0].after.lightness === true && PL().edits[0].before.lightness === null, PL().edits);
+      key("u"); ok("edit (m pair): u undoes the lightness edit", !PL().lightness && !PL().edits);
+      key("M"); key("Escape"); key("E"); key("L");
+      ok("annotate: L refused on a pair that has edits (use edit mode)", !PL().lightness);
+      S.pairs.splice(S.pairs.findIndex(q => q.t === TL), 1);
+      click(210, 300); click(230, 330); key("i");
+      const TI2 = S.pairs[S.pairs.length - 1].t, PI2 = () => S.pairs.find(q => q.t === TI2);
+      key("L"); ok("annotate: L refused on an i pair", !PI2().lightness);
+      key("E"); select(PI2()); key("L"); ok("edit: L refused on an i pair, nothing logged", !PI2().lightness && !PI2().edits);
+      key("Escape"); key("E");
+      S.pairs.splice(S.pairs.findIndex(q => q.t === TI2), 1);
+      ok("lightness test pairs removed", S.pairs.length === nb); }
+    else ok("lightness tag disabled in this build: L does nothing", (() => { const n0 = JSON.stringify(state().pairs); key("L"); return JSON.stringify(state().pairs) === n0; })());
     // QC navigation and m-pair review (2026-11-14)
     { if (S.edit) key("E");
       const nb = S.pairs.length, st = im().stem;
@@ -1298,11 +1352,13 @@ if (S.test) (async () => {
       while (S.selT !== TV) key(Lm.indexOf(S.selT) < Lm.indexOf(TV) ? "j" : "J");
       const QV = () => S.pairs.find(q => q.t === TV);
       setHalves(QV(), 1, 3); const before = ends(QV());
-      key("G"); ok("m review: G tags glossy (logged)", QV().glossy === true && QV().edits.slice(-1)[0].op === "glossy");
+      if (DATA.glossy_tag) { key("G"); ok("m review: G tags glossy (logged)", QV().glossy === true && QV().edits.slice(-1)[0].op === "glossy"); }
       key("w"); const e_ = QV().edits.slice(-1)[0];
       ok("m review: w swaps A and B, both patches and sizes (logged)", same(ends(QV()), [before[2], before[3], before[0], before[1]]) &&
          hA(QV()) === 3 && hB(QV()) === 1 && e_.op === "swap", {ends: ends(QV()), ha: hA(QV()), hb: hB(QV()), e_});
-      key("u"); key("u"); ok("m review: u undoes the swap and the tag", !QV().glossy && same(ends(QV()), before));
+      key("u"); if (DATA.glossy_tag) key("u"); ok("m review: u undoes the swap and the tag", !QV().glossy && same(ends(QV()), before));
+      if (DATA.lightness_tag) { key("L"); ok("m review: L tags lightness-only (logged)", QV().lightness === true && QV().edits.slice(-1)[0].op === "lightness");
+        key("u"); ok("m review: u undoes the lightness tag", !QV().lightness); }
       for (const t of [TV, TM2, TI]) S.pairs.splice(S.pairs.findIndex(q => q.t === t), 1);
       if (S.edit) key("E"); S.half = DEF.half; S.mrev = false; S.viol = null;
       ok("QC test pairs removed", S.pairs.length === nb); }
