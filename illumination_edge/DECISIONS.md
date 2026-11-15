@@ -2973,3 +2973,15 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - **[flag]** Calling `run` without `--arms` now exports only `default`. It used to export every arm.
 - **Docs:** `frozen/README.md` (working-default section and status table) and REPORT.md (dated notes at the top, §7
   and §11.6; the Phase 6 text is unchanged).
+
+## 2026-11-15: corrections accepted; colour-blind report filed; --arms documentation (owner)
+
+- Both corrections in the working-default entry are accepted.
+- `Colour-blind boundaries what we tried and why it didn't work.md` is committed unchanged as
+  `docs/colour_blind_report_2026-11-13.md` (SHA-256 868b672a…, same before and after the move).
+- **export_weights.py:** a run without `--arms` exports only the default. Comparisons need `--arms default,sm`. This is
+  stated in `--help`, the docstring and `frozen/README.md`.
+  - **[flag] To make that command work as written:**
+    - `--arms` now also accepts comma-separated arms.
+    - `sm` is a new alias for step_minus_material, written to `<out>/sm/` and recorded in meta.json `arm_resolved`.
+  - Checked on 084: `sm` equals the verified step_minus_material export and `default` the verified h29_h35sb export.

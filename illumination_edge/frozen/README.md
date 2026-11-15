@@ -8,6 +8,8 @@ evidence, **not a validated adoption**. The **validated reference stays `step_mi
 
 - **Get it:** `illumination_edge/run.sh export_weights.py run ... --arms default`. `default` is an alias for
   `h29_h35sb`; it is the exporter's default. The resolved arm is recorded in `meta.json` and in every npz.
+  - **A run without `--arms` exports only the default.** Comparisons need **`--arms default,sm`** (`sm` = short alias
+    for step_minus_material, written to `<out>/sm/`).
   - Every other arm (step_minus_material, candidate1, c1_h35, h29, bundle, sm_h35sb) stays available by name.
   - Frozen runner: `glossy_h35sb.py run`. Soft map: plateau 2 px, σ 1 px.
 - **Exporter check:** `export_weights.py verify-default` reproduces the frozen runner bit-exactly (dev v2 + the 15

@@ -12,7 +12,8 @@ WORKING DEFAULT (owner, 2026-11-15): "default" is an alias for the h29_h35sb arm
 frozen/h29_h35sb/). This is an engineering decision on development evidence, NOT a validated adoption: the validated
 reference stays step_minus_material (frozen/MANIFEST.json; REPORT.md section 11). "default" is written to
 <out>/default/, and the arm it resolves to is recorded in meta.json ("aliases", "default_arm") and in every npz ("arm").
---arms defaults to "default".
+A RUN WITHOUT --arms EXPORTS ONLY THE DEFAULT. Comparisons need both: --arms default,sm (or --arms default sm), where
+"sm" is a short alias for step_minus_material, written to <out>/sm/. Arms may be given space- or comma-separated.
 
 Arms (detections are frozen; only the loss-side soft map is a free choice):
   step_minus_material  frozen step - material                         (frozen soft width r0 2, sigma 1)
@@ -23,6 +24,7 @@ Arms (detections are frozen; only the loss-side soft map is a free choice):
   sm_h35sb             step - material + H35-SB (frozen/sm_h35sb; glossy_h35sb.run_image) (frozen soft width r0 2, sigma 1)
   h29_h35sb            H29 + H35-SB (frozen/h29_h35sb; glossy_h35sb.run_image)            (frozen soft width r0 2, sigma 1)
   default              alias for h29_h35sb (working default, not validated; see above)
+  sm                   alias for step_minus_material (the validated reference)
   For the gated arm the gate m (per detected contour, applied through the nearest detection) multiplies the soft map
   at whatever width is declared: w_illum = 1 - (1 - w_illum_width) m.
 Soft-map width (loss hyperparameter): soft = exp(-max(d - r0, 0)^2 / (2 sigma^2)) for d <= r0 + 3 sigma, d = distance
@@ -54,7 +56,8 @@ ARMS = {"step_minus_material": ("baseline", (2.0, 1.0)), "candidate1": ("candida
         "h29": ("h29", (2.0, 1.0)), "bundle": ("bundle", (2.0, 1.0)), "sm_h35sb": ("sm_h35sb", (2.0, 1.0)), "h29_h35sb": ("h29_h35sb", (2.0, 1.0))}
 BUNDLE_ARMS = {"h29", "bundle"}            # computed by bundle_v2 (frozen-draft code copies)
 H35SB_ARMS = {"sm_h35sb", "h29_h35sb"}     # computed by glossy_h35sb.run_image (frozen/sm_h35sb, frozen/h29_h35sb)
-ALIASES = {"default": "h29_h35sb"}         # working default (owner, 2026-11-15; development evidence, NOT validated)
+ALIASES = {"default": "h29_h35sb",         # working default (owner, 2026-11-15; development evidence, NOT validated)
+           "sm": "step_minus_material"}      # the validated reference, short name (2026-11-15)
 DEFAULT_STATUS = ("working default (engineering decision on development evidence, 2026-11-15); NOT a validated adoption; "
                   "validated reference: step_minus_material (frozen/MANIFEST.json)")
 resolve = lambda a: ALIASES.get(a, a)
@@ -122,6 +125,10 @@ def run(stems, img_dir, isd_dir, raw_dir, geom_dir, out, arms, width, workers):
 
 
 def cmd_run(a):
+    a.arms = [x for v in a.arms for x in v.split(",") if x]
+    bad = [x for x in a.arms if x not in ALIASES and x not in ARMS]
+    if bad:
+        raise SystemExit(f"unknown arm(s) {bad}; choose from {list(ALIASES) + list(ARMS)}")
     width = None
     if (a.soft_r0 is None) != (a.soft_sigma is None):
         raise SystemExit("give both --soft-r0 and --soft-sigma, or neither")
@@ -228,8 +235,9 @@ def main():
     r.add_argument("--stems", nargs="+", required=True)
     for k in ("img-dir", "isd-dir", "raw-dir", "geom-dir", "out"):
         r.add_argument(f"--{k}", required=True)
-    r.add_argument("--arms", nargs="+", default=["default"], choices=list(ALIASES) + list(ARMS),
-                   help="default: 'default' (= h29_h35sb, the working default; not validated)")
+    r.add_argument("--arms", nargs="+", default=["default"], metavar="ARM",
+                   help="arms, space- or comma-separated, from: " + ", ".join(list(ALIASES) + list(ARMS)) + ". Without --arms only the "
+                        "default (= h29_h35sb, the working default; not validated) is exported; comparisons need --arms default,sm")
     r.add_argument("--soft-r0", type=float, help="loss hyperparameter: soft-map plateau (px), all arms")
     r.add_argument("--soft-sigma", type=float, help="loss hyperparameter: soft-map fall-off sigma (px), all arms")
     for p in (r, sub.add_parser("verify"), sub.add_parser("verify-bundle"), sub.add_parser("verify-default")):
