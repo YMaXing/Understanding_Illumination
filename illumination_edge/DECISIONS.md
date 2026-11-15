@@ -2985,3 +2985,58 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
     - `--arms` now also accepts comma-separated arms.
     - `sm` is a new alias for step_minus_material, written to `<out>/sm/` and recorded in meta.json `arm_resolved`.
   - Checked on 084: `sm` equals the verified step_minus_material export and `default` the verified h29_h35sb export.
+
+## 2026-11-15: glossy pool exhausted; screening dropped; glossy confirmation set (owner; draft, nothing scored)
+
+- **Owner information:** the 40 hand-picked glossy images (`image_data/glossy`) are all the glossy images in the
+  ~500-image dataset (prevalence about 8 %). **The draw-order screening plan is dropped (pool exhausted).** This is
+  recorded in GLOSSY_PROTOCOL.md (status, §0; §2, §5 and §6 marked superseded).
+- **The 28 non-dev images** (GLOSSY_PROTOCOL.md §0.2 table, by category and scene cluster):
+  - A: 15, of which 6 share a scene cluster with the dev 12 and are excluded (032, 043, 101, 011, 014, 071). The 9
+    remaining are independent.
+  - B: 5. C: 3. D: 5.
+  - The exclusions were verified against the audit's clusters.
+- **None was used in H35-SB's design.** H35-SB was audited, varied, selected and frozen on the 12 dev images only, and
+  no H35 / H35-SB output, annotation or overlay exists for the 28.
+  - Earlier exposure, numbers only: frozen step − material bias calibration (Study 2 gate) and the image-only gloss
+    score on all 40.
+- **Glossy validation redefined as a blind confirmation set** (GLOSSY_PROTOCOL.md §0): the 9 independent A images,
+  plus the 5 B images for the metal misfire check only. Criteria pre-declared and descriptive, H29 + H35-SB vs H29:
+  - **Efficacy:** the share of the |s(4)|-weighted G i/b weight that H29 misses which H35-SB recovers, ≥ 0.33 (point).
+    Evaluable only with ≥ 5 missed pairs; otherwise "not evaluable".
+  - **Safety:**
+    - no new confusion on G m and L pairs (listed);
+    - overall D(0.25) point ≥ −0.005;
+    - no released pixels on metal in the B images (owner verifies from crops).
+  - **Labels:** "consistent", "failed (reason)", "not evaluable".
+  - **[flag] Readings:**
+    - Efficacy, D and the ≥ 5 count use the thinned main set.
+    - The new-confusion list uses all main-set pairs.
+    - Any safety failure gives "failed".
+    - "Not evaluable" applies only when safety passes.
+    - The B crops are rendered after the A labels are frozen.
+- **Annotation session set up:**
+  - `glossy_confirm_annot.py` (prepare / selftest / check / export / freeze); session `glossy_confirm_9`, own storage
+    key.
+  - Same tool (`annotate_pairs_v5.py` with `--glossy-tag --lightness-tag`) and addendum (GLOSSY_ANNOTATION.md §7
+    added: session, L tag, ≥ 10 L pairs).
+  - Self-test PASS (incl. patch-stat parity and the pixel-data sidecar); `check` smoke-tested.
+  - Exports to `glossy_confirm/annotation/`.
+- **Superseded:** power for the 29 / 39-image design (`glossy_power_v2.py` → `walkthrough/study2/glossy_v2_power.md`),
+  computed just before the pool was found exhausted.
+  - P(efficacy and safety) at N = 29 / 39: dev effect 0.86 / 0.89, halved 0.13 / 0.10, without 030 0.01 / 0.004.
+  - Dev efficacy 0.452; without 030 it is 0.169.
+
+## 2026-11-15: confirmation-set draft reviewed; efficacy threshold 0.23 (owner)
+
+- **Readings 1–4 accepted** (GLOSSY_PROTOCOL.md §0.4):
+  1. Efficacy, D(0.25) and the ≥ 5 count use the thinned main set; the new-confusion list uses all main-set pairs.
+  2. Any safety failure gives "failed"; "not evaluable" applies only when safety passes.
+  3. The B crops are rendered after the A labels are frozen.
+  4. A pair confused under both arms is not new; L pairs are G m pairs.
+- **Efficacy threshold set to 0.23** (was 0.33).
+  - **Reason:** 0.23 is half the dev efficacy of the same quantity, 0.452: the share of H29-missed G i/b weight that
+    H35-SB recovers, on the 12 glossy dev images (thinned main set).
+  - 0.33 had come from the share of the unconstrained ceiling's gain, which is a different quantity.
+  - The superseded power file (`glossy_v2_power.md`) was computed at 0.33 and is left as it was.
+- Committed before any confirmation annotation exists: `glossy_confirm/annotation/` holds only its README.

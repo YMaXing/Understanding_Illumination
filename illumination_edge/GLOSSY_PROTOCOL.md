@@ -1,11 +1,153 @@
 # Glossy evaluation set: H35's benefit (QUEUE 37)
 
-Status: DRAFT (revised 2026-11-15: the primary test is SM + H35-SB vs SM, with frozen H35-SB = H35 with a surface bound, selected on the glossy dev subset. Second revision the same day: the primary is a two-part test, (a) superiority on glossy shadow recall and (b) non-inferiority on confusion, overall and on lightness-only glossy m pairs (§5). Overall D(0.25) / D(0.5) and H29 + H35-SB are secondary; frozen H35 is descriptive. Strata and thinning as the dev subset; L tag in the annotator. Nothing screened, annotated or run.)
+Status: DRAFT (revised again 2026-11-15, owner): **the glossy validation is now a blind confirmation set (§0).** The
+owner's 40 hand-picked glossy images are all the glossy images in the ~500-image dataset (prevalence about 8 %), so the
+draw-order screening plan is dropped: the pool is exhausted. §0 is the current design. §§1–7 below are the earlier
+designs, kept for the record; where they conflict with §0, §0 holds. Nothing has been scored.
 
 **Naming (owner, 2026-11-15).** The glossy H35 variants were numbered V1–V3 on the dev subset: **V1 = H35-SB** (surface
 bound), **V2 = H35-RP** (region percentile), **V3 = H35-CS** (coloured S). These are unrelated to Study 1d's V1–V4
 z-gate variants (including the frozen bundle's V2). H35-SB is frozen as `frozen/sm_h35sb/` and `frozen/h29_h35sb/`;
 the frozen directories are not renamed.
+
+
+## 0. Confirmation set (current design; draft, owner 2026-11-15)
+
+### 0.1 Why a confirmation set, not a test
+
+- **The glossy pool is exhausted.** The owner's 40 hand-picked glossy images (`image_data/glossy/glossy_40_audit.csv`)
+  are all the glossy images in the ~500-image dataset, a prevalence of about 8 %.
+  - Screening in draw order (§2) would find no new glossy images, so it is dropped.
+  - The fresh random set (FRESH_PROTOCOL.md) excludes all 40.
+- What is left is a **small, blind, pre-declared confirmation set.** Its criteria are descriptive checks of consistency
+  with the development evidence. They are **not a powered test** and not an adoption rule.
+  - H29 + H35-SB is the working default on development evidence (DECISIONS.md 2026-11-15), and this set does not
+    change that status.
+
+### 0.2 Images
+
+- **Confirmation set (annotated, blind): the 9 independent category-A images.**
+  - acharya_mrudula_048, acharya_mrudula_076, adke_neel_006, adke_neel_007, amir_adnan_044, taiwei_cui_089,
+    visaria_keval_042, visaria_keval_069, visaria_keval_094.
+- **Metal misfire check only (no annotation): the 5 category-B images.**
+  - acharya_mrudula_111, baskar_akilan_045, baskar_akilan_057, taiwei_cui_104, visaria_keval_016.
+- **The 28 hand-picked images not in the dev subset:**
+  - 6 category-A images share a scene cluster with a dev image and are excluded:
+    - baskar_akilan_032 (bus, with 030);
+    - baskar_akilan_043 (chair, with 013);
+    - taiwei_cui_101 (planter, with 100);
+    - gade_surabhi_011 and gade_surabhi_014 (cars, with 013);
+    - acharya_mrudula_071 (fence / box, with 072).
+  - Categories C (indoor / soft light) and D (glossy parts minor) are not used.
+
+| category | image | scene cluster | content (owner's audit) | role |
+|---|---|---|---|---|
+| A | acharya_mrudula_048 | car-acharya-048 | red car paint; shadows near car body | **confirmation set (efficacy + safety)** |
+| A | acharya_mrudula_071 | fence-acharya-071-072 | brown painted box, person/fence shadows | excluded: same scene cluster as a dev image |
+| A | acharya_mrudula_076 | alley-acharya-076 | silver car in alley, partial shade | **confirmation set (efficacy + safety)** |
+| A | adke_neel_006 | wall-adke-006 | smooth white panel wall with shadow edge; window glass | **confirmation set (efficacy + safety)** |
+| A | adke_neel_007 | hydrant-adke-007 | painted hydrant, curved shading + lamp shadow | **confirmation set (efficacy + safety)** |
+| A | amir_adnan_044 | street-amir-044 | white SUV, street tree shadows | **confirmation set (efficacy + safety)** |
+| A | baskar_akilan_032 | bus-baskar-030-032 | same bus and tree shadows, shifted | excluded: same scene cluster as a dev image |
+| A | baskar_akilan_043 | chair-baskar-013-043 | same chair, other view | excluded: same scene cluster as a dev image |
+| A | gade_surabhi_011 | cars-gade-011-013-014 | black glossy car + white car, shadows | excluded: same scene cluster as a dev image |
+| A | gade_surabhi_014 | cars-gade-011-013-014 | white SUV front, kerb shadow | excluded: same scene cluster as a dev image |
+| A | taiwei_cui_089 | box-taiwei-089 | green painted utility box, mostly shading edges | **confirmation set (efficacy + safety)** |
+| A | taiwei_cui_101 | planter-taiwei-100-101 | same planter, other view | excluded: same scene cluster as a dev image |
+| A | visaria_keval_042 | pole-visaria-042 | painted pole, steel railings, granite wall shadows | **confirmation set (efficacy + safety)** |
+| A | visaria_keval_069 | hydrant-visaria-069 | black/yellow hydrant, curved shading | **confirmation set (efficacy + safety)** |
+| A | visaria_keval_094 | car-visaria-094 | dark grey car, person shadow nearby | **confirmation set (efficacy + safety)** |
+| B | acharya_mrudula_111 | bin-acharya-111 | stainless bin lid + concrete base with person shadow | **metal misfire check only** (no annotation) |
+| B | baskar_akilan_045 | panel-baskar-045 | brushed steel panel + blue painted strip, shadow edge | **metal misfire check only** (no annotation) |
+| B | baskar_akilan_057 | plate-baskar-057 | steel diamond plate with shadow edge | **metal misfire check only** (no annotation) |
+| B | taiwei_cui_104 | bin-taiwei-104 | steel/painted bin with shadow | **metal misfire check only** (no annotation) |
+| B | visaria_keval_016 | statue-visaria-016 | bronze statue, granite paving | **metal misfire check only** (no annotation) |
+| C | visaria_keval_002 | indoor-visaria-002 | indoor steel bin, glass door; soft light | not used (indoor / soft light) |
+| C | visaria_keval_004 | indoor-visaria-004 | indoor table/chair, window light | not used (indoor / soft light) |
+| C | visaria_keval_007 | indoor-visaria-007 | indoor glossy chair shell, window-light shadows on carpet | not used (indoor / soft light) |
+| D | acharya_mrudula_036 | street-acharya-036 | shadows mostly on matte sidewalk/grass; car small | not used (glossy parts minor or absent) |
+| D | adke_neel_003 | building-adke-003 | overcast/soft light; car at edge | not used (glossy parts minor or absent) |
+| D | adke_neel_043 | paving-adke-043 | shadows on brick/kerb; glossy parts minor | not used (glossy parts minor or absent) |
+| D | amir_adnan_055 | crosswalk-amir-055 | crosswalk paint lines: useful for colour-blind, not glossy | not used (glossy parts minor or absent) |
+| D | visaria_keval_068 | street-visaria-068 | dark scene; glossy objects far | not used (glossy parts minor or absent) |
+
+- **Not used in H35-SB's design (checked 2026-11-15).**
+  - H35-SB was audited, varied, selected and frozen on the 12 glossy dev images only (`glossy_eval`, `glossy_h35audit`,
+    `glossy_h35var`, `glossy_h35sb` all read the 12-image `glossy` config).
+  - No H35 or H35-SB output, no annotation and no overlay exists for any of the 28.
+  - **Earlier exposure, numbers only:**
+    - The frozen step − material detector ran on all 40 for the Study 2 gloss-gate calibration
+      (`walkthrough/study2/gate.md`: per-image bias and contour counts; the gate was not adopted).
+    - The image-only gloss score was computed on all 40 (`gloss_prevalence.md`).
+    - The images appear in `heldout_frozen/sample.json` only as members of the draw pool.
+  - **[flag]** The owner chose the 40 and assigned their categories by eye. The confirmation set is therefore
+    gloss-selected and owner-selected, and its result applies to such images only.
+
+### 0.3 Annotation (blind)
+
+- Same tool and addendum as the dev subset: `annotate_pairs_v5.py` and GLOSSY_ANNOTATION.md (§7 there gives this
+  session).
+  - Spacing as the guide: about 1 pair per 50 px along an edge.
+  - G and L tags; at least 10 L pairs in the set as a target (L = G m pairs whose sides differ in lightness only).
+- **Session `glossy_confirm_9`.** Own storage key; prepared with `glossy_confirm_annot.py prepare`; self-test PASS.
+- No detection is shown and no arm runs on these images until the labels are frozen
+  (`glossy_confirm_annot.py freeze` refuses if a detector output folder exists).
+- **Strata as the dev subset,** listed by the owner after annotation and before scoring:
+  - glass-over-backing: reported separately;
+  - glass-side: excluded from the glossy safety lists;
+  - bare-metal: excluded from all glossy measures, e.g. visaria_keval_042's steel railings.
+- **Thinning at 30 px as the dev subset;** both the thinned and the all-pairs values are reported.
+
+### 0.4 Criteria (pre-declared, descriptive): H29 + H35-SB vs H29
+
+Arms: frozen `h29_h35sb` and its base H29, soft map 2 / 1 (`glossy_h35sb.py run`). Weight form, |s(4)|-weighted, main
+set (strata excluded).
+
+- **Efficacy:** the share of the G i/b weight that H29 misses which H35-SB recovers.
+  - "Missed" means no edge-zone pixel with w_illum < 0.5 under H29; "recovered" means relaxed under H29 + H35-SB.
+  - Passes if the point estimate is **≥ 0.23**. The image-bootstrap CI (2000 draws, seed 0) is reported.
+  - **Why 0.23 (owner, 2026-11-15):** it is half the dev efficacy of this same quantity, 0.452 on the 12 glossy dev
+    images (thinned main set; `walkthrough/study2/glossy_v2_power.md`).
+    - The earlier 0.33 came from the share of the unconstrained ceiling's gain, a different quantity (gain over the
+      ceiling, not the share of H29's misses recovered).
+  - **Evaluable only if the set has ≥ 5 such missed pairs.** Otherwise "not evaluable".
+- **Safety, all of:**
+  1. **No new confusion on G m and L pairs.** No main-set G m pair (L pairs included) goes from not confused to
+     confused (weight form, nearest detection on a contour ≥ 16 px). Any such pair is listed with a crop.
+  2. **Overall D(0.25) point ≥ −0.005**, on all main-set pairs of the 9 images.
+  3. **No released pixels on metal surfaces in the 5 B images.**
+     - Released pixels = H29 material pixels that H29 + H35-SB removes.
+     - Each released piece is shown on a crop of the tonemapped image, and the owner verifies from the crops that none
+       lies on a metal surface.
+- **Outcome label:**
+  - **"failed (reason)"** if any safety criterion fails, or if efficacy is evaluable and below 0.23. Every failing
+    criterion is named.
+  - **"not evaluable"** if every safety criterion passes but efficacy is not evaluable (< 5 missed pairs).
+  - **"consistent"** if every safety criterion passes and efficacy is evaluable and ≥ 0.23.
+- **Reported, no role in the label:**
+  - SM + H35-SB vs SM, the same quantities;
+  - the CIs and per-image values;
+  - all-pairs (unthinned) values;
+  - the glass-over-backing stratum.
+- **Readings (accepted by the owner, 2026-11-15):**
+  - Efficacy and D(0.25) use the thinned main set (as the dev subset), and "≥ 5 missed pairs" is counted there. The
+    new-confusion list uses all main-set pairs, since thinning could hide a confusion.
+  - The B-image crops are rendered only after the A labels are frozen.
+  - A pair confused under both arms is not "new".
+  - L pairs are G m pairs, so criterion 1 covers both.
+
+### 0.5 Order of work
+
+1. Annotate the 9 A images (session `glossy_confirm_9`), run QC, then list the strata.
+2. Freeze the labels (`glossy_confirm_annot.py freeze`: SHA-256, read-only).
+3. Run the frozen arms on the 9 A and 5 B images.
+4. Score the 9 A images under §0.4.
+5. Render the B-image crops for the owner's metal check.
+6. Report with the outcome label.
+
+**[superseded]** The power analysis for a 29 / 39-image set (9 hand-picked + 20 / 30 screened;
+`walkthrough/study2/glossy_v2_power.md`) was computed before the pool was found exhausted. It is kept for the record
+only.
 
 ## 1. Purpose and why a selected set
 
@@ -24,6 +166,8 @@ the frozen directories are not renamed.
   random images, and this set is kept separate from the fresh random set (FRESH_PROTOCOL.md).
 
 ## 2. Image pool and selection: pre-registered manual screen (owner, 2026-11-12)
+
+> **Superseded (2026-11-15) by §0** (pool exhausted; confirmation set). Kept for the record.
 
 The automatic gloss score was dropped: it failed its calibration check (084 had G = 0; matte 075 and 076 were
 flagged). The record is in `walkthrough/study2/gloss_prevalence.md`.
@@ -110,6 +254,8 @@ flagged). The record is in `walkthrough/study2/gloss_prevalence.md`.
 
 ## 5. Analysis
 
+> **Superseded (2026-11-15) by §0** (pool exhausted; confirmation set). Kept for the record.
+
 - **Metrics:** weight form (pass/fail) is primary for these mask changes (metric rule, DECISIONS.md 2026-11-12):
   - recall = i+b pairs with w_illum < 0.5 in the edge zone;
   - conf_long = m pairs relaxed in the edge zone with the nearest detection on a contour ≥ 16 px.
@@ -145,6 +291,8 @@ flagged). The record is in `walkthrough/study2/gloss_prevalence.md`.
 - **No decision role:** harm under zone / strict / weight; released-pixel counts; per-image screening reasons.
 
 ## 6. Sample size (descriptive; the owner sets N before selection)
+
+> **Superseded (2026-11-15) by §0** (pool exhausted; confirmation set). Kept for the record.
 
 - **Power for the two-part primary** (`walkthrough/study2/h35sb_power_2part.md`, `glossy_power_2part.py`).
   - Shift method on the 12 glossy dev images: 2000 simulated sets (seed 1), inner image bootstrap 2000 (seed 0),

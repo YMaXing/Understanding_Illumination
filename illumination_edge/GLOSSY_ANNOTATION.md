@@ -107,3 +107,31 @@ definitions (§4), the major tag (§6) and reviews (§7). Only what differs or i
 **Sky rule:** as guide v3 §2, no patch pixel on the sky and about a 10 px margin from the skyline. At scoring, pairs on
 geom_v1_1 sky masks are dropped. These images have no geom_v1_1 run yet; that runs before scoring, never shown in the
 tool.
+
+## 7. Glossy confirmation set (owner, 2026-11-15): session `glossy_confirm_9`
+
+**Blind confirmation data** (GLOSSY_PROTOCOL.md §0), not development data. Everything above applies unchanged; this
+section adds only the session and the L tag.
+
+- **Images, in this order:** acharya_mrudula_048, acharya_mrudula_076, adke_neel_006, adke_neel_007, amir_adnan_044,
+  taiwei_cui_089, visaria_keval_042, visaria_keval_069, visaria_keval_094.
+  - The 5 category-B metal images are not annotated.
+- **Tool:** `illumination_edge/outputs/glossy_confirm_annot/annotate/annotate_glossy_confirm.html`, with its
+  `annotate_glossy_confirm_data/` folder next to it. From Windows:
+  `F:\NEU_Seattle\CS_7980 Research Capstone\Project\codebase\illumination_edge\outputs\glossy_confirm_annot\annotate\annotate_glossy_confirm.html`.
+  - Own storage key `pair_annot_v1__glossy_confirm_9`. Files from other sessions or with other images are refused.
+- **Spacing:** as the guide, about 1 pair per 50 px along an edge.
+- **Targets:** as §1, plus **at least 10 L pairs in the set**.
+- **The L tag (key `L` = Shift+l; m pairs only):** tag a G m pair `L` when its two sides differ in lightness only (same
+  hue). Examples on dev: 097's bands, 036's tiles.
+  - In annotate mode `L` tags the m pair just placed. In edit mode and in the m review (`j` / `J`) it toggles the
+    selected pair (logged).
+  - Pairs show `L` in their label. The info panel and the m-review banner show "lightness-only yes / no".
+  - L counts only together with G.
+- **Saves:** copy the `pairs_<time>.json` files into `illumination_edge/glossy_confirm/annotation/`.
+- **QC:** `illumination_edge/run.sh glossy_confirm_annot.py check illumination_edge/glossy_confirm/annotation/pairs_<latest>.json`.
+  It reports hard violations, per-image counts, G counts, L counts, and L tags not on G m pairs.
+- **Freeze:** `glossy_confirm_annot.py freeze <json>`, once, blind (it refuses if any detector output exists for the
+  session).
+- **Exposure note:** the frozen step − material detector ran on these images for the Study 2 calibration (numbers
+  only, never shown). No H35 / H35-SB output exists for them.
