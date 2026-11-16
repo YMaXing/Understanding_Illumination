@@ -3333,3 +3333,20 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - Its 138 new metal-image groups stay not judged (not needed).
 - **Study 2 development is paused until the downstream pilot.** H35-SB stays the working default by owner decision.
 - Recorded in NEXT_PLAN.md ("Results and verdicts").
+
+## 2026-11-16: G1 surface-bound check (owner); interior surface bound parked
+
+- **Finding** (`diagnostics/g1chk.py`, `diagnostics/g1chk2.py`, moved from the scratchpad; 20 G1 images, H29 base).
+  On synthetic G1 the surface bound falls below the true S because candidates within about 5.5 px of the region
+  boundary (half-disk radius 4 + 1.5 px guard) sample the neighbouring region on their darker side.
+  - These account for 97 % of the below-S dark sides.
+  - Excluding them, surfaces with bound < S drop from 33 % to 9 % (median bound / S 1.17 → 1.29).
+  - The build is correct: S is on every glossy-region pixel, lit and umbra, and 0 DN outside.
+  - Same mechanism as the real-car contamination (darker side on another surface).
+  - **Synthetic v2's small H35-SB gains are partly this artefact.**
+- **Leading parked fix (Study 2 paused; defined now, tested only when resumed): interior surface bound.**
+  - Surfaces become pixel regions by illumination-invariant log-chromaticity within the geom region.
+  - They are eroded by the side-mean reach (5.5 px).
+  - The bound comes from the eroded region's darkest pixels, with the same percentile and margin as H35-SB.
+  - Development on synthetic v2 + the 21 glossy images + 084 only; validation only on new captures.
+- Recorded in NEXT_PLAN.md.

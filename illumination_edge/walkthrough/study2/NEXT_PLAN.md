@@ -169,3 +169,23 @@ efficacy, safety 1 and safety 3 (misfires on bare / polished metal in 4 of 5 B i
   glass / metal releases and confusions.
   - Its 138 new metal-image groups stay not judged (not needed).
 - **Study 2 development is paused until the downstream pilot.** H35-SB stays the working default by owner decision.
+
+## G1 surface-bound check and the leading parked fix (owner, 2026-11-16; Study 2 paused)
+
+- **Finding** (`diagnostics/g1chk.py`, `diagnostics/g1chk2.py`; 20 G1 images, H29 base). On synthetic G1 (constant
+  neutral S) the surface bound falls below the true S because of candidates within about 5.5 px of the region boundary
+  (half-disk radius 4 + 1.5 px guard). Their darker side samples the neighbouring region, which has no S.
+  - These account for 97 % of the dark sides below S (2,937 of 3,019).
+  - Excluding them, surfaces with bound < S drop from 33 % to 9 % (229 / 703 → 45 / 521); median bound / S goes
+    1.17 → 1.29.
+  - The build itself is correct: S is added to every pixel of the glossy regions (lit and umbra alike) and nowhere
+    else (0 DN outside).
+  - This is the same mechanism as the real-car contamination: the darker side lies on another surface.
+  - **Synthetic v2's small H35-SB gains are partly this artefact.**
+- **Leading parked fix: interior surface bound** (defined now; tested only when Study 2 resumes).
+  - **Surfaces as pixel regions:** connected pixel regions of similar illumination-invariant log-chromaticity (the
+    ISD-orthogonal in-plane log chroma) within each geom region.
+  - Each surface region is **eroded by the side-mean reach (5.5 px)**.
+  - The bound comes from the eroded region's darkest pixels, with the same percentile and margin as H35-SB (5th
+    percentile of 0.95 × the smallest channel).
+  - Development on synthetic v2 + the 21 annotated glossy images + 084 only; validation only on new captures.
