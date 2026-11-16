@@ -3207,3 +3207,35 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
     - `outputs/glossy_confirm_eval/viz/index.html`, SHA-256 `21da4f69ce0a9d6b39a4430e6142fab9fd204f5860ceabeecb78ac1ccd803a2e`;
     - `outputs/glossy_confirm_eval/diag_acharya_mrudula_048/index.html`, SHA-256 `22a5f0c980fdff432ad7022499a65c3004636fb01e7a93ae6d4a41c2eb50468b`.
 - The metal verdict follows separately.
+
+## 2026-11-15: confirmation safety 3 (metal check) FAILED (owner verdict); outcome FAILED on efficacy, safety 1 and safety 3
+
+- **Owner verdict, per group**, from the "Metal check (B images)" tab of the inspection page (groups largest first,
+  up to 10 shown). Written to `outputs/glossy_confirm_run/metal/verdict.json` (`no_release_on_metal: false`):
+  - acharya_mrudula_111: group 3 on bare metal; the others on painted metal.
+  - baskar_akilan_045: all on polished metal.
+  - baskar_akilan_057: no released pixels.
+  - taiwei_cui_104: groups 1, 2, 8 not metal; the others on metal.
+  - visaria_keval_016: group 8 on metal; the others are wrong releases on non-metal surfaces.
+- **Metal pixels / share of the image's released pixels:**
+  - 111: 15 / 159 (9.4 %)
+  - 045: 203 / 203 (100 %)
+  - 057: 0 / 0
+  - 104: 137 / 276 (49.6 %)
+  - 016: 32 / 1,084 (3.0 %)
+  - all five: 387 / 1,722 (22.5 %)
+  - **[flag]** "All other groups" was applied to the shown groups only. Not judged: 104, 34 px in 7 groups (62.0 % if
+    they are metal); 016, 591 px in 57 groups.
+- **Outcome stays FAILED, now on efficacy, safety 1 and safety 3:** "failed (new confusion on 2 G m / L pairs;
+  released pixels on metal (B images); efficacy 0.086 < 0.23)". The sensitivity line fails for the same reasons.
+  - `glossy_confirm_score.py score` was rerun with the verdict file. Only the safety-3 lines and the labels changed.
+  - GLOSSY_PROTOCOL.md §0.6 records the result.
+- **Known weakness added** (here, in frozen/README.md and in NEXT_PLAN.md): **misfires on bare / polished metal (4 of
+  5 B images).**
+- **walkthrough/study2/NEXT_PLAN.md** (new):
+  - variants in order: (1) **dielectric plausibility cap** (first, owner), (2) clean-surface bound, (3) illuminant-line
+    S;
+  - development on the glossy dev subset + 084, validation only on new captures.
+  - **[flag]** The cap's definition there is my draft for the owner to define. The term did not appear in the repo
+    before.
+- The default stays H29 + H35-SB by owner judgement (failed blind confirmation; not validated).

@@ -2,16 +2,16 @@
 
 Frozen labels `glossy_confirm/frozen/pairs_2026-11-16T05-27-35.json` (SHA-256 46b0a9645b8600cf…, re-checked with the strata). Frozen arms (manifests checked; base arm = frozen detector on all 14 images: True). Sky rule: 1 pairs dropped. Main set 1450 pairs; thinned (30 px) 876. Definitions: `glossy_confirm_score.py` docstring.
 
-## Outcome label: **failed (new confusion on 2 G m / L pair(s); efficacy 0.086 < 0.23)**
+## Outcome label: **failed (new confusion on 2 G m / L pair(s); released pixels on metal (B images); efficacy 0.086 < 0.23)**
 
-Sensitivity line (without visaria_keval_042, the image with the largest |s(4)|-weighted share of thinned main-set G i/b weight, 63%): **failed (new confusion on 2 G m / L pair(s); efficacy 0.103 < 0.23)**.
+Sensitivity line (without visaria_keval_042, the image with the largest |s(4)|-weighted share of thinned main-set G i/b weight, 63%): **failed (new confusion on 2 G m / L pair(s); released pixels on metal (B images); efficacy 0.103 < 0.23)**.
 
 | criterion | value | rule | pass |
 |---|---|---|---|
 | efficacy (share of H29-missed G i/b weight recovered) | 0.086 (CI 0.000–0.199); 1 of 13 missed pairs, missed weight 13.7 | ≥ 0.23, evaluable with ≥ 5 missed pairs | no |
 | safety 1: new confusion on G m / L pairs (main set, all pairs) | 2 | 0 | no |
 | safety 2: overall D(0.25), thinned main set | -0.0007 [-0.0077, +0.0051] (Δ recall +0.0019, Δ conf_long +0.0106) | ≥ -0.005 | yes |
-| safety 3: released pixels on metal (5 B images) | owner's crop check | none | pending |
+| safety 3: released pixels on metal (5 B images) | owner's crop check | none | no |
 | L pairs (thinned; part of safety 1) | 12 pairs; Δ conf_long 0.178; new confusions 1 | – | – |
 
 i/b pairs relaxed by H29 but not by H29 + H35-SB: 0 (H35-SB only removes material).
@@ -34,7 +34,7 @@ i/b pairs relaxed by H29 but not by H29 + H35-SB: 0 (H35-SB only removes materia
 
 - efficacy 0.103 (CI 0.000–0.225); 1 of 11 missed pairs (evaluable);
 - new G m / L confusions 2; overall D(0.25) -0.0002 [-0.0083, +0.0067];
-- label: **failed (new confusion on 2 G m / L pair(s); efficacy 0.103 < 0.23)**.
+- label: **failed (new confusion on 2 G m / L pair(s); released pixels on metal (B images); efficacy 0.103 < 0.23)**.
 
 ## Reported, no role in the label
 

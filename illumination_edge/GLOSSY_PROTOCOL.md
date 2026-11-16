@@ -3,7 +3,7 @@
 Status: DRAFT (revised again 2026-11-15, owner): **the glossy validation is now a blind confirmation set (§0).** The
 owner's 40 hand-picked glossy images are all the glossy images in the ~500-image dataset (prevalence about 8 %), so the
 draw-order screening plan is dropped: the pool is exhausted. §0 is the current design. §§1–7 below are the earlier
-designs, kept for the record; where they conflict with §0, §0 holds. Nothing has been scored.
+designs, kept for the record; where they conflict with §0, §0 holds. Scored 2026-11-15: FAILED (§0.6).
 
 **Naming (owner, 2026-11-15).** The glossy H35 variants were numbered V1–V3 on the dev subset: **V1 = H35-SB** (surface
 bound), **V2 = H35-RP** (region percentile), **V3 = H35-CS** (coloured S). These are unrelated to Study 1d's V1–V4
@@ -162,6 +162,32 @@ set (strata excluded).
 **[superseded]** The power analysis for a 29 / 39-image set (9 hand-picked + 20 / 30 screened;
 `walkthrough/study2/glossy_v2_power.md`) was computed before the pool was found exhausted. It is kept for the record
 only.
+
+
+### 0.6 Result (2026-11-15; run after the blind freeze; `walkthrough/study2/glossy_confirm.md`)
+
+- **Outcome label: FAILED** on efficacy, safety 1 and safety 3:
+  "failed (new confusion on 2 G m / L pairs; released pixels on metal (B images); efficacy 0.086 < 0.23)".
+  - **Efficacy:** 0.086 (CI 0.000–0.199). 1 of 13 H29-missed G i/b pairs recovered. Evaluable.
+  - **Safety 1:** 2 new G m confusions on acharya_mrudula_048 (one an L pair).
+  - **Safety 2:** overall D(0.25) −0.0007 [−0.0077, +0.0051]. Passes.
+  - **Safety 3: FAIL** (owner verdict from the crops, `outputs/glossy_confirm_run/metal/verdict.json`): misfires on
+    bare / polished metal in 4 of the 5 B images.
+
+    | B image | released px | on metal | share of the image's released px | notes |
+    |---|---|---|---|---|
+    | acharya_mrudula_111 | 159 | 15 | 9.4 % | group 3 on bare metal; the others on painted metal (not metal) |
+    | baskar_akilan_045 | 203 | 203 | 100 % | all groups on polished metal |
+    | baskar_akilan_057 | 0 | 0 | – | no released pixels |
+    | taiwei_cui_104 | 276 | 137 | 49.6 % | groups 1, 2, 8 not metal, the other shown groups on metal; 34 px in 7 groups not shown in the tab (not judged) |
+    | visaria_keval_016 | 1,084 | 32 | 3.0 % | group 8 on metal; the other shown groups are wrong releases on non-metal surfaces; 591 px in 57 groups not shown (not judged) |
+    | all 5 | 1,722 | 387 | 22.5 % | |
+
+  - **[flag]** The tab showed at most 10 groups per image (largest first). "All other groups" was applied to the
+    shown groups only. If 104's unshown groups are metal too, its share is 62.0 % (171 px).
+- **Sensitivity line** (without visaria_keval_042): failed for the same reasons (efficacy 0.103).
+- **Owner, post hoc:** H29 + H35-SB is retained as the working default by owner judgement. It failed blind
+  confirmation and is not validated (DECISIONS.md 2026-11-15).
 
 ## 1. Purpose and why a selected set
 

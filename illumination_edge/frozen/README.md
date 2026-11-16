@@ -9,6 +9,7 @@ stays `step_minus_material/`** (this folder's `MANIFEST.json`; held-out result i
 - **Blind confirmation (GLOSSY_PROTOCOL.md §0, 9 glossy images): FAILED as pre-registered.**
   - Efficacy 0.086 < 0.23.
   - Safety 1: 2 new confusions on glossy m pairs on acharya_mrudula_048.
+  - Safety 3: misfires on bare / polished metal in 4 of the 5 metal images.
   - Overall D(0.25) −0.0007 (neutral).
   - The owner kept it as the default post hoc (DECISIONS.md, 2026-11-15, "default retained"). Dev evidence: D(0.25)
     +0.022 on 25 images; taiwei_cui_084 36 / 47 R-ADD recovered.
@@ -19,6 +20,8 @@ stays `step_minus_material/`** (this folder's `MANIFEST.json`; held-out result i
   - **Coloured (bluish) reflections** that no neutral S explains.
   - **New confusions at glossy material boundaries on cars**; releases on bare metal and glass.
   - **No runtime distinction between sheen and mirror reflections.**
+  - **Misfires on bare / polished metal in 4 of 5 B images:** 387 of 1,722 released pixels are on metal; on
+    baskar_akilan_045 all 203 are.
 - **Downstream pilot:** run H29 (without H35-SB) and step − material as arms alongside the default
   (`--arms default,h29,sm`), so that H35-SB's effect on the illumination maps is measured directly.
 
