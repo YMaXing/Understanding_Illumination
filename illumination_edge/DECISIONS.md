@@ -3289,3 +3289,47 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **Frozen spec:** `walkthrough/study2/synth_glossy_v2_spec.json`, SHA-256
   `c6e05f3973cfc1d428ac6efaa7111cb8323689a9690c6440933823488825d074`. It covers sizes, ranges and seed tags 51–57. The
   builder reads its parameters only from this file and refuses on a hash mismatch.
+
+## 2026-11-16: H35-SB variants v2 run (NEXT_PLAN.md §§2–3; descriptive; no variant adopted or frozen)
+
+- **Synthetic glossy v2** was built from the frozen spec (SHA-256 c6e05f39…): `synth_glossy_v2.py build`, 380 images
+  with step and material outputs.
+  - 6 bases have no glossy region and were excluded from the evaluation, as in v1. Effective sizes: 54 / 54 / 54 / 54 /
+    35 / 35 / 54.
+  - **Builder fix:** the G4 band masks are now the union over regions. They were rewritten by `synth_glossy_v2.py bands`,
+    and every replayed image was byte-identical to the build.
+- **Arms** (`h35_variants_v2.py`; constants as fixed in NEXT_PLAN.md): frozen H35-SB replica (asserted), (1) cap
+  F_max = 0.2, (1d) ratio k = 1, (2) clean-surface bound, (3) illuminant-line S.
+  - Runs: H29 base (primary) and SM base on the 21 annotated glossy images + 084 + the 5 B images; H29 base on
+    synthetic v2 and the v1 sets.
+  - Checks: the SM base equals the frozen detector on all 27 real images. Variant 3's k equals Study 2's
+    calibrate_image on 084.
+- **Results** (`walkthrough/study2/h35_variants_v2.md` with its reading):
+  - **(1) cap:** inert except −3 px on taiwei_cui_104.
+  - **(1d):** inert by construction.
+  - **(2) clean:** degenerate; it falls back on 100 % of surfaces (real 10,357; synthetic 166,852).
+  - **(3) illuminant-line S:** D(0.25) +0.0048 [+0.0000, +0.0119] vs frozen H35-SB. It adds new confusions,
+    glass / metal releases, and 138 new B-image release groups, now rendered for the owner's judgement.
+  - **Fitted S / L_env, after the runs:** dev recoveries median 0.013; confirmation confusions ≤ 0.018; metal groups
+    median 0.021 (2 of 14 > 0.2).
+  - None of these images can validate a variant (all development data).
+- **Pages** (not in git, per the outputs/ rule; SHA-256):
+  - `outputs/h35_variants_v2/metal_new/index.html` (new B-image release groups for the owner's judgement): `f08b6dc649569d308f8f91e5c31a7798ea64e209e23861d96b374d9bc444bb6d`;
+  - `outputs/h35_variants_v2/newconf/index.html` (new confusions per arm): `4b2ccddae4383dab3a9a63b854f17fc98884b2b00102d3c25ae64395a7492a55`.
+
+## 2026-11-16: variant verdicts (owner); Study 2 paused
+
+- **(1) Dielectric cap and (1d) surface-ratio form: inert. The cap premise is rejected.**
+  - Fitted S / L_env overlaps between metal misfires (median 0.021), recoveries (0.013) and confusions
+    (0.003–0.018).
+  - So S magnitude cannot separate metal from dielectric gloss.
+- **(2) Clean-surface bound: inert as defined; it fell back on every surface.**
+  - The exclusion compared raw dark-side colour with lit-side clusters, which a shadow always shifts.
+  - A working version would need an illumination-invariant comparison (**parked idea**).
+  - The targeted mechanism is real: 43 % of the bound-setting pixels lie on G4's second material.
+- **(3) Illuminant-line S: rejected.**
+  - Small gain: D(0.25) +0.0048 [+0.0000, +0.0119].
+  - More glass / metal releases and confusions.
+  - Its 138 new metal-image groups stay not judged (not needed).
+- **Study 2 development is paused until the downstream pilot.** H35-SB stays the working default by owner decision.
+- Recorded in NEXT_PLAN.md ("Results and verdicts").

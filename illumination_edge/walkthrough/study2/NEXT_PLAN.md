@@ -154,3 +154,18 @@ efficacy, safety 1 and safety 3 (misfires on bare / polished metal in 4 of 5 B i
 | new confusions at glossy material boundaries on cars | 048: 2 new G m confusions | 2.1, 2.2 |
 | coloured (bluish) reflections no neutral S explains | 048 t 1794789534175, t 1794789539852 (R-ISD) | 2.3 |
 | no runtime distinction between sheen and mirror reflections | 6 of 17 confirmation misses with S = 0 | (open; G3 / G5 measure it) |
+
+## Results and verdicts (owner, 2026-11-16; run `walkthrough/study2/h35_variants_v2.md`)
+
+- **(1) Dielectric plausibility cap and (1d) surface-ratio form: inert; the cap premise is rejected.**
+  - Fitted S / L_env overlaps between metal misfires (median 0.021), dev recoveries (0.013) and confirmation
+    confusions (0.003–0.018).
+  - S magnitude therefore cannot separate metal from dielectric gloss.
+- **(2) Clean-surface bound: inert as defined (it fell back on every surface).**
+  - The exclusion compared raw dark-side colour with lit-side clusters, and a shadow always shifts that colour.
+  - A working version would need an illumination-invariant comparison. This is a **parked idea**.
+  - The targeted mechanism is real: on G4, 43 % of the bound-setting pixels lie on the second material.
+- **(3) Illuminant-line S: rejected.** Small gain (D(0.25) +0.0048 [+0.0000, +0.0119] vs frozen H35-SB), with more
+  glass / metal releases and confusions.
+  - Its 138 new metal-image groups stay not judged (not needed).
+- **Study 2 development is paused until the downstream pilot.** H35-SB stays the working default by owner decision.
