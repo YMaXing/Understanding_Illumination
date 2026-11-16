@@ -3239,3 +3239,34 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - **[flag]** The cap's definition there is my draft for the owner to define. The term did not appear in the repo
     before.
 - The default stays H29 + H35-SB by owner judgement (failed blind confirmation; not validated).
+
+## 2026-11-15: NEXT_PLAN.md revised (owner; plan only, nothing run)
+
+- `walkthrough/study2/NEXT_PLAN.md` was rewritten in place.
+- **§1, synthetic glossy v2 spec:**
+  - G1 neutral dielectric gloss (control);
+  - G2 sky-blue coloured S;
+  - G3 mirrored-scene structured S;
+  - G4 mixed-material surface (paint + tyre / trim-like or red-lens band);
+  - G5 metal (R 0.5–0.95, no body colour);
+  - G6 glass (clear, and over a backing);
+  - G7 glossy lightness-only;
+  - the v1 sets kept.
+  - Sizes: 60 / 60 / 60 / 60 / 40 / 40 / 30. Seed tags 51–57 (`default_rng([0, i, tag])`).
+  - **[flag]** Ranges and sizes are my proposal, open to the owner's change before the build.
+- **§2, variants (one change each on frozen H35-SB; constants fixed before any S is inspected):**
+  - (1) **Dielectric plausibility cap:** S ≤ F_max · L_env. L_env = the image's 99.5th percentile of mean-channel
+    brightness over non-clipped, non-sky pixels; F_max = 0.2. The surface-ratio form (S ≤ k · lit-side brightness,
+    k = 1) is reported as descriptive only.
+  - (2) **Clean-surface bound:** dark side on another chroma cluster (radius 0.05) → excluded from the bound; at least
+    10 candidates must remain, else the SB bound is kept **[flag]**.
+  - (3) **Illuminant-line S,** as Study 2 (b), with the SB bound applied per channel **[flag]**.
+- **§3, evaluation (descriptive):**
+  - synthetic v2; the 21 annotated glossy images + 084 with leave-one-image-out;
+  - glossy recall, G m / L confusion, glass-side / bare-metal releases, overall D(0.25);
+  - metal: released px inside the owner's judged groups per variant; new groups rendered for judgement; the unjudged
+    groups (016: 57 / 591 px; 104: 7 / 34 px) recorded as not judged;
+  - fitted S / L_env for the dev recoveries, the 4 confirmation confusions and the metal groups, after the constants
+    are fixed;
+  - the statement that none of these images can validate a variant.
+- **§4, pilot glossy breakdown:** default vs h29 vs sm on 084 + the 21 glossy + the 5 B images.
