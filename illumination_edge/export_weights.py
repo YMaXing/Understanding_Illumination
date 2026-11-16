@@ -9,8 +9,9 @@ checks run first).
     illumination_edge/run.sh export_weights.py verify-default    # dev: "default" (= h29_h35sb) reproduces glossy_h35sb.py run exactly
 
 WORKING DEFAULT (owner, 2026-11-15): "default" is an alias for the h29_h35sb arm (H29 + H35-SB on step - material,
-frozen/h29_h35sb/). This is an engineering decision on development evidence, NOT a validated adoption: the validated
-reference stays step_minus_material (frozen/MANIFEST.json; REPORT.md section 11). "default" is written to
+frozen/h29_h35sb/). Status: working default by owner judgement; failed blind confirmation (GLOSSY_PROTOCOL.md section 0,
+2026-11-15); not validated. The validated reference stays step_minus_material (frozen/MANIFEST.json; REPORT.md section
+11). "default" is written to
 <out>/default/, and the arm it resolves to is recorded in meta.json ("aliases", "default_arm") and in every npz ("arm").
 A RUN WITHOUT --arms EXPORTS ONLY THE DEFAULT. Comparisons need both: --arms default,sm (or --arms default sm), where
 "sm" is a short alias for step_minus_material, written to <out>/sm/. Arms may be given space- or comma-separated.
@@ -58,8 +59,8 @@ BUNDLE_ARMS = {"h29", "bundle"}            # computed by bundle_v2 (frozen-draft
 H35SB_ARMS = {"sm_h35sb", "h29_h35sb"}     # computed by glossy_h35sb.run_image (frozen/sm_h35sb, frozen/h29_h35sb)
 ALIASES = {"default": "h29_h35sb",         # working default (owner, 2026-11-15; development evidence, NOT validated)
            "sm": "step_minus_material"}      # the validated reference, short name (2026-11-15)
-DEFAULT_STATUS = ("working default (engineering decision on development evidence, 2026-11-15); NOT a validated adoption; "
-                  "validated reference: step_minus_material (frozen/MANIFEST.json)")
+DEFAULT_STATUS = ("working default by owner judgement; failed blind confirmation; not validated "
+                  "(validated reference: step_minus_material, frozen/MANIFEST.json)")
 resolve = lambda a: ALIASES.get(a, a)
 W_MIN = 0.05
 

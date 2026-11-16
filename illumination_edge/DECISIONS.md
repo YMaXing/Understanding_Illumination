@@ -3193,3 +3193,17 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - `glossy_confirm_diag.py` → `outputs/glossy_confirm_eval/diag_acharya_mrudula_048/`.
   - Both pages are committed with `git add -f`, since `outputs/` is ignored.
 - **Pending:** the owner's metal-check verdict (safety 3). It cannot change the "failed" label.
+
+## 2026-11-15: exporter status text; rule for pages under outputs/ (owner)
+
+- **export_weights.py:** the built-in status (meta.json `default_status`, and the docstring) now reads "working
+  default by owner judgement; failed blind confirmation; not validated (validated reference: step_minus_material,
+  frozen/MANIFEST.json)".
+  - Verified on a taiwei_cui_084 export (`--arms default,sm`): meta.json carries the new text.
+  - default → h29_h35sb and sm → step_minus_material, and their arrays equal the verified exports.
+- **Rule (from now on): pages and other artefacts under `outputs/` are not force-added to git.** Record their
+  SHA-256 in DECISIONS.md instead.
+  - The two pages force-added in 56c8658 stay as committed. For reference:
+    - `outputs/glossy_confirm_eval/viz/index.html`, SHA-256 `21da4f69ce0a9d6b39a4430e6142fab9fd204f5860ceabeecb78ac1ccd803a2e`;
+    - `outputs/glossy_confirm_eval/diag_acharya_mrudula_048/index.html`, SHA-256 `22a5f0c980fdff432ad7022499a65c3004636fb01e7a93ae6d4a41c2eb50468b`.
+- The metal verdict follows separately.
