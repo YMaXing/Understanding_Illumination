@@ -90,6 +90,21 @@ def set_config(name):
         det, raw, geom = GO / "det" / "step_minus_material", GO / "det" / "step_raw", GO / "geom" / "stage_b" / "geom_v1_1"
         sky_n = 0
         title = "glossy dev subset (12 images; development data)"
+    elif name == "glossy_confirm":
+        # glossy confirmation set (9 independent category-A images; GLOSSY_PROTOCOL.md section 0): frozen labels
+        # (glossy_confirm/frozen, blind), the frozen detector's Study-2 run (outputs/glossy_dev/det), geom_v1_1 generated
+        # after the freeze (outputs/glossy_confirm_run/geom); sky rule applied by the scorer
+        GF = C.ROOT / "glossy_confirm" / "frozen"
+        F = json.loads((GF / "frozen.json").read_text())
+        P = PS.read_pairs(C.ROOT / F["csv"], exclude_sky=False)
+        GO = C.OUT / "glossy_dev"
+        stems = ["acharya_mrudula_048", "acharya_mrudula_076", "adke_neel_006", "adke_neel_007", "amir_adnan_044", "taiwei_cui_089",
+                 "visaria_keval_042", "visaria_keval_069", "visaria_keval_094"]
+        img = {s: C.CODEBASE / "image_data" / "glossy" / f"{s}.tif" for s in stems}
+        isd = {s: GO / "isd" / f"{s}_isd.tiff" for s in stems}
+        det, raw, geom = GO / "det" / "step_minus_material", GO / "det" / "step_raw", C.OUT / "glossy_confirm_run" / "geom" / "stage_b" / "geom_v1_1"
+        sky_n = 0
+        title = "glossy confirmation set (9 images; blind, frozen 2026-11-15)"
     else:
         os.environ["PAIRS_SNAPSHOT"] = "v2"
         P = PS.read_pairs(PS.snapshot()[1]["csv"])              # sky rule on, as in the dev scoring

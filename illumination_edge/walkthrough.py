@@ -3,7 +3,7 @@
 
     illumination_edge/run.sh walkthrough.py cache          # material-detector internals per image (both sets)
     illumination_edge/run.sh walkthrough.py desc           # per-pair descriptors + taxonomy (both sets)
-    (cache / components / suppress / desc take --sets dev heldout glossy; default dev heldout)
+    (cache / components / suppress / desc take --sets dev heldout glossy glossy_confirm; default dev heldout)
     illumination_edge/run.sh walkthrough.py step1          # QUEUE.md A-C tables, E diagnostics, check set F1-F24
     illumination_edge/run.sh walkthrough.py notes CSV      # import exported failure_review notes; tags vs classes
 Needs the step probe first (outputs/walkthrough/cache/step/<stem>_step.npz; see step_probe.py, run in ../edges).
@@ -1157,7 +1157,7 @@ def main():
     for nm in ("cache", "components", "suppress", "desc", "step1"):
         s = sub.add_parser(nm)
         s.add_argument("--workers", type=int, default=8)
-        s.add_argument("--sets", nargs="+", choices=["dev", "heldout", "glossy"], help="sets to process (default: dev heldout)")
+        s.add_argument("--sets", nargs="+", choices=["dev", "heldout", "glossy", "glossy_confirm"], help="sets to process (default: dev heldout)")
     n = sub.add_parser("notes")
     n.add_argument("csv")
     args = ap.parse_args()

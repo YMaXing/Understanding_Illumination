@@ -2,9 +2,25 @@
 
 ## Working default detector (2026-11-15)
 
-**Working default: H29 + H35-SB on step − material (`h29_h35sb/`).** This is an engineering decision on development
-evidence, **not a validated adoption**. The **validated reference stays `step_minus_material/`** (this folder's
-`MANIFEST.json`; held-out result in `REPORT.md` §11).
+**Working default: H29 + H35-SB on step − material (`h29_h35sb/`).**
+**Status: working default by owner judgement; failed blind confirmation; not validated.** The **validated reference
+stays `step_minus_material/`** (this folder's `MANIFEST.json`; held-out result in `REPORT.md` §11).
+
+- **Blind confirmation (GLOSSY_PROTOCOL.md §0, 9 glossy images): FAILED as pre-registered.**
+  - Efficacy 0.086 < 0.23.
+  - Safety 1: 2 new confusions on glossy m pairs on acharya_mrudula_048.
+  - Overall D(0.25) −0.0007 (neutral).
+  - The owner kept it as the default post hoc (DECISIONS.md, 2026-11-15, "default retained"). Dev evidence: D(0.25)
+    +0.022 on 25 images; taiwei_cui_084 36 / 47 R-ADD recovered.
+- **Known weaknesses:**
+  - **Surface mixing at material boundaries.** On cars, geom region 0 spans the whole car. H35-SB groups pixels by
+    lit-side colour but bounds S by each pixel's darker side, so trim / tyre / tail-light pixels set the bound for
+    the paint.
+  - **Coloured (bluish) reflections** that no neutral S explains.
+  - **New confusions at glossy material boundaries on cars**; releases on bare metal and glass.
+  - **No runtime distinction between sheen and mirror reflections.**
+- **Downstream pilot:** run H29 (without H35-SB) and step − material as arms alongside the default
+  (`--arms default,h29,sm`), so that H35-SB's effect on the illumination maps is measured directly.
 
 - **Get it:** `illumination_edge/run.sh export_weights.py run ... --arms default`. `default` is an alias for
   `h29_h35sb`; it is the exporter's default. The resolved arm is recorded in `meta.json` and in every npz.
@@ -19,7 +35,7 @@ evidence, **not a validated adoption**. The **validated reference stays `step_mi
 | folder | what it is | status |
 |---|---|---|
 | `step_minus_material/` | step − material | **validated reference** (held-out, 2026-11-09) |
-| `h29_h35sb/` | H29 + H35-SB (surface bound) | **working default** (development evidence; not validated) |
+| `h29_h35sb/` | H29 + H35-SB (surface bound) | **working default by owner judgement; failed blind confirmation (2026-11-15); not validated** |
 | `sm_h35sb/` | step − material + H35-SB | frozen; glossy-test primary arm (GLOSSY_PROTOCOL.md, draft) |
 | `candidate1/`, `c1_h35/` | step − material + H29 (soft 1 / 1), + H35 | frozen; not adopted (re-use validation, 2026-11-11) |
 | `bundle_h29_v2/` | H29 + V2 colour-blind gate | frozen; not adopted |

@@ -3122,3 +3122,74 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   3. The frozen arms H29, H29 + H35-SB, SM and SM + H35-SB.
   4. Scoring under §0.4.
   5. The B-image crops, rendered only after scoring.
+
+## 2026-11-15: glossy confirmation result (GLOSSY_PROTOCOL.md §0; H29 + H35-SB vs H29; run after the freeze)
+
+- **Run:**
+  - geom_v1_1 for the 9 A + 5 B images: the geometry pipeline's default config, offline, cached weights.
+  - Step probe and walkthrough descriptors (new set `glossy_confirm` in `failure_review.set_config`; the material cache
+    reproduces the frozen detector bit-exactly).
+  - Frozen arms via `glossy_confirm_score.py compute`: manifests and frozen-label hashes re-checked; the base arm
+    equals the frozen detector on all 14 images.
+- **Sky rule:** 1 pair dropped. Main set 1,450; thinned 876.
+- **Outcome label: failed (new confusion on 2 G m / L pairs; efficacy 0.086 < 0.23).**
+  - **Efficacy:** 0.086, CI 0.000–0.199. 1 of 13 H29-missed G i/b pairs recovered (missed weight 13.7). Evaluable.
+  - **Safety 1:** 2 newly confused G m pairs, both on acharya_mrudula_048: t 1794790714960 (L, |s(4)| 1.16) and
+    t 1794790852717 (|s(4)| 1.31).
+  - **Safety 2:** overall D(0.25) −0.0007 [−0.0077, +0.0051]. Passes (≥ −0.005).
+  - **Safety 3:** pending the owner's crop check (`outputs/glossy_confirm_run/metal/index.html`; released pixels
+    111: 159, 045: 203, 057: 0, 104: 276, 016: 1,084). It cannot change the "failed" label.
+  - **L pairs** (12, thinned): Δ conf_long +0.178, 1 new confusion.
+- **Sensitivity line** (without visaria_keval_042, 63 % of the thinned main-set G i/b weight): failed (the same 2 new
+  confusions; efficacy 0.103 < 0.23).
+- **Per image:**
+  - Only acharya_mrudula_076 recovers anything: 1 of 4 missed pairs, efficacy 0.26.
+  - 3 images have no missed G i/b pair.
+- **Secondary:**
+  - all pairs: efficacy 0.114 (19 missed); D(0.25) +0.0008;
+  - SM + H35-SB vs SM, thinned: efficacy 0.000 (11 missed); 2 new confusions; D(0.25) −0.0026;
+  - glass-over-backing: unchanged.
+- Report: `walkthrough/study2/glossy_confirm.md`. Crops of the new confusions:
+  `outputs/glossy_confirm_run/lists/newly_confused.html`.
+
+## 2026-11-15: default retained after the failed confirmation (owner judgement; post hoc; nothing frozen changed or re-scored)
+
+- **Decision (owner):** the working default stays **H29 + H35-SB** (`frozen/h29_h35sb/`).
+  - **Status: "working default by owner judgement; failed blind confirmation; not validated".** The validated reference
+    stays step − material (`frozen/MANIFEST.json`). Recorded in `frozen/README.md`.
+- **1. Confirmation outcome: stays FAILED as pre-registered.**
+  - Efficacy 0.086 < 0.23.
+  - Safety 1: 2 new G m confusions on acharya_mrudula_048.
+- **2. Rationale for retaining (owner judgement, post hoc):**
+  - **Most confirmation misses lay outside H35-SB's design scope.** Counts are from the 17 G i/b pairs missed by both
+    arms (all pairs; the inspection page's first failing conditions):
+    - mirror-like reflections of the surroundings (S = 0): 6;
+    - weak or thin shadows with no raw step pixel near the segment: 5;
+    - weight-zone misses: 2;
+    - bound-limited (D ≥ 2 with S at the surface bound): 4.
+  - **Overall D(0.25) on the confirmation set was neutral** (−0.0007 [−0.0077, +0.0051]).
+  - **Dev evidence is positive:** +0.022 on 25 images; taiwei_cui_084 36 / 47 R-ADD recovered.
+- **3. Known weaknesses:**
+  - **Surface definition.** On cars, geom_v1_1 region 0 is the whole car, including tyres, windows and trim.
+    - H35-SB groups pixels into surfaces by lit-side colour but sets the bound from each pixel's darker side. So
+      boundary pixels whose dark side lies on another material (trim, tyre, tail light) set the bound.
+    - Example: 048 t 1794789519882 (R-ADD, in scope). Its bound of 309.5 is set by a tail-light pixel; the S it needs
+      is 338–374 (`glossy_confirm_diag.py`).
+    - The same mixing is a candidate cause of the 048 tail-light confusion (hypothesis, unverified).
+  - **Coloured reflections.** 048 t 1794789534175 and t 1794789539852 (R-ISD) are not explainable by any neutral S
+    (bluish shift); this is outside H35-SB's model. Their bounds are set at the black wheel-arch trim and tyre.
+  - **New confusions** at glossy material boundaries on cars (tail-light lens vs paint), and releases on bare metal
+    (048 rim, t 1794790609947, bare-metal stratum) and glass (007 t 1794794322546, glass-side, S = 617).
+  - **H35-SB cannot distinguish sheen from mirror reflections at runtime.**
+- **4. Parked future variants** (develop on the glossy dev subset + 084 only; validate only on new captures):
+  - (1) **Clean-surface bound:** exclude material-boundary pixels from the bound.
+  - (2) **Illuminant-line S:** Study 2 variant (b), closed only on synthetic data.
+- **5. Downstream pilot:** it must include H29 (without H35-SB) and step − material as arms alongside the default, so
+  that H35-SB's effect on the illumination maps is measured directly (`export_weights.py --arms default,h29,sm`).
+- **Post-hoc artefacts (descriptive):**
+  - `glossy_confirm_viz.py` → `outputs/glossy_confirm_eval/viz/index.html`: summary, labels-only thumbnails, pair
+    cards with first failing conditions, new confusions with their releasing surfaces, per-image release maps, and
+    the metal tab.
+  - `glossy_confirm_diag.py` → `outputs/glossy_confirm_eval/diag_acharya_mrudula_048/`.
+  - Both pages are committed with `git add -f`, since `outputs/` is ignored.
+- **Pending:** the owner's metal-check verdict (safety 3). It cannot change the "failed" label.

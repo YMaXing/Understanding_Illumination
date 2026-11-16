@@ -1,0 +1,320 @@
+{
+ "1794789519882": {
+  "type": "i",
+  "n_raw_near_segment": 1,
+  "n_blockers": 4,
+  "chroma": {
+   "A_lin": [
+    14841.0,
+    1630.0,
+    2037.0
+   ],
+   "B_lin": [
+    1429.0,
+    451.0,
+    627.0
+   ],
+   "A_rgb_share": [
+    0.802,
+    0.088,
+    0.11
+   ],
+   "B_rgb_share": [
+    0.57,
+    0.18,
+    0.25
+   ],
+   "dp": [
+    2.3404,
+    1.2849,
+    1.1783
+   ],
+   "isd_n": [
+    0.6617,
+    0.5926,
+    0.4593
+   ],
+   "angle_dp_isd_deg": 12.31,
+   "dperp": 0.622,
+   "dpar": 2.8513,
+   "csv_angle_deg": 12.306,
+   "csv_dperp": 0.62199
+  },
+  "surfaces": [
+   {
+    "surface": 231,
+    "geom_region": 0,
+    "n_candidates": 9,
+    "n_blockers": 4,
+    "bound": 309.5,
+    "fitted_S": 301.8,
+    "fitted_at_bound": true,
+    "D_at_fitted_S_blockers": [
+     20.05,
+     9.12,
+     9.96,
+     6.15
+    ],
+    "S_needed_blockers": [
+     null,
+     364.0,
+     374.2,
+     337.8
+    ],
+    "S_needed_over_bound": [
+     null,
+     1.18,
+     1.21,
+     1.09
+    ],
+    "n_bound_setting": 1,
+    "bound_setting_dark_side_rgb_median": [
+     1311.0,
+     309.0,
+     574.0
+    ],
+    "bound_setting_dark_side_share_median": [
+     0.598,
+     0.141,
+     0.261
+    ],
+    "bound_setting_red_share_gt_0_5": 1,
+    "bound_setting_bbox": [
+     216,
+     216,
+     72,
+     72
+    ]
+   }
+  ]
+ },
+ "1794789534175": {
+  "type": "i",
+  "n_raw_near_segment": 3,
+  "n_blockers": 6,
+  "chroma": {
+   "A_lin": [
+    12723.0,
+    3271.0,
+    3032.0
+   ],
+   "B_lin": [
+    3612.0,
+    1963.0,
+    1686.0
+   ],
+   "A_rgb_share": [
+    0.669,
+    0.172,
+    0.159
+   ],
+   "B_rgb_share": [
+    0.497,
+    0.27,
+    0.232
+   ],
+   "dp": [
+    1.2592,
+    0.5106,
+    0.5869
+   ],
+   "isd_n": [
+    0.658,
+    0.5931,
+    0.464
+   ],
+   "angle_dp_isd_deg": 18.49,
+   "dperp": 0.4694,
+   "dpar": 1.4037,
+   "csv_angle_deg": 18.492,
+   "csv_dperp": 0.46943
+  },
+  "surfaces": [
+   {
+    "surface": 128,
+    "geom_region": 0,
+    "n_candidates": 128,
+    "n_blockers": 6,
+    "bound": 72.0,
+    "fitted_S": 0.0,
+    "fitted_at_bound": false,
+    "D_at_fitted_S_blockers": [
+     10.73,
+     10.68,
+     10.59,
+     10.81,
+     10.62,
+     10.36
+    ],
+    "S_needed_blockers": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "S_needed_over_bound": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "n_bound_setting": 7,
+    "bound_setting_dark_side_rgb_median": [
+     74.0,
+     77.0,
+     145.0
+    ],
+    "bound_setting_dark_side_share_median": [
+     0.248,
+     0.26,
+     0.493
+    ],
+    "bound_setting_red_share_gt_0_5": 0,
+    "bound_setting_bbox": [
+     347,
+     359,
+     195,
+     287
+    ]
+   }
+  ]
+ },
+ "1794789539852": {
+  "type": "i",
+  "n_raw_near_segment": 4,
+  "n_blockers": 8,
+  "chroma": {
+   "A_lin": [
+    12684.0,
+    4068.0,
+    3566.0
+   ],
+   "B_lin": [
+    4506.0,
+    2507.0,
+    2040.0
+   ],
+   "A_rgb_share": [
+    0.624,
+    0.2,
+    0.176
+   ],
+   "B_rgb_share": [
+    0.498,
+    0.277,
+    0.225
+   ],
+   "dp": [
+    1.0349,
+    0.4841,
+    0.5585
+   ],
+   "isd_n": [
+    0.6579,
+    0.5933,
+    0.4639
+   ],
+   "angle_dp_isd_deg": 15.22,
+   "dperp": 0.3339,
+   "dpar": 1.2271,
+   "csv_angle_deg": 15.22,
+   "csv_dperp": 0.33386
+  },
+  "surfaces": [
+   {
+    "surface": 104,
+    "geom_region": 0,
+    "n_candidates": 80,
+    "n_blockers": 4,
+    "bound": 72.3,
+    "fitted_S": 70.5,
+    "fitted_at_bound": true,
+    "D_at_fitted_S_blockers": [
+     5.94,
+     5.96,
+     6.04,
+     6.13
+    ],
+    "S_needed_blockers": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "S_needed_over_bound": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "n_bound_setting": 4,
+    "bound_setting_dark_side_rgb_median": [
+     75.0,
+     77.0,
+     150.0
+    ],
+    "bound_setting_dark_side_share_median": [
+     0.245,
+     0.257,
+     0.498
+    ],
+    "bound_setting_red_share_gt_0_5": 0,
+    "bound_setting_bbox": [
+     410,
+     420,
+     285,
+     288
+    ]
+   },
+   {
+    "surface": 107,
+    "geom_region": 0,
+    "n_candidates": 55,
+    "n_blockers": 4,
+    "bound": 85.3,
+    "fitted_S": 83.2,
+    "fitted_at_bound": true,
+    "D_at_fitted_S_blockers": [
+     5.71,
+     5.22,
+     5.97,
+     4.6
+    ],
+    "S_needed_blockers": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "S_needed_over_bound": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "n_bound_setting": 3,
+    "bound_setting_dark_side_rgb_median": [
+     87.0,
+     88.0,
+     164.0
+    ],
+    "bound_setting_dark_side_share_median": [
+     0.258,
+     0.26,
+     0.482
+    ],
+    "bound_setting_red_share_gt_0_5": 0,
+    "bound_setting_bbox": [
+     400,
+     440,
+     102,
+     135
+    ]
+   }
+  ]
+ }
+}

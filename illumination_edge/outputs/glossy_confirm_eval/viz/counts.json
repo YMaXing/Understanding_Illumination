@@ -1,0 +1,223 @@
+{
+ "per_image": {
+  "thinned": {
+   "acharya_mrudula_048": {
+    "a": 0,
+    "b": 0,
+    "c": 3,
+    "flag": 0,
+    "nc_G": 2,
+    "nc_L": 1,
+    "nc_non": 0
+   },
+   "acharya_mrudula_076": {
+    "a": 7,
+    "b": 1,
+    "c": 3,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "adke_neel_006": {
+    "a": 16,
+    "b": 0,
+    "c": 2,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "adke_neel_007": {
+    "a": 1,
+    "b": 0,
+    "c": 0,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "amir_adnan_044": {
+    "a": 5,
+    "b": 0,
+    "c": 1,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "taiwei_cui_089": {
+    "a": 0,
+    "b": 0,
+    "c": 0,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "visaria_keval_042": {
+    "a": 61,
+    "b": 0,
+    "c": 2,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "visaria_keval_069": {
+    "a": 7,
+    "b": 0,
+    "c": 1,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "visaria_keval_094": {
+    "a": 1,
+    "b": 0,
+    "c": 0,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   }
+  },
+  "all": {
+   "acharya_mrudula_048": {
+    "a": 0,
+    "b": 0,
+    "c": 4,
+    "flag": 0,
+    "nc_G": 2,
+    "nc_L": 1,
+    "nc_non": 0
+   },
+   "acharya_mrudula_076": {
+    "a": 14,
+    "b": 2,
+    "c": 4,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "adke_neel_006": {
+    "a": 18,
+    "b": 0,
+    "c": 2,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "adke_neel_007": {
+    "a": 1,
+    "b": 0,
+    "c": 0,
+    "flag": 0,
+    "nc_G": 1,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "amir_adnan_044": {
+    "a": 12,
+    "b": 0,
+    "c": 3,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "taiwei_cui_089": {
+    "a": 0,
+    "b": 0,
+    "c": 0,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "visaria_keval_042": {
+    "a": 88,
+    "b": 0,
+    "c": 2,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "visaria_keval_069": {
+    "a": 11,
+    "b": 0,
+    "c": 2,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   },
+   "visaria_keval_094": {
+    "a": 2,
+    "b": 0,
+    "c": 0,
+    "flag": 0,
+    "nc_G": 0,
+    "nc_L": 0,
+    "nc_non": 0
+   }
+  }
+ },
+ "totals": {
+  "thinned": {
+   "a": 98,
+   "b": 1,
+   "c": 12,
+   "flag": 0,
+   "nc_G": 2,
+   "nc_L": 1,
+   "nc_non": 0
+  },
+  "all": {
+   "a": 146,
+   "b": 2,
+   "c": 17,
+   "flag": 0,
+   "nc_G": 3,
+   "nc_L": 1,
+   "nc_non": 0
+  }
+ },
+ "released_px": {
+  "acharya_mrudula_048": 698,
+  "acharya_mrudula_076": 179,
+  "adke_neel_006": 275,
+  "adke_neel_007": 215,
+  "amir_adnan_044": 167,
+  "taiwei_cui_089": 128,
+  "visaria_keval_042": 39,
+  "visaria_keval_069": 485,
+  "visaria_keval_094": 445
+ },
+ "metal": {
+  "acharya_mrudula_111": {
+   "released_px": 159,
+   "groups": 5
+  },
+  "baskar_akilan_045": {
+   "released_px": 203,
+   "groups": 5
+  },
+  "baskar_akilan_057": {
+   "released_px": 0,
+   "groups": 0
+  },
+  "taiwei_cui_104": {
+   "released_px": 276,
+   "groups": 17
+  },
+  "visaria_keval_016": {
+   "released_px": 1084,
+   "groups": 67
+  }
+ }
+}
