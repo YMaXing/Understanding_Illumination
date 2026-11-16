@@ -129,6 +129,20 @@ set (strata excluded).
   - the CIs and per-image values;
   - all-pairs (unthinned) values;
   - the glass-over-backing stratum.
+- **Pre-declared sensitivity line (owner, 2026-11-15; added before any freeze):** efficacy and safety recomputed
+  without the dominant image.
+  - **Dominant image:** the image with the largest share of the |s(4)|-weighted main-set G i/b weight (thinned main
+    set). It is fixed from the frozen labels and |s(4)| before any arm runs.
+    - From the labels at QC, visaria_keval_042 holds 69 of the 133 thinned G i/b pairs (52 %) and is expected to be
+      that image. The weighted share decides.
+  - **Recomputed without it:** efficacy (with its "≥ 5 missed pairs" rule), the new-confusion list on G m / L pairs,
+    and overall D(0.25). The B-image metal check is unaffected.
+  - The line gets its own label using the same rules ("consistent" / "failed (reason)" / "not evaluable").
+  - **Qualifier (owner, 2026-11-15):** if the pooled outcome is "consistent" but the sensitivity line is not, the
+    outcome is reported as **"consistent (rests on one image: <image>)"**. Otherwise the sensitivity label is
+    reported next to the outcome label without changing it.
+- **Per-image efficacy (pre-declared, descriptive):** for every image with at least one H29-missed G i/b pair, the
+  share of its missed weight that is recovered, with its number of missed pairs.
 - **Readings (accepted by the owner, 2026-11-15):**
   - Efficacy and D(0.25) use the thinned main set (as the dev subset), and "≥ 5 missed pairs" is counted there. The
     new-confusion list uses all main-set pairs, since thinning could hide a confusion.

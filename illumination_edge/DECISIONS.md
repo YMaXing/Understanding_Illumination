@@ -3040,3 +3040,85 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - 0.33 had come from the share of the unconstrained ceiling's gain, which is a different quantity.
   - The superseded power file (`glossy_v2_power.md`) was computed at 0.33 and is left as it was.
 - Committed before any confirmation annotation exists: `glossy_confirm/annotation/` holds only its README.
+
+## 2026-11-15: confirmation-set QC, sensitivity line, proposed strata (owner; labels not frozen; no detector run)
+
+- **QC of `glossy_confirm/annotation/pairs_2026-11-16T05-09-57.json`** (it replaces the earlier export, which was
+  removed from the folder):
+  - 1,614 pairs; 180 edited, 93 deleted.
+  - **1 hard violation left:** adke_neel_007 m t=1794793885329, patch A leaves the image by 1 px. It was unchanged
+    since the first QC.
+  - 26 L tags, all on G m pairs; 16 remain after the 30 px thinning, meeting the target of ≥ 10.
+  - G i / b: 193 pairs, 133 thinned. visaria_keval_042 holds 69 of the thinned ones (52 %).
+- **GLOSSY_PROTOCOL.md §0.4, added before any freeze:**
+  - a pre-declared sensitivity line: efficacy and safety recomputed without the image with the largest |s(4)|-weighted
+    share of main-set G i/b weight (expected: visaria_keval_042);
+  - per-image efficacy.
+  - **[flag]** The sensitivity label is reported beside the outcome label and does not change it.
+- **Proposed strata for the 9 images** (`glossy_confirm_strata.py propose` → `glossy_confirm/strata/proposed.json` +
+  `outputs/glossy_confirm_annot/strata_confirm/index.html`; labels only).
+  - **Glass-side:** 78 proposed + 18 "check".
+  - **Glass-over-backing:** 27 borderline (076's grey window panels).
+  - **Bare-metal:** 36 proposed + 19 "check" + 66 borderline (006 trim channel and door frame, 076 grey cylinder,
+    094 utility cover and hood badge).
+  - **[flag]** A pair with one patch on glass and one on metal goes to bare-metal (2 pairs, 076 m144 / m145).
+  - Awaiting the owner's confirmation.
+
+## 2026-11-15: confirmation-set strata decided (owner); QC clean; sensitivity qualifier (labels not frozen)
+
+- **QC of `pairs_2026-11-16T05-27-35.json`** (it replaces 05-09-57): 0 hard violations; the 007 pair was dragged to
+  column 1009.
+  - 1,614 pairs; 181 edited (+1, the drag), 93 deleted.
+  - 26 L tags, all on G m pairs.
+- **Strata, owner decisions** (`glossy_confirm_strata.py decide` → `glossy_confirm/strata/*.json`, `counts.md`,
+  `thinning_kept.json`):
+  - **glass-side 76:**
+    - 048 side windows;
+    - 076 rear window (i and m);
+    - 006 window vs frame and camera domes;
+    - 007 building windows minus 2, and car windows;
+    - 044 windshield, headlight lens and t 1794794439790;
+    - 094 SUV lamp lens.
+  - **glass-over-backing 8:** 006 large facade window i pairs; 007 t 1794794360101 and 1794794361867.
+  - **bare-metal 79:**
+    - 048 rims;
+    - 076 chrome bar / badge, including the 2 mixed glass + badge pairs;
+    - 044 chrome grille bar, and fog-light t 1794795207335 and 1794795209977;
+    - 042 railings;
+    - 006 silver trim channel.
+  - **Pending, 4 pairs:** 044 fog-light m145–m148. Glass-side if a patch is on the lens, else main; the owner
+    decides from crops (`strata_confirm/decide.html`).
+  - **Main set, everything else**, including:
+    - 076 grey window panels (opaque);
+    - 006 upper window and bronze door frame;
+    - 089 chain-link fence, 069 pole band, 076 grey cylinder;
+    - 094 utility cover (none of its 8 pairs carried a G tag, so nothing was removed), hood badge, van window and DRL
+      housing;
+    - 048 m176, 044 t 1794795097014.
+- **Thinned (30 px) main set:** 876 pairs, 111 G i/b, 12 L (pending counted as main; 873 / 111 / 12 with it
+  excluded).
+  - The L target of ≥ 10 is met.
+  - 9 L-tagged pairs are in bare-metal (076 chrome bar) and leave all glossy measures.
+- **GLOSSY_PROTOCOL.md §0.4:** when the pooled outcome is "consistent" but the sensitivity line is not, the outcome
+  is reported as "consistent (rests on one image: <image>)".
+
+## 2026-11-15: confirmation-set labels and strata FROZEN (owner; blind, before any detector run on these images)
+
+- **Owner's final decisions:**
+  - 044 fog-light m145–m148 and 089 chain-link m114–m117 stay in the main set.
+  - Strata are final: glass-side 76, glass-over-backing 8, bare-metal 79. No pending pairs.
+- **Frozen 2026-11-15** (`glossy_confirm_annot.py freeze`; read-only; `glossy_confirm/frozen/frozen.json`; blind = no
+  detection shown; no detector output under the session root):
+  - labels `glossy_confirm/frozen/pairs_2026-11-16T05-27-35.json`, SHA-256
+    `46b0a9645b8600cf56d94ba0500defabb8198f40f09148a9e24cfb72f50868a6` (1,614 pairs, 0 hard violations);
+  - CSV `glossy_confirm/frozen/glossy_confirm_pairs.csv`, SHA-256
+    `f8993b289e8840051dcb4cb3d061ce30a8a8c3907f36be3e8329c692f41b5ffc` (glossy and lightness columns);
+  - strata snapshot `glossy_confirm/frozen/strata/`: glass_side, glass_over_backing, bare_metal, thinning_kept (30 px)
+    and counts. Their SHA-256 are in frozen.json.
+- **Thinned main set:** 876 pairs, 111 G i/b, 12 L.
+- **Next (GLOSSY_PROTOCOL.md §0.5):**
+  1. geom_v1_1 for the 9 A + 5 B images (the geometry pipeline's default config, cached weights, offline).
+  2. The frozen step − material detector and the walkthrough descriptors for |s(4)| and edge position.
+  3. The frozen arms H29, H29 + H35-SB, SM and SM + H35-SB.
+  4. Scoring under §0.4.
+  5. The B-image crops, rendered only after scoring.

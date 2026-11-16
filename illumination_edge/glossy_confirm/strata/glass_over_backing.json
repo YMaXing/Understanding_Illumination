@@ -1,0 +1,89 @@
+{
+ "stratum": "glass-over-backing",
+ "source": "pairs_2026-11-16T05-27-35.json",
+ "status": "owner decisions 2026-11-15",
+ "definition": "Glass with an opaque backing (fabric / paper behind it) where the cast shadow is clearly visible: a glossy non-metal surface (backing = body reflection, glass front surface = additive term, as H35's model). Patches off reflection streaks, tagged G.",
+ "use": "reported separately in any glossy analysis",
+ "pairs": [
+  {
+   "t": 1794793219848,
+   "image": "adke_neel_006",
+   "number": "i115",
+   "type": "i",
+   "group": "large facade window: i pairs on the glass (shadow visible; flag: glass-over-backing if there is an opaque backing)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793230836,
+   "image": "adke_neel_006",
+   "number": "i116",
+   "type": "i",
+   "group": "large facade window: i pairs on the glass (shadow visible; flag: glass-over-backing if there is an opaque backing)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793233812,
+   "image": "adke_neel_006",
+   "number": "i117",
+   "type": "i",
+   "group": "large facade window: i pairs on the glass (shadow visible; flag: glass-over-backing if there is an opaque backing)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793237073,
+   "image": "adke_neel_006",
+   "number": "i118",
+   "type": "i",
+   "group": "large facade window: i pairs on the glass (shadow visible; flag: glass-over-backing if there is an opaque backing)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793242016,
+   "image": "adke_neel_006",
+   "number": "i119",
+   "type": "i",
+   "group": "large facade window: i pairs on the glass (shadow visible; flag: glass-over-backing if there is an opaque backing)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793251305,
+   "image": "adke_neel_006",
+   "number": "i120",
+   "type": "i",
+   "group": "large facade window: i pairs on the glass (shadow visible; flag: glass-over-backing if there is an opaque backing)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794794360101,
+   "image": "adke_neel_007",
+   "number": "m218",
+   "type": "m",
+   "group": "building windows: one patch on the window glass",
+   "glossy": false,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794794361867,
+   "image": "adke_neel_007",
+   "number": "m219",
+   "type": "m",
+   "group": "building windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  }
+ ]
+}

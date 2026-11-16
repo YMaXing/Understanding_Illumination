@@ -1,0 +1,769 @@
+{
+ "stratum": "glass-side",
+ "source": "pairs_2026-11-16T05-27-35.json",
+ "status": "owner decisions 2026-11-15",
+ "definition": "Pairs with a patch on clear glass (m pairs: one patch on clear glass, clear material edge, glass patch wholly on one pane without sharp reflections or glare), incl. a clear headlight lens over a chrome reflector.",
+ "use": "kept in general precision data; excluded from H35's glossy risk analysis even if tagged G; reported separately",
+ "pairs": [
+  {
+   "t": 1794790750825,
+   "image": "acharya_mrudula_048",
+   "number": "m161",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790754205,
+   "image": "acharya_mrudula_048",
+   "number": "m162",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790767857,
+   "image": "acharya_mrudula_048",
+   "number": "m163",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790771999,
+   "image": "acharya_mrudula_048",
+   "number": "m164",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790775326,
+   "image": "acharya_mrudula_048",
+   "number": "m165",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790777678,
+   "image": "acharya_mrudula_048",
+   "number": "m166",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790779638,
+   "image": "acharya_mrudula_048",
+   "number": "m167",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790783183,
+   "image": "acharya_mrudula_048",
+   "number": "m168",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794790788364,
+   "image": "acharya_mrudula_048",
+   "number": "m169",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790806445,
+   "image": "acharya_mrudula_048",
+   "number": "m170",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794790812227,
+   "image": "acharya_mrudula_048",
+   "number": "m171",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790816671,
+   "image": "acharya_mrudula_048",
+   "number": "m172",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790820603,
+   "image": "acharya_mrudula_048",
+   "number": "m173",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790830886,
+   "image": "acharya_mrudula_048",
+   "number": "m174",
+   "type": "m",
+   "group": "red car side windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794791103236,
+   "image": "acharya_mrudula_076",
+   "number": "i5",
+   "type": "i",
+   "group": "SUV rear window: i pairs with both patches on the glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794791107026,
+   "image": "acharya_mrudula_076",
+   "number": "i6",
+   "type": "i",
+   "group": "SUV rear window: i pairs with both patches on the glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794791113527,
+   "image": "acharya_mrudula_076",
+   "number": "i7",
+   "type": "i",
+   "group": "SUV rear window: i pairs with both patches on the glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794791116596,
+   "image": "acharya_mrudula_076",
+   "number": "i8",
+   "type": "i",
+   "group": "SUV rear window: i pairs with both patches on the glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794791120468,
+   "image": "acharya_mrudula_076",
+   "number": "i9",
+   "type": "i",
+   "group": "SUV rear window: i pairs with both patches on the glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794791123774,
+   "image": "acharya_mrudula_076",
+   "number": "i10",
+   "type": "i",
+   "group": "SUV rear window: i pairs with both patches on the glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794791130708,
+   "image": "acharya_mrudula_076",
+   "number": "i11",
+   "type": "i",
+   "group": "SUV rear window: i pairs with both patches on the glass",
+   "glossy": false,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794791134938,
+   "image": "acharya_mrudula_076",
+   "number": "i12",
+   "type": "i",
+   "group": "SUV rear window: i pairs with both patches on the glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794792020720,
+   "image": "acharya_mrudula_076",
+   "number": "m140",
+   "type": "m",
+   "group": "SUV rear window vs tailgate body",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794792022423,
+   "image": "acharya_mrudula_076",
+   "number": "m141",
+   "type": "m",
+   "group": "SUV rear window vs tailgate body",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794792024146,
+   "image": "acharya_mrudula_076",
+   "number": "m142",
+   "type": "m",
+   "group": "SUV rear window vs tailgate body",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794792025709,
+   "image": "acharya_mrudula_076",
+   "number": "m143",
+   "type": "m",
+   "group": "SUV rear window vs tailgate body",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794792034105,
+   "image": "acharya_mrudula_076",
+   "number": "m146",
+   "type": "m",
+   "group": "SUV rear window vs tailgate body",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794792036711,
+   "image": "acharya_mrudula_076",
+   "number": "m147",
+   "type": "m",
+   "group": "SUV rear window vs tailgate body",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794792043668,
+   "image": "acharya_mrudula_076",
+   "number": "m148",
+   "type": "m",
+   "group": "SUV rear window vs tailgate body",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794792050448,
+   "image": "acharya_mrudula_076",
+   "number": "m149",
+   "type": "m",
+   "group": "SUV rear window vs tailgate body",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793279062,
+   "image": "adke_neel_006",
+   "number": "m123",
+   "type": "m",
+   "group": "security-camera dome (clear plastic lens, as the dev headlight lens)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793296922,
+   "image": "adke_neel_006",
+   "number": "m124",
+   "type": "m",
+   "group": "security-camera dome (clear plastic lens, as the dev headlight lens)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793375062,
+   "image": "adke_neel_006",
+   "number": "m133",
+   "type": "m",
+   "group": "window glass vs bottom frame",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793377756,
+   "image": "adke_neel_006",
+   "number": "m134",
+   "type": "m",
+   "group": "window glass vs bottom frame",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793379694,
+   "image": "adke_neel_006",
+   "number": "m135",
+   "type": "m",
+   "group": "window glass vs bottom frame",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793385243,
+   "image": "adke_neel_006",
+   "number": "m136",
+   "type": "m",
+   "group": "window glass vs bottom frame",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794794316134,
+   "image": "adke_neel_007",
+   "number": "m206",
+   "type": "m",
+   "group": "silver car side windows vs body",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794794318147,
+   "image": "adke_neel_007",
+   "number": "m207",
+   "type": "m",
+   "group": "silver car side windows vs body",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794794320831,
+   "image": "adke_neel_007",
+   "number": "m208",
+   "type": "m",
+   "group": "silver car side windows vs body",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794794322546,
+   "image": "adke_neel_007",
+   "number": "m209",
+   "type": "m",
+   "group": "silver car side windows vs body",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794794331327,
+   "image": "adke_neel_007",
+   "number": "m210",
+   "type": "m",
+   "group": "building windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794794336412,
+   "image": "adke_neel_007",
+   "number": "m211",
+   "type": "m",
+   "group": "building windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794794343622,
+   "image": "adke_neel_007",
+   "number": "m212",
+   "type": "m",
+   "group": "building windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794794346043,
+   "image": "adke_neel_007",
+   "number": "m213",
+   "type": "m",
+   "group": "building windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794794349711,
+   "image": "adke_neel_007",
+   "number": "m214",
+   "type": "m",
+   "group": "building windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794794351115,
+   "image": "adke_neel_007",
+   "number": "m215",
+   "type": "m",
+   "group": "building windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794794356341,
+   "image": "adke_neel_007",
+   "number": "m216",
+   "type": "m",
+   "group": "building windows: one patch on the window glass",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794794358087,
+   "image": "adke_neel_007",
+   "number": "m217",
+   "type": "m",
+   "group": "building windows: one patch on the window glass",
+   "glossy": false,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794794364651,
+   "image": "adke_neel_007",
+   "number": "m220",
+   "type": "m",
+   "group": "building windows: one patch on the window glass",
+   "glossy": false,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794794432054,
+   "image": "amir_adnan_044",
+   "number": "b3",
+   "type": "b",
+   "group": "white SUV headlight lens (clear lens)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794794433931,
+   "image": "amir_adnan_044",
+   "number": "b4",
+   "type": "b",
+   "group": "white SUV headlight lens (clear lens)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794794439790,
+   "image": "amir_adnan_044",
+   "number": "b5",
+   "type": "b",
+   "group": "headlight / chrome bar edge (patch position unclear)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795042135,
+   "image": "amir_adnan_044",
+   "number": "m119",
+   "type": "m",
+   "group": "white SUV headlight lens (clear lens)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795056819,
+   "image": "amir_adnan_044",
+   "number": "i120",
+   "type": "i",
+   "group": "white SUV headlight lens (clear lens)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795061153,
+   "image": "amir_adnan_044",
+   "number": "i121",
+   "type": "i",
+   "group": "white SUV headlight lens (clear lens)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795093353,
+   "image": "amir_adnan_044",
+   "number": "m123",
+   "type": "m",
+   "group": "white SUV headlight lens (clear lens)",
+   "glossy": false,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795095368,
+   "image": "amir_adnan_044",
+   "number": "m124",
+   "type": "m",
+   "group": "white SUV headlight lens (clear lens)",
+   "glossy": false,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795098750,
+   "image": "amir_adnan_044",
+   "number": "b126",
+   "type": "b",
+   "group": "white SUV headlight lens (clear lens)",
+   "glossy": false,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795108415,
+   "image": "amir_adnan_044",
+   "number": "b127",
+   "type": "b",
+   "group": "white SUV headlight lens (clear lens)",
+   "glossy": false,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795111727,
+   "image": "amir_adnan_044",
+   "number": "b128",
+   "type": "b",
+   "group": "white SUV headlight lens (clear lens)",
+   "glossy": false,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795117275,
+   "image": "amir_adnan_044",
+   "number": "b129",
+   "type": "b",
+   "group": "white SUV headlight lens (clear lens)",
+   "glossy": false,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795120875,
+   "image": "amir_adnan_044",
+   "number": "b130",
+   "type": "b",
+   "group": "white SUV headlight lens (clear lens)",
+   "glossy": false,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795311685,
+   "image": "amir_adnan_044",
+   "number": "m156",
+   "type": "m",
+   "group": "white SUV windshield / side windows vs hood and roof",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795313804,
+   "image": "amir_adnan_044",
+   "number": "b157",
+   "type": "b",
+   "group": "white SUV windshield / side windows vs hood and roof",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795316882,
+   "image": "amir_adnan_044",
+   "number": "b158",
+   "type": "b",
+   "group": "white SUV windshield / side windows vs hood and roof",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795321804,
+   "image": "amir_adnan_044",
+   "number": "m159",
+   "type": "m",
+   "group": "white SUV windshield / side windows vs hood and roof",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795324282,
+   "image": "amir_adnan_044",
+   "number": "m160",
+   "type": "m",
+   "group": "white SUV windshield / side windows vs hood and roof",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795326096,
+   "image": "amir_adnan_044",
+   "number": "m161",
+   "type": "m",
+   "group": "white SUV windshield / side windows vs hood and roof",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795329410,
+   "image": "amir_adnan_044",
+   "number": "m162",
+   "type": "m",
+   "group": "white SUV windshield / side windows vs hood and roof",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795331278,
+   "image": "amir_adnan_044",
+   "number": "m163",
+   "type": "m",
+   "group": "white SUV windshield / side windows vs hood and roof",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795332903,
+   "image": "amir_adnan_044",
+   "number": "m164",
+   "type": "m",
+   "group": "white SUV windshield / side windows vs hood and roof",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795334741,
+   "image": "amir_adnan_044",
+   "number": "m165",
+   "type": "m",
+   "group": "white SUV windshield / side windows vs hood and roof",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795336382,
+   "image": "amir_adnan_044",
+   "number": "m166",
+   "type": "m",
+   "group": "white SUV windshield / side windows vs hood and roof",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795339260,
+   "image": "amir_adnan_044",
+   "number": "m167",
+   "type": "m",
+   "group": "white SUV windshield / side windows vs hood and roof",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794798954095,
+   "image": "visaria_keval_094",
+   "number": "m137",
+   "type": "m",
+   "group": "SUV lamp lens",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794798956727,
+   "image": "visaria_keval_094",
+   "number": "m138",
+   "type": "m",
+   "group": "SUV lamp lens",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  }
+ ]
+}

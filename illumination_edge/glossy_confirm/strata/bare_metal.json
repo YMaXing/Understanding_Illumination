@@ -1,0 +1,799 @@
+{
+ "stratum": "bare-metal",
+ "source": "pairs_2026-11-16T05-27-35.json",
+ "status": "owner decisions 2026-11-15",
+ "definition": "At least one patch on a metallic-looking finish (bare, polished, chrome, or metallic-finish alloy); opaque paint on metal stays in the main set.",
+ "use": "excluded from all glossy analyses; H35 misfire check only",
+ "pairs": [
+  {
+   "t": 1794790600689,
+   "image": "acharya_mrudula_048",
+   "number": "m135",
+   "type": "m",
+   "group": "rear wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790604037,
+   "image": "acharya_mrudula_048",
+   "number": "m136",
+   "type": "m",
+   "group": "rear wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790606535,
+   "image": "acharya_mrudula_048",
+   "number": "m137",
+   "type": "m",
+   "group": "rear wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790609947,
+   "image": "acharya_mrudula_048",
+   "number": "m138",
+   "type": "m",
+   "group": "rear wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790618776,
+   "image": "acharya_mrudula_048",
+   "number": "m139",
+   "type": "m",
+   "group": "rear wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790621120,
+   "image": "acharya_mrudula_048",
+   "number": "m140",
+   "type": "m",
+   "group": "rear wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790629990,
+   "image": "acharya_mrudula_048",
+   "number": "m141",
+   "type": "m",
+   "group": "rear wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790632831,
+   "image": "acharya_mrudula_048",
+   "number": "m142",
+   "type": "m",
+   "group": "rear wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794790635553,
+   "image": "acharya_mrudula_048",
+   "number": "m143",
+   "type": "m",
+   "group": "rear wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794790639443,
+   "image": "acharya_mrudula_048",
+   "number": "m144",
+   "type": "m",
+   "group": "rear wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794790642157,
+   "image": "acharya_mrudula_048",
+   "number": "m145",
+   "type": "m",
+   "group": "rear wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794790670813,
+   "image": "acharya_mrudula_048",
+   "number": "m150",
+   "type": "m",
+   "group": "front wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794790676516,
+   "image": "acharya_mrudula_048",
+   "number": "m151",
+   "type": "m",
+   "group": "front wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794790682120,
+   "image": "acharya_mrudula_048",
+   "number": "m152",
+   "type": "m",
+   "group": "front wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794790685098,
+   "image": "acharya_mrudula_048",
+   "number": "m153",
+   "type": "m",
+   "group": "front wheel alloy rim",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794791919988,
+   "image": "acharya_mrudula_076",
+   "number": "m121",
+   "type": "m",
+   "group": "chrome lettering bar and Ford badge on the tailgate",
+   "glossy": true,
+   "lightness": true,
+   "kept30": true
+  },
+  {
+   "t": 1794791922565,
+   "image": "acharya_mrudula_076",
+   "number": "m122",
+   "type": "m",
+   "group": "chrome lettering bar and Ford badge on the tailgate",
+   "glossy": true,
+   "lightness": true,
+   "kept30": false
+  },
+  {
+   "t": 1794791925823,
+   "image": "acharya_mrudula_076",
+   "number": "m123",
+   "type": "m",
+   "group": "chrome lettering bar and Ford badge on the tailgate",
+   "glossy": true,
+   "lightness": true,
+   "kept30": true
+  },
+  {
+   "t": 1794791928655,
+   "image": "acharya_mrudula_076",
+   "number": "m124",
+   "type": "m",
+   "group": "chrome lettering bar and Ford badge on the tailgate",
+   "glossy": true,
+   "lightness": true,
+   "kept30": false
+  },
+  {
+   "t": 1794791931971,
+   "image": "acharya_mrudula_076",
+   "number": "m125",
+   "type": "m",
+   "group": "chrome lettering bar and Ford badge on the tailgate",
+   "glossy": true,
+   "lightness": true,
+   "kept30": false
+  },
+  {
+   "t": 1794791933746,
+   "image": "acharya_mrudula_076",
+   "number": "m126",
+   "type": "m",
+   "group": "chrome lettering bar and Ford badge on the tailgate",
+   "glossy": true,
+   "lightness": true,
+   "kept30": true
+  },
+  {
+   "t": 1794791941617,
+   "image": "acharya_mrudula_076",
+   "number": "m127",
+   "type": "m",
+   "group": "chrome lettering bar and Ford badge on the tailgate",
+   "glossy": true,
+   "lightness": true,
+   "kept30": false
+  },
+  {
+   "t": 1794791944862,
+   "image": "acharya_mrudula_076",
+   "number": "m128",
+   "type": "m",
+   "group": "chrome lettering bar and Ford badge on the tailgate",
+   "glossy": true,
+   "lightness": true,
+   "kept30": true
+  },
+  {
+   "t": 1794791966420,
+   "image": "acharya_mrudula_076",
+   "number": "m129",
+   "type": "m",
+   "group": "chrome lettering bar and Ford badge on the tailgate",
+   "glossy": true,
+   "lightness": true,
+   "kept30": false
+  },
+  {
+   "t": 1794792030043,
+   "image": "acharya_mrudula_076",
+   "number": "m144",
+   "type": "m",
+   "group": "Ford badge vs rear window (one patch on the chrome badge, one on glass: bare-metal by the stricter rule)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794792031905,
+   "image": "acharya_mrudula_076",
+   "number": "m145",
+   "type": "m",
+   "group": "Ford badge vs rear window (one patch on the chrome badge, one on glass: bare-metal by the stricter rule)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794792996238,
+   "image": "adke_neel_006",
+   "number": "m63",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793000679,
+   "image": "adke_neel_006",
+   "number": "m64",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793006539,
+   "image": "adke_neel_006",
+   "number": "m65",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793011782,
+   "image": "adke_neel_006",
+   "number": "m66",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793015997,
+   "image": "adke_neel_006",
+   "number": "m67",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793018800,
+   "image": "adke_neel_006",
+   "number": "m68",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793021346,
+   "image": "adke_neel_006",
+   "number": "m69",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793026079,
+   "image": "adke_neel_006",
+   "number": "m70",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793030270,
+   "image": "adke_neel_006",
+   "number": "m71",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793034815,
+   "image": "adke_neel_006",
+   "number": "m72",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793037417,
+   "image": "adke_neel_006",
+   "number": "m73",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793040921,
+   "image": "adke_neel_006",
+   "number": "m74",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793042743,
+   "image": "adke_neel_006",
+   "number": "m75",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793046211,
+   "image": "adke_neel_006",
+   "number": "m76",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793048374,
+   "image": "adke_neel_006",
+   "number": "m77",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793052814,
+   "image": "adke_neel_006",
+   "number": "m78",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793145443,
+   "image": "adke_neel_006",
+   "number": "m98",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793149187,
+   "image": "adke_neel_006",
+   "number": "m99",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793151423,
+   "image": "adke_neel_006",
+   "number": "m100",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793153092,
+   "image": "adke_neel_006",
+   "number": "m101",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793155691,
+   "image": "adke_neel_006",
+   "number": "m102",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793159823,
+   "image": "adke_neel_006",
+   "number": "m103",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793166529,
+   "image": "adke_neel_006",
+   "number": "m104",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793174653,
+   "image": "adke_neel_006",
+   "number": "m105",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793178180,
+   "image": "adke_neel_006",
+   "number": "m106",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793180072,
+   "image": "adke_neel_006",
+   "number": "m107",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793185842,
+   "image": "adke_neel_006",
+   "number": "m108",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793189489,
+   "image": "adke_neel_006",
+   "number": "m109",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793193102,
+   "image": "adke_neel_006",
+   "number": "m110",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793198270,
+   "image": "adke_neel_006",
+   "number": "m111",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793201107,
+   "image": "adke_neel_006",
+   "number": "m112",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794793203936,
+   "image": "adke_neel_006",
+   "number": "m113",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794793208068,
+   "image": "adke_neel_006",
+   "number": "m114",
+   "type": "m",
+   "group": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795027530,
+   "image": "amir_adnan_044",
+   "number": "m113",
+   "type": "m",
+   "group": "white SUV chrome grille bar",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795030605,
+   "image": "amir_adnan_044",
+   "number": "m114",
+   "type": "m",
+   "group": "white SUV chrome grille bar",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795033020,
+   "image": "amir_adnan_044",
+   "number": "m115",
+   "type": "m",
+   "group": "white SUV chrome grille bar",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795035993,
+   "image": "amir_adnan_044",
+   "number": "b116",
+   "type": "b",
+   "group": "white SUV chrome grille bar",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794795038023,
+   "image": "amir_adnan_044",
+   "number": "b117",
+   "type": "b",
+   "group": "white SUV chrome grille bar",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795040121,
+   "image": "amir_adnan_044",
+   "number": "m118",
+   "type": "m",
+   "group": "white SUV chrome grille bar",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795207335,
+   "image": "amir_adnan_044",
+   "number": "m149",
+   "type": "m",
+   "group": "white SUV fog-light chrome bezel",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794795209977,
+   "image": "amir_adnan_044",
+   "number": "m150",
+   "type": "m",
+   "group": "white SUV fog-light chrome bezel",
+   "glossy": false,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794796361111,
+   "image": "visaria_keval_042",
+   "number": "i36",
+   "type": "i",
+   "group": "stainless railings: both patches on the rail (i) or one (m)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794796367816,
+   "image": "visaria_keval_042",
+   "number": "i37",
+   "type": "i",
+   "group": "stainless railings: both patches on the rail (i) or one (m)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794796373724,
+   "image": "visaria_keval_042",
+   "number": "i38",
+   "type": "i",
+   "group": "stainless railings: both patches on the rail (i) or one (m)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794796382123,
+   "image": "visaria_keval_042",
+   "number": "i39",
+   "type": "i",
+   "group": "stainless railings: both patches on the rail (i) or one (m)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794796432625,
+   "image": "visaria_keval_042",
+   "number": "i40",
+   "type": "i",
+   "group": "stainless railings: both patches on the rail (i) or one (m)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794796442046,
+   "image": "visaria_keval_042",
+   "number": "i41",
+   "type": "i",
+   "group": "stainless railings: both patches on the rail (i) or one (m)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794797498799,
+   "image": "visaria_keval_042",
+   "number": "m255",
+   "type": "m",
+   "group": "stainless railings: both patches on the rail (i) or one (m)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794797501558,
+   "image": "visaria_keval_042",
+   "number": "m256",
+   "type": "m",
+   "group": "stainless railings: both patches on the rail (i) or one (m)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794797509097,
+   "image": "visaria_keval_042",
+   "number": "m257",
+   "type": "m",
+   "group": "stainless railings: both patches on the rail (i) or one (m)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794797511224,
+   "image": "visaria_keval_042",
+   "number": "m258",
+   "type": "m",
+   "group": "stainless railings: both patches on the rail (i) or one (m)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": false
+  },
+  {
+   "t": 1794797513307,
+   "image": "visaria_keval_042",
+   "number": "m259",
+   "type": "m",
+   "group": "stainless railings: both patches on the rail (i) or one (m)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  },
+  {
+   "t": 1794797516113,
+   "image": "visaria_keval_042",
+   "number": "m260",
+   "type": "m",
+   "group": "stainless railings: both patches on the rail (i) or one (m)",
+   "glossy": true,
+   "lightness": false,
+   "kept30": true
+  }
+ ]
+}

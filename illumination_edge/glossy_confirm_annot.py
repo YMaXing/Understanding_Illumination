@@ -125,8 +125,9 @@ def cmd_export(a):
 
 
 def cmd_freeze(a):
-    """Freeze the confirmation labels once, blind: no detector output under the session root, 0 hard violations,
-    session glossy_confirm_9; read-only JSON + CSV (glossy and lightness columns), SHA-256 in frozen.json."""
+    """Freeze the confirmation labels and strata once, blind: no detector output under the session root, 0 hard
+    violations, session glossy_confirm_9, strata decided on this same labels file; read-only JSON + CSV (glossy and
+    lightness columns) + strata snapshot (glossy_confirm/frozen/strata/), SHA-256 of each in frozen.json."""
     import heldout as HO
     if (FROZEN / "frozen.json").exists():
         raise SystemExit(f"{FROZEN / 'frozen.json'} exists: the confirmation labels are frozen. Never edit them.")
@@ -140,7 +141,17 @@ def cmd_freeze(a):
         rep = HO.check(src, ROOT)
     if rep["hard"]:
         raise SystemExit(f"{len(rep['hard'])} hard violations: fix them first")
+    SD = HERE / "glossy_confirm" / "strata"
+    SF = ["glass_side.json", "glass_over_backing.json", "bare_metal.json", "thinning_kept.json", "counts.md"]
+    for f in SF[:4]:
+        if json.loads((SD / f).read_text())["source"] != src.name:
+            raise SystemExit(f"strata file {f} was made from another labels file")
+    if (SD / "pending.json").exists():
+        raise SystemExit("pending strata decisions remain")
     FROZEN.mkdir(parents=True, exist_ok=True)
+    (FROZEN / "strata").mkdir(exist_ok=True)
+    for f in SF:
+        shutil.copyfile(SD / f, FROZEN / "strata" / f)
     js = FROZEN / src.name
     shutil.copyfile(src, js)
     csv_path = FROZEN / "glossy_confirm_pairs.csv"
@@ -150,8 +161,10 @@ def cmd_freeze(a):
              json_sha256=GA.sha(js), csv=str(csv_path.relative_to(HERE)), csv_sha256=GA.sha(csv_path), n_pairs=len(d["pairs"]),
              n_deleted=len(d.get("deleted", [])), check=dict(hard=rep["hard"], n_soft=len(rep["soft"])),
              annotate_pairs_v5_sha256=GA.sha(HERE / "annotate_pairs_v5.py"), manifest_sha256=GA.sha(ROOT / "manifest.json"), blind=True,
+             strata_sha256={f: GA.sha(FROZEN / "strata" / f) for f in SF},
+             strata_sizes={f[:-5]: len(json.loads((FROZEN / "strata" / f).read_text())["pairs"]) for f in SF[:3]},
              note="blind to detections (none shown); the frozen step - material detector ran earlier for the Study 2 gate calibration (numbers only)")
-    for p in (js, csv_path):
+    for p in [js, csv_path] + [FROZEN / "strata" / f for f in SF]:
         os.chmod(p, 0o444)
     (FROZEN / "frozen.json").write_text(json.dumps(F, indent=1) + "\n")
     os.chmod(FROZEN / "frozen.json", 0o444)

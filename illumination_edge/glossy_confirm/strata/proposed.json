@@ -1,0 +1,1966 @@
+{
+ "source": "pairs_2026-11-16T05-09-57.json",
+ "status": "PROPOSED (not confirmed by the owner)",
+ "definitions": {
+  "glass_over_backing": "Glass with an opaque backing (fabric / paper behind it) where the cast shadow is clearly visible: a glossy non-metal surface (backing = body reflection, glass front surface = additive term, as H35's model). Patches off reflection streaks, tagged G.",
+  "glass_side": "Pairs with a patch on clear glass (m pairs: one patch on clear glass, clear material edge, glass patch wholly on one pane without sharp reflections or glare), incl. a clear headlight lens over a chrome reflector.",
+  "bare_metal": "At least one patch on a metallic-looking finish (bare, polished, chrome, or metallic-finish alloy); opaque paint on metal stays in the main set."
+ },
+ "use": {
+  "glass_over_backing": "reported separately in any glossy analysis",
+  "glass_side": "kept in general precision data; excluded from H35's glossy risk analysis even if tagged G; reported separately",
+  "bare_metal": "excluded from all glossy analyses; H35 misfire check only"
+ },
+ "strata": {
+  "glass_side": [
+   {
+    "image": "acharya_mrudula_048",
+    "description": "red car side windows: one patch on the window glass",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794790750825,
+      "number": "m161",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790754205,
+      "number": "m162",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790767857,
+      "number": "m163",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790771999,
+      "number": "m164",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790775326,
+      "number": "m165",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790777678,
+      "number": "m166",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790779638,
+      "number": "m167",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790783183,
+      "number": "m168",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790788364,
+      "number": "m169",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790806445,
+      "number": "m170",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790812227,
+      "number": "m171",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790816671,
+      "number": "m172",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790820603,
+      "number": "m173",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790830886,
+      "number": "m174",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "acharya_mrudula_048",
+    "description": "red car rear window edge (patch position unclear)",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794790856275,
+      "number": "m176",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "acharya_mrudula_076",
+    "description": "SUV rear window: i pairs with both patches on the glass",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794791103236,
+      "number": "i5",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794791107026,
+      "number": "i6",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794791113527,
+      "number": "i7",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794791116596,
+      "number": "i8",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794791120468,
+      "number": "i9",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794791123774,
+      "number": "i10",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794791130708,
+      "number": "i11",
+      "type": "i",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794791134938,
+      "number": "i12",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "acharya_mrudula_076",
+    "description": "SUV rear window vs tailgate body",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794792020720,
+      "number": "m140",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792022423,
+      "number": "m141",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792024146,
+      "number": "m142",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792025709,
+      "number": "m143",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792034105,
+      "number": "m146",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792036711,
+      "number": "m147",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792043668,
+      "number": "m148",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792050448,
+      "number": "m149",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "adke_neel_006",
+    "description": "large facade window: i pairs on the glass (shadow visible; flag: glass-over-backing if there is an opaque backing)",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794793219848,
+      "number": "i115",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793230836,
+      "number": "i116",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793233812,
+      "number": "i117",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793237073,
+      "number": "i118",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793242016,
+      "number": "i119",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793251305,
+      "number": "i120",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "adke_neel_006",
+    "description": "upper facade window: patches on the dark glass",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794793304721,
+      "number": "i125",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793316122,
+      "number": "i126",
+      "type": "i",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794793327660,
+      "number": "i127",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793330603,
+      "number": "i128",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793336288,
+      "number": "i129",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "adke_neel_006",
+    "description": "window glass vs bottom frame",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794793375062,
+      "number": "m133",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793377756,
+      "number": "m134",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793379694,
+      "number": "m135",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793385243,
+      "number": "m136",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "adke_neel_006",
+    "description": "security-camera dome (clear plastic lens, as the dev headlight lens)",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794793279062,
+      "number": "m123",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793296922,
+      "number": "m124",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "adke_neel_006",
+    "description": "window / brick edge (patch on glass unclear)",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794793350463,
+      "number": "m131",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "adke_neel_007",
+    "description": "building windows: one patch on the window glass",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794794331327,
+      "number": "m210",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794794336412,
+      "number": "m211",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794794343622,
+      "number": "m212",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794794346043,
+      "number": "m213",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794794349711,
+      "number": "m214",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794794351115,
+      "number": "m215",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794794356341,
+      "number": "m216",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794794358087,
+      "number": "m217",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794794360101,
+      "number": "m218",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794794361867,
+      "number": "m219",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794794364651,
+      "number": "m220",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "adke_neel_007",
+    "description": "silver car side windows vs body",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794794316134,
+      "number": "m206",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794794318147,
+      "number": "m207",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794794320831,
+      "number": "m208",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794794322546,
+      "number": "m209",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "amir_adnan_044",
+    "description": "white SUV windshield / side windows vs hood and roof",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794795311685,
+      "number": "m156",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795313804,
+      "number": "b157",
+      "type": "b",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795316882,
+      "number": "b158",
+      "type": "b",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795321804,
+      "number": "m159",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795324282,
+      "number": "m160",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795326096,
+      "number": "m161",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795329410,
+      "number": "m162",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795331278,
+      "number": "m163",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795332903,
+      "number": "m164",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795334741,
+      "number": "m165",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795336382,
+      "number": "m166",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795339260,
+      "number": "m167",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "amir_adnan_044",
+    "description": "white SUV headlight lens (clear lens)",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794794432054,
+      "number": "b3",
+      "type": "b",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794794433931,
+      "number": "b4",
+      "type": "b",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795056819,
+      "number": "i120",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795061153,
+      "number": "i121",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795042135,
+      "number": "m119",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795093353,
+      "number": "m123",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794795095368,
+      "number": "m124",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794795098750,
+      "number": "b126",
+      "type": "b",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794795108415,
+      "number": "b127",
+      "type": "b",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794795111727,
+      "number": "b128",
+      "type": "b",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794795117275,
+      "number": "b129",
+      "type": "b",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794795120875,
+      "number": "b130",
+      "type": "b",
+      "glossy": false,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "amir_adnan_044",
+    "description": "headlight / chrome bar edge (patch position unclear)",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794794439790,
+      "number": "b5",
+      "type": "b",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795097014,
+      "number": "m125",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "visaria_keval_094",
+    "description": "van front door window vs body",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794798724071,
+      "number": "m81",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794798731231,
+      "number": "m82",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794798734464,
+      "number": "m83",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "visaria_keval_094",
+    "description": "SUV lamp lens",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794798954095,
+      "number": "m137",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794798956727,
+      "number": "m138",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "visaria_keval_094",
+    "description": "Porsche daytime-running-light housing",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794798888499,
+      "number": "m131",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   }
+  ],
+  "glass_over_backing": [
+   {
+    "image": "acharya_mrudula_076",
+    "description": "grey window panels of the left building (glass with blinds behind? the cast shadow is visible on them; if opaque panels, main set)",
+    "confidence": "borderline",
+    "members": [
+     {
+      "t": 1794791796133,
+      "number": "i95",
+      "type": "i",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794791801308,
+      "number": "i96",
+      "type": "i",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794791806050,
+      "number": "i97",
+      "type": "i",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794791808798,
+      "number": "i98",
+      "type": "i",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794791814771,
+      "number": "i99",
+      "type": "i",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794791819407,
+      "number": "i100",
+      "type": "i",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794791822305,
+      "number": "i101",
+      "type": "i",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794791828358,
+      "number": "i102",
+      "type": "i",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792324714,
+      "number": "m190",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792327181,
+      "number": "m191",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792328876,
+      "number": "m192",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792332363,
+      "number": "m193",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792333803,
+      "number": "m194",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792334961,
+      "number": "m195",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792336334,
+      "number": "m196",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792337930,
+      "number": "m197",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792341982,
+      "number": "m198",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792347207,
+      "number": "m199",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792348525,
+      "number": "m200",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792350142,
+      "number": "m201",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792351269,
+      "number": "m202",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792352619,
+      "number": "m203",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792362212,
+      "number": "m204",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792370495,
+      "number": "m205",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792377285,
+      "number": "m206",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792379459,
+      "number": "m207",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792381675,
+      "number": "m208",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     }
+    ]
+   }
+  ],
+  "bare_metal": [
+   {
+    "image": "acharya_mrudula_048",
+    "description": "rear wheel alloy rim",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794790600689,
+      "number": "m135",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790604037,
+      "number": "m136",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790606535,
+      "number": "m137",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790609947,
+      "number": "m138",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790618776,
+      "number": "m139",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790621120,
+      "number": "m140",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790629990,
+      "number": "m141",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790632831,
+      "number": "m142",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790635553,
+      "number": "m143",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790639443,
+      "number": "m144",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790642157,
+      "number": "m145",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "acharya_mrudula_048",
+    "description": "front wheel alloy rim",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794790670813,
+      "number": "m150",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790676516,
+      "number": "m151",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790682120,
+      "number": "m152",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794790685098,
+      "number": "m153",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "acharya_mrudula_076",
+    "description": "chrome lettering bar and Ford badge on the tailgate",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794791919988,
+      "number": "m121",
+      "type": "m",
+      "glossy": true,
+      "lightness": true
+     },
+     {
+      "t": 1794791922565,
+      "number": "m122",
+      "type": "m",
+      "glossy": true,
+      "lightness": true
+     },
+     {
+      "t": 1794791925823,
+      "number": "m123",
+      "type": "m",
+      "glossy": true,
+      "lightness": true
+     },
+     {
+      "t": 1794791928655,
+      "number": "m124",
+      "type": "m",
+      "glossy": true,
+      "lightness": true
+     },
+     {
+      "t": 1794791931971,
+      "number": "m125",
+      "type": "m",
+      "glossy": true,
+      "lightness": true
+     },
+     {
+      "t": 1794791933746,
+      "number": "m126",
+      "type": "m",
+      "glossy": true,
+      "lightness": true
+     },
+     {
+      "t": 1794791941617,
+      "number": "m127",
+      "type": "m",
+      "glossy": true,
+      "lightness": true
+     },
+     {
+      "t": 1794791944862,
+      "number": "m128",
+      "type": "m",
+      "glossy": true,
+      "lightness": true
+     },
+     {
+      "t": 1794791966420,
+      "number": "m129",
+      "type": "m",
+      "glossy": true,
+      "lightness": true
+     }
+    ]
+   },
+   {
+    "image": "acharya_mrudula_076",
+    "description": "Ford badge vs rear window (one patch on the chrome badge, one on glass: bare-metal by the stricter rule)",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794792030043,
+      "number": "m144",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792031905,
+      "number": "m145",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "amir_adnan_044",
+    "description": "white SUV chrome grille bar",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794795027530,
+      "number": "m113",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795030605,
+      "number": "m114",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795033020,
+      "number": "m115",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795035993,
+      "number": "b116",
+      "type": "b",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795038023,
+      "number": "b117",
+      "type": "b",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795040121,
+      "number": "m118",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "amir_adnan_044",
+    "description": "white SUV fog-light chrome bezel",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794795193786,
+      "number": "m145",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794795200481,
+      "number": "m146",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795202748,
+      "number": "m147",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795204077,
+      "number": "m148",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795207335,
+      "number": "m149",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794795209977,
+      "number": "m150",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "visaria_keval_042",
+    "description": "stainless railings: both patches on the rail (i) or one (m)",
+    "confidence": "proposed",
+    "members": [
+     {
+      "t": 1794796361111,
+      "number": "i36",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794796367816,
+      "number": "i37",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794796373724,
+      "number": "i38",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794796382123,
+      "number": "i39",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794796432625,
+      "number": "i40",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794796442046,
+      "number": "i41",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794797498799,
+      "number": "m255",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794797501558,
+      "number": "m256",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794797509097,
+      "number": "m257",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794797511224,
+      "number": "m258",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794797513307,
+      "number": "m259",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794797516113,
+      "number": "m260",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "taiwei_cui_089",
+    "description": "galvanised chain-link fence mesh vs sign (fence patch mixes wire and background)",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794796030892,
+      "number": "m114",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794796032709,
+      "number": "m115",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794796043065,
+      "number": "m116",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794796045914,
+      "number": "m117",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "visaria_keval_069",
+    "description": "metal band on the wooden pole",
+    "confidence": "check",
+    "members": [
+     {
+      "t": 1794798056367,
+      "number": "b60",
+      "type": "b",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "adke_neel_006",
+    "description": "silver vertical trim channel at the brick / stone corner (anodised aluminium? owner decides metal finish or not)",
+    "confidence": "borderline",
+    "members": [
+     {
+      "t": 1794792996238,
+      "number": "m63",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793000679,
+      "number": "m64",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793006539,
+      "number": "m65",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793011782,
+      "number": "m66",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793015997,
+      "number": "m67",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793018800,
+      "number": "m68",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793021346,
+      "number": "m69",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793026079,
+      "number": "m70",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793030270,
+      "number": "m71",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793034815,
+      "number": "m72",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793037417,
+      "number": "m73",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793040921,
+      "number": "m74",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793042743,
+      "number": "m75",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793046211,
+      "number": "m76",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793048374,
+      "number": "m77",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793052814,
+      "number": "m78",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793145443,
+      "number": "m98",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793149187,
+      "number": "m99",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793151423,
+      "number": "m100",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793153092,
+      "number": "m101",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793155691,
+      "number": "m102",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793159823,
+      "number": "m103",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793166529,
+      "number": "m104",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793174653,
+      "number": "m105",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793178180,
+      "number": "m106",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793180072,
+      "number": "m107",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793185842,
+      "number": "m108",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793189489,
+      "number": "m109",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793193102,
+      "number": "m110",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793198270,
+      "number": "m111",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793201107,
+      "number": "m112",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793203936,
+      "number": "m113",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793208068,
+      "number": "m114",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "adke_neel_006",
+    "description": "dark bronze door frame (anodised metal? owner decides)",
+    "confidence": "borderline",
+    "members": [
+     {
+      "t": 1794792946753,
+      "number": "m49",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792949173,
+      "number": "m50",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792953795,
+      "number": "m51",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792960853,
+      "number": "m52",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792963271,
+      "number": "m53",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792967181,
+      "number": "m54",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792969133,
+      "number": "m55",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792971493,
+      "number": "m56",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793078056,
+      "number": "m84",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793079970,
+      "number": "m85",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793081759,
+      "number": "m86",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794793086044,
+      "number": "m87",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794793395434,
+      "number": "m137",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793397344,
+      "number": "m138",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793399240,
+      "number": "m139",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794793401213,
+      "number": "m140",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "acharya_mrudula_076",
+    "description": "grey cylinder by the fence (metal tank?)",
+    "confidence": "borderline",
+    "members": [
+     {
+      "t": 1794791615013,
+      "number": "i65",
+      "type": "i",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794791620778,
+      "number": "b66",
+      "type": "b",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794791630594,
+      "number": "i67",
+      "type": "i",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794792296442,
+      "number": "m188",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794792311027,
+      "number": "m189",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "visaria_keval_094",
+    "description": "sidewalk utility cover (cast iron)",
+    "confidence": "borderline",
+    "members": [
+     {
+      "t": 1794798453135,
+      "number": "i21",
+      "type": "i",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794798810349,
+      "number": "m102",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794798811196,
+      "number": "m103",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794798811962,
+      "number": "m104",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794798813186,
+      "number": "m105",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794798814218,
+      "number": "m106",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794798821743,
+      "number": "m107",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     },
+     {
+      "t": 1794798822934,
+      "number": "m108",
+      "type": "m",
+      "glossy": false,
+      "lightness": false
+     }
+    ]
+   },
+   {
+    "image": "visaria_keval_094",
+    "description": "Porsche hood crest badge (enamel on metal)",
+    "confidence": "borderline",
+    "members": [
+     {
+      "t": 1794798898045,
+      "number": "m132",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794798908556,
+      "number": "m133",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794798911084,
+      "number": "m134",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     },
+     {
+      "t": 1794798916568,
+      "number": "m135",
+      "type": "m",
+      "glossy": true,
+      "lightness": false
+     }
+    ]
+   }
+  ]
+ },
+ "searched": {
+  "acharya_mrudula_048": "red car windows, both wheel rims, background cars / houses / windows (no member there)",
+  "acharya_mrudula_076": "SUV rear window, tailgate chrome lettering / badge / exhaust tips (no pair on the tips), plate (painted, main set), left building windows, grey cylinder",
+  "adke_neel_006": "facade windows, camera domes, vertical trim channel, door frame, wall plaque (no member)",
+  "adke_neel_007": "building windows and shop door, silver car windows / wheels, hydrant chain (no pair on the chain)",
+  "amir_adnan_044": "SUV windshield / headlight / chrome grille / fog-light bezel, road-sign back (no pair), background cars (no member)",
+  "taiwei_cui_089": "chain-link fence and posts; the box is painted (main set)",
+  "visaria_keval_042": "stainless railings and post (pairs by the post are on its shadow on granite: main set); the grey pole and base are painted (main set)",
+  "visaria_keval_069": "hydrant chain and top nut (no pair), parked car windows (no pair), pole band; the hydrant is painted (main set)",
+  "visaria_keval_094": "Porsche windows / lamps / wheel / badge, van and SUV windows / lamps, utility cover"
+ },
+ "rule_mixed": "one patch on glass and one on metal -> bare-metal (stricter) [flag]"
+}

@@ -1,0 +1,31 @@
+{
+ "frozen_at": "2026-11-15T22:05:43",
+ "session": "glossy_confirm_9",
+ "input_json": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/illumination_edge/glossy_confirm/annotation/pairs_2026-11-16T05-27-35.json",
+ "json": "glossy_confirm/frozen/pairs_2026-11-16T05-27-35.json",
+ "json_sha256": "46b0a9645b8600cf56d94ba0500defabb8198f40f09148a9e24cfb72f50868a6",
+ "csv": "glossy_confirm/frozen/glossy_confirm_pairs.csv",
+ "csv_sha256": "f8993b289e8840051dcb4cb3d061ce30a8a8c3907f36be3e8329c692f41b5ffc",
+ "n_pairs": 1614,
+ "n_deleted": 93,
+ "check": {
+  "hard": [],
+  "n_soft": 1477
+ },
+ "annotate_pairs_v5_sha256": "0d95fba323e61d9303ed0b38c5cd56b685fe279d21e7a51169a241d39d917bf0",
+ "manifest_sha256": "34355f33841c4d14b568c2ad349be015595b185aaad73b24af9238a923895148",
+ "blind": true,
+ "strata_sha256": {
+  "glass_side.json": "b2e85ba0369caaa0201a36b47fe6b1aedb4fa26c96a41637a4f7133309bc227b",
+  "glass_over_backing.json": "e84c9a436ca52b1a2b5a0364456899c1f862985046ad97aa48babf18cc6884b9",
+  "bare_metal.json": "42832c44237ea23ce7b0e18ac88842bac45e332bab59754b1b78b5ea3b4e058b",
+  "thinning_kept.json": "e7b231849477af65a8a38be1a967440c3e2ae9f159136d12f119c44bc6b30659",
+  "counts.md": "c7c05fac06d631107955f1370096fde2576c2b7d94a25d5ed477bffcab398f90"
+ },
+ "strata_sizes": {
+  "glass_side": 76,
+  "glass_over_backing": 8,
+  "bare_metal": 79
+ },
+ "note": "blind to detections (none shown); the frozen step - material detector ran earlier for the Study 2 gate calibration (numbers only)"
+}
