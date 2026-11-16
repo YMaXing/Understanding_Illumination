@@ -3397,3 +3397,13 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - **Pages** (not in git; SHA-256):
   - `outputs/h35sb_ib/cards/index.html` (newly relaxed G i/b pairs and new confusions): `f6693d60cdcc011691079818b1a72ef29396a3f6ec3b985f9f8220842d64b194`;
   - `outputs/h35sb_ib/metal_new/index.html` (5 new B-image groups): `94811f84902ef9f8092ac6878e8eaffee6cb185b097af63989ee7d86556fd3c6`.
+
+## 2026-11-16: Study 2 bound line closed (owner)
+
+- The interior surface bound was tested once (a77c734 / 03e7bb9) and stays parked.
+- Where it was defined, recoveries were still blocked by H35-SB's other release tests. So the remaining glossy misses
+  are model-limited, not bound-limited.
+- **The bound line of work is closed.**
+- Further Study 2 work requires a metal / glass gate or a richer reflection model, and only after the downstream
+  pilot.
+- Recorded in NEXT_PLAN.md.

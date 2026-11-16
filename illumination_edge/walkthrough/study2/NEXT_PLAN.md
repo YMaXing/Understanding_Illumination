@@ -244,3 +244,13 @@ result.** Constants are fixed from here on. Any bug fix is recorded and the run 
 - crops (inspection-page format) of every newly relaxed G i/b pair and every new confusion, and crops of every added
   B-image release group;
 - synthetic v2 G1–G7 tables as context only.
+
+## Status after H35-SB-IB (owner, 2026-11-16): the bound line of work is closed
+
+- **The interior surface bound was tested once** (definition and rule a77c734; results 03e7bb9;
+  `walkthrough/study2/h35sb_ib.md`). It **stays parked**: R and S2 failed, S1 held.
+- Where the interior bound was defined, recoveries were still blocked by H35-SB's other release tests (D(S) < 2,
+  direction). **The remaining glossy misses are model-limited, not bound-limited.**
+- **The bound line of work is closed:** surface bound, clean-surface bound, interior bound and the dielectric cap.
+- **Further Study 2 work needs a metal / glass gate or a richer reflection model,** and starts only after the
+  downstream pilot. Until then H35-SB stays the working default by owner decision.
