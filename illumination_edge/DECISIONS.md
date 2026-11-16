@@ -3374,3 +3374,26 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - R counts gains (lost and net are reported);
   - 084 has no G / L tags, so it enters only the secondaries.
 - Constants are fixed from here on. Any bug fix is recorded, and the run repeated once with no constant change.
+
+## 2026-11-16: H35-SB-IB run (one descriptive run; rule committed first in a77c734): STAYS PARKED
+
+- **Run:** `h35sb_ib.py real` (27 images) and `synth` (340 synthetic v2 images, context only). Constants as
+  committed. No bug fix was needed and nothing was rerun.
+- **Check:** frozen H35-SB reproduces bit for bit on all 27 images (variants-v2 masks; frozen runner arms on the 14
+  confirmation / B images).
+- **Outcome under the pre-declared rule: "stays parked".**
+  - (R) fails: 0 thinned main-set G i/b pairs gained (all pairs 1 / 0).
+  - (S1) holds: 0 new main-set G m / L confusions.
+  - (S2) fails: 5 added released pixels inside a judged-metal group on taiwei_cui_104. 5 new B-image groups were
+    rendered for judgement; they do not change the label.
+- **Secondaries:**
+  - G i/b recall thinned 0.896 → 0.896 (all pairs 0.904 → 0.907);
+  - D(0.25) vs frozen H35-SB +0.0004 [+0.0000, +0.0013];
+  - 2 new confusions on 048's bare-metal stratum;
+  - fallback on 9,519 of 10,357 real surfaces (92 %; mostly fewer than 100 px after erosion).
+- **Synthetic G1 sanity:** where the interior bound is defined (715 of 1,908 surfaces), bound < S drops 27 % → 5 %.
+  Recall is unchanged.
+- **Study 2 stays paused until the downstream pilot.** H35-SB stays the working default by owner decision.
+- **Pages** (not in git; SHA-256):
+  - `outputs/h35sb_ib/cards/index.html` (newly relaxed G i/b pairs and new confusions): `f6693d60cdcc011691079818b1a72ef29396a3f6ec3b985f9f8220842d64b194`;
+  - `outputs/h35sb_ib/metal_new/index.html` (5 new B-image groups): `94811f84902ef9f8092ac6878e8eaffee6cb185b097af63989ee7d86556fd3c6`.
