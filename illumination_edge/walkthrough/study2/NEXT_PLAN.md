@@ -25,12 +25,12 @@ efficacy, safety 1 and safety 3 (misfires on bare / polished metal in 4 of 5 B i
 | case | construction | size | seed tag |
 |---|---|---|---|
 | G1 neutral dielectric gloss (control) | neutral S = F · L_env, F ~ U[0.04, 0.2] | 60 | 51 |
-| G2 coloured additive (sky-blue) | S = F · L_env · c_sky, F ~ U[0.04, 0.2], c_sky = a sky-blue chromaticity (log-chroma angle drawn from U[200°, 230°] in the ISD-orthogonal plane, saturation U[0.05, 0.15]), normalised to mean 1 | 60 | 52 |
-| G3 structured additive (mirrored scene) | S(x) = F · L_env · T(x): T = a flipped, scaled and blurred (σ ~ U[1, 4] px) crop of another base image, normalised to mean 1; F ~ U[0.04, 0.2] | 60 | 53 |
+| G2 coloured additive (sky-blue) | S = F · L_env · c_sky, F ~ U[0.04, 0.2] (dielectric scale, as G1). c_sky = exp(σ b), normalised to mean 1. b = the projection of log(0.8, 0.95, 1.25) onto the plane orthogonal to the region's mean ISD direction, rotated in that plane by φ ~ U[−15°, 15°], unit length; σ ~ U[0.05, 0.15] | 60 | 52 |
+| G3 structured additive (mirrored scene) | S(x) = F · L_env · T(x), F ~ U[0.04, 0.2] (dielectric scale, as G1). T = a crop of another base image (linear RGB, colour kept): scale U[0.5, 1.5], horizontal flip, blur σ ~ U[1, 4] px, normalised so the region mean of its mean channel is 1 | 60 | 53 |
 | G4 mixed-material surface | inside the glossy region, a band (width U[6, 20] px) of a second material next to the paint, sharing its geom region. Material: tyre / trim-like dark neutral (albedo U[0.02, 0.08]), or a lens-like saturated red (albedo U[0.05, 0.2]), 50 / 50. Neutral gloss as G1 on the paint only | 60 | 54 |
 | G5 metal | the region's body term set to 0. Image = R · E(x), R ~ U[0.5, 0.95] per image, E = the mirrored-scene texture of G3 (blur σ ~ U[0, 3] px: polished to brushed). The cast shadow modulates only a residual diffuse term of U[0, 0.03] | 40 | 55 |
 | G6 glass | clear glass: transmitted background (another base crop) plus a Fresnel reflection F ~ U[0.04, 0.1] of the mirrored scene. Glass over an opaque backing: the backing's albedo with the shadow, plus the same reflection. 20 + 20 | 40 | 56 |
-| G7 glossy lightness-only | lightness-only material edges with neutral gloss F ~ U[0.04, 0.2] on both sides | 30 | 57 |
+| G7 glossy lightness-only | lightness-only material edges with neutral gloss F ~ U[0.04, 0.2] on both sides. Each of the 30 lightness-only bases is used twice, with independent draws (base = i mod 30) | 60 | 57 |
 | v1 sets (continuity) | `outputs/major/glossy` (54), `outputs/major/glossy_lightonly` (30), unchanged | 84 | 23 / 35 |
 
 - **Measures:**
@@ -38,8 +38,20 @@ efficacy, safety 1 and safety 3 (misfires on bare / polished metal in 4 of 5 B i
     lightness-only illumination rate (G7), |s(4)|-weighted.
   - G4: whether the bound-setting pixels fall on the second material.
   - G5 and G6: the release rate on metal or glass pixels, and illumination detections there.
-- **[flag]** All ranges and sizes are my proposal. The F ranges follow the owner's reflectance ranges (dielectric
-  0.04–0.2, metal 0.5–0.95). The owner may change them before the build; once built, they are fixed.
+- **Owner changes (2026-11-15) before the build:** G7 size 60 (was 30). G2 and G3 magnitudes on the dielectric scale,
+  F 0.04–0.2 × L_env, as G1.
+- **Construction details,** fixed with the spec:
+  - L_env for construction is the *base* image's L_env (before the additive term). The variants compute L_env on the
+    final image, as at runtime.
+  - G4 band: a straight band through a random region pixel farther than 10 px from the GT centreline (else any
+    region pixel), at an angle ~ U[0, π). The band's value is (albedo / 0.3) × the region's shadowed mean-channel
+    brightness × the material colour (dark neutral (1, 1, 1) or red lens (1.8, 0.6, 0.6), normalised to mean 1);
+    0.3 is the nominal paint albedo.
+  - G6: the first 20 are clear glass, the last 20 glass over a backing. Clear glass: (1 − F) × another base crop as
+    the transmitted background, + F · L_env · T_refl.
+  - Textures (G3, G5, G6) come from base j = (i + 1 + randint(0, 59)) mod 60, never the image itself.
+- **The spec is frozen** in `walkthrough/study2/synth_glossy_v2_spec.json` (SHA-256 in DECISIONS.md). The builder
+  reads its parameters only from that file.
 
 ## 2. Variants (in order; constants fixed here)
 
@@ -67,7 +79,8 @@ efficacy, safety 1 and safety 3 (misfires on bare / polished metal in 4 of 5 B i
   - "Another cluster" means that nearest cluster is not the pixel's own surface, or it is farther than 0.05 from every
     cluster.
 - The bound is then the 5th percentile of 0.95 min(A, B) over the remaining candidates.
-  - If fewer than 10 candidates remain, the surface keeps its H35-SB bound **[flag]**.
+  - If fewer than 10 candidates remain, the surface keeps its frozen H35-SB bound. **The number of fallback surfaces
+  is reported** (confirmed by the owner, 2026-11-15).
 - **Fixed constants:** radius 0.05; 5th percentile; minimum 10 remaining candidates.
 
 ### 2.3 Illuminant-line S
@@ -77,8 +90,11 @@ efficacy, safety 1 and safety 3 (misfires on bare / polished metal in 4 of 5 B i
   - S = s · c(β), c(β) = norm((1 − β) d + β a), β ∈ {0, 0.25, 0.5, 0.75, 1}.
   - d / a = exp(± k u / 2), normalised to mean 1, with u = the ISD direction and k = the image's calibrated shadow step
     s_cal (Study 1d calibration).
-- (s, β) is surface-shared and fitted as H35-SB. The bound is the H35-SB surface bound applied per channel: S_c ≤ the
-  5th percentile of 0.95 min(A_c, B_c) **[flag: the per-channel reading of the SB bound]**.
+- (s, β) is surface-shared and fitted as H35-SB. The bound is the **per-channel** H35-SB surface bound (confirmed by
+  the owner, 2026-11-15): S_c ≤ the 5th percentile over the surface's candidates of 0.95 min(A_c, B_c), so
+  s ≤ min_c(bound_c / c_c(β)).
+- k = the image's calibrated shadow step, as Study 2's `calibrate_image`: the median along-ISD step of the frozen
+  detector's continuation contours, falling back to the median step contrast, else 2.5.
 - **Fixed constants:** the 5 β values; s on the 40-step grid; everything else as H35-SB.
 
 ## 3. Evaluation (descriptive only)

@@ -3270,3 +3270,22 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
     are fixed;
   - the statement that none of these images can validate a variant.
 - **§4, pilot glossy breakdown:** default vs h29 vs sm on 084 + the 21 glossy + the 5 B images.
+
+## 2026-11-15: NEXT_PLAN.md confirmations and synthetic glossy v2 spec FROZEN (owner; before the build)
+
+- **Confirmed:**
+  - Variant 2 falls back to the frozen H35-SB bound when fewer than 10 candidates remain; the number of fallback
+    surfaces is reported.
+  - Variant 3 uses the per-channel surface bound.
+- **Synthetic v2 changes before the build:**
+  - G7 size 60 (each of the 30 lightness-only bases twice, with independent draws).
+  - G2 and G3 additive magnitudes on the dielectric scale (F 0.04–0.2 × environment brightness), as G1.
+- **Construction details fixed with the spec** (recorded in NEXT_PLAN.md §1):
+  - the sky-blue direction;
+  - the texture source;
+  - the G4 band;
+  - G6 clear vs backing;
+  - L_env for construction from the base image.
+- **Frozen spec:** `walkthrough/study2/synth_glossy_v2_spec.json`, SHA-256
+  `c6e05f3973cfc1d428ac6efaa7111cb8323689a9690c6440933823488825d074`. It covers sizes, ranges and seed tags 51–57. The
+  builder reads its parameters only from this file and refuses on a hash mismatch.

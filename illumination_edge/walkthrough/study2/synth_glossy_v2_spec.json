@@ -1,0 +1,27 @@
+{
+ "name": "synthetic glossy v2",
+ "frozen": "2026-11-15 (owner), before the build",
+ "rng": "numpy.random.default_rng([0, i, tag]); i = case index 0..size-1",
+ "bases_v2": "outputs/benchmark_v2/manifest.csv rows with set == base, in file order (60); base = bases[i % 60]",
+ "bases_lightness": "major_edges.set_items('lightness') in order (30); base = bases[i % 30]",
+ "regions": "make_benchmark.geom_regions of the base stem's geom_v1_1 w; v2 cases: regions holding the GT centreline, up to the 2 largest with >= 10 % of it (else the largest), as major_edges glossy v1; G7: regions holding lightness-only masks, as walkthrough_h35 glossy_lightonly",
+ "L_env_construction": "base image: 99.5th percentile of mean-channel linear brightness over pixels with all channels in (0, 65000) and not on the base stem's geom_v1_1 sky mask",
+ "noise": "shot noise on every added term: N(0, sqrt(g_c * S_c)) per channel, g_c from the base GT noise (v2) or material_edges.estimate_noise (lightness); values clipped to [0, 65535], rounded",
+ "texture": "base j = (i + 1 + rng.integers(0, 59)) % 60, linear RGB; scale ~ U[0.5, 1.5]; horizontal flip; random crop of the region bbox; Gaussian blur sigma per case; normalised so the region mean of the mean channel is 1 (colour kept)",
+ "cases": {
+  "G1": {"size": 60, "tag": 51, "base": "v2", "F": [0.04, 0.2], "S": "F * L_env, neutral, per region"},
+  "G2": {"size": 60, "tag": 52, "base": "v2", "F": [0.04, 0.2], "sky_log_rgb": [-0.2231, -0.0513, 0.2231], "phi_deg": [-15, 15], "sigma": [0.05, 0.15],
+         "S": "F * L_env * c_sky; c_sky = exp(sigma * b), b = unit projection of sky_log_rgb onto the plane orthogonal to the region's mean unit ISD, rotated by phi about the ISD axis; c_sky normalised to mean 1"},
+  "G3": {"size": 60, "tag": 53, "base": "v2", "F": [0.04, 0.2], "blur_sigma": [1, 4], "S": "F * L_env * T(x)"},
+  "G4": {"size": 60, "tag": 54, "base": "v2", "F": [0.04, 0.2], "band_width_px": [6, 20], "centreline_clearance_px": 10,
+         "materials": {"dark_neutral": {"p": 0.5, "albedo": [0.02, 0.08], "colour": [1, 1, 1]}, "red_lens": {"p": 0.5, "albedo": [0.05, 0.2], "colour": [1.8, 0.6, 0.6]}},
+         "paint_albedo_nominal": 0.3,
+         "S": "band = region pixels within width/2 of a line through a random region pixel > 10 px from the GT centreline (else any), angle ~ U[0, pi); band value = (albedo / 0.3) * mean-channel(image) * colour/mean(colour); neutral F * L_env on the region minus the band"},
+  "G5": {"size": 40, "tag": 55, "base": "v2", "R": [0.5, 0.95], "blur_sigma": [0, 3], "residual_diffuse": [0, 0.03], "S": "region := R * L_env * T(x) + d * image (the cast shadow modulates only d * image)"},
+  "G6": {"size": 40, "tag": 56, "base": "v2", "F": [0.04, 0.1], "blur_sigma": [1, 4], "clear_first": 20,
+         "S": "clear (i < 20): region := (1 - F) * background crop (another base, scaled to the region's mean brightness) + F * L_env * T_refl; backing (i >= 20): region := image + F * L_env * T_refl"},
+  "G7": {"size": 60, "tag": 57, "base": "lightness", "F": [0.04, 0.2], "S": "F * L_env, neutral, per region holding a lightness-only mask"}
+ },
+ "v1_sets_unchanged": ["outputs/major/glossy (54)", "outputs/major/glossy_lightonly (30)"],
+ "step_and_material": "step: baseline_ref.step_batch (../edges step detector, defaults); material: material_edges.detect (frozen detector) on the synthetic image with the base ISD"
+}
