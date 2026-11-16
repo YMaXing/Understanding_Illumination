@@ -3350,3 +3350,27 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - The bound comes from the eroded region's darkest pixels, with the same percentile and margin as H35-SB.
   - Development on synthetic v2 + the 21 glossy images + 084 only; validation only on new captures.
 - Recorded in NEXT_PLAN.md.
+
+## 2026-11-16: H35-SB-IB (interior surface bound) and its decision rule, DEFINED before any run (owner)
+
+- **Purpose:** one descriptive run to decide whether Study 2 resumes before the downstream pilot. Nothing is adopted
+  or frozen, whatever the result.
+- **Definition:** in full in NEXT_PLAN.md ("H35-SB-IB"). Frozen H35-SB on H29 with one change, the bound:
+  - the region: within the geom region, the 8-connected component around each surface's lit-side seed point, with
+    invariant log-chromaticity (mean-removed log B5 projected orthogonal to the local ISD) within r_inv = 0.05 of the
+    seed's;
+  - eroded by 5.5 px;
+  - bound = the 5th percentile of 0.95 × the smallest channel of B5 over the eroded region;
+  - fallback to the frozen bound if fewer than 100 pixels remain (counted).
+- **Decision rule:**
+  - (R): ≥ 5 main-set G i/b pairs gained (thinned, weight form).
+  - (S1): no new main-set G m / L confusion (all pairs).
+  - (S2): no added released pixels in judged-metal groups, and no new B-image group judged metal (pending until judged).
+  - Outcome: "resume Study 2 before the pilot" only if all three hold; else "stays parked".
+- **[flag] Operational choices, made before the run:**
+  - the lit-side point is the seed moved 3 px up the B5 log-luminance gradient (2 / 1 px fallbacks);
+  - B5 validity as region_dark;
+  - 8-connectivity;
+  - R counts gains (lost and net are reported);
+  - 084 has no G / L tags, so it enters only the secondaries.
+- Constants are fixed from here on. Any bug fix is recorded, and the run repeated once with no constant change.

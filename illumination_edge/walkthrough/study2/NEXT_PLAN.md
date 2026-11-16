@@ -189,3 +189,58 @@ efficacy, safety 1 and safety 3 (misfires on bare / polished metal in 4 of 5 B i
   - The bound comes from the eroded region's darkest pixels, with the same percentile and margin as H35-SB (5th
     percentile of 0.95 × the smallest channel).
   - Development on synthetic v2 + the 21 annotated glossy images + 084 only; validation only on new captures.
+
+## H35-SB-IB: interior surface bound, one descriptive run (owner, 2026-11-16; defined before any run on real images)
+
+Decides only whether Study 2 resumes before the downstream pilot. **Nothing is adopted or frozen, whatever the
+result.** Constants are fixed from here on. Any bug fix is recorded and the run repeated once, with no constant change.
+
+**Variant H35-SB-IB** = frozen H35-SB on the H29 base with ONE change, the surface bound:
+
+1. **Invariant log-chromaticity** per pixel: c(x) = P_u (l(x) − mean_ch l(x)).
+   - l = log(max(B5, 1)), where B5 is the 5 × 5 box mean per channel. Only pixels whose 5 × 5 window is fully valid
+     (all channels in (0, 65000)) are used, as `walkthrough_h35.region_dark`.
+   - u is the local unit ISD vector from the same ISD map H35-SB uses; P_u projects onto the plane orthogonal to u.
+2. **Seed:** each H35-SB surface's seed candidate (the seed pixel of `walkthrough_h35.surfaces`, replicated and
+   asserted equal). **[flag]** Its lit-side point is the seed moved 3 px along the unit gradient of log mean-channel
+   B5, toward increasing brightness, and rounded. If that pixel is invalid or outside the geom region, 2 px and then
+   1 px are tried. If none works, the surface falls back (counted).
+3. **Surface region:** the 8-connected component containing the lit-side point of the set {same geom_v1_1 region,
+   valid B5, |c − c(lit point)| ≤ r_inv = 0.05}.
+4. **Erosion:** keep the region's pixels whose Euclidean distance to the region's complement is > 5.5 px (a disk of
+   radius 5.5 px, the side-mean reach).
+5. **Bound:** the 5th percentile, over the eroded region, of 0.95 × the smallest channel of B5 (H35-SB's percentile
+   and margin).
+6. **Fallback:** if the eroded region has fewer than 100 pixels, the frozen H35-SB bound is used. The number of
+   fallback surfaces is reported.
+7. Everything else is unchanged: neutral, surface-shared S on the 40-step grid up to the bound; D(S) < 2; direction
+   cosine ≥ 0.5; the min-length rule; soft map 2 / 1.
+
+**Pre-declared decision rule** (H35-SB-IB vs frozen H35-SB, both on H29). Data: the 21 annotated glossy images
+(frozen labels and strata) + taiwei_cui_084; 084 carries no G / L tags, so it enters only the secondaries.
+- **(R) Recovery:** at least 5 main-set G i/b pairs relaxed by H35-SB-IB and not by frozen H35-SB (thinned at 30 px,
+  pass/fail weight form). **[flag]** R counts pairs gained, not the net change; pairs lost and the net are reported.
+- **(S1) Safety:** no new confusion on any main-set G m or L pair, all pairs (confused under H35-SB-IB, not under
+  frozen H35-SB; weight form, contours ≥ 16 px).
+- **(S2) Metal:** on the 5 B images, both of:
+  - no added released pixels (released by H35-SB-IB, not by frozen H35-SB) inside the owner's judged-metal groups
+    (`outputs/glossy_confirm_run/metal/verdict.json`);
+  - no NEW release group (outside all frozen-H35-SB groups) that the owner judges to be on metal. New groups are
+    rendered for judgement, and S2 stays **pending** until the owner judges them.
+- **Outcome:** "resume Study 2 before the pilot" only if R, S1 and S2 all hold; otherwise "stays parked". The label is
+  reported as pending while S2 awaits judgement.
+
+**Checks before comparing:**
+- Frozen H35-SB reproduces the committed results bit for bit on all 22 + 5 images: the material masks of the variants
+  v2 run, and the frozen runner's arms where they exist.
+- Sanity only (cannot change constants): on synthetic v2 G1, the share of surfaces with bound < true S and the median
+  bound / S, for both arms.
+
+**Report** (descriptive; none of these images can validate a variant):
+- R / S1 / S2 and the label;
+- G i/b recall and the share of H29-missed weight recovered; new non-glossy confusions; glass-side / bare-metal
+  releases; overall D(0.25) / D(0.5) vs frozen H35-SB with image-bootstrap CIs and LOO ranges; a per-image table;
+  fallback counts;
+- crops (inspection-page format) of every newly relaxed G i/b pair and every new confusion, and crops of every added
+  B-image release group;
+- synthetic v2 G1–G7 tables as context only.
