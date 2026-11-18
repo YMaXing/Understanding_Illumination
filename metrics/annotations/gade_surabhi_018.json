@@ -1,0 +1,14 @@
+{
+ "schema_version": "1.1",
+ "image": "gade_surabhi_018",
+ "set": "draw54",
+ "split": "test",
+ "seen_in_training": "unknown",
+ "width": 768,
+ "height": 1020,
+ "image_sha256": "7fc8fddadb855b6665eccad264898171c7930e9f40e25e8b7ffd8402f809e456",
+ "pairs": [],
+ "s_seed_log": [],
+ "legacy": {},
+ "deleted_pairs": []
+}

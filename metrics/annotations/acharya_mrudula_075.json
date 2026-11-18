@@ -1,0 +1,14 @@
+{
+ "schema_version": "1.1",
+ "image": "acharya_mrudula_075",
+ "set": "draw54",
+ "split": "val",
+ "seen_in_training": "unknown",
+ "width": 768,
+ "height": 1023,
+ "image_sha256": "4b0e82b5d133c0a48de42472a75472718955a0928dc078bdce8d59fc45e5a3e9",
+ "pairs": [],
+ "s_seed_log": [],
+ "legacy": {},
+ "deleted_pairs": []
+}

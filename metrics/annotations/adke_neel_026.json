@@ -1,0 +1,14 @@
+{
+ "schema_version": "1.1",
+ "image": "adke_neel_026",
+ "set": "draw54",
+ "split": "train",
+ "seen_in_training": "unknown",
+ "width": 768,
+ "height": 1020,
+ "image_sha256": "28e34d1851734e2e6fb0226179f57fe91426407352161e36ff8ec04a963305d4",
+ "pairs": [],
+ "s_seed_log": [],
+ "legacy": {},
+ "deleted_pairs": []
+}

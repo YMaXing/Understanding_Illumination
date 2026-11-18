@@ -1,0 +1,14 @@
+{
+ "schema_version": "1.1",
+ "image": "visaria_keval_090",
+ "set": "draw54",
+ "split": "train",
+ "seen_in_training": "unknown",
+ "width": 768,
+ "height": 1365,
+ "image_sha256": "9e915dee48748540213d8d2ebbc86b37b57f476a8302c2885cd043a3d6d634d4",
+ "pairs": [],
+ "s_seed_log": [],
+ "legacy": {},
+ "deleted_pairs": []
+}

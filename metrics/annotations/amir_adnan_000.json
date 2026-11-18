@@ -1,0 +1,14 @@
+{
+ "schema_version": "1.1",
+ "image": "amir_adnan_000",
+ "set": "draw54",
+ "split": "train",
+ "seen_in_training": "unknown",
+ "width": 768,
+ "height": 1023,
+ "image_sha256": "eaa1204ac6896b8f1aebf31ac026d05ee57ea12ec6b7c962d703a656624a0095",
+ "pairs": [],
+ "s_seed_log": [],
+ "legacy": {},
+ "deleted_pairs": []
+}

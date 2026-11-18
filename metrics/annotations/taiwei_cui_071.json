@@ -1,0 +1,14 @@
+{
+ "schema_version": "1.1",
+ "image": "taiwei_cui_071",
+ "set": "draw54",
+ "split": "train",
+ "seen_in_training": "unknown",
+ "width": 768,
+ "height": 1023,
+ "image_sha256": "c8ed789536bef9646058e14c5e698e0fedef7589d4412f30dda63cd1a9674e8b",
+ "pairs": [],
+ "s_seed_log": [],
+ "legacy": {},
+ "deleted_pairs": []
+}

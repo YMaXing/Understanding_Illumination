@@ -1,0 +1,14 @@
+{
+ "schema_version": "1.1",
+ "image": "baskar_akilan_056",
+ "set": "draw54",
+ "split": "val",
+ "seen_in_training": "unknown",
+ "width": 768,
+ "height": 1023,
+ "image_sha256": "9f77a88a8886f052aeb86c673653a9ae57a09d8df87fb1ce4d9494da68503eb5",
+ "pairs": [],
+ "s_seed_log": [],
+ "legacy": {},
+ "deleted_pairs": []
+}
