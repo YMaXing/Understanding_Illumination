@@ -268,3 +268,33 @@ Owner rulings, 2026-11-18. They override Part A and earlier deltas where they di
   swaps and the 2 marginal pairs.
 - **Version control.** metrics/ (including annotations/) is committed on branch `metrics-v1`; runs/ and caches are
   ignored. No writes outside metrics/.
+
+## Deltas from Checkpoint 2
+
+Owner rulings, 2026-11-18. They override Part A and earlier deltas where they differ.
+
+- **Synthetic shadow.** The synthetic penumbra mixes lit and shadow light in linear space (physical), not in log space.
+- **D1, texture tolerances (R-flat kinds i, s, same-material d).**
+  - k_tex = 2.5: endpoint pass E ≤ τ_eff = max(τ, 2.5 · se_tex).
+  - Profile pass H_R ≤ max(τ, H_I), with σ_t = 3 px (instead of 1.5) for textured pairs (se_tex > 0.0333), per
+    §2's "raise σ_t for textured materials".
+  - Tested and not adopted (pre-declared rule): H_ref = max_t ‖p_I(t) − iso_I(t)‖ (per-channel isotonic fit). On the
+    30-seed Monte Carlo it gave 57.5% ground-truth false fails on strong texture vs 16.7% for σ_t = 3 px (moderate:
+    4.1% vs 1.5%). `texture.profile_ref: iso` remains as a config option only.
+  - Textured pairs stay in the headline. Reports show the textured stratum separately, and the synthetic ground-truth
+    false-fail rate (`metrics/reference/texture_mc_d1.json`) as the error floor.
+- **D2.** §4's `structured_path` is renamed **`input_excursion`** (H_I > τ). It is a stratum only; those pairs stay in
+  the headline. Reports show m error with and without input_excursion pairs, and a per-type cross-tabulation of
+  input_excursion × textured × geom_cross on the headline sets.
+- **D3.** geom_cross = the A–B segment passes a geom_v1_1 pixel with w < 0.5 (repo convention).
+- **D4, distant pairs (corrects §5 and §8 wording).** Every same-material d pair (material and illumination labels
+  both sure) is in Long-range, whatever its illumination label, stratified by it (§4 table). Only same-illumination,
+  different-material d pairs are diagnostic (L drift). §5's exclusion "same-illumination d pairs" and §8's
+  "distant same-illumination pairs: diagnostic only" mean these different-material pairs only.
+- **D5.** P(ℓL) := P(ℓI) − P(ℓR) and p_L := p_I − p_R, so ΔℓL = ΔℓI − ΔℓR holds exactly.
+- **D6.** se_tex is computed on ℓI only, never on the prediction.
+- **D7.** Bin edges: reversed < 0 ≤ full leak < 0.2 ≤ partial ≤ 1 < overshoot. Textured stratum: se_tex > 0.0333,
+  fixed across the τ sweep.
+- **low_contrast (new).** For i and m pairs, low_contrast = ‖ΔℓI‖ ≤ τ, evaluated at each τ of the sweep. Such pairs
+  pass under every decomposition and carry no split information: they are excluded from Split and counted. Not
+  applied to s pairs.

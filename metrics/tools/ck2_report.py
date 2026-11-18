@@ -26,7 +26,7 @@ import migrate_v0 as MG  # noqa: E402
 
 COLS = ["id", "image", "set", "annotator", "type", "kind", "confidence", "length_px", "ar", "br", "nI", "nR", "nL",
         "alpha", "H_I", "H_R", "H_L", "E", "H", "se_noise", "se_tex", "textured", "invalid", "geom_cross",
-        "detector_split", "length_out_of_range", "low_snr", "structured_path", "alpha_defined", "tolE_wide",
+        "detector_split", "length_out_of_range", "low_snr", "input_excursion", "alpha_defined", "tolE_wide",
         "tolH_wide", "pass_plain", "pass_wide", "bin_plain", "bin_wide", "both_step", "exclusions", "dI", "dR", "dL"]
 
 
@@ -77,7 +77,7 @@ def main():
         L.append("pairs by kind: " + ", ".join(f"{k} {cnt[k]}" for k in SM.KINDS) + "  ")
         L.append("exclusion reasons (a pair can have several): " + ", ".join(f"{k} {v}" for k, v in sorted(ex.items())) + "  ")
         L.append("flags: " + ", ".join(f"{k} {v}" for k, v in fl.items()) +
-                 f", structured_path (H_I > tau) {sum(1 for _, J, _ in any_ if J[tau]['structured_path'])}  ")
+                 f", input_excursion (H_I > tau) {sum(1 for _, J, _ in any_ if J[tau]['input_excursion'])}  ")
         L += ["", "| baseline | kind | eligible | error plain | error wide |", "|---|---|---|---|---|"]
         for b, res in sub.items():
             sp, sw = SM.by_kind(res, tau, "plain"), SM.by_kind(res, tau, "wide")

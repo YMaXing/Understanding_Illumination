@@ -49,7 +49,8 @@ noise:
 # Reported + stratum only; never excludes. R-flat types (i, s, same-material d): E <= max(tau, k_tex * se_tex),
 # H_R <= max(tau, H_I). m (and the d L-drift diagnostic) keep plain tau.
 texture:
-  k_tex: 2
+  k_tex: 2.5                 # Checkpoint 2 D1 (fallback approved; was 2)
+  profile_ref: H_I           # R-flat H tolerance reference: H_I (ruled) | iso (H_ref, D1 alternative under test)
   textured_se_tex: 0.0333    # stratum: textured if se_tex > this (= tau/3 at tau 0.10; fixed across the tau sweep)
 
 # Path profile (§2).
@@ -57,8 +58,8 @@ profile:
   step_px: 1
   band_half_width_px: 1
   sigma_t_px: 1.5
-  sigma_t_textured_px: null    # §2 'raise sigma_t for textured materials': if set, profiles of pairs with
-                               # se_tex > texture.textured_se_tex use this sigma_t (proposal, Checkpoint 2; off = ruled)
+  sigma_t_textured_px: 3       # §2 'raise sigma_t for textured materials' (Checkpoint 2 D1 fallback): profiles of
+                               # pairs with se_tex > texture.textured_se_tex use this sigma_t; null = off
 
 # Pair types (C4): type decides near vs distant; lengths are tool warnings and a flag only.
 pairs:

@@ -25,6 +25,9 @@ from core import config as K, pair_metrics as PM  # noqa: E402
 import synth as S  # noqa: E402
 
 KS = (2.0, 2.5, 3.0)
+# profile options (all at the config k_tex): name -> (sigma_t_textured_px, profile_ref)
+OPTIONS = {"ruled": (None, "H_I"), "sigma3": (3, "H_I"), "sigma4": (4, "H_I"), "sigma6": (6, "H_I"),
+           "iso": (None, "iso"), "iso_sigma3": (3, "iso")}
 
 
 def textured_pairs(rs=(1, 2, 3)):
@@ -40,20 +43,21 @@ def main():
     ap.add_argument("--seeds", type=int, default=30)
     ap.add_argument("--grey", type=float, nargs="+", default=[0.10, 0.20])
     ap.add_argument("--chroma", type=float, default=0.04)
-    ap.add_argument("--sigmas", type=float, nargs="+", default=[0, 3, 4, 6], help="0 = ruled (sigma_t 1.5 for all)")
+    ap.add_argument("--options", nargs="+", default=["ruled", "sigma3", "iso"], choices=list(OPTIONS))
     ap.add_argument("--out")
     a = ap.parse_args()
     base = K.load_config()
     tau = base["thresholds"]["tau"]
     P = textured_pairs()
     cfgs = {}
-    for s in a.sigmas:
+    for s in a.options:
         c = copy.deepcopy(base)
-        c["profile"]["sigma_t_textured_px"] = s or None
+        c["profile"]["sigma_t_textured_px"], c["texture"]["profile_ref"] = OPTIONS[s]
         cfgs[s] = c
-    out = {}
+    out, allT = {}, {}
     for g in a.grey:
         T = defaultdict(lambda: defaultdict(float))
+        allT[g] = T
         for seed in range(a.seeds):
             sc = S.scene(seed, tex_grey=g, tex_chroma=a.chroma)
             img = S.image_dict(base, sc)
@@ -73,21 +77,32 @@ def main():
                         c["fail_wide_H"] += not rec["H"] <= j["tolH_wide"]
                         for k in KS:
                             c[f"E_gt_{k}"] += not rec["E"] <= max(tau, k * rec["se_tex"])
-        out[g] = {f"{k[0]}|{k[1]}|{k[2]}": dict(v) for k, v in T.items()}
         print(f"\ntexture grey SD {g}, chroma SD {a.chroma}; {a.seeds} seeds x {len(P) // 3} pairs per r; tau {tau}")
-        print(f"{'sigma_t tex':11s} {'r':3s} {'textured':>8s} | GT: {'plain':>6s} {'wide':>6s} {'(E/H)':>13s} "
+        print(f"k_tex {base['texture']['k_tex']}")
+        print(f"{'option':11s} {'r':3s} {'textured':>8s} | GT: {'plain':>6s} {'wide':>6s} {'(E/H)':>13s} "
               f"{'E k2/2.5/3':>17s} | halo: {'H det':>6s} {'E ok':>6s}")
-        for s in a.sigmas:
-            for r in ("r1", "r2", "r3"):
+        for s in a.options:
+            for r in ("r1", "r2", "r3", "all"):
+                if r == "all":
+                    for pn in ("GT", "halo"):
+                        agg = defaultdict(float)
+                        for rr in ("r1", "r2", "r3"):
+                            for kk, vv in T[(s, rr, pn)].items():
+                                agg[kk] += vv
+                        T[(s, "all", pn)] = agg
                 G, Hh = T[(s, r, "GT")], T[(s, r, "halo")]
                 n = G["n"]
                 pc = lambda c, k: f"{100 * c[k] / c['n']:5.1f}%"
-                print(f"{('ruled 1.5' if not s else f'{s:g}'):11s} {r:3s} {pc(G, 'textured'):>8s} | "
+                print(f"{s:11s} {r:3s} {pc(G, 'textured'):>8s} | "
                       f"{pc(G, 'fail_plain'):>10s} {pc(G, 'fail_wide'):>6s} {pc(G, 'fail_wide_E') + '/' + pc(G, 'fail_wide_H'):>13s} "
                       f"{'/'.join(f'{100 * G[f'E_gt_{k}'] / n:.1f}' for k in KS):>17s} | "
                       f"{pc(Hh, 'fail_wide_H'):>12s} {100 - 100 * Hh['fail_wide_E'] / Hh['n']:5.1f}%")
+    for g, T in allT.items():
+        out[g] = {f"{k[0]}|{k[1]}|{k[2]}": dict(v) for k, v in T.items()}
     if a.out:
-        Path(a.out).write_text(json.dumps(dict(args=vars(a), tau=tau, results=out), indent=1))
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out).write_text(json.dumps(dict(args=vars(a), tau=tau, k_tex=base["texture"]["k_tex"], options={k: OPTIONS[k] for k in a.options},
+                                               results=out), indent=1))
 
 
 if __name__ == "__main__":

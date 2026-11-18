@@ -94,3 +94,37 @@ def excursion(p, a, b):
         q = a[None, :]
     dist = channel_norm(p - q)
     return float(np.nanmax(dist)) if np.isfinite(dist).any() else float("nan")
+
+
+def _pav_increasing(y):
+    """Pool-adjacent-violators: least-squares non-decreasing fit of the 1-D array y."""
+    vals, wts, lens = [], [], []
+    for v in y:
+        vals.append(float(v))
+        wts.append(1.0)
+        lens.append(1)
+        while len(vals) > 1 and vals[-2] > vals[-1]:
+            w = wts[-2] + wts[-1]
+            v2 = (vals[-2] * wts[-2] + vals[-1] * wts[-1]) / w
+            n2 = lens[-2] + lens[-1]
+            del vals[-1], wts[-1], lens[-1]
+            vals[-1], wts[-1], lens[-1] = v2, w, n2
+    return np.repeat(vals, lens)
+
+
+def isotonic(y):
+    """Per channel, the better (smaller SSE) of the non-decreasing and non-increasing least-squares fits."""
+    up = _pav_increasing(y)
+    dn = -_pav_increasing(-y)
+    return up if np.sum((y - up) ** 2) <= np.sum((y - dn) ** 2) else dn
+
+
+def iso_excursion(p):
+    """H_ref = max_t channel-norm of p(t) - iso(t) (Checkpoint 2, D1 alternative): the input's wiggle about its own
+    per-channel monotone fit (removes the step, keeps the texture). NaN if no finite sample."""
+    fin = np.all(np.isfinite(p), axis=-1)
+    if not fin.any():
+        return float("nan")
+    q = p[fin]
+    fit = np.stack([isotonic(q[:, c]) for c in range(q.shape[1])], axis=-1)
+    return float(np.max(channel_norm(q - fit)))

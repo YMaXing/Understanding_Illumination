@@ -10,8 +10,8 @@ approved decisions, deviations with reasons, open questions.
 |---|---|---|
 | 0 Recon | done; Checkpoint 0 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
 | 1 Schema, I/O, migration | done; Checkpoint 1 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
-| 2 Pair metrics and tests | **done, at Checkpoint 2, awaiting owner approval** | 2026-11-18 |
-| 3 Aggregation, diagnostics, CLI | not started (baselines only: no network, B1) | |
+| 2 Pair metrics and tests | done; Checkpoint 2 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
+| 3 Aggregation, diagnostics, CLI | **in progress** (baselines only: no network, B1) | 2026-11-18 |
 | 4 Annotation tool | not started | |
 | 5 Review mode and docs | not started | |
 
@@ -146,23 +146,33 @@ and caches ignored. No further writes outside metrics/ (the 9 venv .pyc stay). E
 6. `predictions.log_L_tol` = 1e-5 for the optional float32 `log_L` key (two float32 roundings at |log| ≈ 11 already
    reach ~1e-6); our own ℓL is float64 and meets 1e-6 exactly.
 
-## Open questions (Checkpoint 2)
+## D1 alternative test (pre-declared, 2026-11-18, before running)
 
-- **D1. Texture tolerances.** The ruled rule leaves 1.6–8% GT false fails at moderate texture and ~40–45% at strong
-  texture, mostly from H_R <= max(tau, H_I). Lean: sigma_t 3 px for textured pairs (§2's own provision; config switch
-  exists) + k_tex 2.5; report the textured stratum separately because strong texture stays unsolved.
-- **D2. structured_path** (H_I > tau) fires on 42% of headline pairs (i 20%, m 62%), so it is not specific to seams.
-  Cause not established (candidates: linear-space mixing over wide transitions, texture, seams). Only a flag and the
-  R-flat H tolerance use it. Lean: keep the definition; use it as the i stratum per §5; report the m rate only.
-- **D3. geom_cross** = segment crosses geom_v1_1 w < 0.5 (repo convention): flags 41% of headline pairs. Lean: keep.
-- **D4. Same-material, same-illumination d pairs:** §4 table puts every same-material d pair in Long-range (stratified
-  by illumination); §5 / §8 exclude "same-illumination d pairs". Lean: §4 (only d_L, same illumination + different
-  material, is diagnostic). No d pairs exist yet.
-- **D5.** P(ℓL) := P(ℓI) − P(ℓR) and p_L := p_I − p_R (medians are not additive; this makes §2's "ΔℓL = ΔℓI − ΔℓR
-  exactly" hold). Lean: keep.
-- **D6.** se_tex is computed on ℓI, never on the prediction, so a model cannot widen its own tolerance. Lean: keep.
-- **D7.** Bin edges: reversed < 0 <= full_leak < 0.2 <= partial <= 1 < overshoot. textured stratum: se_tex > 0.0333,
-  fixed across the tau sweep.
+Owner rule: adopt H_ref = max_t ||p_I(t) - iso_I(t)|| (R-flat profile pass H_R <= max(tau, H_ref) at the default
+sigma_t) only if it beats sigma_t,tex = 3 px on strong-texture GT false fails with halo detection >= 90%; otherwise
+keep sigma_t,tex = 3 px. My reading, fixed before the run:
+- iso_I: per channel, pool-adjacent-violators isotonic fit of p_I over its finite samples, increasing or decreasing,
+  whichever has the smaller squared residual.
+- "strong-texture false fails": widened GT false-fail rate at grey SD 0.20, pooled over r = 1, 2, 3 (750 pairs x 30
+  seeds); H_ref must be strictly lower than sigma_t 3.
+- "halo detection >= 90%": in every (texture level, r) cell, under H_ref.
+- Both options at k_tex = 2.5 (the approved fallback); same seeds, pairs and scene (tools/texture_mc.py).
+
+## Approved decisions (Checkpoint 2, 2026-11-18)
+
+Full text in DESIGN.md "Deltas from Checkpoint 2". Short form: linear-space synthetic penumbra approved. D1 k_tex 2.5
+and sigma_t 3 px for textured pairs; H_ref (isotonic) alternative tested under the pre-declared rule and NOT adopted
+(strong texture 57.5% vs 16.7% GT false fails; moderate 4.1% vs 1.5%; halo detection 99.8% vs 95.8%); textured pairs
+stay in the headline; textured stratum reported separately with the synthetic GT false-fail floor
+(`reference/texture_mc_d1.json`: sigma3 pooled r 1–3: moderate 1.5%, strong 16.7%; smooth pairs 0%). D2
+structured_path renamed input_excursion; stratum only; m error with/without; cross-tab input_excursion × textured ×
+geom_cross per type (headline sets). D3 geom_cross w < 0.5 kept. D4 per §4: every same-material d pair in
+Long-range; only same-illumination different-material d diagnostic (§5/§8 wording fixed in the deltas). D5–D7 kept.
+New: low_contrast (i, m: ||ΔℓI|| <= tau at each tau) excluded from Split and counted.
+
+## Open questions
+
+None open (Checkpoint 2 resolved).
 
 ## Housekeeping
 

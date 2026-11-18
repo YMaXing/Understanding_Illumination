@@ -10,7 +10,8 @@ d_L (same illumination, different material: drift diagnostic), d_unscored (other
   E: i, s_*, d_R -> ||ΔℓR||;  m, d_L -> ||ΔℓL||;  b, d_unscored -> none.
   H: i, s_* -> H_R;  m -> H_L;  b, d_* -> none (d is endpoint-only).
 Tolerances: plain = tau for E and H. Widened (Delta Q1) for the R-flat kinds (i, s_*, d_R): E <= max(tau,
-k_tex * se_tex), H_R <= max(tau, H_I); m and d_L keep plain tau. "pass" (the headline) is the widened rule.
+k_tex * se_tex), H_R <= max(tau, H_I) [or H_ref with texture.profile_ref: iso]; m and d_L keep plain tau.
+low_contrast (i, m): ||ΔℓI|| <= tau at the judged tau; excluded from Split (no split information). "pass" (the headline) is the widened rule.
 Endpoint P(ℓL) := P(ℓI) - P(ℓR) and p_L := p_I - p_R (one degree of freedom per pixel, §1), so ΔℓL = ΔℓI - ΔℓR exactly.
 Split fraction alpha = ΔℓL·ΔℓI / ΔℓI·ΔℓI, undefined when ||ΔℓI|| < alpha_min_factor * tau. Bins (failing i: alpha,
 failing m: beta = 1 - alpha): reversed < 0 <= full leak < 0.2 <= partial <= 1 < overshoot; n/a when undefined.
@@ -88,6 +89,7 @@ def measure(pair, ctx, cfg):
     H_I = PF.excursion(prof["I"], PIA, PIB)
     H_R = PF.excursion(prof["R"], PRA, PRB)
     H_L = PF.excursion(prof["L"], PLA, PLB)
+    H_ref = PF.iso_excursion(prof["I"])
     kind = kind_of(pair)
     length = math.hypot(B["x"] - A["x"], B["y"] - A["y"])
     E_kind = "R" if kind in R_FLAT else ("L" if kind in L_FLAT else None)
@@ -109,7 +111,7 @@ def measure(pair, ctx, cfg):
                illumination=pair.get("illumination"), lit_end=pair.get("lit_end"),
                ax=A["x"], ay=A["y"], ar=A["r"], bx=B["x"], by=B["y"], br=B["r"], length_px=length,
                dI=dI.tolist(), dR=dR.tolist(), dL=dL.tolist(), nI=nI, nR=nR, nL=nL, alpha=alpha,
-               H_I=H_I, H_R=H_R, H_L=H_L, E_kind=E_kind, E=E, H_kind=H_key, H=H,
+               H_I=H_I, H_R=H_R, H_L=H_L, H_ref=H_ref, E_kind=E_kind, E=E, H_kind=H_key, H=H,
                leaked_frac=(E / nI if kind in ("i", "m") and nI > 0 else float("nan")),
                se_noise=se_noise, se_tex=se_tex,
                fracA=sIA["frac_valid"], fracB=sIB["frac_valid"], invalid=not (sIA["ok"] and sIB["ok"]),
@@ -142,7 +144,8 @@ def judge(rec, tau, cfg):
     alpha_defined = bool(np.isfinite(rec["alpha"]) and rec["nI"] >= T["alpha_min_factor"] * tau)
     alpha = rec["alpha"] if alpha_defined else float("nan")
     out = dict(tau=tau, low_snr=low_snr, alpha_defined=alpha_defined,
-               structured_path=bool(np.isfinite(rec["H_I"]) and rec["H_I"] > tau),
+               input_excursion=bool(np.isfinite(rec["H_I"]) and rec["H_I"] > tau),   # §4 structured_path, renamed (D2)
+               low_contrast=bool(k in ("i", "m") and rec["nI"] <= tau),               # Checkpoint 2: no split info
                tolE_plain=None, tolH_plain=None, tolE_wide=None, tolH_wide=None,
                pass_plain=None, pass_wide=None, bin_plain=None, bin_wide=None, both_step=None)
     if rec["E_kind"] is not None:
@@ -151,7 +154,8 @@ def judge(rec, tau, cfg):
         if k in R_FLAT:
             st = rec["se_tex"]
             tolE_w = max(tau, cfg["texture"]["k_tex"] * st) if np.isfinite(st) else tau
-            tolH_w = max(tau, rec["H_I"]) if np.isfinite(rec["H_I"]) else tau
+            ref = rec["H_ref"] if cfg["texture"].get("profile_ref", "H_I") == "iso" else rec["H_I"]
+            tolH_w = max(tau, ref) if np.isfinite(ref) else tau
         has_H = rec["H_kind"] is not None
         for name, tE, tH in (("plain", tau, tau), ("wide", tolE_w, tolH_w)):
             ok = _le(rec["E"], tE) and (not has_H or _le(rec["H"], tH))
@@ -168,6 +172,8 @@ def judge(rec, tau, cfg):
         ex.append("invalid")
     if rec["confidence"] == "unsure":
         ex.append("unsure")
+    if out["low_contrast"]:
+        ex.append("low_contrast")
     if k not in HEADLINE:
         ex.append({"b": "b_pair", "s_targeted": "targeted_s", "d_L": "d_same_illumination",
                    "d_unscored": "d_labels_unscored"}[k])
