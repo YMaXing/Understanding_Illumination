@@ -71,6 +71,9 @@ def test_overlay_archive_roundtrip(cfg, tmp_path, monkeypatch):
     cache = K.repo_path(cfg["annotate"]["cache"])
     if not (cache / stem / "meta.json").exists():
         pytest.skip("annotation cache not built on this machine (metrics/run.sh annotate/prepare.py)")
+    meta = json.loads((cache / stem / "meta.json").read_text())
+    if not any("imported" not in o["source"] for o in meta["overlays"]):
+        pytest.skip("no overlays built from local detector maps on this machine (export only ships those)")
     arc = tmp_path / "ov.tar.gz"
     OV.export(cfg, arc, stem)
     with tarfile.open(arc) as t:
