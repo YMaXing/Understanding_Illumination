@@ -39,11 +39,26 @@ thresholds:
   snr_divisor: 3             # low-SNR if RMS_c sqrt(SE_A^2 + SE_B^2) on ℓI > tau / snr_divisor
   alpha_min_factor: 2        # alpha undefined when ||ΔℓI|| < alpha_min_factor * tau
 
+# Sensor noise (Delta Q1): low_snr uses the SE of the patch median from this model, imported (never copied).
+#   model(I) -> [(g, r2)] per channel, var(I_c) = g * I_c + r2 (DN^2). Per pixel sigma_log = sqrt(g I + r2) / I;
+#   SE = se_median_factor * sqrt(mean sigma_log^2 over the patch's valid pixels / n).
+noise:
+  model: illumination_edge/common.py:estimate_noise_robust
+
+# Texture (Delta Q1): se_tex = MAD-based SE (§2 formula) on ℓI, combined over both patches like the noise SE.
+# Reported + stratum only; never excludes. R-flat types (i, s, same-material d): E <= max(tau, k_tex * se_tex),
+# H_R <= max(tau, H_I). m (and the d L-drift diagnostic) keep plain tau.
+texture:
+  k_tex: 2
+  textured_se_tex: 0.0333    # stratum: textured if se_tex > this (= tau/3 at tau 0.10; fixed across the tau sweep)
+
 # Path profile (§2).
 profile:
   step_px: 1
   band_half_width_px: 1
   sigma_t_px: 1.5
+  sigma_t_textured_px: null    # §2 'raise sigma_t for textured materials': if set, profiles of pairs with
+                               # se_tex > texture.textured_se_tex use this sigma_t (proposal, Checkpoint 2; off = ruled)
 
 # Pair types (C4): type decides near vs distant; lengths are tool warnings and a flag only.
 pairs:
@@ -68,6 +83,23 @@ parity:
 # Material regions (B2): pluggable; none exists, so detector_split, D4, A1, A2 report "n/a: no region source".
 regions:
   source: null
+
+# Maps (full res, stored TIFF frame). geom_cross: the A-B segment passes a geom_v1_1 pixel with w < edge_thr.
+maps:
+  geom_v1_1:
+    key: w
+    edge_thr: 0.5             # the repo's geometric-edge convention (candidates.py geom_thr; geom_regions)
+    dirs:
+      dev_v2: geometry/dedicated/baseline_output/stage_b/geom_v1_1
+      heldout: illumination_edge/outputs/heldout/geom/stage_b/geom_v1_1
+      glossy_dev: illumination_edge/outputs/glossy_dev/geom/stage_b/geom_v1_1
+      glossy_confirm: illumination_edge/outputs/glossy_confirm_run/geom/stage_b/geom_v1_1
+
+# Degenerate baselines (§7), always run alongside the model.
+baselines:
+  names: [all_R, all_L, blur_L]
+  blur_sigma_px: 8
+  blur_truncate: 4.0          # Gaussian support = truncate * sigma; reflect at the borders
 
 # Aggregation (§5).
 aggregate:

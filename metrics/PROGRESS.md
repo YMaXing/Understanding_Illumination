@@ -10,7 +10,7 @@ approved decisions, deviations with reasons, open questions.
 |---|---|---|
 | 0 Recon | done; Checkpoint 0 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
 | 1 Schema, I/O, migration | done; Checkpoint 1 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
-| 2 Pair metrics and tests | **in progress** | 2026-11-18 |
+| 2 Pair metrics and tests | **done, at Checkpoint 2, awaiting owner approval** | 2026-11-18 |
 | 3 Aggregation, diagnostics, CLI | not started (baselines only: no network, B1) | |
 | 4 Annotation tool | not started | |
 | 5 Review mode and docs | not started | |
@@ -91,6 +91,45 @@ and caches ignored. No further writes outside metrics/ (the 9 venv .pyc stay). E
 - [64224, 65000): 1–1029 px per image (dev max 083: 1029 = 0.13%); full table in `runs/ck1/ck1.md`.
 - Low-SNR (§2 guard, MAD SE, tau 0.10): see "Open questions" Q1.
 
+## Phase 2: what was built
+
+- `core/patches.py`: + sensor-noise SE of the median (`se_noise`, from the imported `estimate_noise_robust` model:
+  per pixel var_log = (g I + r2) / I², SE = 1.2533 sqrt(mean var_log / n)); `combined_se` (RMS_c sqrt(SE_A² + SE_B²)).
+- `core/profiles.py`: band sampling (bilinear, validity-aware), per-t band median, normalized Gaussian smoothing,
+  excursion H; optional raised sigma_t for textured pairs (config `profile.sigma_t_textured_px`, **null = ruled**).
+- `core/pair_metrics.py`: `measure` (tau-free: Δ vectors, norms, alpha, H_I/H_R/H_L, se_noise, se_tex, flags) and
+  `judge(rec, tau)` (low_snr, alpha_defined, structured_path, plain and widened pass, bins, b both-step, exclusions,
+  headline group); kinds i, m, b, s_random, s_targeted, d_R, d_L, d_unscored; split=train raises.
+- `core/baselines.py` (all_R, all_L, blur_L σ 8), `core/io.py` + `noise_params`, `geom_edge`, `context`;
+  `core/summary.py` (per-kind error rates; empty -> "n/a: 0 pairs").
+- `tests/synth.py` + `tests/test_synth.py` (16 tests): scene with 4 smooth materials, a textured one, a low-contrast
+  chromatic patch, a soft coloured penumbra (linear-space mixing), shading, Poisson-Gaussian noise; 64 pairs of every
+  kind. GT passes, exact all-R / all-L bins, blur-L profile, gap leak (E decays), halo, scale invariance (global and
+  per channel, GT and blur-L), identities, noise guard, train refusal, empty types, excursion basics.
+- `tools/texture_mc.py` (texture-tolerance Monte Carlo), `tools/ck2_report.py` (baselines on the real annotations;
+  `runs/ck2/ck2.md`, per_pair_<baseline>.csv with the annotator column).
+
+## Phase 2 results
+
+- Tests: 60/60 pass (44 Phase 1 + 16 synthetic).
+- Synthetic seed 0: GT passes every scored pair (59); textured i pairs failing under plain tau: **0/12**. Gap leak
+  E 0.825 / 0.443 / 0.228 / 0.060 / 0.016 / 0.002 / 0.000 at d 0 / 20 / 40 / 80 / 120 / 180 / 240 px (first 3 fail).
+- Texture Monte Carlo (30 seeds, 25 textured i pairs per r, `runs/texture_mc.txt`), GT false-fail rates:
+  - grey SD 0.10 (moderate, se_tex ≈ dev's upper range): plain 2.3–13.5%; ruled widened 1.6–8.0% (E 0–4.0%, H 1.6–4.0%).
+  - grey SD 0.20 (strong): plain 76–88%; ruled widened 39–45%, mostly H (32–42%).
+  - Cause of the H failures: H_I is the distance to a segment along the shadow direction, so texture along that
+    (mostly grey) direction is projected out of H_I but not out of H_R; H_R > H_I on ~40–57% of GT pairs.
+  - sigma_t 3 px for textured pairs (§2 "raise sigma_t for textured materials"): strong-texture widened 16–24%, halo
+    detection 91–100%; 4 px: 10–19%, halo 78–100%; 6 px kills halo detection (~50%).
+  - E rule k_tex 2 / 2.5 / 3: GT E false fails ≤ 7.5 / 2.4 / 0.7%.
+- Real annotations, headline (dev_v2 + heldout; 926 i, 917 m, 126 b; no s, d): all_R Split 0.500 (plain) / 0.499
+  (wide), i 924/925 fail (922 full leak), m 0/903; all_L Split 0.496, i 0/925, m 895/903 (817 full leak, 78 n/a);
+  blur_L i H_R > tau 709/925, E_i median 0.076 (patches ≥ 16 px from the midpoint, 127 pairs) vs 0.588 nearer.
+  Glossy sets behave the same (table in `runs/ck2/ck2.md`).
+- Headline exclusions: b 126, low_snr 15 (noise model; was ~40% under MAD SE), invalid 8.
+- Flags on headline pairs: geom_cross 812/1969 (geom_v1_1 w < 0.5 covers 10–31% of each image), textured 674,
+  length_out_of_range 30, structured_path 828 (i 20%, m 62%, b 60%; see D2).
+
 ## Deviations from Part A (implementation; approved at Checkpoint 1)
 
 1. **Patch size per end inside A/B:** `A = {x, y, r}`, `B = {x, y, r}` instead of one pair-level `r` (old pairs have
@@ -107,9 +146,23 @@ and caches ignored. No further writes outside metrics/ (the 9 venv .pyc stay). E
 6. `predictions.log_L_tol` = 1e-5 for the optional float32 `log_L` key (two float32 roundings at |log| ≈ 11 already
    reach ~1e-6); our own ℓL is float64 and meets 1e-6 exactly.
 
-## Open questions
+## Open questions (Checkpoint 2)
 
-Checkpoint 1 questions Q1–Q3 are resolved (see Approved decisions, Checkpoint 1).
+- **D1. Texture tolerances.** The ruled rule leaves 1.6–8% GT false fails at moderate texture and ~40–45% at strong
+  texture, mostly from H_R <= max(tau, H_I). Lean: sigma_t 3 px for textured pairs (§2's own provision; config switch
+  exists) + k_tex 2.5; report the textured stratum separately because strong texture stays unsolved.
+- **D2. structured_path** (H_I > tau) fires on 42% of headline pairs (i 20%, m 62%), so it is not specific to seams.
+  Cause not established (candidates: linear-space mixing over wide transitions, texture, seams). Only a flag and the
+  R-flat H tolerance use it. Lean: keep the definition; use it as the i stratum per §5; report the m rate only.
+- **D3. geom_cross** = segment crosses geom_v1_1 w < 0.5 (repo convention): flags 41% of headline pairs. Lean: keep.
+- **D4. Same-material, same-illumination d pairs:** §4 table puts every same-material d pair in Long-range (stratified
+  by illumination); §5 / §8 exclude "same-illumination d pairs". Lean: §4 (only d_L, same illumination + different
+  material, is diagnostic). No d pairs exist yet.
+- **D5.** P(ℓL) := P(ℓI) − P(ℓR) and p_L := p_I − p_R (medians are not additive; this makes §2's "ΔℓL = ΔℓI − ΔℓR
+  exactly" hold). Lean: keep.
+- **D6.** se_tex is computed on ℓI, never on the prediction, so a model cannot widen its own tolerance. Lean: keep.
+- **D7.** Bin edges: reversed < 0 <= full_leak < 0.2 <= partial <= 1 < overshoot. textured stratum: se_tex > 0.0333,
+  fixed across the tau sweep.
 
 ## Housekeeping
 

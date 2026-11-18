@@ -41,6 +41,37 @@ def load_image(cfg, stem, path=None):
     return dict(stem=stem, path=str(path), I=I, lI=lI, valid=valid, H=I.shape[0], W=I.shape[1], sat_band=sat_band)
 
 
+def noise_params(cfg, img):
+    """Sensor-noise model [(g, r2)] per channel from the configured hook (Delta Q1); cached on img."""
+    if "noise" not in img:
+        img["noise"] = [tuple(map(float, p)) for p in K.import_hook(cfg["noise"]["model"])(img["I"])]
+    return img["noise"]
+
+
+def geom_edge(cfg, stem, shape, set_name=None):
+    """geom_v1_1 edge mask (w < edge_thr), full res; None if the set has no geom directory configured."""
+    G = cfg["maps"]["geom_v1_1"]
+    set_name = set_name or K.image_set(cfg, stem)
+    d = G["dirs"].get(set_name)
+    if not d:
+        return None
+    with np.load(K.repo_path(d) / f"{stem}.npz") as z:
+        w = z[G["key"]].astype(np.float32)
+    if w.shape != tuple(shape[:2]):
+        raise ValueError(f"{stem}: geom {G['key']} {w.shape} vs image {shape[:2]}")
+    return w < G["edge_thr"]
+
+
+def context(cfg, stem, lR, img=None, set_name=None):
+    """Everything pair_metrics.measure needs for one image and one ℓR."""
+    img = img or load_image(cfg, stem)
+    set_name = set_name or K.image_set(cfg, stem)
+    if "geom_edge" not in img:
+        img["geom_edge"] = geom_edge(cfg, stem, img["lI"].shape, set_name)
+    return dict(lI=img["lI"], lR=lR, valid=img["valid"], I=img["I"], noise=noise_params(cfg, img),
+                geom_edge=img["geom_edge"], regions=None, set=set_name)
+
+
 def derive_log_L(lI, lR):
     """ℓL = ℓI − ℓR in float64 (§2: one degree of freedom per pixel)."""
     return np.asarray(lI, np.float64) - np.asarray(lR, np.float64)

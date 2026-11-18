@@ -33,8 +33,10 @@ def patch_pixels(valid_shape, x, y, r, shape):
     return rr[inb], cc[inb], len(dy)
 
 
-def patch_stats(X, valid, x, y, r, P):
-    """Statistics of map X (H, W, C) over the patch at (x, y), radius / half-size r. P = config['patch']."""
+def patch_stats(X, valid, x, y, r, P, I=None, noise=None):
+    """Statistics of map X (H, W, C) over the patch at (x, y), radius / half-size r. P = config['patch'].
+    se = MAD-based SE (§2 formula; on ℓI this is se_tex's per-end term). With raw I (DN) and the sensor-noise model
+    noise = [(g, r2)] per channel, also se_noise = factor * sqrt(mean_i (g I_i + r2) / I_i^2 / n) (Delta Q1)."""
     rr, cc, n_total = patch_pixels(valid.shape, int(x), int(y), int(r), P["shape"])
     v = valid[rr, cc]
     vals = X[rr[v], cc[v]]
@@ -46,15 +48,29 @@ def patch_stats(X, valid, x, y, r, P):
         se = P["se_median_factor"] * P["mad_to_sigma"] * mad / np.sqrt(n)
     else:
         med = mad = se = np.full(C, np.nan)
-    frac = n / n_total
-    return dict(median=med, mad=mad, se=se, n_valid=n, n_total=n_total, n_inbounds=len(rr), frac_valid=frac,
-                ok=bool(frac >= P["min_valid_frac"]))
+    out = dict(median=med, mad=mad, se=se, n_valid=n, n_total=n_total, n_inbounds=len(rr), frac_valid=n / n_total,
+               ok=bool(n / n_total >= P["min_valid_frac"]))
+    if I is not None and noise is not None:
+        if n:
+            Iv = np.maximum(I[rr[v], cc[v]].astype(np.float64), 1.0)
+            g = np.array([p[0] for p in noise])
+            r2 = np.array([p[1] for p in noise])
+            var_log = (g * Iv + r2) / Iv ** 2
+            out["se_noise"] = P["se_median_factor"] * np.sqrt(var_log.mean(axis=0) / n)
+        else:
+            out["se_noise"] = np.full(C, np.nan)
+    return out
 
 
-def low_snr(sa, sb, tau, divisor):
-    """§2 noise guard on ℓI patches: RMS over channels of sqrt(SE_A^2 + SE_B^2) > tau / divisor. NaN SE -> True."""
-    q = np.sqrt(np.mean(sa["se"] ** 2 + sb["se"] ** 2))
-    return bool(not (q <= tau / divisor)), float(q)
+def combined_se(sa, sb, key):
+    """RMS over channels of sqrt(SE_A^2 + SE_B^2): the per-channel SD of Δ, channel-normed. NaN if a patch is empty."""
+    return float(np.sqrt(np.mean(sa[key] ** 2 + sb[key] ** 2)))
+
+
+def low_snr(sa, sb, tau, divisor, key="se_noise"):
+    """Noise guard on ℓI patches: combined SE > tau / divisor (NaN -> True). key "se_noise" (Delta Q1) or "se"."""
+    q = combined_se(sa, sb, key)
+    return bool(not (q <= tau / divisor)), q
 
 
 def brightness(v):
