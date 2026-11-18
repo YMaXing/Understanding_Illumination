@@ -3407,3 +3407,105 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
 - Further Study 2 work requires a metal / glass gate or a richer reflection model, and only after the downstream
   pilot.
 - Recorded in NEXT_PLAN.md.
+
+## 2026-11-17: Study 1 material upgrade, Phase 0 setup (study1_material_upgrade_prompt.md; dev only; nothing tuned)
+
+- **Scope:** U1 (ISD-uncertainty allowance), U2 (texture-difference channel) and J (junction ratio test) on top of the
+  frozen default `h29_h35sb`. New code in `study1/`, outputs in `outputs/study1/` (not in git). The 15-image batch is not
+  opened; `study1/run_arm.py` refuses non-dev stems.
+- **Runner:** `study1/run_arm.py`. Base material and H29 come from `study1/material_u1.py`, copies of
+  `material_edges.boundary_strength` / `detect` and `candidates_v2.material_h29` whose only change is that alpha may be a
+  scalar or a per-pixel map (downsampled by INTER_AREA for the coarse pass). H35-SB, the subtraction and `w_illum` are the
+  frozen functions, imported unchanged. Output in the frozen npz format.
+- **Parity (all 10 dev images, bit for bit):** the copied `boundary_strength` (fine, radius 4, alpha 0.06: strength,
+  theta, dmu, dpar, valid) and `material_h29` (H29 and step − material masks) equal the frozen functions; arm `none`
+  equals a fresh run of the frozen runner and the detections behind `records.json` for illum, material and w_illum.
+  Scored with `pairs_score.py` (v2): i 397/426, b 14/28, m confused 166/417, as the default.
+- **Targets** (`records.json`; fields `type`, `hit`, `failure`, `cause_key`): 56 lightness-like m confusions
+  (`cause_key == "at boundary: lightness-like"`, = `cat == "4"`), 397 hit i pairs, 28 b pairs (14 hit).
+- **Boundary helper** (`study1/targets.py`): crossing of the A–B segment with the default's illumination mask for hit
+  pairs, the raw step otherwise (scorer's 1 px rule; nearest crossing group to the record's `step_pos`); normal from
+  the edge pixels within 4 px. All 56 and all 397 have a crossing within 1.9 / 8.9 px of `step_pos` (median 0.6 / 0.5).
+  4 b pairs fall back to the midpoint.
+- **Noise model** (`study1/noise_model.py`, `outputs/study1/noise/`): var(I_c) = a·I + b from flat patches.
+  - **[flag] Method changed once before use.** A first version took the per-bin median of the local variance over
+    low-gradient pixels; residual texture dominated it (log-space R² < 0.5 on most channels). It now takes the 10th
+    percentile, calibrated on simulated white noise, with one-sided trimming as in `common.estimate_noise_robust`.
+    The first version's files are kept in `noise/fit_v1/`.
+  - Fit quality: log-space R² 0.72–0.99 on the kept bins in 29 of 30 channels (088 G: 0.42). Median |log residual|
+    0.03–0.39. Bins kept per channel 5/21 to 24/26. At the median intensity the model is within 0.7–1.7× of
+    `estimate_noise_robust`.
+  - **[flag] Spatially correlated noise.** The 5×5 / 3×3 high-pass variance ratio is 1.25–1.48 on every channel,
+    where white noise gives 1. So any noise correction that assumes white noise (U2's κ·σ²) underestimates
+    the filtered noise energy.
+- **Code-vs-prompt discrepancies, reported at Checkpoint 0:**
+  - the detector thresholds D = hypot(D_mu, D_tex), not D_mu alone;
+  - the coarse pass uses radius 6 / guard 1.0 at half resolution, and the fine pass uses lo / lo hysteresis gated
+    by the coarse support;
+  - H35-SB recomputes its statistics at a fixed alpha 0.06 (`major_edges.me_stats`), so U1 does not reach H35-SB;
+  - `edges/` is at `codebase/edges/`, not under `illumination_edge/`.
+- **Prior work that overlaps with the upgrades** (docs/colour_blind_report_2026-11-13.md; entries of 2026-11-11 and
+  2026-11-12), so read later results against it:
+  - per-image alpha (Study 1e): tightening trims confusions but was judged redundant with V2;
+  - a texture-equality cue: AUC 0.50–0.61, inverted on dev, attributed to relief texture;
+  - contour continuation across materials: covers 12 % of shadows and 2 of 97 colour-blind pairs.
+- **Hashes:** parity.json, targets.json and noise/summary.json, SHA-256 as recorded below.
+  - `outputs/study1/parity.json`: `e166dfbcc5b8787339d7dad9f57199967b4549f0f1e927c95770fcb2b4ba4492`
+  - `outputs/study1/targets.json`: `c173d8087132d039de199ffbe20f450de75cf199309dbff54ec4c233ff2f960c`
+  - `outputs/study1/noise/summary.json`: `348c4bb7e7a3e1f3f332eb3eee74cfc35d86869f44699ad533d32519dd04395b`
+
+## 2026-11-17: Study 1 Checkpoint 0 decisions (owner); J coverage gate DEFINED before diagnostic 3.5
+
+- **Phase 0 accepted.**
+- **U2 scope:** U2 uses neither D nor D_mu. It acts only on pixels within 2 px of the arm's current illumination pixels,
+  i.e. raw step pixels that survive the subtraction after H35-SB.
+- **D_tex:** the detector's existing term, D_tex = ½·|ln((T_L/2 + floor²) / (T_R/2 + floor²))|.
+  - T_s is side s's in-plane log-chroma variance (the plane orthogonal to the ISD) minus the expected noise; floor
+    0.03.
+  - It enters as D = hypot(D_mu, D_tex), maximised over 8 orientations.
+  - It is a chroma-texture contrast, not luma texture.
+  - It is scored as a reference row in the Phase 2 diagnostic. U2's statistics keep the names S_tex and D_pat.
+- **Noise for U2 (Phase 2 on):** the noise energy is measured directly on flat patches, per image, per filter U2
+  uses (LoG σ = 1 and 2, the orientation gradient), as a function of intensity. It replaces κ·σ². No extrapolation
+  outside the fitted intensity bins: clamp to the nearest bin and flag those pixels.
+- **Parity, coarse configuration:** run (`run_arm.py parity-coarse`). The copied `boundary_strength` at half
+  resolution, radius 6, guard 1.0, noise / 4, and every output of `detect_parts` (edges, strength, coarse_edges,
+  fine_strength, coarse_strength, valid) equal the frozen functions bit for bit on all 10 dev images.
+- **H35-SB stays frozen.** Phase 1 reports, per image, how many U1-added material pixels H35-SB releases, and which of
+  the 56 that affects.
+- **V2:** the Study 1d colour-blind rule. It is a contour-level soft gate on w_illum, driven by z (the step's
+  neutral-vs-ISD position over its uncertainty, with the ISD error calibrated per image), with a continuation veto.
+  - It is frozen only inside `bundle_h29_v2` ("mostly blanket weakening", not adopted).
+  - **It is not part of `h29_h35sb`:** that arm's MANIFEST code list has no V2 code, and its output is the binary
+    subtraction plus the soft map.
+- **P0 added to Phase 1:** Study 1e's per-image alpha = clip(tan(k·σ_ISD,img), 0.04, 0.09), k ∈ {1, 1.5}, from the
+  stored calibration (`outputs/study1e/data.json`).
+  - Dev values at k = 1: 070 0.052, 075 0.09, 076 0.048, 079 0.040, 080 0.065, 082 0.09, 083 0.043, 084 0.09,
+    088 0.052, 090 0.09.
+  - **[flag]** 070 and 088 use the pooled fallback (fewer than 3 contours). That pooled value was computed in Study
+    1d over all 25 development images, including the former held-out 15. Only the stored number is reused; no
+    image is opened.
+- **Texture-equality reference (Phase 2):** Study 1b's b1 (variance ratio) and b2 (gradient χ²) are reproduced on the
+  same targets as reference rows.
+- **The 97 colour-blind pairs vs the 56:**
+  - **The 97:** Study 1b's P-COLOURBLIND m confusions of the frozen step − material detector, pooled over dev v2 and
+    the former held-out 15, for which the continuation cue was defined (107 in all; 26 on dev, 81 on the 15).
+    P-COLOURBLIND is an automatic class from the walkthrough taxonomy, assigned after P-SAT, P-PATCH, P-FAR and
+    P-SEAM in the precedence order. The m labels are human; the class is rule-based (owner-agreed check set
+    23 / 23).
+  - **The 56:** confusions of the default (`h29_h35sb`) on dev at the boundary, with the step within 15° of the ISD
+    (mconf_decomp class).
+  - **Overlap on dev:** 23 of the 26 P-COLOURBLIND pairs are among the 56. The other 3 are now "elsewhere: offset
+    response" under the default. The other 33 of the 56 carry earlier classes under step − material: P-SEAM 13,
+    P-FAR 10, P-GATING 5, P-OFFSET 3, P-SAT 1, and 1 not confused under step − material.
+  - **Phase 1 and 2 diagnostics are reported on both dev lists:** the 56 and the 26 dev P-COLOURBLIND.
+  - The 81 on the former held-out 15 are not used until the owner confirms that those images are not the new
+    batch of 15.
+- **J gate (DEFINED before diagnostic 3.5; owner):**
+  - Only diagnostic 3.5 runs at first.
+  - J is integrated (3.6) only if **at least 5 of the 56** lie on raw-step contour pieces that carry at least one
+    decisive crossing (J ≤ 2 consistent or J ≥ 4 inconsistent, at the starting thresholds, with the 3.4
+    requirements met).
+  - Otherwise a negative result is recorded and J stops. The thresholds are not changed to meet the gate.
+- **Hashes:**
+  - `outputs/study1/parity_coarse.json`: `4aad53f0d3cf37572d7d2c60e595f9e59aa21449af860fe099aaafc9ecf081f5`
