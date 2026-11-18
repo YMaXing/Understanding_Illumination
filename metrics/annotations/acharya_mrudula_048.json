@@ -8332,28 +8332,7 @@
    }
   }
  ],
- "s_seed_log": [
-  {
-   "index": 0,
-   "seed": "20261118:acharya_mrudula_048:0",
-   "x": 664,
-   "y": 533,
-   "proposed_at": "2026-11-18T19:26:51.153Z",
-   "proposed_by": "Yueren",
-   "outcome": "abandoned",
-   "resolved_at": "2026-11-18T19:29:50.144Z",
-   "resolved_by": "Yueren"
-  },
-  {
-   "index": 1,
-   "seed": "20261118:acharya_mrudula_048:1",
-   "x": 144,
-   "y": 680,
-   "proposed_at": "2026-11-18T19:30:07.288Z",
-   "proposed_by": "Yueren",
-   "outcome": "pending"
-  }
- ],
+ "s_seed_log": [],
  "legacy": {
   "source_set": "glossy_confirm",
   "source_file": "illumination_edge/glossy_confirm/frozen/pairs_2026-11-16T05-27-35.json",
@@ -8488,6 +8467,5 @@
     "v0_index": 52
    }
   ]
- },
- "deleted_pairs": []
+ }
 }
