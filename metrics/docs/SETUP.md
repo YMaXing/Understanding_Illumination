@@ -29,12 +29,11 @@ Your images are listed in [ASSIGNMENTS.md](ASSIGNMENTS.md). How to annotate: [AN
 
 ## Steps
 
-1. **Clone** the repository and make your own branch from `metrics-v1` (use your name):
+1. **Clone** the tool's branch, `metric-pair-annotation`, and make your own branch from it (use your name):
 
    ```
-   git clone <repository URL> codebase
+   git clone --branch metric-pair-annotation <repository URL> codebase
    cd codebase
-   git checkout metrics-v1
    git checkout -b annotations/<your-name>
    ```
 
@@ -101,7 +100,7 @@ below).
 
   ```
   git fetch origin
-  git merge origin/metrics-v1
+  git merge origin/metric-pair-annotation
   ```
 
 - **At the end of each session**, commit only your annotation files and push:
@@ -114,7 +113,7 @@ below).
 
   Never commit anything outside `metrics/annotations/` (caches, `config.local.yaml` and backups are ignored anyway).
 - **When a batch is finished** (for example all your val images), open a pull request from your branch into
-  `metrics-v1`. The project lead checks it with `tools/check_pr.py` and merges it.
+  `metric-pair-annotation`. The project lead checks it with `tools/check_pr.py` and merges it.
 
 Each image has its own annotation file and each of us annotates different images, so changes almost never touch the
 same file. Only `metrics/annotations/annotators.json` (the name tags) can conflict: keep both sides' entries.
@@ -130,7 +129,8 @@ git fetch origin
 metrics/run.sh tools/check_pr.py origin/annotations/<name>           # read-only; exit code 1 on any error
 ```
 
-It compares the branch with its merge base on `metrics-v1` and reports errors for:
+It compares the branch with its merge base on `origin/metric-pair-annotation` (`--base` to change it) and reports
+errors for:
 
 - **files:** anything other than annotation files of images assigned to the branch's annotator, `annotators.json`
   and relabel files;
@@ -142,6 +142,25 @@ It compares the branch with its merge base on `metrics-v1` and reports errors fo
 - **name tags:** in `annotators.json`, anything but additions and recorded renames.
 
 It then prints per-image progress against the targets (exhausted marks count as met).
+
+After merging a pull request on GitHub, bring the annotations back into the local `metrics-v1` (next section, step 1).
+
+## Publishing the tool to GitHub
+
+The local `metrics-v1` branch sits on top of unpublished study work, so it is never pushed. GitHub gets the branch
+**`metric-pair-annotation`**: `origin/main` plus one snapshot commit per publish that contains only `metrics/` and
+`illumination_edge/common.py` (the loader and noise hooks the tool needs).
+
+```
+metrics/run.sh tools/publish.py pull                    # 1. annotations merged on GitHub: dry run, then --apply
+metrics/tools/commit_metrics.sh --annotations "annotations: merged from metric-pair-annotation"   # if 1 wrote files
+metrics/run.sh tools/publish.py build                   # 2. snapshot metrics-v1 onto the local metric-pair-annotation
+git push origin metric-pair-annotation                  # 3. after reading what build printed
+```
+
+`build` refuses, and writes nothing, if GitHub has annotations that `metrics-v1` does not contain yet (step 1 first,
+so no one's pairs are overwritten), if anything else under `metrics/` was changed on GitHub since the last snapshot,
+or if the local and GitHub branches have diverged. It never pushes.
 
 ## Overlay maps (optional; maintainer only)
 
@@ -192,8 +211,8 @@ metrics/run.sh annotate/prepare.py
 |---|---|---|
 | `illumination_edge/common.py` | the ℓI loader hook (`load_rgb`, `log_rgb`) and the sensor-noise model (`estimate_noise_robust`) | yes |
 | `log_chromaticity/material_edges.py` | imported by `common.py` at import time, unused by the hooks | **no** (git-ignored): an inert placeholder is used; any use raises an error naming the missing file; doctor reports it |
-| `illumination_edge/heldout_frozen/sample.json` | the FRESH_PROTOCOL exclusion span for image draws | yes |
-| the four migrated source pair files under `illumination_edge/` | only `migrate_v0.py verify` and its test | yes |
+| `illumination_edge/heldout_frozen/sample.json` | the FRESH_PROTOCOL exclusion span for image draws (`tools/draw_images.py`, maintainer) | yes, but not on `metric-pair-annotation` |
+| the four migrated source pair files under `illumination_edge/` | only `migrate_v0.py verify` and its two tests (they skip without them) | yes, but not on `metric-pair-annotation` |
 | the image set (`val_set`) | images | no: `dataset.val_set` in `config.local.yaml` |
 | detector maps (`loss/outputs/`, `illumination_edge/outputs/`, `geometry/.../baseline_output/`) | overlays, `geom_cross`, dense diagnostics | no: maintainer only (`maps.*` in `config.local.yaml`) |
 | `illumination_edge/outputs/annotate/frozen_v2_pairs_fullres.csv` | the parity test only (it skips without it) | no |

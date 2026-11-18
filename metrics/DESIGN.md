@@ -421,10 +421,16 @@ Owner rulings, 2026-11-18. They override Part A and earlier deltas where they di
 - **No GPU for annotators.** The annotator workflow (uv sync, doctor, prepare, tool, merge, commits) imports no torch
   or DA3. `tools/build_maps.sh` (maintainer) fails early without a GPU or a needed environment. `uv.lock` resolves to
   wheels on macOS arm64 and Linux x86_64 (WSL2).
-- **Teammate workflow.** Her own branch off `metrics-v1`; annotation-only commits; merge `metrics-v1` before each
+- **Teammate workflow.** Her own branch off `metric-pair-annotation` (the published branch, below); annotation-only commits; merge `metrics-v1` before each
   session; push at the end; one PR per finished batch; only her assigned images, val / test first.
-- **Pre-merge check.** `tools/check_pr.py BRANCH` (read-only, against the merge base on `metrics-v1`): only the
+- **Pre-merge check.** `tools/check_pr.py BRANCH` (read-only, against the merge base on `origin/metric-pair-annotation`): only the
   branch annotator's assigned annotation files, `annotators.json` and relabels may change; every changed file passes
   the schema with an unchanged image identity; new and edited pairs carry the branch annotator's id and authorship
   never changes; no tombstone is resurrected or removed; `annotators.json` only gains ids or records renames. It
   prints per-image progress (exhausted counts as met) and exits non-zero on any error.
+- **Published branch (owner, after Checkpoint 6).** Local `metrics-v1` carries unpublished study history and is
+  never pushed. GitHub gets `metric-pair-annotation`: origin/main plus one snapshot commit per publish containing only
+  `metrics/` and `illumination_edge/common.py` (`tools/publish.py build`; trailer `Published-from: metrics-v1 <sha>`).
+  Annotations merged on GitHub come back into metrics-v1 first (`publish.py pull --apply`, then an annotations
+  commit); build refuses while GitHub has annotations metrics-v1 does not contain, or other changes under metrics/.
+  The migrate-verify tests skip when the old pair files are absent (they are not published).

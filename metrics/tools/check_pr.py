@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Pre-merge check of an annotator's branch against metrics-v1 (read-only: only `git show` / `git diff`).
+"""Pre-merge check of an annotator's branch against the published branch (read-only: only `git show` / `git diff`).
 
-    metrics/run.sh tools/check_pr.py BRANCH [--base metrics-v1] [--annotator ID] [--repo PATH]
+    git fetch origin
+    metrics/run.sh tools/check_pr.py origin/annotations/NAME [--base origin/metric-pair-annotation] [--annotator ID] [--repo PATH]
 
 Compares BRANCH with its merge base on --base. Errors (exit code 1):
   - a changed file other than: metrics/annotations/<stem>.json of an image assigned to the branch's annotator,
@@ -196,7 +197,7 @@ def progress(git, branch, annotator, cfg):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("branch")
-    ap.add_argument("--base", default="metrics-v1")
+    ap.add_argument("--base", default="origin/metric-pair-annotation")
     ap.add_argument("--annotator")
     ap.add_argument("--repo", default=str(K.REPO))
     a = ap.parse_args()

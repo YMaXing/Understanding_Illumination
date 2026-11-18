@@ -27,6 +27,14 @@ def need_dataset(cfg, stems=DEV):
         pytest.skip(f"local dataset missing ({e}); set dataset.val_set in metrics/config.local.yaml")
 
 
+def need_migration_sources(cfg):
+    """Skip (clear message) when the old pair files migrate_v0.py verify reads are absent (they are not on the
+    published metric-pair-annotation branch; verify is maintainer-only)."""
+    miss = [s["source"] for s in cfg["sets"].values() if s.get("source") and not K.repo_path(s["source"]).exists()]
+    if miss:
+        pytest.skip(f"migration source files absent ({len(miss)}, e.g. {miss[0]}); migrate_v0.py verify is maintainer-only")
+
+
 @pytest.fixture(scope="session")
 def dev_images(cfg):
     need_dataset(cfg)

@@ -349,6 +349,18 @@ Q8 keep the placeholder, fail loudly; Q9 keep the paths, verify is maintainer-on
   id fields and the three new per-image fields changed, 0 content differences in pairs, tombstones, seed logs and
   exhausted marks).
 
+## Publishing to GitHub (owner, after Checkpoint 6, 2026-11-18)
+
+- Owner: push only what the pair-annotation tool needs, on its own branch **`metric-pair-annotation`**; minimal scope
+  (`metrics/` + `illumination_edge/common.py`). metrics-v1 is not pushed: it sits on study1, 78 commits ahead of
+  origin/main (Study 1 and unpushed yx_dev work), and none of illumination_edge/ is on GitHub.
+- Minimal set tested alone (scratch repo with only those files): uv sync, doctor READY, pytest 99 passed / 3 skipped
+  / 2 failed (the two migrate-verify tests, which need the old pair files): those now skip with a message.
+- `tools/publish.py` (pull / build; plumbing on a temporary index, never pushes) + `tests/test_publish.py` (bare
+  remote, maintainer repo, annotator clone: snapshot excludes local history; refuses to overwrite a merged annotator
+  pair until pulled; refuses a code change made on GitHub). check_pr's default base is now
+  `origin/metric-pair-annotation`; SETUP.md and README updated.
+
 ## Deviations from Part A (implementation; approved at Checkpoint 1)
 
 1. **Patch size per end inside A/B:** `A = {x, y, r}`, `B = {x, y, r}` instead of one pair-level `r` (old pairs have

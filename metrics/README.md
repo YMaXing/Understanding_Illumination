@@ -12,7 +12,7 @@ parts): `docs/SETUP.md`.
 cd metrics && env -u PYTHONPATH UV_LINK_MODE=copy uv sync      # Python 3.12; versions pinned in pyproject.toml + uv.lock
 cp config.local.example.yaml config.local.yaml                  # machine-specific: dataset.val_set, maps, parity CSV, tools
 cd .. && metrics/run.sh doctor.py                               # what is missing on this machine, and how to fix it
-metrics/run.sh -m pytest -q -p no:cacheprovider                 # 104 tests; those needing local files skip with a message
+metrics/run.sh -m pytest -q -p no:cacheprovider                 # 105 tests; those needing local files skip with a message
 metrics/run.sh annotate/selftest.py                             # annotation tool in headless Chrome with real input events
 ```
 
@@ -86,7 +86,8 @@ After changing a config value, re-run the tests (`metrics/run.sh -m pytest -q -p
 | `metrics/run.sh tools/init_images.py --assign ID --images LIST` | empty annotation files for new images (split, assigned_to, pixel hash); then `annotate/prepare.py --images LIST` |
 | `metrics/run.sh tools/upgrade_schema_1_1.py`, `upgrade_schema_1_2.py` | annotation files 1.0 -> 1.1 -> 1.2 (done; idempotent). 1.2: annotator ids, `assigned_to`, `image_pixel_sha256`, `reflective_advisory` |
 | `metrics/run.sh tools/assignments.py` | regenerate `docs/ASSIGNMENTS.md` and the draw54 contact sheet copy |
-| `metrics/run.sh tools/check_pr.py BRANCH` | read-only pre-merge check of an annotator's branch against metrics-v1; per-image progress; exit 1 on any error |
+| `metrics/run.sh tools/check_pr.py BRANCH` | read-only pre-merge check of an annotator's branch against `origin/metric-pair-annotation`; per-image progress; exit 1 on any error |
+| `metrics/run.sh tools/publish.py pull / build` | publish the tool to GitHub as `metric-pair-annotation` (origin/main + a snapshot of metrics/ and `illumination_edge/common.py`); pull merged annotations back first; never pushes |
 | `metrics/tools/build_maps.sh [OUT]` | maintainer, GPU: detector maps for the 100 images (fails early without a GPU or an environment) |
 | `metrics/run.sh tools/overlays.py export / import` | maintainer: overlay-map archive with a hash manifest |
 | `metrics/run.sh tools/relabel_agreement.py` | blind-relabel agreement: per-type agreement, Cohen's κ for type and for the d labels |

@@ -97,6 +97,6 @@ def test_bad_branch(repo):
                    "has annotator 'yueren', not 'annotator_b'", "tombstoned pair resurrected", "changed authorship",
                    "id 'yueren' removed"):
         assert needle in txt, needle
-    r = subprocess.run([sys.executable, "-B", str(M / "tools" / "check_pr.py"), "her", "--repo", str(repo), "--annotator", "annotator_b"],
+    r = subprocess.run([sys.executable, "-B", str(M / "tools" / "check_pr.py"), "her", "--repo", str(repo), "--annotator", "annotator_b", "--base", "metrics-v1"],
                        cwd=M, capture_output=True, text=True)
     assert r.returncode == 1 and "FAILED" in r.stdout

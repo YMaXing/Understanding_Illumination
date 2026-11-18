@@ -92,6 +92,8 @@ def test_all_files_valid(files):
 
 
 def test_migration_lossless(cfg):
+    from conftest import need_migration_sources
+    need_migration_sources(cfg)
     assert MG.verify(cfg) == []
 
 
@@ -138,6 +140,8 @@ def test_assignments_and_reflective(cfg, files):
 
 
 def test_verify_detects_tampering(cfg, files, monkeypatch):
+    from conftest import need_migration_sources
+    need_migration_sources(cfg)
     f2 = copy.deepcopy(files)
     f2["taiwei_cui_075"]["pairs"][0]["legacy"]["v0"]["a_row"] += 1
     monkeypatch.setattr(MG, "read_files", lambda c: f2)
