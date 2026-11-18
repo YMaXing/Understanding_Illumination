@@ -1,0 +1,23 @@
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from core import config as K  # noqa: E402
+from core import io as IO  # noqa: E402
+
+DEV = ["taiwei_cui_070", "taiwei_cui_075", "taiwei_cui_076", "taiwei_cui_079", "taiwei_cui_080",
+       "taiwei_cui_082", "taiwei_cui_083", "taiwei_cui_084", "taiwei_cui_088", "taiwei_cui_090"]
+
+
+@pytest.fixture(scope="session")
+def cfg():
+    return K.load_config()
+
+
+@pytest.fixture(scope="session")
+def dev_images(cfg):
+    return {s: IO.load_image(cfg, s) for s in DEV}

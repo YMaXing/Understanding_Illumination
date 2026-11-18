@@ -1,0 +1,120 @@
+# Metrics v1 configuration. Defaults are from DESIGN.md (Part A) as amended by "Deltas from Checkpoint 0".
+# Relative paths resolve against the repository root (the parent of metrics/), unless stated otherwise.
+
+schema_version: "1.0"
+
+paths:
+  annotations: metrics/annotations          # one <stem>.json per image (schema v1) + annotators.json
+  migration: metrics/migration_v0           # migration manifest and counts table (written by migrate_v0.py)
+  runs: metrics/runs                        # run outputs (git-ignored)
+  schema: metrics/schema/pairs.schema.json
+
+# ℓI hook (B1, interim). "file.py:function", relative to the repo root; imported, never copied.
+#   read(path) -> (H, W, 3) uint16 linear RGB      log_i(I) -> (H, W, 3) float log I      mask(I) -> (H, W) bool or null
+# Switch these to the training loader once it exists, and re-run the parity test at 1e-6.
+loader:
+  read: illumination_edge/common.py:load_rgb
+  log_i: illumination_edge/common.py:log_rgb      # log(max(I, 1.0)), float64; no black level, no scaling
+  mask: null                                     # extra loader mask (none in the interim loader)
+
+# Pixel validity (§2, C1, C2). A pixel is invalid if any channel <= eps_dn or >= sat_dn, or the loader masks it.
+# The near-black floor of the old annotator is deliberately not part of this mask (C2).
+validity:
+  eps_dn: 0
+  sat_dn: 65000              # C1: the detectors' SAT, not §2's "within 2% of saturation" (= 64224)
+  sat_report_lo_dn: 64224    # pixels in [64224, 65000) are counted per image for the report
+
+# Patch statistic (§2, C3).
+patch:
+  shape: square              # square: (2r+1)^2 with r = the annotated half-size per end | disc: radius r
+  default_r: 4               # new pairs in the tool (the old tool's default half-size)
+  min_valid_frac: 0.70
+  se_median_factor: 1.2533   # SE of the median = 1.2533 * 1.4826 * MAD / sqrt(n)
+  mad_to_sigma: 1.4826
+
+# Thresholds (§2). Every §4 threshold defaults to tau.
+thresholds:
+  tau: 0.10
+  tau_sweep: [0.05, 0.10, 0.20]
+  snr_divisor: 3             # low-SNR if RMS_c sqrt(SE_A^2 + SE_B^2) on ℓI > tau / snr_divisor
+  alpha_min_factor: 2        # alpha undefined when ||ΔℓI|| < alpha_min_factor * tau
+
+# Path profile (§2).
+profile:
+  step_px: 1
+  band_half_width_px: 1
+  sigma_t_px: 1.5
+
+# Pair types (C4): type decides near vs distant; lengths are tool warnings and a flag only.
+pairs:
+  near_types: [i, m, b, s]
+  distant_types: [d]
+  near_max_px: 80
+  distant_min_px: 150
+
+# Predictions (B1). <pred>/<stem>.npz, key log_R float32 (H, W, 3), natural log, full res, stored TIFF frame.
+predictions:
+  key_log_R: log_R
+  key_log_L: log_L           # optional; if present the identity log_L = ℓI - log_R is checked
+  dtype: float32
+  log_L_tol: 1.0e-5          # [flag] for a float32 log_L key; see PROGRESS.md
+identity_tol: 1.0e-6         # §7: ℓL derived here (float64) vs ℓI - ℓR
+
+# Parity (§7 as amended by B1): ℓI patch medians vs the frozen exporter CSV (5 decimals).
+parity:
+  csv: illumination_edge/outputs/annotate/frozen_v2_pairs_fullres.csv
+  tol: 5.0e-6
+
+# Material regions (B2): pluggable; none exists, so detector_split, D4, A1, A2 report "n/a: no region source".
+regions:
+  source: null
+
+# Aggregation (§5).
+aggregate:
+  headline_sets: [dev_v2, heldout]          # C5
+  separate_strata_sets: [glossy_dev, glossy_confirm]
+  bootstrap_n: 2000
+  bootstrap_seed: 20261118
+
+# Annotation sets (C5). Each image belongs to exactly one set. Sources are read-only; SHA-256 checked before use.
+sets:
+  dev_v2:
+    images: image_data/depth_and_surface_normal_edges
+    source: illumination_edge/pairs_2026-11-09T05-33-47.json
+    sha256: 6b71702d7ce46dff7a3cb3f48160a68a97279505f6bff85d5b4ad5954e28a952
+  heldout:
+    images: image_data/val_set       # identical bytes to illumination_edge/outputs/heldout/images (checked)
+    source: illumination_edge/heldout_frozen/pairs_2026-11-10T04-52-30_autosized.json
+    sha256: 0308ad8111f5a71887dd926a4cc51fee617e5900c1023933bc4a09393a3f37e5
+  glossy_dev:
+    images: image_data/glossy
+    source: illumination_edge/glossy_dev/frozen/pairs_2026-11-15T19-09-15.json
+    sha256: 73a0f96b434e8159391c6c8835c38e9699bb2acc04ceb5b3fea0e8a4031283f9
+  glossy_confirm:
+    images: image_data/glossy
+    source: illumination_edge/glossy_confirm/frozen/pairs_2026-11-16T05-27-35.json
+    sha256: 46b0a9645b8600cf56d94ba0500defabb8198f40f09148a9e24cfb72f50868a6
+
+# Migration (C5, C6, §3).
+migration:
+  annotator: Yueren
+  defaults: {confidence: sure, split: eval, overlay_seen: unknown, note: ""}
+  relabels:                  # failure-review rulings applied on migration
+    - {id: "t=1794165897383", image: taiwei_cui_070, from: m, to: b, by: owner, at: "2026-11-11",
+       reason: "crosses a very thin shadow under the car on a material boundary (failure review F10; SPEC_v1 §3)"}
+
+# Splits (B3). Every annotated image is eval; train stays empty. seen_in_training is per image (default unknown).
+splits:
+  train: []
+  eval:
+    dev_v2: [taiwei_cui_070, taiwei_cui_075, taiwei_cui_076, taiwei_cui_079, taiwei_cui_080,
+             taiwei_cui_082, taiwei_cui_083, taiwei_cui_084, taiwei_cui_088, taiwei_cui_090]
+    heldout: [acharya_mrudula_039, acharya_mrudula_079, acharya_mrudula_101, acharya_mrudula_103, acharya_mrudula_112,
+              amir_adnan_023, amir_adnan_096, baskar_akilan_047, baskar_akilan_068, baskar_akilan_076,
+              baskar_akilan_099, gade_surabhi_003, gade_surabhi_046, visaria_keval_017, visaria_keval_076]
+    glossy_dev: [acharya_mrudula_072, acharya_mrudula_113, adke_neel_037, baskar_akilan_005, baskar_akilan_013,
+                 baskar_akilan_030, gade_surabhi_013, taiwei_cui_097, taiwei_cui_100, taiwei_cui_105,
+                 visaria_keval_025, visaria_keval_036]
+    glossy_confirm: [acharya_mrudula_048, acharya_mrudula_076, adke_neel_006, adke_neel_007, amir_adnan_044,
+                     taiwei_cui_089, visaria_keval_042, visaria_keval_069, visaria_keval_094]
+  seen_in_training_default: unknown
