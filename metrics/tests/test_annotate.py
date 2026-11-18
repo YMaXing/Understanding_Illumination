@@ -116,6 +116,9 @@ def test_annotators_and_routes(srv):
     st, _, r = call("/api/annotators", "POST", {"name": "ANA LOPEZ"})
     assert r["name"] == "ana lopez" and r["annotators"].count("ana lopez") == 1
     assert call("/api/annotators", "POST", {"name": "   "})[0] == 400
+    st, _, r = call("/api/annotators", "POST", {"name": "x" * 70})
+    assert st == 400 and "too long" in r["errors"][0]
+    assert call("/api/annotators", "POST", {"name": "bad\u0007name"})[0] == 400
     for bad in ("/api/ann/nope", f"/api/img/{STEM}/../../config.yaml", f"/api/img/{STEM}/secret.bin", "/runs/", "/api/pred",
                 "/config.yaml", "/annotate/server.py"):
         assert call(bad)[0] == 404, bad

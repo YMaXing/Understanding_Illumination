@@ -1,22 +1,21 @@
 #!/usr/bin/env python3
-"""Headless-browser self-test of the annotation tool (Windows Chrome from WSL, as illumination_edge/failure_review.py).
+"""Headless-browser self-test of the annotation tool with REAL input events (Chrome DevTools Protocol).
 
     metrics/run.sh annotate/selftest.py [--image taiwei_cui_080]
 
 Copies one image's annotation file and annotators.json into metrics/runs/annotate_selftest/annotations/ (the real
-files are never touched), serves that copy on a free port, opens /?selftest&image=STEM in headless Chrome (profile
-under metrics/runs/), and reads the in-page results (app.js runSelftest: name-tag blocking, every pair type and its
-prompts, undo, confidence / edits / history, overlay_seen, targeted-s rule, random-s seed log incl. nudge clamp and
-rejection reason, tombstones, drag edits, filters, 409 / 400 responses, no request outside the tool's API). Then
-checks on disk: the copy validates, backups exist, the real annotation file is unchanged. Writes selftest.txt and
-screenshot.png next to the copy.
+files are never touched) and serves that copy on a free port. annotate/cdp_driver.ps1 (Windows PowerShell; WSL's NAT
+networking cannot reach Chrome's debugging port) launches its own headless Chrome with a fresh profile and drives the
+page: key presses via Input.dispatchKeyEvent (the name tag is typed one key at a time), text via Input.insertText
+(gap_ref, rejection reason, note), clicks and drags via Input.dispatchMouseEvent. The <select> for "Add new..." is
+set by script (only text fields need real typing). Checks are made on the page state and on the server's files;
+then on disk: the copy validates, backups exist, the real annotation file is unchanged. Writes selftest.txt,
+results.json and screenshot.png next to the copy.
 """
 
 import argparse
 import hashlib
-import html
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -30,16 +29,142 @@ sys.path.insert(0, str(HERE))
 from core import schema as SC  # noqa: E402
 import server as SV  # noqa: E402
 
-CHROME = "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"
+PS = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+NAME = "Selftest Bot"
 
 
 def winpath(p):
     return subprocess.run(["wslpath", "-w", str(p)], capture_output=True, text=True).stdout.strip()
 
 
-def chrome(url, profile, extra, timeout=300):
-    return subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-                           f"--user-data-dir={winpath(profile)}", *extra, url], capture_output=True, text=True, timeout=timeout)
+def run_driver(steps, out, port_dbg=9333, width=1600, height=1000):
+    sp, rp = out / "steps.json", out / "results.json"
+    sp.write_text(json.dumps(steps, indent=1), encoding="utf-8")
+    r = subprocess.run([PS, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", winpath(HERE / "cdp_driver.ps1"),
+                        "-Steps", winpath(sp), "-Out", winpath(rp), "-Profile", winpath(out / "chrome"),
+                        "-Port", str(port_dbg), "-Width", str(width), "-Height", str(height)],
+                       capture_output=True, text=True, timeout=600)
+    if not rp.exists():
+        raise SystemExit(f"driver wrote no results: {r.stdout[-2000:]} {r.stderr[-2000:]}")
+    return json.loads(rp.read_text(encoding="utf-8-sig"))
+
+
+class Steps(list):
+    def ready(self):
+        self.append({"wait": "window.__ann && __ann.ready()", "timeout_ms": 20000})
+
+    def key(self, k, mods=0):
+        self.append({"key": k, "mods": mods})
+
+    def typekeys(self, s):                         # one real key event per character
+        for ch in s:
+            self.key(ch)
+
+    def click(self, x, y):
+        self.append({"click_js": f"__ann.scr({x}, {y})"})
+
+    def click_js(self, js):
+        self.append({"click_js": js})
+
+    def ev(self, label, js):
+        self.append({"eval": js, "label": label})
+
+    def wait(self, js, ms=15000):
+        self.append({"wait": js, "timeout_ms": ms})
+
+
+def build(url, shot):
+    s = Steps()
+    s.append({"nav": url})
+    s.ready()
+    n0 = "__ann.S.file.pairs.length"
+    s.ev("n0", n0)
+    # 1. no name tag: placing is blocked
+    s.key("m"); s.click(100, 100); s.click(130, 100); s.append({"sleep": 300})
+    s.ev("blocked_no_name", f"({n0}) === __ann.S.file.pairs.length && !__ann.S.placing && !document.getElementById('banner').hidden")
+    # 2. add a name tag by typing: first a too-long one (server error shown in the dialog), then the real one
+    sel_new = "(()=>{const s=document.getElementById('namesel'); s.value='__new'; s.dispatchEvent(new Event('change')); return true})()"
+    s.ev("open_add", sel_new); s.wait("__ann.modal()")
+    s.ev("field_attrs", "(()=>{const i=document.getElementById('m_text'); return [i.getAttribute('autocomplete'), i.hasAttribute('data-1p-ignore'), i.getAttribute('data-lpignore'), document.activeElement===i]})()")
+    s.typekeys("x" * 70); s.key("Enter")
+    s.wait("__ann.err().includes('too long')")
+    s.ev("error_in_dialog", "[__ann.modal(), __ann.err()]")
+    s.key("Escape"); s.wait("!__ann.modal()")
+    s.ev("open_add2", sel_new); s.wait("__ann.modal()")
+    s.typekeys("  Selftest   Bot ")                # spaces, Shift+S / Shift+B, all as key events
+    s.ev("typed_value", "document.getElementById('m_text').value")
+    s.ev("type_unchanged_while_typing", "__ann.S.type")
+    s.key("Enter"); s.wait("!__ann.modal()")
+    s.ev("name_after_add", "[__ann.S.name, document.getElementById('namesel').value, __ann.S.annotators.includes('Selftest Bot')]")
+    # 3. place an m pair under the new tag, undo it
+    s.key("m"); s.click(100, 100); s.click(130, 100); s.ready()
+    s.ev("m_pair", "__ann.S.file.pairs[__ann.S.file.pairs.length-1]")
+    s.key("u"); s.ready()
+    s.ev("after_undo_n", "__ann.S.file.pairs.length")
+    # 4. i pair: lit-end dialog, Enter accepts the inferred end
+    s.key("i"); s.click(200, 150); s.click(200, 180); s.wait("__ann.modal()")
+    s.ev("i_title", "__ann.title()"); s.key("Enter"); s.ready()
+    s.ev("i_pair", "(()=>{const p=__ann.S.file.pairs.find(q=>q.id===__ann.S.selected); return [p, __ann.L.inferLitEnd(__ann.S.img, p.A, p.B, __ann.S.C.patch)]})()")
+    s.key("q"); s.ready()
+    s.ev("i_after_q", "__ann.S.file.pairs.find(q=>q.id===__ann.S.selected)")
+    # 5. overlay on -> overlay_seen; targeted s needs an overlay; gap_ref typed
+    s.key("3"); s.key("m"); s.click(300, 120); s.click(330, 120); s.ready(); s.key("3")
+    s.ev("ovl_pair", "__ann.S.file.pairs.find(q=>q.id===__ann.S.selected)")
+    s.key("s"); s.click(50, 50); s.append({"sleep": 200})
+    s.ev("targeted_blocked", "!__ann.S.placing")
+    s.key("3"); s.click(50, 50); s.click(80, 50); s.wait("__ann.modal()"); s.key("2")
+    s.wait("__ann.modal() && document.getElementById('m_text')")
+    s.append({"type": "gap near the post base"}); s.key("Enter"); s.ready(); s.key("3")
+    s.ev("targeted_pair", "__ann.S.file.pairs.find(q=>q.id===__ann.S.selected)")
+    # 6. hotkeys never fire inside a text dialog (note field): letters land in the field
+    s.key("N"); s.wait("__ann.modal()")
+    s.append({"key": "Backspace"})
+    s.typekeys("imbsdur")
+    s.ev("note_field_hotkeys", "[document.getElementById('m_text').value, __ann.S.type, !!__ann.S.seed]")
+    s.key("Enter"); s.ready()
+    s.ev("note_saved", "__ann.S.file.pairs.find(q=>q.id===__ann.S.selected).note")
+    # 7. random s: propose, nudge (clamped), accept, partner, lighting
+    s.ev("nlog", "__ann.S.file.s_seed_log.length")
+    s.key("r"); s.wait("!!__ann.S.seed")
+    s.ev("seed0", "[__ann.S.seed.x0, __ann.S.seed.y0]")
+    for _ in range(3):
+        s.key("ArrowRight")
+    for _ in range(20):
+        s.key("ArrowDown")
+    s.ev("seed_nudged", "[__ann.S.seed.x - __ann.S.seed.x0, __ann.S.seed.y - __ann.S.seed.y0]")
+    s.key("Enter")
+    s.click_js("__ann.scr(Math.min(__ann.S.placing.A.x + 30, __ann.S.img.W - 6), __ann.S.placing.A.y)")
+    s.wait("__ann.modal()"); s.key("1"); s.ready()
+    s.ev("seed_entry", "__ann.S.file.s_seed_log[__ann.S.file.s_seed_log.length-1]")
+    s.ev("seed_pair", "(()=>{const e=__ann.S.file.s_seed_log[__ann.S.file.s_seed_log.length-1]; return __ann.S.file.pairs.find(q=>q.id===e.pair_id)})()")
+    # 8. reject a seed with a typed reason
+    s.key("r"); s.wait("!!__ann.S.seed"); s.key("Delete"); s.wait("__ann.modal()")
+    s.append({"type": "on a specular highlight"}); s.key("Enter"); s.ready()
+    s.ev("rejected_entry", "__ann.S.file.s_seed_log[__ann.S.file.s_seed_log.length-1]")
+    # 9. d pair, delete, drag, g / w / ], help
+    s.key("f")                                      # the seed step zoomed in: fit the view before fixed-position clicks
+    s.key("d"); s.click(40, 40); s.click_js("__ann.scr(Math.min(240, __ann.S.img.W-10), Math.min(160, __ann.S.img.H-10))")
+    s.wait("__ann.modal()"); s.key("1"); s.wait("__ann.title().includes('illumination')"); s.key("2"); s.ready()
+    s.ev("d_pair", "__ann.S.file.pairs.find(q=>q.id===__ann.S.selected)")
+    s.ev("d_id", "__ann.S.selected")
+    s.key("Delete"); s.ready()
+    s.ev("tomb", "__ann.S.file.deleted_pairs[__ann.S.file.deleted_pairs.length-1]")
+    s.ev("drag_target", "(()=>{const p=__ann.S.file.pairs.find(q=>q.annotator==='Selftest Bot' && q.type==='m'); return p.id})()")
+    s.key("f")
+    s.append({"drag_js": "(()=>{const p=__ann.S.file.pairs.find(q=>q.annotator==='Selftest Bot' && q.type==='m'); "
+                         "const a=__ann.scr(p.B.x, p.B.y), b=__ann.scr(p.B.x+4, p.B.y); return [a[0],a[1],b[0],b[1]]})()"})
+    s.ready()
+    s.ev("dragged", "__ann.S.file.pairs.find(q=>q.annotator==='Selftest Bot' && q.type==='m')")
+    s.key("g"); s.key("w"); s.key("]"); s.ready()
+    s.ev("edits_ok", "document.getElementById('banner').hidden || !document.getElementById('banner').textContent.includes('rejected')")
+    s.key("?"); s.wait("!document.getElementById('help').hidden"); s.key("Escape")
+    s.ev("help_closed", "document.getElementById('help').hidden")
+    # 10. server refusals, and no request outside the tool's API
+    s.ev("stale", "fetch('/api/ann/'+__ann.S.stem,{method:'PUT',headers:{'Content-Type':'application/json','If-Match':'0'.repeat(64)},body:JSON.stringify(__ann.S.file)}).then(r=>r.status)")
+    s.ev("invalid", "(()=>{const b=JSON.parse(JSON.stringify(__ann.S.file)); delete b.pairs[0].annotator; return fetch('/api/ann/'+__ann.S.stem,{method:'PUT',headers:{'Content-Type':'application/json','If-Match':__ann.S.etag},body:JSON.stringify(b)}).then(r=>r.status)})()")
+    s.ev("urls", "performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname)")
+    s.append({"shot": shot})
+    return s
 
 
 def main():
@@ -57,27 +182,65 @@ def main():
     shutil.copy2(M / "annotations" / "annotators.json", ann / "annotators.json")
     srv = SV.make_server(HERE / "cache" / "manifest.json", "127.0.0.1", 0, annotations=str(ann))
     port = srv.server_address[1]
-    th = threading.Thread(target=srv.serve_forever, daemon=True)
-    th.start()
-    url = f"http://localhost:{port}/?selftest&image={a.image}"
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
-        r = chrome(url, out / "chrome", ["--window-size=1600,1000", "--virtual-time-budget=120000", "--dump-dom"])
-        m = re.search(r'<pre id="selftest"[^>]*>(.*?)</pre>', r.stdout, re.S)
-        txt = html.unescape(m.group(1)).strip() if m else "no self-test output\n" + r.stderr[-2000:]
-        chrome(f"http://localhost:{port}/?image={a.image}", out / "chrome",
-               ["--window-size=1600,1000", "--virtual-time-budget=20000", f"--screenshot={winpath(out / 'screenshot.png')}"])
+        res = run_driver(build(f"http://localhost:{port}/?image={a.image}", winpath(out / "screenshot.png")), out)
     finally:
         srv.shutdown()
-    obj = json.loads((ann / real.name).read_text())
-    disk = [f"{'ok  ' if not SC.validate_file(obj) else 'FAIL'} the self-test's file validates on disk",
-            f"{'ok  ' if any((ann / '.backups' / a.image).glob('*.json')) else 'FAIL'} timestamped backups written "
-            f"({len(list((ann / '.backups' / a.image).glob('*.json')))})",
-            f"{'ok  ' if hashlib.sha256(real.read_bytes()).hexdigest() == real_sha else 'FAIL'} the real annotation file is unchanged"]
-    full = txt + "\n" + "\n".join(disk)
-    (out / "selftest.txt").write_text(full + "\n")
-    print(full)
-    passed = "SELFTEST PASS" in txt and all(l.startswith("ok") for l in disk)
-    print("\nANNOTATE SELFTEST", "PASS" if passed else "FAIL", f"(screenshot: {out / 'screenshot.png'})")
+    V = {r["label"]: r.get("value") for r in res["results"] if r.get("label")}
+    disk_file = json.loads((ann / real.name).read_text())
+    disk_ann = json.loads((ann / "annotators.json").read_text())["annotators"]
+    chk = []
+
+    def ok(name, cond, info=None):
+        chk.append(f"{'ok  ' if cond else 'FAIL'} {name}" + ("" if cond or info is None else f" :: {json.dumps(info)[:400]}"))
+
+    ok("driver ran every step", res["status"] == "done", res["status"])
+    g = V.get
+    ok("no name tag blocks pair creation", g("blocked_no_name") is True)
+    ok("dialog field: autocomplete off, 1Password + LastPass ignore, focused", g("field_attrs") == ["off", True, "true", True], g("field_attrs"))
+    ok("server error (too long) shown in the dialog, dialog stays open", bool(g("error_in_dialog")) and g("error_in_dialog")[0] and "too long" in g("error_in_dialog")[1], g("error_in_dialog"))
+    ok("typed characters appear in the name field (real key events)", g("typed_value") == "  Selftest   Bot ", g("typed_value"))
+    ok("typing letters in the dialog does not change the pair type", g("type_unchanged_while_typing") == "m", g("type_unchanged_while_typing"))
+    ok("new name tag saved, in the dropdown and current", g("name_after_add") == [NAME, NAME, True] and NAME in disk_ann, [g("name_after_add"), disk_ann])
+    mp = g("m_pair") or {}
+    ok("pair placed under the new tag (annotator, eval split, overlay_seen false)", mp.get("annotator") == NAME and mp.get("split") == "eval" and mp.get("overlay_seen") is False and mp.get("type") == "m", mp)
+    ok("u undoes it", g("after_undo_n") == g("n0"), [g("after_undo_n"), g("n0")])
+    ip = (g("i_pair") or [{}, None])
+    ok("i pair: lit-end dialog; Enter accepts the inferred brighter end", "lit end" in (g("i_title") or "") and ip[0].get("lit_end") == ip[1], ip)
+    q = g("i_after_q") or {}
+    ok("q toggles confidence; annotator kept; last_edited_by + history", q.get("confidence") == "unsure" and q.get("annotator") == NAME and q.get("last_edited_by") == NAME and q.get("history", [{}])[-1].get("op") == "confidence", q)
+    ok("overlay on at creation -> overlay_seen true", (g("ovl_pair") or {}).get("overlay_seen") is True, g("ovl_pair"))
+    ok("targeted s without an overlay is blocked", g("targeted_blocked") is True)
+    tp = g("targeted_pair") or {}
+    ok("targeted s: lighting key + gap_ref typed (insertText)", tp.get("pool") == "targeted" and tp.get("lighting") == "shadow" and tp.get("gap_ref") == "gap near the post base", tp)
+    nf = g("note_field_hotkeys") or []
+    ok("hotkey letters typed into the note field go to the field, not to the tool", nf[:1] == ["imbsdur"] and nf[1] == "s" and nf[2] is False, nf)
+    ok("note saved", g("note_saved") == "imbsdur", g("note_saved"))
+    sn = g("seed_nudged") or [0, 0]
+    ok("seed nudge clamps at 10 px", sn[0] == 3 and (sn[0] ** 2 + sn[1] ** 2) ** 0.5 <= 10, sn)
+    se, spair = g("seed_entry") or {}, g("seed_pair") or {}
+    ok("random s: pool random, lighting lit; log nudged with final point and pair id", se.get("outcome") == "nudged" and se.get("final_x") == g("seed0")[0] + 3 and spair.get("pool") == "random" and spair.get("lighting") == "lit" and se.get("resolved_by") == NAME, [se, spair])
+    rj = g("rejected_entry") or {}
+    ok("rejected seed: typed reason logged", rj.get("outcome") == "rejected" and rj.get("reason") == "on a specular highlight", rj)
+    dp = g("d_pair") or {}
+    ok("d pair: material + illumination keys", dp.get("material") == "same" and dp.get("illumination") == "different", dp)
+    ok("delete leaves a tombstone", (g("tomb") or {}).get("id") == g("d_id") and (g("tomb") or {}).get("deleted_by") == NAME)
+    dg = g("dragged") or {}
+    ok("drag (real mouse events) logs a 'drag' edit", any(h.get("op") == "drag" for h in dg.get("history", [])), dg.get("history"))
+    ok("g / w / ] edits saved", g("edits_ok") is True)
+    ok("? opens help, Escape closes it", g("help_closed") is True)
+    ok("stale write -> 409, invalid write -> 400", g("stale") == 409 and g("invalid") == 400, [g("stale"), g("invalid")])
+    urls = g("urls") or []
+    ok("no request outside the tool's API (never loads predictions or runs)",
+       bool(urls) and all(u.startswith(("/api/manifest", "/api/images", "/api/annotators", "/api/img/", "/api/ann/", "/api/seed/")) or u in ("/lib.js", "/app.js", "/style.css") for u in urls), urls)
+    ok("the self-test's file validates on disk", SC.validate_file(disk_file) == [])
+    ok("timestamped backups written", any((ann / ".backups" / a.image).glob("*.json")))
+    ok("the real annotation file is unchanged", hashlib.sha256(real.read_bytes()).hexdigest() == real_sha)
+    passed = all(c.startswith("ok") for c in chk)
+    txt = "\n".join(chk) + f"\nANNOTATE SELFTEST {'PASS' if passed else 'FAIL'} ({sum(c.startswith('ok') for c in chk)}/{len(chk)})"
+    (out / "selftest.txt").write_text(txt + "\n")
+    print(txt)
     return 0 if passed else 1
 
 

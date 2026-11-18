@@ -30,11 +30,13 @@ async function loadAnnotators() {
 }
 
 async function addAnnotator(name) {
-  const r = await api("/api/annotators", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name})});
-  if (!r.ok) { flash(r.body.errors.join("; ")); return null; }
+  let r;
+  try { r = await api("/api/annotators", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name})}); }
+  catch (err) { return {error: `could not reach the server (${err.message || err}); is metrics/annotate/run.sh still running?`}; }
+  if (!r.ok) return {error: (r.body && r.body.errors ? r.body.errors.join("; ") : `server error ${r.status}`)};
   S.annotators = r.body.annotators;
   setName(r.body.name);
-  return r.body.name;
+  return {name: r.body.name};
 }
 
 function setName(n) {
@@ -458,30 +460,57 @@ function ask(title, options, def) {
     $("m_body").innerHTML = options.map(o => `<button class="opt${o.value === def ? " def" : ""}" data-v="${o.value}">` +
       `<kbd>${o.key}</kbd> ${esc(o.label)}</button>`).join("");
     $("m_hint").textContent = (def != null ? "Enter accepts the highlighted choice · " : "") + "Esc cancels";
-    $("modal").hidden = false;
-    const done = v => { $("modal").hidden = true; S.modal = null; res(v); };
+    $("m_err").textContent = "";
+    const box = $("modal");
+    box.hidden = false;
+    S.modal = "choice";
+    const done = v => { box.hidden = true; box.onkeydown = null; S.modal = null; releaseFocus(); res(v); };
     $("m_body").querySelectorAll("button").forEach(b => b.onclick = () => done(b.dataset.v));
-    S.modal = e => {
-      if (e.key === "Escape") return done(null);
-      if (e.key === "Enter" && def != null) return done(def);
+    box.onkeydown = e => {                       // the dialog's own keys; the global hotkeys are off while it is open
+      if (e.key === "Escape") { e.preventDefault(); return done(null); }
+      if (e.key === "Enter" && def != null) { e.preventDefault(); return done(def); }
       const o = options.find(o => o.key === e.key.toLowerCase());
-      if (o) done(o.value);
+      if (o) { e.preventDefault(); done(o.value); }
     };
+    box.focus();
   });
 }
 
-function askText(title, def) {
+// Text dialog. Typing goes to the field untouched (only Enter / Escape are handled, on the field itself).
+// opts.onSubmit(value) may return a promise of an error message: the dialog then stays open and shows it.
+function askText(title, def, opts = {}) {
   return new Promise(res => {
     $("m_title").textContent = title;
-    $("m_body").innerHTML = `<input type="text" id="m_text" value="${esc(def || "")}">`;
+    $("m_body").innerHTML = `<input type="text" id="m_text" name="tool_text_${Date.now()}" autocomplete="off" data-1p-ignore ` +
+      `data-lpignore="true" data-form-type="other" spellcheck="false" value="${esc(def || "")}">` +
+      `<div class="btns"><button id="m_ok">${esc(opts.okLabel || "Save")}</button> <button id="m_cancel">Cancel</button></div>`;
     $("m_hint").textContent = "Enter saves · Esc cancels";
-    $("modal").hidden = false;
-    const inp = $("m_text"); inp.focus();
-    const done = v => { $("modal").hidden = true; S.modal = null; res(v); };
-    S.modal = e => {
-      if (e.key === "Escape") return done(null);
-      if (e.key === "Enter") { const v = inp.value.trim(); return done(v || null); }
+    $("m_err").textContent = "";
+    const box = $("modal"), inp = $("m_text");
+    box.hidden = false;
+    S.modal = "text";
+    let busy = false;
+    const done = v => { box.hidden = true; S.modal = null; releaseFocus(); res(v); };
+    const submit = async () => {
+      if (busy) return;
+      const v = inp.value.trim();
+      if (!v) { $("m_err").textContent = opts.emptyError || "Type something first (or Esc to cancel)."; return; }
+      if (opts.onSubmit) {
+        busy = true; $("m_err").textContent = "saving…";
+        const err = await opts.onSubmit(v);
+        busy = false;
+        if (err) { $("m_err").textContent = err; inp.focus(); return; }
+      }
+      done(v);
     };
+    inp.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); submit(); }
+      else if (e.key === "Escape") { e.preventDefault(); done(null); }
+    });
+    $("m_ok").onclick = submit;
+    $("m_cancel").onclick = () => done(null);
+    inp.focus();
+    inp.select();
   });
 }
 
@@ -498,12 +527,20 @@ const KEYS = [
   ["x", "invalid pixels"], ["n / p", "next / previous image"], ["f", "fit view"], ["wheel, right-drag, space+drag", "zoom, pan"],
   ["Esc", "cancel placing / deselect"], ["?", "this help"]];
 
+function openHelp() { $("help").hidden = false; $("help").focus(); }
 function setType(t) { S.type = t; document.querySelectorAll("#types button").forEach(b => b.classList.toggle("on", b.dataset.type === t)); }
 
+// A closed dialog must not keep keyboard focus (its hidden field would swallow the next hotkey until the browser's
+// focus fix-up runs).
+function releaseFocus() { const a = document.activeElement; if (a && a !== document.body) a.blur(); }
+function dialogOpen() { return !$("modal").hidden || !$("help").hidden || S.modal != null; }
+function isEditable(t) {
+  return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+}
+
 function onKey(e) {
-  if (S.modal) { e.preventDefault(); return S.modal(e); }
-  if (!$("help").hidden) { if (e.key === "Escape" || e.key === "?") $("help").hidden = true; return; }
-  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") { if (e.key === "Escape") e.target.blur(); return; }
+  if (dialogOpen()) return;                  // dialogs handle their own keys; typed text is never intercepted
+  if (isEditable(e.target)) { if (e.key === "Escape") e.target.blur(); return; }
   if (e.key === " ") { S.space = true; e.preventDefault(); return; }
   if (S.seed) {
     const mv = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
@@ -550,7 +587,7 @@ function onKey(e) {
   if (k === "n" || k === "PageDown") return openImage(S.idx + 1);
   if (k === "p" || k === "PageUp") return openImage(S.idx - 1);
   if (k === "f") return fit();
-  if (k === "?") { $("help").hidden = false; return; }
+  if (k === "?") return openHelp();
 }
 
 // ------------------------------------------------------------------ side panel
@@ -621,9 +658,14 @@ function bindToolbar() {
   $("imgsel").onchange = e => openImage(S.images.findIndex(m => m.stem === e.target.value));
   $("namesel").onchange = async e => {
     const v = e.target.value;
-    if (v === "__new") { const n = await askText("Your name (as it should appear in the data)", ""); if (n) await addAnnotator(n); else renderNameSel(); }
-    else setName(v || null);
     e.target.blur();
+    if (v === "__new") {
+      const n = await askText("Add your name tag (as it should appear in the data)", "", {
+        okLabel: "Add name tag", emptyError: "Type your name first.",
+        onSubmit: async name => (await addAnnotator(name)).error || null});
+      renderNameSel();
+      if (n) flash(`name tag: ${S.name}`);
+    } else setName(v || null);
   };
   document.querySelectorAll("#types button").forEach(b => b.onclick = () => setType(b.dataset.type));
   $("seed").onclick = proposeSeed;
@@ -633,7 +675,9 @@ function bindToolbar() {
   $("badv").onchange = e => { S.bad = e.target.checked; draw(); };
   document.querySelectorAll("#ovl input[data-ovl]").forEach(el => el.onchange = () => { S.ovl[el.dataset.ovl] = el.checked; draw(); });
   ["type", "conf", "split", "ann"].forEach(k => $(`f_${k}`).onchange = e => { S.filters[k] = e.target.value; renderAll(); });
-  $("helpb").onclick = () => { $("help").hidden = false; };
+  $("helpb").onclick = openHelp;
+  $("help").onkeydown = e => { if (e.key === "Escape" || e.key === "?") { e.preventDefault(); $("help").hidden = true; releaseFocus(); } };
+  $("help").onclick = e => { if (e.target.id === "help") { $("help").hidden = true; releaseFocus(); } };
   $("helptxt").innerHTML = `<table>${KEYS.map(([k, v]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(v)}</td></tr>`).join("")}</table>`;
   window.addEventListener("keydown", onKey);
   window.addEventListener("keyup", e => { if (e.key === " ") S.space = false; });
@@ -650,89 +694,15 @@ async function init() {
   await loadAnnotators();
   const want = new URLSearchParams(location.search).get("image");
   await openImage(Math.max(0, S.images.findIndex(m => m.stem === want)));
-  if (new URLSearchParams(location.search).has("selftest")) runSelftest();
 }
 
-// ------------------------------------------------------------------ self-test (?selftest&image=...; run by selftest.py
-// against a throwaway copy of the annotations). Drives the real handlers; checks the files on the server.
-async function runSelftest() {
-  const out = [], sleep = ms => new Promise(r => setTimeout(r, ms));
-  const ok = (name, cond, info) => out.push(`${cond ? "ok  " : "FAIL"} ${name}${cond || info === undefined ? "" : " :: " + JSON.stringify(info)}`);
-  const key = (k, o = {}) => onKey(Object.assign({key: k, preventDefault() {}, target: document.body}, o));
-  const server = async () => (await api(`/api/ann/${S.stem}`)).body;
-  const settle = async () => { await sleep(30); await flush(); };
-  const n0 = S.file.pairs.length;
-  try {
-    localStorage.removeItem(NAME_KEY); S.name = null;
-    setType("m"); await onImageClick(100, 100); await onImageClick(130, 100);
-    ok("no name tag blocks pair creation", S.file.pairs.length === n0 && !S.placing);
-    const nm = await addAnnotator("  Selftest   Bot ");
-    ok("add annotator: trimmed + collapsed", nm === "Selftest Bot" && S.name === "Selftest Bot");
-    ok("add annotator: case-insensitive de-dup", (await addAnnotator("selftest bot")) === "Selftest Bot" && S.annotators.filter(a => a.toLowerCase() === "selftest bot").length === 1);
-    await onImageClick(100, 100); await onImageClick(130, 100); await settle();
-    let f = await server(), p = f.pairs.find(q => q.id === S.selected);
-    ok("m pair saved with annotator, eval split, overlay_seen false", p && p.annotator === "Selftest Bot" && p.split === "eval" && p.overlay_seen === false && p.type === "m", p);
-    key("u"); await settle(); f = await server();
-    ok("u undoes the pair (server file)", f.pairs.length === n0, f.pairs.length);
-    setType("i"); await onImageClick(200, 150); const clickB = onImageClick(200, 180); await sleep(20); key("Enter"); await clickB; await settle();
-    f = await server(); p = f.pairs.find(q => q.id === S.selected);
-    ok("i pair: lit_end = inferred brighter end", p && p.lit_end === L.inferLitEnd(S.img, p.A, p.B, S.C.patch), p);
-    key("q"); await settle(); f = await server(); const q1 = f.pairs.find(q => q.id === p.id);
-    ok("q toggles confidence; edit keeps annotator, records last_edited_by + history", q1.confidence === "unsure" && q1.annotator === "Selftest Bot" &&
-       q1.last_edited_by === "Selftest Bot" && q1.history.length === 1 && q1.history[0].op === "confidence", q1);
-    const ids0 = new Set(f.pairs.map(q => q.id));
-    setType("m"); key("3"); await onImageClick(300, 120); await onImageClick(330, 120); key("3"); await settle();
-    f = await server(); p = f.pairs.find(q => !ids0.has(q.id));
-    ok("pair created with an overlay on: overlay_seen true", p && p.overlay_seen === true, p);
-    setType("s"); await onImageClick(50, 50);
-    ok("targeted s without an overlay is blocked", !S.placing);
-    key("3"); await onImageClick(50, 50); const sB = onImageClick(80, 50); await sleep(20); key("2"); await sleep(20);
-    $("m_text").value = "selftest gap"; key("Enter"); await sB; key("3"); await settle();
-    f = await server(); p = f.pairs.find(q => q.id === S.selected);
-    ok("targeted s: lighting + gap_ref asked, pool targeted", p && p.type === "s" && p.pool === "targeted" && p.lighting === "shadow" && p.gap_ref === "selftest gap", p);
-    const nlog = f.s_seed_log.length;
-    await proposeSeed(); f = await server();
-    ok("seed proposal logged on the server as pending", f.s_seed_log.length === nlog + 1 && f.s_seed_log[nlog].outcome === "pending" && S.seed, f.s_seed_log[nlog]);
-    const sx0 = S.seed.x0, sy0 = S.seed.y0;
-    for (let k = 0; k < 3; k++) key("ArrowRight");
-    for (let k = 0; k < 20; k++) key("ArrowDown");
-    ok("nudge clamps at 10 px", Math.hypot(S.seed.x - sx0, S.seed.y - sy0) <= 10 && S.seed.x === sx0 + 3, [S.seed.x - sx0, S.seed.y - sy0]);
-    key("Enter"); const tx = Math.min(S.placing.A.x + 30, S.img.W - 5);
-    const rB = onImageClick(tx, S.placing.A.y); await sleep(20); key("1"); await rB; await settle();
-    f = await server(); const e1 = f.s_seed_log[nlog]; p = f.pairs.find(q => q.id === e1.pair_id);
-    ok("random s: pool random, lighting lit, log outcome nudged with final point + pair id",
-       p && p.pool === "random" && p.lighting === "lit" && e1.outcome === "nudged" && e1.final_x === sx0 + 3 && e1.resolved_by === "Selftest Bot", e1);
-    await proposeSeed(); const rj = rejectSeed(); await sleep(20); $("m_text").value = "on a specular highlight"; key("Enter"); await rj; await settle();
-    f = await server(); const e2 = f.s_seed_log[nlog + 1];
-    ok("rejected seed logged with its reason", e2.outcome === "rejected" && e2.reason === "on a specular highlight", e2);
-    setType("d"); await onImageClick(40, 40); const dB = onImageClick(Math.min(40 + 200, S.img.W - 10), Math.min(40 + 120, S.img.H - 10));
-    await sleep(20); key("1"); await sleep(20); key("2"); await dB; await settle();
-    f = await server(); p = f.pairs.find(q => q.id === S.selected);
-    ok("d pair: material + illumination asked", p && p.type === "d" && p.material === "same" && p.illumination === "different", p);
-    const did = S.selected; key("Delete"); await settle(); f = await server();
-    ok("delete leaves a tombstone", !f.pairs.some(q => q.id === did) && f.deleted_pairs.some(t => t.id === did && t.deleted_by === "Selftest Bot"));
-    const tgt = S.file.pairs[S.file.pairs.length - 1]; S.selected = tgt.id;
-    startDrag({p: tgt, end: "B"}); moveDrag(tgt.B.x + 4, tgt.B.y); endDrag(); await settle(); f = await server();
-    const t2 = f.pairs.find(q => q.id === tgt.id);
-    ok("drag-to-edit moves the end and logs a 'drag' edit", t2.history.some(h => h.op === "drag"), t2.history);
-    key("g"); key("w"); key("]"); await settle();
-    ok("g / w / ] edits saved without errors", !$("banner").textContent.includes("rejected") && !S.conflict);
-    S.filters.ann = "Selftest Bot"; renderAll();
-    ok("annotator filter", visiblePairs().every(q => q.annotator === "Selftest Bot") && visiblePairs().length === S.file.pairs.filter(q => q.annotator === "Selftest Bot").length);
-    S.filters.ann = ""; renderAll();
-    const stale = await api(`/api/ann/${S.stem}`, {method: "PUT", headers: {"Content-Type": "application/json", "If-Match": "0".repeat(64)}, body: JSON.stringify(S.file)});
-    ok("stale write -> 409", stale.status === 409);
-    const bad = JSON.parse(JSON.stringify(S.file)); delete bad.pairs[0].annotator;
-    const rej = await api(`/api/ann/${S.stem}`, {method: "PUT", headers: {"Content-Type": "application/json", "If-Match": S.etag}, body: JSON.stringify(bad)});
-    ok("invalid write -> 400 with errors", rej.status === 400 && rej.body.errors.length > 0, rej.body);
-    const urls = performance.getEntriesByType("resource").map(r => new URL(r.name).pathname);
-    ok("no request outside the tool's API (never loads predictions or runs)",
-       urls.every(u => /^\/(api\/(manifest|images|annotators|img\/|ann\/|seed\/)|lib\.js|app\.js|style\.css)/.test(u)) && !urls.some(u => /run|pred/.test(u)), urls);
-  } catch (err) { ok("self-test crashed", false, String(err && err.stack || err)); }
-  const pass = out.every(l => l.startsWith("ok"));
-  const pre = $("selftest");
-  pre.hidden = false;
-  pre.textContent = out.join("\n") + `\n${pass ? "SELFTEST PASS" : "SELFTEST FAIL"} (${out.filter(l => l.startsWith("ok")).length}/${out.length})`;
-}
+// ------------------------------------------------------------------ test hook (read-only helpers for annotate/selftest.py,
+// which drives the page with real input events over the Chrome DevTools Protocol)
+window.__ann = {
+  S, L,
+  scr: (x, y) => { const r = cv().getBoundingClientRect(), q = toScr(x + 0.5, y + 0.5); return [r.left + q.x, r.top + q.y]; },
+  ready: () => !!(S.img && S.file && !S.saving && !S.dirty),
+  modal: () => !$("modal").hidden, err: () => $("m_err").textContent, title: () => $("m_title").textContent,
+};
 
 init();

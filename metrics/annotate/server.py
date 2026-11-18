@@ -132,9 +132,13 @@ class Store:
         return json.loads(p.read_text(encoding="utf-8"))["annotators"] if p.exists() else []
 
     def add_annotator(self, name):
+        if any(ord(c) < 32 or ord(c) == 127 for c in str(name)):
+            raise ValueError("a name tag cannot contain control characters")
         name = " ".join(str(name).split())
         if not name or not NAME_RE.match(name):
             raise ValueError("a name tag needs at least one visible character")
+        if len(name) > 64:
+            raise ValueError(f"name tag too long ({len(name)} characters; at most 64)")
         with LOCK:
             names = self.annotators()
             for n in names:
