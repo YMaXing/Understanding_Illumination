@@ -3641,3 +3641,78 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - Added `study1/merge_verdicts.py`: an offline merge in which the newest `at` wins, conflicts are listed, and
     mixed page keys are refused. Its output loads into either page. Self-test and copy test pass.
   - The review pages themselves are unchanged.
+
+## 2026-11-18: Study 1 Phase 2 preparation, measured noise energy per U2 filter (target-independent; owner choice pending)
+
+- **Run:** `study1/noise_energy.py fit` on dev 10 + the former held-out 15. No pair, target or detector output was
+  read. Report: `outputs/study1/noise_energy/report.md`.
+- **Method:**
+  - signal: log luma as the step detector computes it;
+  - filters: LoG σ1, LoG σ2, Gaussian gradient σ1;
+  - per-intensity-bin 10th percentile of 7×7 window energy over flat pixels;
+  - calibrated for correlated noise by simulation, using the same selection and the same quantile.
+  - The correlation width σ_c (0.44–0.92 px) comes from the 5×5 / 3×3 residual ratio alone.
+- **Result:**
+  - **LoG σ1:** the direct measurement equals the correlated-noise model, median ratio 1.07 (per image 0.99–1.45).
+    This validates the model.
+  - **LoG σ2:** direct 3.71× the model (1.65–15.2). Scene structure dominates, so it is **not usable** as noise.
+  - **Gradient σ1:** direct 1.67× (1.20–4.17), partly structure.
+- **Coverage:** with the clamp range = kept bins after trimming, the flagged share of usable pixels is 13–97 %. Bright
+  bins are mostly dropped, and so is the finest-scale pixel variance on several images (083: 3 / 21 bins).
+- **Owner choices pending:**
+  - (1) model-propagated energy for all filters, validated by LoG σ1, instead of the direct per-filter measurement;
+  - (2) the clamp range: kept bins / all data bins / a non-parametric envelope.
+- **[flag] My choices:**
+  - gradient scale σ1 (the prompt gives none);
+  - LoG not scale-normalised;
+  - flat = |∇G1.5 L| ≤ the bin's 25th percentile;
+  - 9 px validity margin;
+  - window 7×7, q10.
+- No target diagnostics were run.
+- **Hashes:**
+  - `outputs/study1/noise_energy/summary.json`: `3e30a9be5ce24525839a292e14aba0b4b69232490057845fdfdf04eecc2eae85`
+  - `outputs/study1/noise_energy/sim_table.json`: `c3bc0c093fb548a6e2f2370269f42f0ecf4e95ca27ff53f8c9259f6d98ce8f24`
+
+## 2026-11-18: Study 1 U2 noise estimates by side, and the D_pat spec change (owner); implementation check (no targets)
+
+- **Energy source (owner):** the validated correlated-noise model, propagated to all three U2 filters, with LoG σ1 as
+  the per-image check.
+  - The direct measurements of LoG σ2 and gradient σ1 are per-image upper bounds. Any image where the model exceeds
+    them is reported.
+- **Estimate by side (owner).** U2 fires on S_tex > 0. An underestimate of the dark side's noise, or an overestimate
+  of the lit side's, inflates S_tex, so each side gets the estimate whose error pushes U2 towards not firing:
+  - **dark side** (luma sign): upper = max(model, per-bin envelope). Only dark-side pixels beyond the data are
+    flagged.
+  - **lit side:** the model, extrapolated if needed.
+  - **D_pat's "both sides textured" test:** the upper bound on both sides.
+  - **[flag, mine]** E0 (the untextured floor) = 4 × the image median of the upper estimate. A larger floor
+    compresses S_tex towards 0. This replaces 4κ·median σ².
+- **D_pat spec change (owner):** the scale ratio is no longer concatenated into the histogram.
+  - D_pat = the Hellinger distance between the normalised orientation histograms (12 bins, magnitude-weighted,
+    gradient σ1), plus |Δ ln(E_σ2 / E_σ1)| across the two sides as a separate term.
+  - Each term gets its own scale from the Phase 2 diagnostic.
+  - LoG stays unnormalised.
+- **Accepted (owner):** gradient σ1; 7×7 window with q10; `merge_verdicts.py`. The owner will hand over the sub-deck's
+  final save to merge with `merge_verdicts.py`, not via "load JSON".
+- **Implementation** (`study1/noise_energy.py`: `estimates()`, `check`):
+  - **model** = per-bin calibrated finest-scale pixel variance v (interpolated in ln Y / ln v) × the simulated
+    filter mean m_f(σ_c). Beyond the data, the two-parameter fit's shape is anchored at the edge bin.
+  - **envelope** = the direct per-bin measurement, interpolated; nearest bin beyond the data.
+  - **[flag] Bug caught before use.** The first check run used the bare two-parameter v(Y) fit. It drops most bright
+    bins and underestimated them by up to about 50×; LoG σ1 check 0.02–0.80. The form was replaced with the
+    validated per-bin one, so only the second run stands.
+- **Check (25 images, no targets;** `outputs/study1/noise_energy/check.json`):
+  - **LoG σ1:** model ÷ direct, per-image median, **0.69–1.01**. Passes.
+  - **Model above the direct upper bound:**
+    - LoG σ2 on 10 of 25 images (28 of 583 bins); above ×1.5 on 090 (×1.8), acharya_mrudula_079 (×4.55) and
+      baskar_akilan_047 (×1.73);
+    - gradient σ1 on 23 of 25 images (83 of 583 bins); above ×1.5 on 9 images, at most ×6.32
+      (acharya_mrudula_039, Y ≈ 13.6k).
+  - Median model ÷ direct over images: LoG σ2 0.27, gradient σ1 0.60.
+  - Usable pixels beyond the data (the dark-side flag rate if every pixel were dark): 1.2–10.7 % per image.
+- **Open (owner):** where the model exceeds a direct upper bound, the lit-side estimate is a sure overestimate,
+  which is the direction that fires U2.
+  - Proposal: lit = min(model, direct envelope) for LoG σ2 and gradient σ1.
+  - Not applied.
+- **Hashes:**
+  - `outputs/study1/noise_energy/check.json`: `da0ddff84ebe66a5a34bfbee6b47184f14fe55f05f46ff32584112fba22c2f4e`
