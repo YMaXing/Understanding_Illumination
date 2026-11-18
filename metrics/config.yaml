@@ -38,6 +38,7 @@ thresholds:
   tau_sweep: [0.05, 0.10, 0.20]
   snr_divisor: 3             # low-SNR if RMS_c sqrt(SE_A^2 + SE_B^2) on ℓI > tau / snr_divisor
   alpha_min_factor: 2        # alpha undefined when ||ΔℓI|| < alpha_min_factor * tau
+  bin_eps: 1.0e-4            # numerical slack at the 0 and 1 bin edges (float32 predictions give |alpha err| <~ 1e-5)
 
 # Sensor noise (Delta Q1): low_snr uses the SE of the patch median from this model, imported (never copied).
 #   model(I) -> [(g, r2)] per channel, var(I_c) = g * I_c + r2 (DN^2). Per pixel sigma_log = sqrt(g I + r2) / I;
@@ -95,6 +96,28 @@ maps:
       heldout: illumination_edge/outputs/heldout/geom/stage_b/geom_v1_1
       glossy_dev: illumination_edge/outputs/glossy_dev/geom/stage_b/geom_v1_1
       glossy_confirm: illumination_edge/outputs/glossy_confirm_run/geom/stage_b/geom_v1_1
+
+  # Dense-diagnostic maps (§6): default illumination detector = export_weights "default" = h29_h35sb (working default,
+  # not validated). {dir, key} per set; a set without an entry reports "n/a: map not available". Never re-derived here.
+  smoothness_weight:          # w_union = clip(min(geom_v1_1 w, w_illum), 0.05, 1): 1 away from edges (confirmed)
+    dev_v2: {dir: loss/outputs/dev/weights/default, key: w_union}
+    heldout: {dir: illumination_edge/outputs/export_verify_default/heldout/export/default, key: w_union}
+  illum_edges:
+    dev_v2: {dir: loss/outputs/dev/weights/default, key: illum}
+    heldout: {dir: illumination_edge/outputs/export_verify_default/heldout/export/default, key: illum}
+    glossy_confirm: {dir: illumination_edge/outputs/glossy_confirm_run/arms, key: il_h29_h35sb}
+  material_edges:             # the default arm's material edges (after H35-SB)
+    dev_v2: {dir: illumination_edge/outputs/failure_review/dev_default/det/h29_h35sb, key: material}
+    heldout: {dir: illumination_edge/outputs/export_verify_default/heldout/frozen_runner/h29_h35sb, key: material}
+    glossy_confirm: {dir: illumination_edge/outputs/glossy_confirm_run/arms, key: mat_h29_h35sb}
+  detector_arm: h29_h35sb
+
+# Dense diagnostics (§6). Central differences on ℓ (a gradient is valid where the pixel and its 4 neighbours are
+# valid), channel norm sqrt(mean_c (gx_c^2 + gy_c^2)). Region-based ones (D4, A1, A2) need regions.source.
+dense:
+  d1_weight_min: 0.9          # D1 over pixels with smoothness weight >= this
+  d3_exclude_illum_px: 2      # D3: material pixels farther than this from an illumination pixel (repo remove_px 2)
+  anchor_q: [0.90, 0.95]
 
 # Degenerate baselines (§7), always run alongside the model.
 baselines:

@@ -11,7 +11,7 @@ approved decisions, deviations with reasons, open questions.
 | 0 Recon | done; Checkpoint 0 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
 | 1 Schema, I/O, migration | done; Checkpoint 1 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
 | 2 Pair metrics and tests | done; Checkpoint 2 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
-| 3 Aggregation, diagnostics, CLI | **in progress** (baselines only: no network, B1) | 2026-11-18 |
+| 3 Aggregation, diagnostics, CLI | **done, at Checkpoint 3, awaiting owner approval** (baselines only: no network, B1) | 2026-11-18 |
 | 4 Annotation tool | not started | |
 | 5 Review mode and docs | not started | |
 
@@ -130,6 +130,38 @@ and caches ignored. No further writes outside metrics/ (the 9 venv .pyc stay). E
 - Flags on headline pairs: geom_cross 812/1969 (geom_v1_1 w < 0.5 covers 10–31% of each image), textured 674,
   length_out_of_range 30, structured_path 828 (i 20%, m 62%, b 60%; see D2).
 
+## Phase 3: what was built
+
+- `core/aggregate.py`: headline numbers (Split = mean(ER_i, ER_m), Leak = ER_s_random, Long-range = ER_d_R; micro over
+  eligible pairs; "n/a: 0 pairs" propagates; composite only when all three exist, never alone), plain alongside
+  widened, counted exclusions per kind and tau, tau sweep, vectorised cluster bootstrap over images (2000, seed
+  20261118; undefined resamples dropped and counted), companions, bins, b diagnostics, strata (§5 list + textured,
+  annotator, length_out_of_range), m with/without input_excursion, input_excursion × textured × geom_cross, per image.
+- `core/dense.py`: D1 (w_union ≥ 0.9), D2, D3 (material px off geom_v1_1 w < 0.5 and > 2 px from illumination px),
+  central differences valid where the pixel and its 4 neighbours are valid; D4 / A1 / A2 = "n/a: no region source";
+  missing maps = "n/a: map not available" (never re-derived). Maps in config `maps.smoothness_weight / illum_edges /
+  material_edges` per set: dev and held-out all three; glossy_confirm D2 + D3 only; glossy_dev none.
+- `run_metrics.py`: CLI (`--pred`, `--name`, `--images` file / list / set names, `--out`); always runs all_R, all_L,
+  blur_L; writes per_pair.csv (annotator column, pass/excluded per sweep tau), profiles.npz (concatenated t, I, R, L +
+  index), per_image.csv, summary.json (config, git state read-only incl. whether metrics/ matches metrics-v1, map
+  meta + per-image map SHA-256, geom SHA-256, annotation and prediction SHA-256, texture floor), summary.md.
+- `thresholds.bin_eps` = 1e-4: numerical slack at the 0 and 1 bin edges. Found by the CLI test: a float32 ℓR = ℓI
+  gives alpha ≈ −1e-7 and binned "reversed" instead of "full_leak" (alpha error for float32 inputs is <~ 1e-5 because
+  alpha needs ||ΔℓI|| >= 0.2).
+- `tests/test_aggregate.py` (5): n/a propagation, low_contrast per tau, bootstrap determinism / coverage / one
+  cluster, dense degenerate values (all_R D1 = 0, D2 = 1, D3 = 0; all_L D2 = 0, D3 = 1; GT D2 < 0.05), CLI --pred
+  path (float32 ℓI as a prediction scores exactly like all_R).
+
+## Phase 3 results (runs/baselines_v1, 46 images, baselines only)
+
+- Tests 65/65. Run time 81 s.
+- Headline (dev_v2 + heldout), widened (plain): all_R Split 0.499 (0.500) [0.498, 0.500]; all_L 0.500 (0.500);
+  blur_L 0.949 (0.951) [0.932, 0.966]. Leak, Long-range, composite: n/a (0 s / d pairs).
+- Exclusions (headline): b 126; m low_contrast 29, low_snr 11, invalid 7; i low_snr 1. low_contrast by tau 0.05 /
+  0.10 / 0.20: 5 / 29 / 89.
+- Dense (headline, 25 images): all_R D1 0, D2 1, D3 0; all_L D1 0.090, D2 0, D3 1; blur_L D1 0.011, D2 0.92, D3 0.13.
+- lit_end list: 15 pairs (13 clear swaps, 2 marginal), in summary.md.
+
 ## Deviations from Part A (implementation; approved at Checkpoint 1)
 
 1. **Patch size per end inside A/B:** `A = {x, y, r}`, `B = {x, y, r}` instead of one pair-level `r` (old pairs have
@@ -170,9 +202,14 @@ geom_cross per type (headline sets). D3 geom_cross w < 0.5 kept. D4 per §4: eve
 Long-range; only same-illumination different-material d diagnostic (§5/§8 wording fixed in the deltas). D5–D7 kept.
 New: low_contrast (i, m: ||ΔℓI|| <= tau at each tau) excluded from Split and counted.
 
-## Open questions
+## Open questions (Checkpoint 3)
 
-None open (Checkpoint 2 resolved).
+- **E1. bin_eps = 1e-4** at the 0 and 1 bin edges (numerical; see Phase 3). Lean: keep.
+- **E2. Dense-map coverage:** glossy_dev has no default-arm maps and glossy_confirm no exported w_union, so D1 (and
+  for glossy_dev D2, D3) are n/a there. Generating them needs export_weights runs (outside metrics/). Lean: leave n/a
+  until a model is evaluated on the glossy sets; the owner runs the exporter if wanted.
+- **E3. D3 exclusion radius** 2 px from illumination pixels (repo remove_px) and "geometric edge" = w < 0.5 band.
+  Lean: keep.
 
 ## Housekeeping
 

@@ -14,7 +14,8 @@ k_tex * se_tex), H_R <= max(tau, H_I) [or H_ref with texture.profile_ref: iso]; 
 low_contrast (i, m): ||ΔℓI|| <= tau at the judged tau; excluded from Split (no split information). "pass" (the headline) is the widened rule.
 Endpoint P(ℓL) := P(ℓI) - P(ℓR) and p_L := p_I - p_R (one degree of freedom per pixel, §1), so ΔℓL = ΔℓI - ΔℓR exactly.
 Split fraction alpha = ΔℓL·ΔℓI / ΔℓI·ΔℓI, undefined when ||ΔℓI|| < alpha_min_factor * tau. Bins (failing i: alpha,
-failing m: beta = 1 - alpha): reversed < 0 <= full leak < 0.2 <= partial <= 1 < overshoot; n/a when undefined.
+failing m: beta = 1 - alpha): reversed < -eps <= full leak < 0.2 <= partial <= 1 + eps < overshoot (eps =
+thresholds.bin_eps, numerical slack for float32 predictions); n/a when undefined.
 """
 
 import math
@@ -89,7 +90,7 @@ def measure(pair, ctx, cfg):
     H_I = PF.excursion(prof["I"], PIA, PIB)
     H_R = PF.excursion(prof["R"], PRA, PRB)
     H_L = PF.excursion(prof["L"], PLA, PLB)
-    H_ref = PF.iso_excursion(prof["I"])
+    H_ref = PF.iso_excursion(prof["I"]) if cfg["texture"].get("profile_ref", "H_I") == "iso" else float("nan")
     kind = kind_of(pair)
     length = math.hypot(B["x"] - A["x"], B["y"] - A["y"])
     E_kind = "R" if kind in R_FLAT else ("L" if kind in L_FLAT else None)
@@ -121,14 +122,15 @@ def measure(pair, ctx, cfg):
     return rec, prof
 
 
-def _bin(f):
+def _bin(f, eps=0.0):
+    """Bins of §4 with numerical slack eps at the 0 and 1 edges (config thresholds.bin_eps)."""
     if not np.isfinite(f):
         return "n/a"
-    if f < 0:
+    if f < -eps:
         return "reversed"
     if f < 0.2:
         return "full_leak"
-    if f <= 1:
+    if f <= 1 + eps:
         return "partial"
     return "overshoot"
 
@@ -162,7 +164,7 @@ def judge(rec, tau, cfg):
             out[f"tolE_{name}"], out[f"tolH_{name}"] = tE, (tH if has_H else None)
             out[f"pass_{name}"] = ok
             if k in ("i", "m") and not ok:
-                out[f"bin_{name}"] = _bin(alpha if k == "i" else 1.0 - alpha)
+                out[f"bin_{name}"] = _bin(alpha if k == "i" else 1.0 - alpha, T.get("bin_eps", 0.0))
     if k == "b":
         out["both_step"] = bool(rec["nR"] > tau and rec["nL"] > tau)
     ex = []
