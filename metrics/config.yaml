@@ -178,3 +178,16 @@ splits:
     glossy_confirm: [acharya_mrudula_048, acharya_mrudula_076, adke_neel_006, adke_neel_007, amir_adnan_044,
                      taiwei_cui_089, visaria_keval_042, visaria_keval_069, visaria_keval_094]
   seen_in_training_default: unknown
+
+# Annotation tool (Phase 4). prepare.py writes the cache (git-ignored) + cache/manifest.json; the stdlib server reads
+# only that manifest (no YAML at serve time). The tool never loads predictions.
+annotate:
+  cache: metrics/annotate/cache
+  backups: metrics/annotations/.backups
+  host: 127.0.0.1
+  port: 8765
+  seed_base: "20261118"       # random s pool: random.Random(f"{seed_base}:{stem}:{index}") per proposal (logged)
+  nudge_max_px: 10
+  s_partner_px: [20, 80]
+  autosize: {max_r: 4, plateau_shift_px: 3, plateau_tol: 0.10}   # old tool's auto-sizer (C3): largest r <= max_r with
+                                                                  # both patches fully valid and on a plateau

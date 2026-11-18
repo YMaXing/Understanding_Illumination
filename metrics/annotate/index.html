@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pair Annotator v1</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <div class="grp">
+    <button id="prev" title="previous image (p)">&larr;</button>
+    <select id="imgsel" title="image"></select>
+    <button id="next" title="next image (n)">&rarr;</button>
+  </div>
+  <div class="grp" title="Your name tag. Every pair you create carries it.">
+    <label for="namesel">name</label>
+    <select id="namesel"></select>
+  </div>
+  <div class="grp" id="types" title="pair type for the next pair (i m b s d)">
+    <button data-type="i">i</button><button data-type="m">m</button><button data-type="b">b</button>
+    <button data-type="s">s</button><button data-type="d">d</button>
+  </div>
+  <div class="grp">
+    <label>r <span id="rval"></span></label>
+    <button id="seed" title="propose a random s seed (r)">random s seed</button>
+  </div>
+  <div class="grp" title="display (e: x4 exposure, l: log view)">
+    <label for="ev">exposure</label><input id="ev" type="range" min="-4" max="6" step="0.25" value="0">
+    <label for="gamma">gamma</label><input id="gamma" type="number" min="1" max="3" step="0.1" value="2.2">
+    <label><input id="logv" type="checkbox"> log</label>
+  </div>
+  <div class="grp" id="ovl" title="overlays (off by default; 1 2 3 4; x: invalid pixels)">
+    <label><input type="checkbox" data-ovl="illum"> 1 illum</label>
+    <label><input type="checkbox" data-ovl="material"> 2 material</label>
+    <label><input type="checkbox" data-ovl="geom"> 3 geom</label>
+    <label title="no material-region source exists (n/a)"><input type="checkbox" data-ovl="regions" disabled> 4 regions</label>
+    <label><input type="checkbox" id="badv"> x invalid</label>
+  </div>
+  <div class="grp right"><span id="save" class="dim">loading…</span><button id="helpb" title="keyboard (?)">?</button></div>
+</header>
+<main>
+  <div id="stage"><canvas id="cv"></canvas><div id="hud" class="dim"></div><div id="banner" hidden></div></div>
+  <aside id="side">
+    <section id="editor"><h2>selected pair</h2><div id="edit" class="dim">none (click a pair)</div></section>
+    <section><h2>warnings</h2><div id="warn" class="dim">–</div></section>
+    <section>
+      <h2>pairs on this image</h2>
+      <div id="counts" class="dim"></div>
+      <div class="filters">
+        <select id="f_type"><option value="">all types</option><option>i</option><option>m</option><option>b</option><option>s</option><option>d</option></select>
+        <select id="f_conf"><option value="">any confidence</option><option>sure</option><option>unsure</option></select>
+        <select id="f_split"><option value="">any split</option><option>eval</option><option>train</option></select>
+        <select id="f_ann"><option value="">all annotators</option></select>
+      </div>
+      <div id="list"></div>
+    </section>
+  </aside>
+</main>
+<div id="modal" hidden><div class="box"><h3 id="m_title"></h3><div id="m_body"></div><div class="dim" id="m_hint"></div></div></div>
+<div id="help" hidden><div class="box"><h3>Keyboard</h3><div id="helptxt"></div><p class="dim">Esc closes</p></div></div>
+<pre id="selftest" hidden></pre>
+<script src="lib.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

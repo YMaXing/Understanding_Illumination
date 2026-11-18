@@ -1,0 +1,141 @@
+"""Phase 4: annotation server rules and merge (stdlib parts; the browser side is annotate/selftest.py)."""
+
+import copy
+import json
+import shutil
+import sys
+import threading
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+M = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(M / "annotate"))
+import merge as MR  # noqa: E402
+import server as SV  # noqa: E402
+
+STEM = "taiwei_cui_080"
+MAN = M / "annotate" / "cache" / "manifest.json"
+pytestmark = pytest.mark.skipif(not MAN.exists(), reason="run annotate/prepare.py first")
+
+
+def copy_ann(dst):
+    dst.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(M / "annotations" / f"{STEM}.json", dst / f"{STEM}.json")
+    shutil.copy2(M / "annotations" / "annotators.json", dst / "annotators.json")
+    return dst
+
+
+@pytest.fixture()
+def srv(tmp_path):
+    ann = copy_ann(tmp_path / "ann")
+    s = SV.make_server(MAN, "127.0.0.1", 0, annotations=str(ann))
+    th = threading.Thread(target=s.serve_forever, daemon=True)
+    th.start()
+    base = f"http://127.0.0.1:{s.server_address[1]}"
+
+    def call(path, method="GET", body=None, headers=None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(base + path, data=data, method=method, headers={"Content-Type": "application/json", **(headers or {})})
+        try:
+            with urllib.request.urlopen(req) as r:
+                b = r.read()
+                return r.status, r.headers.get("ETag"), (json.loads(b) if "json" in r.headers.get("Content-Type", "") else b)
+        except urllib.error.HTTPError as e:
+            b = e.read()
+            return e.code, e.headers.get("ETag"), (json.loads(b) if b[:1] in b"{[" else b)
+    yield call, ann
+    s.shutdown()
+
+
+def put(call, obj, et):
+    return call(f"/api/ann/{STEM}", "PUT", obj, {"If-Match": et})
+
+
+def test_roundtrip_backup_and_conflict(srv):
+    call, ann = srv
+    st, et, obj = call(f"/api/ann/{STEM}")
+    assert st == 200 and len(et) == 64
+    obj["pairs"][0]["note"] = "edited by test"
+    st, et2, r = put(call, obj, et)
+    assert st == 200 and r["etag"] == et2 != et
+    assert json.loads((ann / f"{STEM}.json").read_text())["pairs"][0]["note"] == "edited by test"
+    assert len(list((ann / ".backups" / STEM).glob("*.json"))) == 1
+    st, _, r = put(call, obj, et)                                  # stale etag
+    assert st == 409 and r["etag"] == et2
+
+
+@pytest.mark.parametrize("tamper,needle", [
+    (lambda o: o["pairs"][0].pop("annotator"), "annotator"),
+    (lambda o: o.update(set="heldout"), "set"),
+    (lambda o: o["pairs"][0].update(annotator="Someone Else"), "never change"),
+    (lambda o: o["pairs"].append(dict(copy.deepcopy(o["pairs"][0]), id="t=1", annotator="Nobody Known")), "annotators.json"),
+    (lambda o: o["s_seed_log"].append(dict(index=0, seed="x", x=1, y=1, proposed_at="2026-11-18T00:00:00Z",
+                                           proposed_by="Yueren", outcome="pending")), "POST /api/seed"),
+    (lambda o: o["pairs"].append(copy.deepcopy(o["pairs"][0])), "duplicate"),
+])
+def test_rejections(srv, tamper, needle):
+    call, ann = srv
+    st, et, obj = call(f"/api/ann/{STEM}")
+    before = (ann / f"{STEM}.json").read_bytes()
+    tamper(obj)
+    st, _, r = put(call, obj, et)
+    assert st == 400 and any(needle in e for e in r["errors"]), r
+    assert (ann / f"{STEM}.json").read_bytes() == before
+
+
+def test_seed_log_append_only_and_deterministic(srv, tmp_path):
+    call, ann = srv
+    st, et, obj = call(f"/api/ann/{STEM}")
+    assert call(f"/api/seed/{STEM}", "POST", {"annotator": "Ghost"}, {"If-Match": et})[0] == 400   # unknown tag
+    st, et, r = call(f"/api/seed/{STEM}", "POST", {"annotator": "Yueren"}, {"If-Match": et})
+    assert st == 200 and r["seed"]["index"] == 0 and r["seed"]["outcome"] == "pending"
+    first = r["seed"]
+    obj = r["file"]
+    obj["s_seed_log"][0]["x"] += 1                                      # immutable
+    assert put(call, obj, et)[0] == 400
+    obj["s_seed_log"][0]["x"] -= 1
+    obj["s_seed_log"][0].update(outcome="rejected")                     # rejected needs a reason (schema)
+    assert put(call, obj, et)[0] == 400
+    obj["s_seed_log"][0].update(reason="specular", resolved_at="2026-11-18T00:00:00Z", resolved_by="Yueren")
+    st, et, _ = put(call, obj, et)
+    assert st == 200
+    obj["s_seed_log"] = []                                              # removal refused
+    assert put(call, obj, et)[0] == 400
+    store = SV.Store(MAN, str(copy_ann(tmp_path / "other")))            # another machine: same seed for index 0
+    e2, _, _ = store.propose_seed(STEM, "Yueren", store.read(STEM)[1])
+    assert (e2["seed"], e2["x"], e2["y"]) == (first["seed"], first["x"], first["y"])
+
+
+def test_annotators_and_routes(srv):
+    call, ann = srv
+    st, _, r = call("/api/annotators", "POST", {"name": "  ana   lopez "})
+    assert st == 200 and r["name"] == "ana lopez"
+    st, _, r = call("/api/annotators", "POST", {"name": "ANA LOPEZ"})
+    assert r["name"] == "ana lopez" and r["annotators"].count("ana lopez") == 1
+    assert call("/api/annotators", "POST", {"name": "   "})[0] == 400
+    for bad in ("/api/ann/nope", f"/api/img/{STEM}/../../config.yaml", f"/api/img/{STEM}/secret.bin", "/runs/", "/api/pred",
+                "/config.yaml", "/annotate/server.py"):
+        assert call(bad)[0] == 404, bad
+    st, _, summ = call("/api/images")
+    assert st == 200 and any(x["stem"] == STEM and x["counts"].get("i") for x in summ)
+
+
+def test_merge(tmp_path):
+    a = json.loads((M / "annotations" / f"{STEM}.json").read_text())
+    b = copy.deepcopy(a)
+    new = dict(copy.deepcopy(a["pairs"][0]), id="t=9999999999999", note="from B")
+    b["pairs"].append(new)                                               # added on B
+    b["pairs"][1]["note"] = "edited on B"                                # conflict with A's version
+    gone = a["pairs"][2]
+    a["pairs"] = [p for p in a["pairs"] if p["id"] != gone["id"]]       # deleted on A
+    a["deleted_pairs"] = [dict(id=gone["id"], deleted_at="2026-11-18T00:00:00Z", deleted_by="Yueren", pair=gone)]
+    m, rep = MR.merge_file(a, b)
+    ids = [p["id"] for p in m["pairs"]]
+    assert new["id"] in ids and gone["id"] not in ids
+    assert any(b["pairs"][1]["id"] in c for c in rep["conflicts"])
+    assert next(p for p in m["pairs"] if p["id"] == b["pairs"][1]["id"])["note"] == a["pairs"][1]["note"]   # A kept
+    from core import schema as SC
+    assert SC.validate_file(m) == []

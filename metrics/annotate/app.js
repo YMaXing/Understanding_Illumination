@@ -1,0 +1,738 @@
+// Pair Annotator v1 (metrics/annotate). Keyboard-first; autosaves every change to the server (schema-validated there).
+// Never loads predictions. Definitions: metrics/DESIGN.md; helpers: lib.js.
+"use strict";
+const L = window.AnnLib;
+const $ = id => document.getElementById(id);
+const TYPE_COLOR = {i: "#ffb020", m: "#4fc3ff", b: "#d36bff", s: "#6fd08c", d: "#ff6f91"};
+const NAME_KEY = "metrics_annotator_name";
+const S = {
+  man: null, C: null, images: [], idx: 0, stem: null, img: null, file: null, etag: null,
+  view: {ev: 0, gamma: 2.2, log: false}, x4: false, ovl: {illum: false, material: false, geom: false, regions: false}, bad: false,
+  ovlImg: {}, badCanvas: null, base: null, zoom: 1, panX: 0, panY: 0,
+  type: "m", r: 4, placing: null, selected: null, activeEnd: "A", drag: null, pan: null, seed: null, mouse: null,
+  undo: [], name: null, annotators: [], filters: {type: "", conf: "", split: "", ann: ""},
+  saveTimer: null, saving: null, pendingSave: false, conflict: false, modal: null, msg: "",
+};
+
+// ------------------------------------------------------------------ server
+async function api(path, opt = {}) {
+  const r = await fetch(path, opt);
+  const ct = r.headers.get("Content-Type") || "";
+  const body = ct.includes("json") ? await r.json() : await r.arrayBuffer();
+  return {ok: r.ok, status: r.status, etag: r.headers.get("ETag"), body};
+}
+
+async function loadAnnotators() {
+  S.annotators = (await api("/api/annotators")).body.annotators;
+  const stored = localStorage.getItem(NAME_KEY);
+  S.name = S.annotators.includes(stored) ? stored : null;
+  renderNameSel();
+}
+
+async function addAnnotator(name) {
+  const r = await api("/api/annotators", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name})});
+  if (!r.ok) { flash(r.body.errors.join("; ")); return null; }
+  S.annotators = r.body.annotators;
+  setName(r.body.name);
+  return r.body.name;
+}
+
+function setName(n) {
+  S.name = n;
+  if (n) localStorage.setItem(NAME_KEY, n); else localStorage.removeItem(NAME_KEY);
+  renderNameSel();
+}
+
+function renderNameSel() {
+  const sel = $("namesel");
+  sel.innerHTML = `<option value="">— choose your name tag —</option>` +
+    S.annotators.map(n => `<option${n === S.name ? " selected" : ""}>${esc(n)}</option>`).join("") +
+    `<option value="__new">Add new…</option>`;
+  sel.classList.toggle("missing", !S.name);
+}
+
+function scheduleSave() {
+  S.dirty = true;
+  clearTimeout(S.saveTimer);
+  S.saveTimer = setTimeout(save, 250);
+  status("unsaved…");
+}
+
+async function save() {
+  if (S.conflict) return;
+  if (S.saving) { S.pendingSave = true; return S.saving; }
+  S.saving = (async () => {
+    S.dirty = false;
+    const r = await api(`/api/ann/${S.stem}`, {method: "PUT", headers: {"Content-Type": "application/json", "If-Match": S.etag},
+                                                body: JSON.stringify(S.file)});
+    if (r.ok) { S.etag = r.body.etag; status(`saved ${new Date().toLocaleTimeString()}`, "ok"); }
+    else if (r.status === 409) { S.conflict = true; banner("This image's file changed elsewhere (another tab or machine). " +
+      "Your last change was NOT saved. Reload the page to continue (press F5)."); status("conflict", "warn"); }
+    else { banner("The server rejected the save (nothing was written): " + (r.body.errors || [r.status]).join("; ")); status("save rejected", "warn"); }
+  })();
+  await S.saving;
+  S.saving = null;
+  if (S.pendingSave) { S.pendingSave = false; return save(); }
+}
+
+async function flush() {
+  clearTimeout(S.saveTimer);
+  if (S.dirty) await save();
+  if (S.saving) await S.saving;
+}
+
+// ------------------------------------------------------------------ images
+async function openImage(i) {
+  await flush();
+  S.idx = (i + S.images.length) % S.images.length;
+  const m = S.images[S.idx];
+  S.stem = m.stem;
+  $("imgsel").value = m.stem;
+  status("loading image…");
+  const [meta, raw, lI, valid, ann] = await Promise.all([
+    api(`/api/img/${m.stem}/meta.json`), api(`/api/img/${m.stem}/raw.u16.gz`), api(`/api/img/${m.stem}/lI.f32.gz`),
+    api(`/api/img/${m.stem}/valid.u8.gz`), api(`/api/ann/${m.stem}`)]);
+  const md = meta.body;
+  S.img = {W: md.W, H: md.H, raw: new Uint16Array(raw.body), lI: new Float32Array(lI.body), valid: new Uint8Array(valid.body),
+           noise: md.noise, tone_ref: md.tone_ref, lI_range: md.lI_range, meta: md};
+  S.file = ann.body; S.etag = ann.etag; S.conflict = false;
+  S.file.deleted_pairs = S.file.deleted_pairs || [];
+  S.selected = null; S.placing = null; S.seed = null; S.undo = [];
+  S.ovlImg = {};
+  for (const o of md.overlays) { const im = new Image(); im.src = `/api/img/${m.stem}/${o.name}.png`; im.onload = draw; S.ovlImg[o.name] = im; }
+  document.querySelectorAll("#ovl input[data-ovl]").forEach(el => {
+    const k = el.dataset.ovl; el.disabled = !(k in S.ovlImg); if (el.disabled) { el.checked = false; S.ovl[k] = false; }
+    el.parentElement.title = el.disabled ? (k === "regions" ? "n/a: no region source" : "n/a: map not available for this image") : "";
+  });
+  S.badCanvas = null;
+  renderBase();
+  fit();
+  status(`loaded ${m.stem}`, "ok");
+  refreshAnnFilter();
+  renderAll();
+}
+
+function renderBase() {
+  const {W, H} = S.img;
+  const c = S.base || document.createElement("canvas");
+  c.width = W; c.height = H;
+  const ctx = c.getContext("2d"), id = ctx.createImageData(W, H);
+  L.render(S.img, {ev: S.view.ev + (S.x4 ? 2 : 0), gamma: S.view.gamma, log: S.view.log}, id.data);
+  ctx.putImageData(id, 0, 0);
+  S.base = c;
+}
+
+function badCanvas() {
+  if (S.badCanvas) return S.badCanvas;
+  const {W, H, valid} = S.img, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const ctx = c.getContext("2d"), id = ctx.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) if (!valid[i]) { id.data[4 * i] = 255; id.data[4 * i + 3] = 200; }
+  ctx.putImageData(id, 0, 0);
+  return (S.badCanvas = c);
+}
+
+// ------------------------------------------------------------------ view
+function cv() { return $("cv"); }
+function fit() {
+  const el = cv(), W = el.clientWidth, H = el.clientHeight;
+  S.zoom = Math.min(W / S.img.W, H / S.img.H);
+  S.panX = -(W / S.zoom - S.img.W) / 2; S.panY = -(H / S.zoom - S.img.H) / 2;
+  draw();
+}
+function toImg(sx, sy) { return {x: sx / S.zoom + S.panX, y: sy / S.zoom + S.panY}; }
+function toScr(x, y) { return {x: (x - S.panX) * S.zoom, y: (y - S.panY) * S.zoom}; }
+function center(x, y, z) {
+  const el = cv();
+  if (z) S.zoom = z;
+  S.panX = x + 0.5 - el.clientWidth / S.zoom / 2; S.panY = y + 0.5 - el.clientHeight / S.zoom / 2;
+  draw();
+}
+function anyOverlay() { return Object.entries(S.ovl).some(([k, v]) => v && k in S.ovlImg); }
+
+function draw() {
+  if (!S.img) return;
+  const el = cv(), dpr = window.devicePixelRatio || 1;
+  if (el.width !== el.clientWidth * dpr) { el.width = el.clientWidth * dpr; el.height = el.clientHeight * dpr; }
+  const ctx = el.getContext("2d");
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, el.width, el.height);
+  ctx.setTransform(S.zoom * dpr, 0, 0, S.zoom * dpr, -S.panX * S.zoom * dpr, -S.panY * S.zoom * dpr);
+  ctx.imageSmoothingEnabled = S.zoom < 1;
+  ctx.drawImage(S.base, 0, 0);
+  for (const [k, on] of Object.entries(S.ovl)) if (on && S.ovlImg[k] && S.ovlImg[k].complete) ctx.drawImage(S.ovlImg[k], 0, 0);
+  if (S.bad) ctx.drawImage(badCanvas(), 0, 0);
+  const lw = 1.5 / S.zoom;
+  const vis = visiblePairs();
+  for (const p of S.file.pairs) {
+    const sel = p.id === S.selected, faded = !vis.includes(p);
+    ctx.globalAlpha = faded ? 0.25 : 1;
+    drawPair(ctx, p, sel, lw);
+  }
+  ctx.globalAlpha = 1;
+  if (S.placing) {
+    const a = S.placing.A;
+    drawPatch(ctx, a.x, a.y, S.r, TYPE_COLOR[S.placing.type], lw * 1.5, false);
+    if (S.mouse) {
+      const m = S.mouse;
+      ctx.strokeStyle = TYPE_COLOR[S.placing.type]; ctx.lineWidth = lw; ctx.setLineDash([4 / S.zoom, 3 / S.zoom]);
+      ctx.beginPath(); ctx.moveTo(a.x + 0.5, a.y + 0.5); ctx.lineTo(Math.floor(m.x) + 0.5, Math.floor(m.y) + 0.5); ctx.stroke();
+      ctx.setLineDash([]);
+      drawPatch(ctx, Math.floor(m.x), Math.floor(m.y), S.r, TYPE_COLOR[S.placing.type], lw, true);
+    }
+  }
+  if (S.seed) {
+    const s = S.seed;
+    ctx.strokeStyle = "#ff3"; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.arc(s.x0 + 0.5, s.y0 + 0.5, S.C.nudge_max_px, 0, 2 * Math.PI); ctx.stroke();
+    drawPatch(ctx, s.x, s.y, S.r, "#ff3", lw * 1.5, false);
+  }
+  hud();
+}
+
+function drawPatch(ctx, x, y, r, color, lw, dashed) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw;
+  if (dashed) ctx.setLineDash([3 / S.zoom, 2 / S.zoom]);
+  if (S.C.patch.shape === "disc") { ctx.beginPath(); ctx.arc(x + 0.5, y + 0.5, r + 0.5, 0, 2 * Math.PI); ctx.stroke(); }
+  else ctx.strokeRect(x - r, y - r, 2 * r + 1, 2 * r + 1);
+  ctx.setLineDash([]);
+}
+
+function drawPair(ctx, p, sel, lw) {
+  const col = sel ? "#fff" : TYPE_COLOR[p.type], dashed = p.confidence === "unsure";
+  ctx.strokeStyle = col; ctx.lineWidth = sel ? lw * 2 : lw;
+  if (dashed) ctx.setLineDash([4 / S.zoom, 3 / S.zoom]);
+  ctx.beginPath(); ctx.moveTo(p.A.x + 0.5, p.A.y + 0.5); ctx.lineTo(p.B.x + 0.5, p.B.y + 0.5); ctx.stroke();
+  ctx.setLineDash([]);
+  drawPatch(ctx, p.A.x, p.A.y, p.A.r, col, sel ? lw * 2 : lw, dashed);
+  drawPatch(ctx, p.B.x, p.B.y, p.B.r, col, sel ? lw * 2 : lw, dashed);
+  if (S.zoom >= 2) {
+    ctx.fillStyle = col; ctx.font = `${11 / S.zoom}px system-ui`;
+    ctx.fillText("A", p.A.x + p.A.r + 1.5, p.A.y - p.A.r); ctx.fillText("B", p.B.x + p.B.r + 1.5, p.B.y - p.B.r);
+    if (p.type === "i" && p.lit_end) { const e = p[p.lit_end]; ctx.fillText("lit", e.x - e.r, e.y + e.r + 12 / S.zoom); }
+  }
+}
+
+function hud() {
+  const m = S.mouse, img = S.img;
+  let t = `${S.stem} · zoom ${S.zoom.toFixed(2)}×`;
+  if (m && m.x >= 0 && m.y >= 0 && m.x < img.W && m.y < img.H) {
+    const x = Math.floor(m.x), y = Math.floor(m.y), k = y * img.W + x;
+    t += ` · x ${x} y ${y} · I ${img.raw[3 * k]}/${img.raw[3 * k + 1]}/${img.raw[3 * k + 2]}${img.valid[k] ? "" : " (invalid)"}`;
+  }
+  if (S.placing) t += S.placing.seed != null ? " · random s: click the partner B (20–80 px)" : ` · placing ${S.placing.type}: click B (Esc cancels)`;
+  if (S.seed) t += " · seed: Enter accept · arrows nudge ≤ 10 px · Delete reject · Esc abandon";
+  if (S.msg) t += ` · ${S.msg}`;
+  $("hud").textContent = t;
+}
+
+// ------------------------------------------------------------------ pairs
+function pairById(id) { return S.file.pairs.find(p => p.id === id); }
+function snapshot() {
+  return JSON.stringify({pairs: S.file.pairs, deleted_pairs: S.file.deleted_pairs,
+    seeds: S.file.s_seed_log.map(e => ({outcome: e.outcome, reason: e.reason, final_x: e.final_x, final_y: e.final_y,
+                                         pair_id: e.pair_id, resolved_at: e.resolved_at, resolved_by: e.resolved_by}))});
+}
+function pushUndo() { S.undo.push(snapshot()); if (S.undo.length > 200) S.undo.shift(); }
+
+function undo() {
+  if (!S.undo.length) return flash("nothing to undo");
+  const s = JSON.parse(S.undo.pop());
+  S.file.pairs = s.pairs; S.file.deleted_pairs = s.deleted_pairs;
+  S.file.s_seed_log.forEach((e, k) => {
+    const o = s.seeds[k];
+    for (const f of ["outcome", "reason", "final_x", "final_y", "pair_id", "resolved_at", "resolved_by"]) {
+      if (o) { if (o[f] === undefined) delete e[f]; else e[f] = o[f]; }
+    }
+    if (!o && e.pair_id && !pairById(e.pair_id)) { e.outcome = "undone"; }      // seed proposed after the snapshot
+  });
+  if (S.selected && !pairById(S.selected)) S.selected = null;
+  scheduleSave(); renderAll(); flash("undone");
+}
+
+function needName() {
+  if (S.name) return false;
+  flash("Choose your name tag first (toolbar: name). Pairs are never anonymous.");
+  banner("Choose your name tag (toolbar → name) before placing or editing pairs.", true);
+  $("namesel").focus();
+  return true;
+}
+
+async function createPair(type, A, B, extra = {}) {
+  if (needName()) return null;
+  if (type === "s" && extra.pool !== "random" && !anyOverlay()) {
+    flash("A targeted s pair needs an overlay on (keys 1–3); random s pairs come from the seed button.");
+    return null;
+  }
+  const r = S.r;
+  const p = {id: L.newId(S.file), image: S.stem, type, A: {x: A.x, y: A.y, r: A.r ?? r}, B: {x: B.x, y: B.y, r: B.r ?? r},
+             confidence: "sure", split: S.img.meta.split, overlay_seen: anyOverlay(), annotator: S.name,
+             created: L.nowIso(), note: "", schema_version: S.file.schema_version};
+  if (type === "i") {
+    const inf = L.inferLitEnd(S.img, p.A, p.B, S.C.patch);
+    const v = await ask(`i pair: lit end (inferred: ${inf}, the brighter patch)`, [
+      {key: "a", label: "A is lit", value: "A"}, {key: "b", label: "B is lit", value: "B"}], inf);
+    if (v == null) return null;
+    p.lit_end = v;
+  } else if (type === "s") {
+    const v = await ask("s pair: lighting on both ends", [{key: "1", label: "lit", value: "lit"}, {key: "2", label: "shadow", value: "shadow"}], null);
+    if (v == null) return null;
+    p.lighting = v; p.pool = extra.pool || "targeted";
+    if (p.pool === "targeted") {
+      const g = await askText("targeted s: which known gap or failure-review pair is this near? (gap_ref)", "");
+      if (!g) return null;
+      p.gap_ref = g;
+    }
+  } else if (type === "d") {
+    const opts = [{key: "1", label: "same", value: "same"}, {key: "2", label: "different", value: "different"}, {key: "3", label: "unsure", value: "unsure"}];
+    const mat = await ask("d pair: material on the two ends", opts, null);
+    if (mat == null) return null;
+    const ill = await ask("d pair: illumination on the two ends", opts, null);
+    if (ill == null) return null;
+    p.material = mat; p.illumination = ill;
+  }
+  pushUndo();
+  S.file.pairs.push(p);
+  S.selected = p.id;
+  scheduleSave(); renderAll();
+  return p;
+}
+
+function editPair(op, fn) {
+  const p = pairById(S.selected);
+  if (!p) return flash("select a pair first");
+  if (needName()) return;
+  const before = JSON.parse(JSON.stringify(p)), snap = snapshot();
+  fn(p);
+  if (L.recordEdit(p, before, S.name, op)) { S.undo.push(snap); scheduleSave(); }
+  renderAll();
+}
+
+function deleteSelected() {
+  const p = pairById(S.selected);
+  if (!p) return flash("select a pair first");
+  if (needName()) return;
+  pushUndo();
+  S.file.pairs = S.file.pairs.filter(q => q.id !== p.id);
+  S.file.deleted_pairs.push({id: p.id, deleted_at: L.nowIso(), deleted_by: S.name, pair: p});
+  S.selected = null;
+  scheduleSave(); renderAll(); flash(`deleted ${p.id} (u undoes)`);
+}
+
+// ------------------------------------------------------------------ random s pool
+async function proposeSeed() {
+  if (needName()) return;
+  await flush();
+  const r = await api(`/api/seed/${S.stem}`, {method: "POST", headers: {"Content-Type": "application/json", "If-Match": S.etag},
+                                               body: JSON.stringify({annotator: S.name})});
+  if (!r.ok) { if (r.status === 409) { S.conflict = true; banner("File changed elsewhere; reload."); } else flash((r.body.errors || []).join("; ")); return; }
+  S.file.s_seed_log = r.body.file.s_seed_log; S.etag = r.body.etag;
+  const e = r.body.seed;
+  S.seed = {index: e.index, x0: e.x, y0: e.y, x: e.x, y: e.y};
+  S.placing = null;
+  center(e.x, e.y, Math.max(S.zoom, 3));
+  renderAll();
+}
+
+function seedEntry(k) { return S.file.s_seed_log[k]; }
+function resolveSeed(k, outcome, extra = {}) {
+  const e = seedEntry(k);
+  Object.assign(e, {outcome, resolved_at: L.nowIso(), resolved_by: S.name}, extra);
+  scheduleSave();
+}
+
+function nudgeSeed(dx, dy) {
+  const s = S.seed, nx = s.x + dx, ny = s.y + dy;
+  if (Math.hypot(nx - s.x0, ny - s.y0) > S.C.nudge_max_px) return flash(`nudges stay within ${S.C.nudge_max_px} px of the seed`);
+  if (nx < 0 || ny < 0 || nx >= S.img.W || ny >= S.img.H) return;
+  s.x = nx; s.y = ny; draw();
+}
+
+async function rejectSeed() {
+  const reason = await askText("Reject this seed: why? (logged)", "");
+  if (!reason) return;
+  pushUndo();
+  resolveSeed(S.seed.index, "rejected", {reason});
+  S.seed = null; renderAll();
+}
+
+function acceptSeed() {
+  const s = S.seed;
+  S.placing = {type: "s", A: {x: s.x, y: s.y}, seed: s.index, nudged: s.x !== s.x0 || s.y !== s.y0};
+  S.seed = null; setType("s"); draw();
+}
+
+// ------------------------------------------------------------------ placing / editing with the mouse
+function hit(sx, sy) {
+  let best = null;
+  for (const p of visiblePairs()) for (const e of ["A", "B"]) {
+    const q = toScr(p[e].x + 0.5, p[e].y + 0.5), d = Math.hypot(q.x - sx, q.y - sy);
+    const rad = Math.max(8, (p[e].r + 0.5) * S.zoom);
+    if (d <= rad && (!best || d < best.d)) best = {p, end: e, d};
+  }
+  return best;
+}
+
+async function onImageClick(x, y) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (S.modal) return;
+  if (S.seed) return;
+  if (!S.placing) {
+    if (needName()) return;
+    if (S.type === "s" && !anyOverlay()) return flash("s pairs: use the random s seed button (r), or turn an overlay on for a targeted s pair");
+    S.placing = {type: S.type, A: {x, y}};
+    draw(); renderWarn();
+    return;
+  }
+  const pl = S.placing;
+  S.placing = null;
+  if (pl.seed != null) {
+    const p = await createPair("s", pl.A, {x, y}, {pool: "random"});
+    if (p) resolveSeed(pl.seed, pl.nudged ? "nudged" : "accepted", {final_x: pl.A.x, final_y: pl.A.y, pair_id: p.id});
+    else { resolveSeed(pl.seed, "abandoned"); }
+    renderAll();
+    return;
+  }
+  await createPair(pl.type, pl.A, {x, y});
+}
+
+function startDrag(h) { S.drag = {id: h.p.id, end: h.end, before: JSON.parse(JSON.stringify(h.p)), snap: snapshot()}; S.selected = h.p.id; S.activeEnd = h.end; }
+function moveDrag(x, y) { const p = pairById(S.drag.id); p[S.drag.end].x = Math.floor(x); p[S.drag.end].y = Math.floor(y); draw(); }
+function endDrag() {
+  const d = S.drag; S.drag = null;
+  const p = pairById(d.id);
+  if (!S.name) { Object.assign(p, d.before); needName(); renderAll(); return; }
+  if (L.recordEdit(p, d.before, S.name, "drag")) { S.undo.push(d.snap); scheduleSave(); }
+  renderAll();
+}
+
+function bindCanvas() {
+  const el = cv();
+  el.addEventListener("contextmenu", e => e.preventDefault());
+  el.addEventListener("mousedown", e => {
+    const r = el.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+    if (e.button === 2 || e.button === 1 || S.space) { S.pan = {sx, sy, px: S.panX, py: S.panY}; return; }
+    if (S.seed) {   // drag the seed marker to nudge
+      const q = toImg(sx, sy); S.seedDrag = true; nudgeTo(q); return;
+    }
+    const h = !S.placing && hit(sx, sy);
+    if (h) { startDrag(h); renderAll(); return; }
+    const q = toImg(sx, sy);
+    S.downAt = {sx, sy, x: q.x, y: q.y};
+  });
+  window.addEventListener("mousemove", e => {
+    const r = el.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+    S.mouse = toImg(sx, sy);
+    if (S.pan) { S.panX = S.pan.px - (sx - S.pan.sx) / S.zoom; S.panY = S.pan.py - (sy - S.pan.sy) / S.zoom; draw(); return; }
+    if (S.drag) { moveDrag(S.mouse.x, S.mouse.y); return; }
+    if (S.seedDrag) { nudgeTo(S.mouse); return; }
+    if (S.placing) { draw(); renderWarn(); } else hud();
+  });
+  window.addEventListener("mouseup", e => {
+    if (S.pan) { S.pan = null; return; }
+    if (S.drag) { endDrag(); return; }
+    if (S.seedDrag) { S.seedDrag = false; return; }
+    if (S.downAt) { const d = S.downAt; S.downAt = null; onImageClick(d.x, d.y); }
+  });
+  el.addEventListener("wheel", e => {
+    e.preventDefault();
+    const r = el.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top, q = toImg(sx, sy);
+    S.zoom = Math.min(Math.max(S.zoom * (e.deltaY < 0 ? 1.25 : 0.8), 0.1), 40);
+    S.panX = q.x - sx / S.zoom; S.panY = q.y - sy / S.zoom; draw();
+  }, {passive: false});
+  window.addEventListener("resize", draw);
+}
+
+function nudgeTo(q) {
+  const s = S.seed, dx = Math.floor(q.x) - s.x0, dy = Math.floor(q.y) - s.y0, d = Math.hypot(dx, dy), m = S.C.nudge_max_px;
+  const k = d > m ? m / d : 1;
+  s.x = s.x0 + Math.round(dx * k); s.y = s.y0 + Math.round(dy * k);
+  if (Math.hypot(s.x - s.x0, s.y - s.y0) > m) { s.x = s.x0 + Math.trunc(dx * k); s.y = s.y0 + Math.trunc(dy * k); }
+  draw();
+}
+
+// ------------------------------------------------------------------ modal prompts (keyboard-first)
+function ask(title, options, def) {
+  return new Promise(res => {
+    $("m_title").textContent = title;
+    $("m_body").innerHTML = options.map(o => `<button class="opt${o.value === def ? " def" : ""}" data-v="${o.value}">` +
+      `<kbd>${o.key}</kbd> ${esc(o.label)}</button>`).join("");
+    $("m_hint").textContent = (def != null ? "Enter accepts the highlighted choice · " : "") + "Esc cancels";
+    $("modal").hidden = false;
+    const done = v => { $("modal").hidden = true; S.modal = null; res(v); };
+    $("m_body").querySelectorAll("button").forEach(b => b.onclick = () => done(b.dataset.v));
+    S.modal = e => {
+      if (e.key === "Escape") return done(null);
+      if (e.key === "Enter" && def != null) return done(def);
+      const o = options.find(o => o.key === e.key.toLowerCase());
+      if (o) done(o.value);
+    };
+  });
+}
+
+function askText(title, def) {
+  return new Promise(res => {
+    $("m_title").textContent = title;
+    $("m_body").innerHTML = `<input type="text" id="m_text" value="${esc(def || "")}">`;
+    $("m_hint").textContent = "Enter saves · Esc cancels";
+    $("modal").hidden = false;
+    const inp = $("m_text"); inp.focus();
+    const done = v => { $("modal").hidden = true; S.modal = null; res(v); };
+    S.modal = e => {
+      if (e.key === "Escape") return done(null);
+      if (e.key === "Enter") { const v = inp.value.trim(); return done(v || null); }
+    };
+  });
+}
+
+// ------------------------------------------------------------------ keyboard
+const KEYS = [
+  ["i m b s d", "pair type for the next pair (s: targeted, needs an overlay; random s comes from r)"],
+  ["click, click", "place A, then B (type-specific fields are asked)"], ["drag an end", "move it (logged edit)"],
+  ["r", "random s seed: Enter accept · arrows nudge ≤ 10 px · Delete reject (with a reason) · Esc abandon"],
+  ["u or z", "undo"], ["q", "toggle confidence sure / unsure (selected pair)"], ["t", "toggle lit end (selected i pair)"],
+  ["[ ]", "patch half-size r − / + (selected pair, both ends; else the size for new pairs)"],
+  ["Alt+[ ]", "r − / + of the active end (the end last clicked)"], ["g", "auto-size the selected pair (largest r ≤ 4 on a plateau)"],
+  ["w", "swap A and B"], ["N", "note for the selected pair"], ["Delete / Backspace", "delete the selected pair"],
+  ["e", "×4 exposure"], ["l", "log view"], ["1 2 3", "overlays: illumination / material / geometric edges (4 regions: n/a)"],
+  ["x", "invalid pixels"], ["n / p", "next / previous image"], ["f", "fit view"], ["wheel, right-drag, space+drag", "zoom, pan"],
+  ["Esc", "cancel placing / deselect"], ["?", "this help"]];
+
+function setType(t) { S.type = t; document.querySelectorAll("#types button").forEach(b => b.classList.toggle("on", b.dataset.type === t)); }
+
+function onKey(e) {
+  if (S.modal) { e.preventDefault(); return S.modal(e); }
+  if (!$("help").hidden) { if (e.key === "Escape" || e.key === "?") $("help").hidden = true; return; }
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") { if (e.key === "Escape") e.target.blur(); return; }
+  if (e.key === " ") { S.space = true; e.preventDefault(); return; }
+  if (S.seed) {
+    const mv = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+    if (mv) { e.preventDefault(); return nudgeSeed(...mv); }
+    if (e.key === "Enter") return acceptSeed();
+    if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); return rejectSeed(); }
+    if (e.key === "Escape") { resolveSeed(S.seed.index, "abandoned"); S.seed = null; return renderAll(); }
+    return;
+  }
+  const k = e.key;
+  if ("imbsd".includes(k) && k.length === 1 && !e.ctrlKey && !e.metaKey) return setType(k);
+  if (k === "u" || k === "z") return undo();
+  if (k === "Escape") {
+    if (S.placing) { if (S.placing.seed != null) resolveSeed(S.placing.seed, "abandoned"); S.placing = null; }
+    else S.selected = null;
+    return renderAll();
+  }
+  if (k === "r") return proposeSeed();
+  if (k === "q") return editPair("confidence", p => { p.confidence = p.confidence === "sure" ? "unsure" : "sure"; });
+  if (k === "t") return editPair("lit_end", p => { if (p.type === "i") p.lit_end = p.lit_end === "A" ? "B" : "A"; });
+  if (k === "w") return editPair("swap", p => { [p.A, p.B] = [p.B, p.A]; if (p.lit_end) p.lit_end = p.lit_end === "A" ? "B" : "A"; });
+  if (k === "g") return editPair("autosize", p => {
+    const r = L.autosize(S.img, p.A, p.B, S.C.patch, S.C.autosize);
+    if (r == null) flash("no r ≤ 4 keeps both patches valid and on a plateau"); else { p.A.r = r; p.B.r = r; flash(`auto-size r = ${r}`); }
+  });
+  if (k === "[" || k === "]") {
+    const d = k === "[" ? -1 : 1, clamp = v => Math.min(Math.max(v + d, 1), 25);
+    if (!S.selected) { S.r = clamp(S.r); return renderAll(); }
+    return editPair("r", p => { if (e.altKey) p[S.activeEnd].r = clamp(p[S.activeEnd].r); else { p.A.r = clamp(p.A.r); p.B.r = clamp(p.B.r); } });
+  }
+  if (k === "N") return (async () => { const p = pairById(S.selected); if (!p) return flash("select a pair first");
+    const v = await askText("note", p.note); if (v != null) editPair("note", q => { q.note = v; }); })();
+  if (k === "Delete" || k === "Backspace") { e.preventDefault(); return deleteSelected(); }
+  if (k === "e") { S.x4 = !S.x4; renderBase(); return draw(); }
+  if (k === "l") { S.view.log = !S.view.log; $("logv").checked = S.view.log; renderBase(); return draw(); }
+  if (k === "x") { S.bad = !S.bad; $("badv").checked = S.bad; return draw(); }
+  if ("1234".includes(k) && k.length === 1) {
+    const name = ["illum", "material", "geom", "regions"][+k - 1];
+    if (!(name in S.ovlImg)) return flash(name === "regions" ? "n/a: no region source" : "n/a: no such map for this image");
+    S.ovl[name] = !S.ovl[name];
+    document.querySelector(`#ovl input[data-ovl=${name}]`).checked = S.ovl[name];
+    return draw();
+  }
+  if (k === "n" || k === "PageDown") return openImage(S.idx + 1);
+  if (k === "p" || k === "PageUp") return openImage(S.idx - 1);
+  if (k === "f") return fit();
+  if (k === "?") { $("help").hidden = false; return; }
+}
+
+// ------------------------------------------------------------------ side panel
+function visiblePairs() {
+  const f = S.filters;
+  return S.file.pairs.filter(p => (!f.type || p.type === f.type) && (!f.conf || p.confidence === f.conf) &&
+                                  (!f.split || p.split === f.split) && (!f.ann || p.annotator === f.ann));
+}
+
+function refreshAnnFilter() {
+  const names = [...new Set(S.file.pairs.map(p => p.annotator))].sort();
+  const cur = S.filters.ann;
+  $("f_ann").innerHTML = `<option value="">all annotators</option>` + names.map(n => `<option${n === cur ? " selected" : ""}>${esc(n)}</option>`).join("");
+}
+
+function renderList() {
+  const vis = visiblePairs(), all = S.file.pairs;
+  const cnt = t => all.filter(p => p.type === t).length;
+  const byAnn = {};
+  for (const p of all) (byAnn[p.annotator] = byAnn[p.annotator] || {})[p.type] = ((byAnn[p.annotator] || {})[p.type] || 0) + 1;
+  $("counts").innerHTML = `this image: ${["i", "m", "b", "s", "d"].map(t => `${t} ${cnt(t)}`).join(" · ")} · shown ${vis.length}<br>` +
+    Object.entries(byAnn).map(([a, c]) => `${esc(a)}: ${Object.entries(c).map(([t, n]) => `${t} ${n}`).join(" ")}`).join("<br>");
+  $("list").innerHTML = vis.slice().reverse().map(p => `<div class="row${p.id === S.selected ? " sel" : ""}" data-id="${p.id}">` +
+    `<span style="color:${TYPE_COLOR[p.type]}">${p.type}</span><span>${esc(p.annotator)}${p.confidence === "unsure" ? " ?" : ""}</span>` +
+    `<span class="dim">${p.id.slice(-7)}</span><span>${L.len(p).toFixed(0)}px</span></div>`).join("");
+  $("list").querySelectorAll(".row").forEach(r => r.onclick = () => {
+    const p = pairById(r.dataset.id); S.selected = p.id;
+    center((p.A.x + p.B.x) / 2, (p.A.y + p.B.y) / 2, Math.max(S.zoom, 3)); renderAll();
+  });
+}
+
+function renderEditor() {
+  const p = pairById(S.selected);
+  if (!p) { $("edit").innerHTML = `<span class="dim">none (click a pair)</span><br>next pair: type <b>${S.type}</b>, r ${S.r}`; return; }
+  const f = [["id", p.id], ["type", p.type], ["annotator", p.annotator], ["confidence", p.confidence], ["split", p.split],
+             ["A", `${p.A.x}, ${p.A.y} r ${p.A.r}`], ["B", `${p.B.x}, ${p.B.y} r ${p.B.r}`], ["length", `${L.len(p).toFixed(1)} px`],
+             ["overlay_seen", String(p.overlay_seen)], ["created", p.created]];
+  if (p.type === "i") f.push(["lit_end", p.lit_end]);
+  if (p.type === "s") f.push(["lighting", p.lighting], ["pool", p.pool], ...(p.gap_ref ? [["gap_ref", p.gap_ref]] : []));
+  if (p.type === "d") f.push(["material", p.material], ["illumination", p.illumination]);
+  if (p.last_edited_by) f.push(["last edited", `${p.last_edited_by} ${p.edited}`]);
+  if (p.note) f.push(["note", p.note]);
+  $("edit").innerHTML = f.map(([k, v]) => `<span class="k">${k}</span> ${esc(String(v))}`).join("<br>");
+}
+
+function renderWarn() {
+  let p = pairById(S.selected);
+  if (S.placing && S.mouse) p = {type: S.placing.type, pool: S.placing.seed != null ? "random" : undefined,
+                                 A: {...S.placing.A, r: S.r}, B: {x: Math.floor(S.mouse.x), y: Math.floor(S.mouse.y), r: S.r}};
+  if (!p) { $("warn").innerHTML = `<span class="dim">–</span>`; return; }
+  const w = L.warnings(S.img, p, S.C);
+  $("warn").innerHTML = (w.warnings.length ? w.warnings.map(x => `<div class="w">⚠ ${esc(x)}</div>`).join("") : `<span class="dim">no warnings</span>`) +
+    `<div class="dim">||ΔℓI|| ${w.dI.toFixed(3)} · se_noise ${w.seNoise.toFixed(4)} · se_tex ${w.seTex.toFixed(3)}</div>`;
+}
+
+function renderAll() { $("rval").textContent = S.r; renderEditor(); renderWarn(); renderList(); draw(); }
+
+// ------------------------------------------------------------------ misc
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c])); }
+function status(t, cls) { const el = $("save"); el.textContent = t; el.className = cls || "dim"; }
+function flash(t) { S.msg = t; hud(); clearTimeout(S.msgT); S.msgT = setTimeout(() => { S.msg = ""; hud(); }, 4000); }
+function banner(t, info) { const b = $("banner"); b.textContent = t; b.className = info ? "info" : ""; b.hidden = false;
+  clearTimeout(S.banT); if (info) S.banT = setTimeout(() => { b.hidden = true; }, 5000); }
+
+function bindToolbar() {
+  $("prev").onclick = () => openImage(S.idx - 1);
+  $("next").onclick = () => openImage(S.idx + 1);
+  $("imgsel").onchange = e => openImage(S.images.findIndex(m => m.stem === e.target.value));
+  $("namesel").onchange = async e => {
+    const v = e.target.value;
+    if (v === "__new") { const n = await askText("Your name (as it should appear in the data)", ""); if (n) await addAnnotator(n); else renderNameSel(); }
+    else setName(v || null);
+    e.target.blur();
+  };
+  document.querySelectorAll("#types button").forEach(b => b.onclick = () => setType(b.dataset.type));
+  $("seed").onclick = proposeSeed;
+  $("ev").oninput = e => { S.view.ev = +e.target.value; renderBase(); draw(); };
+  $("gamma").onchange = e => { S.view.gamma = Math.min(Math.max(+e.target.value || 2.2, 1), 3); renderBase(); draw(); };
+  $("logv").onchange = e => { S.view.log = e.target.checked; renderBase(); draw(); };
+  $("badv").onchange = e => { S.bad = e.target.checked; draw(); };
+  document.querySelectorAll("#ovl input[data-ovl]").forEach(el => el.onchange = () => { S.ovl[el.dataset.ovl] = el.checked; draw(); });
+  ["type", "conf", "split", "ann"].forEach(k => $(`f_${k}`).onchange = e => { S.filters[k] = e.target.value; renderAll(); });
+  $("helpb").onclick = () => { $("help").hidden = false; };
+  $("helptxt").innerHTML = `<table>${KEYS.map(([k, v]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(v)}</td></tr>`).join("")}</table>`;
+  window.addEventListener("keydown", onKey);
+  window.addEventListener("keyup", e => { if (e.key === " ") S.space = false; });
+  window.addEventListener("beforeunload", e => { if (S.dirty || S.saving) { e.preventDefault(); e.returnValue = ""; } });
+}
+
+async function init() {
+  S.man = (await api("/api/manifest")).body;
+  S.C = S.man.constants;
+  S.r = S.C.patch.default_r;
+  S.images = S.man.images;
+  $("imgsel").innerHTML = S.images.map(m => `<option value="${m.stem}">${m.set} · ${m.stem}</option>`).join("");
+  bindToolbar(); bindCanvas(); setType("m");
+  await loadAnnotators();
+  const want = new URLSearchParams(location.search).get("image");
+  await openImage(Math.max(0, S.images.findIndex(m => m.stem === want)));
+  if (new URLSearchParams(location.search).has("selftest")) runSelftest();
+}
+
+// ------------------------------------------------------------------ self-test (?selftest&image=...; run by selftest.py
+// against a throwaway copy of the annotations). Drives the real handlers; checks the files on the server.
+async function runSelftest() {
+  const out = [], sleep = ms => new Promise(r => setTimeout(r, ms));
+  const ok = (name, cond, info) => out.push(`${cond ? "ok  " : "FAIL"} ${name}${cond || info === undefined ? "" : " :: " + JSON.stringify(info)}`);
+  const key = (k, o = {}) => onKey(Object.assign({key: k, preventDefault() {}, target: document.body}, o));
+  const server = async () => (await api(`/api/ann/${S.stem}`)).body;
+  const settle = async () => { await sleep(30); await flush(); };
+  const n0 = S.file.pairs.length;
+  try {
+    localStorage.removeItem(NAME_KEY); S.name = null;
+    setType("m"); await onImageClick(100, 100); await onImageClick(130, 100);
+    ok("no name tag blocks pair creation", S.file.pairs.length === n0 && !S.placing);
+    const nm = await addAnnotator("  Selftest   Bot ");
+    ok("add annotator: trimmed + collapsed", nm === "Selftest Bot" && S.name === "Selftest Bot");
+    ok("add annotator: case-insensitive de-dup", (await addAnnotator("selftest bot")) === "Selftest Bot" && S.annotators.filter(a => a.toLowerCase() === "selftest bot").length === 1);
+    await onImageClick(100, 100); await onImageClick(130, 100); await settle();
+    let f = await server(), p = f.pairs.find(q => q.id === S.selected);
+    ok("m pair saved with annotator, eval split, overlay_seen false", p && p.annotator === "Selftest Bot" && p.split === "eval" && p.overlay_seen === false && p.type === "m", p);
+    key("u"); await settle(); f = await server();
+    ok("u undoes the pair (server file)", f.pairs.length === n0, f.pairs.length);
+    setType("i"); await onImageClick(200, 150); const clickB = onImageClick(200, 180); await sleep(20); key("Enter"); await clickB; await settle();
+    f = await server(); p = f.pairs.find(q => q.id === S.selected);
+    ok("i pair: lit_end = inferred brighter end", p && p.lit_end === L.inferLitEnd(S.img, p.A, p.B, S.C.patch), p);
+    key("q"); await settle(); f = await server(); const q1 = f.pairs.find(q => q.id === p.id);
+    ok("q toggles confidence; edit keeps annotator, records last_edited_by + history", q1.confidence === "unsure" && q1.annotator === "Selftest Bot" &&
+       q1.last_edited_by === "Selftest Bot" && q1.history.length === 1 && q1.history[0].op === "confidence", q1);
+    const ids0 = new Set(f.pairs.map(q => q.id));
+    setType("m"); key("3"); await onImageClick(300, 120); await onImageClick(330, 120); key("3"); await settle();
+    f = await server(); p = f.pairs.find(q => !ids0.has(q.id));
+    ok("pair created with an overlay on: overlay_seen true", p && p.overlay_seen === true, p);
+    setType("s"); await onImageClick(50, 50);
+    ok("targeted s without an overlay is blocked", !S.placing);
+    key("3"); await onImageClick(50, 50); const sB = onImageClick(80, 50); await sleep(20); key("2"); await sleep(20);
+    $("m_text").value = "selftest gap"; key("Enter"); await sB; key("3"); await settle();
+    f = await server(); p = f.pairs.find(q => q.id === S.selected);
+    ok("targeted s: lighting + gap_ref asked, pool targeted", p && p.type === "s" && p.pool === "targeted" && p.lighting === "shadow" && p.gap_ref === "selftest gap", p);
+    const nlog = f.s_seed_log.length;
+    await proposeSeed(); f = await server();
+    ok("seed proposal logged on the server as pending", f.s_seed_log.length === nlog + 1 && f.s_seed_log[nlog].outcome === "pending" && S.seed, f.s_seed_log[nlog]);
+    const sx0 = S.seed.x0, sy0 = S.seed.y0;
+    for (let k = 0; k < 3; k++) key("ArrowRight");
+    for (let k = 0; k < 20; k++) key("ArrowDown");
+    ok("nudge clamps at 10 px", Math.hypot(S.seed.x - sx0, S.seed.y - sy0) <= 10 && S.seed.x === sx0 + 3, [S.seed.x - sx0, S.seed.y - sy0]);
+    key("Enter"); const tx = Math.min(S.placing.A.x + 30, S.img.W - 5);
+    const rB = onImageClick(tx, S.placing.A.y); await sleep(20); key("1"); await rB; await settle();
+    f = await server(); const e1 = f.s_seed_log[nlog]; p = f.pairs.find(q => q.id === e1.pair_id);
+    ok("random s: pool random, lighting lit, log outcome nudged with final point + pair id",
+       p && p.pool === "random" && p.lighting === "lit" && e1.outcome === "nudged" && e1.final_x === sx0 + 3 && e1.resolved_by === "Selftest Bot", e1);
+    await proposeSeed(); const rj = rejectSeed(); await sleep(20); $("m_text").value = "on a specular highlight"; key("Enter"); await rj; await settle();
+    f = await server(); const e2 = f.s_seed_log[nlog + 1];
+    ok("rejected seed logged with its reason", e2.outcome === "rejected" && e2.reason === "on a specular highlight", e2);
+    setType("d"); await onImageClick(40, 40); const dB = onImageClick(Math.min(40 + 200, S.img.W - 10), Math.min(40 + 120, S.img.H - 10));
+    await sleep(20); key("1"); await sleep(20); key("2"); await dB; await settle();
+    f = await server(); p = f.pairs.find(q => q.id === S.selected);
+    ok("d pair: material + illumination asked", p && p.type === "d" && p.material === "same" && p.illumination === "different", p);
+    const did = S.selected; key("Delete"); await settle(); f = await server();
+    ok("delete leaves a tombstone", !f.pairs.some(q => q.id === did) && f.deleted_pairs.some(t => t.id === did && t.deleted_by === "Selftest Bot"));
+    const tgt = S.file.pairs[S.file.pairs.length - 1]; S.selected = tgt.id;
+    startDrag({p: tgt, end: "B"}); moveDrag(tgt.B.x + 4, tgt.B.y); endDrag(); await settle(); f = await server();
+    const t2 = f.pairs.find(q => q.id === tgt.id);
+    ok("drag-to-edit moves the end and logs a 'drag' edit", t2.history.some(h => h.op === "drag"), t2.history);
+    key("g"); key("w"); key("]"); await settle();
+    ok("g / w / ] edits saved without errors", !$("banner").textContent.includes("rejected") && !S.conflict);
+    S.filters.ann = "Selftest Bot"; renderAll();
+    ok("annotator filter", visiblePairs().every(q => q.annotator === "Selftest Bot") && visiblePairs().length === S.file.pairs.filter(q => q.annotator === "Selftest Bot").length);
+    S.filters.ann = ""; renderAll();
+    const stale = await api(`/api/ann/${S.stem}`, {method: "PUT", headers: {"Content-Type": "application/json", "If-Match": "0".repeat(64)}, body: JSON.stringify(S.file)});
+    ok("stale write -> 409", stale.status === 409);
+    const bad = JSON.parse(JSON.stringify(S.file)); delete bad.pairs[0].annotator;
+    const rej = await api(`/api/ann/${S.stem}`, {method: "PUT", headers: {"Content-Type": "application/json", "If-Match": S.etag}, body: JSON.stringify(bad)});
+    ok("invalid write -> 400 with errors", rej.status === 400 && rej.body.errors.length > 0, rej.body);
+    const urls = performance.getEntriesByType("resource").map(r => new URL(r.name).pathname);
+    ok("no request outside the tool's API (never loads predictions or runs)",
+       urls.every(u => /^\/(api\/(manifest|images|annotators|img\/|ann\/|seed\/)|lib\.js|app\.js|style\.css)/.test(u)) && !urls.some(u => /run|pred/.test(u)), urls);
+  } catch (err) { ok("self-test crashed", false, String(err && err.stack || err)); }
+  const pass = out.every(l => l.startsWith("ok"));
+  const pre = $("selftest");
+  pre.hidden = false;
+  pre.textContent = out.join("\n") + `\n${pass ? "SELFTEST PASS" : "SELFTEST FAIL"} (${out.filter(l => l.startsWith("ok")).length}/${out.length})`;
+}
+
+init();

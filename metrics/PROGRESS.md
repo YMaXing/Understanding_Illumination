@@ -12,7 +12,7 @@ approved decisions, deviations with reasons, open questions.
 | 1 Schema, I/O, migration | done; Checkpoint 1 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
 | 2 Pair metrics and tests | done; Checkpoint 2 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
 | 3 Aggregation, diagnostics, CLI | done; Checkpoint 3 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
-| 4 Annotation tool | **in progress** | 2026-11-18 |
+| 4 Annotation tool | **done, at Checkpoint 4 (owner tries the tool on one image)** | 2026-11-18 |
 | 5 Review mode and docs | not started | |
 | 6 (queued) Detector-based Retinex baseline | queued after Phase 5 (owner, Checkpoint 3) | |
 
@@ -162,6 +162,44 @@ and caches ignored. No further writes outside metrics/ (the 9 venv .pyc stay). E
   0.10 / 0.20: 5 / 29 / 89.
 - Dense (headline, 25 images): all_R D1 0, D2 1, D3 0; all_L D1 0.090, D2 0, D3 1; blur_L D1 0.011, D2 0.92, D3 0.13.
 - lit_end list: 15 pairs (13 clear swaps, 2 marginal), in summary.md.
+
+## Phase 4: what was built
+
+- `annotate/prepare.py` (repo deps): cache per image in `annotate/cache/<stem>/` (git-ignored, ~11 MB per image,
+  498 MB for 46): raw.u16.gz (loader.read), lI.f32.gz (loader.log_i), valid.u8.gz (metrics validity mask),
+  illum / material / geom overlay PNGs where the maps exist, meta.json (noise model, tone reference, ℓI range);
+  `cache/manifest.json` carries every constant, so the server never parses YAML.
+- `annotate/server.py` (stdlib only): static files + JSON API; ETag / If-Match (409 on stale writes); every PUT is
+  schema-validated (core/schema.py) plus integrity rules (image / set / size fixed; s_seed_log append-only with
+  immutable index / seed / x / y / proposed_*; an existing pair keeps annotator and created; new pairs and
+  last_edited_by must be known name tags; ids unique across pairs and tombstones); atomic write after a timestamped
+  backup in `annotations/.backups/<stem>/` (git-ignored); seeds from random.Random(f"{seed_base}:{stem}:{index}"),
+  uniform over valid pixels >= default_r from the border, logged on proposal. No route to predictions or runs.
+- `annotate/index.html`, `style.css`, `lib.js` (pure helpers: patch stats on the cached ℓI, noise-model SE, se_tex,
+  lit-end inference, the old auto-sizer, warnings, tone map), `app.js` (UI). `annotate/run.sh` launches
+  (prepares missing images, prints the URL). `annotate/merge.py`: union by pair id, tombstone-aware, conflicts
+  reported and never overwritten, dry run unless --apply. `annotate/selftest.py`: headless Windows Chrome against a
+  throwaway copy (22 in-page checks + 3 on disk) and a screenshot (`runs/annotate_selftest/`).
+- `tests/test_annotate.py` (11): round trip + backup + 409, six rejection cases, seed log append-only /
+  reason-required / cross-machine determinism, annotators trim + case-insensitive de-dup, 404 routes (traversal,
+  runs, config, source), merge.
+- Results: pytest 76/76; browser self-test 22/22 + 3/3; the real annotation files are byte-identical to metrics-v1.
+
+## Phase 4 decisions to confirm (Checkpoint 4)
+
+- **Keys:** old keys kept (u undo; e x4 exposure; x invalid pixels; [ ] half-size, Alt+[ ] active end; g auto-size;
+  w swap; Delete). z also undoes (spec). **q toggles confidence** (C9: moved off u). t toggles lit end; N note;
+  1 2 3 overlays (4 regions disabled: n/a); r random s seed; n / p images; f fit; ? help.
+- **s pairs:** a plain click-click s pair is a targeted s and needs an overlay on (gap_ref asked); random s pairs come
+  only from the seed button (pool random). overlay_seen is set at creation (an overlay visible then).
+- **i pairs:** lit_end is asked with the inferred (brighter) end pre-selected; Enter accepts.
+- **Auto-sizer:** the old rule (largest r <= 4, both patches fully valid, plateau shift 3 px, tol 0.10) with the metrics
+  validity mask; the old tool also refused near-black pixels (C2 keeps them out of the mask).
+- **Schema extension:** optional top-level `deleted_pairs` (tombstones: id, deleted_at, deleted_by, pair) so merges
+  do not resurrect deleted pairs; `s_seed_log` items now have a schema (index, seed, x, y, proposed_at, proposed_by,
+  outcome pending / accepted / nudged / rejected / abandoned / undone; rejected needs a reason).
+- **Not added:** a live "segment crosses a geometric edge" warning for m / s pairs (the placement rule): it would
+  expose detector output while overlays are off. Lean: leave it to the geom overlay and the geom_cross flag.
 
 ## Deviations from Part A (implementation; approved at Checkpoint 1)
 
