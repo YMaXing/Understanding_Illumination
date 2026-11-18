@@ -338,6 +338,16 @@ Q8 keep the placeholder, fail loudly; Q9 keep the paths, verify is maintainer-on
   platforms; Part B maintainers). ANNOTATION_GUIDE.md: assignments, rename, mine-only list and warning, targeted s
   maintainer-only (removed from the workflow and the targets), troubleshooting. Guide screenshots retaken (30).
 - **Tests:** pytest 104 passed; selftest 46/46.
+- **Fresh clone, annotator path, CPU only** (`git clone --branch metrics-v1` at e91d8e3, branch
+  `annotations/test-annotator`, `config.local.yaml` with only `dataset.val_set`, no log_chromaticity/, no maps, no
+  overlays, `CUDA_VISIBLE_DEVICES=` empty): `uv sync --locked` OK (torch not in the environment); doctor before
+  prepare: only the cache missing; prepare 100 images in 1 m 50 s; doctor **READY** (7 notes: placeholder, 4 map
+  sets, parity CSV); pytest 101 passed / 3 skipped (overlay export from local maps; parity CSV ×2). check_pr on a
+  test commit (one new annotator_b pair on adke_neel_026) against the clone's metrics-v1: OK, exit 0, 54-image
+  progress table.
+- **Commits:** d901b4a (code), e91d8e3 (annotations: the 100 files at 1.2 + annotators.json; verified that only
+  id fields and the three new per-image fields changed, 0 content differences in pairs, tombstones, seed logs and
+  exhausted marks).
 
 ## Deviations from Part A (implementation; approved at Checkpoint 1)
 
