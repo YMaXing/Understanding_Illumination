@@ -285,6 +285,16 @@ and caches ignored. No further writes outside metrics/ (the 9 venv .pyc stay). E
 - Tests 92/92; browser self-test 40/40 (adds pending-seed resume / abandon across a reload, exhausted marks, split
   label). Guide screenshots retaken (27).
 
+## Fresh-clone verification (2026-11-18)
+
+`git clone --branch metrics-v1` into a scratch folder (no log_chromaticity/, no outputs/, no cache), then SETUP.md
+steps 2–6: `uv sync --locked` OK; doctor before prepare: only the cache missing (+ the material_edges placeholder
+note); pytest 75 passed / 17 skipped (clear messages); `tools/overlays.py import` of an archive exported here (46
+images, 114 overlays, 2.7 MB): 46 imported, 0 refused; `annotate/prepare.py`: 100 images in 1 m 45 s; doctor READY;
+pytest 89 passed / 3 skipped (parity CSV, local-map export). Found and fixed on the way: scripts were committed
+without the executable bit (NTFS mount, core.fileMode false): the commit helper now sets +x on metrics/*.sh. Not run
+in the clone: the browser self-test (needs the Windows side; it passes here, 40/40).
+
 ## Open questions (Checkpoint 6)
 
 - **Q8. Placeholder for the git-ignored `material_edges` import** (lean: keep; the alternative is tracking
