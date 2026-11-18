@@ -207,6 +207,9 @@ class Store:
             if p.get("last_edited_by") and p.get("last_edited_by") != (oldp.get(p["id"]) or {}).get("last_edited_by") \
                     and p["last_edited_by"] not in known:
                 errs.append(f"pair {p['id']}: last_edited_by {p['last_edited_by']!r} is not a known name tag")
+        for k, mark in (new.get("exhausted") or {}).items():
+            if mark != (old.get("exhausted") or {}).get(k) and mark["by"] not in known:
+                errs.append(f"exhausted.{k}: {mark['by']!r} is not a known name tag")
         ids = [p["id"] for p in new["pairs"]] + [t["id"] for t in new.get("deleted_pairs", [])]
         if len(ids) != len(set(ids)):
             errs.append("ids must be unique across pairs and deleted_pairs")
@@ -270,9 +273,10 @@ class Store:
     def summary(self):
         out = []
         for stem, m in self.images.items():
-            d = dict(stem=stem, set=m["set"], split=m["split"], counts={}, by_annotator={})
+            d = dict(stem=stem, set=m["set"], split=m.get("split"), counts={}, by_annotator={}, exhausted=[])
             if self.path(stem).exists():
                 obj = json.loads(self.path(stem).read_text(encoding="utf-8"))
+                d["split"], d["exhausted"] = obj.get("split"), sorted(obj.get("exhausted") or {})
                 for p in obj["pairs"]:
                     d["counts"][p["type"]] = d["counts"].get(p["type"], 0) + 1
                     a = d["by_annotator"].setdefault(p["annotator"], {})

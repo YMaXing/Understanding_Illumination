@@ -11,7 +11,7 @@ Sources (config.yaml sets.*.source) are read-only and SHA-256 checked first. Per
   i pairs: lit_end = the end with the brighter b(P(ℓI)) (§3), cross-checked against the guides' "A lit" rule;
   config migration.relabels applied (070 t=1794165897383 m -> b).
   legacy = {v0: the original record verbatim, v0_index: its index in the source's pairs list, [lit_end], [relabel]}.
-Per image: set, seen_in_training (splits.seen_in_training_default), size, image SHA-256, and legacy = source set /
+Per image: set, split (paths.split_assignment), seen_in_training (seen_in_training_default), size, image SHA-256, and legacy = source set /
 file / SHA-256 and the source's deleted records on this image, verbatim with their v0_index (never scored).
 File-level source fields (header, candidates, verdict_codes, image_log, ...) go to migration_v0/manifest.json.
 Existing annotation files are never overwritten without --force (after Phase 4 they hold new work).
@@ -77,11 +77,12 @@ def build(cfg, log=print):
     M = cfg["migration"]
     P = cfg["patch"]
     relabels = {r["id"]: r for r in M["relabels"]}
+    split_of = {x["stem"]: x["split"] for x in json.loads(K.repo_path(cfg["paths"]["split_assignment"]).read_text())["images"]}
     applied = []
     files, manifest_sources = {}, {}
     for name, s in src.items():
         obj = s["obj"]
-        listed = set(cfg["splits"]["eval"][name])
+        listed = set(cfg["image_sets"][name])
         seen = {q["image"] for q in obj["pairs"]} | {q["image"] for q in obj["deleted"]}
         if seen - listed:
             raise SystemExit(f"{name}: images with pairs not in config splits.eval.{name}: {sorted(seen - listed)}")
@@ -101,7 +102,7 @@ def build(cfg, log=print):
                 pid = f"t={int(q['t'])}"
                 A, B = end(q, "a"), end(q, "b")
                 p = dict(id=pid, image=stem, type=q["type"], A=A, B=B, confidence=M["defaults"]["confidence"],
-                         split=M["defaults"]["split"], overlay_seen=M["defaults"]["overlay_seen"],
+                         used_in_loss=M["defaults"]["used_in_loss"], overlay_seen=M["defaults"]["overlay_seen"],
                          annotator=M["annotator"], created=created_from_t(q["t"]), note=M["defaults"]["note"],
                          schema_version=cfg["schema_version"])
                 leg = dict(v0=copy.deepcopy(q), v0_index=k)
@@ -117,8 +118,8 @@ def build(cfg, log=print):
                 p["legacy"] = leg
                 pairs.append(p)
             deleted = [dict(v0=copy.deepcopy(q), v0_index=k) for k, q in g["deleted"]]
-            files[stem] = dict(schema_version=cfg["schema_version"], image=stem, set=name,
-                               seen_in_training=cfg["splits"]["seen_in_training_default"], width=img["W"],
+            files[stem] = dict(schema_version=cfg["schema_version"], image=stem, set=name, split=split_of[stem],
+                               seen_in_training=cfg["seen_in_training_default"], width=img["W"],
                                height=img["H"], image_sha256=K.sha256(ipath), pairs=pairs, s_seed_log=[],
                                legacy=dict(source_set=name, source_file=s["rel"], source_sha256=s["sha"],
                                            migrated_by=f"metrics/migrate_v0.py {VERSION}", deleted=deleted))
@@ -243,7 +244,7 @@ def verify(cfg):
             problems.append(f"{stem}: {e}")
     for name, s in src.items():
         mine = {st: f for st, f in files.items() if f["set"] == name}
-        if set(mine) != set(cfg["splits"]["eval"][name]):
+        if set(mine) != set(cfg["image_sets"][name]):
             problems.append(f"{name}: files {sorted(mine)} != config list")
         P = sorted(((p["legacy"]["v0_index"], p) for f in mine.values() for p in f["pairs"]), key=lambda kv: kv[0])
         D = sorted(((d["v0_index"], d["v0"]) for f in mine.values() for d in f["legacy"].get("deleted", [])), key=lambda kv: kv[0])

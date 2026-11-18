@@ -99,7 +99,9 @@ def test_dense_degenerate_values(cfg, world):
 def test_cli_prediction_path(cfg, tmp_path):
     """A prediction folder holding all_R as float32 must score like the all_R baseline."""
     from core import io as IO
+    from conftest import need_dataset
     stem = "taiwei_cui_070"
+    need_dataset(cfg, [stem])
     img = IO.load_image(cfg, stem)
     pred = tmp_path / "pred"
     pred.mkdir()
@@ -107,7 +109,7 @@ def test_cli_prediction_path(cfg, tmp_path):
     out = tmp_path / "out"
     M = Path(__file__).resolve().parent.parent
     r = subprocess.run([sys.executable, "-B", str(M / "run_metrics.py"), "--pred", str(pred), "--images", stem,
-                        "--out", str(out)], cwd=M, capture_output=True, text=True)
+                        "--out", str(out), "--test"], cwd=M, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-2000:]
     rows = list(csv.DictReader(open(out / "per_pair.csv", newline="")))
     mod = {x["id"]: x for x in rows if x["method"] == "model"}
@@ -136,3 +138,26 @@ def test_fixed_population_sweep_and_floor(cfg, world):
     assert fl["lo"]["ER"]["i"] == pytest.approx((30 * 0.02 + 20 * 0.20) / 100)
     assert fl["hi"]["ER"]["i"] == pytest.approx((50 * 0.01 + 30 * 0.02 + 20 * 0.20) / 100)
     assert fl["lo"]["split"] == pytest.approx(fl["lo"]["ER"]["i"] / 2)
+
+
+def test_report_blocks_by_split(cfg, tmp_path):
+    """train and val are separate blocks with a gap table; test images are not loaded without --test."""
+    import json as J
+    from conftest import need_dataset
+    from core import config as K
+    imgs = ["taiwei_cui_080", "taiwei_cui_070", "taiwei_cui_084"]          # train, val, test
+    need_dataset(cfg, imgs)
+    assert [K.split_of(cfg, s) for s in imgs] == ["train", "val", "test"]
+    M = Path(__file__).resolve().parent.parent
+    out = tmp_path / "out"
+    r = subprocess.run([sys.executable, "-B", str(M / "run_metrics.py"), "--images", ",".join(imgs), "--out", str(out)],
+                       cwd=M, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-2000:]
+    s = J.loads((out / "summary.json").read_text())
+    assert set(s["summary"]) == {"train", "val"} and s["meta"]["skipped_test_images"] == 1
+    assert set(s["meta"]["train_val_gap"]["all_L"]) == {"split", "leak", "long_range", "composite"}
+    assert "taiwei_cui_084" not in s["meta"]["images"]
+    md = (out / "summary.md").read_text()
+    assert "Train - val gap" in md and "Data split: train" in md and "Data split: val" in md and "Data split: test" not in md
+    rows = list(csv.DictReader(open(out / "per_pair.csv", newline="")))
+    assert {x["data_split"] for x in rows} == {"train", "val"} and {x["used_in_loss"] for x in rows} == {"False"}

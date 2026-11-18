@@ -13,7 +13,8 @@ approved decisions, deviations with reasons, open questions.
 | 2 Pair metrics and tests | done; Checkpoint 2 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
 | 3 Aggregation, diagnostics, CLI | done; Checkpoint 3 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
 | 4 Annotation tool | done; Checkpoint 4 trial bug fixed, rulings in DESIGN.md | 2026-11-18 |
-| 5 Review mode and docs | **done, at Checkpoint 5 (final review)**; confirmation set awaits the owner's pick | 2026-11-18 |
+| 5 Review mode and docs | done; Checkpoint 5 rulings applied (DESIGN.md deltas) | 2026-11-18 |
+| 5b Fresh-clone setup + 100-image split | **done, at Checkpoint 6** | 2026-11-18 |
 | 6 (queued) Detector-based Retinex baseline | queued after Phase 5 (owner, Checkpoint 3) | |
 
 Git: metrics/ is committed on branch **`metrics-v1`** (owner, Checkpoint 1). The shared working tree stays on `study1`
@@ -246,7 +247,7 @@ and caches ignored. No further writes outside metrics/ (the 9 venv .pyc stay). E
   `README.md`.
 - **Tests:** pytest 80/80; browser self-test 35/35 (adds progress, relabel, review).
 
-## Open questions (Checkpoint 5)
+## Open questions (Checkpoint 5, resolved)
 
 - **Q5. Trial data in acharya_mrudula_048.json** (two seed entries, one still "pending"). Lean: keep (the seed log
   is append-only by design and the entries are honest). Note: the tool does not resume a pending seed when an image is
@@ -255,6 +256,42 @@ and caches ignored. No further writes outside metrics/ (the 9 venv .pyc stay). E
 - **Q6. Confirmation draw excludes the fresh-protocol span 17–109** (not in the ruling). Lean: keep the exclusion so
   the fresh bundle test stays untouched; `--keep-fresh-span` regenerates without it.
 - **Q7. Relabel scope:** own pairs are opt-in and reported separately (test-retest). Lean: keep.
+
+## Checkpoint 5 rulings applied (2026-11-18)
+
+- Q5: acharya_mrudula_048.json restored from its oldest backup (byte-identical to the migrated file), committed alone
+  (ab8accd). The owner's re-test added the tag "Yueren_test" to annotators.json (12:20 local; no pairs placed): removed
+  as trial data in line with Q5 (flagged in the Checkpoint 6 report). `tools/commit_metrics.sh` now commits code
+  (everything but annotations/) or `--annotations` (only annotations/), never both.
+- Pending seeds: offered on open (resume / abandon); every abandon asks for a reason; no new seed while one is pending;
+  undo re-offers. Found while testing: a dialog's Enter also reached the global hotkeys after the dialog closed
+  (resuming a seed accepted it at once); dialog keys now stop propagation.
+- Targets i 33, m 33, b 3; exhausted marks (`exhausted.{i,m,b,s_random,d}` = {by, at, note}; server checks `by`).
+- Confirmation set dropped (tools/confirmation_candidates.py and confirmation/ removed).
+- Setup: `config.local.yaml` (+ example); dataset = one folder (`val_set`; all 100 images are byte-identical there);
+  map folders, the parity CSV and browser paths moved out of the tracked config; `reference/glossy_pool.json` (tracked
+  list of the 40 glossy-pool stems, so draws do not need the image_data/glossy folder); prepare.py SHA-256 check;
+  `uv.lock` tracked (metrics/.gitignore re-includes it); `doctor.py`; `tools/overlays.py` export / import; tests skip
+  without local files; `docs/SETUP.md`.
+- **Dependency audit:** `illumination_edge/common.py` (tracked) imports `log_chromaticity/material_edges.py` (git-ignored)
+  at import time; the hooks do not use it, so `core/config.import_hook` registers an inert placeholder when the file
+  is absent (config `loader.optional_imports`; any use raises; doctor reports it). Q8.
+- 100-image split: `tools/draw_images.py` (54 new; first 25 = the former confirmation candidates, same seed and
+  rules), `tools/assign_splits.py` (`splits/split100.json`), `tools/upgrade_schema_1_1.py` (46 files), `tools/init_images.py`
+  (54 new files). Table: A glossy 21 -> 13 / 4 / 4; A non-glossy 25 -> 15 / 5 / 5; B 54 -> 32 / 11 / 11; total 60 / 20 / 20.
+  By provenance: dev 15 / 5 / 5, glossy_dev 8 / 1 / 3, glossy_confirm 5 / 3 / 1, draw54 32 / 11 / 11.
+- run_metrics: blocks per data split (train, val; test only with --test, not even loaded otherwise), supervised-fit
+  blocks for used_in_loss pairs, train - val gap table, strata by provenance group / annotator group / glossy pool.
+- Tests 92/92; browser self-test 40/40 (adds pending-seed resume / abandon across a reload, exhausted marks, split
+  label). Guide screenshots retaken (27).
+
+## Open questions (Checkpoint 6)
+
+- **Q8. Placeholder for the git-ignored `material_edges` import** (lean: keep; the alternative is tracking
+  log_chromaticity/material_edges.py, a change outside metrics/).
+- **Q9. migration_v0/manifest.json keeps four absolute `image_dir` values** copied verbatim from the old files'
+  headers (provenance; `migrate_v0.py verify` compares them). Lean: keep.
+- **Q10. The "Yueren_test" tag** from the re-test was removed. Restore it if it was meant to stay.
 
 ## Deviations from Part A (implementation; approved at Checkpoint 1)
 

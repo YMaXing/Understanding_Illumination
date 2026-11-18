@@ -81,8 +81,8 @@ def demo_js(kind, ex):
     for k in ("good", "bad"):
         e = ex[k]
         p = dict(id=f"t={9000000000000 + len(pairs)}", image=STEM, type=t, A=dict(x=e["A"][0], y=e["A"][1], r=e["r"]),
-                 B=dict(x=e["B"][0], y=e["B"][1], r=e["r"]), confidence="sure", split="eval", overlay_seen=False,
-                 annotator="Guide example", created="2026-11-18T00:00:00Z", note="", schema_version="1.0")
+                 B=dict(x=e["B"][0], y=e["B"][1], r=e["r"]), confidence="sure", used_in_loss=False, overlay_seen=False,
+                 annotator="Guide example", created="2026-11-18T00:00:00Z", note="", schema_version="1.1")
         if t == "i":
             p["lit_end"] = "A"
         if t == "s":
@@ -159,6 +159,15 @@ def build(url, img):
     shot("seed.jpg", STAGE_CLIP, "jpeg"); s.ev("c4", "__lab.clear()")
     s.key("Delete"); s.wait("__ann.modal()"); s.append({"type": "on a specular highlight"}); shot("dialog_reject.png", MODAL_CLIP)
     s.key("Enter"); s.ready()
+    # a pending seed is offered again when the image is reopened
+    s.key("r"); s.wait("!!__ann.S.seed"); s.append({"nav": url}); s.ready(); s.ev("lab2", LAB)
+    s.wait("__ann.modal() && __ann.title().includes('still pending')"); shot("dialog_pending_seed.png", MODAL_CLIP)
+    s.key("2"); s.wait("__ann.modal() && document.getElementById('m_text')"); s.append({"type": "stopped for the day"})
+    shot("dialog_abandon.png", MODAL_CLIP); s.key("Enter"); s.ready()
+    # exhausted mark
+    s.click_js("(()=>{const b=document.querySelector('#progress button.exh[data-k=\"b\"]'); const r=b.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()")
+    s.wait("__ann.modal() && document.getElementById('m_text')"); s.append({"type": "no other edge where material and shadow change together"})
+    shot("dialog_exhausted.png", MODAL_CLIP); s.key("Enter"); s.ready()
     s.key("?"); s.wait("!document.getElementById('help').hidden"); shot("dialog_help.png", HELP_CLIP); s.key("Escape")
     s.key("R"); s.wait("__ann.modal()"); shot("dialog_relabel_which.png", MODAL_CLIP); s.key("Enter")
     s.wait("__ann.modal() && __ann.title().includes('What type')"); shot("relabel.jpg", None, "jpeg"); s.key("Escape"); s.wait("!__ann.S.relabel")

@@ -16,7 +16,11 @@ from core import patches as PT
 
 
 def rows(cfg):
-    with open(K.repo_path(cfg["parity"]["csv"]), newline="", encoding="utf-8") as f:
+    p = cfg["parity"]["csv"]
+    if not p or not K.repo_path(p).exists():
+        pytest.skip("parity CSV not available on this machine (illumination_edge/outputs/ is git-ignored); "
+                    "set parity.csv in metrics/config.local.yaml to run the parity test")
+    with open(K.repo_path(p), newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 

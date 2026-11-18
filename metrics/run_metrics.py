@@ -14,8 +14,10 @@ The three §7 baselines (all_R, all_L, blur_L) always run alongside. Outputs in 
   summary.json   everything below + config, git state, detector/map versions, annotation and prediction hashes
   summary.md     headline numbers (widened rule; plain alongside) with image-bootstrap CIs, tau sweep, exclusions,
                  strata, bins, b diagnostics, dense diagnostics, textured stratum + synthetic error floor, lit_end list
-Groups (config aggregate.groups): dev (headline: the former dev v2 + the former held-out), confirmation (the held-out
-headline once annotated), glossy_dev and glossy_confirm (separate strata). Each image keeps its set as provenance.
+Report blocks (Checkpoint 5): one per data split (the per-image field split: train / val / test), never pooled; test
+only with --test (test images are not even loaded otherwise). Pairs with used_in_loss = true are scored in a separate
+"supervised fit" block per split. Each run reports the train - val gap per headline number. Provenance (the old set
+and group names), the annotator group and glossy-pool membership are strata.
 """
 
 import argparse
@@ -38,7 +40,7 @@ from core import pair_metrics as PM
 from core import summary as SM
 
 VERSION = "1.0"
-REC_COLS = ["id", "image", "group", "set", "annotator", "type", "kind", "confidence", "pool", "lighting", "material",
+REC_COLS = ["id", "image", "data_split", "used_in_loss", "group", "set", "annotator_group", "glossy_pool", "annotator", "type", "kind", "confidence", "pool", "lighting", "material",
             "illumination", "lit_end", "ax", "ay", "ar", "bx", "by", "br", "length_px", "nI", "nR", "nL", "alpha",
             "H_I", "H_R", "H_L", "E_kind", "E", "H_kind", "H", "leaked_frac", "se_noise", "se_tex", "textured",
             "sigma_t", "invalid", "geom_cross", "detector_split", "length_out_of_range", "fracA", "fracB"]
@@ -57,7 +59,7 @@ def resolve_images(cfg, spec):
         items = [x.strip() for x in spec.split(",")]
     out = []
     for x in filter(None, items):
-        out += cfg["splits"]["eval"][x] if x in cfg["splits"]["eval"] else [x]
+        out += cfg["image_sets"][x] if x in cfg["image_sets"] else [x]
     bad = [s for s in out if s not in allev]
     if bad:
         raise SystemExit(f"not eval images in config.yaml: {bad}")
@@ -160,6 +162,7 @@ def main():
     ap.add_argument("--name", default="model")
     ap.add_argument("--images")
     ap.add_argument("--config")
+    ap.add_argument("--test", action="store_true", help="also score and report the test split (never pooled)")
     a = ap.parse_args()
     cfg = K.load_config(a.config)
     out = Path(a.out)
@@ -168,6 +171,10 @@ def main():
     T = cfg["thresholds"]
     tau0, taus = T["tau"], list(dict.fromkeys(T["tau_sweep"] + [T["tau"]]))
     stems = resolve_images(cfg, a.images)
+    splits_on = list(cfg["aggregate"]["report_splits"]) + (["test"] if a.test else [])
+    skipped_test = [s for s in stems if K.split_of(cfg, s) not in splits_on]
+    stems = [s for s in stems if s not in skipped_test]
+    glossy = K.glossy_pool(cfg)
     methods = ([a.name] if a.pred else []) + list(cfg["baselines"]["names"])
     if a.pred and a.name in BL.BASELINES:
         raise SystemExit(f"--name {a.name} clashes with a baseline name")
@@ -199,7 +206,8 @@ def main():
                 gd = cfg["maps"]["geom_v1_1"]["dirs"].get(set_name)
                 geom_sha[stem] = K.sha256(K.repo_path(gd) / f"{stem}.npz") if gd else None
             for rec, J, pr in PM.score_pairs(f["pairs"], ctx, cfg, taus):
-                rec["group"] = K.group_of(cfg, set_name)
+                rec.update(group=K.group_of(cfg, set_name), annotator_group=K.annotator_group(cfg, set_name),
+                           glossy_pool=stem in glossy, data_split=f["split"])
                 rows[m].append(dict(rec=rec, J=J))
                 n = len(pr["t"])
                 for k in ("t", "I", "R", "L"):
@@ -226,11 +234,22 @@ def main():
     np.savez_compressed(out / "profiles.npz", methods=np.array(methods), index=idx,
                         t=np.concatenate(prof["t"]) if prof["t"] else np.zeros(0, np.float32),
                         **{k: (np.concatenate(prof[k]) if prof[k] else np.zeros((0, 3), np.float32)) for k in ("I", "R", "L")})
-    # ---- groups and summaries
-    groups = {g: [x for x in stems if files[x]["set"] in d["sets"]] for g, d in cfg["aggregate"]["groups"].items()}
-    groups = {g: v for g, v in groups.items() if v}
-    summ = {g: {m: AG.summarize([r for r in rows[m] if r["rec"]["image"] in set(imgs)], taus, tau0, imgs, cfg)
-                for m in methods} for g, imgs in groups.items()}
+    # ---- report blocks: one per data split (unused pairs), plus "supervised fit" blocks (used_in_loss pairs)
+    groups, sel = {}, {}
+    for sp in splits_on:
+        imgs = [x for x in stems if files[x]["split"] == sp]
+        if not imgs:
+            continue
+        groups[sp], sel[sp] = imgs, (sp, False)
+        if any(p.get("used_in_loss") for x in imgs for p in files[x]["pairs"]):
+            groups[f"supervised fit · {sp}"], sel[f"supervised fit · {sp}"] = imgs, (sp, True)
+    summ = {g: {m: AG.summarize([r for r in rows[m] if r["rec"]["data_split"] == sel[g][0] and r["rec"]["used_in_loss"] == sel[g][1]],
+                                taus, tau0, imgs, cfg) for m in methods} for g, imgs in groups.items()}
+    gaps = {}
+    if "train" in summ and "val" in summ:
+        for m in methods:
+            tr, va = summ["train"][m]["headline"][tau0]["wide"], summ["val"][m]["headline"][tau0]["wide"]
+            gaps[m] = {k: (None if tr[k] is None or va[k] is None else va[k] - tr[k]) for k in ("split", "leak", "long_range", "composite")}
     X = cfg["texture"]
     fref = K.repo_path(X["floor_reference"])
     floors = {}
@@ -245,7 +264,8 @@ def main():
                              **(AG.gt_floor(cnt, ref, X["floor_option"]) if matches else {}))
     # ---- per_image.csv
     dkeys = ["D1", "D1_n", "D2", "D2_n", "D3", "D3_n", "D4"] + [f"A{k}_q{q:.2f}" for k in (1, 2) for q in cfg["dense"]["anchor_q"]]
-    by_img = {(m, s): AG.per_image([r for r in rows[m] if r["rec"]["image"] == s], tau0)[s] for m in methods for s in stems}
+    empty = {k: SM.rate([]) for k in SM.RATED}                         # images with no pairs yet: explicit n/a rows
+    by_img = {(m, s): AG.per_image([r for r in rows[m] if r["rec"]["image"] == s], tau0).get(s, empty) for m in methods for s in stems}
     with open(out / "per_image.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["method", "image", "set"] + [f"{k}_{c}" for k in SM.RATED for c in ("n_eligible", "n_fail", "ER")] + dkeys)
@@ -272,7 +292,8 @@ def main():
                 groups=groups, taus=taus, tau=tau0, config={k: v for k, v in cfg.items() if not k.startswith("_")},
                 config_path=cfg["_path"], config_sha256=K.sha256(cfg["_path"]), git=git_state(),
                 detector_versions=map_meta(cfg), map_sources=map_src, geom_sha256=geom_sha,
-                annotation_sha256=ann_sha, gt_floor=floors,
+                annotation_sha256=ann_sha, gt_floor=floors, report_splits=splits_on, skipped_test_images=len(skipped_test),
+                train_val_gap=gaps,
                 gt_floor_reference=dict(path=cfg["texture"]["floor_reference"], sha256=K.sha256(fref) if fref.exists() else None))
     (out / "summary.json").write_text(json.dumps(dict(meta=meta, summary=summ, dense=dense_summ, lit_end=le),
                                                  indent=1, default=str), encoding="utf-8")
@@ -293,16 +314,24 @@ def render_md(meta, summ, dense, le, cfg):
          "Never read the composite alone.", ""]
     if not meta["pred_dir"]:
         L += ["**Baselines only:** no prediction folder was given (no network exists yet, Delta B1).", ""]
+    if meta.get("skipped_test_images"):
+        L += [f"Test split: {meta['skipped_test_images']} images not loaded or reported (run with --test to report them).", ""]
+    if meta.get("train_val_gap"):
+        L += ["## Train - val gap (val minus train, widened rule; positive = worse on val)", "",
+              "| method | Split error | Leak | Long-range | composite |", "|---|---|---|---|---|"]
+        for m, gp in meta["train_val_gap"].items():
+            L.append(f"| {m} | " + " | ".join("n/a" if gp[k] is None else f"{gp[k]:+.3f}" for k in ("split", "leak", "long_range", "composite")) + " |")
+        L.append("")
     for g, by_m in summ.items():
-        gd = cfg["aggregate"]["groups"][g]
-        role = {"headline": "Headline", "heldout_headline": "Held-out headline", "separate_stratum": "Separate stratum"}[gd["role"]]
-        L += [f"## {role}: {g} ({len(meta['groups'][g])} images; sets {', '.join(gd['sets'])}: {gd['note']})", ""]
+        sup = g.startswith("supervised fit")
+        L += [f"## {'Supervised fit (used_in_loss pairs; never pooled with unused pairs)' if sup else 'Data split'}: "
+              f"{g} ({len(meta['groups'][g])} images; never pooled with another split)", ""]
         fl = meta.get("gt_floor", {}).get(g)
         if fl and fl.get("matches_config") and fl["lo"]["split"] is not None:
             ftxt = f"≈ {fl['lo']['split']:.3f}–{fl['hi']['split']:.3f}"
         else:
             ftxt = "n/a" if not fl else "n/a: Monte Carlo option differs from this config"
-        L += [f"Expected Split of a perfect decomposition (approximate; synthetic texture): **{ftxt}**. From "
+        L += [f"Expected Split error of a perfect decomposition (approximate; synthetic texture): **{ftxt}**. From "
               f"`{cfg['texture']['floor_reference']}` ({cfg['texture']['floor_option']}), weighted by this group's eligible "
               f"stratum counts" + (f" (i smooth / moderate / strong {fl['counts']['i']['smooth']} / {fl['counts']['i']['moderate']} / "
                                    f"{fl['counts']['i']['strong']}; m {fl['counts']['m']['smooth']} / {fl['counts']['m']['moderate']} / "

@@ -167,10 +167,12 @@ def test_noise_guard_uses_noise_model(cfg, world):
     assert not PM.judge(rec0, TAU, cfg)["low_snr"] and rec0["se_tex"] == rec["se_tex"]
 
 
-def test_train_split_refused(cfg, world):
+def test_used_in_loss_recorded(cfg, world):
     sc, img, P = world
-    with pytest.raises(PM.TrainSplitError):
-        PM.measure(dict(P[0], split="train"), S.ctx(img, sc["lR_gt"]), cfg)
+    rec, _ = PM.measure(dict(P[0], used_in_loss=True), S.ctx(img, sc["lR_gt"]), cfg)
+    assert rec["used_in_loss"] is True
+    rec, _ = PM.measure(P[0], S.ctx(img, sc["lR_gt"]), cfg)
+    assert rec["used_in_loss"] is False
 
 
 def test_empty_types_are_na(cfg, world):

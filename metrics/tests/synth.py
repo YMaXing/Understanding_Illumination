@@ -71,8 +71,8 @@ _n = [0]
 def _p(type_, a, b, r=2, **kw):
     _n[0] += 1
     p = dict(id=f"t={_n[0]}", image="synth", type=type_, A=dict(x=a[0], y=a[1], r=r), B=dict(x=b[0], y=b[1], r=r),
-             confidence="sure", split="eval", overlay_seen=False, annotator="synth", created="2026-11-18T00:00:00Z",
-             note="", schema_version="1.0")
+             confidence="sure", used_in_loss=False, overlay_seen=False, annotator="synth", created="2026-11-18T00:00:00Z",
+             note="", schema_version="1.1")
     p.update(kw)
     return p
 

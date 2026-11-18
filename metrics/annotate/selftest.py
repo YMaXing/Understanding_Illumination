@@ -75,6 +75,7 @@ class Steps(list):
 
 def build(url, shot):
     s = Steps()
+    _url = url
     s.append({"nav": url})
     s.ready()
     n0 = "__ann.S.file.pairs.length"
@@ -140,6 +141,31 @@ def build(url, shot):
     s.key("r"); s.wait("!!__ann.S.seed"); s.key("Delete"); s.wait("__ann.modal()")
     s.append({"type": "on a specular highlight"}); s.key("Enter"); s.ready()
     s.ev("rejected_entry", "__ann.S.file.s_seed_log[__ann.S.file.s_seed_log.length-1]")
+    # 8b. a pending seed survives a reload and is offered again: abandon (with a reason), then resume + abandon
+    s.key("r"); s.wait("!!__ann.S.seed")
+    s.append({"nav": "__RELOAD__"}); s.ready()
+    s.wait("__ann.modal() && __ann.title().includes('still pending')")
+    s.key("2"); s.wait("__ann.modal() && document.getElementById('m_text')")
+    s.append({"type": "left the image to check the guide"}); s.key("Enter"); s.ready()
+    s.ev("pending_abandoned", "__ann.S.file.s_seed_log[__ann.S.file.s_seed_log.length-1]")
+    s.key("r"); s.wait("!!__ann.S.seed")
+    s.append({"nav": "__RELOAD__"}); s.ready()
+    s.wait("__ann.modal() && __ann.title().includes('still pending')")
+    s.key("Enter"); s.wait("!!__ann.S.seed"); s.append({"sleep": 300})
+    s.ev("pending_resumed", "[__ann.S.seed && __ann.S.seed.index, __ann.S.file.s_seed_log.length - 1, !!__ann.S.placing]")
+    s.key("Escape"); s.wait("__ann.modal() && document.getElementById('m_text')")
+    s.append({"type": "resumed, then not usable"}); s.key("Enter"); s.ready()
+    s.ev("pending_left", "[__ann.pending(), __ann.S.file.s_seed_log[__ann.S.file.s_seed_log.length-1]]")
+    # 8c. exhausted marks (note required), counted as met; removable
+    s.click_js("(()=>{const b=document.querySelector('#progress button.exh[data-k=\"b\"]'); const r=b.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()")
+    s.wait("__ann.modal() && document.getElementById('m_text')"); s.key("Enter")
+    s.ev("exh_empty_refused", "[__ann.modal(), __ann.err()]")
+    s.append({"type": "only two edges where both change"}); s.key("Enter"); s.ready()
+    s.ev("exh_set", "[__ann.S.file.exhausted, __ann.progress()]")
+    s.click_js("(()=>{const b=document.querySelector('#progress button.exh[data-k=\"b\"]'); const r=b.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()")
+    s.wait("__ann.modal()"); s.key("1"); s.ready()
+    s.ev("exh_removed", "__ann.S.file.exhausted || null")
+    s.ev("split_label", "[document.getElementById('imgsel').selectedOptions[0].textContent, __ann.progress().includes('image split')]")
     # 9. d pair, delete, drag, g / w / ], help
     s.key("f")                                      # the seed step zoomed in: fit the view before fixed-position clicks
     s.key("d"); s.click(40, 40); s.click_js("__ann.scr(Math.min(240, __ann.S.img.W-10), Math.min(160, __ann.S.img.H-10))")
@@ -196,6 +222,9 @@ def build(url, shot):
                           "return [...document.querySelectorAll('#list .row')].length})()")
     s.ev("review_fail_rows", "__rev.R.rows.filter(r=>r.method===__rev.R.method && r.kind!=='b' && !r.exclusions && r.pass_wide!=='True').length")
     s.append({"shot": shot.replace("screenshot.png", "review.png")})
+    for st in s:
+        if st.get("nav") == "__RELOAD__":
+            st["nav"] = _url
     return s
 
 
@@ -236,7 +265,7 @@ def main():
     ok("typing letters in the dialog does not change the pair type", g("type_unchanged_while_typing") == "m", g("type_unchanged_while_typing"))
     ok("new name tag saved, in the dropdown and current", g("name_after_add") == [NAME, NAME, True] and NAME in disk_ann, [g("name_after_add"), disk_ann])
     mp = g("m_pair") or {}
-    ok("pair placed under the new tag (annotator, eval split, overlay_seen false)", mp.get("annotator") == NAME and mp.get("split") == "eval" and mp.get("overlay_seen") is False and mp.get("type") == "m", mp)
+    ok("pair placed under the new tag (annotator, used_in_loss false, overlay_seen false)", mp.get("annotator") == NAME and mp.get("used_in_loss") is False and "split" not in mp and mp.get("overlay_seen") is False and mp.get("type") == "m", mp)
     ok("u undoes it", g("after_undo_n") == g("n0"), [g("after_undo_n"), g("n0")])
     ip = (g("i_pair") or [{}, None])
     ok("i pair: lit-end dialog; Enter accepts the inferred brighter end", "lit end" in (g("i_title") or "") and ip[0].get("lit_end") == ip[1], ip)
@@ -256,6 +285,16 @@ def main():
     rj = g("rejected_entry") or {}
     ok("rejected seed: typed reason logged", rj.get("outcome") == "rejected" and rj.get("reason") == "on a specular highlight", rj)
     dp = g("d_pair") or {}
+    pa = g("pending_abandoned") or {}
+    ok("pending seed after reload: offered again; abandon asks a reason (logged)", pa.get("outcome") == "abandoned" and pa.get("reason") == "left the image to check the guide", pa)
+    pr, pl = g("pending_resumed") or [None, None], g("pending_left") or [None, {}]
+    ok("pending seed: resume restores it (the Enter is not also an accept); Esc abandons with a reason; none left pending",
+       pr[0] == pr[1] and pr[2] is False and pl[0] == 0 and pl[1].get("reason") == "resumed, then not usable", [pr, pl])
+    ee, es = g("exh_empty_refused") or [None, ""], g("exh_set") or [{}, ""]
+    ok("exhausted mark: empty note refused, note saved, progress shows it as met", ee[0] is True and "required" in ee[1].lower() or "note" in (ee[1] or "").lower())
+    ok("exhausted mark saved with name and note; removable", (es[0] or {}).get("b", {}).get("note") == "only two edges where both change" and es[0]["b"]["by"] == NAME
+       and "exhausted" in es[1] and g("exh_removed") is None, [es, g("exh_removed")])
+    ok("image picker and progress show the image's data split", (g("split_label") or [""])[0].split(" · ")[0] in ("TRAIN", "VAL", "TEST") and g("split_label")[1] is True, g("split_label"))
     ok("d pair: material + illumination keys", dp.get("material") == "same" and dp.get("illumination") == "different", dp)
     ok("delete leaves a tombstone", (g("tomb") or {}).get("id") == g("d_id") and (g("tomb") or {}).get("deleted_by") == NAME)
     dg = g("dragged") or {}
@@ -266,7 +305,7 @@ def main():
     urls = g("urls") or []
     ok("no request outside the tool's API (never loads predictions or runs)",
        bool(urls) and all(u.startswith(("/api/manifest", "/api/images", "/api/annotators", "/api/img/", "/api/ann/", "/api/seed/", "/api/relabel/")) or u in ("/lib.js", "/app.js", "/style.css") for u in urls), urls)
-    ok("progress panel shows the targets (i 37, random s 12–15, d same-material share)", "/ 37" in (g("progress") or "") and "12–15" in (g("progress") or "")
+    ok("progress panel shows the targets (i 33 = dev median, random s 12–15, d same-material share)", "/ 33" in (g("progress") or "") and "12–15" in (g("progress") or "")
        and "same material, different light" in (g("progress") or ""), g("progress"))
     ru = g("relabel_ui") or []
     ok("blind relabel: list hidden, geometry only (no type / labels / annotator), overlays off", ru[:5] == [True, True, "hidden", "A,B,pair_id", False] and ru[5] > 0, ru)

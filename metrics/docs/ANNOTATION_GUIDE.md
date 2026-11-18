@@ -9,10 +9,14 @@ You do not need to know how the checking works. Follow the steps below.
 
 Screenshots were taken from the real tool on the image `taiwei_cui_080` (a sculpture on pavement and grass).
 
+> **New machine?** Do [SETUP.md](SETUP.md) first (about 20 minutes). It installs the tool, points it at your copy of
+> the images and imports the overlay maps. Then come back here.
+
 ---
 
 ## 1. Start in 5 minutes
 
+0. If the tool is not set up on this machine yet, follow [SETUP.md](SETUP.md) first.
 1. Open a terminal in the project folder (`codebase`).
 2. Start the tool:
 
@@ -29,7 +33,8 @@ Screenshots were taken from the real tool on the image `taiwei_cui_080` (a sculp
    ![Add your name tag](img/dialog_name.png)
 
 8. Press **Enter**. Your name now shows in the name box. The tool remembers it in this browser.
-9. Pick an image with the image picker (top left), or press **n** for the next image.
+9. Pick an image with the image picker (top left), or press **n** for the next image. The picker lists the images in
+   the order to annotate them: **VAL** and **TEST** images first, then **TRAIN** (section 4).
 10. Press **m** (the pair type for a *material* pair).
 11. Click once on a flat area of one surface: this places patch **A**.
 12. Click once on a flat area of a *different* surface in the same light: this places patch **B**.
@@ -46,7 +51,7 @@ If you place a pair by mistake, press **u** to undo it.
 
 | # | Region | What it is for |
 |---|---|---|
-| 1 | Image picker | Choose the image. The arrows (or **n** / **p**) go to the next / previous image. |
+| 1 | Image picker | Choose the image. Each entry starts with the image's data split (VAL, TEST, TRAIN). The arrows (or **n** / **p**) go to the next / previous image. |
 | 2 | Name tag | Who you are. Every pair you place carries this name. You cannot place pairs without one. |
 | 3 | Pair type | The type of the next pair: **i m b s d** (section 3). The highlighted one is active. |
 | 4 | Patch size, random s, relabel | `r 4` is the size of new patches. **random s seed** starts a random s pair. **blind relabel** starts relabel mode (section 7). |
@@ -57,9 +62,9 @@ If you place a pair by mistake, press **u** to undo it.
 | 9 | Status bar | Pixel position and value under the mouse, and what the tool expects next. |
 | 10 | Selected pair | Details of the pair you clicked. |
 | 11 | Warnings | Problems with the selected pair, or with the pair you are placing. |
-| 12 | Progress | How many pairs this image has, against the targets. |
+| 12 | Progress | The image's data split, and how many pairs it has against the targets. **mark exhausted** per type (section 4). |
 | 13 | Counts | Pairs per type on this image, and per annotator. |
-| 14 | Filters | Show only some types, confidence levels, splits or annotators. |
+| 14 | Filters | Show only some types, confidence levels, annotators, or pairs used (or not) by a training loss. |
 | 15 | Pair list | Every pair on this image. Click one to jump to it. |
 
 ### The canvas: patches and colours
@@ -91,7 +96,8 @@ When you see a warning, move the patch or make it smaller (**[**), unless you ha
 
 ![Progress panel](img/progress.png)
 
-Each image has targets (section 4). A bar turns green when the target is reached.
+Each image has targets (section 4). A bar turns green when the target is reached, or when you mark the type
+**exhausted** on that image.
 
 ### The pair list
 
@@ -113,6 +119,9 @@ the highlighted choice, if there is one. **Esc** cancels (the pair is not placed
 | ![](img/dialog_d_illumination.png) | After a **d** pair: same lighting at the two ends? |
 | ![](img/dialog_note.png) | **Shift+N** on a selected pair: a free-text note. |
 | ![](img/dialog_reject.png) | **Delete** on a proposed random seed: why you reject it. |
+| ![](img/dialog_pending_seed.png) | Opening an image with a random seed still pending (from an earlier session): resume it or abandon it. |
+| ![](img/dialog_abandon.png) | Abandoning a seed (Esc on a seed, or after cancelling its partner): why. Every abandoned seed is logged with a reason. |
+| ![](img/dialog_exhausted.png) | **mark exhausted** in the progress panel: why there are no more good pairs of that type on this image. |
 | ![](img/dialog_relabel_which.png) | **Shift+R**: start blind relabel mode (section 7). |
 | ![](img/dialog_help.png) | **?**: all keys. |
 
@@ -207,18 +216,35 @@ same, and is the light the same?
 
 ## 4. Working through one image
 
+### Which images first
+
+Every image belongs to one data split: **val** (20 images), **test** (20) or **train** (60). The image picker shows
+it, and so does the progress panel. Every image gets every pair type, with the same targets, whatever its split.
+
+1. Annotate the **val** and **test** images first. The image picker lists them first.
+2. Then annotate the **train** images.
+
 ### Targets per image
 
 | Type | Target per image | Notes |
 |---|---|---|
-| i | about 37 | the average on the development images |
-| m | about 37 | the average on the development images |
-| b | about 5 | only where an edge really is both |
+| i | 33 | the typical (median) number on the first annotated images |
+| m | 33 | the same |
+| b | 3 | only where an edge really is both |
 | random s | 12–15 | from the **random s seed** button only |
 | targeted s | as many as the known gaps need | only near listed gaps |
 | d | 12–15 | at least half: same material, different light |
 
-Targets are guides, not quotas. Never add a doubtful pair to reach a number.
+Targets are guidance, not quotas. Never add a doubtful pair to reach a number, and never go looking for far, fine
+clutter to reach one. When an image has no more good pairs of a type:
+
+1. Click **mark exhausted** next to that type in the progress panel.
+2. Type a short reason (for example "no other shadow edges on flat surfaces").
+3. Press **Enter**. The bar turns green: the target counts as met.
+
+Click the button again to remove the mark.
+
+![Progress panel with b marked exhausted](img/progress.png)
 
 ### 4a. A fresh image (confirmation set)
 
@@ -255,6 +281,9 @@ Targets are guides, not quotas. Never add a doubtful pair to reach a number.
       (at most 10 px, inside the circle), then press **Enter**.
    4. If it cannot work (pure white, on a highlight, on a mesh, on an edge), press **Delete**, type the reason, and
       press **Enter**. The rejection is saved.
+   - If you press **Esc** on a seed, or cancel its partner, the tool asks why and logs the seed as abandoned.
+   - If you leave an image with a seed still open, the tool offers it again the next time you open the image:
+     **1** resume it, or **2** abandon it with a reason. A seed is never left hanging.
    5. After Enter, click the partner B, 20–80 px away, on the same surface in the same light, with no edge between.
    6. Answer the lighting question (1 lit, 2 shadow).
    - Common mistakes: moving the seed far (the circle limits it); crossing an edge with the partner.
@@ -274,19 +303,21 @@ Targets are guides, not quotas. Never add a doubtful pair to reach a number.
    - Aim: at least half with the same material in different light.
    - Common mistakes: a patch on a mix of materials; guessing instead of answering "unsure".
 8. **Final check.**
-   1. Look at the progress panel. Every bar should be green or close.
+   1. Look at the progress panel. Every bar should be green: reached, or marked exhausted with a reason.
    2. Use the type filter to show one type at a time, and scan the image for mistakes.
    3. Click any pair with a warning and fix it (drag an end, or **[** to make it smaller, or **g** to auto-size).
    4. Check that the save status says **saved**.
 
-### 4b. A development image (it already has i, m and b pairs)
+### 4b. An image that already has i, m and b pairs (the 46 older images)
 
 1. **Look first** (as in 4a, step 1). Use the type filter to see the existing pairs.
 2. **random s pairs**: as in 4a, step 5 (target 12–15).
 3. **targeted s pairs**: as in 4a, step 6.
 4. **d pairs**: as in 4a, step 7 (target 12–15).
-5. **Final check**: as in 4a, step 8. Do not change other people's i, m and b pairs. If one looks wrong, select it
-   and add a note (**Shift+N**) instead.
+5. **i, m and b**: check the progress panel. If a type is below its target and good spots remain, add pairs as in
+   4a, steps 2–4. If no good spots remain, mark the type exhausted.
+6. **Final check**: as in 4a, step 8. Do not change other people's pairs. If one looks wrong, select it and add a
+   note (**Shift+N**) instead.
 
 ---
 
@@ -317,6 +348,8 @@ found. Region outlines (**4**) do not exist yet.
 - Why: your pairs are used to check programs that learn from these detectors. If you place pairs where the detector
   drew lines, the check becomes circular: it would reward agreeing with the detector, not being right.
 - The tool records whether an overlay was visible when each pair was placed.
+- On a new machine the overlays come from an archive the project lead sends ([SETUP.md](SETUP.md), step 5). Without
+  it they show as n/a, and targeted s pairs cannot be placed on that image (every other type works).
 - For **targeted s** pairs an overlay is required. Their whole purpose is to test the places where the detector is
   known to be wrong.
 
@@ -351,7 +384,7 @@ Your answers go to a separate relabel file. They never change the original pairs
 | **i m b s d** | pair type for the next pair (s = targeted s; needs an overlay) |
 | click, click | place A, then B |
 | drag an end | move it |
-| **r** | random s seed: **Enter** accept · arrows nudge (≤ 10 px) · **Delete** reject (with a reason) · **Esc** abandon |
+| **r** | random s seed: **Enter** accept · arrows nudge (≤ 10 px) · **Delete** reject (with a reason) · **Esc** abandon (with a reason) |
 | **u** or **z** | undo |
 | **q** | sure / unsure (selected pair) |
 | **t** | swap which end is lit (selected i pair) |
@@ -435,6 +468,18 @@ Check that the terminal still shows `annotation tool: http://127.0.0.1:8765/`. O
 **An image shows "loading…" for a long time.**
 Its display files are missing. Stop the tool (**Ctrl+C**) and start it again with `metrics/annotate/run.sh`; it
 prepares missing images first.
+
+**A dialog says a random seed is "still pending".**
+You (or someone) left the image with a seed open. Press **1** to resume it (then accept, nudge or reject it as usual),
+or **2** to abandon it and type why.
+
+**The overlay boxes are greyed out ("n/a"), or the tool says a targeted s pair needs an overlay.**
+The overlay maps for that image are not on this machine. Import the archive from the project lead
+([SETUP.md](SETUP.md), step 5), then run `metrics/run.sh annotate/prepare.py` and restart the tool.
+
+**The tool refuses to prepare an image ("SHA-256 ... Refusing").**
+Your copy of the image differs from the one the pairs were placed on. Get the original file; never annotate a
+different copy.
 
 **I placed a pair on the wrong image or with the wrong type.**
 Press **u** right away. Later: select it and press **Delete**, then place it again.

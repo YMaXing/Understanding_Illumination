@@ -1,13 +1,22 @@
-# Metrics v1 configuration. Defaults are from DESIGN.md (Part A) as amended by "Deltas from Checkpoint 0".
+# Metrics v1 configuration. Defaults are from DESIGN.md (Part A) as amended by its "Deltas from Checkpoint ..." sections.
 # Relative paths resolve against the repository root (the parent of metrics/), unless stated otherwise.
+# Machine-specific values (dataset location, detector-map folders, local reference files, browser paths) belong in the
+# untracked metrics/config.local.yaml (see config.local.example.yaml), which is merged over this file.
 
-schema_version: "1.0"
+schema_version: "1.1"
 
 paths:
   annotations: metrics/annotations          # one <stem>.json per image (schema v1) + annotators.json
   migration: metrics/migration_v0           # migration manifest and counts table (written by migrate_v0.py)
   runs: metrics/runs                        # run outputs (git-ignored)
   schema: metrics/schema/pairs.schema.json
+  split_assignment: metrics/splits/split100.json   # the 100-image train / val / test assignment (tracked record)
+  glossy_pool: metrics/reference/glossy_pool.json  # the 40-image glossy pool (tracked record)
+
+# The raw dataset. Every image used here is in val_set (the 46 annotated images are byte-identical there; checked by
+# SHA-256 against each annotation file). Override the location in config.local.yaml.
+dataset:
+  val_set: image_data/val_set
 
 # ℓI hook (B1, interim). "file.py:function", relative to the repo root; imported, never copied.
 #   read(path) -> (H, W, 3) uint16 linear RGB      log_i(I) -> (H, W, 3) float log I      mask(I) -> (H, W) bool or null
@@ -16,6 +25,9 @@ loader:
   read: illumination_edge/common.py:load_rgb
   log_i: illumination_edge/common.py:log_rgb      # log(max(I, 1.0)), float64; no black level, no scaling
   mask: null                                     # extra loader mask (none in the interim loader)
+  # common.py imports log_chromaticity/material_edges at import time; that folder is git-ignored. None of the hook
+  # functions uses it, so on a clone without it an inert placeholder is registered instead (doctor reports it).
+  optional_imports: [material_edges]
 
 # Pixel validity (§2, C1, C2). A pixel is invalid if any channel <= eps_dn or >= sat_dn, or the loader masks it.
 # The near-black floor of the old annotator is deliberately not part of this mask (C2).
@@ -83,7 +95,7 @@ identity_tol: 1.0e-6         # §7: ℓL derived here (float64) vs ℓI - ℓR
 
 # Parity (§7 as amended by B1): ℓI patch medians vs the frozen exporter CSV (5 decimals).
 parity:
-  csv: illumination_edge/outputs/annotate/frozen_v2_pairs_fullres.csv
+  csv: null                   # local (untracked outputs/): set in config.local.yaml; the parity test skips without it
   tol: 5.0e-6
 
 # Material regions (B2): pluggable; none exists, so detector_split, D4, A1, A2 report "n/a: no region source".
@@ -92,28 +104,17 @@ regions:
 
 # Maps (full res, stored TIFF frame). geom_cross: the A-B segment passes a geom_v1_1 pixel with w < edge_thr.
 maps:
+  # Folders are machine-specific (built outputs, git-ignored): set them in config.local.yaml, per image set. A set
+  # without an entry reports "n/a: map not available" (and the tool runs without that overlay).
   geom_v1_1:
     key: w
     edge_thr: 0.5             # the repo's geometric-edge convention (candidates.py geom_thr; geom_regions)
-    dirs:                     # confirmation images have no geom_v1_1 yet: geom_cross n/a there until it is run
-      dev_v2: geometry/dedicated/baseline_output/stage_b/geom_v1_1
-      heldout: illumination_edge/outputs/heldout/geom/stage_b/geom_v1_1
-      glossy_dev: illumination_edge/outputs/glossy_dev/geom/stage_b/geom_v1_1
-      glossy_confirm: illumination_edge/outputs/glossy_confirm_run/geom/stage_b/geom_v1_1
-
+    dirs: {}
   # Dense-diagnostic maps (§6): default illumination detector = export_weights "default" = h29_h35sb (working default,
-  # not validated). {dir, key} per set; a set without an entry reports "n/a: map not available". Never re-derived here.
-  smoothness_weight:          # w_union = clip(min(geom_v1_1 w, w_illum), 0.05, 1): 1 away from edges (confirmed)
-    dev_v2: {dir: loss/outputs/dev/weights/default, key: w_union}
-    heldout: {dir: illumination_edge/outputs/export_verify_default/heldout/export/default, key: w_union}
-  illum_edges:
-    dev_v2: {dir: loss/outputs/dev/weights/default, key: illum}
-    heldout: {dir: illumination_edge/outputs/export_verify_default/heldout/export/default, key: illum}
-    glossy_confirm: {dir: illumination_edge/outputs/glossy_confirm_run/arms, key: il_h29_h35sb}
-  material_edges:             # the default arm's material edges (after H35-SB)
-    dev_v2: {dir: illumination_edge/outputs/failure_review/dev_default/det/h29_h35sb, key: material}
-    heldout: {dir: illumination_edge/outputs/export_verify_default/heldout/frozen_runner/h29_h35sb, key: material}
-    glossy_confirm: {dir: illumination_edge/outputs/glossy_confirm_run/arms, key: mat_h29_h35sb}
+  # not validated). {set: {dir, key}}. Never re-derived here.
+  smoothness_weight: {}       # w_union = clip(min(geom_v1_1 w, w_illum), 0.05, 1): 1 away from edges (confirmed)
+  illum_edges: {}
+  material_edges: {}          # the default arm's material edges (after H35-SB)
   detector_arm: h29_h35sb
 
 # Dense diagnostics (§6). Central differences on ℓ (a gradient is valid where the pixel and its 4 neighbours are
@@ -131,62 +132,77 @@ baselines:
 
 # Aggregation (§5).
 aggregate:
-  # Groups (Checkpoint 4): a group pools image sets; each image file keeps its original set name as provenance.
-  groups:
-    dev: {sets: [dev_v2, heldout], role: headline, note: "25 images: the former dev v2 (10) and the former held-out (15)"}
-    confirmation: {sets: [confirmation], role: heldout_headline, note: "fresh val_set images (metrics/confirmation/candidates.json); the held-out headline once annotated"}
-    glossy_dev: {sets: [glossy_dev], role: separate_stratum, note: "never in a headline"}
-    glossy_confirm: {sets: [glossy_confirm], role: separate_stratum, note: "never in a headline"}
+  # Data splits (Checkpoint 5): the per-image field split (train / val / test) defines the report blocks. They are
+  # never pooled. test is reported only with run_metrics.py --test. Pairs with used_in_loss = true are scored in a
+  # separate "supervised fit" block per split, never pooled with unused pairs.
+  data_splits: [train, val, test]
+  report_splits: [train, val]
+  # Provenance (strata only): the original image sets, and the annotator group.
+  provenance_groups:
+    dev: [dev_v2, heldout]
+    glossy_dev: [glossy_dev]
+    glossy_confirm: [glossy_confirm]
+    draw54: [draw54]
+  annotator_groups:
+    A: [dev_v2, heldout, glossy_dev, glossy_confirm]   # the 46 migrated images (Yueren)
+    B: [draw54]                                        # the 54 new images (the second annotator)
   bootstrap_n: 2000
   bootstrap_seed: 20261118
 
-# Annotation sets (C5). Each image belongs to exactly one set. Sources are read-only; SHA-256 checked before use.
+# Image sets (provenance). images = a key of `dataset`. Sources are read-only; SHA-256 checked before use.
 sets:
   dev_v2:
-    images: image_data/depth_and_surface_normal_edges
+    images: val_set
     source: illumination_edge/pairs_2026-11-09T05-33-47.json
     sha256: 6b71702d7ce46dff7a3cb3f48160a68a97279505f6bff85d5b4ad5954e28a952
   heldout:
-    images: image_data/val_set       # identical bytes to illumination_edge/outputs/heldout/images (checked)
+    images: val_set
     source: illumination_edge/heldout_frozen/pairs_2026-11-10T04-52-30_autosized.json
     sha256: 0308ad8111f5a71887dd926a4cc51fee617e5900c1023933bc4a09393a3f37e5
   glossy_dev:
-    images: image_data/glossy
+    images: val_set
     source: illumination_edge/glossy_dev/frozen/pairs_2026-11-15T19-09-15.json
     sha256: 73a0f96b434e8159391c6c8835c38e9699bb2acc04ceb5b3fea0e8a4031283f9
   glossy_confirm:
-    images: image_data/glossy
+    images: val_set
     source: illumination_edge/glossy_confirm/frozen/pairs_2026-11-16T05-27-35.json
     sha256: 46b0a9645b8600cf56d94ba0500defabb8198f40f09148a9e24cfb72f50868a6
-  confirmation:                    # new annotations only (no v0 source); candidates: metrics/confirmation/candidates.json
-    images: image_data/val_set
+  draw54:                          # new annotations only; drawn by tools/draw_images.py (metrics/splits/draw54.json)
+    images: val_set
     source: null
     sha256: null
 
 # Migration (C5, C6, §3).
 migration:
   annotator: Yueren
-  defaults: {confidence: sure, split: eval, overlay_seen: unknown, note: ""}
+  defaults: {confidence: sure, used_in_loss: false, overlay_seen: unknown, note: ""}
   relabels:                  # failure-review rulings applied on migration
     - {id: "t=1794165897383", image: taiwei_cui_070, from: m, to: b, by: owner, at: "2026-11-11",
        reason: "crosses a very thin shadow under the car on a material boundary (failure review F10; SPEC_v1 §3)"}
 
-# Splits (B3). Every annotated image is eval; train stays empty. seen_in_training is per image (default unknown).
-splits:
-  train: []
-  eval:
-    dev_v2: [taiwei_cui_070, taiwei_cui_075, taiwei_cui_076, taiwei_cui_079, taiwei_cui_080,
-             taiwei_cui_082, taiwei_cui_083, taiwei_cui_084, taiwei_cui_088, taiwei_cui_090]
-    heldout: [acharya_mrudula_039, acharya_mrudula_079, acharya_mrudula_101, acharya_mrudula_103, acharya_mrudula_112,
-              amir_adnan_023, amir_adnan_096, baskar_akilan_047, baskar_akilan_068, baskar_akilan_076,
-              baskar_akilan_099, gade_surabhi_003, gade_surabhi_046, visaria_keval_017, visaria_keval_076]
-    glossy_dev: [acharya_mrudula_072, acharya_mrudula_113, adke_neel_037, baskar_akilan_005, baskar_akilan_013,
-                 baskar_akilan_030, gade_surabhi_013, taiwei_cui_097, taiwei_cui_100, taiwei_cui_105,
-                 visaria_keval_025, visaria_keval_036]
-    glossy_confirm: [acharya_mrudula_048, acharya_mrudula_076, adke_neel_006, adke_neel_007, amir_adnan_044,
-                     taiwei_cui_089, visaria_keval_042, visaria_keval_069, visaria_keval_094]
-    confirmation: []                 # filled from the owner's pick (tools/init_images.py creates the empty files)
-  seen_in_training_default: unknown
+# The images (per provenance set). The data split of each image is its annotation file's `split` field, assigned by
+# tools/assign_splits.py (record: paths.split_assignment). seen_in_training is per image (default unknown).
+image_sets:
+  dev_v2: [taiwei_cui_070, taiwei_cui_075, taiwei_cui_076, taiwei_cui_079, taiwei_cui_080,
+           taiwei_cui_082, taiwei_cui_083, taiwei_cui_084, taiwei_cui_088, taiwei_cui_090]
+  heldout: [acharya_mrudula_039, acharya_mrudula_079, acharya_mrudula_101, acharya_mrudula_103, acharya_mrudula_112,
+            amir_adnan_023, amir_adnan_096, baskar_akilan_047, baskar_akilan_068, baskar_akilan_076,
+            baskar_akilan_099, gade_surabhi_003, gade_surabhi_046, visaria_keval_017, visaria_keval_076]
+  glossy_dev: [acharya_mrudula_072, acharya_mrudula_113, adke_neel_037, baskar_akilan_005, baskar_akilan_013,
+               baskar_akilan_030, gade_surabhi_013, taiwei_cui_097, taiwei_cui_100, taiwei_cui_105,
+               visaria_keval_025, visaria_keval_036]
+  glossy_confirm: [acharya_mrudula_048, acharya_mrudula_076, adke_neel_006, adke_neel_007, amir_adnan_044,
+                   taiwei_cui_089, visaria_keval_042, visaria_keval_069, visaria_keval_094]
+  draw54: [adke_neel_026, visaria_keval_003, visaria_keval_054, visaria_keval_090, acharya_mrudula_073, adke_neel_008,
+           gade_surabhi_008, adke_neel_074, adke_neel_052, visaria_keval_018, baskar_akilan_054, acharya_mrudula_016,
+           amir_adnan_006, adke_neel_099, amir_adnan_037, amir_adnan_069, visaria_keval_020, acharya_mrudula_094,
+           adke_neel_085, baskar_akilan_056, baskar_akilan_052, gade_surabhi_035, taiwei_cui_092, adke_neel_094,
+           taiwei_cui_102, gade_surabhi_018, baskar_akilan_004, amir_adnan_080, adke_neel_028, taiwei_cui_071,
+           visaria_keval_074, amir_adnan_027, amir_adnan_016, amir_adnan_026, visaria_keval_093, amir_adnan_005,
+           baskar_akilan_051, acharya_mrudula_063, adke_neel_097, baskar_akilan_058, adke_neel_054, gade_surabhi_026,
+           amir_adnan_066, amir_adnan_071, amir_adnan_045, baskar_akilan_072, adke_neel_096, acharya_mrudula_075,
+           visaria_keval_037, gade_surabhi_022, acharya_mrudula_034, amir_adnan_000, adke_neel_083, adke_neel_042]   # tools/draw_images.py (metrics/splits/draw54.json)
+seen_in_training_default: unknown
 
 # Annotation tool (Phase 4). prepare.py writes the cache (git-ignored) + cache/manifest.json; the stdlib server reads
 # only that manifest (no YAML at serve time). The tool never loads predictions.
@@ -200,14 +216,21 @@ annotate:
   s_partner_px: [20, 80]
   autosize: {max_r: 4, plateau_shift_px: 3, plateau_tol: 0.10}   # old tool's auto-sizer (C3): largest r <= max_r with
                                                                   # both patches fully valid and on a plateau
-  # Per-image targets (Checkpoint 4), shown as progress in the pair list. i / m / b: per-type means over the 25 dev
-  # images (2026-11-18: i 37.0, m 36.7, b 5.0 per image; medians 33 / 33 / 3).
+  # Per-image targets, the same on every split (Checkpoint 5): i / m / b = the per-type MEDIANS over the 25 former dev
+  # images (2026-11-18: medians 33 / 33 / 3; means 37.0 / 36.7 / 5.0, pulled up by dense images such as 070). Targets
+  # are guidance: a type can be marked "exhausted" on an image (with a note) and then counts as met.
   targets:
-    i: 37
-    m: 37
-    b: 5
+    i: 33
+    m: 33
+    b: 3
     s_random: [12, 15]
     s_targeted: null            # as gaps are found
     d: [12, 15]
     d_same_material_diff_illum_min_frac: 0.5
   relabels: metrics/annotations/relabels     # blind relabel results, one <stem>.json per image (never the pair files)
+  image_order: [val, test, train]            # annotate val / test first, then train (Checkpoint 5)
+
+# Helper programs for the browser tests (machine-specific: set in config.local.yaml; null = search standard locations)
+tools:
+  chrome: null
+  powershell: null

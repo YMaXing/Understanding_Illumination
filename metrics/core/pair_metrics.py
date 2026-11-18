@@ -32,10 +32,6 @@ HEADLINE = {"i": "split", "m": "split", "s_random": "leak", "d_R": "long_range"}
 BINS = ("reversed", "full_leak", "partial", "overshoot", "n/a")
 
 
-class TrainSplitError(ValueError):
-    """The metrics refuse split=train pairs (§3)."""
-
-
 def cn(v):
     return float(PF.channel_norm(np.asarray(v, float)))
 
@@ -67,8 +63,6 @@ def _segment_hits(edge, A, B):
 
 
 def measure(pair, ctx, cfg):
-    if pair["split"] == "train":
-        raise TrainSplitError(f"{pair['id']}: split=train pairs are never scored")
     P, PR, PRS = cfg["patch"], cfg["profile"], cfg["pairs"]
     A, B = pair["A"], pair["B"]
     lI, lR, valid = ctx["lI"], ctx["lR"], ctx["valid"]
@@ -107,7 +101,7 @@ def measure(pair, ctx, cfg):
     else:
         det_split = None                                   # n/a: no region source (B2) or not applicable
     rec = dict(id=pair["id"], image=pair["image"], set=ctx.get("set"), annotator=pair["annotator"],
-               type=pair["type"], kind=kind, confidence=pair["confidence"], split=pair["split"],
+               type=pair["type"], kind=kind, confidence=pair["confidence"], used_in_loss=bool(pair.get("used_in_loss", False)),
                pool=pair.get("pool"), lighting=pair.get("lighting"), material=pair.get("material"),
                illumination=pair.get("illumination"), lit_end=pair.get("lit_end"),
                ax=A["x"], ay=A["y"], ar=A["r"], bx=B["x"], by=B["y"], br=B["r"], length_px=length,

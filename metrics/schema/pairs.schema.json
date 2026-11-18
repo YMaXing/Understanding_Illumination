@@ -2,12 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "metrics/schema/pairs.schema.json",
   "title": "Metrics v1 annotation file (one per image)",
-  "description": "DESIGN.md §3 as amended by 'Deltas from Checkpoint 0'. Validated by metrics/core/schema.py (stdlib; supports exactly the keywords used here). Coordinates: x = column, y = row, 0-based integer pixel indices in the stored full-resolution TIFF frame. A.r / B.r: patch half-size per end (square (2r+1)^2) or disc radius, per config patch.shape.",
+  "description": "DESIGN.md §3 as amended by its 'Deltas from Checkpoint ...' sections (schema 1.1: per-image split, pair used_in_loss, exhausted marks). Validated by metrics/core/schema.py (stdlib; supports exactly the keywords used here). Coordinates: x = column, y = row, 0-based integer pixel indices in the stored full-resolution TIFF frame. A.r / B.r: patch half-size per end (square (2r+1)^2) or disc radius, per config patch.shape.",
   "type": "object",
   "required": [
     "schema_version",
     "image",
     "set",
+    "split",
     "seen_in_training",
     "width",
     "height",
@@ -18,7 +19,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "1.0"
+      "const": "1.1"
     },
     "image": {
       "$ref": "#/$defs/stem"
@@ -69,6 +70,36 @@
       "items": {
         "$ref": "#/$defs/tombstone"
       }
+    },
+    "split": {
+      "description": "Data split of the image (Checkpoint 5): train / val / test; tools/assign_splits.py.",
+      "enum": [
+        "train",
+        "val",
+        "test"
+      ]
+    },
+    "exhausted": {
+      "description": "Per-type 'exhausted' marks: the annotator found no more good pairs of that type on this image; counts as the target met.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "i": {
+          "$ref": "#/$defs/exhausted_mark"
+        },
+        "m": {
+          "$ref": "#/$defs/exhausted_mark"
+        },
+        "b": {
+          "$ref": "#/$defs/exhausted_mark"
+        },
+        "s_random": {
+          "$ref": "#/$defs/exhausted_mark"
+        },
+        "d": {
+          "$ref": "#/$defs/exhausted_mark"
+        }
+      }
     }
   },
   "$defs": {
@@ -116,7 +147,7 @@
         "A",
         "B",
         "confidence",
-        "split",
+        "used_in_loss",
         "overlay_seen",
         "annotator",
         "created",
@@ -153,12 +184,6 @@
             "unsure"
           ]
         },
-        "split": {
-          "enum": [
-            "eval",
-            "train"
-          ]
-        },
         "overlay_seen": {
           "enum": [
             true,
@@ -176,7 +201,7 @@
           "type": "string"
         },
         "schema_version": {
-          "const": "1.0"
+          "const": "1.1"
         },
         "lit_end": {
           "enum": [
@@ -228,6 +253,10 @@
         },
         "legacy": {
           "type": "object"
+        },
+        "used_in_loss": {
+          "description": "True when a training loss consumes this pair (e.g. the future pair loss). Such pairs are scored only in a separate 'supervised fit' block.",
+          "type": "boolean"
         }
       },
       "allOf": [
@@ -446,6 +475,20 @@
               "reason"
             ]
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "abandoned"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reason"
+            ]
+          }
         }
       ]
     },
@@ -471,6 +514,27 @@
         },
         "pair": {
           "type": "object"
+        }
+      }
+    },
+    "exhausted_mark": {
+      "type": "object",
+      "required": [
+        "by",
+        "at",
+        "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "$ref": "#/$defs/name"
+        },
+        "at": {
+          "$ref": "#/$defs/iso_time"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }

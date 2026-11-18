@@ -10,7 +10,7 @@ const S = {
   view: {ev: 0, gamma: 2.2, log: false}, x4: false, ovl: {illum: false, material: false, geom: false, regions: false}, bad: false,
   ovlImg: {}, badCanvas: null, base: null, zoom: 1, panX: 0, panY: 0,
   type: "m", r: 4, placing: null, selected: null, activeEnd: "A", drag: null, pan: null, seed: null, mouse: null,
-  undo: [], name: null, annotators: [], filters: {type: "", conf: "", split: "", ann: ""},
+  undo: [], name: null, annotators: [], filters: {type: "", conf: "", loss: "", ann: ""},
   saveTimer: null, saving: null, pendingSave: false, conflict: false, modal: null, msg: "",
 };
 
@@ -109,9 +109,10 @@ async function openImage(i) {
   S.badCanvas = null;
   renderBase();
   fit();
-  status(`loaded ${m.stem}`, "ok");
+  status(`loaded ${m.stem} · ${(S.file.split || "?").toUpperCase()} split`, "ok");
   refreshAnnFilter();
   renderAll();
+  setTimeout(checkPending, 0);
 }
 
 function renderBase() {
@@ -228,8 +229,8 @@ function hud() {
     const x = Math.floor(m.x), y = Math.floor(m.y), k = y * img.W + x;
     t += ` · x ${x} y ${y} · I ${img.raw[3 * k]}/${img.raw[3 * k + 1]}/${img.raw[3 * k + 2]}${img.valid[k] ? "" : " (invalid)"}`;
   }
-  if (S.placing) t += S.placing.seed != null ? " · random s: click the partner B (20–80 px)" : ` · placing ${S.placing.type}: click B (Esc cancels)`;
-  if (S.seed) t += " · seed: Enter accept · arrows nudge ≤ 10 px · Delete reject · Esc abandon";
+  if (S.placing) t += S.placing.seed != null ? " · random s: click the partner B (20–80 px; Esc abandons with a reason)" : ` · placing ${S.placing.type}: click B (Esc cancels)`;
+  if (S.seed) t += " · seed: Enter accept · arrows nudge ≤ 10 px · Delete reject · Esc abandon (with a reason)";
   if (S.msg) t += ` · ${S.msg}`;
   $("hud").textContent = t;
 }
@@ -237,7 +238,7 @@ function hud() {
 // ------------------------------------------------------------------ pairs
 function pairById(id) { return S.file.pairs.find(p => p.id === id); }
 function snapshot() {
-  return JSON.stringify({pairs: S.file.pairs, deleted_pairs: S.file.deleted_pairs,
+  return JSON.stringify({pairs: S.file.pairs, deleted_pairs: S.file.deleted_pairs, exhausted: S.file.exhausted || null,
     seeds: S.file.s_seed_log.map(e => ({outcome: e.outcome, reason: e.reason, final_x: e.final_x, final_y: e.final_y,
                                          pair_id: e.pair_id, resolved_at: e.resolved_at, resolved_by: e.resolved_by}))});
 }
@@ -247,6 +248,7 @@ function undo() {
   if (!S.undo.length) return flash("nothing to undo");
   const s = JSON.parse(S.undo.pop());
   S.file.pairs = s.pairs; S.file.deleted_pairs = s.deleted_pairs;
+  if (s.exhausted) S.file.exhausted = s.exhausted; else delete S.file.exhausted;
   S.file.s_seed_log.forEach((e, k) => {
     const o = s.seeds[k];
     for (const f of ["outcome", "reason", "final_x", "final_y", "pair_id", "resolved_at", "resolved_by"]) {
@@ -256,6 +258,7 @@ function undo() {
   });
   if (S.selected && !pairById(S.selected)) S.selected = null;
   scheduleSave(); renderAll(); flash("undone");
+  if (!S.seed && !S.placing) setTimeout(checkPending, 0);
 }
 
 function needName() {
@@ -274,7 +277,7 @@ async function createPair(type, A, B, extra = {}) {
   }
   const r = S.r;
   const p = {id: L.newId(S.file), image: S.stem, type, A: {x: A.x, y: A.y, r: A.r ?? r}, B: {x: B.x, y: B.y, r: B.r ?? r},
-             confidence: "sure", split: S.img.meta.split, overlay_seen: anyOverlay(), annotator: S.name,
+             confidence: "sure", used_in_loss: false, overlay_seen: anyOverlay(), annotator: S.name,
              created: L.nowIso(), note: "", schema_version: S.file.schema_version};
   if (type === "i") {
     const inf = L.inferLitEnd(S.img, p.A, p.B, S.C.patch);
@@ -330,6 +333,8 @@ function deleteSelected() {
 // ------------------------------------------------------------------ random s pool
 async function proposeSeed() {
   if (needName()) return;
+  if (S.seed || (S.placing && S.placing.seed != null)) return flash("finish the current seed first");
+  if (S.file.s_seed_log.some(e => e.outcome === "pending")) return checkPending();
   await flush();
   const r = await api(`/api/seed/${S.stem}`, {method: "POST", headers: {"Content-Type": "application/json", "If-Match": S.etag},
                                                body: JSON.stringify({annotator: S.name})});
@@ -343,6 +348,32 @@ async function proposeSeed() {
 }
 
 function seedEntry(k) { return S.file.s_seed_log[k]; }
+
+// Abandoning a seed is always logged with a reason. Returns false (and keeps the seed pending) if cancelled.
+async function abandonSeed(k, prompt) {
+  const reason = await askText(prompt || "Abandon this seed: why? (logged)", "", {emptyError: "Type a reason (or Esc to keep the seed)."});
+  if (!reason) return false;
+  pushUndo();
+  resolveSeed(k, "abandoned", {reason});
+  return true;
+}
+
+// A seed left pending (page closed, image switched) is offered again when the image is opened: resume or abandon.
+async function checkPending() {
+  if (S.relabel || S.seed || S.modal) return;
+  const e = S.file.s_seed_log.find(x => x.outcome === "pending");
+  if (!e) return;
+  if (!S.name) { flash("this image has a pending random s seed: choose your name tag, then press r"); return; }
+  const v = await ask(`A random s seed proposed ${e.proposed_at.slice(0, 16).replace("T", " ")} by ${e.proposed_by} is still pending`,
+                      [{key: "1", label: "resume it (accept, nudge or reject as usual)", value: "resume"},
+                       {key: "2", label: "abandon it (asks for a reason)", value: "abandon"}], "resume");
+  if (v === "resume") {
+    S.seed = {index: e.index, x0: e.x, y0: e.y, x: e.x, y: e.y};
+    center(e.x, e.y, Math.max(S.zoom, 3)); renderAll();
+  } else if (v === "abandon") {
+    if (await abandonSeed(e.index, "Abandon the pending seed: why? (logged)")) { renderAll(); return checkPending(); }
+  }
+}
 function resolveSeed(k, outcome, extra = {}) {
   const e = seedEntry(k);
   Object.assign(e, {outcome, resolved_at: L.nowIso(), resolved_by: S.name}, extra);
@@ -397,7 +428,9 @@ async function onImageClick(x, y) {
   if (pl.seed != null) {
     const p = await createPair("s", pl.A, {x, y}, {pool: "random"});
     if (p) resolveSeed(pl.seed, pl.nudged ? "nudged" : "accepted", {final_x: pl.A.x, final_y: pl.A.y, pair_id: p.id});
-    else { resolveSeed(pl.seed, "abandoned"); }
+    else if (!(await abandonSeed(pl.seed, "The random s pair was cancelled: why abandon the seed? (logged; Esc keeps it pending)"))) {
+      const e = seedEntry(pl.seed); S.seed = {index: e.index, x0: e.x, y0: e.y, x: pl.A.x, y: pl.A.y};
+    }
     renderAll();
     return;
   }
@@ -473,11 +506,14 @@ function ask(title, options, def, opts = {}) {
     S.modal = "choice";
     const done = v => { box.hidden = true; box.onkeydown = null; S.modal = null; releaseFocus(); res(v); };
     $("m_body").querySelectorAll("button").forEach(b => b.onclick = () => done(b.dataset.v));
-    box.onkeydown = e => {                       // the dialog's own keys; the global hotkeys are off while it is open
-      if (e.key === "Escape") { e.preventDefault(); return done(null); }
-      if (e.key === "Enter" && def != null) { e.preventDefault(); return done(def); }
+    // The dialog's own keys. A key it handles stops here: otherwise the same keydown would reach the global hotkeys
+    // right after the dialog closes (Enter answering "resume" would also accept the resumed seed).
+    box.onkeydown = e => {
+      const stop = () => { e.preventDefault(); e.stopPropagation(); };
+      if (e.key === "Escape") { stop(); return done(null); }
+      if (e.key === "Enter" && def != null) { stop(); return done(def); }
       const o = options.find(o => o.key === e.key.toLowerCase());
-      if (o) { e.preventDefault(); done(o.value); }
+      if (o) { stop(); done(o.value); }
     };
     box.focus();
   });
@@ -512,8 +548,8 @@ function askText(title, def, opts = {}) {
       done(v);
     };
     inp.addEventListener("keydown", e => {
-      if (e.key === "Enter") { e.preventDefault(); submit(); }
-      else if (e.key === "Escape") { e.preventDefault(); done(null); }
+      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); submit(); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(null); }
     });
     $("m_ok").onclick = submit;
     $("m_cancel").onclick = () => done(null);
@@ -526,7 +562,7 @@ function askText(title, def, opts = {}) {
 const KEYS = [
   ["i m b s d", "pair type for the next pair (s: targeted, needs an overlay; random s comes from r)"],
   ["click, click", "place A, then B (type-specific fields are asked)"], ["drag an end", "move it (logged edit)"],
-  ["r", "random s seed: Enter accept · arrows nudge ≤ 10 px · Delete reject (with a reason) · Esc abandon"],
+  ["r", "random s seed: Enter accept · arrows nudge ≤ 10 px · Delete reject (with a reason) · Esc abandon (with a reason); a pending seed is offered again when the image is opened"],
   ["u or z", "undo"], ["q", "toggle confidence sure / unsure (selected pair)"], ["t", "toggle lit end (selected i pair)"],
   ["[ ]", "patch half-size r − / + (selected pair, both ends; else the size for new pairs)"],
   ["Alt+[ ]", "r − / + of the active end (the end last clicked)"], ["g", "auto-size the selected pair (largest r ≤ 4 on a plateau)"],
@@ -560,15 +596,21 @@ function onKey(e) {
     if (mv) { e.preventDefault(); return nudgeSeed(...mv); }
     if (e.key === "Enter") return acceptSeed();
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); return rejectSeed(); }
-    if (e.key === "Escape") { resolveSeed(S.seed.index, "abandoned"); S.seed = null; return renderAll(); }
+    if (e.key === "Escape") { const k = S.seed.index; return abandonSeed(k).then(ok => { if (ok) S.seed = null; renderAll(); }); }
     return;
   }
   const k = e.key;
   if ("imbsd".includes(k) && k.length === 1 && !e.ctrlKey && !e.metaKey) return setType(k);
   if (k === "u" || k === "z") return undo();
   if (k === "Escape") {
-    if (S.placing) { if (S.placing.seed != null) resolveSeed(S.placing.seed, "abandoned"); S.placing = null; }
-    else S.selected = null;
+    if (S.placing && S.placing.seed != null) {
+      const pl = S.placing; S.placing = null;
+      return abandonSeed(pl.seed).then(ok => {
+        if (!ok) { const e = seedEntry(pl.seed); S.seed = {index: e.index, x0: e.x, y0: e.y, x: pl.A.x, y: pl.A.y}; }
+        renderAll();
+      });
+    }
+    if (S.placing) S.placing = null; else S.selected = null;
     return renderAll();
   }
   if (S.relabel) { if (k === "Escape") exitRelabel(); return; }
@@ -609,7 +651,7 @@ function onKey(e) {
 function visiblePairs() {
   const f = S.filters;
   return S.file.pairs.filter(p => (!f.type || p.type === f.type) && (!f.conf || p.confidence === f.conf) &&
-                                  (!f.split || p.split === f.split) && (!f.ann || p.annotator === f.ann));
+                                  (!f.loss || String(!!p.used_in_loss) === f.loss) && (!f.ann || p.annotator === f.ann));
 }
 
 function refreshAnnFilter() {
@@ -624,6 +666,7 @@ function renderList() {
   const byAnn = {};
   for (const p of all) (byAnn[p.annotator] = byAnn[p.annotator] || {})[p.type] = ((byAnn[p.annotator] || {})[p.type] || 0) + 1;
   $("progress").innerHTML = progressHtml(all);
+  $("progress").querySelectorAll("button.exh").forEach(b => b.onclick = () => toggleExhausted(b.dataset.k));
   $("counts").innerHTML = `this image: ${["i", "m", "b", "s", "d"].map(t => `${t} ${cnt(t)}`).join(" · ")} · shown ${vis.length}<br>` +
     Object.entries(byAnn).map(([a, c]) => `${esc(a)}: ${Object.entries(c).map(([t, n]) => `${t} ${n}`).join(" ")}`).join("<br>");
   $("list").innerHTML = vis.slice().reverse().map(p => `<div class="row${p.id === S.selected ? " sel" : ""}" data-id="${p.id}">` +
@@ -637,20 +680,44 @@ function renderList() {
 
 // Per-image targets (config annotate.targets): i / m / b = the dev means; random s and d ranges; targeted s: as found.
 function progressHtml(all) {
-  const T = S.man.targets || {}, n = f => all.filter(f).length;
-  const bar = (k, have, lo, hi) => {
-    const tgt = hi || lo, pct = Math.min(100, tgt ? 100 * have / tgt : 0), done = have >= lo;
+  const T = S.man.targets || {}, n = f => all.filter(f).length, X = S.file.exhausted || {};
+  const bar = (k, have, lo, hi, key) => {
+    const ex = key && X[key], tgt = hi || lo, pct = ex ? 100 : Math.min(100, tgt ? 100 * have / tgt : 0), done = ex || have >= lo;
+    const btn = key ? `<button class="exh${ex ? " on" : ""}" data-k="${key}" title="${ex ? esc(`exhausted (${X[key].by}): ${X[key].note}`) :
+      "no more good pairs of this type on this image? mark it exhausted (counts as met)"}">${ex ? "exhausted" : "mark exhausted"}</button>` : "";
     return `<div class="prog"><span class="pl">${k}</span><span class="pb"><span style="width:${pct}%" class="${done ? "done" : ""}"></span></span>` +
-      `<span class="pn">${have} / ${hi ? `${lo}–${hi}` : lo}</span></div>`;
+      `<span class="pn">${have} / ${hi ? `${lo}–${hi}` : lo}</span>${btn}</div>`;
   };
   const dAll = n(p => p.type === "d"), dSM = n(p => p.type === "d" && p.material === "same" && p.illumination === "different");
   const frac = dAll ? dSM / dAll : 0, need = T.d_same_material_diff_illum_min_frac || 0.5;
-  return bar("i", n(p => p.type === "i"), T.i) + bar("m", n(p => p.type === "m"), T.m) + bar("b", n(p => p.type === "b"), T.b) +
-    bar("s random", n(p => p.type === "s" && p.pool === "random"), ...(T.s_random || [12, 15])) +
+  return `<div class="prog sub">image split: <b>${esc((S.file.split || "?").toUpperCase())}</b> (same targets on every split)</div>` +
+    bar("i", n(p => p.type === "i"), T.i, null, "i") + bar("m", n(p => p.type === "m"), T.m, null, "m") + bar("b", n(p => p.type === "b"), T.b, null, "b") +
+    bar("s random", n(p => p.type === "s" && p.pool === "random"), ...(T.s_random || [12, 15]), "s_random") +
     `<div class="prog"><span class="pl">s targeted</span><span class="pb dimbar"></span><span class="pn">${n(p => p.type === "s" && p.pool === "targeted")} · as found</span></div>` +
-    bar("d", dAll, ...(T.d || [12, 15])) +
+    bar("d", dAll, ...(T.d || [12, 15]), "d") +
     `<div class="prog sub ${dAll && frac < need ? "warnc" : ""}">d same material, different light: ${dSM} of ${dAll} ` +
     `(${dAll ? (100 * frac).toFixed(0) : 0}%; at least ${(100 * need).toFixed(0)}%)</div>`;
+}
+
+// Targets are guidance: a type can be marked exhausted on an image (with a note); it then counts as met.
+async function toggleExhausted(k) {
+  if (needName()) return;
+  const X = S.file.exhausted || {};
+  if (X[k]) {
+    const v = await ask(`Remove the "exhausted" mark for ${k}? (set by ${X[k].by}: ${X[k].note})`,
+                        [{key: "1", label: "remove the mark", value: "rm"}, {key: "2", label: "keep it", value: "keep"}], "keep");
+    if (v !== "rm") return;
+    pushUndo();
+    delete X[k];
+    if (!Object.keys(X).length) delete S.file.exhausted;
+  } else {
+    const note = await askText(`Mark ${k} exhausted on this image: why are there no more good ${k} pairs? (required)`, "",
+                               {emptyError: "A short note is required (e.g. 'no other shadow edges on flat surfaces')."});
+    if (!note) return;
+    pushUndo();
+    S.file.exhausted = Object.assign(X, {[k]: {by: S.name, at: L.nowIso(), note}});
+  }
+  scheduleSave(); renderAll();
 }
 
 // ------------------------------------------------------------------ blind relabel mode: geometry only (the server never
@@ -713,7 +780,7 @@ async function relabelLoop() {
 function renderEditor() {
   const p = pairById(S.selected);
   if (!p) { $("edit").innerHTML = `<span class="dim">none (click a pair)</span><br>next pair: type <b>${S.type}</b>, r ${S.r}`; return; }
-  const f = [["id", p.id], ["type", p.type], ["annotator", p.annotator], ["confidence", p.confidence], ["split", p.split],
+  const f = [["id", p.id], ["type", p.type], ["annotator", p.annotator], ["confidence", p.confidence], ["used in a loss", String(!!p.used_in_loss)],
              ["A", `${p.A.x}, ${p.A.y} r ${p.A.r}`], ["B", `${p.B.x}, ${p.B.y} r ${p.B.r}`], ["length", `${L.len(p).toFixed(1)} px`],
              ["overlay_seen", String(p.overlay_seen)], ["created", p.created]];
   if (p.type === "i") f.push(["lit_end", p.lit_end]);
@@ -766,9 +833,9 @@ function bindToolbar() {
   $("logv").onchange = e => { S.view.log = e.target.checked; renderBase(); draw(); };
   $("badv").onchange = e => { S.bad = e.target.checked; draw(); };
   document.querySelectorAll("#ovl input[data-ovl]").forEach(el => el.onchange = () => { S.ovl[el.dataset.ovl] = el.checked; draw(); });
-  ["type", "conf", "split", "ann"].forEach(k => $(`f_${k}`).onchange = e => { S.filters[k] = e.target.value; renderAll(); });
+  ["type", "conf", "loss", "ann"].forEach(k => $(`f_${k}`).onchange = e => { S.filters[k] = e.target.value; renderAll(); });
   $("helpb").onclick = openHelp;
-  $("help").onkeydown = e => { if (e.key === "Escape" || e.key === "?") { e.preventDefault(); $("help").hidden = true; releaseFocus(); } };
+  $("help").onkeydown = e => { if (e.key === "Escape" || e.key === "?") { e.preventDefault(); e.stopPropagation(); $("help").hidden = true; releaseFocus(); } };
   $("help").onclick = e => { if (e.target.id === "help") { $("help").hidden = true; releaseFocus(); } };
   $("helptxt").innerHTML = `<table>${KEYS.map(([k, v]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(v)}</td></tr>`).join("")}</table>`;
   window.addEventListener("keydown", onKey);
@@ -781,7 +848,7 @@ async function init() {
   S.C = S.man.constants;
   S.r = S.C.patch.default_r;
   S.images = S.man.images;
-  $("imgsel").innerHTML = S.images.map(m => `<option value="${m.stem}">${m.set} · ${m.stem}</option>`).join("");
+  $("imgsel").innerHTML = S.images.map(m => `<option value="${m.stem}">${(m.split || "?").toUpperCase()} · ${m.stem} (${m.set})</option>`).join("");
   bindToolbar(); bindCanvas(); setType("m");
   await loadAnnotators();
   const want = new URLSearchParams(location.search).get("image");
@@ -795,6 +862,7 @@ window.__ann = {
   scr: (x, y) => { const r = cv().getBoundingClientRect(), q = toScr(x + 0.5, y + 0.5); return [r.left + q.x, r.top + q.y]; },
   ready: () => !!(S.img && S.file && !S.saving && !S.dirty),
   progress: () => $("progress").textContent,
+  pending: () => S.file.s_seed_log.filter(e => e.outcome === "pending").length,
   modal: () => !$("modal").hidden, err: () => $("m_err").textContent, title: () => $("m_title").textContent,
 };
 

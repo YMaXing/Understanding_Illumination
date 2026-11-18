@@ -17,14 +17,14 @@ def files(cfg):
 
 def a_pair(**kw):
     p = dict(id="t=1", image="x", type="m", A=dict(x=1, y=2, r=2), B=dict(x=5, y=2, r=2), confidence="sure",
-             split="eval", overlay_seen="unknown", annotator="Yueren", created="2026-11-18T00:00:00.000Z", note="",
-             schema_version="1.0")
+             used_in_loss=False, overlay_seen="unknown", annotator="Yueren", created="2026-11-18T00:00:00.000Z", note="",
+             schema_version="1.1")
     p.update(kw)
     return p
 
 
 def a_file(*pairs):
-    return dict(schema_version="1.0", image="x", set="dev_v2", seen_in_training="unknown", width=10, height=10,
+    return dict(schema_version="1.1", image="x", set="dev_v2", split="val", seen_in_training="unknown", width=10, height=10,
                 pairs=list(pairs), s_seed_log=[], legacy={})
 
 
@@ -54,6 +54,8 @@ def test_validator_covers_schema():
     (a_pair(A=dict(x=1, y=2)), False),
     (a_pair(extra=1), False),
     (a_pair(last_edited_by="Ana", edited="2026-11-18T01:02:03Z"), True),
+    (a_pair(split="eval"), False),                                        # schema 1.1: no pair-level split
+    (a_pair(used_in_loss="no"), False),
 ])
 def test_schema_cases(pair, ok):
     assert (SC.validate_file(a_file(pair)) == []) is ok
@@ -64,8 +66,21 @@ def test_cross_field_rules():
     assert SC.validate_file(a_file(a_pair(image="y")))                      # image mismatch
 
 
+def test_file_level_rules():
+    assert SC.validate_file(dict(a_file(), split="eval"))                  # split is train / val / test
+    f = a_file(); f.pop("split")
+    assert SC.validate_file(f)
+    ok = dict(a_file(), exhausted={"i": dict(by="Yueren", at="2026-11-18T00:00:00Z", note="no more edges")})
+    assert SC.validate_file(ok) == []
+    assert SC.validate_file(dict(a_file(), exhausted={"i": dict(by="Yueren", at="2026-11-18T00:00:00Z", note="")}))
+    assert SC.validate_file(dict(a_file(), exhausted={"s_targeted": dict(by="Y", at="2026-11-18T00:00:00Z", note="x")}))
+    seed = dict(index=0, seed="s:x:0", x=1, y=1, proposed_at="2026-11-18T00:00:00Z", proposed_by="Y", outcome="abandoned")
+    assert SC.validate_file(dict(a_file(), s_seed_log=[seed]))              # abandoned needs a reason
+    assert SC.validate_file(dict(a_file(), s_seed_log=[dict(seed, reason="left the image")])) == []
+
+
 def test_all_files_valid(files):
-    assert len(files) == 46
+    assert len(files) == 100
     for stem, f in files.items():
         assert SC.validate_file(f) == [], stem
 
@@ -79,10 +94,12 @@ def test_migration_defaults_and_070(cfg, files):
     ids = set()
     for f in files.values():
         for p in f["pairs"]:
+            if "v0" not in p.get("legacy", {}):
+                continue                                                    # new pairs (tool), not migrated
             n += 1
             assert p["id"] not in ids
             ids.add(p["id"])
-            assert (p["annotator"], p["confidence"], p["split"], p["overlay_seen"]) == ("Yueren", "sure", "eval", "unknown")
+            assert (p["annotator"], p["confidence"], p["used_in_loss"], p["overlay_seen"]) == ("Yueren", "sure", False, "unknown")
         assert f["seen_in_training"] == "unknown"
     assert n == 871 + 1098 + 1428 + 1614
     p = next(p for p in files["taiwei_cui_070"]["pairs"] if p["id"] == "t=1794165897383")
@@ -92,7 +109,7 @@ def test_migration_defaults_and_070(cfg, files):
 def test_deleted_never_in_pairs(files):
     for f in files.values():
         live = {p["id"] for p in f["pairs"]}
-        assert not live & {f"t={d['v0']['t']}" for d in f["legacy"]["deleted"]}
+        assert not live & {f"t={d['v0']['t']}" for d in f["legacy"].get("deleted", [])}
 
 
 def test_annotators_file(cfg):

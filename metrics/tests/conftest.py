@@ -18,6 +18,16 @@ def cfg():
     return K.load_config()
 
 
+def need_dataset(cfg, stems=DEV):
+    """Skip (clear message) when the local dataset is not configured or lacks an image."""
+    try:
+        for s in stems:
+            K.image_path(cfg, s)
+    except FileNotFoundError as e:
+        pytest.skip(f"local dataset missing ({e}); set dataset.val_set in metrics/config.local.yaml")
+
+
 @pytest.fixture(scope="session")
 def dev_images(cfg):
+    need_dataset(cfg)
     return {s: IO.load_image(cfg, s) for s in DEV}

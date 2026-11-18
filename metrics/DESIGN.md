@@ -346,3 +346,47 @@ Owner rulings, 2026-11-18.
   illumination.
 - **Annotation guide** (`docs/ANNOTATION_GUIDE.md`): written for a new annotator, numbered single-action steps, no
   spec notation, real labelled screenshots from the headless-Chrome harness, the ten required sections.
+
+## Deltas from Checkpoint 5
+
+Owner rulings, 2026-11-18. They override Part A and earlier deltas where they differ.
+
+- **Trial data.** The owner's trial seed entries on acharya_mrudula_048 were removed (file restored from its pre-trial
+  backup), so they cannot distort the random-s acceptance and rejection statistics. Annotation-file changes and code
+  changes are always committed separately.
+- **Pending seeds.** An image reopened with a pending random-s seed offers to resume or abandon it. Abandoning is
+  always logged with a reason (schema: `reason` is required for `abandoned` as for `rejected`). No orphaned pending
+  entries.
+- **Draws** always exclude the FRESH_PROTOCOL span (positions 17–109 of the held-out draw sequence).
+- **Blind relabel** of one's own pairs is opt-in and reported separately as test–retest.
+- **Targets** per image are the dev medians: i 33, m 33, b 3 (random s and d 12–15; targeted s as gaps are found).
+  Targets are guidance: a type can be marked **exhausted** on an image, with a note, and then counts as met.
+- **The confirmation set is dropped**; the 100-image split replaces it.
+- **Fresh-clone setup.** Machine-specific paths live in the untracked `metrics/config.local.yaml` (committed example:
+  `config.local.example.yaml`); tracked files carry no machine paths. prepare.py checks each TIFF against its
+  annotation file's `image_sha256` and refuses on a mismatch. `pyproject.toml` and `uv.lock` are committed (Python
+  3.12). Tests that need local files skip with a clear message. `metrics/run.sh doctor.py` checks the environment,
+  dataset, image hashes, cache and overlays. Overlay maps travel as an export / import archive with a hash manifest;
+  without it overlays are n/a and targeted s pairs are disabled. Nothing built goes into git.
+- **100-image split, train / val / test = 60 / 20 / 20.**
+  - 54 new images drawn from val_set with seed 20261118 under the confirmation-candidate eligibility rules (excluding
+    the 46 annotated images, the glossy pool and the FRESH_PROTOCOL span); no hand-picking.
+  - All 100 assigned with a fixed seed, stratified by annotator group (A: the 46 migrated images; B: the 54 new) and
+    glossy-pool membership (`metrics/splits/split100.json`).
+  - Each image file has `split` ∈ {train, val, test}. It replaces the dev headline. The old set and group names stay as
+    provenance and as strata.
+  - Every run reports train and val as separate blocks plus the train − val gap per headline number. Test is reported
+    only with `--test`. Splits are never pooled.
+- **Pair field `used_in_loss` (bool) replaces the pair-level split (eval / train).** It is true when a training loss
+  consumes the pair (e.g. the future pair-annotation loss). Such pairs are still scored, in a separate "supervised
+  fit" block, never pooled with unused pairs. All current pairs are `used_in_loss = false`. This changes §3, §5, §8:
+  - §3 "split ∈ {eval, train}" on every pair is replaced by `used_in_loss`; "Pairs that feed the planned lit-dark
+    pair-annotation loss are split=train and are never scored. The metrics code refuses split=train" becomes: such
+    pairs have `used_in_loss = true` and are scored only in the supervised-fit block. "Default: split by image" now
+    means the per-image data split.
+  - §5 exclusion "split=train" is replaced by the separate supervised-fit block.
+  - §8 "Eval/train separation: split by image; pairs on train images may feed the pair-annotation loss and are never
+    scored" becomes: split by image (train / val / test); `used_in_loss` pairs are scored separately as supervised fit.
+- **Annotation scope.** Every image gets every pair type, with the same per-image targets on every split. Val and
+  test images are annotated first, then train. The pair list panel shows each image's split and its progress.
+- Schema 1.1 records these changes (per-image `split`, optional `exhausted`, pair `used_in_loss`).
