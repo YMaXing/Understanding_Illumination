@@ -20,6 +20,11 @@ if old="$(git rev-parse --verify -q "refs/heads/$BR")"; then parent="$old"; else
 git read-tree "$parent"
 if [ "$MODE" = annotations ]; then git add -A -- metrics/annotations/
 else git add -A -- metrics/ ':(exclude)metrics/annotations/'; fi
+# Shell scripts must be executable in the commit: on this NTFS mount git does not see the executable bit
+# (core.fileMode false), so set it explicitly in the index (a fresh clone could not run metrics/run.sh otherwise).
+if [ "$MODE" = code ]; then
+  git ls-files -z -- 'metrics/*.sh' | xargs -0 -r git update-index --chmod=+x
+fi
 changed="$(git diff --cached --name-only "$parent")"
 if [ -z "$changed" ]; then echo "nothing to commit on $BR ($MODE)"; exit 0; fi
 outside="$(printf '%s\n' "$changed" | grep -v '^metrics/' || true)"

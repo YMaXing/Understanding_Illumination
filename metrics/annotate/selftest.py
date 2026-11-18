@@ -29,7 +29,12 @@ sys.path.insert(0, str(HERE))
 from core import schema as SC  # noqa: E402
 import server as SV  # noqa: E402
 
-PS = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+PS_STD = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"     # standard location (fallback)
+
+
+def powershell():
+    from core import config as K
+    return (K.load_config().get("tools") or {}).get("powershell") or PS_STD
 NAME = "Selftest Bot"
 
 
@@ -40,13 +45,22 @@ def winpath(p):
 def run_driver(steps, out, port_dbg=9333, width=1600, height=1000):
     sp, rp = out / "steps.json", out / "results.json"
     sp.write_text(json.dumps(steps, indent=1), encoding="utf-8")
-    r = subprocess.run([PS, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", winpath(HERE / "cdp_driver.ps1"),
+    r = subprocess.run([powershell(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", winpath(HERE / "cdp_driver.ps1"),
                         "-Steps", winpath(sp), "-Out", winpath(rp), "-Profile", winpath(out / "chrome"),
-                        "-Port", str(port_dbg), "-Width", str(width), "-Height", str(height)],
+                        "-Port", str(port_dbg), "-Width", str(width), "-Height", str(height)] + chrome_arg(),
                        capture_output=True, text=True, timeout=600)
     if not rp.exists():
         raise SystemExit(f"driver wrote no results: {r.stdout[-2000:]} {r.stderr[-2000:]}")
     return json.loads(rp.read_text(encoding="utf-8-sig"))
+
+
+def chrome_arg():
+    from core import config as K
+    c = (K.load_config().get("tools") or {}).get("chrome")
+    if not c:
+        return []
+    w = subprocess.run(["wslpath", "-w", c], capture_output=True, text=True).stdout.strip() if c.startswith("/mnt/") else c
+    return ["-Chrome", w]
 
 
 class Steps(list):
