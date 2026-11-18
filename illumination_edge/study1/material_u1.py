@@ -31,7 +31,7 @@ def _alpha_arg(alpha, shape):
 
 def boundary_strength(img, isd, radius=5.0, n_orient=8, alpha=0.06, floor=0.03, guard=1.5, noise=None, keep_all=False):
     """material_edges.boundary_strength with alpha scalar or per-pixel. keep_all: also return per-orientation dmu, dpar,
-    TL + TR (lists over orientations) for the diagnostics."""
+    TL + TR, Dmu, Dtex (lists over orientations) for the diagnostics."""
     H, W, _ = img.shape
     alpha = _alpha_arg(alpha, (H, W))
     I = img.astype(np.float64)
@@ -56,7 +56,7 @@ def boundary_strength(img, isd, radius=5.0, n_orient=8, alpha=0.06, floor=0.03, 
     pairs, thetas = ME.half_disk_kernels(radius, n_orient, guard)
 
     best, best_t, best_mu, best_par = (np.zeros((H, W), np.float32) for _ in range(4))
-    allo = dict(dmu=[], dpar=[], T=[], Dmu=[]) if keep_all else None
+    allo = dict(dmu=[], dpar=[], T=[], Dmu=[], Dtex=[]) if keep_all else None
     for t, (kL, kR) in zip(thetas, pairs):
         mL, SL, wL, nL = ME._side([ME.conv(f, kL) for f in chans])
         mR, SR, wR, nR = ME._side([ME.conv(f, kR) for f in chans])
@@ -77,6 +77,7 @@ def boundary_strength(img, isd, radius=5.0, n_orient=8, alpha=0.06, floor=0.03, 
             allo["dpar"].append(dpar.astype(np.float32))
             allo["T"].append((TL + TR).astype(np.float32))
             allo["Dmu"].append(Dmu.astype(np.float32))
+            allo["Dtex"].append(Dtex.astype(np.float32))
     best[~valid] = 0
     out = dict(strength=best, theta=best_t, dmu=best_mu, dpar=best_par, valid=valid)
     if keep_all:

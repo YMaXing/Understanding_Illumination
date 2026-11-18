@@ -3509,3 +3509,48 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - Otherwise a negative result is recorded and J stops. The thresholds are not changed to meet the gate.
 - **Hashes:**
   - `outputs/study1/parity_coarse.json`: `4aad53f0d3cf37572d7d2c60e595f9e59aa21449af860fe099aaafc9ecf081f5`
+
+## 2026-11-17: Study 1 Phase 1.1, U1 diagnostic (dev; descriptive): NEGATIVE as specified; 1.2 not run
+
+- **Run:** `study1/u1_diag.py compute / report / blockers`; figures `study1/plots.py u1`. Report:
+  `outputs/study1/u1_diag/report.md`.
+- **Targets:** 397 hit i, the 56, the 26 dev P-COLOURBLIND (23 shared with the 56), 28 b. Boundary point from
+  `targets.crossing`. Fine pass at radius 4.
+- **θ (ISD vs grey):** the per-image median is 2.5–10.7°. It is below 3.4° only on 070 and 079 (082: 3.5°).
+  - At the 56: median θ 6.5°, median tan θ 0.114, median ε 0.105.
+  - So most of the 56 are not in the zone where α = 0.06 zeroes the numerator.
+- **Shadow leak** ε at hit i boundaries: Q90 0.209, Q95 0.324, Q99 0.849.
+- **Separation from the shadows:**
+  - the 56: AUC 0.69 [0.57, 0.80], OVL 0.59;
+  - dev P-COLOURBLIND: AUC 0.56 [0.40, 0.72], OVL 0.61.
+- **Recoverable** (ratio > Q95(ε)): **1 of 56** (Q90: 10, Q99: 0); dev P-COLOURBLIND 0 / 0 / 0.
+- **Sweep on α*** (fine D_mu ≥ lo, fine pass only): α 0.06 → 0.03 gains 8 of the 56 and puts 55 more hit i pairs at
+  risk.
+- **σ_n** (ISD spread within 8 px): median 0.03° at the boundaries, because the map is smooth.
+  - ρ(ε, σ_n) over hit i: pooled +0.33 [+0.07, +0.49], but +0.03 on average within an image. It is a between-image
+    effect.
+  - **P2 not justified.**
+- **P0** (Study 1e α_img), counted by α*: k = 1 tighten gains 1 of the 56 for 10 more i pairs at risk; k = 1 both
+  loses 1. **Not supported.**
+- **Blockers of the 56 at the frozen α** (first failing stage within 2 px):
+  - fine D < lo 15, NMS 9, **coarse gating 25**, length 4, released by H35-SB 3;
+  - dev P-COLOURBLIND: 17 / 3 / 6 / 0 / 0.
+- **[flag] Choices (mine):**
+  - o* = argmax D_mu at α = 0 (at α = 0.06 shadow D_mu is often 0 at every orientation);
+  - α* added as the decision-relevant form of the ratio;
+  - σ_n = √(2(1 − |mean n|)), small-angle RMS, computed in float64. A float32 first pass sat at precision (about
+    0.02°) and was discarded before reporting.
+- **Recommendation:** no U1 policy is supported, so phase 1.2 is not run (rule 3). Awaiting the owner at Checkpoint 1a.
+
+## 2026-11-18: Study 1 Checkpoint 1a decisions (owner): U1 closed as negative
+
+- **U1 negative accepted.** No pair-level runs of P0 or P1, and no 1.2 policies. U1 is closed.
+- **Accepted choices:** orientation by maximising D_mu at α = 0; α* as the decision form; σ_n recomputed in float64.
+- **Former held-out 15 vs the new batch of 15:** to be decided by the owner from a read-only provenance table
+  (`outputs/study1/provenance/`). Until then, no non-dev P-COLOURBLIND pairs enter any diagnostic.
+- **Phase 2 is on hold.** The owner first reviews the 59 unique dev target pairs (the 56 ∪ the 26 dev P-COLOURBLIND)
+  in a blind sub-deck of the precision review.
+- **Hashes (U1 diagnostic outputs):**
+  - `outputs/study1/u1_diag/summary.json`: `0db785d95cddfba28ffdcdbe4b83654523927e20ba78a937f9e4a6bb2a8f3d29`
+  - `outputs/study1/u1_diag/blockers.json`: `b6ac8387b80004d5f3f27f0dbd64af6b6062c9ea022271c7a4ec830054f23dec`
+  - `outputs/study1/u1_diag/report.md`: `f2b544b2437cc42e93781935c46d121b18de09f8624f6a60b73426747755d629`
