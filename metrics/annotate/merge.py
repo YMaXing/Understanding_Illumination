@@ -10,7 +10,7 @@ Per image file present in OTHER_DIR:
     is not resurrected; a pair edited on one side and deleted on the other is a conflict.
   - s_seed_log: union by seed (the seeded RNG gives both machines the same seed for the same index). Same seed with a
     different outcome: a conflict, this folder's entry kept. Seeds only in OTHER_DIR are appended in index order.
-annotators.json: union (case-insensitive). relabels/<stem>.json: union by (pair_id, relabeler); differing entries are conflicts. Every written file is schema-validated; the old one is backed up to
+annotators.json: union by id; the same id with a different name is a conflict (reported, never overwritten). relabels/<stem>.json: union by (pair_id, relabeler); differing entries are conflicts. Every written file is schema-validated; the old one is backed up to
 <into>/.backups/<stem>/ first. Exit code 1 if there were conflicts (after writing the non-conflicting union).
 """
 
@@ -24,6 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+from core import annotators as AN  # noqa: E402
 from core import schema as SC  # noqa: E402
 
 
@@ -86,6 +87,29 @@ def merge_file(mine, theirs):
     return out, rep
 
 
+def merge_annotators(mine, theirs):
+    """Union by id. A tag only on their side is added; the same id with a different name is a conflict (reported,
+    this folder's name kept); rename histories are unioned."""
+    have = {e["id"]: e for e in mine["annotators"]}
+    add, conflicts = [], []
+    for e in theirs["annotators"]:
+        h = have.get(e["id"])
+        if h is None:
+            if any(x["name"].casefold() == e["name"].casefold() for x in mine["annotators"]):
+                conflicts.append(f"{e['id']}: name {e['name']!r} is already used here by another id (not added)")
+                continue
+            add.append(copy.deepcopy(e))
+            continue
+        if h["name"] != e["name"]:
+            conflicts.append(f"{e['id']}: named {h['name']!r} here and {e['name']!r} there (kept {h['name']!r})")
+        seen = {json.dumps(x, sort_keys=True) for x in h["history"]}
+        new = [x for x in e["history"] if json.dumps(x, sort_keys=True) not in seen]
+        if new:
+            h["history"] = sorted(h["history"] + new, key=lambda x: x["at"])
+            mine.setdefault("_changed", True)
+    return add, conflicts
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--from", dest="src", required=True)
@@ -143,12 +167,18 @@ def main():
             write(q, dict(mine, relabels=mine["relabels"] + add), backups)
     sa, da = src / "annotators.json", dst / "annotators.json"
     if sa.exists():
-        mine = load(da)["annotators"] if da.exists() else []
-        new = [n for n in load(sa)["annotators"] if n.casefold() not in {m.casefold() for m in mine}]
-        if new:
-            print(f"annotators: + {new}")
-            if a.apply:
-                write(da, dict(schema_version="1.0", annotators=mine + new), backups)
+        mine = AN.load(da)
+        theirs = AN.load(sa)
+        add, conflicts = merge_annotators(mine, theirs)
+        n_conf += len(conflicts)
+        for c in conflicts:
+            print(f"    CONFLICT name tag {c}")
+        if add:
+            print(f"annotators: + {[(e['id'], e['name']) for e in add]}")
+        changed = mine.pop("_changed", False)
+        if a.apply and (add or changed):
+            mine["annotators"] += add
+            write(da, mine, backups)
     print(("applied" if a.apply else "dry run (nothing written; add --apply)") + f"; conflicts: {n_conf}")
     return 1 if n_conf else 0
 

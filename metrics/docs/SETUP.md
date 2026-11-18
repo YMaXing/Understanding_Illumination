@@ -1,30 +1,41 @@
 # Setting up the annotation tool on a new machine
 
-For a second annotator working on their own laptop. You will clone the repository, point it at your copy of the
-image set, import the overlay maps the project lead sends you, and start the tool. Nothing you build (caches, maps)
-goes into git; only your annotation files do.
+Part A is for an **annotator** on their own laptop: clone, install, point the tool at your images, annotate your
+assigned images, send them back. No GPU, no detector maps, no archives. About 15 minutes.
 
-Total time: about 20 minutes, most of it waiting for `uv sync` and `prepare.py`.
+Part B is for **maintainers** (overlay maps, targeted s pairs, merging annotators' branches).
+
+Your images are listed in [ASSIGNMENTS.md](ASSIGNMENTS.md). How to annotate: [ANNOTATION_GUIDE.md](ANNOTATION_GUIDE.md).
+
+---
+
+# Part A: annotators
 
 ## Prerequisites
 
 - **uv** (the Python package manager): <https://docs.astral.sh/uv/getting-started/installation/>. uv installs the
   right Python (3.12) by itself.
 - **git**.
-- **On Windows: WSL2** with Ubuntu (`wsl --install` in an administrator PowerShell, then reboot). Run every command
-  below inside WSL. Open the tool in your normal Windows browser at `http://localhost:8765/`.
-- **The image set**: the project's `val_set` folder (503 `.tif` files; every image we annotate is in it). It can be
-  anywhere on your disk.
+- **Supported systems:** macOS on Apple silicon (arm64), Linux x86_64, and Windows through **WSL2** (Ubuntu; run every
+  command below inside WSL and open the tool in your normal Windows browser). `metrics/uv.lock` resolves to ready-made
+  packages (wheels) for macOS arm64 and Linux x86_64 with Python 3.12 (checked 2026-11-18); nothing needs a compiler.
+- **No GPU needed.** Nothing in this part imports torch or Depth Anything 3 (they are not even in the environment).
+- **The image set**: the project's `val_set` folder (503 `.tif` files). It can be anywhere on your disk.
 - **Disk space**: about 1 GB for the tool's cache.
+
+> **Never rate, tag or edit the dataset images in Windows Explorer, Photos or any other app.** Rating a photo
+> rewrites the file. The tool identifies images by their pixels, so a rated file is still accepted (with a warning),
+> but an edit that changes pixels makes it a different image and the tool refuses it.
 
 ## Steps
 
-1. **Clone** the repository and switch to the metrics branch:
+1. **Clone** the repository and make your own branch from `metrics-v1` (use your name):
 
    ```
    git clone <repository URL> codebase
    cd codebase
    git checkout metrics-v1
+   git checkout -b annotations/<your-name>
    ```
 
 2. **Install** the environment (Python 3.12 and the pinned packages from `metrics/uv.lock`):
@@ -35,7 +46,7 @@ Total time: about 20 minutes, most of it waiting for `uv sync` and `prepare.py`.
    cd ..
    ```
 
-   (`env -u PYTHONPATH` keeps other Python installations, for example ROS, out of the way. It is harmless otherwise.)
+   (`env -u PYTHONPATH` keeps other Python installations out of the way. It is harmless otherwise.)
 
 3. **Tell the tool where your images are.** Copy the example local config and edit one line:
 
@@ -50,98 +61,102 @@ Total time: about 20 minutes, most of it waiting for `uv sync` and `prepare.py`.
      val_set: /path/to/your/val_set
    ```
 
-   On WSL, a Windows folder `D:\data\val_set` is `/mnt/d/data/val_set`. This file is yours: git ignores it.
+   On WSL, a Windows folder `D:\data\val_set` is `/mnt/d/data/val_set`. On macOS, for example
+   `/Users/you/data/val_set`. This file is yours: git ignores it.
 
-4. **Check the setup:**
-
-   ```
-   metrics/run.sh doctor.py
-   ```
-
-   It checks Python and the packages, your image folder, every image's SHA-256 against the annotation files, and
-   the tool's cache. Each problem comes with a `fix:` line. At this point it will still report the cache as missing
-   (step 6) and overlays as absent (step 5). Everything else should be `ok`.
-
-   If it reports a SHA-256 mismatch: your copy of an image differs from the one the pairs were placed on (for
-   example re-saved by a photo app). Get the original file from the project lead. Never annotate a mismatched image.
-
-5. **Import the overlay maps.** The project lead sends you an archive (`overlays_<date>.tar.gz`). The maps come
-   from detector pipelines you do not need to run (one needs a large depth network on a GPU). Import it:
-
-   ```
-   metrics/run.sh tools/overlays.py import /path/to/overlays_<date>.tar.gz
-   ```
-
-   It checks every file's hash and refuses images whose SHA-256 differs from yours. Without the archive the tool
-   still works, but overlays show as n/a and targeted s pairs are disabled.
-
-6. **Build the cache** (the display data for each image; about 2 minutes for 100 images):
+4. **Build the cache** (the display data for each image; about 2 minutes for 100 images):
 
    ```
    metrics/run.sh annotate/prepare.py
    ```
 
-   Run `metrics/run.sh doctor.py` again: it should now print `READY`.
+5. **Check the setup:**
 
-7. **Start the tool:**
+   ```
+   metrics/run.sh doctor.py
+   ```
+
+   It must print **READY**. It also lists notes that are fine to ignore: no overlay maps, no detector maps, no parity
+   file, no browser-test tools. Every problem has a `fix:` line. If it reports an image whose **pixels** differ,
+   your copy is a different image: get the original file from the project lead.
+
+6. **Start the tool:**
 
    ```
    metrics/annotate/run.sh
    ```
 
-   Open `http://localhost:8765/`, then follow `docs/ANNOTATION_GUIDE.md` from section 1, step 5.
+   Open `http://localhost:8765/`. Choose your name tag (**Annotator B** was made for you; rename it to your name with
+   **Rename this tag…** in the name menu). Then follow [ANNOTATION_GUIDE.md](ANNOTATION_GUIDE.md) from section 1,
+   step 9.
 
-To stop the tool, press **Ctrl+C** in the terminal. To start it again later, only step 7 is needed.
+To stop the tool, press **Ctrl+C** in the terminal. Next time, only step 6 is needed (after the session routine
+below).
 
-## Sharing your work (how we merge)
+## Your session routine
 
-Each image has its own annotation file (`metrics/annotations/<image>.json`), and each of us annotates different
-images, so our changes almost never touch the same file. Only two kinds of file can conflict:
+- **Annotate only your assigned images** ([ASSIGNMENTS.md](ASSIGNMENTS.md); the tool lists only them by default),
+  **val and test first, then train**.
+- **Before each session**, bring in the project's latest changes:
 
-- `metrics/annotations/annotators.json` (the list of name tags), when we each add a name;
-- the image lists in `metrics/config.yaml`, if the project lead adds images.
+  ```
+  git fetch origin
+  git merge origin/metrics-v1
+  ```
 
-To send your work:
+- **At the end of each session**, commit only your annotation files and push:
 
-1. Commit only your annotation files (not caches, not `config.local.yaml`; git ignores those anyway):
+  ```
+  git add metrics/annotations/
+  git commit -m "annotations: <images>"
+  git push -u origin annotations/<your-name>
+  ```
 
-   ```
-   git add metrics/annotations/
-   git commit -m "annotations: <images>"
-   git push
-   ```
+  Never commit anything outside `metrics/annotations/` (caches, `config.local.yaml` and backups are ignored anyway).
+- **When a batch is finished** (for example all your val images), open a pull request from your branch into
+  `metrics-v1`. The project lead checks it with `tools/check_pr.py` and merges it.
 
-2. The project lead pulls and merges. If both of you changed `annotators.json`, keep both names (the file is a
-   list).
+Each image has its own annotation file and each of us annotates different images, so changes almost never touch the
+same file. Only `metrics/annotations/annotators.json` (the name tags) can conflict: keep both sides' entries.
 
-If you ever work on the same image on two machines, do not merge with git. Copy the other machine's
-`metrics/annotations/` folder and use the merge tool, which unions pairs by id and reports conflicts instead of
-overwriting:
+---
+
+# Part B: maintainers
+
+## Checking an annotator's branch before merging
 
 ```
-python3 metrics/annotate/merge.py --from /path/to/other/annotations            # dry run: shows what would change
-python3 metrics/annotate/merge.py --from /path/to/other/annotations --apply
+git fetch origin
+metrics/run.sh tools/check_pr.py origin/annotations/<name>           # read-only; exit code 1 on any error
 ```
 
-## For the project lead: building the detector maps for all 100 images
+It compares the branch with its merge base on `metrics-v1` and reports errors for:
 
-The overlays (and, for training, the loss weights) come from the repository's frozen pipelines. On the lead's
-machine (GPU, the `geometry/dedicated` and `log_chromaticity` environments, the DA3 checkout):
+- **files:** anything other than annotation files of images assigned to the branch's annotator, `annotators.json`
+  and relabel files;
+- **image files:** a schema failure, or a changed image identity (pixel hash, split, assignment);
+- **authorship:** new pairs not by the branch's annotator, edits without their `last_edited_by`, or authorship
+  changes on existing pairs;
+- **deletions:** a pair removed without a tombstone, or a tombstoned pair resurrected;
+- **logs:** a non-append-only seed log or relabel file;
+- **name tags:** in `annotators.json`, anything but additions and recorded renames.
+
+It then prints per-image progress against the targets (exhausted marks count as met).
+
+## Overlay maps (optional; maintainer only)
+
+Overlays and targeted s pairs are not part of the annotator workflow. The lead adds targeted s pairs to an
+annotator's images after their batch is merged. To build the maps for all 100 images (needs a CUDA GPU, Depth
+Anything 3, the `geometry/dedicated` and `log_chromaticity` environments):
 
 ```
-STEMS=$(python3 -c "import json; print(' '.join(x['stem'] for x in json.load(open('metrics/splits/split100.json'))['images']))")
-
-# 1. geometry (DA3, GPU) -> ISD maps -> raw step -> default-arm weights (illum, w_illum, w_union), one folder
-loss/run.sh unified_weight.py run --images image_data/val_set --stems $STEMS --out loss/outputs/split100
-
-# 2. the default arm's material edges (frozen runner; refuses if a frozen file changed)
-illumination_edge/run.sh glossy_h35sb.py run --stems $STEMS --img-dir image_data/val_set \
-    --isd-dir loss/outputs/split100/isd --raw-dir loss/outputs/split100/candidates/step_raw \
-    --geom-dir loss/outputs/split100/geometry/stage_b/geom_v1_1 --out loss/outputs/split100/det
+metrics/tools/build_maps.sh                  # fails at once, with the reason, if the GPU or an environment is missing
 ```
 
-Then point `metrics/config.local.yaml` at them for every image set (`dev_v2`, `heldout`, `glossy_dev`,
-`glossy_confirm`, `draw54`):
+It runs `loss/run.sh unified_weight.py run` (geometry, ISD maps, raw step, default-arm weights) and the frozen
+`illumination_edge/run.sh glossy_h35sb.py run` (the default arm's material edges) into `loss/outputs/split100`. Then
+point `metrics/config.local.yaml` at them for every image set (`dev_v2`, `heldout`, `glossy_dev`, `glossy_confirm`,
+`draw54`):
 
 ```
 maps:
@@ -151,25 +166,38 @@ maps:
   material_edges:    {dev_v2: {dir: loss/outputs/split100/det/h29_h35sb, key: material}, ...}
 ```
 
-and rebuild the cache and export the archive for the second annotator:
+and rebuild the cache: `metrics/run.sh annotate/prepare.py`.
+
+For a second maintainer without a GPU, export the overlays of all 100 images into one small archive with a hash
+manifest, and import it on their machine:
 
 ```
+metrics/run.sh tools/overlays.py export --out overlays_$(date +%F).tar.gz      # on the machine with the maps
+metrics/run.sh tools/overlays.py import overlays_<date>.tar.gz                  # on the other machine
 metrics/run.sh annotate/prepare.py
-metrics/run.sh tools/overlays.py export --out overlays_$(date +%F).tar.gz
 ```
+
+## Other maintainer commands
+
+| command | purpose |
+|---|---|
+| `metrics/run.sh tools/assignments.py` | regenerate `docs/ASSIGNMENTS.md` (after a rename or a new assignment) |
+| `metrics/run.sh migrate_v0.py verify` | **maintainer only**: re-checks the one-time migration of the old pair files; needs the original source files under `illumination_edge/` |
+| `python3 metrics/annotate/merge.py --from DIR [--apply]` | merge an annotations folder that was edited on two machines without git (unions by pair id; conflicts reported) |
+| `metrics/run.sh annotate/selftest.py` | browser self-test (Windows Chrome + PowerShell from WSL; `tools.*` in `config.local.yaml`) |
 
 ## What the tool needs from outside metrics/
 
 | needed | why | in git? |
 |---|---|---|
 | `illumination_edge/common.py` | the ℓI loader hook (`load_rgb`, `log_rgb`) and the sensor-noise model (`estimate_noise_robust`) | yes |
-| `log_chromaticity/material_edges.py` | imported by `common.py` at import time, but unused by the hooks | **no** (git-ignored): an inert placeholder is used, and doctor reports it |
+| `log_chromaticity/material_edges.py` | imported by `common.py` at import time, unused by the hooks | **no** (git-ignored): an inert placeholder is used; any use raises an error naming the missing file; doctor reports it |
 | `illumination_edge/heldout_frozen/sample.json` | the FRESH_PROTOCOL exclusion span for image draws | yes |
 | the four migrated source pair files under `illumination_edge/` | only `migrate_v0.py verify` and its test | yes |
 | the image set (`val_set`) | images | no: `dataset.val_set` in `config.local.yaml` |
-| detector maps (`loss/outputs/`, `illumination_edge/outputs/`, `geometry/.../baseline_output/`) | overlays, `geom_cross`, dense diagnostics | no: overlay archive, or `maps.*` in `config.local.yaml` |
+| detector maps (`loss/outputs/`, `illumination_edge/outputs/`, `geometry/.../baseline_output/`) | overlays, `geom_cross`, dense diagnostics | no: maintainer only (`maps.*` in `config.local.yaml`) |
 | `illumination_edge/outputs/annotate/frozen_v2_pairs_fullres.csv` | the parity test only (it skips without it) | no |
-| Windows Chrome + PowerShell | the browser self-test only | no: `tools.*` in `config.local.yaml` |
 
 The display transform (99.5th-percentile scaling, gamma 2.2) is reimplemented in `metrics/annotate/lib.js` for
-display only; ℓI itself always comes from the loader hook.
+display only; ℓI itself always comes from the loader hook. `migration_v0/manifest.json` keeps four absolute
+`image_dir` paths copied verbatim from the old files (provenance).

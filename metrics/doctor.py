@@ -72,7 +72,7 @@ def main():
     print("== images and annotation files")
     ann = K.repo_path(cfg["paths"]["annotations"])
     stems = K.all_stems(cfg)
-    miss_ann, miss_tif, bad_hash, splits = [], [], [], {}
+    miss_ann, miss_tif, bad_hash, meta_only, splits = [], [], [], [], {}
     for s in stems:
         p = ann / f"{s}.json"
         if not p.exists():
@@ -84,14 +84,21 @@ def main():
         if not t.exists():
             miss_tif.append(s)
         elif not a.quick and K.sha256(t) != o["image_sha256"]:
-            bad_hash.append(s)
+            from core import io as IO
+            if IO.pixel_sha256(IO.read_raw(cfg, t)) == o["image_pixel_sha256"]:
+                meta_only.append(s)
+            else:
+                bad_hash.append(s)
     say("fail" if miss_ann else "ok", f"annotation files ({len(stems)} images)", f"missing {miss_ann[:5]}" if miss_ann else
         f"splits {splits}", "git pull (annotation files are tracked)")
     say("fail" if miss_tif else "ok", "TIFFs in dataset.val_set", f"missing {len(miss_tif)}: {miss_tif[:5]}" if miss_tif else "all present",
         "copy the missing images into the dataset folder")
     if not a.quick:
-        say("fail" if bad_hash else "ok", "TIFF SHA-256 = annotation image_sha256", f"{len(bad_hash)} differ: {bad_hash[:5]}" if bad_hash
-            else "all match", "use the project's copy of the image set (a re-encoded file is a different image)")
+        say("fail" if bad_hash else "ok", "image pixels = the annotated image (pixel SHA-256)", f"{len(bad_hash)} differ: {bad_hash[:5]}" if bad_hash
+            else "all match", "use the project's copy of the image set (different pixels = a different image)")
+        if meta_only:
+            say("warn", "file bytes differ but pixels match (metadata edited, e.g. a Windows Explorer rating)",
+                ", ".join(meta_only), "accepted; never rate, tag or edit dataset images in Explorer or Photos")
     print("== annotation cache (prepare.py)")
     cache = K.repo_path(cfg["annotate"]["cache"])
     man = cache / "manifest.json"

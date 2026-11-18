@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schema" / "pairs.schema.json"
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 
 SUPPORTED = {"$schema", "$id", "$ref", "$defs", "title", "description", "type", "properties", "required",
              "additionalProperties", "items", "enum", "const", "pattern", "minLength", "minimum",

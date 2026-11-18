@@ -40,7 +40,8 @@ from core import pair_metrics as PM
 from core import summary as SM
 
 VERSION = "1.0"
-REC_COLS = ["id", "image", "data_split", "used_in_loss", "group", "set", "annotator_group", "glossy_pool", "annotator", "type", "kind", "confidence", "pool", "lighting", "material",
+REC_COLS = ["id", "image", "data_split", "used_in_loss", "group", "set", "annotator_group", "glossy_pool", "reflective_advisory",
+            "annotator", "annotator_id", "type", "kind", "confidence", "pool", "lighting", "material",
             "illumination", "lit_end", "ax", "ay", "ar", "bx", "by", "br", "length_px", "nI", "nR", "nL", "alpha",
             "H_I", "H_R", "H_L", "E_kind", "E", "H_kind", "H", "leaked_frac", "se_noise", "se_tex", "textured",
             "sigma_t", "invalid", "geom_cross", "detector_split", "length_out_of_range", "fracA", "fracB"]
@@ -175,6 +176,8 @@ def main():
     skipped_test = [s for s in stems if K.split_of(cfg, s) not in splits_on]
     stems = [s for s in stems if s not in skipped_test]
     glossy = K.glossy_pool(cfg)
+    from core import annotators as AN
+    name_of = AN.resolve(K.repo_path(cfg["paths"]["annotations"]) / "annotators.json")    # id -> current name
     methods = ([a.name] if a.pred else []) + list(cfg["baselines"]["names"])
     if a.pred and a.name in BL.BASELINES:
         raise SystemExit(f"--name {a.name} clashes with a baseline name")
@@ -207,7 +210,8 @@ def main():
                 geom_sha[stem] = K.sha256(K.repo_path(gd) / f"{stem}.npz") if gd else None
             for rec, J, pr in PM.score_pairs(f["pairs"], ctx, cfg, taus):
                 rec.update(group=K.group_of(cfg, set_name), annotator_group=K.annotator_group(cfg, set_name),
-                           glossy_pool=stem in glossy, data_split=f["split"])
+                           glossy_pool=stem in glossy, data_split=f["split"], reflective_advisory=bool(f.get("reflective_advisory")),
+                           annotator_id=rec["annotator"], annotator=name_of(rec["annotator"]))
                 rows[m].append(dict(rec=rec, J=J))
                 n = len(pr["t"])
                 for k in ("t", "I", "R", "L"):

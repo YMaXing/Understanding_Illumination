@@ -187,6 +187,8 @@ def standard_strata(rows, tau):
         "m by provenance group": strata(rows, tau, "m", lambda r: R(r).get("group")),
         "i by annotator group": strata(rows, tau, "i", lambda r: R(r).get("annotator_group")),
         "m by annotator group": strata(rows, tau, "m", lambda r: R(r).get("annotator_group")),
+        "i by reflective_advisory": strata(rows, tau, "i", lambda r: lab(R(r).get("reflective_advisory"), "reflective (advisory)", "not flagged")),
+        "m by reflective_advisory": strata(rows, tau, "m", lambda r: lab(R(r).get("reflective_advisory"), "reflective (advisory)", "not flagged")),
         "i by glossy pool": strata(rows, tau, "i", lambda r: lab(R(r).get("glossy_pool"), "glossy pool", "not glossy")),
         "m by glossy pool": strata(rows, tau, "m", lambda r: lab(R(r).get("glossy_pool"), "glossy pool", "not glossy")),
         "i by annotator": strata(rows, tau, "i", lambda r: R(r)["annotator"]),

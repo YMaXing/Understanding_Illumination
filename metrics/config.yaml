@@ -3,7 +3,7 @@
 # Machine-specific values (dataset location, detector-map folders, local reference files, browser paths) belong in the
 # untracked metrics/config.local.yaml (see config.local.example.yaml), which is merged over this file.
 
-schema_version: "1.1"
+schema_version: "1.2"
 
 paths:
   annotations: metrics/annotations          # one <stem>.json per image (schema v1) + annotators.json
@@ -174,7 +174,7 @@ sets:
 
 # Migration (C5, C6, §3).
 migration:
-  annotator: Yueren
+  annotator: yueren          # annotator id (schema 1.2; display name "Yueren" in annotators.json)
   defaults: {confidence: sure, used_in_loss: false, overlay_seen: unknown, note: ""}
   relabels:                  # failure-review rulings applied on migration
     - {id: "t=1794165897383", image: taiwei_cui_070, from: m, to: b, by: owner, at: "2026-11-11",

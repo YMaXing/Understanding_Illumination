@@ -30,6 +30,7 @@ from pathlib import Path
 from core import config as K
 from core import io as IO
 from core import patches as PT
+from core import annotators as AN
 from core import schema as SC
 
 VERSION = "1.0"
@@ -136,7 +137,7 @@ def build(cfg, log=print):
     return files, manifest
 
 
-def count_rows(files, sources=None):
+def count_rows(files, name_of=lambda i: i):
     """Per image and type: v0 count (before), v1 count (after), deleted v0 records; with the annotator column."""
     rows = []
     for stem, f in sorted(files.items(), key=lambda kv: (kv[1]["set"], kv[0])):
@@ -151,7 +152,7 @@ def count_rows(files, sources=None):
             for t in TYPES:
                 b, n, d = before[t], after[t], dele[t] if a == dele_ann else 0
                 if b or n or d:
-                    rows.append(dict(set=f["set"], image=stem, annotator=a, type=t, before=b, after=n, deleted_v0=d))
+                    rows.append(dict(set=f["set"], image=stem, annotator=name_of(a), annotator_id=a, type=t, before=b, after=n, deleted_v0=d))
     return rows
 
 
@@ -210,8 +211,10 @@ def cmd_run(cfg, force):
         atomic_write_json(ann / f"{stem}.json", f)
     ap = ann / "annotators.json"
     if not ap.exists():
-        atomic_write_json(ap, dict(schema_version=cfg["schema_version"], annotators=[cfg["migration"]["annotator"]]))
-    rows = count_rows(files)
+        reg = dict(schema_version="1.2", annotators=[])
+        AN.add(reg, "Yueren", id_=cfg["migration"]["annotator"])
+        AN.save(ap, reg)
+    rows = count_rows(files, AN.resolve(ap))
     manifest["migrated_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     manifest["annotation_files"] = {s: K.sha256(ann / f"{s}.json") for s in sorted(files)}
     le = [p["legacy"]["lit_end"] for f in files.values() for p in f["pairs"] if p["type"] == "i"]
@@ -219,7 +222,7 @@ def cmd_run(cfg, force):
                                        fallback=sum(not x["rule"].startswith("brighter") for x in le))
     atomic_write_json(mig / "manifest.json", manifest)
     with open(mig / "counts.csv", "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=["set", "image", "annotator", "type", "before", "after", "deleted_v0"])
+        w = csv.DictWriter(fh, fieldnames=["set", "image", "annotator", "annotator_id", "type", "before", "after", "deleted_v0"])
         w.writeheader()
         w.writerows(rows)
     print(f"\nwrote {len(files)} files to {ann}, manifest + counts.csv to {mig}\n")
@@ -278,7 +281,7 @@ def main():
         pr = verify(cfg)
         print("verify:", "OK" if not pr else "\n".join(pr))
         return 0 if not pr else 1
-    print_counts(count_rows(read_files(cfg)))
+    print_counts(count_rows(read_files(cfg), AN.resolve(K.repo_path(cfg["paths"]["annotations"]) / "annotators.json")))
     return 0
 
 

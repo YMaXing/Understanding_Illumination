@@ -2,8 +2,9 @@
 
 Sparse annotated-pair metrics (headline) and dense diagnostics for a network that predicts log reflectance ℓR from
 log intensity ℓI (ℓL = ℓI − ℓR). The design is `DESIGN.md` (Part A of `SPEC_v1.md`, verbatim, followed by the
-owner's rulings, "Deltas from Checkpoint 0…5", which take precedence). Status and decisions: `PROGRESS.md`.
-Annotators: `docs/ANNOTATION_GUIDE.md`. A new machine: `docs/SETUP.md`.
+owner's rulings, "Deltas from Checkpoint 0…6", which take precedence). Status and decisions: `PROGRESS.md`.
+Annotators: `docs/ANNOTATION_GUIDE.md`, their images: `docs/ASSIGNMENTS.md`. A new machine (annotator and maintainer
+parts): `docs/SETUP.md`.
 
 ## Setup
 
@@ -11,7 +12,7 @@ Annotators: `docs/ANNOTATION_GUIDE.md`. A new machine: `docs/SETUP.md`.
 cd metrics && env -u PYTHONPATH UV_LINK_MODE=copy uv sync      # Python 3.12; versions pinned in pyproject.toml + uv.lock
 cp config.local.example.yaml config.local.yaml                  # machine-specific: dataset.val_set, maps, parity CSV, tools
 cd .. && metrics/run.sh doctor.py                               # what is missing on this machine, and how to fix it
-metrics/run.sh -m pytest -q -p no:cacheprovider                 # 92 tests; those needing local files skip with a message
+metrics/run.sh -m pytest -q -p no:cacheprovider                 # 104 tests; those needing local files skip with a message
 metrics/run.sh annotate/selftest.py                             # annotation tool in headless Chrome with real input events
 ```
 
@@ -39,9 +40,9 @@ metrics/run.sh run_metrics.py --out runs/NAME [--pred DIR [--name model]] [--ima
 
 | file | content |
 |---|---|
-| `summary.md` | one block per **data split** (train, val; test only with `--test`), never pooled, plus a "supervised fit" block per split for pairs with `used_in_loss` = true (never pooled with unused pairs), and the **train − val gap** per headline number. Per block: **Split error** = mean(ER_i, ER_m), **Leak** = ER of random s, **Long-range** = ER of same-material d (a rate over 0 pairs reads "n/a: 0 pairs"), each with a 95% image-bootstrap CI and the approximate perfect-decomposition floor; strata by provenance group (dev, glossy_dev, glossy_confirm, draw54), annotator group (A / B) and glossy pool; plain-τ values in brackets; the τ sweep on per-τ and fixed (τ = 0.10) populations; exclusions; split bins; companions; b diagnostics; strata; the input_excursion × textured × geom_cross table; dense diagnostics D1–D3 (D4, A1, A2: n/a, no region source); the textured stratum and its synthetic error floor; migrated i pairs whose inferred lit end is B |
+| `summary.md` | one block per **data split** (train, val; test only with `--test`), never pooled, plus a "supervised fit" block per split for pairs with `used_in_loss` = true (never pooled with unused pairs), and the **train − val gap** per headline number. Per block: **Split error** = mean(ER_i, ER_m), **Leak** = ER of random s, **Long-range** = ER of same-material d (a rate over 0 pairs reads "n/a: 0 pairs"), each with a 95% image-bootstrap CI and the approximate perfect-decomposition floor; strata by provenance group (dev, glossy_dev, glossy_confirm, draw54), annotator group (A / B), glossy pool and reflective_advisory; plain-τ values in brackets; the τ sweep on per-τ and fixed (τ = 0.10) populations; exclusions; split bins; companions; b diagnostics; strata; the input_excursion × textured × geom_cross table; dense diagnostics D1–D3 (D4, A1, A2: n/a, no region source); the textured stratum and its synthetic error floor; migrated i pairs whose inferred lit end is B |
 | `summary.json` | all of the above, plus the config, git state (HEAD, metrics-v1, whether metrics/ matches it), map provenance and SHA-256s, annotation and prediction SHA-256s |
-| `per_pair.csv` | one row per (method, pair): data split, used_in_loss, provenance group and set, annotator group, glossy pool, annotator; Δ vectors and endpoint values, norms, α, H_I / H_R / H_L, E, H, tolerances, pass (plain / widened), bins, every flag, exclusions, pass / excluded at each sweep τ |
+| `per_pair.csv` | one row per (method, pair): data split, used_in_loss, provenance group and set, annotator group, glossy pool, reflective_advisory, `annotator` (the tag's current name) and `annotator_id` (the stable id stored in the files); Δ vectors and endpoint values, norms, α, H_I / H_R / H_L, E, H, tolerances, pass (plain / widened), bins, every flag, exclusions, pass / excluded at each sweep τ |
 | `per_image.csv` | per (method, image): eligible counts and error rates per kind, dense diagnostics |
 | `profiles.npz` | p_I, p_R, p_L per (method, pair): arrays `t`, `I`, `R`, `L` + `index` (method, image, id, start, stop) |
 
@@ -79,12 +80,15 @@ After changing a config value, re-run the tests (`metrics/run.sh -m pytest -q -p
 | command | what it does |
 |---|---|
 | `metrics/run.sh migrate_v0.py run / verify / counts` | lossless migration of the old pair files (done; verify re-checks it) |
-| `metrics/run.sh doctor.py` | checks env, dataset, image hashes, cache, overlays; prints fixes |
+| `metrics/run.sh doctor.py` | checks env, dataset, image identity (file hash, else pixel hash with a warning), cache; overlays and maps as notes; READY needs no maps; prints fixes |
 | `metrics/run.sh tools/draw_images.py` | seeded draw of new images from val_set (excludes annotated, glossy pool, FRESH_PROTOCOL span) |
 | `metrics/run.sh tools/assign_splits.py` | the stratified train / val / test assignment (`splits/split100.json`) |
-| `metrics/run.sh tools/init_images.py --images LIST` | empty annotation files for new images; then `annotate/prepare.py --images LIST` |
-| `metrics/run.sh tools/upgrade_schema_1_1.py` | annotation files 1.0 -> 1.1 (done; idempotent) |
-| `metrics/run.sh tools/overlays.py export / import` | overlay-map archive with a hash manifest, for annotators without the detector pipelines |
+| `metrics/run.sh tools/init_images.py --assign ID --images LIST` | empty annotation files for new images (split, assigned_to, pixel hash); then `annotate/prepare.py --images LIST` |
+| `metrics/run.sh tools/upgrade_schema_1_1.py`, `upgrade_schema_1_2.py` | annotation files 1.0 -> 1.1 -> 1.2 (done; idempotent). 1.2: annotator ids, `assigned_to`, `image_pixel_sha256`, `reflective_advisory` |
+| `metrics/run.sh tools/assignments.py` | regenerate `docs/ASSIGNMENTS.md` and the draw54 contact sheet copy |
+| `metrics/run.sh tools/check_pr.py BRANCH` | read-only pre-merge check of an annotator's branch against metrics-v1; per-image progress; exit 1 on any error |
+| `metrics/tools/build_maps.sh [OUT]` | maintainer, GPU: detector maps for the 100 images (fails early without a GPU or an environment) |
+| `metrics/run.sh tools/overlays.py export / import` | maintainer: overlay-map archive with a hash manifest |
 | `metrics/run.sh tools/relabel_agreement.py` | blind-relabel agreement: per-type agreement, Cohen's κ for type and for the d labels |
 | `metrics/run.sh tools/texture_mc.py` | texture-tolerance Monte Carlo on the synthetic scene (the error-floor reference) |
 | `python3 metrics/annotate/merge.py --from DIR [--apply]` | merge another annotator's folder (dry run by default) |

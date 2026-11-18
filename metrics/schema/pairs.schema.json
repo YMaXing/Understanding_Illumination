@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "metrics/schema/pairs.schema.json",
   "title": "Metrics v1 annotation file (one per image)",
-  "description": "DESIGN.md §3 as amended by its 'Deltas from Checkpoint ...' sections (schema 1.1: per-image split, pair used_in_loss, exhausted marks). Validated by metrics/core/schema.py (stdlib; supports exactly the keywords used here). Coordinates: x = column, y = row, 0-based integer pixel indices in the stored full-resolution TIFF frame. A.r / B.r: patch half-size per end (square (2r+1)^2) or disc radius, per config patch.shape.",
+  "description": "DESIGN.md §3 as amended by its 'Deltas from Checkpoint ...' sections (1.1: per-image split, pair used_in_loss, exhausted marks; 1.2: annotator ids, pixel hash, assigned_to, reflective_advisory). Validated by metrics/core/schema.py (stdlib; supports exactly the keywords used here). Coordinates: x = column, y = row, 0-based integer pixel indices in the stored full-resolution TIFF frame. A.r / B.r: patch half-size per end (square (2r+1)^2) or disc radius, per config patch.shape.",
   "type": "object",
   "required": [
     "schema_version",
@@ -10,6 +10,8 @@
     "set",
     "split",
     "seen_in_training",
+    "assigned_to",
+    "image_pixel_sha256",
     "width",
     "height",
     "pairs",
@@ -19,7 +21,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "1.1"
+      "const": "1.2"
     },
     "image": {
       "$ref": "#/$defs/stem"
@@ -100,6 +102,19 @@
           "$ref": "#/$defs/exhausted_mark"
         }
       }
+    },
+    "assigned_to": {
+      "description": "Annotator id (annotators.json) this image is assigned to.",
+      "$ref": "#/$defs/annotator_id"
+    },
+    "image_pixel_sha256": {
+      "description": "SHA-256 of the decoded image (loader.read: uint16 RGB) prefixed by '<shape>|<dtype>|'; identity check that survives metadata edits.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "reflective_advisory": {
+      "description": "Advisory: the image looks glossy or reflective on the draw contact sheet (a stratum; never used to drop or re-split).",
+      "type": "boolean"
     }
   },
   "$defs": {
@@ -192,7 +207,7 @@
           ]
         },
         "annotator": {
-          "$ref": "#/$defs/name"
+          "$ref": "#/$defs/annotator_id"
         },
         "created": {
           "$ref": "#/$defs/iso_time"
@@ -201,7 +216,7 @@
           "type": "string"
         },
         "schema_version": {
-          "const": "1.1"
+          "const": "1.2"
         },
         "lit_end": {
           "enum": [
@@ -240,7 +255,7 @@
           ]
         },
         "last_edited_by": {
-          "$ref": "#/$defs/name"
+          "$ref": "#/$defs/annotator_id"
         },
         "edited": {
           "$ref": "#/$defs/iso_time"
@@ -429,7 +444,7 @@
           "$ref": "#/$defs/iso_time"
         },
         "proposed_by": {
-          "$ref": "#/$defs/name"
+          "$ref": "#/$defs/annotator_id"
         },
         "outcome": {
           "enum": [
@@ -458,7 +473,7 @@
           "$ref": "#/$defs/iso_time"
         },
         "resolved_by": {
-          "$ref": "#/$defs/name"
+          "$ref": "#/$defs/annotator_id"
         }
       },
       "allOf": [
@@ -510,7 +525,7 @@
           "$ref": "#/$defs/iso_time"
         },
         "deleted_by": {
-          "$ref": "#/$defs/name"
+          "$ref": "#/$defs/annotator_id"
         },
         "pair": {
           "type": "object"
@@ -527,7 +542,7 @@
       "additionalProperties": false,
       "properties": {
         "by": {
-          "$ref": "#/$defs/name"
+          "$ref": "#/$defs/annotator_id"
         },
         "at": {
           "$ref": "#/$defs/iso_time"
@@ -537,6 +552,10 @@
           "minLength": 1
         }
       }
+    },
+    "annotator_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_]*$"
     }
   }
 }

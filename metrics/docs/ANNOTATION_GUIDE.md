@@ -9,8 +9,11 @@ You do not need to know how the checking works. Follow the steps below.
 
 Screenshots were taken from the real tool on the image `taiwei_cui_080` (a sculpture on pavement and grass).
 
-> **New machine?** Do [SETUP.md](SETUP.md) first (about 20 minutes). It installs the tool, points it at your copy of
-> the images and imports the overlay maps. Then come back here.
+> **New machine?** Do [SETUP.md](SETUP.md) first (about 15 minutes). It installs the tool and points it at your copy
+> of the images. No GPU and no overlay maps are needed. Then come back here.
+>
+> **Which images are mine?** See [ASSIGNMENTS.md](ASSIGNMENTS.md): your images, in the order to annotate them.
+> Never rate, tag or edit the image files in Windows Explorer, Photos or any other app.
 
 ---
 
@@ -27,14 +30,16 @@ Screenshots were taken from the real tool on the image `taiwei_cui_080` (a sculp
 3. Wait for the line `annotation tool: http://127.0.0.1:8765/`.
 4. Open **http://localhost:8765/** in your web browser (Chrome works best).
 5. Click the **name** box in the toolbar.
-6. If your name is listed, pick it. Otherwise pick **Add new…**.
+6. If your name is listed, pick it. A tag may have been made for you in advance (for example **Annotator B**): pick
+   it, then rename it to your name (section 2, *Your name tag*). Otherwise pick **Add new…**.
 7. In the dialog, type your name as it should appear in the data, for example `Ana Lopez`.
 
    ![Add your name tag](img/dialog_name.png)
 
 8. Press **Enter**. Your name now shows in the name box. The tool remembers it in this browser.
-9. Pick an image with the image picker (top left), or press **n** for the next image. The picker lists the images in
-   the order to annotate them: **VAL** and **TEST** images first, then **TRAIN** (section 4).
+9. Pick an image with the image picker (top left), or press **n** for the next image. The picker lists **your
+   assigned images** ([ASSIGNMENTS.md](ASSIGNMENTS.md)) in the order to annotate them: **VAL** and **TEST** images
+   first, then **TRAIN** (section 4).
 10. Press **m** (the pair type for a *material* pair).
 11. Click once on a flat area of one surface: this places patch **A**.
 12. Click once on a flat area of a *different* surface in the same light: this places patch **B**.
@@ -51,8 +56,8 @@ If you place a pair by mistake, press **u** to undo it.
 
 | # | Region | What it is for |
 |---|---|---|
-| 1 | Image picker | Choose the image. Each entry starts with the image's data split (VAL, TEST, TRAIN). The arrows (or **n** / **p**) go to the next / previous image. |
-| 2 | Name tag | Who you are. Every pair you place carries this name. You cannot place pairs without one. |
+| 1 | Image picker | Choose the image. Each entry starts with the image's data split (VAL, TEST, TRAIN). The arrows (or **n** / **p**) go to the next / previous image. **mine only** (on by default) lists only the images assigned to your name tag. |
+| 2 | Name tag | Who you are. Every pair you place carries this tag. You cannot place pairs without one. The menu also has **Add new…** and **Rename this tag…**. |
 | 3 | Pair type | The type of the next pair: **i m b s d** (section 3). The highlighted one is active. |
 | 4 | Patch size, random s, relabel | `r 4` is the size of new patches. **random s seed** starts a random s pair. **blind relabel** starts relabel mode (section 7). |
 | 5 | Exposure / gamma / log view | Make dark areas visible. These only change the display, never the data. |
@@ -66,6 +71,35 @@ If you place a pair by mistake, press **u** to undo it.
 | 13 | Counts | Pairs per type on this image, and per annotator. |
 | 14 | Filters | Show only some types, confidence levels, annotators, or pairs used (or not) by a training loss. |
 | 15 | Pair list | Every pair on this image. Click one to jump to it. |
+
+### Your name tag
+
+Every pair stores your tag's fixed **id**, not the name itself. Every screen and every export shows the tag's current
+name, so you can rename a tag at any time without touching a single pair.
+
+To rename your tag (for example from **Annotator B** to your own name):
+
+1. Pick your tag in the name box.
+2. Open the name box again and pick **Rename this tag…**.
+3. Type the new name and press **Enter**.
+
+   ![Rename a name tag](img/dialog_rename.png)
+
+4. The tool says how many pairs carry the tag and asks you to confirm. Press **1** (or **Enter**).
+
+The tool refuses an empty name and a name that another tag already has (capital letters do not count as different).
+Renaming changes only `metrics/annotations/annotators.json`.
+
+### Your images and other people's images
+
+Each image is assigned to one annotator ([ASSIGNMENTS.md](ASSIGNMENTS.md)). With **mine only** ticked, the picker
+lists only yours. If you open someone else's image (untick **mine only**, or use **n** / **p** past your own), the
+tool warns you first:
+
+![Opening another annotator's image](img/dialog_assigned.png)
+
+Press **1** to open it anyway, **2** to blind-relabel it (section 7), or **Esc** to stay where you are. Do not add
+pairs to other people's images unless the project lead asks you to. Blind relabel mode never shows this warning.
 
 ### The canvas: patches and colours
 
@@ -114,7 +148,9 @@ the highlighted choice, if there is one. **Esc** cancels (the pair is not placed
 |---|---|
 | ![](img/dialog_lit_end.png) | After an **i** pair: which end is in the light. The tool pre-selects the brighter end. |
 | ![](img/dialog_s_lighting.png) | After an **s** pair: are both ends lit or both in shadow. |
-| ![](img/dialog_gap_ref.png) | After a **targeted s** pair: which known gap or problem spot it is near. |
+| ![](img/dialog_gap_ref.png) | After a **targeted s** pair (maintainer only): which known gap or problem spot it is near. |
+| ![](img/dialog_assigned.png) | Opening an image assigned to another annotator (above). |
+| ![](img/dialog_rename.png) | **Rename this tag…** in the name box (above). |
 | ![](img/dialog_d_material.png) | After a **d** pair: same material at the two ends? |
 | ![](img/dialog_d_illumination.png) | After a **d** pair: same lighting at the two ends? |
 | ![](img/dialog_note.png) | **Shift+N** on a selected pair: a free-text note. |
@@ -190,7 +226,10 @@ biased toward easy spots.
 
 ![Good and bad random s pairs](img/type_s_random.jpg)
 
-### s, targeted: no edge, placed on purpose near a known problem spot
+### s, targeted: no edge, placed on purpose near a known problem spot (maintainer only)
+
+**Annotators skip this type.** The project lead adds targeted s pairs after your batch is merged. Without the overlay
+maps the **s** type button is disabled, with a one-line explanation. For reference:
 
 Same as random s, but you choose where. You place them near spots where the computer detector is known to miss a
 shadow edge (a "gap"). You are told where these spots are (for example a list from a failure review). These are the
@@ -232,7 +271,7 @@ it, and so does the progress panel. Every image gets every pair type, with the s
 | m | 33 | the same |
 | b | 3 | only where an edge really is both |
 | random s | 12–15 | from the **random s seed** button only |
-| targeted s | as many as the known gaps need | only near listed gaps |
+| targeted s | none for annotators | maintainer only (section 3) |
 | d | 12–15 | at least half: same material, different light |
 
 Targets are guidance, not quotas. Never add a doubtful pair to reach a number, and never go looking for far, fine
@@ -287,13 +326,7 @@ Click the button again to remove the mark.
    5. After Enter, click the partner B, 20–80 px away, on the same surface in the same light, with no edge between.
    6. Answer the lighting question (1 lit, 2 shadow).
    - Common mistakes: moving the seed far (the circle limits it); crossing an edge with the partner.
-6. **targeted s pairs** (only near listed gaps).
-   1. Turn on the illumination overlay (**1**).
-   2. Press **s**.
-   3. Place A and B on one side of the shadow edge, near the gap, both in the same light.
-   4. Type the gap's reference (from your list) and press **Enter**.
-   5. Repeat at a few distances from the gap.
-   6. Turn the overlay off (**1**) when done.
+6. **targeted s pairs**: skip. They are maintainer only (section 3); the progress panel shows them as *maint. only*.
 7. **d pairs** (target 12–15).
    1. Press **d**.
    2. Click A on a uniform area.
@@ -312,7 +345,7 @@ Click the button again to remove the mark.
 
 1. **Look first** (as in 4a, step 1). Use the type filter to see the existing pairs.
 2. **random s pairs**: as in 4a, step 5 (target 12–15).
-3. **targeted s pairs**: as in 4a, step 6.
+3. **targeted s pairs**: skip (maintainer only).
 4. **d pairs**: as in 4a, step 7 (target 12–15).
 5. **i, m and b**: check the progress panel. If a type is below its target and good spots remain, add pairs as in
    4a, steps 2–4. If no good spots remain, mark the type exhausted.
@@ -344,12 +377,14 @@ Click the button again to remove the mark.
 The overlays (**1** illumination edges, **2** material edges, **3** geometric edges) show what a computer detector
 found. Region outlines (**4**) do not exist yet.
 
-- **Keep them off** for every pair type except **targeted s**.
+- **Overlays are a maintainer matter.** On an annotator's machine they normally do not exist, and every overlay
+  button shows n/a. That is expected and nothing is missing for your work.
+- **Keep them off** for every pair type except **targeted s** (maintainer only).
 - Why: your pairs are used to check programs that learn from these detectors. If you place pairs where the detector
   drew lines, the check becomes circular: it would reward agreeing with the detector, not being right.
 - The tool records whether an overlay was visible when each pair was placed.
-- On a new machine the overlays come from an archive the project lead sends ([SETUP.md](SETUP.md), step 5). Without
-  it they show as n/a, and targeted s pairs cannot be placed on that image (every other type works).
+- Maintainers build them or import them from an archive ([SETUP.md](SETUP.md), Part B). Without them, targeted s
+  pairs cannot be placed (every other type works).
 - For **targeted s** pairs an overlay is required. Their whole purpose is to test the places where the detector is
   known to be wrong.
 
@@ -381,7 +416,7 @@ Your answers go to a separate relabel file. They never change the original pairs
 
 | Key | Action |
 |---|---|
-| **i m b s d** | pair type for the next pair (s = targeted s; needs an overlay) |
+| **i m b s d** | pair type for the next pair (s = targeted s: maintainer only, needs an overlay) |
 | click, click | place A, then B |
 | drag an end | move it |
 | **r** | random s seed: **Enter** accept · arrows nudge (≤ 10 px) · **Delete** reject (with a reason) · **Esc** abandon (with a reason) |
@@ -416,7 +451,10 @@ Your answers go to a separate relabel file. They never change the original pairs
 - Deleted pairs are kept in the file (as "deleted"), so they can be recovered and are never brought back by a merge.
 - Blind relabels are saved in `metrics/annotations/relabels/<image>.json`.
 
-**Merging two annotators' folders** (when you worked on different computers):
+**Sending your work back** is done with git: commit only `metrics/annotations/`, push your branch, and open a pull
+request when a batch is finished ([SETUP.md](SETUP.md), *Your session routine*).
+
+**Merging two annotators' folders without git** (rarely needed):
 
 1. Copy the other person's `annotations` folder somewhere, for example `~/from_ana/annotations`.
 2. See what would change (nothing is written yet):
@@ -465,6 +503,18 @@ keeps happening, tell the project lead.
 Check that the terminal still shows `annotation tool: http://127.0.0.1:8765/`. On Windows with WSL, open
 `http://localhost:8765/` in the Windows browser.
 
+**The s button is grey, or the overlays say n/a.**
+Expected on an annotator's machine: overlays and targeted s pairs are maintainer only. Random s pairs use the
+**random s seed** button, which always works.
+
+**The image picker shows fewer images than I expected.**
+**mine only** is ticked, so it lists only the images assigned to your tag. Check that the right tag is chosen in the
+name box, and compare with [ASSIGNMENTS.md](ASSIGNMENTS.md).
+
+**doctor says "file bytes differ but pixels match".**
+Someone rated or tagged that image file (for example in Windows Explorer). The pixels are unchanged, so the tool still
+accepts it. Do not do it again: rate, tag or edit no dataset image in any app.
+
 **An image shows "loading…" for a long time.**
 Its display files are missing. Stop the tool (**Ctrl+C**) and start it again with `metrics/annotate/run.sh`; it
 prepares missing images first.
@@ -473,12 +523,8 @@ prepares missing images first.
 You (or someone) left the image with a seed open. Press **1** to resume it (then accept, nudge or reject it as usual),
 or **2** to abandon it and type why.
 
-**The overlay boxes are greyed out ("n/a"), or the tool says a targeted s pair needs an overlay.**
-The overlay maps for that image are not on this machine. Import the archive from the project lead
-([SETUP.md](SETUP.md), step 5), then run `metrics/run.sh annotate/prepare.py` and restart the tool.
-
-**The tool refuses to prepare an image ("SHA-256 ... Refusing").**
-Your copy of the image differs from the one the pairs were placed on. Get the original file; never annotate a
+**The tool refuses to prepare an image ("pixel SHA-256 ... Refusing").**
+Your copy of the image has different pixels from the one the pairs were placed on. Get the original file; never annotate a
 different copy.
 
 **I placed a pair on the wrong image or with the wrong type.**

@@ -36,6 +36,7 @@ def powershell():
     from core import config as K
     return (K.load_config().get("tools") or {}).get("powershell") or PS_STD
 NAME = "Selftest Bot"
+NAME_ID = "selftest_bot"              # the stable id the server derives from the name (schema 1.2)
 
 
 def winpath(p):
@@ -110,7 +111,7 @@ def build(url, shot):
     s.ev("typed_value", "document.getElementById('m_text').value")
     s.ev("type_unchanged_while_typing", "__ann.S.type")
     s.key("Enter"); s.wait("!__ann.modal()")
-    s.ev("name_after_add", "[__ann.S.name, document.getElementById('namesel').value, __ann.S.annotators.includes('Selftest Bot')]")
+    s.ev("name_after_add", "[__ann.S.name, document.getElementById('namesel').value, __ann.S.annotators.includes('selftest_bot'), __ann.nameOf(__ann.S.name)]")
     # 3. place an m pair under the new tag, undo it
     s.key("m"); s.click(100, 100); s.click(130, 100); s.ready()
     s.ev("m_pair", "__ann.S.file.pairs[__ann.S.file.pairs.length-1]")
@@ -157,13 +158,17 @@ def build(url, shot):
     s.ev("rejected_entry", "__ann.S.file.s_seed_log[__ann.S.file.s_seed_log.length-1]")
     # 8b. a pending seed survives a reload and is offered again: abandon (with a reason), then resume + abandon
     s.key("r"); s.wait("!!__ann.S.seed")
-    s.append({"nav": "__RELOAD__"}); s.ready()
+    s.append({"nav": "__RELOAD__"})
+    s.wait("__ann.modal() && __ann.title().includes('assigned to')")
+    s.ev("assigned_warning", "[__ann.title(), document.querySelectorAll('#m_body button').length]")
+    s.key("1"); s.ready()
     s.wait("__ann.modal() && __ann.title().includes('still pending')")
     s.key("2"); s.wait("__ann.modal() && document.getElementById('m_text')")
     s.append({"type": "left the image to check the guide"}); s.key("Enter"); s.ready()
     s.ev("pending_abandoned", "__ann.S.file.s_seed_log[__ann.S.file.s_seed_log.length-1]")
     s.key("r"); s.wait("!!__ann.S.seed")
-    s.append({"nav": "__RELOAD__"}); s.ready()
+    s.append({"nav": "__RELOAD__"})
+    s.wait("__ann.modal() && __ann.title().includes('assigned to')"); s.key("1"); s.ready()
     s.wait("__ann.modal() && __ann.title().includes('still pending')")
     s.key("Enter"); s.wait("!!__ann.S.seed"); s.append({"sleep": 300})
     s.ev("pending_resumed", "[__ann.S.seed && __ann.S.seed.index, __ann.S.file.s_seed_log.length - 1, !!__ann.S.placing]")
@@ -188,12 +193,12 @@ def build(url, shot):
     s.ev("d_id", "__ann.S.selected")
     s.key("Delete"); s.ready()
     s.ev("tomb", "__ann.S.file.deleted_pairs[__ann.S.file.deleted_pairs.length-1]")
-    s.ev("drag_target", "(()=>{const p=__ann.S.file.pairs.find(q=>q.annotator==='Selftest Bot' && q.type==='m'); return p.id})()")
+    s.ev("drag_target", "(()=>{const p=__ann.S.file.pairs.find(q=>q.annotator==='selftest_bot' && q.type==='m'); return p.id})()")
     s.key("f")
-    s.append({"drag_js": "(()=>{const p=__ann.S.file.pairs.find(q=>q.annotator==='Selftest Bot' && q.type==='m'); "
+    s.append({"drag_js": "(()=>{const p=__ann.S.file.pairs.find(q=>q.annotator==='selftest_bot' && q.type==='m'); "
                          "const a=__ann.scr(p.B.x, p.B.y), b=__ann.scr(p.B.x+4, p.B.y); return [a[0],a[1],b[0],b[1]]})()"})
     s.ready()
-    s.ev("dragged", "__ann.S.file.pairs.find(q=>q.annotator==='Selftest Bot' && q.type==='m')")
+    s.ev("dragged", "__ann.S.file.pairs.find(q=>q.annotator==='selftest_bot' && q.type==='m')")
     s.key("g"); s.key("w"); s.key("]"); s.ready()
     s.ev("edits_ok", "document.getElementById('banner').hidden || !document.getElementById('banner').textContent.includes('rejected')")
     s.key("?"); s.wait("!document.getElementById('help').hidden"); s.key("Escape")
@@ -201,6 +206,31 @@ def build(url, shot):
     # 10. server refusals, and no request outside the tool's API
     s.ev("stale", "fetch('/api/ann/'+__ann.S.stem,{method:'PUT',headers:{'Content-Type':'application/json','If-Match':'0'.repeat(64)},body:JSON.stringify(__ann.S.file)}).then(r=>r.status)")
     s.ev("invalid", "(()=>{const b=JSON.parse(JSON.stringify(__ann.S.file)); delete b.pairs[0].annotator; return fetch('/api/ann/'+__ann.S.stem,{method:'PUT',headers:{'Content-Type':'application/json','If-Match':__ann.S.etag},body:JSON.stringify(b)}).then(r=>r.status)})()")
+    # 10b. rename the current tag by typing; annotation file untouched (same ETag); a colliding name is refused
+    s.ev("etag_before", "fetch('/api/ann/'+__ann.S.stem).then(r=>r.headers.get('ETag'))")
+    sel_ren = "(()=>{const s=document.getElementById('namesel'); s.value='__rename'; s.dispatchEvent(new Event('change')); return true})()"
+    s.ev("open_rename", sel_ren); s.wait("__ann.modal() && document.getElementById('m_text')")
+    s.ev("rename_title", "__ann.title()")
+    s.typekeys("yueren")                             # the dialog pre-selects the old name, so typing replaces it
+    s.append({"sleep": 150}); s.key("Enter")            # collides (case-insensitively) with the tag "Yueren"
+    s.wait("__ann.modal() && __ann.title().includes('Rename \"')"); s.key("Enter")
+    s.wait("__ann.modal() && __ann.err().includes('already used')")
+    s.ev("rename_collision", "[__ann.err(), __ann.nameOf(__ann.S.name)]")
+    s.key("Escape"); s.wait("!__ann.modal()")
+    s.ev("open_rename2", sel_ren); s.wait("__ann.modal() && document.getElementById('m_text')")
+    s.typekeys("Selftest Robot"); s.append({"sleep": 150}); s.key("Enter")
+    s.wait("__ann.modal() && __ann.title().includes('Rename \"')"); s.key("Enter")
+    s.wait("!__ann.modal() && __ann.nameOf(__ann.S.name) === 'Selftest Robot'")
+    s.ev("after_rename", "[__ann.S.name, __ann.nameOf(__ann.S.name), document.getElementById('namesel').selectedOptions[0].textContent, "
+                         "[...document.querySelectorAll('#list .row')].some(r => r.textContent.includes('Selftest Robot')), "
+                         "[...document.querySelectorAll('#list .row')].some(r => r.textContent.includes('Selftest Bot'))]")
+    s.ev("etag_after", "fetch('/api/ann/'+__ann.S.stem).then(r=>r.headers.get('ETag'))")
+    # 10c. another annotator's image opened for blind relabel needs no further confirmation
+    s.append({"nav": "__RELOAD__"})
+    s.wait("__ann.modal() && __ann.title().includes('assigned to')"); s.key("2")
+    s.wait("__ann.modal() && (__ann.title().includes('which pairs') || __ann.title().includes('What type'))")
+    s.ev("relabel_exempt", "[__ann.title(), !!__ann.S.relabel || __ann.title().includes('which pairs')]")
+    s.key("Escape"); s.wait("!__ann.modal()")
     # 11. progress against targets
     s.ev("progress", "__ann.progress()")
     # 12. blind relabel mode: Selftest Bot relabels Yueren's pairs (geometry only), answers by key
@@ -277,14 +307,14 @@ def main():
     ok("server error (too long) shown in the dialog, dialog stays open", bool(g("error_in_dialog")) and g("error_in_dialog")[0] and "too long" in g("error_in_dialog")[1], g("error_in_dialog"))
     ok("typed characters appear in the name field (real key events)", g("typed_value") == "  Selftest   Bot ", g("typed_value"))
     ok("typing letters in the dialog does not change the pair type", g("type_unchanged_while_typing") == "m", g("type_unchanged_while_typing"))
-    ok("new name tag saved, in the dropdown and current", g("name_after_add") == [NAME, NAME, True] and NAME in disk_ann, [g("name_after_add"), disk_ann])
+    ok("new name tag saved, in the dropdown and current", g("name_after_add") == [NAME_ID, NAME_ID, True, NAME] and NAME_ID in [x["id"] for x in disk_ann], [g("name_after_add"), disk_ann])
     mp = g("m_pair") or {}
-    ok("pair placed under the new tag (annotator, used_in_loss false, overlay_seen false)", mp.get("annotator") == NAME and mp.get("used_in_loss") is False and "split" not in mp and mp.get("overlay_seen") is False and mp.get("type") == "m", mp)
+    ok("pair placed under the new tag (annotator, used_in_loss false, overlay_seen false)", mp.get("annotator") == NAME_ID and mp.get("used_in_loss") is False and "split" not in mp and mp.get("overlay_seen") is False and mp.get("type") == "m", mp)
     ok("u undoes it", g("after_undo_n") == g("n0"), [g("after_undo_n"), g("n0")])
     ip = (g("i_pair") or [{}, None])
     ok("i pair: lit-end dialog; Enter accepts the inferred brighter end", "lit end" in (g("i_title") or "") and ip[0].get("lit_end") == ip[1], ip)
     q = g("i_after_q") or {}
-    ok("q toggles confidence; annotator kept; last_edited_by + history", q.get("confidence") == "unsure" and q.get("annotator") == NAME and q.get("last_edited_by") == NAME and q.get("history", [{}])[-1].get("op") == "confidence", q)
+    ok("q toggles confidence; annotator kept; last_edited_by + history", q.get("confidence") == "unsure" and q.get("annotator") == NAME_ID and q.get("last_edited_by") == NAME_ID and q.get("history", [{}])[-1].get("op") == "confidence", q)
     ok("overlay on at creation -> overlay_seen true", (g("ovl_pair") or {}).get("overlay_seen") is True, g("ovl_pair"))
     ok("targeted s without an overlay is blocked", g("targeted_blocked") is True)
     tp = g("targeted_pair") or {}
@@ -295,7 +325,7 @@ def main():
     sn = g("seed_nudged") or [0, 0]
     ok("seed nudge clamps at 10 px", sn[0] == 3 and (sn[0] ** 2 + sn[1] ** 2) ** 0.5 <= 10, sn)
     se, spair = g("seed_entry") or {}, g("seed_pair") or {}
-    ok("random s: pool random, lighting lit; log nudged with final point and pair id", se.get("outcome") == "nudged" and se.get("final_x") == g("seed0")[0] + 3 and spair.get("pool") == "random" and spair.get("lighting") == "lit" and se.get("resolved_by") == NAME, [se, spair])
+    ok("random s: pool random, lighting lit; log nudged with final point and pair id", se.get("outcome") == "nudged" and se.get("final_x") == g("seed0")[0] + 3 and spair.get("pool") == "random" and spair.get("lighting") == "lit" and se.get("resolved_by") == NAME_ID, [se, spair])
     rj = g("rejected_entry") or {}
     ok("rejected seed: typed reason logged", rj.get("outcome") == "rejected" and rj.get("reason") == "on a specular highlight", rj)
     dp = g("d_pair") or {}
@@ -306,11 +336,21 @@ def main():
        pr[0] == pr[1] and pr[2] is False and pl[0] == 0 and pl[1].get("reason") == "resumed, then not usable", [pr, pl])
     ee, es = g("exh_empty_refused") or [None, ""], g("exh_set") or [{}, ""]
     ok("exhausted mark: empty note refused, note saved, progress shows it as met", ee[0] is True and "required" in ee[1].lower() or "note" in (ee[1] or "").lower())
-    ok("exhausted mark saved with name and note; removable", (es[0] or {}).get("b", {}).get("note") == "only two edges where both change" and es[0]["b"]["by"] == NAME
+    ok("exhausted mark saved with name and note; removable", (es[0] or {}).get("b", {}).get("note") == "only two edges where both change" and es[0]["b"]["by"] == NAME_ID
        and "exhausted" in es[1] and g("exh_removed") is None, [es, g("exh_removed")])
     ok("image picker and progress show the image's data split", (g("split_label") or [""])[0].split(" · ")[0] in ("TRAIN", "VAL", "TEST") and g("split_label")[1] is True, g("split_label"))
+    aw = g("assigned_warning") or ["", 0]
+    ok("opening another annotator's image warns and asks (open / blind relabel / stay)", "assigned to Yueren" in aw[0] and aw[1] == 3, aw)
+    rc = g("rename_collision") or ["", ""]
+    ok("rename: a name colliding case-insensitively with another tag is refused in the dialog", "already used" in rc[0] and rc[1] == NAME, rc)
+    ar = g("after_rename") or []
+    ok("rename by typing: id kept, new name in the selector and the pair list, old name gone",
+       ar[:3] == [NAME_ID, "Selftest Robot", "Selftest Robot"] and ar[3] is True and ar[4] is False, ar)
+    ok("rename shows how many pairs carry the tag", "pairs on" in (g("rename_title") or ""), g("rename_title"))
+    ok("rename changes no annotation file (same ETag = same bytes)", g("etag_before") and g("etag_before") == g("etag_after"), [g("etag_before"), g("etag_after")])
+    ok("blind relabel of another annotator's image needs no further confirmation", (g("relabel_exempt") or [None, False])[1] is True, g("relabel_exempt"))
     ok("d pair: material + illumination keys", dp.get("material") == "same" and dp.get("illumination") == "different", dp)
-    ok("delete leaves a tombstone", (g("tomb") or {}).get("id") == g("d_id") and (g("tomb") or {}).get("deleted_by") == NAME)
+    ok("delete leaves a tombstone", (g("tomb") or {}).get("id") == g("d_id") and (g("tomb") or {}).get("deleted_by") == NAME_ID)
     dg = g("dragged") or {}
     ok("drag (real mouse events) logs a 'drag' edit", any(h.get("op") == "drag" for h in dg.get("history", [])), dg.get("history"))
     ok("g / w / ] edits saved", g("edits_ok") is True)
@@ -326,7 +366,7 @@ def main():
     rf = (g("relabel_file") or {}).get("relabels", [])
     ok("blind relabel: three keyed answers saved to the relabels file (m sure; i lit A unsure; d same / different)",
        [(e["type"], e.get("lit_end"), e.get("material"), e.get("illumination"), e["confidence"], e["relabeler"]) for e in rf] ==
-       [("m", None, None, None, "sure", NAME), ("i", "A", None, None, "unsure", NAME), ("d", None, "same", "different", "sure", NAME)]
+       [("m", None, None, None, "sure", NAME_ID), ("i", "A", None, None, "unsure", NAME_ID), ("d", None, "same", "different", "sure", NAME_ID)]
        and rf[0]["pair_id"] == g("relabel_first") and all(e["own_pair"] is False for e in rf), rf)
     ok("blind relabel never changes the pair file; Esc leaves the mode", g("pairs_before_relabel") == g("pairs_after_relabel") and g("relabel_exit") == [False, False], g("relabel_exit"))
     ok("review page: run loaded, pair selected by click, three profile plots with H marked", "pairs" in (g("review_counts") or "") and

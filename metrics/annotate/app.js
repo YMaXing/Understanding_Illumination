@@ -4,7 +4,7 @@
 const L = window.AnnLib;
 const $ = id => document.getElementById(id);
 const TYPE_COLOR = {i: "#ffb020", m: "#4fc3ff", b: "#d36bff", s: "#6fd08c", d: "#ff6f91"};
-const NAME_KEY = "metrics_annotator_name";
+const NAME_KEY = "metrics_annotator_id";     // the current tag's stable id (schema 1.2); names are resolved for display
 const S = {
   man: null, C: null, images: [], idx: 0, stem: null, img: null, file: null, etag: null,
   view: {ev: 0, gamma: 2.2, log: false}, x4: false, ovl: {illum: false, material: false, geom: false, regions: false}, bad: false,
@@ -22,8 +22,12 @@ async function api(path, opt = {}) {
   return {ok: r.ok, status: r.status, etag: r.headers.get("ETag"), body};
 }
 
+// S.name holds the current tag's id; S.tags the registry [{id, name, created, history}]; nameOf(id) the current name.
+function setTags(tags) { S.tags = tags; S.annotators = tags.map(t => t.id); }
+function nameOf(id) { const t = (S.tags || []).find(t => t.id === id); return t ? t.name : id; }
+
 async function loadAnnotators() {
-  S.annotators = (await api("/api/annotators")).body.annotators;
+  setTags((await api("/api/annotators")).body.annotators);
   const stored = localStorage.getItem(NAME_KEY);
   S.name = S.annotators.includes(stored) ? stored : null;
   renderNameSel();
@@ -34,9 +38,31 @@ async function addAnnotator(name) {
   try { r = await api("/api/annotators", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name})}); }
   catch (err) { return {error: `could not reach the server (${err.message || err}); is metrics/annotate/run.sh still running?`}; }
   if (!r.ok) return {error: (r.body && r.body.errors ? r.body.errors.join("; ") : `server error ${r.status}`)};
-  S.annotators = r.body.annotators;
-  setName(r.body.name);
-  return {name: r.body.name};
+  setTags(r.body.annotators);
+  setName(r.body.tag.id);
+  return {name: r.body.tag.name, id: r.body.tag.id};
+}
+
+// Rename the current tag: annotators.json only (pairs store the id, so no annotation file changes).
+async function renameTag() {
+  if (needName()) return;
+  const id = S.name, old = nameOf(id);
+  let u;
+  try { u = (await api(`/api/annotators/${encodeURIComponent(id)}/usage`)).body; } catch (e) { u = {pairs: "?", images: "?"}; }
+  let v = old, err = "";
+  for (;;) {
+    v = await askText(`Rename the name tag "${old}" (${u.pairs} pairs on ${u.images} images carry it; they will show the new name)`, v,
+                      {okLabel: "Rename", error: err, emptyError: "A name tag cannot be empty."});
+    if (!v) return renderNameSel();
+    if (v === old) return renderNameSel();
+    const ok = await ask(`Rename "${old}" to "${v}"? Only the name changes; the tag's id (${id}) and every pair stay as they are.`,
+                         [{key: "1", label: "rename", value: "yes"}, {key: "2", label: "back", value: "no"}], "yes");
+    if (ok !== "yes") { err = ""; continue; }
+    const r = await api("/api/annotators/rename", {method: "POST", headers: {"Content-Type": "application/json"},
+                                                   body: JSON.stringify({id, name: v, by: S.name})});
+    if (r.ok) { setTags(r.body.annotators); renderNameSel(); refreshAnnFilter(); renderAll(); flash(`renamed to ${v}`); return; }
+    err = (r.body.errors || [r.status]).join("; ");
+  }
 }
 
 function setName(n) {
@@ -48,8 +74,8 @@ function setName(n) {
 function renderNameSel() {
   const sel = $("namesel");
   sel.innerHTML = `<option value="">— choose your name tag —</option>` +
-    S.annotators.map(n => `<option${n === S.name ? " selected" : ""}>${esc(n)}</option>`).join("") +
-    `<option value="__new">Add new…</option>`;
+    (S.tags || []).map(t => `<option value="${esc(t.id)}"${t.id === S.name ? " selected" : ""}>${esc(t.name)}</option>`).join("") +
+    `<option value="__new">Add new…</option>` + (S.name ? `<option value="__rename">Rename this tag…</option>` : "");
   sel.classList.toggle("missing", !S.name);
 }
 
@@ -84,10 +110,29 @@ async function flush() {
 }
 
 // ------------------------------------------------------------------ images
-async function openImage(i) {
+// The image list shows the images assigned to the current tag (toolbar "mine only"); all images otherwise.
+function rebuildImageList() {
+  const mine = $("mineonly").checked && S.name ? S.all.filter(m => m.assigned_to === S.name) : S.all;
+  if ($("mineonly").checked && S.name && !mine.length) flash("no images are assigned to your tag: showing all images");
+  S.images = mine.length ? mine : S.all;
+  $("imgsel").innerHTML = S.images.map(m => `<option value="${m.stem}">${(m.split || "?").toUpperCase()} · ${m.stem}` +
+    `${m.reflective_advisory ? " · reflective" : ""}${m.assigned_to && m.assigned_to !== S.name ? ` · ${esc(nameOf(m.assigned_to))}` : ""}</option>`).join("");
+  if (S.stem) { const k = S.images.findIndex(m => m.stem === S.stem); if (k >= 0) { S.idx = k; $("imgsel").value = S.stem; } }
+}
+
+async function openImage(i, opts = {}) {
   await flush();
+  const m = S.images[(i + S.images.length) % S.images.length];
+  let relabel = false;
+  if (!opts.confirmed && S.name && m.assigned_to && m.assigned_to !== S.name) {
+    const v = await ask(`${m.stem} is assigned to ${nameOf(m.assigned_to)}, not to you. Open it anyway?`,
+                        [{key: "1", label: "open it (I will annotate it)", value: "open"},
+                         {key: "2", label: "open it for blind relabel only", value: "relabel"},
+                         {key: "3", label: "stay on the current image", value: "stay"}], "stay");
+    if (v == null || v === "stay") { if (S.stem) $("imgsel").value = S.stem; return; }
+    relabel = v === "relabel";
+  }
   S.idx = (i + S.images.length) % S.images.length;
-  const m = S.images[S.idx];
   S.stem = m.stem;
   $("imgsel").value = m.stem;
   status("loading image…");
@@ -106,12 +151,17 @@ async function openImage(i) {
     const k = el.dataset.ovl; el.disabled = !(k in S.ovlImg); if (el.disabled) { el.checked = false; S.ovl[k] = false; }
     el.parentElement.title = el.disabled ? (k === "regions" ? "n/a: no region source" : "n/a: map not available for this image") : "";
   });
+  const sb = document.querySelector('#types button[data-type="s"]');
+  sb.disabled = !targetedAvailable();
+  sb.title = sb.disabled ? TARGETED_OFF : "targeted s (maintainer-only): needs an overlay on; random s comes from the seed button";
+  if (S.type === "s" && sb.disabled) setType("m");
   S.badCanvas = null;
   renderBase();
   fit();
   status(`loaded ${m.stem} · ${(S.file.split || "?").toUpperCase()} split`, "ok");
   refreshAnnFilter();
   renderAll();
+  if (relabel) return enterRelabel();
   setTimeout(checkPending, 0);
 }
 
@@ -364,7 +414,7 @@ async function checkPending() {
   const e = S.file.s_seed_log.find(x => x.outcome === "pending");
   if (!e) return;
   if (!S.name) { flash("this image has a pending random s seed: choose your name tag, then press r"); return; }
-  const v = await ask(`A random s seed proposed ${e.proposed_at.slice(0, 16).replace("T", " ")} by ${e.proposed_by} is still pending`,
+  const v = await ask(`A random s seed proposed ${e.proposed_at.slice(0, 16).replace("T", " ")} by ${nameOf(e.proposed_by)} is still pending`,
                       [{key: "1", label: "resume it (accept, nudge or reject as usual)", value: "resume"},
                        {key: "2", label: "abandon it (asks for a reason)", value: "abandon"}], "resume");
   if (v === "resume") {
@@ -529,7 +579,7 @@ function askText(title, def, opts = {}) {
       `data-lpignore="true" data-form-type="other" spellcheck="false" value="${esc(def || "")}">` +
       `<div class="btns"><button id="m_ok">${esc(opts.okLabel || "Save")}</button> <button id="m_cancel">Cancel</button></div>`;
     $("m_hint").textContent = "Enter saves · Esc cancels";
-    $("m_err").textContent = "";
+    $("m_err").textContent = opts.error || "";
     const box = $("modal"), inp = $("m_text");
     box.hidden = false;
     S.modal = "text";
@@ -574,7 +624,12 @@ const KEYS = [
 function openHelp() { $("help").hidden = false; $("help").focus(); }
 const HOTKEYS = new Set([..."imbsduzqtwgNelxnpfrR1234[]?", "Delete", "Backspace", "Escape", "Enter", "PageUp", "PageDown",
                          "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
-function setType(t) { S.type = t; document.querySelectorAll("#types button").forEach(b => b.classList.toggle("on", b.dataset.type === t)); }
+// Targeted s is maintainer-only: it needs overlay maps, which only maintainers have. Without them the control is off.
+const TARGETED_OFF = "targeted s is maintainer-only and needs overlay maps (absent for this image); random s: use the seed button (r)";
+function targetedAvailable() { return Object.keys(S.ovlImg || {}).length > 0; }
+function setType(t) {
+  if (t === "s" && !targetedAvailable()) { flash(TARGETED_OFF); return; }
+  S.type = t; document.querySelectorAll("#types button").forEach(b => b.classList.toggle("on", b.dataset.type === t)); }
 
 // A closed dialog must not keep keyboard focus (its hidden field would swallow the next hotkey until the browser's
 // focus fix-up runs).
@@ -655,9 +710,10 @@ function visiblePairs() {
 }
 
 function refreshAnnFilter() {
-  const names = [...new Set(S.file.pairs.map(p => p.annotator))].sort();
+  const ids = [...new Set(S.file.pairs.map(p => p.annotator))].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   const cur = S.filters.ann;
-  $("f_ann").innerHTML = `<option value="">all annotators</option>` + names.map(n => `<option${n === cur ? " selected" : ""}>${esc(n)}</option>`).join("");
+  $("f_ann").innerHTML = `<option value="">all annotators</option>` +
+    ids.map(n => `<option value="${esc(n)}"${n === cur ? " selected" : ""}>${esc(nameOf(n))}</option>`).join("");
 }
 
 function renderList() {
@@ -668,9 +724,9 @@ function renderList() {
   $("progress").innerHTML = progressHtml(all);
   $("progress").querySelectorAll("button.exh").forEach(b => b.onclick = () => toggleExhausted(b.dataset.k));
   $("counts").innerHTML = `this image: ${["i", "m", "b", "s", "d"].map(t => `${t} ${cnt(t)}`).join(" · ")} · shown ${vis.length}<br>` +
-    Object.entries(byAnn).map(([a, c]) => `${esc(a)}: ${Object.entries(c).map(([t, n]) => `${t} ${n}`).join(" ")}`).join("<br>");
+    Object.entries(byAnn).map(([a, c]) => `${esc(nameOf(a))}: ${Object.entries(c).map(([t, n]) => `${t} ${n}`).join(" ")}`).join("<br>");
   $("list").innerHTML = vis.slice().reverse().map(p => `<div class="row${p.id === S.selected ? " sel" : ""}" data-id="${p.id}">` +
-    `<span style="color:${TYPE_COLOR[p.type]}">${p.type}</span><span>${esc(p.annotator)}${p.confidence === "unsure" ? " ?" : ""}</span>` +
+    `<span style="color:${TYPE_COLOR[p.type]}">${p.type}</span><span>${esc(nameOf(p.annotator))}${p.confidence === "unsure" ? " ?" : ""}</span>` +
     `<span class="dim">${p.id.slice(-7)}</span><span>${L.len(p).toFixed(0)}px</span></div>`).join("");
   $("list").querySelectorAll(".row").forEach(r => r.onclick = () => {
     const p = pairById(r.dataset.id); S.selected = p.id;
@@ -683,7 +739,7 @@ function progressHtml(all) {
   const T = S.man.targets || {}, n = f => all.filter(f).length, X = S.file.exhausted || {};
   const bar = (k, have, lo, hi, key) => {
     const ex = key && X[key], tgt = hi || lo, pct = ex ? 100 : Math.min(100, tgt ? 100 * have / tgt : 0), done = ex || have >= lo;
-    const btn = key ? `<button class="exh${ex ? " on" : ""}" data-k="${key}" title="${ex ? esc(`exhausted (${X[key].by}): ${X[key].note}`) :
+    const btn = key ? `<button class="exh${ex ? " on" : ""}" data-k="${key}" title="${ex ? esc(`exhausted (${nameOf(X[key].by)}): ${X[key].note}`) :
       "no more good pairs of this type on this image? mark it exhausted (counts as met)"}">${ex ? "exhausted" : "mark exhausted"}</button>` : "";
     return `<div class="prog"><span class="pl">${k}</span><span class="pb"><span style="width:${pct}%" class="${done ? "done" : ""}"></span></span>` +
       `<span class="pn">${have} / ${hi ? `${lo}–${hi}` : lo}</span>${btn}</div>`;
@@ -693,7 +749,7 @@ function progressHtml(all) {
   return `<div class="prog sub">image split: <b>${esc((S.file.split || "?").toUpperCase())}</b> (same targets on every split)</div>` +
     bar("i", n(p => p.type === "i"), T.i, null, "i") + bar("m", n(p => p.type === "m"), T.m, null, "m") + bar("b", n(p => p.type === "b"), T.b, null, "b") +
     bar("s random", n(p => p.type === "s" && p.pool === "random"), ...(T.s_random || [12, 15]), "s_random") +
-    `<div class="prog"><span class="pl">s targeted</span><span class="pb dimbar"></span><span class="pn">${n(p => p.type === "s" && p.pool === "targeted")} · as found</span></div>` +
+    `<div class="prog"><span class="pl">s targeted</span><span class="pb dimbar"></span><span class="pn" title="targeted s is maintainer-only">${n(p => p.type === "s" && p.pool === "targeted") || ""} maint. only</span></div>` +
     bar("d", dAll, ...(T.d || [12, 15]), "d") +
     `<div class="prog sub ${dAll && frac < need ? "warnc" : ""}">d same material, different light: ${dSM} of ${dAll} ` +
     `(${dAll ? (100 * frac).toFixed(0) : 0}%; at least ${(100 * need).toFixed(0)}%)</div>`;
@@ -704,7 +760,7 @@ async function toggleExhausted(k) {
   if (needName()) return;
   const X = S.file.exhausted || {};
   if (X[k]) {
-    const v = await ask(`Remove the "exhausted" mark for ${k}? (set by ${X[k].by}: ${X[k].note})`,
+    const v = await ask(`Remove the "exhausted" mark for ${k}? (set by ${nameOf(X[k].by)}: ${X[k].note})`,
                         [{key: "1", label: "remove the mark", value: "rm"}, {key: "2", label: "keep it", value: "keep"}], "keep");
     if (v !== "rm") return;
     pushUndo();
@@ -780,13 +836,13 @@ async function relabelLoop() {
 function renderEditor() {
   const p = pairById(S.selected);
   if (!p) { $("edit").innerHTML = `<span class="dim">none (click a pair)</span><br>next pair: type <b>${S.type}</b>, r ${S.r}`; return; }
-  const f = [["id", p.id], ["type", p.type], ["annotator", p.annotator], ["confidence", p.confidence], ["used in a loss", String(!!p.used_in_loss)],
+  const f = [["id", p.id], ["type", p.type], ["annotator", nameOf(p.annotator)], ["confidence", p.confidence], ["used in a loss", String(!!p.used_in_loss)],
              ["A", `${p.A.x}, ${p.A.y} r ${p.A.r}`], ["B", `${p.B.x}, ${p.B.y} r ${p.B.r}`], ["length", `${L.len(p).toFixed(1)} px`],
              ["overlay_seen", String(p.overlay_seen)], ["created", p.created]];
   if (p.type === "i") f.push(["lit_end", p.lit_end]);
   if (p.type === "s") f.push(["lighting", p.lighting], ["pool", p.pool], ...(p.gap_ref ? [["gap_ref", p.gap_ref]] : []));
   if (p.type === "d") f.push(["material", p.material], ["illumination", p.illumination]);
-  if (p.last_edited_by) f.push(["last edited", `${p.last_edited_by} ${p.edited}`]);
+  if (p.last_edited_by) f.push(["last edited", `${nameOf(p.last_edited_by)} ${p.edited}`]);
   if (p.note) f.push(["note", p.note]);
   $("edit").innerHTML = f.map(([k, v]) => `<span class="k">${k}</span> ${esc(String(v))}`).join("<br>");
 }
@@ -822,8 +878,9 @@ function bindToolbar() {
         okLabel: "Add name tag", emptyError: "Type your name first.",
         onSubmit: async name => (await addAnnotator(name)).error || null});
       renderNameSel();
-      if (n) flash(`name tag: ${S.name}`);
-    } else setName(v || null);
+      if (n) flash(`name tag: ${nameOf(S.name)}`);
+    } else if (v === "__rename") { await renameTag(); }
+    else { setName(v || null); rebuildImageList(); }
   };
   document.querySelectorAll("#types button").forEach(b => b.onclick = () => setType(b.dataset.type));
   $("seed").onclick = proposeSeed;
@@ -847,11 +904,14 @@ async function init() {
   S.man = (await api("/api/manifest")).body;
   S.C = S.man.constants;
   S.r = S.C.patch.default_r;
-  S.images = S.man.images;
-  $("imgsel").innerHTML = S.images.map(m => `<option value="${m.stem}">${(m.split || "?").toUpperCase()} · ${m.stem} (${m.set})</option>`).join("");
+  S.all = S.man.images;
+  S.images = S.all;
   bindToolbar(); bindCanvas(); setType("m");
   await loadAnnotators();
+  $("mineonly").onchange = () => { rebuildImageList(); renderAll(); };
+  rebuildImageList();
   const want = new URLSearchParams(location.search).get("image");
+  if (want && !S.images.some(m => m.stem === want)) { $("mineonly").checked = false; rebuildImageList(); }
   await openImage(Math.max(0, S.images.findIndex(m => m.stem === want)));
 }
 
@@ -861,6 +921,7 @@ window.__ann = {
   S, L,
   scr: (x, y) => { const r = cv().getBoundingClientRect(), q = toScr(x + 0.5, y + 0.5); return [r.left + q.x, r.top + q.y]; },
   ready: () => !!(S.img && S.file && !S.saving && !S.dirty),
+  nameOf: id => nameOf(id),
   progress: () => $("progress").textContent,
   pending: () => S.file.s_seed_log.filter(e => e.outcome === "pending").length,
   modal: () => !$("modal").hidden, err: () => $("m_err").textContent, title: () => $("m_title").textContent,

@@ -6,9 +6,9 @@
     metrics/run.sh annotate/prepare.py                                              # then: picks the imported overlays up
 
 Archive: manifest.json + <stem>/<name>.png (name in illum, material, geom). The manifest lists, per image, the image's
-SHA-256 (from its annotation file) and each PNG's SHA-256 and source. Import reads only the expected members (no
-extraction of arbitrary paths), verifies every PNG hash, refuses an image whose local TIFF / annotation file has a
-different image SHA-256, and writes <cache>/<stem>/imported/<name>.png + imported.json. Nothing goes into git.
+SHA-256 and pixel SHA-256 (from its annotation file) and each PNG's SHA-256 and source. Import reads only the expected
+members (no extraction of arbitrary paths), verifies every PNG hash, refuses an image whose annotation file has a
+different pixel SHA-256, and writes <cache>/<stem>/imported/<name>.png + imported.json. Nothing goes into git.
 """
 
 import argparse
@@ -58,7 +58,8 @@ def export(cfg, out, spec):
             files[o["name"]], sources[o["name"]] = sha(b), o["source"]
             blobs[f"{s}/{o['name']}.png"] = b
         if files:
-            man["images"][s] = dict(image_sha256=meta["image_sha256"], files=files, sources=sources)
+            man["images"][s] = dict(image_sha256=meta["image_sha256"], image_pixel_sha256=meta.get("image_pixel_sha256"),
+                                    files=files, sources=sources)
     mb = json.dumps(man, indent=1).encode()
     out = Path(out)
     with tarfile.open(out, "w:gz") as t:
@@ -84,9 +85,10 @@ def do_import(cfg, archive):
                 print(f"  skip {s}: not an image of this project")
                 bad += 1
                 continue
-            local = json.loads((ann / f"{s}.json").read_text())["image_sha256"] if (ann / f"{s}.json").exists() else None
-            if local != e["image_sha256"]:
-                print(f"  REFUSED {s}: the archive was built for image {e['image_sha256'][:12]}..., your annotation file says {str(local)[:12]}...")
+            af = json.loads((ann / f"{s}.json").read_text()) if (ann / f"{s}.json").exists() else {}
+            local, theirs = af.get("image_pixel_sha256"), e.get("image_pixel_sha256") or e.get("image_sha256")
+            if local is None or theirs != local:
+                print(f"  REFUSED {s}: the archive was built for image (pixels) {str(theirs)[:12]}..., your annotation file says {str(local)[:12]}...")
                 bad += 1
                 continue
             got = {}
@@ -101,7 +103,7 @@ def do_import(cfg, archive):
             d.mkdir(parents=True, exist_ok=True)
             for name, b in got.items():
                 (d / f"{name}.png").write_bytes(b)
-            (d / "imported.json").write_text(json.dumps(dict(archive=f"{Path(archive).name} ({arc_sha[:16]})", image_sha256=e["image_sha256"],
+            (d / "imported.json").write_text(json.dumps(dict(archive=f"{Path(archive).name} ({arc_sha[:16]})", image_pixel_sha256=local,
                                                              files=e["files"], sources=e.get("sources", {})), indent=1))
             ok += 1
     print(f"imported overlays for {ok} images ({bad} skipped or refused). Next: metrics/run.sh annotate/prepare.py")

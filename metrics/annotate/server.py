@@ -14,7 +14,11 @@ API (JSON):
   GET  /api/img/<stem>/<file>               raw.u16.gz | lI.f32.gz | valid.u8.gz | meta.json | illum.png | material.png | geom.png
   GET  /api/ann/<stem>                      the annotation file; ETag = SHA-256 of its bytes
   PUT  /api/ann/<stem>   (If-Match: etag)   replace the file: 409 if it changed meanwhile, 400 with the errors if invalid
-  GET  /api/annotators | POST {"name"}      names (trimmed, de-duplicated case-insensitively); returns the canonical name
+  GET  /api/annotators                      name tags [{id, name, created, history}] (stable ids; pairs store the id)
+  POST /api/annotators {"name"}             add a tag (trimmed; an existing name, case-insensitive, returns that tag)
+  POST /api/annotators/rename {"id","name","by"}   rename a tag: annotators.json only (no annotation file changes);
+                                            refuses empty names and case-insensitive collisions with another tag
+  GET  /api/annotators/<id>/usage           how many pairs (and images) carry the tag
   POST /api/seed/<stem>  {"annotator"} (If-Match)   propose a random-s seed: a uniform valid pixel from
                                             random.Random(f"{seed_base}:{stem}:{index}"), appended to s_seed_log
 Integrity rules on PUT (besides the schema): image / set / schema_version / size fixed; s_seed_log append-only (its
@@ -40,6 +44,7 @@ from urllib.parse import urlparse
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+from core import annotators as AN  # noqa: E402  (stdlib only)
 from core import schema as SC  # noqa: E402  (stdlib only)
 import npyread  # noqa: E402  (stdlib only)
 
@@ -49,7 +54,6 @@ STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "
           "/style.css": "style.css"}
 REVIEW_STATIC = {"/review.html": "review.html", "/review.js": "review.js"}      # only with --review
 IMG_FILES = {"raw.u16.gz", "lI.f32.gz", "valid.u8.gz", "meta.json", "illum.png", "material.png", "geom.png"}
-NAME_RE = re.compile(r"^\S(.*\S)?$")
 SEED_IMMUTABLE = ("index", "seed", "x", "y", "proposed_at", "proposed_by")
 LOCK = threading.Lock()
 
@@ -219,29 +223,41 @@ class Store:
     def annotators_path(self):
         return self.ann / "annotators.json"
 
+    def tags(self):
+        return AN.load(self.annotators_path())["annotators"]
+
     def annotators(self):
-        p = self.annotators_path()
-        return json.loads(p.read_text(encoding="utf-8"))["annotators"] if p.exists() else []
+        """Known annotator ids."""
+        return [a["id"] for a in self.tags()]
 
     def add_annotator(self, name):
-        if any(ord(c) < 32 or ord(c) == 127 for c in str(name)):
-            raise ValueError("a name tag cannot contain control characters")
-        name = " ".join(str(name).split())
-        if not name or not NAME_RE.match(name):
-            raise ValueError("a name tag needs at least one visible character")
-        if len(name) > 64:
-            raise ValueError(f"name tag too long ({len(name)} characters; at most 64)")
         with LOCK:
-            names = self.annotators()
-            for n in names:
-                if n.casefold() == name.casefold():
-                    return n, names
-            names = names + [name]
-            p = self.annotators_path()
-            tmp = p.with_name(f".{p.name}.tmp{os.getpid()}")
-            tmp.write_text(json.dumps(dict(schema_version=self.manifest["schema_version"], annotators=names), indent=1) + "\n")
-            os.replace(tmp, p)
-            return name, names
+            obj = AN.load(self.annotators_path())
+            e, created = AN.add(obj, name)
+            if created:
+                AN.save(self.annotators_path(), obj)
+            return e, obj["annotators"]
+
+    def rename_annotator(self, id_, name, by):
+        with LOCK:
+            obj = AN.load(self.annotators_path())
+            if by not in {a["id"] for a in obj["annotators"]}:
+                raise ValueError("choose your own name tag first")
+            e, changed = AN.rename(obj, id_, name, by)
+            if changed:
+                AN.save(self.annotators_path(), obj)
+            return e, obj["annotators"]
+
+    def usage(self, id_):
+        n_pairs = n_img = 0
+        for p in sorted(self.ann.glob("*.json")):
+            if p.name == "annotators.json":
+                continue
+            obj = json.loads(p.read_text(encoding="utf-8"))
+            k = sum(1 for q in obj["pairs"] if q["annotator"] == id_)
+            n_pairs += k
+            n_img += bool(k) or obj.get("assigned_to") == id_
+        return dict(id=id_, pairs=n_pairs, images=n_img)
 
     # ---------------------------------------------------------------- random s pool
     def propose_seed(self, stem, annotator, if_match):
@@ -273,7 +289,7 @@ class Store:
     def summary(self):
         out = []
         for stem, m in self.images.items():
-            d = dict(stem=stem, set=m["set"], split=m.get("split"), counts={}, by_annotator={}, exhausted=[])
+            d = dict(stem=stem, set=m["set"], split=m.get("split"), assigned_to=m.get("assigned_to"), counts={}, by_annotator={}, exhausted=[])
             if self.path(stem).exists():
                 obj = json.loads(self.path(stem).read_text(encoding="utf-8"))
                 d["split"], d["exhausted"] = obj.get("split"), sorted(obj.get("exhausted") or {})
@@ -358,7 +374,10 @@ class Handler(BaseHTTPRequestHandler):
         if u == "/api/images":
             return self.send(200, S.summary())
         if u == "/api/annotators":
-            return self.send(200, dict(annotators=S.annotators()))
+            return self.send(200, dict(annotators=S.tags()))
+        m = re.fullmatch(r"/api/annotators/([a-z0-9_]+)/usage", u)
+        if m:
+            return self.send(200, S.usage(m.group(1)))
         m = re.fullmatch(r"/api/img/([^/]+)/([^/]+)", u)
         if m:
             stem, name = m.groups()
@@ -408,10 +427,17 @@ class Handler(BaseHTTPRequestHandler):
         S = self.store
         if u == "/api/annotators":
             try:
-                name, names = S.add_annotator(self.body().get("name", ""))
+                e, tags = S.add_annotator(self.body().get("name", ""))
             except ValueError as e:
                 return self.send(400, dict(errors=[str(e)]))
-            return self.send(200, dict(name=name, annotators=names))
+            return self.send(200, dict(tag=e, annotators=tags))
+        if u == "/api/annotators/rename":
+            b = self.body()
+            try:
+                e, tags = S.rename_annotator(b.get("id", ""), b.get("name", ""), b.get("by", ""))
+            except ValueError as e:
+                return self.send(400, dict(errors=[str(e)]))
+            return self.send(200, dict(tag=e, annotators=tags))
         m = re.fullmatch(r"/api/relabel/([^/]+)", u)
         if m:
             stem = m.group(1)
@@ -430,7 +456,7 @@ class Handler(BaseHTTPRequestHandler):
             stem = m.group(1)
             if not self.stem_ok(stem):
                 return
-            who = " ".join(str(self.body().get("annotator", "")).split())
+            who = str(self.body().get("annotator", ""))
             if who not in S.annotators():
                 return self.send(400, dict(errors=["choose a name tag first"]))
             entry, et, obj = S.propose_seed(stem, who, self.headers.get("If-Match"))

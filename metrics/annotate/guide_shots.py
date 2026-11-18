@@ -160,10 +160,16 @@ def build(url, img):
     s.key("Delete"); s.wait("__ann.modal()"); s.append({"type": "on a specular highlight"}); shot("dialog_reject.png", MODAL_CLIP)
     s.key("Enter"); s.ready()
     # a pending seed is offered again when the image is reopened
-    s.key("r"); s.wait("!!__ann.S.seed"); s.append({"nav": url}); s.ready(); s.ev("lab2", LAB)
+    s.key("r"); s.wait("!!__ann.S.seed"); s.append({"nav": url})
+    s.wait("__ann.modal() && __ann.title().includes('assigned to')"); shot("dialog_assigned.png", MODAL_CLIP); s.key("1")
+    s.ready(); s.ev("lab2", LAB)
     s.wait("__ann.modal() && __ann.title().includes('still pending')"); shot("dialog_pending_seed.png", MODAL_CLIP)
     s.key("2"); s.wait("__ann.modal() && document.getElementById('m_text')"); s.append({"type": "stopped for the day"})
     shot("dialog_abandon.png", MODAL_CLIP); s.key("Enter"); s.ready()
+    # rename the current tag
+    s.ev("ren", "(()=>{const s=document.getElementById('namesel'); s.value='__rename'; s.dispatchEvent(new Event('change')); return true})()")
+    s.wait("__ann.modal() && document.getElementById('m_text')"); s.typekeys("Ana Lopez Reyes"); shot("dialog_rename.png", MODAL_CLIP)
+    s.key("Escape"); s.wait("!__ann.modal()")
     # exhausted mark
     s.click_js("(()=>{const b=document.querySelector('#progress button.exh[data-k=\"b\"]'); const r=b.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()")
     s.wait("__ann.modal() && document.getElementById('m_text')"); s.append({"type": "no other edge where material and shadow change together"})

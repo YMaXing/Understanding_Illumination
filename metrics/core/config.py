@@ -115,7 +115,9 @@ def _stub(name):
     m = types.ModuleType(name)
 
     def __getattr__(attr):
-        raise ImportError(f"{name}.{attr}: {name} is not in this clone (git-ignored); the metrics hooks do not use it")
+        raise ImportError(f"{name}.{attr} was used, but {name} is a placeholder: the file log_chromaticity/{name}.py is "
+                          f"missing from this clone (git-ignored). The metrics hooks never use it; whatever called "
+                          f"{name}.{attr} needs the real log_chromaticity/ folder.")
     m.__getattr__ = __getattr__
     m.__metrics_stub__ = True
     return m

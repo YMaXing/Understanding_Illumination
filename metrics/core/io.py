@@ -18,6 +18,18 @@ class PredictionError(ValueError):
     pass
 
 
+def pixel_sha256(I):
+    """Identity of the decoded image: SHA-256 of '<shape>|<dtype>|' + the C-contiguous bytes of loader.read's array
+    (uint16 RGB). Unchanged by metadata edits (e.g. a Windows Explorer rating), unlike the file hash."""
+    import hashlib
+    a = np.ascontiguousarray(I)
+    return hashlib.sha256(f"{a.shape}|{a.dtype}|".encode() + a.tobytes()).hexdigest()
+
+
+def read_raw(cfg, path):
+    return K.import_hook(cfg["loader"]["read"], cfg["loader"].get("optional_imports"))(path)
+
+
 def validity_mask(cfg, I, loader_mask=None):
     v = cfg["validity"]
     ok = np.all(I > v["eps_dn"], axis=-1) & np.all(I < v["sat_dn"], axis=-1)

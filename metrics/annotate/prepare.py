@@ -57,14 +57,19 @@ class HashMismatch(SystemExit):
 
 
 def check_hash(cfg, stem):
-    """The TIFF must be byte-identical to the one the annotations were made on."""
+    """Image identity (Checkpoint 6): the decoded pixels must match the annotation file's image_pixel_sha256. A file
+    whose bytes differ but whose pixels match (metadata edited, e.g. rated in Windows Explorer) is accepted with a
+    warning; different pixels are refused."""
     ann = json.loads((K.repo_path(cfg["paths"]["annotations"]) / f"{stem}.json").read_text())
     path = K.image_path(cfg, stem)
-    got = K.sha256(path)
-    if got != ann["image_sha256"]:
-        raise HashMismatch(f"{stem}: {path} has SHA-256 {got[:16]}..., but its annotation file was made on "
-                           f"{ann['image_sha256'][:16]}... Refusing: point dataset.val_set (config.local.yaml) at the "
-                           "project's copy of the image set.")
+    if K.sha256(path) == ann["image_sha256"]:
+        return path, ann
+    px = IO.pixel_sha256(IO.read_raw(cfg, path))
+    if px != ann["image_pixel_sha256"]:
+        raise HashMismatch(f"{stem}: the pixels of {path} differ from the image the annotations were made on (pixel SHA-256 "
+                           f"{px[:16]}... vs {ann['image_pixel_sha256'][:16]}...). Refusing: point dataset.val_set "
+                           "(config.local.yaml) at the project's copy of the image set.")
+    print(f"  warning {stem}: file bytes differ from the annotated copy, pixels identical (metadata edited?): accepted", flush=True)
     return path, ann
 
 
@@ -73,7 +78,7 @@ def prepare_image(cfg, stem, cache, force=False):
     path, ann = check_hash(cfg, stem)
     if (d / "meta.json").exists() and not force:
         meta = json.loads((d / "meta.json").read_text())
-        if meta.get("image_sha256") == ann["image_sha256"] and meta.get("overlay_inputs") == overlay_inputs(cfg, stem, d):
+        if meta.get("image_pixel_sha256") == ann["image_pixel_sha256"] and meta.get("overlay_inputs") == overlay_inputs(cfg, stem, d):
             return meta
     d.mkdir(parents=True, exist_ok=True)
     set_name = K.image_set(cfg, stem)
@@ -106,7 +111,7 @@ def prepare_image(cfg, stem, cache, force=False):
                 H=img["H"], W=img["W"], noise=[list(p) for p in IO.noise_params(cfg, img)],
                 tone_ref=float(max(np.percentile(img["I"].astype(np.float32), 99.5), 1.0)),
                 lI_range=[float(np.percentile(lv, 0.5)), float(np.percentile(lv, 99.5))] if lv.size else [0.0, 11.1],
-                image_sha256=ann["image_sha256"], overlays=overlays, regions=None,
+                image_sha256=ann["image_sha256"], image_pixel_sha256=ann["image_pixel_sha256"], overlays=overlays, regions=None,
                 built_at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"))
     (d / "meta.json").write_text(json.dumps(meta, indent=1))
     return meta
@@ -120,6 +125,11 @@ def overlay_inputs(cfg, stem, d):
                 geom=cfg["maps"]["geom_v1_1"]["dirs"].get(s), imported=K.sha256(imp) if imp.exists() else None)
 
 
+def _ann(cfg, stem):
+    p = K.repo_path(cfg["paths"]["annotations"]) / f"{stem}.json"
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
 def manifest(cfg, metas, cache):
     A, P, T, PR = cfg["annotate"], cfg["patch"], cfg["thresholds"], cfg["pairs"]
     return dict(
@@ -128,7 +138,9 @@ def manifest(cfg, metas, cache):
         relabels=str(K.repo_path(A["relabels"])), targets=A["targets"],
         cache=str(cache), host=A["host"], port=A["port"], seed_base=str(A["seed_base"]),
         images=sorted([dict(stem=m["stem"], set=m["set"], group=K.group_of(cfg, m["set"]),
-                            annotator_group=K.annotator_group(cfg, m["set"]), split=K.split_of(cfg, m["stem"]), H=m["H"], W=m["W"],
+                            annotator_group=K.annotator_group(cfg, m["set"]), split=K.split_of(cfg, m["stem"]),
+                            assigned_to=_ann(cfg, m["stem"]).get("assigned_to"),
+                            reflective_advisory=bool(_ann(cfg, m["stem"]).get("reflective_advisory")), H=m["H"], W=m["W"],
                             overlays=[o["name"] for o in m["overlays"]]) for m in metas],
                       key=lambda x: (A["image_order"].index(x["split"]) if x["split"] in A["image_order"] else 9, x["stem"])),
         constants=dict(validity=cfg["validity"], patch=P, tau=T["tau"], snr_divisor=T["snr_divisor"],
