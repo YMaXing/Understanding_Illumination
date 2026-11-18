@@ -1,5 +1,5 @@
 {
- "schema_version": "1.1",
+ "schema_version": "1.2",
  "image": "taiwei_cui_097",
  "set": "glossy_dev",
  "split": "train",
@@ -7,6 +7,8 @@
  "width": 768,
  "height": 1023,
  "image_sha256": "978a413b3fc15691852ec2efe351f3f720e30df9f0dccfb010c6e0ddc8717d6e",
+ "image_pixel_sha256": "885cf6bd3b33b8d69c4f61c8fff19050a04374d1dec1c90495871f6702a039f6",
+ "assigned_to": "yueren",
  "pairs": [
   {
    "id": "t=1794691604500",
@@ -25,10 +27,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:26:44.500Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -81,10 +83,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:26:49.512Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -139,10 +141,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:27:22.947Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -221,10 +223,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:27:28.073Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -290,10 +292,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:27:32.408Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -348,10 +350,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:27:36.484Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -428,10 +430,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:27:41.484Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -522,10 +524,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:27:59.207Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -631,10 +633,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:28:11.618Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -701,10 +703,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:28:16.941Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -769,10 +771,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:28:21.597Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -839,10 +841,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:28:30.946Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -909,10 +911,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:28:35.893Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1001,10 +1003,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:28:41.888Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1071,10 +1073,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:29:01.726Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1114,10 +1116,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:29:05.588Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1157,10 +1159,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:29:08.965Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1200,10 +1202,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:29:12.532Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1243,10 +1245,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:29:15.637Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1286,10 +1288,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:29:25.081Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1329,10 +1331,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:29:28.100Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1372,10 +1374,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:29:31.012Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1415,10 +1417,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:29:37.731Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1458,10 +1460,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:29:43.236Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -1494,10 +1496,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:30:15.781Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1537,10 +1539,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:30:20.367Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1580,10 +1582,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:30:24.681Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1623,10 +1625,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:30:28.041Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1666,10 +1668,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:30:32.772Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1709,10 +1711,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:30:39.724Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1752,10 +1754,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:30:48.001Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1795,10 +1797,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:30:54.124Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1838,10 +1840,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:31:00.760Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -1874,10 +1876,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:31:05.117Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1917,10 +1919,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:31:09.263Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -1960,10 +1962,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:31:14.068Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -1996,10 +1998,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:31:17.345Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -2039,10 +2041,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:31:20.468Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -2082,10 +2084,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:31:26.329Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -2125,10 +2127,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:31:29.394Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -2168,10 +2170,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:31:32.317Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -2211,10 +2213,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:31:55.984Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -2292,10 +2294,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:32:01.674Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -2365,10 +2367,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:32:04.780Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -2450,10 +2452,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:32:07.022Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -2523,10 +2525,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:32:09.223Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -2596,10 +2598,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:32:11.122Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -2677,10 +2679,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:32:12.964Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -2758,10 +2760,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:32:29.447Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -2805,10 +2807,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:32:35.472Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -2852,10 +2854,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:32:36.539Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -2899,10 +2901,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:32:37.390Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -2946,10 +2948,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:32:51.054Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -2993,10 +2995,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:35:54.358Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3028,10 +3030,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:35:58.752Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3063,10 +3065,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:36:03.207Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3098,10 +3100,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:36:08.779Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3133,10 +3135,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:36:16.677Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3168,10 +3170,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:36:42.068Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3203,10 +3205,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:01.679Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3238,10 +3240,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:12.564Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3286,10 +3288,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:16.111Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3334,10 +3336,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:17.638Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3438,10 +3440,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:22.340Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3486,10 +3488,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:28.835Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3534,10 +3536,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:30.095Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3582,10 +3584,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:38.203Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3617,10 +3619,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:48.709Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3652,10 +3654,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:50.631Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3687,10 +3689,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:54.674Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3746,10 +3748,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:55.822Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3793,10 +3795,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:56.880Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3840,10 +3842,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:37:57.854Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3887,10 +3889,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:05.117Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3922,10 +3924,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:06.207Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3957,10 +3959,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:07.403Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -3992,10 +3994,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:12.075Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4027,10 +4029,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:13.160Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4062,10 +4064,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:14.466Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4097,10 +4099,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:15.255Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4132,10 +4134,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:34.616Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4206,10 +4208,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:36.117Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4260,10 +4262,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:37.188Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4329,10 +4331,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:39.613Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4383,10 +4385,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:40.813Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4437,10 +4439,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:42.218Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4501,10 +4503,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:43.767Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4567,10 +4569,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:46.276Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4641,10 +4643,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:48.958Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4705,10 +4707,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:38:57.914Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4771,10 +4773,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:39:01.830Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4835,10 +4837,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:39:04.933Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4899,10 +4901,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:39:06.968Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -4965,10 +4967,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:39:28.383Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5031,10 +5033,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:39:31.371Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5095,10 +5097,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:43:09.939Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5143,10 +5145,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:43:11.721Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5191,10 +5193,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:43:12.908Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5239,10 +5241,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:43:13.707Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5287,10 +5289,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:43:15.216Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5335,10 +5337,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:43:16.238Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5383,10 +5385,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:43:17.180Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5431,10 +5433,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:43:18.541Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5479,10 +5481,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:43:22.419Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5527,10 +5529,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:43:25.998Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5595,10 +5597,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:43:27.886Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",
@@ -5643,10 +5645,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-14T21:43:29.269Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "taiwei_cui_097",

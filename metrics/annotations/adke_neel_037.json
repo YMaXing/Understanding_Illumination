@@ -1,5 +1,5 @@
 {
- "schema_version": "1.1",
+ "schema_version": "1.2",
  "image": "adke_neel_037",
  "set": "glossy_dev",
  "split": "train",
@@ -7,6 +7,8 @@
  "width": 768,
  "height": 1019,
  "image_sha256": "be2fbc3f69a0c1f4609cb446f75e6566b0c54179b70438fe66429bb15dd81147",
+ "image_pixel_sha256": "c8545e85e80165817990334d1eda51ec4aa631c7ba890ce83919ee053f86f990",
+ "assigned_to": "yueren",
  "pairs": [
   {
    "id": "t=1794551741856",
@@ -25,10 +27,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:35:41.856Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -102,10 +104,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:35:47.075Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -171,10 +173,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:35:51.664Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -226,10 +228,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:35:59.698Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -281,10 +283,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:36:04.567Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -336,10 +338,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:36:10.568Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -391,10 +393,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:37:31.770Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -434,10 +436,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:37:38.306Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -491,10 +493,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:37:43.890Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -534,10 +536,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:37:56.376Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -577,10 +579,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:38:04.573Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -620,10 +622,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:38:30.961Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -697,10 +699,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:38:39.609Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -826,10 +828,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:39:10.602Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -893,10 +895,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:39:46.817Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "lit_end": "A",
    "legacy": {
     "v0": {
@@ -948,10 +950,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:07.467Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1016,10 +1018,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:10.101Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1094,10 +1096,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:11.313Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1162,10 +1164,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:16.002Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1230,10 +1232,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:20.644Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1308,10 +1310,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:28.102Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1356,10 +1358,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:32.358Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1404,10 +1406,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:36.502Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1492,10 +1494,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:41.007Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1540,10 +1542,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:47.514Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1588,10 +1590,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:49.674Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1636,10 +1638,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:50.914Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1684,10 +1686,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:53.060Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1732,10 +1734,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:41:55.226Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1780,10 +1782,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:42:10.031Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1840,10 +1842,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:42:13.637Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1898,10 +1900,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:42:23.611Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1946,10 +1948,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:42:38.977Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -1994,10 +1996,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:42:45.755Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2042,10 +2044,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:42:53.480Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2077,10 +2079,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:43:04.423Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2130,10 +2132,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:43:06.914Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2165,10 +2167,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:43:09.010Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2218,10 +2220,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:43:16.097Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2266,10 +2268,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:43:23.986Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2336,10 +2338,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:43:32.095Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2396,10 +2398,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:43:41.535Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2444,10 +2446,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:43:46.208Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2492,10 +2494,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:43:47.677Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2540,10 +2542,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:44:09.579Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2588,10 +2590,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:44:29.184Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",
@@ -2658,10 +2660,10 @@
    "confidence": "sure",
    "used_in_loss": false,
    "overlay_seen": "unknown",
-   "annotator": "Yueren",
+   "annotator": "yueren",
    "created": "2026-11-13T06:44:43.876Z",
    "note": "",
-   "schema_version": "1.1",
+   "schema_version": "1.2",
    "legacy": {
     "v0": {
      "image": "adke_neel_037",

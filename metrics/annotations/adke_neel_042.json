@@ -1,5 +1,5 @@
 {
- "schema_version": "1.1",
+ "schema_version": "1.2",
  "image": "adke_neel_042",
  "set": "draw54",
  "split": "train",
@@ -7,6 +7,8 @@
  "width": 768,
  "height": 1020,
  "image_sha256": "ef9d2d0ceaaf5f5023a05343cba7432081808b529aad2286f8978bdf78d4318f",
+ "image_pixel_sha256": "679d4171fb2d90d89fb74b924981932041a5e50d2332f74eda397cbb8bd8378e",
+ "assigned_to": "annotator_b",
  "pairs": [],
  "s_seed_log": [],
  "legacy": {},
