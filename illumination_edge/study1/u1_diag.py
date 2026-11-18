@@ -4,6 +4,7 @@
     illumination_edge/run.sh study1/u1_diag.py compute [--workers 5]
     illumination_edge/run.sh study1/u1_diag.py report
     illumination_edge/run.sh study1/u1_diag.py blockers        # which stage keeps each target out of the material mask
+    illumination_edge/run.sh study1/u1_diag.py blockers --groups i_hit --out blockers_i.json   # the same for the 397 hit i pairs
     env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 geometry/dedicated/.venv/bin/python illumination_edge/study1/plots.py u1
         (figures; matplotlib is not in the detector environment, so the figures are drawn from the JSON in another one)
 
@@ -167,16 +168,23 @@ def _blockers(job):
 def cmd_blockers(a):
     T = json.loads((S.OUT / "targets.json").read_text())
     T["cb26"] = cb26_targets()
+    groups = tuple(a.groups.split(","))
     per = {s: [] for s in S.DEV_STEMS}
-    for g in ("lightness56", "cb26"):
+    for g in groups:
         for q in T[g]:
             per[q["image"]].append((g, q))
     rows = []
     with ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn")) as ex:
         for rr in ex.map(_blockers, [(s, per[s]) for s in S.DEV_STEMS if per[s]]):
             rows += rr
-    summ = {g: {bk: sum(r["blocker"] == bk for r in rows if r["group"] == g) for bk in BLOCK} for g in ("lightness56", "cb26")}
-    (OUT / "blockers.json").write_text(json.dumps(dict(summary=summ, rows=rows), indent=1))
+    summ = {g: {bk: sum(r["blocker"] == bk for r in rows if r["group"] == g) for bk in BLOCK} for g in groups}
+    for g in groups:
+        G = [r for r in rows if r["group"] == g]
+        summ[g]["n"] = len(G)
+        summ[g]["fine D >= lo within 2 px"] = sum(r["blocker"] != BLOCK[0] for r in G)
+        summ[g]["per_image_fine_D_ge_lo"] = {s: f"{sum(r['blocker'] != BLOCK[0] for r in G if r['image'] == s)} / {sum(r['image'] == s for r in G)}"
+                                             for s in S.DEV_STEMS}
+    (OUT / a.out).write_text(json.dumps(dict(groups=groups, summary=summ, rows=rows), indent=1))
     print(json.dumps(summ, indent=1))
 
 
@@ -273,6 +281,8 @@ def main():
     sub.add_parser("report")
     bl = sub.add_parser("blockers")
     bl.add_argument("--workers", type=int, default=5)
+    bl.add_argument("--groups", default="lightness56,cb26", help="comma-separated: lightness56, cb26, i_hit, b_all")
+    bl.add_argument("--out", default="blockers.json")
     a = ap.parse_args()
     {"compute": cmd_compute, "report": cmd_report, "blockers": cmd_blockers}[a.cmd](a)
 

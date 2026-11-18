@@ -3554,3 +3554,90 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - `outputs/study1/u1_diag/summary.json`: `0db785d95cddfba28ffdcdbe4b83654523927e20ba78a937f9e4a6bb2a8f3d29`
   - `outputs/study1/u1_diag/blockers.json`: `b6ac8387b80004d5f3f27f0dbd64af6b6062c9ea022271c7a4ec830054f23dec`
   - `outputs/study1/u1_diag/report.md`: `f2b544b2437cc42e93781935c46d121b18de09f8624f6a60b73426747755d629`
+
+## 2026-11-18: Study 1 Checkpoint 1a items 3–6 (read-only provenance; count reconciliation; blind review sub-deck; i-pair blockers)
+
+- **Provenance table** (`study1/provenance.py`; `outputs/study1/provenance/provenance.md`, `provenance.csv`,
+  `usage.json`).
+  - Read-only: built from lists, pair files and DECISIONS.md. Nothing was detected, scored or opened.
+  - One row per stem of `image_data/` (503).
+  - **Uses:** 140, extracted from DECISIONS.md by a delegated read and spot-checked; each cites its heading line.
+    By class: 58 selection, 52 diagnostic, 24 annotation, 4 confirmation, 2 viewed only.
+  - **Annotated stems:** only 46 have pairs: dev 10, held-out 15, glossy dev 12, glossy confirmation 9.
+  - **The "new batch of 15" is not defined in any repository file.**
+  - **[flag] The fresh range is not clean.** Draw ranks 26–199 include 14 glossy40 images used in selection, among
+    them 2 glossy dev and 5 glossy confirmation images.
+  - **(a) 161 stems:** 160 non-glossy fresh-range stems plus acharya_mrudula_068. Their only uses are the two
+    pool-wide image-only computations (thumbnail correlation, gloss score).
+  - **(b) 277 stems:** 267 glossy-screen stems (preview page built; screen never started), the 9 reserves at ranks
+    17–25, and visaria_keval_087.
+  - **(c) 65 stems:** dev 10, held-out 15, glossy 40.
+  - Sets are to be assigned by the owner. **No non-dev P-COLOURBLIND pairs enter any diagnostic** until then.
+- **P-COLOURBLIND counts reconciled** (`outputs/study1b/cues.json`):
+  - P-COLOURBLIND = 107 pairs (saturation excluded): 26 dev + 81 the 15 (82 with one saturated pair).
+  - "97" is the subset with Study 1b's continuation cue defined: 23 dev + 74 the 15.
+  - "The other 81" is correct against 107. "97 − 26 = 71" mixes the two bases: like for like, it is 107 − 26 = 81, or
+    97 − 23 = 74.
+- **Blind review sub-deck** (`study1/review_subdeck.py`; `outputs/study1/review_subdeck/review_dev_sub.html`):
+  - **Targets (59):** 58 are among the 378 dev items and keep their IDs. 1 was added as R-dev-379: 1794167698017
+    (080), a new confusion under the default.
+  - **Controls:** 59 non-target dev items, default_rng(0).
+  - **Order:** 118 items, shuffled with default_rng(0). Item IDs are not displayed.
+  - **Hidden from the page:** no target / control marking, no cause_key, no blocking stage.
+  - **Verdict storage:** the full review's storage key and export formats, so verdicts merge with the full review.
+  - **Carry-over:** items with a verdict when the sub-deck is first opened are recorded once and not shown.
+  - **Checks:** the new item's record equals `per_pair.json`; a re-rendered existing 080 crop is byte-identical;
+    headless render shows 118 items; carry-over hides seeded verdicts.
+  - **[flag] The 20 existing verdicts are not on disk** (exports/ is empty). They live in the reviewer's browser
+    storage, so the sub-deck finds them there; the exact list is unknown until exported.
+  - The target / control key (`subdeck_key.json`) and `key_ext.json` (for `precision_char.py merge`) are never in the
+    page. No results are computed until the owner says the sub-deck is done.
+- **i-pair blockers (information only;** `u1_diag.py blockers --groups i_hit` → `blockers_i.json`):
+  - Of 397 hit i pairs, 210 reach fine D ≥ lo within 2 px.
+  - First blocking stage: fine D < lo 187, NMS 26, coarse gating 132, length 15, released by H35-SB 37.
+  - Per image, fine D ≥ lo: 084 82 / 85, 083 39 / 57, 090 32 / 75, 082 4 / 56. No change is proposed.
+- **Hashes:**
+  - `outputs/study1/provenance/provenance.csv`: `7e3ca66b0e3cdb105e4cabc05ca4302605ec4fafd54b0e5277ae7fcc06a43f64`
+  - `outputs/study1/provenance/usage.json`: `cd64cff3f2b97991f8330755fee7f8eac5e718131eca86f7e83cf6bb8bf3ccf3`
+  - `outputs/study1/review_subdeck/review_dev_sub.html`: `e2267c1aa9f29a13abadff410a74a891a51068f8a5dfe13a60a0866869235293`
+  - `outputs/study1/review_subdeck/subdeck_key.json`: `bc3ea6f0f3f325e3cee7bc0b0a74d0cce4827b962268470809c1b4ed2dfd882f`
+  - `outputs/study1/u1_diag/blockers_i.json`: `aeac912d531791d99094d2b537e9da9aaba8284c1cf66ff663daa08bbeba0b32`
+
+## 2026-11-18: Study 1 owner decisions after the provenance table: sets, confirmation 15, verdict merge (owner)
+
+- **Former held-out 15 = dev from now on.**
+  - Their 81 P-COLOURBLIND pairs (saturation excluded; Study 1b `cues.json`) join the Phase 2–3 diagnostics as a
+    **secondary target list**. It is reported separately and marked **"labels not precision-reviewed"**.
+  - The 59 dev targets under review stay the primary list.
+- **Confirmation set (Phase 4 held-out):**
+  - The first 15 stems of provenance list (a) in sample.json draw-rank order from rank 26, skipping glossy40 stems
+    (none fall in this range; the first glossy stem is at rank 78). This gives ranks 26–40.
+  - **No detection, scoring or viewing by Study 1.** The owner's teammate annotates them with the existing tool and
+    ANNOTATION_GUIDE.md. The annotations are frozen before Phase 4.
+  - The rest of the fresh range (ranks 41–199, minus the glossy40 stems) stays reserved.
+  - File SHA-256, recomputed and equal to sample.json's (`outputs/study1/confirm15.json`):
+    - rank 26, `acharya_mrudula_106`: `5705e4b140246b04d2b265d2686e00fedcb3d17164ee37aba55c806019ea4eed`
+    - rank 27, `gade_surabhi_017`: `df420e7de876cced7e74a248d843df12aedeeac0e98b9a16b26fc51c184faec1`
+    - rank 28, `adke_neel_039`: `914c0e4b28d38b3cda81d36bfa84a58106f14687cf7ecf9d5b261503368b49b8`
+    - rank 29, `adke_neel_038`: `538ff318b270cbbe4ae4ef584bf23ea015d5d5bf588284848e7830b49f822115`
+    - rank 30, `amir_adnan_067`: `47f7867fe02494bd111ec6a459a1ea1af0b27d3ecf976d6f172a21344c0e4c4f`
+    - rank 31, `visaria_keval_048`: `55a1731751f18b6f64a7297b614a0abb431206ae5252f6c2d856a535665df383`
+    - rank 32, `amir_adnan_056`: `0b845f034b2cc7e670680e0185d989b95a022359c030a05c1e4ec85931e31e19`
+    - rank 33, `amir_adnan_094`: `50734c3d4513cc8a223e3ff25949c97e31bebad4e0cdd8fb823d49a8492e55c1`
+    - rank 34, `visaria_keval_063`: `955918200ba245790e05c27506e439af5463626f5d8bc5fb6ea0f1dff05fb477`
+    - rank 35, `acharya_mrudula_055`: `62c2f954baf644f9d2926e2039f23948de8969e5971ebf37902d02aca6c9ab0f`
+    - rank 36, `acharya_mrudula_033`: `9b43ea6b9a1b50cebe207b6f2b3f0cf1a921a5cc91e250f9fd067dea5b561eeb`
+    - rank 37, `gade_surabhi_015`: `bea72739e2bfe4d420c234672e8a335dbd00d6f6e6494c158f6488d3d181c848`
+    - rank 38, `taiwei_cui_107`: `81daa96b8694e2cadf4abbfeb1874e90104fccfeab12a01a8bd8d013d60b57e1`
+    - rank 39, `baskar_akilan_011`: `d68ed36431caa1a45d3235e5b65eaeb7f482b6765ed98a67ae3a89377277619a`
+    - rank 40, `baskar_akilan_091`: `9ec2a82cf27f73cc5313447503ba92e76c380538f7724247e3983aed72323485`
+- **Sub-deck path:** every recorded path is already `outputs/study1/review_subdeck/review_dev_sub.html` (DECISIONS.md,
+  `study1/review_subdeck.py`). Only my chat message gave the Windows absolute form, so no file needed a fix.
+  - The owner reports 107 items shown with 11 already reviewed. So 11 of the 20 earlier verdicts fall in the
+    118-item sub-deck, and browser storage is shared as intended.
+- **"load JSON" (review pages):** tested on a copy of `review_dev.html` (headless Chrome, seeded storage).
+  - It **merges by item ID.** Stored-only items are kept and file-only items are added.
+  - **On a conflict the file's record replaces the stored one, even when it is older.**
+  - Added `study1/merge_verdicts.py`: an offline merge in which the newest `at` wins, conflicts are listed, and
+    mixed page keys are refused. Its output loads into either page. Self-test and copy test pass.
+  - The review pages themselves are unchanged.
