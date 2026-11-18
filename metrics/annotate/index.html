@@ -25,6 +25,7 @@
   <div class="grp">
     <label>r <span id="rval"></span></label>
     <button id="seed" title="propose a random s seed (r)">random s seed</button>
+    <button id="relabelb" title="blind relabel mode (Shift+R)">blind relabel</button>
   </div>
   <div class="grp" title="display (e: x4 exposure, l: log view)">
     <label for="ev">exposure</label><input autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="ev" type="range" min="-4" max="6" step="0.25" value="0">
@@ -41,10 +42,14 @@
   <div class="grp right"><span id="save" class="dim">loading…</span><button id="helpb" title="keyboard (?)">?</button></div>
 </header>
 <main>
-  <div id="stage"><canvas id="cv"></canvas><div id="hud" class="dim"></div><div id="banner" hidden></div></div>
+  <div id="stage"><canvas id="cv"></canvas><div id="relabelbar"></div><div id="hud" class="dim"></div><div id="banner" hidden></div></div>
   <aside id="side">
     <section id="editor"><h2>selected pair</h2><div id="edit" class="dim">none (click a pair)</div></section>
     <section><h2>warnings</h2><div id="warn" class="dim">–</div></section>
+    <section>
+      <h2>progress against targets</h2>
+      <div id="progress"></div>
+    </section>
     <section>
       <h2>pairs on this image</h2>
       <div id="counts" class="dim"></div>

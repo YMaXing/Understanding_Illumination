@@ -52,3 +52,18 @@ kbd { background: #2a2e36; border: 1px solid var(--line); border-radius: 3px; pa
 .err { color: var(--warn); min-height: 1.2em; margin-top: 4px; }
 .btns { margin-top: 6px; display: flex; gap: 6px; }
 #modal:focus, #help:focus { outline: none; }
+.prog { display: grid; grid-template-columns: 70px 1fr 90px; gap: 6px; align-items: center; margin: 2px 0; }
+.prog.sub { display: block; color: var(--dim); font-size: 12px; }
+.prog.warnc { color: var(--warn); }
+.pb { height: 8px; background: #2a2e36; border-radius: 4px; overflow: hidden; }
+.pb span { display: block; height: 100%; background: var(--acc); }
+.pb span.done { background: var(--ok); }
+.pb.dimbar { background: transparent; }
+.pn { text-align: right; font-variant-numeric: tabular-nums; }
+#relabelbar { display: none; position: absolute; left: 0; right: 0; top: 0; background: #5a3d00; color: #fff; padding: 4px 10px; z-index: 4; }
+body.relabel #relabelbar { display: block; }
+body.relabel #side > section { visibility: hidden; }
+body.relabel #side::before { content: "Blind relabel: the pair list, editor and progress are hidden so the original labels stay unseen."; color: var(--dim); }
+body.relabel #ovl, body.relabel #seed, body.relabel #types { opacity: .35; pointer-events: none; }
+#modal.corner { align-items: flex-start; justify-content: flex-end; background: transparent; pointer-events: none; padding: 40px 360px 0 0; }
+#modal.corner .box { pointer-events: auto; box-shadow: 0 4px 18px rgba(0,0,0,.6); }

@@ -31,7 +31,7 @@ COLS = ["id", "image", "set", "annotator", "type", "kind", "confidence", "length
 
 
 def group_of(s, cfg):
-    return "headline (dev_v2+heldout)" if s in cfg["aggregate"]["headline_sets"] else s
+    return K.group_of(cfg, s)
 
 
 def main():

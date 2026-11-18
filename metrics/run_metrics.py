@@ -14,7 +14,8 @@ The three §7 baselines (all_R, all_L, blur_L) always run alongside. Outputs in 
   summary.json   everything below + config, git state, detector/map versions, annotation and prediction hashes
   summary.md     headline numbers (widened rule; plain alongside) with image-bootstrap CIs, tau sweep, exclusions,
                  strata, bins, b diagnostics, dense diagnostics, textured stratum + synthetic error floor, lit_end list
-Groups: "headline" = config aggregate.headline_sets (dev_v2 + heldout); each separate_strata_sets set on its own.
+Groups (config aggregate.groups): dev (headline: the former dev v2 + the former held-out), confirmation (the held-out
+headline once annotated), glossy_dev and glossy_confirm (separate strata). Each image keeps its set as provenance.
 """
 
 import argparse
@@ -37,7 +38,7 @@ from core import pair_metrics as PM
 from core import summary as SM
 
 VERSION = "1.0"
-REC_COLS = ["id", "image", "set", "annotator", "type", "kind", "confidence", "pool", "lighting", "material",
+REC_COLS = ["id", "image", "group", "set", "annotator", "type", "kind", "confidence", "pool", "lighting", "material",
             "illumination", "lit_end", "ax", "ay", "ar", "bx", "by", "br", "length_px", "nI", "nR", "nL", "alpha",
             "H_I", "H_R", "H_L", "E_kind", "E", "H_kind", "H", "leaked_frac", "se_noise", "se_tex", "textured",
             "sigma_t", "invalid", "geom_cross", "detector_split", "length_out_of_range", "fracA", "fracB"]
@@ -198,6 +199,7 @@ def main():
                 gd = cfg["maps"]["geom_v1_1"]["dirs"].get(set_name)
                 geom_sha[stem] = K.sha256(K.repo_path(gd) / f"{stem}.npz") if gd else None
             for rec, J, pr in PM.score_pairs(f["pairs"], ctx, cfg, taus):
+                rec["group"] = K.group_of(cfg, set_name)
                 rows[m].append(dict(rec=rec, J=J))
                 n = len(pr["t"])
                 for k in ("t", "I", "R", "L"):
@@ -211,13 +213,13 @@ def main():
     with open(out / "per_pair.csv", "w", newline="", encoding="utf-8") as fh:
         sweep_cols = [f"{c}@{t:g}" for t in taus for c in ("pass", "excluded")]
         w = csv.writer(fh)
-        w.writerow(["method"] + REC_COLS + J_COLS + ["dI", "dR", "dL"] + sweep_cols)
+        w.writerow(["method"] + REC_COLS + J_COLS + ["dI", "dR", "dL", "PA_I", "PB_I", "PA_R", "PB_R"] + sweep_cols)
         for m, rr in rows.items():
             for r in rr:
                 rec, j = r["rec"], r["J"][tau0]
                 w.writerow([m] + [rec.get(c) for c in REC_COLS] +
                            [";".join(j[c]) if c == "exclusions" else j.get(c) for c in J_COLS] +
-                           [" ".join(f"{v:.6f}" for v in rec[k]) for k in ("dI", "dR", "dL")] +
+                           [" ".join(f"{v:.6f}" for v in rec[k]) for k in ("dI", "dR", "dL", "PA_I", "PB_I", "PA_R", "PB_R")] +
                            [x for t in taus for x in (r["J"][t]["pass"], ";".join(r["J"][t]["exclusions"]))])
     # ---- profiles.npz
     idx = np.array(prof["index"], dtype=[("method", "i4"), ("image", "U64"), ("id", "U32"), ("start", "i8"), ("stop", "i8")])
@@ -225,9 +227,7 @@ def main():
                         t=np.concatenate(prof["t"]) if prof["t"] else np.zeros(0, np.float32),
                         **{k: (np.concatenate(prof[k]) if prof[k] else np.zeros((0, 3), np.float32)) for k in ("I", "R", "L")})
     # ---- groups and summaries
-    groups = {"headline": [s for s in stems if files[s]["set"] in cfg["aggregate"]["headline_sets"]]}
-    for s in cfg["aggregate"]["separate_strata_sets"]:
-        groups[s] = [x for x in stems if files[x]["set"] == s]
+    groups = {g: [x for x in stems if files[x]["set"] in d["sets"]] for g, d in cfg["aggregate"]["groups"].items()}
     groups = {g: v for g, v in groups.items() if v}
     summ = {g: {m: AG.summarize([r for r in rows[m] if r["rec"]["image"] in set(imgs)], taus, tau0, imgs, cfg)
                 for m in methods} for g, imgs in groups.items()}
@@ -294,7 +294,9 @@ def render_md(meta, summ, dense, le, cfg):
     if not meta["pred_dir"]:
         L += ["**Baselines only:** no prediction folder was given (no network exists yet, Delta B1).", ""]
     for g, by_m in summ.items():
-        L += [f"## {'Headline sets: ' + ', '.join(cfg['aggregate']['headline_sets']) if g == 'headline' else 'Separate stratum: ' + g}", ""]
+        gd = cfg["aggregate"]["groups"][g]
+        role = {"headline": "Headline", "heldout_headline": "Held-out headline", "separate_stratum": "Separate stratum"}[gd["role"]]
+        L += [f"## {role}: {g} ({len(meta['groups'][g])} images; sets {', '.join(gd['sets'])}: {gd['note']})", ""]
         fl = meta.get("gt_floor", {}).get(g)
         if fl and fl.get("matches_config") and fl["lo"]["split"] is not None:
             ftxt = f"≈ {fl['lo']['split']:.3f}–{fl['hi']['split']:.3f}"

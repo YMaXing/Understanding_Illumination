@@ -142,3 +142,61 @@ def test_merge(tmp_path):
     assert next(p for p in m["pairs"] if p["id"] == b["pairs"][1]["id"])["note"] == a["pairs"][1]["note"]   # A kept
     from core import schema as SC
     assert SC.validate_file(m) == []
+
+
+def test_relabel_endpoints_blind_and_append_only(srv):
+    call, ann = srv
+    st, _, q = call(f"/api/relabel/queue/{STEM}?annotator=Yueren&own=0")
+    assert st == 200 and q["queue"] == [] and q["total"] == 0              # every pair is Yueren's: none to relabel
+    call("/api/annotators", "POST", {"name": "Second Person"})
+    st, _, q = call(f"/api/relabel/queue/{STEM}?annotator=Second%20Person&own=0")
+    assert q["total"] > 0 and len(q["queue"]) == q["total"]
+    assert set(q["queue"][0]) == {"pair_id", "A", "B"}                      # geometry only: no type, labels, annotator
+    st2, _, q2 = call(f"/api/relabel/queue/{STEM}?annotator=Second%20Person&own=0")
+    assert [x["pair_id"] for x in q2["queue"]] == [x["pair_id"] for x in q["queue"]]   # fixed shuffle
+    st, et, rl = call(f"/api/relabel/{STEM}")
+    assert st == 200 and et == "none" and rl["relabels"] == []
+    pid = q["queue"][0]["pair_id"]
+    e = dict(pair_id=pid, relabeler="Second Person", at="2026-11-18T00:00:00Z", type="m", confidence="sure")
+    st, et2, r = call(f"/api/relabel/{STEM}", "POST", e, {"If-Match": et})
+    assert st == 200 and r["entry"]["own_pair"] is False
+    assert call(f"/api/relabel/{STEM}", "POST", e, {"If-Match": et})[0] == 409            # stale
+    st, _, r = call(f"/api/relabel/{STEM}", "POST", e, {"If-Match": et2})
+    assert st == 400 and any("already" in x for x in r["errors"])                          # one per (pair, relabeler)
+    bad = dict(e, pair_id=q["queue"][1]["pair_id"], type="i")                              # i needs lit_end
+    assert call(f"/api/relabel/{STEM}", "POST", bad, {"If-Match": et2})[0] == 400
+    assert call(f"/api/relabel/{STEM}", "POST", dict(e, pair_id="t=1"), {"If-Match": et2})[0] == 400
+    orig = json.loads((ann / f"{STEM}.json").read_text())
+    assert next(p for p in orig["pairs"] if p["id"] == pid)["type"] != "x"                  # pair file untouched by relabels
+    st, _, q3 = call(f"/api/relabel/queue/{STEM}?annotator=Second%20Person&own=0")
+    assert pid not in [x["pair_id"] for x in q3["queue"]] and q3["done"] == 1
+
+
+def test_review_routes_off_without_flag(srv):
+    call, ann = srv
+    for u in ("/review.html", "/review.js", "/api/review/runs"):
+        assert call(u)[0] == 404, u
+
+
+def test_npyread_matches_numpy(tmp_path):
+    import numpy as np
+    import npyread as NR
+    idx = np.array([(0, "img_a", "t=1", 0, 3), (1, "img_b", "t=22", 3, 5)],
+                   dtype=[("method", "i4"), ("image", "U64"), ("id", "U32"), ("start", "i8"), ("stop", "i8")])
+    t = np.arange(5, dtype=np.float32)
+    I = np.random.default_rng(0).normal(size=(5, 3)).astype(np.float32)
+    np.savez_compressed(tmp_path / "p.npz", methods=np.array(["all_R", "model"]), index=idx, t=t, I=I)
+    z = NR.load(tmp_path / "p.npz")
+    assert z["methods"] == ["all_R", "model"]
+    assert z["index"][1] == dict(method=1, image="img_b", id="t=22", start=3, stop=5)
+    assert list(z["t"][0]) == t.tolist() and z["I"][1] == (5, 3) and list(z["I"][0]) == I.ravel().tolist()
+
+
+def test_kappa():
+    sys.path.insert(0, str(M / "tools"))
+    import relabel_agreement as RA
+    assert RA.kappa([]) is None
+    assert RA.kappa([("i", "i"), ("m", "m")]) == 1.0
+    assert RA.kappa([("i", "i"), ("i", "i")]) is None                      # chance agreement 1: undefined
+    k = RA.kappa([("i", "i"), ("i", "m"), ("m", "m"), ("m", "i")])
+    assert abs(k - 0.0) < 1e-12

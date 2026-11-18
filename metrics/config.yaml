@@ -95,7 +95,7 @@ maps:
   geom_v1_1:
     key: w
     edge_thr: 0.5             # the repo's geometric-edge convention (candidates.py geom_thr; geom_regions)
-    dirs:
+    dirs:                     # confirmation images have no geom_v1_1 yet: geom_cross n/a there until it is run
       dev_v2: geometry/dedicated/baseline_output/stage_b/geom_v1_1
       heldout: illumination_edge/outputs/heldout/geom/stage_b/geom_v1_1
       glossy_dev: illumination_edge/outputs/glossy_dev/geom/stage_b/geom_v1_1
@@ -131,8 +131,12 @@ baselines:
 
 # Aggregation (§5).
 aggregate:
-  headline_sets: [dev_v2, heldout]          # C5
-  separate_strata_sets: [glossy_dev, glossy_confirm]
+  # Groups (Checkpoint 4): a group pools image sets; each image file keeps its original set name as provenance.
+  groups:
+    dev: {sets: [dev_v2, heldout], role: headline, note: "25 images: the former dev v2 (10) and the former held-out (15)"}
+    confirmation: {sets: [confirmation], role: heldout_headline, note: "fresh val_set images (metrics/confirmation/candidates.json); the held-out headline once annotated"}
+    glossy_dev: {sets: [glossy_dev], role: separate_stratum, note: "never in a headline"}
+    glossy_confirm: {sets: [glossy_confirm], role: separate_stratum, note: "never in a headline"}
   bootstrap_n: 2000
   bootstrap_seed: 20261118
 
@@ -154,6 +158,10 @@ sets:
     images: image_data/glossy
     source: illumination_edge/glossy_confirm/frozen/pairs_2026-11-16T05-27-35.json
     sha256: 46b0a9645b8600cf56d94ba0500defabb8198f40f09148a9e24cfb72f50868a6
+  confirmation:                    # new annotations only (no v0 source); candidates: metrics/confirmation/candidates.json
+    images: image_data/val_set
+    source: null
+    sha256: null
 
 # Migration (C5, C6, §3).
 migration:
@@ -177,6 +185,7 @@ splits:
                  visaria_keval_025, visaria_keval_036]
     glossy_confirm: [acharya_mrudula_048, acharya_mrudula_076, adke_neel_006, adke_neel_007, amir_adnan_044,
                      taiwei_cui_089, visaria_keval_042, visaria_keval_069, visaria_keval_094]
+    confirmation: []                 # filled from the owner's pick (tools/init_images.py creates the empty files)
   seen_in_training_default: unknown
 
 # Annotation tool (Phase 4). prepare.py writes the cache (git-ignored) + cache/manifest.json; the stdlib server reads
@@ -191,3 +200,14 @@ annotate:
   s_partner_px: [20, 80]
   autosize: {max_r: 4, plateau_shift_px: 3, plateau_tol: 0.10}   # old tool's auto-sizer (C3): largest r <= max_r with
                                                                   # both patches fully valid and on a plateau
+  # Per-image targets (Checkpoint 4), shown as progress in the pair list. i / m / b: per-type means over the 25 dev
+  # images (2026-11-18: i 37.0, m 36.7, b 5.0 per image; medians 33 / 33 / 3).
+  targets:
+    i: 37
+    m: 37
+    b: 5
+    s_random: [12, 15]
+    s_targeted: null            # as gaps are found
+    d: [12, 15]
+    d_same_material_diff_illum_min_frac: 0.5
+  relabels: metrics/annotations/relabels     # blind relabel results, one <stem>.json per image (never the pair files)

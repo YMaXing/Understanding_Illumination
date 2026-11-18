@@ -10,7 +10,7 @@ Per image file present in OTHER_DIR:
     is not resurrected; a pair edited on one side and deleted on the other is a conflict.
   - s_seed_log: union by seed (the seeded RNG gives both machines the same seed for the same index). Same seed with a
     different outcome: a conflict, this folder's entry kept. Seeds only in OTHER_DIR are appended in index order.
-annotators.json: union (case-insensitive). Every written file is schema-validated; the old one is backed up to
+annotators.json: union (case-insensitive). relabels/<stem>.json: union by (pair_id, relabeler); differing entries are conflicts. Every written file is schema-validated; the old one is backed up to
 <into>/.backups/<stem>/ first. Exit code 1 if there were conflicts (after writing the non-conflicting union).
 """
 
@@ -122,6 +122,25 @@ def main():
             print(f"    CONFLICT {c}")
         if a.apply and (rep["added"] or rep["kept_deleted"]):
             write(q, merged, backups)
+    rs, rd = src / "relabels", dst / "relabels"                  # blind relabels: union by (pair_id, relabeler)
+    for p in sorted(rs.glob("*.json")) if rs.exists() else []:
+        theirs = load(p)
+        q = rd / p.name
+        mine = load(q) if q.exists() else dict(schema_version=theirs["schema_version"], image=theirs["image"], relabels=[])
+        have = {(e["pair_id"], e["relabeler"]): e for e in mine["relabels"]}
+        add, conf = [], []
+        for e in theirs["relabels"]:
+            k = (e["pair_id"], e["relabeler"])
+            if k not in have:
+                add.append(e)
+            elif have[k] != e:
+                conf.append(k)
+        n_conf += len(conf)
+        if add or conf:
+            print(f"relabels {p.stem}: +{len(add)}, conflicts {len(conf)}" + "".join(f"\n    CONFLICT relabel {k}" for k in conf))
+        if a.apply and add:
+            rd.mkdir(parents=True, exist_ok=True)
+            write(q, dict(mine, relabels=mine["relabels"] + add), backups)
     sa, da = src / "annotators.json", dst / "annotators.json"
     if sa.exists():
         mine = load(da)["annotators"] if da.exists() else []

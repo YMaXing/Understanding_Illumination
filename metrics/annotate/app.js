@@ -166,6 +166,12 @@ function draw() {
   if (S.bad) ctx.drawImage(badCanvas(), 0, 0);
   const lw = 1.5 / S.zoom;
   const vis = visiblePairs();
+  if (S.relabel) {
+    const q = S.relabel.queue[S.relabel.i];
+    if (q) drawPair(ctx, Object.assign({type: "x", confidence: "sure"}, q), true, lw);
+    hud();
+    return;
+  }
   for (const p of S.file.pairs) {
     const sel = p.id === S.selected, faded = !vis.includes(p);
     ctx.globalAlpha = faded ? 0.25 : 1;
@@ -377,7 +383,7 @@ function hit(sx, sy) {
 
 async function onImageClick(x, y) {
   x = Math.floor(x); y = Math.floor(y);
-  if (S.modal) return;
+  if (S.modal || S.relabel) return;
   if (S.seed) return;
   if (!S.placing) {
     if (needName()) return;
@@ -417,7 +423,7 @@ function bindCanvas() {
     if (S.seed) {   // drag the seed marker to nudge
       const q = toImg(sx, sy); S.seedDrag = true; nudgeTo(q); return;
     }
-    const h = !S.placing && hit(sx, sy);
+    const h = !S.placing && !S.relabel && hit(sx, sy);
     if (h) { startDrag(h); renderAll(); return; }
     const q = toImg(sx, sy);
     S.downAt = {sx, sy, x: q.x, y: q.y};
@@ -454,8 +460,9 @@ function nudgeTo(q) {
 }
 
 // ------------------------------------------------------------------ modal prompts (keyboard-first)
-function ask(title, options, def) {
+function ask(title, options, def, opts = {}) {
   return new Promise(res => {
+    $("modal").classList.toggle("corner", !!opts.corner);
     $("m_title").textContent = title;
     $("m_body").innerHTML = options.map(o => `<button class="opt${o.value === def ? " def" : ""}" data-v="${o.value}">` +
       `<kbd>${o.key}</kbd> ${esc(o.label)}</button>`).join("");
@@ -480,6 +487,7 @@ function ask(title, options, def) {
 // opts.onSubmit(value) may return a promise of an error message: the dialog then stays open and shows it.
 function askText(title, def, opts = {}) {
   return new Promise(res => {
+    $("modal").classList.toggle("corner", !!opts.corner);
     $("m_title").textContent = title;
     $("m_body").innerHTML = `<input type="text" id="m_text" name="tool_text_${Date.now()}" autocomplete="off" data-1p-ignore ` +
       `data-lpignore="true" data-form-type="other" spellcheck="false" value="${esc(def || "")}">` +
@@ -525,9 +533,11 @@ const KEYS = [
   ["w", "swap A and B"], ["N", "note for the selected pair"], ["Delete / Backspace", "delete the selected pair"],
   ["e", "×4 exposure"], ["l", "log view"], ["1 2 3", "overlays: illumination / material / geometric edges (4 regions: n/a)"],
   ["x", "invalid pixels"], ["n / p", "next / previous image"], ["f", "fit view"], ["wheel, right-drag, space+drag", "zoom, pan"],
-  ["Esc", "cancel placing / deselect"], ["?", "this help"]];
+  ["R (Shift+r)", "blind relabel mode for this image (Esc leaves it)"], ["Esc", "cancel placing / deselect"], ["?", "this help"]];
 
 function openHelp() { $("help").hidden = false; $("help").focus(); }
+const HOTKEYS = new Set([..."imbsduzqtwgNelxnpfrR1234[]?", "Delete", "Backspace", "Escape", "Enter", "PageUp", "PageDown",
+                         "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
 function setType(t) { S.type = t; document.querySelectorAll("#types button").forEach(b => b.classList.toggle("on", b.dataset.type === t)); }
 
 // A closed dialog must not keep keyboard focus (its hidden field would swallow the next hotkey until the browser's
@@ -542,6 +552,9 @@ function onKey(e) {
   if (dialogOpen()) return;                  // dialogs handle their own keys; typed text is never intercepted
   if (isEditable(e.target)) { if (e.key === "Escape") e.target.blur(); return; }
   if (e.key === " ") { S.space = true; e.preventDefault(); return; }
+  // A hotkey's own character must never reach a field the action focuses (N opens the note field: without this the
+  // "N" itself would be typed into it).
+  if (HOTKEYS.has(e.key) && !e.ctrlKey && !e.metaKey) e.preventDefault();
   if (S.seed) {
     const mv = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
     if (mv) { e.preventDefault(); return nudgeSeed(...mv); }
@@ -558,6 +571,8 @@ function onKey(e) {
     else S.selected = null;
     return renderAll();
   }
+  if (S.relabel) { if (k === "Escape") exitRelabel(); return; }
+  if (k === "R") return enterRelabel();
   if (k === "r") return proposeSeed();
   if (k === "q") return editPair("confidence", p => { p.confidence = p.confidence === "sure" ? "unsure" : "sure"; });
   if (k === "t") return editPair("lit_end", p => { if (p.type === "i") p.lit_end = p.lit_end === "A" ? "B" : "A"; });
@@ -608,6 +623,7 @@ function renderList() {
   const cnt = t => all.filter(p => p.type === t).length;
   const byAnn = {};
   for (const p of all) (byAnn[p.annotator] = byAnn[p.annotator] || {})[p.type] = ((byAnn[p.annotator] || {})[p.type] || 0) + 1;
+  $("progress").innerHTML = progressHtml(all);
   $("counts").innerHTML = `this image: ${["i", "m", "b", "s", "d"].map(t => `${t} ${cnt(t)}`).join(" · ")} · shown ${vis.length}<br>` +
     Object.entries(byAnn).map(([a, c]) => `${esc(a)}: ${Object.entries(c).map(([t, n]) => `${t} ${n}`).join(" ")}`).join("<br>");
   $("list").innerHTML = vis.slice().reverse().map(p => `<div class="row${p.id === S.selected ? " sel" : ""}" data-id="${p.id}">` +
@@ -617,6 +633,81 @@ function renderList() {
     const p = pairById(r.dataset.id); S.selected = p.id;
     center((p.A.x + p.B.x) / 2, (p.A.y + p.B.y) / 2, Math.max(S.zoom, 3)); renderAll();
   });
+}
+
+// Per-image targets (config annotate.targets): i / m / b = the dev means; random s and d ranges; targeted s: as found.
+function progressHtml(all) {
+  const T = S.man.targets || {}, n = f => all.filter(f).length;
+  const bar = (k, have, lo, hi) => {
+    const tgt = hi || lo, pct = Math.min(100, tgt ? 100 * have / tgt : 0), done = have >= lo;
+    return `<div class="prog"><span class="pl">${k}</span><span class="pb"><span style="width:${pct}%" class="${done ? "done" : ""}"></span></span>` +
+      `<span class="pn">${have} / ${hi ? `${lo}–${hi}` : lo}</span></div>`;
+  };
+  const dAll = n(p => p.type === "d"), dSM = n(p => p.type === "d" && p.material === "same" && p.illumination === "different");
+  const frac = dAll ? dSM / dAll : 0, need = T.d_same_material_diff_illum_min_frac || 0.5;
+  return bar("i", n(p => p.type === "i"), T.i) + bar("m", n(p => p.type === "m"), T.m) + bar("b", n(p => p.type === "b"), T.b) +
+    bar("s random", n(p => p.type === "s" && p.pool === "random"), ...(T.s_random || [12, 15])) +
+    `<div class="prog"><span class="pl">s targeted</span><span class="pb dimbar"></span><span class="pn">${n(p => p.type === "s" && p.pool === "targeted")} · as found</span></div>` +
+    bar("d", dAll, ...(T.d || [12, 15])) +
+    `<div class="prog sub ${dAll && frac < need ? "warnc" : ""}">d same material, different light: ${dSM} of ${dAll} ` +
+    `(${dAll ? (100 * frac).toFixed(0) : 0}%; at least ${(100 * need).toFixed(0)}%)</div>`;
+}
+
+// ------------------------------------------------------------------ blind relabel mode: geometry only (the server never
+// sends the original type, labels or annotator); results go to a separate relabels file, never to the pair file.
+async function enterRelabel() {
+  if (needName()) return;
+  await flush();
+  const own = await ask("Blind relabel: which pairs?", [{key: "1", label: "pairs placed by other annotators", value: "0"},
+                                                         {key: "2", label: "include my own pairs (test-retest)", value: "1"}], "0");
+  if (own == null) return;
+  const [q, f] = await Promise.all([api(`/api/relabel/queue/${S.stem}?annotator=${encodeURIComponent(S.name)}&own=${own}`),
+                                    api(`/api/relabel/${S.stem}`)]);
+  S.relabel = {queue: q.body.queue, total: q.body.total, done: q.body.done, i: 0, etag: f.etag, own: own === "1"};
+  S.placing = null; S.selected = null;
+  for (const k of Object.keys(S.ovl)) S.ovl[k] = false;
+  document.querySelectorAll("#ovl input").forEach(el => { el.checked = false; });
+  document.body.classList.add("relabel");
+  renderAll();
+  relabelLoop();
+}
+
+function exitRelabel() {
+  S.relabel = null;
+  document.body.classList.remove("relabel");
+  renderAll();
+}
+
+async function relabelLoop() {
+  while (S.relabel) {
+    const R = S.relabel, q = R.queue[R.i];
+    if (!q) { flash(`blind relabel: nothing left on this image (${R.done} of ${R.total} done)`); exitRelabel(); return; }
+    center((q.A.x + q.B.x) / 2, (q.A.y + q.B.y) / 2, Math.max(S.zoom, 3));
+    $("relabelbar").textContent = `BLIND RELABEL · ${S.stem} · pair ${R.done + 1} of ${R.total} · other pairs and the list are hidden`;
+    const c = {corner: true};
+    const type = await ask("What type is this pair?", [{key: "i", label: "i: illumination edge (same material)", value: "i"},
+      {key: "m", label: "m: material edge (same light)", value: "m"}, {key: "b", label: "b: both at once", value: "b"},
+      {key: "s", label: "s: no edge (same material, same light)", value: "s"}, {key: "d", label: "d: distant pair", value: "d"},
+      {key: "k", label: "skip this pair for now", value: "skip"}], null, c);
+    if (type == null) { exitRelabel(); return; }
+    if (type === "skip") { R.queue.push(R.queue.splice(R.i, 1)[0]); continue; }
+    const e = {pair_id: q.pair_id, relabeler: S.name, at: L.nowIso(), type};
+    if (type === "i") { const v = await ask("Which end is lit?", [{key: "a", label: "A", value: "A"}, {key: "b", label: "B", value: "B"}], null, c); if (v == null) continue; e.lit_end = v; }
+    if (type === "s") { const v = await ask("Lighting on both ends", [{key: "1", label: "lit", value: "lit"}, {key: "2", label: "shadow", value: "shadow"}], null, c); if (v == null) continue; e.lighting = v; }
+    if (type === "d") {
+      const o = [{key: "1", label: "same", value: "same"}, {key: "2", label: "different", value: "different"}, {key: "3", label: "unsure", value: "unsure"}];
+      const mt = await ask("Material on the two ends", o, null, c); if (mt == null) continue;
+      const il = await ask("Illumination on the two ends", o, null, c); if (il == null) continue;
+      e.material = mt; e.illumination = il;
+    }
+    const cf = await ask("How sure are you?", [{key: "1", label: "sure", value: "sure"}, {key: "2", label: "unsure", value: "unsure"}], "sure", c);
+    if (cf == null) continue;
+    e.confidence = cf;
+    const r = await api(`/api/relabel/${S.stem}`, {method: "POST", headers: {"Content-Type": "application/json", "If-Match": R.etag}, body: JSON.stringify(e)});
+    if (!r.ok) { banner("Relabel not saved: " + (r.body.errors || [r.body.error || r.status]).join("; ")); exitRelabel(); return; }
+    R.etag = r.body.etag; R.queue.splice(R.i, 1); R.done++;
+    status(`relabel saved (${R.done} of ${R.total})`, "ok");
+  }
 }
 
 function renderEditor() {
@@ -669,6 +760,7 @@ function bindToolbar() {
   };
   document.querySelectorAll("#types button").forEach(b => b.onclick = () => setType(b.dataset.type));
   $("seed").onclick = proposeSeed;
+  $("relabelb").onclick = enterRelabel;
   $("ev").oninput = e => { S.view.ev = +e.target.value; renderBase(); draw(); };
   $("gamma").onchange = e => { S.view.gamma = Math.min(Math.max(+e.target.value || 2.2, 1), 3); renderBase(); draw(); };
   $("logv").onchange = e => { S.view.log = e.target.checked; renderBase(); draw(); };
@@ -702,6 +794,7 @@ window.__ann = {
   S, L,
   scr: (x, y) => { const r = cv().getBoundingClientRect(), q = toScr(x + 0.5, y + 0.5); return [r.left + q.x, r.top + q.y]; },
   ready: () => !!(S.img && S.file && !S.saving && !S.dirty),
+  progress: () => $("progress").textContent,
   modal: () => !$("modal").hidden, err: () => $("m_err").textContent, title: () => $("m_title").textContent,
 };
 

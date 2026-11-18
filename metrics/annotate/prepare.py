@@ -82,8 +82,9 @@ def manifest(cfg, metas, cache):
     return dict(
         schema_version=cfg["schema_version"], built_at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         annotations=str(K.repo_path(cfg["paths"]["annotations"])), backups=str(K.repo_path(A["backups"])),
+        relabels=str(K.repo_path(A["relabels"])), targets=A["targets"],
         cache=str(cache), host=A["host"], port=A["port"], seed_base=str(A["seed_base"]),
-        images=[dict(stem=m["stem"], set=m["set"], split=m["split"], H=m["H"], W=m["W"],
+        images=[dict(stem=m["stem"], set=m["set"], group=K.group_of(cfg, m["set"]), split=m["split"], H=m["H"], W=m["W"],
                      overlays=[o["name"] for o in m["overlays"]]) for m in metas],
         constants=dict(validity=cfg["validity"], patch=P, tau=T["tau"], snr_divisor=T["snr_divisor"],
                        near_types=PR["near_types"], distant_types=PR["distant_types"], near_max_px=PR["near_max_px"],

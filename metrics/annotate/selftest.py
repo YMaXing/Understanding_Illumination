@@ -118,8 +118,7 @@ def build(url, shot):
     s.ev("targeted_pair", "__ann.S.file.pairs.find(q=>q.id===__ann.S.selected)")
     # 6. hotkeys never fire inside a text dialog (note field): letters land in the field
     s.key("N"); s.wait("__ann.modal()")
-    s.append({"key": "Backspace"})
-    s.typekeys("imbsdur")
+    s.typekeys("imbsdur")                           # no clean-up first: the opening "N" must not appear in the field
     s.ev("note_field_hotkeys", "[document.getElementById('m_text').value, __ann.S.type, !!__ann.S.seed]")
     s.key("Enter"); s.ready()
     s.ev("note_saved", "__ann.S.file.pairs.find(q=>q.id===__ann.S.selected).note")
@@ -162,8 +161,41 @@ def build(url, shot):
     # 10. server refusals, and no request outside the tool's API
     s.ev("stale", "fetch('/api/ann/'+__ann.S.stem,{method:'PUT',headers:{'Content-Type':'application/json','If-Match':'0'.repeat(64)},body:JSON.stringify(__ann.S.file)}).then(r=>r.status)")
     s.ev("invalid", "(()=>{const b=JSON.parse(JSON.stringify(__ann.S.file)); delete b.pairs[0].annotator; return fetch('/api/ann/'+__ann.S.stem,{method:'PUT',headers:{'Content-Type':'application/json','If-Match':__ann.S.etag},body:JSON.stringify(b)}).then(r=>r.status)})()")
+    # 11. progress against targets
+    s.ev("progress", "__ann.progress()")
+    # 12. blind relabel mode: Selftest Bot relabels Yueren's pairs (geometry only), answers by key
+    s.ev("pairs_before_relabel", "JSON.stringify(__ann.S.file.pairs)")
+    s.key("Escape")
+    s.key("R"); s.wait("__ann.modal() && __ann.title().includes('which pairs')"); s.key("Enter")
+    s.wait("__ann.modal() && __ann.title().includes('What type')")
+    s.ev("relabel_ui", "[!!__ann.S.relabel, document.body.classList.contains('relabel'), getComputedStyle(document.querySelector('#side > section')).visibility, "
+                       "Object.keys(__ann.S.relabel.queue[0]).sort().join(','), Object.values(__ann.S.ovl).some(v=>v), __ann.S.relabel.total]")
+    s.ev("relabel_first", "__ann.S.relabel.queue[0].pair_id")
+    s.key("m"); s.wait("__ann.title().includes('How sure')"); s.key("Enter")
+    s.wait("__ann.S.relabel && __ann.S.relabel.done === 1 && __ann.title().includes('What type')")
+    s.key("i"); s.wait("__ann.title().includes('lit')"); s.key("a"); s.wait("__ann.title().includes('How sure')"); s.key("2")
+    s.wait("__ann.S.relabel && __ann.S.relabel.done === 2 && __ann.title().includes('What type')")
+    s.key("d"); s.wait("__ann.title().includes('Material')"); s.key("1"); s.wait("__ann.title().includes('Illumination')"); s.key("2")
+    s.wait("__ann.title().includes('How sure')"); s.key("Enter")
+    s.wait("__ann.S.relabel && __ann.S.relabel.done === 3 && __ann.title().includes('What type')")
+    s.key("Escape"); s.wait("!__ann.S.relabel")
+    s.ev("relabel_exit", "[document.body.classList.contains('relabel'), __ann.modal()]")
+    s.ev("relabel_file", "fetch('/api/relabel/'+__ann.S.stem).then(r=>r.json())")
+    s.ev("pairs_after_relabel", "fetch('/api/ann/'+__ann.S.stem).then(r=>r.json()).then(f=>JSON.stringify(f.pairs))")
     s.ev("urls", "performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname)")
     s.append({"shot": shot})
+    # 13. review page (separate page; server started with --review)
+    s.append({"nav": url.replace("/?image=", "/review.html?run=baselines_v1&image=")})
+    s.wait("window.__rev && __rev.ready()", 30000)
+    s.ev("review_counts", "document.getElementById('counts').textContent")
+    s.click_js("(()=>{const r=__rev.R.rows.find(r=>r.method===__rev.R.method && r.type==='i'); return __rev.scr(+r.ax,+r.ay)})()")
+    s.wait("!!__rev.R.prof && document.querySelectorAll('.plots svg').length === 3")
+    s.ev("review_sel", "[__rev.R.sel.type, document.getElementById('nums').textContent.includes('endpoint E'), document.querySelectorAll('.plots svg polyline').length, "
+                       "document.getElementById('plotR').textContent.includes('H =')]")
+    s.ev("review_filter", "(()=>{const s=document.getElementById('f_status'); s.value='fail'; s.dispatchEvent(new Event('change')); "
+                          "return [...document.querySelectorAll('#list .row')].length})()")
+    s.ev("review_fail_rows", "__rev.R.rows.filter(r=>r.method===__rev.R.method && r.kind!=='b' && !r.exclusions && r.pass_wide!=='True').length")
+    s.append({"shot": shot.replace("screenshot.png", "review.png")})
     return s
 
 
@@ -180,7 +212,7 @@ def main():
     real_sha = hashlib.sha256(real.read_bytes()).hexdigest()
     shutil.copy2(real, ann / real.name)
     shutil.copy2(M / "annotations" / "annotators.json", ann / "annotators.json")
-    srv = SV.make_server(HERE / "cache" / "manifest.json", "127.0.0.1", 0, annotations=str(ann))
+    srv = SV.make_server(HERE / "cache" / "manifest.json", "127.0.0.1", 0, annotations=str(ann), review=str(M / "runs"))
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
@@ -233,7 +265,20 @@ def main():
     ok("stale write -> 409, invalid write -> 400", g("stale") == 409 and g("invalid") == 400, [g("stale"), g("invalid")])
     urls = g("urls") or []
     ok("no request outside the tool's API (never loads predictions or runs)",
-       bool(urls) and all(u.startswith(("/api/manifest", "/api/images", "/api/annotators", "/api/img/", "/api/ann/", "/api/seed/")) or u in ("/lib.js", "/app.js", "/style.css") for u in urls), urls)
+       bool(urls) and all(u.startswith(("/api/manifest", "/api/images", "/api/annotators", "/api/img/", "/api/ann/", "/api/seed/", "/api/relabel/")) or u in ("/lib.js", "/app.js", "/style.css") for u in urls), urls)
+    ok("progress panel shows the targets (i 37, random s 12–15, d same-material share)", "/ 37" in (g("progress") or "") and "12–15" in (g("progress") or "")
+       and "same material, different light" in (g("progress") or ""), g("progress"))
+    ru = g("relabel_ui") or []
+    ok("blind relabel: list hidden, geometry only (no type / labels / annotator), overlays off", ru[:5] == [True, True, "hidden", "A,B,pair_id", False] and ru[5] > 0, ru)
+    rf = (g("relabel_file") or {}).get("relabels", [])
+    ok("blind relabel: three keyed answers saved to the relabels file (m sure; i lit A unsure; d same / different)",
+       [(e["type"], e.get("lit_end"), e.get("material"), e.get("illumination"), e["confidence"], e["relabeler"]) for e in rf] ==
+       [("m", None, None, None, "sure", NAME), ("i", "A", None, None, "unsure", NAME), ("d", None, "same", "different", "sure", NAME)]
+       and rf[0]["pair_id"] == g("relabel_first") and all(e["own_pair"] is False for e in rf), rf)
+    ok("blind relabel never changes the pair file; Esc leaves the mode", g("pairs_before_relabel") == g("pairs_after_relabel") and g("relabel_exit") == [False, False], g("relabel_exit"))
+    ok("review page: run loaded, pair selected by click, three profile plots with H marked", "pairs" in (g("review_counts") or "") and
+       (g("review_sel") or [None])[0] == "i" and g("review_sel")[1] is True and g("review_sel")[2] == 9 and g("review_sel")[3] is True, [g("review_counts"), g("review_sel")])
+    ok("review page: the fail filter lists exactly the failing eligible pairs", g("review_filter") == g("review_fail_rows"), [g("review_filter"), g("review_fail_rows")])
     ok("the self-test's file validates on disk", SC.validate_file(disk_file) == [])
     ok("timestamped backups written", any((ann / ".backups" / a.image).glob("*.json")))
     ok("the real annotation file is unchanged", hashlib.sha256(real.read_bytes()).hexdigest() == real_sha)

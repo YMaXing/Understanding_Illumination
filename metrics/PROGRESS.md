@@ -12,8 +12,8 @@ approved decisions, deviations with reasons, open questions.
 | 1 Schema, I/O, migration | done; Checkpoint 1 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
 | 2 Pair metrics and tests | done; Checkpoint 2 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
 | 3 Aggregation, diagnostics, CLI | done; Checkpoint 3 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
-| 4 Annotation tool | **done, at Checkpoint 4 (owner tries the tool on one image)** | 2026-11-18 |
-| 5 Review mode and docs | not started | |
+| 4 Annotation tool | done; Checkpoint 4 trial bug fixed, rulings in DESIGN.md | 2026-11-18 |
+| 5 Review mode and docs | **done, at Checkpoint 5 (final review)**; confirmation set awaits the owner's pick | 2026-11-18 |
 | 6 (queued) Detector-based Retinex baseline | queued after Phase 5 (owner, Checkpoint 3) | |
 
 Git: metrics/ is committed on branch **`metrics-v1`** (owner, Checkpoint 1). The shared working tree stays on `study1`
@@ -185,7 +185,7 @@ and caches ignored. No further writes outside metrics/ (the 9 venv .pyc stay). E
   runs, config, source), merge.
 - Results: pytest 76/76; browser self-test 22/22 + 3/3; the real annotation files are byte-identical to metrics-v1.
 
-## Phase 4 decisions to confirm (Checkpoint 4)
+## Phase 4 decisions (approved at Checkpoint 4)
 
 - **Keys:** old keys kept (u undo; e x4 exposure; x invalid pixels; [ ] half-size, Alt+[ ] active end; g auto-size;
   w swap; Delete). z also undoes (spec). **q toggles confidence** (C9: moved off u). t toggles lit end; N note;
@@ -200,6 +200,61 @@ and caches ignored. No further writes outside metrics/ (the 9 venv .pyc stay). E
   outcome pending / accepted / nudged / rejected / abandoned / undone; rejected needs a reason).
 - **Not added:** a live "segment crosses a geometric edge" warning for m / s pairs (the placement rule): it would
   expose detector output while overlays are off. Lean: leave it to the geom overlay and the geom_cross flag.
+
+## Checkpoint 4 trial and fix (2026-11-18)
+
+- **Bug:** while any dialog was open, the global key handler forwarded every keydown to the dialog and called
+  preventDefault(), which cancels the browser's text insertion: typed characters never reached the name / note /
+  gap_ref / reason fields. The old self-test missed it because it set `.value` and called the handler directly.
+- **Fixed:** hotkeys off while a dialog is open and for editable targets; dialogs handle only their own keys; focus is
+  released when a dialog closes (a hidden focused field would swallow the next hotkey); the key that opens a dialog
+  is prevented from typing itself into it (Shift+N used to start every note with "N"; found by the guide
+  screenshots); name-tag errors from the server are shown in the dialog (new server rules: <= 64 characters, no
+  control characters); password-manager opt-outs on every input.
+- **Self-test** now drives Windows Chrome over the DevTools Protocol from PowerShell (`annotate/cdp_driver.ps1`;
+  WSL's NAT networking cannot reach the debugging port): real key events (the name tag typed key by key), real
+  insertText, real mouse clicks and drags. 35/35 checks.
+- **Trial data:** the owner's trial wrote two random-s seed proposals (index 0 abandoned, index 1 pending, as
+  "Yueren") and an empty `deleted_pairs` to `annotations/acharya_mrudula_048.json`; it was committed with the fix
+  (f0c0759). The pre-trial file is in `annotations/.backups/acharya_mrudula_048/`. Open question Q5.
+
+## Phase 5: what was built
+
+- **Groups:** `aggregate.groups` (dev = dev_v2 + heldout, headline; confirmation, held-out headline; glossy strata).
+  per_pair.csv has `group` and `set` (provenance). Reports are per group.
+- **Confirmation candidates:** `tools/confirmation_candidates.py` -> `confirmation/candidates.json` (seed 20261118,
+  347 eligible of 503) and `runs/confirmation/candidates.png`. Excluded: 46 annotated, 40 glossy, acharya_mrudula_068
+  (held-out protocol), visaria_keval_087 (dropped by the held-out annotator), and **positions 17–109 of the held-out
+  draw sequence** (FRESH_PROTOCOL.md reserves 17–25 and counts 26–109 for the fresh bundle test): Q6.
+  `tools/init_images.py` creates empty files for the pick; then `annotate/prepare.py --images LIST`.
+- **Targets:** dev means per image i 37.0, m 36.7, b 5.0 (medians 33 / 33 / 3) -> config i 37, m 37, b 5; random s
+  12–15; d 12–15, >= 50% same material / different light. Progress bars in the pair list panel.
+- **Blind relabel mode** (Shift+R): queue from `GET /api/relabel/queue/<stem>` is geometry only (pair_id, A, B), in a
+  fixed per-relabeler shuffle, other annotators' pairs by default (own pairs optional, for test-retest; flagged
+  `own_pair`); type, then lit end (i) / lighting (s) / material + illumination (d), then confidence; `k` skips;
+  Esc leaves. Pair list, editor, progress and overlays hidden. Results: `annotations/relabels/<stem>.json`
+  (schema/relabels.schema.json; append-only, one per (pair, relabeler); backups). merge.py unions relabels.
+  `tools/relabel_agreement.py`: per-type agreement, confusion matrix, Cohen's κ for type and for d material /
+  illumination, lit-end agreement; cross-annotator and own-pair reported separately.
+- **Review mode** (`annotate/review.html`, `review.js`): only when the server runs with `--review` (otherwise 404), so
+  annotation mode has no route to run data. Run / method / image pickers; pairs coloured pass / fail / excluded / b;
+  filters by type, status, bin, flag; selected pair: numbers, A / B patch crops, p_I / p_R / p_L plots with the
+  endpoint segment (dashed) and H marked. profiles.npz is read with a stdlib .npy reader (`annotate/npyread.py`).
+  run_metrics now writes PA_I, PB_I, PA_R, PB_R.
+- **Docs:** `docs/ANNOTATION_GUIDE.md` (24 screenshots in docs/img/, 2.6 MB, from `annotate/guide_shots.py`; the
+  pair-type examples are demonstration pairs placed by eye on taiwei_cui_080 and drawn for the picture only);
+  `README.md`.
+- **Tests:** pytest 80/80; browser self-test 35/35 (adds progress, relabel, review).
+
+## Open questions (Checkpoint 5)
+
+- **Q5. Trial data in acharya_mrudula_048.json** (two seed entries, one still "pending"). Lean: keep (the seed log
+  is append-only by design and the entries are honest). Note: the tool does not resume a pending seed when an image is
+  reopened, so that entry stays "pending" (harmless: only resolved entries are used). Alternative: restore the
+  pre-trial backup (outside the tool).
+- **Q6. Confirmation draw excludes the fresh-protocol span 17–109** (not in the ruling). Lean: keep the exclusion so
+  the fresh bundle test stays untouched; `--keep-fresh-span` regenerates without it.
+- **Q7. Relabel scope:** own pairs are opt-in and reported separately (test-retest). Lean: keep.
 
 ## Deviations from Part A (implementation; approved at Checkpoint 1)
 
@@ -257,10 +312,6 @@ summary page: not now.
 - **Detector-based Retinex baseline** (owner, Checkpoint 3): log-I gradients on default-detector illumination-edge
   pixels go to L, all other gradients to R; reintegrate by Poisson solve; run it through the metrics like the other
   baselines. Purpose: the first mid-range reference, testing whether the metric resolves differences below Split 0.5.
-
-## Open questions
-
-None open (Checkpoint 3 resolved).
 
 ## Housekeeping
 

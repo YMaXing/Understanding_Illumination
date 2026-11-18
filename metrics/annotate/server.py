@@ -41,9 +41,13 @@ from urllib.parse import urlparse
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from core import schema as SC  # noqa: E402  (stdlib only)
+import npyread  # noqa: E402  (stdlib only)
+
+RELABEL_SCHEMA = SC.load_schema(HERE.parent / "schema" / "relabels.schema.json")
 
 STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/lib.js": "lib.js",
           "/style.css": "style.css"}
+REVIEW_STATIC = {"/review.html": "review.html", "/review.js": "review.js"}      # only with --review
 IMG_FILES = {"raw.u16.gz", "lI.f32.gz", "valid.u8.gz", "meta.json", "illum.png", "material.png", "geom.png"}
 NAME_RE = re.compile(r"^\S(.*\S)?$")
 SEED_IMMUTABLE = ("index", "seed", "x", "y", "proposed_at", "proposed_by")
@@ -59,12 +63,97 @@ def etag_of(b):
 
 
 class Store:
-    def __init__(self, manifest_path, annotations=None):
+    def __init__(self, manifest_path, annotations=None, review=None):
         self.manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
         self.cache = Path(manifest_path).parent
         self.ann = Path(annotations or self.manifest["annotations"])
         self.backups = Path(self.manifest["backups"]) if annotations is None else self.ann / ".backups"
+        self.relabels = Path(self.manifest["relabels"]) if annotations is None else self.ann / "relabels"
         self.images = {m["stem"]: m for m in self.manifest["images"]}
+        self.review = Path(review) if review else None          # runs folder; None = review routes disabled
+        self._runs = {}
+
+    # ---------------------------------------------------------------- blind relabels (separate files, append-only)
+    def relabel_path(self, stem):
+        return self.relabels / f"{stem}.json"
+
+    def read_relabels(self, stem):
+        p = self.relabel_path(stem)
+        if not p.exists():
+            obj = dict(schema_version=self.manifest["schema_version"], image=stem, relabels=[])
+            return obj, "none"
+        b = p.read_bytes()
+        return json.loads(b), etag_of(b)
+
+    def relabel_queue(self, stem, who, own):
+        """Geometry only (no type, labels or annotator), in a fixed per-relabeler shuffle; skips done pairs."""
+        obj, _ = self.read(stem)
+        rl, _ = self.read_relabels(stem)
+        done = {e["pair_id"] for e in rl["relabels"] if e["relabeler"] == who}
+        cand = [p for p in obj["pairs"] if p["id"] not in done and (own or p["annotator"] != who)]
+        random.Random(f"relabel:{stem}:{who}").shuffle(cand)
+        total = sum(1 for p in obj["pairs"] if own or p["annotator"] != who)
+        return dict(queue=[dict(pair_id=p["id"], A=p["A"], B=p["B"]) for p in cand], total=total, done=total - len(cand))
+
+    def add_relabel(self, stem, entry, if_match):
+        with LOCK:
+            obj, et = self.read_relabels(stem)
+            if if_match != et:
+                return None, et, obj
+            ann, _ = self.read(stem)
+            pairs = {p["id"]: p for p in ann["pairs"]}
+            errs = []
+            if entry.get("pair_id") not in pairs:
+                errs.append(f"no pair {entry.get('pair_id')!r} on {stem}")
+            if entry.get("relabeler") not in self.annotators():
+                errs.append("relabeler is not a known name tag")
+            if any(e["pair_id"] == entry.get("pair_id") and e["relabeler"] == entry.get("relabeler") for e in obj["relabels"]):
+                errs.append("this pair is already relabelled by this name tag")
+            if not errs:
+                entry = dict(entry, own_pair=pairs[entry["pair_id"]]["annotator"] == entry["relabeler"])
+                new = dict(obj, relabels=obj["relabels"] + [entry])
+                errs = SC.validate(new, RELABEL_SCHEMA)
+            if errs:
+                raise ValueError(errs)
+            self.relabels.mkdir(parents=True, exist_ok=True)
+            p = self.relabel_path(stem)
+            data = (json.dumps(new, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
+            if p.exists():
+                bdir = self.backups / "relabels" / stem
+                bdir.mkdir(parents=True, exist_ok=True)
+                (bdir / f"{stem}.{dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')}.json").write_bytes(p.read_bytes())
+            tmp = p.with_name(f".{p.name}.tmp{os.getpid()}.{threading.get_ident()}")
+            tmp.write_bytes(data)
+            os.replace(tmp, p)
+            return entry, etag_of(data), new
+
+    # ---------------------------------------------------------------- review (only with --review)
+    def runs(self):
+        return sorted(d.name for d in self.review.iterdir() if (d / "per_pair.csv").exists() and (d / "summary.json").exists())
+
+    def run(self, name):
+        if name not in self.runs():
+            raise KeyError(name)
+        if name not in self._runs:
+            import csv
+            d = self.review / name
+            with open(d / "per_pair.csv", newline="", encoding="utf-8") as f:
+                rows = list(csv.DictReader(f))
+            prof = npyread.load(d / "profiles.npz")
+            idx = {(prof["methods"][r["method"]], r["image"], r["id"]): (r["start"], r["stop"]) for r in prof["index"]}
+            meta = json.loads((d / "summary.json").read_text(encoding="utf-8"))["meta"]
+            self._runs[name] = dict(rows=rows, prof=prof, idx=idx, meta=dict(methods=meta["methods"], images=meta["images"],
+                                    tau=meta["tau"], groups=meta["groups"], finished=meta.get("finished")))
+        return self._runs[name]
+
+    def profile(self, name, method, image, pid):
+        R = self.run(name)
+        s, e = R["idx"][(method, image, pid)]
+        out = {"t": list(R["prof"]["t"][0][s:e])}
+        for k in ("I", "R", "L"):
+            a = R["prof"][k][0]
+            out[k] = [list(a[3 * i:3 * i + 3]) for i in range(s, e)]
+        return out
 
     # ---------------------------------------------------------------- files
     def path(self, stem):
@@ -226,9 +315,40 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path).path
         S = self.store
-        if u in STATIC:
-            f = HERE / STATIC[u]
+        if u in STATIC or (S.review and u in REVIEW_STATIC):
+            f = HERE / (STATIC.get(u) or REVIEW_STATIC[u])
             return self.send(200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "text/plain")
+        q = dict(x.split("=", 1) for x in urlparse(self.path).query.split("&") if "=" in x)
+        from urllib.parse import unquote
+        q = {k: unquote(v) for k, v in q.items()}
+        m = re.fullmatch(r"/api/relabel/queue/([^/]+)", u)
+        if m:
+            if not self.stem_ok(m.group(1)):
+                return
+            return self.send(200, S.relabel_queue(m.group(1), q.get("annotator", ""), q.get("own") == "1"))
+        m = re.fullmatch(r"/api/relabel/([^/]+)", u)
+        if m:
+            if not self.stem_ok(m.group(1)):
+                return
+            obj, et = S.read_relabels(m.group(1))
+            return self.send(200, obj, headers={"ETag": et})
+        if u.startswith("/api/review/"):
+            if not S.review:
+                return self.send(404, dict(error="review routes are off (start the server with --review)"))
+            try:
+                if u == "/api/review/runs":
+                    return self.send(200, dict(runs=S.runs()))
+                m = re.fullmatch(r"/api/review/([^/]+)/meta", u)
+                if m:
+                    return self.send(200, S.run(m.group(1))["meta"])
+                m = re.fullmatch(r"/api/review/([^/]+)/pairs", u)
+                if m:
+                    return self.send(200, [r for r in S.run(m.group(1))["rows"] if r["image"] == q.get("image")])
+                m = re.fullmatch(r"/api/review/([^/]+)/profile", u)
+                if m:
+                    return self.send(200, S.profile(m.group(1), q["method"], q["image"], q["id"]))
+            except KeyError as e:
+                return self.send(404, dict(error=f"not found: {e}"))
         if u == "/api/manifest":
             return self.send(200, S.manifest)
         if u == "/api/images":
@@ -288,6 +408,19 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 return self.send(400, dict(errors=[str(e)]))
             return self.send(200, dict(name=name, annotators=names))
+        m = re.fullmatch(r"/api/relabel/([^/]+)", u)
+        if m:
+            stem = m.group(1)
+            if not self.stem_ok(stem):
+                return
+            try:
+                entry, et, obj = S.add_relabel(stem, self.body(), self.headers.get("If-Match"))
+            except ValueError as e:
+                errs = e.args[0] if isinstance(e.args[0], list) else [str(e)]
+                return self.send(400, dict(errors=errs))
+            if entry is None:
+                return self.send(409, dict(error="the relabel file changed since you loaded it", current=obj, etag=et), headers={"ETag": et})
+            return self.send(200, dict(entry=entry, etag=et), headers={"ETag": et})
         m = re.fullmatch(r"/api/seed/([^/]+)", u)
         if m:
             stem = m.group(1)
@@ -304,8 +437,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.send(404, dict(error="not found"))
 
 
-def make_server(manifest_path, host, port, annotations=None):
-    Handler.store = Store(manifest_path, annotations)
+def make_server(manifest_path, host, port, annotations=None, review=None):
+    Handler.store = Store(manifest_path, annotations, review)
     return ThreadingHTTPServer((host, port), Handler)
 
 
@@ -315,15 +448,20 @@ def main():
     ap.add_argument("--annotations", help="annotation folder (default: the manifest's; tests use a copy)")
     ap.add_argument("--host")
     ap.add_argument("--port", type=int)
+    ap.add_argument("--review", nargs="?", const=str(HERE.parent / "runs"), default=None,
+                    help="also serve the review page (/review.html) over metric runs in this folder (default metrics/runs); "
+                         "off by default, so annotation mode has no route to model output")
     a = ap.parse_args()
     mp = Path(a.cache) / "manifest.json"
     if not mp.exists():
         sys.exit(f"{mp} missing: run metrics/run.sh annotate/prepare.py first")
     man = json.loads(mp.read_text())
     host, port = a.host or man["host"], a.port if a.port is not None else man["port"]
-    srv = make_server(mp, host, port, a.annotations)
-    print(f"annotation tool: http://{host if host != '0.0.0.0' else 'localhost'}:{srv.server_address[1]}/   "
-          f"(annotations: {Handler.store.ann}; Ctrl+C stops)", flush=True)
+    srv = make_server(mp, host, port, a.annotations, a.review)
+    hp = f"http://{host if host != '0.0.0.0' else 'localhost'}:{srv.server_address[1]}"
+    print(f"annotation tool: {hp}/   (annotations: {Handler.store.ann}; Ctrl+C stops)", flush=True)
+    if a.review:
+        print(f"review page:     {hp}/review.html   (runs: {a.review})", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

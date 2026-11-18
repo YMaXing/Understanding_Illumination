@@ -112,6 +112,7 @@ def measure(pair, ctx, cfg):
                illumination=pair.get("illumination"), lit_end=pair.get("lit_end"),
                ax=A["x"], ay=A["y"], ar=A["r"], bx=B["x"], by=B["y"], br=B["r"], length_px=length,
                dI=dI.tolist(), dR=dR.tolist(), dL=dL.tolist(), nI=nI, nR=nR, nL=nL, alpha=alpha,
+               PA_I=PIA.tolist(), PB_I=PIB.tolist(), PA_R=PRA.tolist(), PB_R=PRB.tolist(),
                H_I=H_I, H_R=H_R, H_L=H_L, H_ref=H_ref, E_kind=E_kind, E=E, H_kind=H_key, H=H,
                leaked_frac=(E / nI if kind in ("i", "m") and nI > 0 else float("nan")),
                se_noise=se_noise, se_tex=se_tex,

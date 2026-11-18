@@ -52,6 +52,14 @@ def image_set(cfg, stem):
     return hits[0]
 
 
+def group_of(cfg, set_name):
+    """The aggregate group (dev, confirmation, glossy_dev, glossy_confirm) an image set belongs to."""
+    for g, d in cfg["aggregate"]["groups"].items():
+        if set_name in d["sets"]:
+            return g
+    raise KeyError(f"set {set_name!r} is in no aggregate group")
+
+
 def image_path(cfg, stem):
     p = repo_path(cfg["sets"][image_set(cfg, stem)]["images"]) / f"{stem}.tif"
     if not p.exists():

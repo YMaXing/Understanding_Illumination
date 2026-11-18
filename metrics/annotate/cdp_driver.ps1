@@ -14,7 +14,8 @@
 #   {"click_js": js}                  js returns [clientX, clientY]; mouseMoved, mousePressed, mouseReleased (left)
 #   {"drag_js": js}                   js returns [x0, y0, x1, y1]; press at 0, move in 5 steps, release at 1
 #   {"sleep": ms}
-#   {"shot": path_windows, "label": L}   Page.captureScreenshot (PNG) to path
+#   {"move_js": js}                   js returns [clientX, clientY]; mouseMoved
+#   {"shot": path_windows, "format": "png"|"jpeg", "quality": q, "clip_js": js -> [x, y, w, h]}   Page.captureScreenshot
 param([string]$Steps, [string]$Out, [string]$Profile, [int]$Port = 9333, [int]$Width = 1600, [int]$Height = 1000,
       [string]$Chrome = "C:\Program Files\Google\Chrome\Application\chrome.exe")
 $ErrorActionPreference = "Stop"
@@ -111,9 +112,15 @@ try {
       Mouse $ws "mouseMoved" $q[0] $q[1] 0; Mouse $ws "mousePressed" $q[0] $q[1] 1
       for ($k = 1; $k -le 5; $k++) { Mouse $ws "mouseMoved" ($q[0] + ($q[2] - $q[0]) * $k / 5) ($q[1] + ($q[3] - $q[1]) * $k / 5) 1 }
       Mouse $ws "mouseReleased" $q[2] $q[3] 0
+    } elseif ($s.move_js) {
+      $xy = Eval-Js $ws $s.move_js
+      Mouse $ws "mouseMoved" $xy[0] $xy[1] 0
     } elseif ($s.sleep) { Start-Sleep -Milliseconds $s.sleep
     } elseif ($s.shot) {
-      $img = Send-Cdp $ws "Page.captureScreenshot" @{format = "png"}
+      $prm = @{format = $(if ($s.format) { $s.format } else { "png" })}
+      if ($s.quality) { $prm.quality = [int]$s.quality }
+      if ($s.clip_js) { $c = Eval-Js $ws $s.clip_js; $prm.clip = @{x = [double]$c[0]; y = [double]$c[1]; width = [double]$c[2]; height = [double]$c[3]; scale = 1} }
+      $img = Send-Cdp $ws "Page.captureScreenshot" $prm
       [IO.File]::WriteAllBytes($s.shot, [Convert]::FromBase64String($img.data))
     }
     if ($s.label) { $rec.label = $s.label }

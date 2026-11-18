@@ -43,6 +43,8 @@ def created_from_t(t):
 def load_sources(cfg):
     out = {}
     for name, s in cfg["sets"].items():
+        if not s.get("source"):
+            continue                                   # sets with new annotations only (confirmation)
         p = K.repo_path(s["source"])
         got = K.sha256(p)
         if got != s["sha256"]:

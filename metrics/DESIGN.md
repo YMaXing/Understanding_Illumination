@@ -317,3 +317,32 @@ Owner rulings, 2026-11-18.
   config) weighted by the group's eligible i and m counts per texture stratum (smooth se_tex ≤ 0.0333; moderate;
   strong se_tex > 0.065, the midpoint of the Monte Carlo moderate and strong mean se_tex). Range: smooth i pairs
   at 0 to the not-textured-on-textured-material rate; m pairs have a 0 floor in the Monte Carlo.
+
+## Deltas from Checkpoint 4
+
+Owner rulings, 2026-11-18.
+
+- **Tool input handling (trial bug).** The global hotkey handler ignores events from input, textarea, select and
+  contenteditable elements and is off while any dialog is open; dialogs handle their own keys. Every text field
+  (name tag, note, gap_ref, rejection reason) receives typed text. A new name tag is POSTed to annotators.json,
+  appears in the selector and becomes the current tag; a failed save shows the server's error in the dialog. Every
+  non-credential input carries `autocomplete="off"`, `data-1p-ignore`, `data-lpignore="true"`. The headless
+  self-test types into every text field with real input events (CDP `Input.insertText` / `Input.dispatchKeyEvent`)
+  and adds a name tag by typing before placing a pair under it.
+- **Approved as leaned:** the keys (old keys kept; z also undoes; q confidence; t lit end; r random s; 1–3
+  overlays); a click-click s pair is targeted, random s only from the seed button; the brighter end is pre-selected
+  for lit_end; the auto-sizer uses the metrics validity mask; the schema extension (`deleted_pairs` tombstones,
+  `s_seed_log` entry schema); no live geometric-crossing warning.
+- **Sets and groups (config only; annotation files unchanged).** The former held-out 15 join the former dev v2 10 as
+  the **dev** group (25 images), the headline. Each annotation file keeps its original set name (`dev_v2`,
+  `heldout`) as provenance. A **confirmation** set of about 15 non-glossy val_set images (picked by the owner from
+  25 seeded candidates, excluding the 46 annotated images and the glossy pool) is reported as its own block once
+  annotated and becomes the held-out headline. prepare.py runs on the picked images only.
+- **Blind relabel mode.** An existing pair's geometry is shown with its type, d labels and annotator hidden; the
+  current annotator assigns the type and labels. Results go to a separate relabels file, never to the pair.
+  Reports: per-type agreement and Cohen's κ for type and for the d material and illumination labels.
+- **Per-image targets** (config, shown as progress in the pair list): i / m / b = the per-type means over the dev
+  images; random s 12–15; targeted s as gaps are found; d 12–15, at least half same material across different
+  illumination.
+- **Annotation guide** (`docs/ANNOTATION_GUIDE.md`): written for a new annotator, numbered single-action steps, no
+  spec notation, real labelled screenshots from the headless-Chrome harness, the ten required sections.
