@@ -43,6 +43,47 @@ def headline(rows, tau, rule="wide"):
                           composite=txt(comp, "n/a: a headline number is n/a")))
 
 
+def headline_fixed_pop(rows, tau, pop_tau, rule="wide"):
+    """Headline at tau, on the pair population eligible at pop_tau (separates the threshold from the population)."""
+    fixed = [dict(rec=r["rec"], J={tau: dict(r["J"][tau], exclusions=r["J"][pop_tau]["exclusions"])}) for r in rows]
+    return headline(fixed, tau, rule)
+
+
+def texture_strata_counts(rows, tau, cfg):
+    """Eligible i / m pairs per texture stratum (smooth: se_tex <= textured_se_tex; moderate; strong > strong_se_tex)."""
+    X = cfg["texture"]
+    out = {k: dict(smooth=0, moderate=0, strong=0) for k in ("i", "m")}
+    for r in rows:
+        k = r["rec"]["kind"]
+        if k in out and elig(r, tau):
+            s = r["rec"]["se_tex"]
+            out[k]["smooth" if not s > X["textured_se_tex"] else ("strong" if s > X["strong_se_tex"] else "moderate")] += 1
+    return out
+
+
+def gt_floor(counts, ref, option):
+    """Approximate perfect-decomposition Split floor from the synthetic Monte Carlo (ref = texture_mc_d1.json).
+    i: smooth 0 (smooth material) .. the not-textured-on-textured-material rate; moderate = grey 0.10 textured rate;
+    strong = grey 0.20 textured rate. m: the Monte Carlo m rates (textured / not)."""
+    F = ref["floor"]
+    rate = lambda g, kind, tex: (lambda v: v["fail_wide"] / v["n"] if v and v["n"] else 0.0)(
+        F.get(g, {}).get(f"{option}|{kind}|{'textured' if tex else 'not_textured'}"))
+    gm, gs = "0.1", "0.2"
+    out = {}
+    for lo_hi in ("lo", "hi"):
+        er = {}
+        for k in ("i", "m"):
+            c = counts[k]
+            n = sum(c.values())
+            if not n:
+                er[k] = None
+                continue
+            smooth = rate(gm, k, False) if lo_hi == "hi" else 0.0
+            er[k] = (c["smooth"] * smooth + c["moderate"] * rate(gm, k, True) + c["strong"] * rate(gs, k, True)) / n
+        out[lo_hi] = dict(ER=er, split=None if None in er.values() else (er["i"] + er["m"]) / 2)
+    return out
+
+
 def bootstrap(rows, tau, images, B, seed, rule="wide"):
     """Percentile 95% CIs for ER per headline kind and the headline numbers; cluster = image."""
     images = sorted(images)
@@ -188,6 +229,9 @@ def summarize(rows, taus, tau0, images, cfg):
     A = cfg["aggregate"]
     return dict(
         headline={t: dict(wide=headline(rows, t, "wide"), plain=headline(rows, t, "plain")) for t in taus},
+        headline_fixed_pop={t: dict(wide=headline_fixed_pop(rows, t, tau0, "wide"), plain=headline_fixed_pop(rows, t, tau0, "plain"))
+                            for t in taus},
+        texture_strata=texture_strata_counts(rows, tau0, cfg),
         ci=bootstrap(rows, tau0, images, A["bootstrap_n"], A["bootstrap_seed"]),
         exclusions={t: exclusion_counts(rows, t) for t in taus},
         companions=companions(rows, tau0), bins=bins(rows, tau0), bins_plain=bins(rows, tau0, "plain"),

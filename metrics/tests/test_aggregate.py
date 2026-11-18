@@ -118,3 +118,21 @@ def test_cli_prediction_path(cfg, tmp_path):
                (base[k]["pass_wide"], base[k]["bin_wide"], base[k]["exclusions"]), k
     for f in ("per_pair.csv", "profiles.npz", "per_image.csv", "summary.json", "summary.md"):
         assert (out / f).exists()
+
+
+def test_fixed_population_sweep_and_floor(cfg, world):
+    sc, img, P = world
+    R = rows_for(cfg, img, BL.blur_L(img["lI"], cfg), P)
+    for t in (0.05, 0.10, 0.20):
+        f = AG.headline_fixed_pop(R, t, 0.10)
+        n_fixed = sum(1 for r in R if r["rec"]["kind"] == "i" and not r["J"][0.10]["exclusions"])
+        assert f["ER"]["i"]["n"] == n_fixed                           # population frozen at tau 0.10
+    assert AG.headline_fixed_pop(R, 0.10, 0.10) == AG.headline(R, 0.10)
+    ref = {"floor": {"0.1": {"o|i|textured": dict(n=100, fail_wide=2), "o|i|not_textured": dict(n=100, fail_wide=1),
+                             "o|m|textured": dict(n=10, fail_wide=0)},
+                     "0.2": {"o|i|textured": dict(n=100, fail_wide=20)}}}
+    cnt = {"i": dict(smooth=50, moderate=30, strong=20), "m": dict(smooth=10, moderate=0, strong=0)}
+    fl = AG.gt_floor(cnt, ref, "o")
+    assert fl["lo"]["ER"]["i"] == pytest.approx((30 * 0.02 + 20 * 0.20) / 100)
+    assert fl["hi"]["ER"]["i"] == pytest.approx((50 * 0.01 + 30 * 0.02 + 20 * 0.20) / 100)
+    assert fl["lo"]["split"] == pytest.approx(fl["lo"]["ER"]["i"] / 2)

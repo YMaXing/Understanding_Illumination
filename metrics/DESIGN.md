@@ -298,3 +298,22 @@ Owner rulings, 2026-11-18. They override Part A and earlier deltas where they di
 - **low_contrast (new).** For i and m pairs, low_contrast = ‖ΔℓI‖ ≤ τ, evaluated at each τ of the sweep. Such pairs
   pass under every decomposition and carry no split information: they are excluded from Split and counted. Not
   applied to s pairs.
+
+## Deltas from Checkpoint 3
+
+Owner rulings, 2026-11-18.
+
+- **E1.** `thresholds.bin_eps` = 1e-4 (config): numerical slack at the 0 and 1 split-bin edges (reversed < −eps;
+  partial ≤ 1 + eps). Float32 predictions otherwise flip α ≈ 0 into "reversed".
+- **E2.** Dense diagnostics stay "n/a: map not available" where the default-arm maps were never exported (glossy_dev:
+  D1–D3; glossy_confirm: D1). The exporter is not run for metrics.
+- **E3.** D3 uses material-edge pixels farther than remove_px = 2 from illumination pixels and off the geom_v1_1
+  w < 0.5 band.
+- **τ sweep.** Reported on two populations: per τ (exclusions such as low_contrast and low_snr re-evaluated at each
+  τ) and fixed (the pairs eligible at τ = 0.10, judged at each τ), which separates the threshold effect from the
+  population change.
+- **Perfect-decomposition floor.** Each Split number is shown with an approximate ground-truth Split floor (synthetic
+  texture): the Monte Carlo false-fail rates in `metrics/reference/texture_mc_d1.json` (the option matching the
+  config) weighted by the group's eligible i and m counts per texture stratum (smooth se_tex ≤ 0.0333; moderate;
+  strong se_tex > 0.065, the midpoint of the Monte Carlo moderate and strong mean se_tex). Range: smooth i pairs
+  at 0 to the not-textured-on-textured-material rate; m pairs have a 0 floor in the Monte Carlo.

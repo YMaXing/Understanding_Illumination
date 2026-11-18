@@ -11,9 +11,10 @@ approved decisions, deviations with reasons, open questions.
 | 0 Recon | done; Checkpoint 0 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
 | 1 Schema, I/O, migration | done; Checkpoint 1 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
 | 2 Pair metrics and tests | done; Checkpoint 2 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
-| 3 Aggregation, diagnostics, CLI | **done, at Checkpoint 3, awaiting owner approval** (baselines only: no network, B1) | 2026-11-18 |
-| 4 Annotation tool | not started | |
+| 3 Aggregation, diagnostics, CLI | done; Checkpoint 3 approved with rulings (DESIGN.md deltas) | 2026-11-18 |
+| 4 Annotation tool | **in progress** | 2026-11-18 |
 | 5 Review mode and docs | not started | |
+| 6 (queued) Detector-based Retinex baseline | queued after Phase 5 (owner, Checkpoint 3) | |
 
 Git: metrics/ is committed on branch **`metrics-v1`** (owner, Checkpoint 1). The shared working tree stays on `study1`
 because a parallel session (`material_edge_detector_upgrade`, Study 1) works in it; switching branches under it would
@@ -202,14 +203,26 @@ geom_cross per type (headline sets). D3 geom_cross w < 0.5 kept. D4 per §4: eve
 Long-range; only same-illumination different-material d diagnostic (§5/§8 wording fixed in the deltas). D5–D7 kept.
 New: low_contrast (i, m: ||ΔℓI|| <= tau at each tau) excluded from Split and counted.
 
-## Open questions (Checkpoint 3)
+## Approved decisions (Checkpoint 3, 2026-11-18)
 
-- **E1. bin_eps = 1e-4** at the 0 and 1 bin edges (numerical; see Phase 3). Lean: keep.
-- **E2. Dense-map coverage:** glossy_dev has no default-arm maps and glossy_confirm no exported w_union, so D1 (and
-  for glossy_dev D2, D3) are n/a there. Generating them needs export_weights runs (outside metrics/). Lean: leave n/a
-  until a model is evaluated on the glossy sets; the owner runs the exporter if wanted.
-- **E3. D3 exclusion radius** 2 px from illumination pixels (repo remove_px) and "geometric edge" = w < 0.5 band.
-  Lean: keep.
+Full text in DESIGN.md "Deltas from Checkpoint 3". E1 bin_eps 1e-4 kept (config). E2 glossy dense diagnostics stay
+n/a; the exporter is not run. E3 D3 settings kept. summary.md additions (done before Phase 4): tau sweep on per-tau and
+fixed (tau 0.10) populations; approximate perfect-decomposition Split floor next to every Split number. Shareable
+summary page: not now.
+- Floor implementation: texture_mc.py now also tallies GT false fails per kind x textured status and includes m
+  pairs with a textured side; reference/texture_mc_d1.json regenerated (same i numbers). sigma3: i textured moderate
+  1.3%, strong 16.7%, i not-textured on textured material 1.8%, m 0% everywhere. Strong boundary se_tex 0.065
+  (config texture.strong_se_tex). Headline floor ≈ 0.006–0.013 (i strata 678 / 190 / 57).
+
+## Queue (after Phase 5)
+
+- **Detector-based Retinex baseline** (owner, Checkpoint 3): log-I gradients on default-detector illumination-edge
+  pixels go to L, all other gradients to R; reintegrate by Poisson solve; run it through the metrics like the other
+  baselines. Purpose: the first mid-range reference, testing whether the metric resolves differences below Split 0.5.
+
+## Open questions
+
+None open (Checkpoint 3 resolved).
 
 ## Housekeeping
 

@@ -119,6 +119,23 @@ def lit_end_list(files):
     return out
 
 
+def floor_lines(cfg):
+    X = cfg["texture"]
+    p = K.repo_path(X["floor_reference"])
+    if not p.exists():
+        return ["n/a: reference file missing"]
+    F = json.loads(p.read_text())["floor"]
+    out = []
+    for g, lab in (("0.1", "moderate texture (grey SD 0.10)"), ("0.2", "strong texture (grey SD 0.20)")):
+        for kind in ("i", "m"):
+            for tex in ("textured", "not_textured"):
+                v = F.get(g, {}).get(f"{X['floor_option']}|{kind}|{tex}")
+                if v and v["n"]:
+                    out.append(f"{lab} {kind} {tex.replace('_', ' ')} {100 * v['fail_wide'] / v['n']:.1f}% (n {int(v['n'])}, "
+                               f"mean se_tex {v['se_tex_sum'] / v['n']:.3f})")
+    return out + ["smooth materials 0% (synthetic suite)"]
+
+
 def fmt(x, nd=3):
     if x is None:
         return "n/a"
@@ -214,6 +231,18 @@ def main():
     groups = {g: v for g, v in groups.items() if v}
     summ = {g: {m: AG.summarize([r for r in rows[m] if r["rec"]["image"] in set(imgs)], taus, tau0, imgs, cfg)
                 for m in methods} for g, imgs in groups.items()}
+    X = cfg["texture"]
+    fref = K.repo_path(X["floor_reference"])
+    floors = {}
+    if fref.exists():
+        ref = json.loads(fref.read_text())
+        opt = ref["options"].get(X["floor_option"])
+        matches = opt is not None and list(opt) == [cfg["profile"].get("sigma_t_textured_px"), X.get("profile_ref", "H_I")] \
+            and ref.get("k_tex") == X["k_tex"] and ref.get("tau") == tau0
+        for g in groups:
+            cnt = next(iter(summ[g].values()))["texture_strata"]
+            floors[g] = dict(counts=cnt, matches_config=matches,
+                             **(AG.gt_floor(cnt, ref, X["floor_option"]) if matches else {}))
     # ---- per_image.csv
     dkeys = ["D1", "D1_n", "D2", "D2_n", "D3", "D3_n", "D4"] + [f"A{k}_q{q:.2f}" for k in (1, 2) for q in cfg["dense"]["anchor_q"]]
     by_img = {(m, s): AG.per_image([r for r in rows[m] if r["rec"]["image"] == s], tau0)[s] for m in methods for s in stems}
@@ -236,12 +265,6 @@ def main():
                 row[k] = dict(mean=float(np.mean(v)) if v else None, n_images=len(v), n_na=len(ds) - len(v))
             row["D4"] = DN.NA_REGION
             dense_summ[f"{g}/{m}"] = row
-    floor_p = K.METRICS / "reference" / "texture_mc_d1.json"
-    floor = None
-    if floor_p.exists():
-        fo = json.loads(floor_p.read_text())
-        floor = {g: {opt: 100 * d[f"{opt}|all|GT"]["fail_wide"] / d[f"{opt}|all|GT"]["n"] for opt in ("sigma3",)
-                     if f"{opt}|all|GT" in d} for g, d in fo["results"].items()}
     le = lit_end_list({s: files[s] for s in stems})
     meta = dict(tool="metrics/run_metrics.py", version=VERSION, started=t_start.isoformat(timespec="seconds"),
                 finished=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), methods=methods,
@@ -249,7 +272,8 @@ def main():
                 groups=groups, taus=taus, tau=tau0, config={k: v for k, v in cfg.items() if not k.startswith("_")},
                 config_path=cfg["_path"], config_sha256=K.sha256(cfg["_path"]), git=git_state(),
                 detector_versions=map_meta(cfg), map_sources=map_src, geom_sha256=geom_sha,
-                annotation_sha256=ann_sha, texture_error_floor_pct=floor, texture_floor_source=str(floor_p.relative_to(K.REPO)))
+                annotation_sha256=ann_sha, gt_floor=floors,
+                gt_floor_reference=dict(path=cfg["texture"]["floor_reference"], sha256=K.sha256(fref) if fref.exists() else None))
     (out / "summary.json").write_text(json.dumps(dict(meta=meta, summary=summ, dense=dense_summ, lit_end=le),
                                                  indent=1, default=str), encoding="utf-8")
     (out / "summary.md").write_text(render_md(meta, summ, dense_summ, le, cfg), encoding="utf-8")
@@ -271,17 +295,33 @@ def render_md(meta, summ, dense, le, cfg):
         L += ["**Baselines only:** no prediction folder was given (no network exists yet, Delta B1).", ""]
     for g, by_m in summ.items():
         L += [f"## {'Headline sets: ' + ', '.join(cfg['aggregate']['headline_sets']) if g == 'headline' else 'Separate stratum: ' + g}", ""]
-        L += ["| method | Split | 95% CI | Leak | Long-range | composite (never alone) | ER_i | ER_m |", "|---|---|---|---|---|---|---|---|"]
+        fl = meta.get("gt_floor", {}).get(g)
+        if fl and fl.get("matches_config") and fl["lo"]["split"] is not None:
+            ftxt = f"≈ {fl['lo']['split']:.3f}–{fl['hi']['split']:.3f}"
+        else:
+            ftxt = "n/a" if not fl else "n/a: Monte Carlo option differs from this config"
+        L += [f"Expected Split of a perfect decomposition (approximate; synthetic texture): **{ftxt}**. From "
+              f"`{cfg['texture']['floor_reference']}` ({cfg['texture']['floor_option']}), weighted by this group's eligible "
+              f"stratum counts" + (f" (i smooth / moderate / strong {fl['counts']['i']['smooth']} / {fl['counts']['i']['moderate']} / "
+                                   f"{fl['counts']['i']['strong']}; m {fl['counts']['m']['smooth']} / {fl['counts']['m']['moderate']} / "
+                                   f"{fl['counts']['m']['strong']})" if fl else "") +
+              ". Range: smooth-stratum i pairs counted at 0 (smooth material) to the rate of not-textured pairs on textured "
+              "material; m pairs have a 0 floor in the Monte Carlo.", ""]
+        L += ["| method | Split | GT floor (approx.) | 95% CI | Leak | Long-range | composite (never alone) | ER_i | ER_m |",
+              "|---|---|---|---|---|---|---|---|---|"]
         for m, S in by_m.items():
             h, hp, ci = S["headline"][t0]["wide"], S["headline"][t0]["plain"], S["ci"]
-            L.append(f"| {m} | {fmt(h['split'] if h['split'] is not None else h['text']['split'])} ({fmt(hp['split'])}) | "
+            L.append(f"| {m} | {fmt(h['split'] if h['split'] is not None else h['text']['split'])} ({fmt(hp['split'])}) | {ftxt} | "
                      f"{ci_txt(ci, 'split')} | {h['text']['leak']} | {h['text']['long_range']} | {h['text']['composite']} | "
                      f"{h['ER']['i']['text']} {ci_txt(ci, 'i')} | {h['ER']['m']['text']} {ci_txt(ci, 'm')} |")
-        L += ["", "tau sweep (Split, widened; plain in brackets):", "", "| method | " + " | ".join(f"tau {t:g}" for t in meta["taus"]) + " |",
-              "|---|" + "---|" * len(meta["taus"])]
+        L += ["", f"tau sweep, Split (widened). Per-tau population: pairs eligible at that tau (low_contrast and low_snr move with "
+              f"tau). Fixed population: the pairs eligible at tau {t0:g}, judged at each tau, which isolates the threshold effect:", "",
+              "| method | population | " + " | ".join(f"tau {t:g}" for t in meta["taus"]) + " |", "|---|---|" + "---|" * len(meta["taus"])]
         for m, S in by_m.items():
-            L.append(f"| {m} | " + " | ".join(f"{fmt(S['headline'][t]['wide']['split'])} ({fmt(S['headline'][t]['plain']['split'])})"
-                                             for t in meta["taus"]) + " |")
+            for nm, key in (("per-tau", "headline"), (f"fixed (tau {t0:g})", "headline_fixed_pop")):
+                L.append(f"| {m} | {nm} | " + " | ".join(
+                    f"{fmt(S[key][t]['wide']['split'])} (i {S[key][t]['wide']['ER']['i']['n']}, m {S[key][t]['wide']['ER']['m']['n']})"
+                    for t in meta["taus"]) + " |")
         S0 = next(iter(by_m.values()))
         L += ["", f"Exclusions at tau {t0} (they depend only on ℓI and the annotations, so they are the same for every "
               "method; a pair can have several reasons):", "",
@@ -331,14 +371,11 @@ def render_md(meta, summ, dense, le, cfg):
                               if d[k]["mean"] is not None else DN.NA_MAP)
             L.append(f"| {m} | {cell('D1')} | {cell('D2')} | {cell('D3')} | {DN.NA_REGION} | {DN.NA_REGION} |")
         L.append("")
-    fl = meta.get("texture_error_floor_pct")
-    if fl:
-        L += ["## Textured stratum and its error floor", "",
-              "Textured pairs (se_tex > 0.0333) stay in the headline; their ER is in the strata above ('by textured'). Floor: on the "
-              "synthetic scene, ground-truth ℓR fails the widened rule on " +
-              ", ".join(f"{v['sigma3']:.1f}% of textured i pairs at texture grey SD {g}" for g, v in fl.items()) +
-              f" (30 seeds; `{meta['texture_floor_source']}`); smooth pairs 0%. A textured-stratum ER near this floor is "
-              "indistinguishable from a perfect decomposition.", ""]
+    L += ["## Textured stratum and the perfect-decomposition floor", "",
+          "Textured pairs (se_tex > 0.0333) stay in the headline; their ER is in the strata above ('by textured'). On the synthetic "
+          "scene (30 seeds; `" + cfg["texture"]["floor_reference"] + "`), ground-truth ℓR fails the widened rule on: "
+          + "; ".join(f"{k}" for k in floor_lines(cfg)) + ". The Split floors in the headline tables combine these with each "
+          "group's stratum counts (approximate; synthetic iid texture, real texture is spatially correlated).", ""]
     L += ["## lit_end: migrated i pairs inferred B-lit (guides: A lit)", "",
           f"{len(le)} pairs ({sum(x['marginal'] for x in le)} marginal, |b_B − b_A| < 0.5). lit_end only feeds A1/A2 (n/a).", "",
           "| set | image | id | b_A | b_B | b_B − b_A | marginal |", "|---|---|---|---|---|---|---|"]

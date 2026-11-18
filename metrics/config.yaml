@@ -53,6 +53,10 @@ texture:
   k_tex: 2.5                 # Checkpoint 2 D1 (fallback approved; was 2)
   profile_ref: H_I           # R-flat H tolerance reference: H_I (ruled) | iso (H_ref, D1 alternative under test)
   textured_se_tex: 0.0333    # stratum: textured if se_tex > this (= tau/3 at tau 0.10; fixed across the tau sweep)
+  strong_se_tex: 0.065       # moderate | strong boundary for the GT-floor estimate: midpoint of the Monte Carlo textured
+                             # pairs' mean se_tex at grey SD 0.10 (0.051) and 0.20 (0.079); reference/texture_mc_d1.json
+  floor_reference: metrics/reference/texture_mc_d1.json
+  floor_option: sigma3       # the Monte Carlo option that matches this config (sigma_t_textured 3, profile_ref H_I)
 
 # Path profile (§2).
 profile:

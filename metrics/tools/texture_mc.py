@@ -35,6 +35,9 @@ def textured_pairs(rs=(1, 2, 3)):
     for r in rs:
         for x in range(S.TEX_X[0] + 6, S.TEX_X[1] - 5, 6):
             P.append(dict(S._p("i", (x, 135), (x, 185), r=r, lit_end="A"), tag=f"r{r}"))
+        for x0 in S.TEX_X:                                 # m pairs with one textured side (L flat; plain tau)
+            for y in list(range(20, 141, 6)) + list(range(180, 301, 6)):
+                P.append(dict(S._p("m", (x0 - 20, y), (x0 + 20, y), r=r), tag=f"m_r{r}"))
     return P
 
 
@@ -54,10 +57,12 @@ def main():
         c = copy.deepcopy(base)
         c["profile"]["sigma_t_textured_px"], c["texture"]["profile_ref"] = OPTIONS[s]
         cfgs[s] = c
-    out, allT = {}, {}
+    out, allT, allF = {}, {}, {}
     for g in a.grey:
         T = defaultdict(lambda: defaultdict(float))
+        F = defaultdict(lambda: defaultdict(float))
         allT[g] = T
+        allF[g] = F
         for seed in range(a.seeds):
             sc = S.scene(seed, tex_grey=g, tex_chroma=a.chroma)
             img = S.image_dict(base, sc)
@@ -68,6 +73,13 @@ def main():
                     for p in P:
                         rec, _ = PM.measure(p, ctx, cfg)
                         j = PM.judge(rec, tau, cfg)
+                        if pn == "GT":                     # per kind x textured status (floor of a perfect decomposition)
+                            q = F[(s, p["type"], bool(rec["textured"]))]
+                            q["n"] += 1
+                            q["fail_wide"] += not j["pass_wide"]
+                            q["se_tex_sum"] += rec["se_tex"]
+                        if p["type"] != "i":
+                            continue
                         c = T[(s, p["tag"], pn)]
                         c["n"] += 1
                         c["textured"] += bool(rec["textured"])
@@ -99,10 +111,16 @@ def main():
                       f"{pc(Hh, 'fail_wide_H'):>12s} {100 - 100 * Hh['fail_wide_E'] / Hh['n']:5.1f}%")
     for g, T in allT.items():
         out[g] = {f"{k[0]}|{k[1]}|{k[2]}": dict(v) for k, v in T.items()}
+    floor = {g: {f"{k[0]}|{k[1]}|{'textured' if k[2] else 'not_textured'}": dict(v) for k, v in F.items()} for g, F in allF.items()}
+    print("\nGT false fails by kind and textured status (widened rule):")
+    for g, F in allF.items():
+        for k, v in sorted(F.items()):
+            print(f"  grey {g} {k[0]:7s} {k[1]} {'textured' if k[2] else 'not textured':12s} n {int(v['n']):6d} "
+                  f"fail {100 * v['fail_wide'] / v['n']:5.1f}%  mean se_tex {v['se_tex_sum'] / v['n']:.3f}")
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         Path(a.out).write_text(json.dumps(dict(args=vars(a), tau=tau, k_tex=base["texture"]["k_tex"], options={k: OPTIONS[k] for k in a.options},
-                                               results=out), indent=1))
+                                               textured_threshold=base["texture"]["textured_se_tex"], results=out, floor=floor), indent=1))
 
 
 if __name__ == "__main__":
