@@ -3760,3 +3760,84 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - `outputs/dperp/p0_default_checks.json`: `f024883d2a33e86e964d73cfae6d6ed8a409c37319eceaf1f096753ed65d92cc`
   - `outputs/dperp/p0_summary.json`: `44af3612df51f2acedeb8acd9fb71cc0b21429e0a07d3454a04736f451a9741f`
   - `outputs/dperp/p0_noise.json`: `c0dee7f0d1ef08ed73261d70d94483ef2dfc6e4846b70a767bf210b8cfe01d7e`
+
+## 2026-11-20: d⊥ study, Phase 0 review: rulings and design changes (owner)
+
+- **Phase 0 approved.**
+- **Rulings:**
+  1. **ISD:** the per-pixel map sampled at the pair's crossing point is primary (definition at 6712b80).
+     - The crossing point of Δ is s(4)'s located edge te, the centre of Δ's two sample points. For i/b pairs te equals
+       the descriptor's edge_pos. For m pairs edge_pos is the located material boundary, and Phase 1 reports how often
+       the two differ by more than 2 px.
+     - **Sensitivity:** û = the component-wise median ISD over the pair's edge zone, normalised. Pooled Phase 1
+       results are reported both ways.
+  2. **z:** Study 1b's z (`study1b_cues._one`, unchanged). It must first reproduce `outputs/study1b/cues.json` on the
+     25, then is computed for the 21 glossy images.
+  3. **Current statistic:** the stored `fine_D` (maximum fine-pass D over the edge zone) is primary. fine_D at the
+     crossing point is also reported.
+  4. **Lightness-like stratum:** the export's angle ≤ 15° definition is kept.
+     - Every within-stratum contrast of θ, S_A and S_C is marked partly circular.
+     - Pooled results are primary; strata are descriptive.
+  5. **All 46 images are dev.** The ~54-image fresh set is the only confirmation for this cue. The teammate's
+     annotations are not read.
+  6. **adke_neel_037:** nothing is dropped.
+     - Every pooled result is reported with and without it, as a sensitivity only, never used for selection.
+     - Also reported: its ISD direction vs the pooled ISD, and its working-default recall.
+  7. **Parity report terms:** "centre form" was not the continuous form. Centre form = a detection within 1 px of the
+     A–B segment. The continuous form (mean 1 − w_illum over the edge zone; m side only at zone pixels whose nearest
+     detection is on a contour ≥ 16 px) was already reported, in the columns "relax i+b, continuous" and "relax m
+     long, continuous". Both stay.
+- **Design changes (owner):**
+  - **S_B dropped.** At scale 4 the noise is negligible, so S_B is only d⊥ rescaled per image.
+  - **Allowance ablation added.** D(α) = the current statistic with α (0.06 in D_mu) replaced in both the fine and
+    the coarse pass; everything else is unchanged. α = 0 is Maxwell's minimal change.
+    - Implementation: `study1/material_u1.material_h29(img, isd, alpha)`, which is bit-exact with the frozen
+      functions at α = 0.06 (Study 1 Phase 0 parity).
+    - **[flag, mine]** H35-SB keeps its own frozen α = 0.06 (walkthrough_h35), because "everything else unchanged".
+- **Phase 1 statistics** (each the maximum over the pair's edge zone unless stated; zone = segment band ±1 px within
+  2 px of edge_pos, as `walkthrough.py:567`):
+  - D(0.06) = stored fine_D (also at the crossing point), D(0.03), D(0), D_mu(0) without D_tex, raw d⊥, S_A, S_C, θ
+    and z.
+  - D(α) and D_mu(0) are recomputed from the fine pass's per-orientation dmu, dpar, T and D_tex
+    (`material_u1.boundary_strength(keep_all)`). The recomputed D(0.06) must equal the stored fine_D.
+  - **[flag, mine] raw d⊥** = the maximum over orientations of the half-disk dmu, then over the zone. The detector's
+    own returned `dmu` is taken at the best-D orientation, which is not a d⊥ statistic on its own.
+  - S_A, S_C and θ are single values at Δ (scale-4 step at te), not zone maxima.
+- **[flag, mine] Phase 1 statistical conventions:**
+  - One common pair set: pairs where every statistic is defined. The numbers dropped (z undefined, empty zone) are
+    reported.
+  - Image bootstrap: 2000 draws, seed 0, images resampled with multiplicity.
+  - Partial AUC: mean TPR over i/b flag rate 0–0.2 (trapezoid ROC, |s(4)|-weighted or unweighted).
+  - t\*: the smallest threshold whose weighted i/b share above it is ≤ the share D(0.06) > 2 flags. It is re-solved
+    in each replicate; the achieved share is reported.
+  - The d⊥ floor comes from random flat segments: per image 100 segments, at the image's median pair length and a
+    random orientation, with no raw-step pixel within 6 px. Δ is computed by the same `pair_vector`.
+
+## 2026-11-20: d⊥ study, Phase 1 results (pair level; report `walkthrough/dperp_report_2026-11-20.md` §Phase 1)
+
+- **Checks:**
+  - z reproduces `outputs/study1b/cues.json` on 1,969 of 1,969 pairs of the 25 (maximum difference 0). z is defined
+    on all 5,011 pairs.
+  - The recomputed D(0.06) fine map equals the frozen fine pass on 46 of 46 images.
+  - The stored fine_D equals the float16 rounding of the recomputed value on 5,011 of 5,011 pairs. The walkthrough
+    cache stores the fine pass as float16 (`walkthrough.py:64`). Recombining the per-orientation float32 arrays is
+    not exact, so each α gets a full fine pass.
+  - Common set: all 5,011 pairs; no edge zone is empty.
+- **Results** (pooled, |s(4)|-weighted, primary):
+  - S_A vs the current statistic: ΔAUC −0.056 [−0.100, −0.013]; ΔpAUC −0.139 [−0.223, −0.035]; matched m catch
+    −0.043 [−0.096, +0.016].
+  - D(0): ΔAUC −0.024 [−0.060, +0.016]. Unweighted: −0.065 [−0.088, −0.039].
+  - D(0.03): +0.003 [−0.020, +0.032].
+  - θ: +0.018 [−0.010, +0.047].
+  - z: −0.066 [−0.145, −0.001].
+  - The ISD choice (crossing point vs zone median) and adke_neel_037 change nothing material.
+  - At fine level, D(0) > 2 flags 0.82–0.93 of i/b pairs across the |d∥| tertiles, against 0.38–0.48 for D(0.06).
+- **[flag, for owner]** On 43% of m pairs, the s(4) edge te lies more than 2 px from the located material boundary,
+  so Δ is measured off the boundary on those pairs. A label-free sensitivity variant (S_A maximised over positions
+  along the segment) is proposed and not run.
+- **Hashes:**
+  - `outputs/dperp/pairs.csv`: `75c899b2193ba327a832600bbe9f355268d8a7f29aa2658ef9b544556402b067`
+  - `outputs/dperp/p1_results.json`: `9cca34068a814d626a979648550c8a0e6994f406c3174981d8dddcbee4d5a9d1`
+  - `outputs/dperp/p1_floor.json`: `8d2d9ebbcb6c478c842ee4192414466aacfbafa93b085550a5a46e5a82004e60`
+  - `outputs/dperp/p1_z_check.json`: `a873c3c1c090399376283b67101c73a8213f871a250109c45222e1f40348ade4`
+  - `outputs/dperp/p1_stats_check.json`: `caf8efb6595345bd2cbf03bf4f6852109c7ea5f049a1bd593c3b3ecac50fd79f`
