@@ -1623,3 +1623,99 @@ weighted 10th percentile of S_A on that class's precision-failure m pairs, with 
   - On chromatic failures, θ comes close to separating them from shadows (p10 − p90_i = −0.036 [−0.095, +0.040];
     78% caught at i ≤ 5%), but on only 95 pairs.
   - On lightness-like failures θ does not separate (−0.076 [−0.109, −0.054]).
+
+## Discovery: cues beyond d⊥ (discovery, not adoption-eligible)
+
+Read-only, pair level, the 46 development images, aggregates only; the precision review stays blind. No detector
+change and no rule; everything in this section is **discovery, not adoption-eligible**. Code:
+`dperp/discovery.py` (definitions in its docstring; `outputs/dperp/discovery.json`).
+
+### Prior tests (searched before computing)
+
+- **Edge sharpness / transition width: tested once.** This was H30 in Step 3 (4), 2026-11-11
+  (`walkthrough/step3/cues.md`; dev v2 only, saturated pairs excluded).
+  - The 10–90% width gave AUC 0.674 [0.505, 0.812] for lightness-like m vs i, and 0.607 [0.428, 0.766] for
+    P-COLOURBLIND confusions vs i. Median widths were 2.5–2.8 px vs 3.5 px.
+  - Verdict then: "weak; CIs reach 0.5; not a usable cue alone".
+- **Related, not the same:**
+  - H31 thin-band polarity: strong among thin pairs only.
+  - The Phase 4 contour veto, including step / direction consistency: contour-level and luma-based; it gained
+    nothing on real pairs (2026-11-09).
+- **Chroma coherence along a boundary: not tested before.**
+- **"Diagnostic 2c":** not found in the prompts, DECISIONS.md or `walkthrough/`, so not run before.
+  - **[flag]** The offset-profile definition below is mine. It uses the half-disk means at a fixed radius of 12 px
+    with the gap (guard band) at 1.5 vs 8 px, normal = the pair direction.
+
+### Cues
+
+All measured at the crossing, with normal = the pair direction:
+1. **Sharpness r** = |s(2)| / |s(8)| (stored), and the **10–90% width** of the along-ISD profile (±12 px).
+2. **Coherence of the ISD-perpendicular component:**
+   - (a) the correlation across the normal between the ISD-perpendicular profile (projected on its own net change)
+     and the along-ISD profile, signed so that > 0 means co-located transitions;
+   - (b) the mean resultant length R of the in-plane step direction over raw-contour pixels within 10 px of the
+     crossing.
+3. **Offset ratio** d⊥(gap 8) / d⊥(gap 1.5).
+4. **θ** on the scale-4 step, as reference.
+
+**Defined pairs:**
+- The width is undefined when the along-ISD step is < 0.05: 235 pairs (31 i, 5 b, 199 m).
+- R needs a raw step contour within 3 px of the crossing and ≥ 5 contour pixels. It is defined on 2,102 i, 348 b and
+  only 1,263 of 2,310 m pairs. **[flag]** This is a selection: R is measured only where the step detector fired
+  near the crossing.
+- The offset ratio is undefined on 7 pairs.
+
+**AUC = P(cue on the m pair > cue on the i pair)**, |s(4)|-weighted / unweighted, 95% image-bootstrap CI. Below 0.5
+means the m pairs sit lower (for those cues, 1 − AUC is the separation).
+
+| cue | lightness-like m vs i (w) | (u) | chromatic m vs i (w) | (u) | failure lightness-like m vs i (w) | (u) |
+|---|---|---|---|---|---|---|
+| sharpness r = \|s(2)\| / \|s(8)\| | 0.590 [0.533, 0.652] | 0.574 [0.516, 0.637] | 0.572 [0.509, 0.636] | 0.541 [0.483, 0.607] | 0.584 [0.519, 0.652] | 0.560 [0.495, 0.629] |
+| 10–90% along-ISD width (px) | 0.422 [0.363, 0.479] | 0.417 [0.365, 0.461] | 0.466 [0.393, 0.534] | 0.471 [0.407, 0.528] | 0.421 [0.347, 0.491] | 0.385 [0.326, 0.442] |
+| profile-shape correlation | 0.625 [0.560, 0.681] | 0.544 [0.499, 0.589] | 0.621 [0.558, 0.691] | 0.539 [0.487, 0.595] | 0.621 [0.526, 0.700] | 0.574 [0.510, 0.635] |
+| along-edge Δ⊥ consistency R | 0.658 [0.596, 0.713] | 0.615 [0.556, 0.666] | 0.792 [0.715, 0.854] | 0.761 [0.672, 0.831] | 0.625 [0.531, 0.698] | 0.577 [0.502, 0.643] |
+| offset ratio d⊥(gap 8) / d⊥(gap 1.5) | 0.430 [0.401, 0.458] | 0.421 [0.391, 0.448] | 0.437 [0.395, 0.476] | 0.439 [0.391, 0.484] | 0.417 [0.376, 0.456] | 0.408 [0.373, 0.445] |
+| θ (reference) | 0.773 [0.704, 0.842] | 0.762 [0.696, 0.823] | 0.952 [0.919, 0.976] | 0.942 [0.899, 0.972] | 0.695 [0.611, 0.781] | 0.674 [0.596, 0.753] |
+
+Without adke_neel_037, every AUC moves by ≤ 0.019 (largest: R and profile-shape correlation on chromatic m). The
+full table is in `outputs/dperp/discovery.json`.
+
+**Spearman correlation with θ** (unweighted; does the cue add information beyond the angle?):
+
+| cue | within lightness-like m (n) | within i (n) |
+|---|---|---|
+| sharpness r | +0.097 (1191) | +0.023 (2312) |
+| 10–90% width | −0.054 (1123) | +0.033 (2281) |
+| profile-shape correlation | +0.249 (1191) | +0.507 (2312) |
+| along-edge consistency R | +0.352 (778) | +0.545 (2102) |
+| offset ratio | +0.024 (1191) | +0.060 (2308) |
+
+**Cue 1 by |s(4)| tertile** (contrast confound; cuts 0.778 and 1.408 over i ∪ lightness-like m; weighted AUC):
+
+| cue | tertile | lightness-like m vs i | chromatic m vs i | failure lightness-like m vs i |
+|---|---|---|---|---|
+| sharpness r | T1 | 0.509 [0.404, 0.643] | 0.484 [0.394, 0.606] | 0.496 [0.381, 0.633] |
+| sharpness r | T2 | 0.509 [0.439, 0.591] | 0.535 [0.442, 0.622] | 0.512 [0.429, 0.604] |
+| sharpness r | T3 | 0.640 [0.551, 0.720] | 0.568 [0.406, 0.690] | 0.627 [0.505, 0.723] |
+| 10–90% width | T1 | 0.396 [0.304, 0.467] | 0.471 [0.355, 0.570] | 0.349 [0.252, 0.432] |
+| 10–90% width | T2 | 0.402 [0.337, 0.458] | 0.441 [0.363, 0.523] | 0.379 [0.306, 0.458] |
+| 10–90% width | T3 | 0.455 [0.348, 0.572] | 0.469 [0.312, 0.669] | 0.496 [0.370, 0.637] |
+
+### Reading (discovery, not adoption-eligible)
+
+- **No cue reaches θ.** On lightness-like m vs i, θ gives 0.773, and 0.695 on lightness-like failures. The best new
+  cue is along-edge consistency R, at 0.658 and 0.625.
+- **Sharpness is weak and mostly contrast.**
+  - r gives 0.59 overall; within |s(4)| tertiles it falls to 0.51 / 0.51 / 0.64.
+  - The 10–90% width separates in the expected direction (material edges narrower): 1 − AUC is 0.58 overall and
+    0.60–0.65 on lightness-like failures in the low-contrast tertile.
+  - This matches H30 (0.61–0.67). It is nearly independent of θ (|ρ| ≤ 0.05), but too weak alone.
+- **The offset ratio is weak** (1 − AUC 0.57–0.59) and independent of θ (ρ ≤ 0.06). Material steps keep their d⊥
+  at a larger gap less than shadows do (median ratio lower on m).
+- **The coherence cues carry signal that is largely the angle.**
+  - Profile-shape correlation and R correlate with θ within i (ρ 0.51 and 0.55) and within lightness-like m (0.25
+    and 0.35).
+  - R is strongest on chromatic m (0.79), where θ is already 0.95.
+  - R is defined on only 55% of m pairs (a selection on step-edge presence).
+- **What might add beyond θ:** only the low-correlation cues, the width and the offset ratio, and each alone is at
+  AUC ≈ 0.58–0.65. A joint model is not fitted here; a discovery-only check would be one.
