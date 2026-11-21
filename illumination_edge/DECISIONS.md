@@ -4005,12 +4005,12 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - Break-even λ 0.64 [0.43, 1.07] and 0.35 [0.19, 0.66], recorded for the open λ question.
   - Conversion: λ = 0.456 κ (W_m / W_ib over the 46), so λ = 0.25 ≈ κ 0.55.
 - **θ:** post hoc, not supported out of sample.
-- **Frozen records** (, each labelled "not adopted"):
+- **Frozen records** (`frozen_drafts/dperp/`, each labelled "not adopted"):
   - S_A REPLACE, t = 0.17543;
   - S_A OR, t = 0.29592;
   - θ OR at the 2% point, t = 0.27579 ("post hoc, not supported out of sample").
-  - The channel code stays flag-gated and default off; no production path imports .
-  -  reproduces all three records bit for bit on all 46 images (base material and
+  - The channel code stays flag-gated and default off; no production path imports `dperp/`.
+  - `dperp/freeze.py verify` reproduces all three records bit for bit on all 46 images (base material and
     illumination), and the mask hashes match.
   - No power estimate.
 - **The ~54 fresh images were not spent.**
@@ -4021,7 +4021,7 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - 65% of shadow pairs lie below |d∥| sin ε_img, so ε ≈ 3.3° is an upper envelope.
   - At detector level, removing the allowance costs the most recall on the deepest shadows.
   - The incumbent's α = 0.06 is an angle of 3.43°.
-- **frozen/README.md:** the status table gains a row for  (not adopted), at the owner's
+- **frozen/README.md:** the status table gains a row for `frozen_drafts/dperp/` (not adopted), at the owner's
   instruction. That file is not under any MANIFEST hash.
 - **Study 1 status:** the d⊥ reopening is closed. The rule track is paused again, and the precision review (dev
   sub-deck, 118 items) resumes where it stopped. Nothing in its storage or files was touched during the d⊥ study.
