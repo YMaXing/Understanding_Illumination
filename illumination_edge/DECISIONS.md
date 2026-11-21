@@ -4033,3 +4033,28 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - `frozen_drafts/dperp/params.json`: `627865f1ff0cd2b4a9c0c319cda3ad6b070f753f0914a441149f457fe899cf5c`
   - `outputs/dperp/freeze_verify.json`: `b5d91f2a33ea166fb5785adf9220a25c844ea2647b710f116d6702664c2451af`
   - `outputs/dperp/pairs.csv`: `bbd78ed36ef7d87cdf26fc8d5d6e88e5323ab32dd4db9018a97ec4e7bf567d17`
+
+## 2026-11-20: d⊥ study, shadow statistics on i only (owner ruling); gap check for reviving Maxwell's cue (criterion recorded before computing)
+
+- **Owner ruling:** every descriptive or mechanism statement about shadows uses i pairs only. Recall and D(λ) keep
+  their frozen i/b definition, and the Phase 2 outcomes stand.
+  - The report's paragraph for Prof. Maxwell now uses the i-only figures (owner-approved wording, including
+    "depth-dependent part" and the closing sentence on overlap in d⊥ and separation by angle).
+  - The ISD-error statement in the closing entry above keeps the i/b figures it was written with. The report
+    paragraph supersedes it.
+- **Gap-check criterion** (owner, recorded before any computation):
+  - A gap exists for a class if the |s(4)|-weighted 90th percentile of S_A on i pairs is below the weighted 10th
+    percentile of S_A on that class's precision-failure m pairs, with the 95% image-bootstrap CI of
+    (p10_fail − p90_i) above 0.
+  - **Precision-failure m pairs:** m pairs relaxed by the working default under the pass/fail confusion definition,
+    `def_wrel_long` = 1 in `outputs/dperp/pairs.csv`.
+  - **Classes:** lightness-like failures, chromatic failures, all failures. All m per stratum are reference only.
+  - Aggregates only (the review is blind); no detector runs.
+  - **If no class meets the criterion, the d⊥ study stays closed.** If one does, stop and report.
+- **[flag, mine] Conventions:**
+  - Weighted quantiles as in `dperp/desc_class.py` (midpoint cumulative weight).
+  - Image bootstrap: 2000 draws, seed 0, images resampled jointly for i and the failure class.
+  - θ is computed the same way and labelled descriptive. The fine t grid is 400 values, geometric over the pooled
+    range.
+  - "Best t at i share ≤ 5% / 10%" = the smallest grid t whose weighted i share above it is ≤ the cap, which
+    maximises the failure share subject to the cap.

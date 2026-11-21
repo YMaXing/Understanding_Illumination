@@ -1405,15 +1405,17 @@ We tested your cue, d⊥ alone with no allowance, on the 46 annotated images.
   tested with a two-scale confirmation and no strong-edge bypass, which caps its material
   volume at about a quarter of the current detector's.
 
-A shadow's d⊥ is not zero, and has two parts. For a typical shadow it sits at a roughly depth-independent floor:
-median 0.059–0.092 across depth quintiles (r = 0.12 pooled, 0.09 within images), comparable to the 90th percentile on
-flat, edge-free surfaces (0.086). On top of that, ISD error adds a depth-proportional part, visible mainly in the deep
-tail: the 75th percentile rises from 0.11 to 0.21 across depth quintiles. The measured per-image ISD scatter
-(ε ≈ 3.3°) bounds this part rather than being typical: 65% of shadow pairs sit below |d∥|·sin ε. On untextured
-surfaces the incumbent's threshold already has this two-part form, d⊥ ≥ 0.06 + 0.06|d∥|: a constant floor plus a
-proportional allowance at an angle of 3.4°, about ε. In the allowance ablation (not Maxwell's cue), removing the
-proportional term costs recall most on the deepest shadows (−0.077, −0.104, −0.141 by tertile). A single absolute d⊥
-threshold cannot fit both parts at once.
+A shadow's d⊥ is not zero, and has two parts. For a typical shadow (i pairs) it sits at a roughly depth-independent
+floor: median 0.055–0.079 across depth quintiles (r = 0.09 pooled, 0.12 within images), comparable to the 90th
+percentile on flat, edge-free surfaces (0.086). On top of that, ISD error adds a depth-dependent part, but on shadows
+alone it shows only in the deepest fifth: the 75th percentile stays at 0.11–0.12 through the first four depth
+quintiles and reaches 0.18 in the deepest. The measured per-image ISD scatter (ε ≈ 3.3°) bounds this part rather than
+being typical: 67% of shadow pairs sit below |d∥|·sin ε. On untextured surfaces the incumbent's threshold already has
+this two-part form, d⊥ ≥ 0.06 + 0.06|d∥|: a constant floor plus a proportional allowance at an angle of 3.4°, about ε.
+In the allowance ablation (not Maxwell's cue), removing the proportional term costs recall most on the deepest shadow
+pairs (−0.077, −0.104, −0.141 by tertile; recall uses i/b pairs). Shadows and lightness-like material boundaries
+therefore overlap in d⊥ (weighted medians 0.071 vs 0.170; 17% vs 49% above 0.175) and separate mainly by angle (median
+1.7° vs 4.5°).
 
 So the absolute cue on its own does not beat the allowance-based statistic we already
 use. The colour-blind (lightness-like) material boundaries remain the open problem:
