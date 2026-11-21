@@ -1480,20 +1480,93 @@ Aggregates only, pooled over the 46 images; nothing here changes a decision. Cod
 (dashed); log x-axis; markers at 0.089 (flat p90), 0.175 (S_A REPLACE pick) and 0.296 (S_A OR pick)
 (`outputs/dperp/fig/dperp_by_class.png`; untracked, regenerate with `dperp/plots.py cls`).*
 
+**Owner ruling (2026-11-20):** every descriptive or mechanism statement about shadows uses i pairs only. Recall and
+D(λ) keep their frozen i/b definition, and the Phase 2 outcomes stand. Below, every shadow figure is labelled i or
+i/b.
+
 **Reading (descriptive):**
-- **Shadows and lightness-like material overlap most.** S_A weighted medians are 0.071 for i, 0.120 for b, 0.170 for
-  lightness-like m and 0.451 for chromatic m.
+- **Shadows (i) and lightness-like material overlap most.** S_A weighted medians are 0.071 for i, 0.120 for b, 0.170
+  for lightness-like m and 0.451 for chromatic m.
   - At the REPLACE pick (0.175), 17% of i pairs are above, against 49% of lightness-like and 80% of chromatic m.
   - At the flat-surface p90 (0.089), 40% of i pairs are already above.
+  - Weighted shares above 0.089 / 0.175 / 0.296: i 0.40 / 0.17 / 0.08; b 0.61 / 0.35 / 0.19; i/b 0.43 / 0.20 / 0.10.
 - **The class separation is mostly in angle, not magnitude.** Weighted median angle d⊥/|d∥|: i 1.7°, b 2.3°,
-  lightness-like m 4.5°, chromatic m 19.0°. Meanwhile |d∥| is larger for shadows (median 2.71) than for
-  lightness-like m (2.15).
+  lightness-like m 4.5°, chromatic m 19.0°. Meanwhile |d∥| is larger for shadows (i: median 2.71; i/b 2.73) than
+  for lightness-like m (2.15).
 - **The half-disk values at the crossing measure something different.** They are the detector's d⊥ and d∥ at its
-  best-D orientation, not across the step. For shadow pairs that orientation often runs along the edge, because the
-  allowance penalises the across-edge orientation. Hence the small |d∥| for i (median 0.28) and the larger angle.
+  best-D orientation, not across the step. For shadow (i) pairs that orientation often runs along the edge, because
+  the allowance penalises the across-edge orientation. Hence the small |d∥| for i (median 0.28) and the larger angle.
   Compare those values only within this measurement.
 - **The export patch medians** read slightly higher than S_A, both d⊥ and |d∥|: the patches sit at the segment ends,
   not ±8 px from the edge after σ-4 smoothing.
 - **Without adke_neel_037** the chromatic-m median moves most (0.451 → 0.415); that image's 32 m pairs are all
   chromatic. The other class medians move by ≤ 0.006.
 - **Glossy and non-glossy images** have the same class medians within their CIs.
+
+### Shadows on i pairs only (owner ruling), alongside i/b and b
+
+Code: `dperp/ionly.py` (`outputs/dperp/ionly.json`). The constructions are unchanged from the originals:
+- **Recall risk:** Phase 1's table. |d∥| tertiles of the population; flag shares |s(4)|-weighted; S_A t* = 0.0886
+  (Phase 1 pooled).
+- **Depth quintiles:** the Maxwell paragraph's figures, unweighted. |d∥| quintiles of the population; within-image
+  Spearman over images with ≥ 10 pairs of the population; ε_img from Study 1d.
+
+These are descriptive. The recall and D(λ) results keep the i/b definition.
+
+**Recall risk by |d∥| tertile:**
+
+| population | tertile | \|d∥\| range | n | S_A p50 / p90 | D(0.06) > 2 | D(0.03) > 2 | D(0) > 2 | S_A > t* |
+|---|---|---|---|---|---|---|---|---|
+| i/b | 1 | 0.000–1.746 | 900 | 0.062 / 0.252 | 0.478 | 0.646 | 0.816 | 0.373 |
+| i/b | 2 | 1.746–2.714 | 900 | 0.075 / 0.211 | 0.383 | 0.585 | 0.858 | 0.406 |
+| i/b | 3 | 2.714–∞ | 901 | 0.076 / 0.312 | 0.449 | 0.658 | 0.933 | 0.469 |
+| **i** | 1 | 0.000–1.730 | 771 | 0.061 / 0.244 | 0.430 | 0.612 | 0.798 | 0.364 |
+| **i** | 2 | 1.730–2.705 | 770 | 0.073 / 0.191 | 0.345 | 0.546 | 0.837 | 0.401 |
+| **i** | 3 | 2.705–∞ | 771 | 0.068 / 0.278 | 0.388 | 0.612 | 0.921 | 0.414 |
+| b | 1 | 0.000–1.782 | 130 | 0.076 / 0.300 | 0.759 | 0.853 | 0.929 | 0.435 |
+| b | 2 | 1.782–2.783 | 129 | 0.086 / 0.307 | 0.636 | 0.832 | 0.986 | 0.460 |
+| b | 3 | 2.783–∞ | 130 | 0.157 / 0.446 | 0.763 | 0.892 | 0.994 | 0.750 |
+
+**Depth quintiles (S_A, unweighted):**
+
+| population | quintile | \|d∥\| range | n | S_A p50 | S_A p75 | S_A p90 | \|d∥\| sin ε p50 |
+|---|---|---|---|---|---|---|---|
+| i/b | 1 | 0.01–1.30 | 540 | 0.059 | 0.112 | 0.316 | 0.058 |
+| i/b | 2 | 1.30–1.95 | 540 | 0.072 | 0.123 | 0.235 | 0.096 |
+| i/b | 3 | 1.95–2.50 | 540 | 0.073 | 0.126 | 0.198 | 0.123 |
+| i/b | 4 | 2.50–3.16 | 540 | 0.062 | 0.109 | 0.215 | 0.163 |
+| i/b | 5 | 3.16–6.57 | 541 | 0.092 | 0.205 | 0.351 | 0.191 |
+| **i** | 1 | 0.01–1.30 | 463 | 0.055 | 0.107 | 0.305 | 0.054 |
+| **i** | 2 | 1.30–1.94 | 462 | 0.071 | 0.120 | 0.216 | 0.095 |
+| **i** | 3 | 1.94–2.49 | 462 | 0.070 | 0.119 | 0.190 | 0.120 |
+| **i** | 4 | 2.49–3.15 | 462 | 0.059 | 0.105 | 0.184 | 0.161 |
+| **i** | 5 | 3.15–6.36 | 463 | 0.079 | 0.178 | 0.327 | 0.187 |
+| b | 1 | 0.16–1.34 | 78 | 0.075 | 0.166 | 0.328 | 0.089 |
+| b | 2 | 1.34–1.98 | 78 | 0.080 | 0.162 | 0.273 | 0.134 |
+| b | 3 | 1.98–2.58 | 77 | 0.074 | 0.160 | 0.310 | 0.240 |
+| b | 4 | 2.58–3.25 | 78 | 0.111 | 0.226 | 0.311 | 0.228 |
+| b | 5 | 3.25–6.57 | 78 | 0.183 | 0.353 | 0.574 | 0.233 |
+
+| population | n | Spearman(S_A, \|d∥\|) pooled | within-image median (images; share > 0) | share S_A ≤ \|d∥\| sin ε_img (≤ 2×) |
+|---|---|---|---|---|
+| i/b | 2701 | 0.118 | 0.094 (46; 0.63) | 0.654 (0.843) |
+| **i** | 2312 | 0.088 | 0.121 (46; 0.67) | 0.670 (0.853) |
+| b | 389 | 0.273 | 0.132 (12; 0.50) | 0.563 (0.784) |
+
+**b share per |d∥| quintile of i/b** (the i/b cuts): 0.143 / 0.139 / 0.137 / 0.139 / 0.163 unweighted;
+0.148 / 0.140 / 0.134 / 0.140 / 0.175 |s(4)|-weighted.
+
+**Does the two-part description hold on i alone?** Qualitatively yes, quantitatively weaker.
+- **The floor holds.** The i median is 0.055–0.079 across depth quintiles, with no trend, about the flat-surface p90
+  (0.086).
+- **The depth-proportional part is weaker and confined to the deepest fifth.**
+  - On i alone, p75 is flat at 0.105–0.120 through quintiles 1–4 and reaches 0.178 only in quintile 5. The i/b
+    figure was 0.11 → 0.21.
+  - The pooled correlation falls (0.088 vs 0.118). The within-image correlation rises (0.121 vs 0.094).
+- **Part of the i/b deep tail came from b pairs.** They are depth-dependent (p75 0.166 → 0.353, Spearman 0.273) and
+  slightly over-represented in the deepest i/b quintile (b share 0.163 vs 0.137–0.143).
+- **The ε bound holds on i:** 67% of i pairs sit below |d∥|·sin ε_img.
+- **The allowance-ablation recall loss by tertile** (−0.077 / −0.104 / −0.141) is a recall result and keeps its i/b
+  definition.
+- **The Maxwell paragraph's figures are i/b.** Corrected i-only sentences are drafted for the owner; the paragraph is
+  unchanged until approved.
