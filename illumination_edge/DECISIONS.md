@@ -3966,3 +3966,29 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - `outputs/dperp/p2x_results.json`: `8c5a44d14ad80614edc41f58dba83ddaeadc3e2620fa46f784e60d446da7aebe`
   - `outputs/dperp/p1c_results.json`: `5badefdc0780c9ca7dc2109301af27b11ba9276672cf022a3beda242ea0f72f5`
   - `outputs/dperp/fig/d025_vs_threshold.png`: `f91062d36232c786e7de153f359abf190f53427ac7e84e4f6ea4985065966b3e`
+
+## 2026-11-20: d⊥ study, Phase 2 follow-up (owner): catch-and-price, λ-free reporting (not a closing entry; report §2.5)
+
+- **Owner instructions:**
+  - Phase 3 and any closing entry are held until this is reported.
+  - Catch-and-price for S_A OR and REPLACE at all 8 grid points, plus a volume-matched REPLACE point (post hoc
+    sensitivity, not adoption-eligible).
+  - λ-free reporting (break-even λ, D(λ) on [0, 2], W_m and W_ib) for every Phase 2 arm. λ = 0.25 stays the recorded
+    primary; no arm is re-decided at another λ.
+  - Per-stratum pointwise tables.
+  - No freeze, no power run, and the ~54 fresh images are not touched.
+- **[flag, mine] The volume-matched point is not reachable.**
+  - S_A REPLACE base material is ≤ 211,363 px over the 46 even at t = 0.002, against H29's 882,184.
+  - The cap is the coarse confirmation: ungated fine S_A ridges total 875,624 px at t = 0.089.
+  - In its place I ran the maximum-volume point, t = 0.002, labelled "post hoc sensitivity, not
+    adoption-eligible": pass/fail D(0.25) −0.031 [−0.054, −0.007].
+- **Facts recorded:** W_ib = 3,518.7, W_m = 1,605.8, so λ = 0.456 κ.
+  - Break-even λ (pass/fail): α = 0: 0.64 [0.43, 1.07]; α = 0.03: 0.35 [0.19, 0.66]; S_A REPLACE at 20%: 0.16
+    [0.07, 0.25] (D > 0 below it); S_A OR at 10%: 0.39 [−0.08, 2.11].
+  - S_A OR's newly lost m pairs = 0 at every grid point (pass/fail).
+- **Hashes:**
+  - `outputs/dperp/pairs.csv`: `bbd78ed36ef7d87cdf26fc8d5d6e88e5323ab32dd4db9018a97ec4e7bf567d17`
+  - `outputs/dperp/p2y_vm.json`: `e96a4e7bf8c6926361b1b358dc9f92baa7cac58aea66b2b13c06d2ea35e81e44`
+  - `outputs/dperp/p2y_catch.json`: `abae7a46ecb4919d7eacc31b5b1783b3979b8b66a6c501926d2b48710857f5d2`
+  - `outputs/dperp/p2y_lam.json`: `ee89d8306e87189ced90ebc788261beabe54ddb19110946dd485bb20a58fb429`
+  - `outputs/dperp/fig/d_lambda.png`: `953006efff248140764ffcf4465e159b3d5cd62e5ecc2e2d441b7c6fca596eb8`

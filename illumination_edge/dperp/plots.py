@@ -3,6 +3,7 @@
 
     env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 geometry/dedicated/.venv/bin/python illumination_edge/dperp/plots.py roc
 
+dlam: pass/fail D(lambda) small multiples per Phase 2 arm -> outputs/dperp/fig/d_lambda.png
 curves: in-sample D(0.25) / D(0.5) vs threshold per Phase 2 family -> outputs/dperp/fig/d025_vs_threshold.png
 roc: pooled |s(4)|-weighted ROC curves (m vs i/b) of D(0.06), S_A, S_A_seg and theta with pointwise 95% image-bootstrap
 bands, from outputs/dperp/p1b_results.json -> outputs/dperp/fig/roc_pooled_w.png. Panels: full ROC; the i/b flag-rate
@@ -113,5 +114,43 @@ def curves():
     print(OUT / "fig" / "d025_vs_threshold.png")
 
 
+def dlam():
+    """Pass/fail D(lambda) vs lambda for every Phase 2 arm: small multiples (rows = families), pointwise 95% bands."""
+    R = json.loads((OUT / "p2y_lam.json").read_text())
+    lams = np.array(R["lams"])
+    rows = [("incumbent allowance ablation", ["a0", "a003"], ["α = 0", "α = 0.03"]),
+            ("S_A REPLACE", [f"sa_rep_{j}" for j in range(8)] + ["sa_rep_vm"], RATES_L + ["max-vol"]),
+            ("S_A OR", [f"sa_or_{j}" for j in range(8)], RATES_L),
+            ("θ REPLACE (post hoc)", [f"th_rep_{j}" for j in range(8)], RATES_L),
+            ("θ OR (post hoc)", [f"th_or_{j}" for j in range(8)], RATES_L),
+            ("re-tuned D(0.06)", [f"dre_{j}" for j in range(8)], RATES_L)]
+    ncol = 9
+    fig, axs = plt.subplots(len(rows), ncol, figsize=(2.0 * ncol, 1.75 * len(rows)), facecolor=SURF, sharex=True, sharey=True)
+    for i, (fam, arms, labs) in enumerate(rows):
+        for j in range(ncol):
+            ax = axs[i, j]
+            if j >= len(arms):
+                ax.axis("off")
+                continue
+            style(ax)
+            e = R["arms"][arms[j]]["pass/fail"]
+            ax.axhline(0, color=AXIS, lw=1)
+            ax.axvline(0.25, color=MUTED, lw=0.8, ls="--")
+            ax.fill_between(lams, e["D_lo"], e["D_hi"], color="#2a78d6", alpha=0.18, lw=0)
+            ax.plot(lams, e["D"], color="#2a78d6", lw=2)
+            ax.set_title(labs[j], color=INK2, fontsize=8, loc="left")
+            if j == 0:
+                ax.set_ylabel(fam, color=INK, fontsize=8)
+            if i == len(rows) - 1:
+                ax.set_xlabel("λ", color=INK2, fontsize=8)
+    fig.suptitle("Pass/fail D(λ) vs the working default, every Phase 2 arm (95% image-bootstrap band; dashed λ = 0.25)", color=INK, fontsize=10, x=0.01, ha="left")
+    fig.tight_layout()
+    fig.savefig(OUT / "fig" / "d_lambda.png", dpi=130, facecolor=SURF)
+    print(OUT / "fig" / "d_lambda.png")
+
+
+RATES_L = ["1%", "2%", "5%", "10%", "15%", "20%", "30%", "43%"]
+
+
 if __name__ == "__main__":
-    {"roc": roc, "curves": curves}[sys.argv[1]]()
+    {"roc": roc, "curves": curves, "dlam": dlam}[sys.argv[1]]()
