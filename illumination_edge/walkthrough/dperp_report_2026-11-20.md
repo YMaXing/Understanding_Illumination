@@ -1345,3 +1345,60 @@ Break-even λ = Δrecall / Δconfusion. Direction: if both deltas are negative (
 
 *Figure: pass/fail D(λ) vs λ ∈ [0, 2] for every Phase 2 arm, one panel per arm (rows = families), pointwise 95% image-bootstrap bands; dashed line λ = 0.25 (`outputs/dperp/fig/d_lambda.png`; untracked, regenerate with `dperp/plots.py dlam`).*
 
+
+## Closing summary (owner decision, 2026-11-20)
+
+**Maxwell's absolute d⊥ cue (S_A) is not adopted**, neither as the default material channel nor as an added channel.
+The material detector stays the working default (H29 + H35-SB). The skip-analogue REPLACE arm was not run, by owner
+decision.
+
+**Frozen records** (`frozen_drafts/dperp/`, all "not adopted"; `dperp/freeze.py verify` reproduces each one bit for
+bit on all 46 images):
+- S_A REPLACE, t = 0.175;
+- S_A OR, t = 0.296;
+- θ OR at the 2% point, t = 0.276 (post hoc, not supported out of sample).
+
+There is no power estimate, and the ~54 fresh images were not spent.
+
+**Results:**
+
+| question | result |
+|---|---|
+| Does the detector already use d⊥? | Yes. It thresholds (d⊥ − 0.06 \|d∥\|) / √(0.03² + texture), and the 0.06 shadow allowance is an angle of 3.4° (atan 0.06). On untextured surfaces this is d⊥ ≥ 0.06 + 0.06 \|d∥\|. |
+| Pair level, pure d⊥ vs the incumbent | Below. AUC 0.753 vs 0.809, ΔAUC −0.056 [−0.100, −0.013]. |
+| Pair level, like for like (both maximised along the segment) | Level. +0.018 [−0.033, +0.070]; no weighted pointwise CI excludes 0. |
+| S_A REPLACE (default channel), out of sample | D(0.25) −0.022 [−0.044, −0.002]. Break-even λ 0.16 [0.07, 0.25]; D > 0 only below it. Releases 197–238 lightness-like and 252–331 chromatic material pairs into the illumination map. |
+| S_A OR (added channel), out of sample | D(0.25) −0.003 [−0.007, +0.002]. Break-even λ 0.39 [−0.08, 2.11], unstable. Adds at most 15 lightness-like and 9 chromatic material pairs, and loses none. |
+| Caveat on REPLACE | It was tested with a fine + coarse S_A gate and no skip analogue. Its material volume is capped at 211k px against H29's 882k. |
+| Incumbent shadow-allowance ablation (not Maxwell's cue) | α = 0 and α = 0.03 not adopted at λ = 0.25. Break-even λ 0.64 [0.43, 1.07] and 0.35 [0.19, 0.66]. Conversion: λ = 0.456 κ, so λ = 0.25 ≈ κ 0.55. |
+| θ | Post hoc, not supported out of sample. |
+
+**Paragraph for Prof. Maxwell.**
+
+Our material detector already thresholds the ISD-perpendicular distance d⊥: it asks whether the log-RGB difference
+across a boundary leaves the illuminant direction by more than a shadow could. It does so with an angular shadow
+allowance, so a boundary counts as material only if d⊥ exceeds 0.06 |d∥| plus a floor. That allowance is an angle of
+3.4° (atan 0.06), about the 3.3° scatter we measure in the per-pixel ISD.
+
+We tested your cue, d⊥ alone with no allowance, at three levels on the 46 annotated images.
+- **Per boundary pair**, it separates material from shadow edges somewhat worse than the current statistic. When
+  both are measured the same way along the pair segment, the two are level.
+- **As an extra channel** added to the current detector, it newly catches at most about 15 lightness-only and 9
+  chromatic material boundaries. The net effect is not distinguishable from zero.
+- **As the only material statistic**, it lets hundreds of material boundaries back into the illumination map. It
+  gains some recall on deep shadows but loses overall.
+
+The constraint is the ISD error. A shadow's step lies along the illuminant direction only up to that error, so a pure
+shadow leaks d⊥ ≈ |d∥| sin ε, which grows with shadow depth, and a fixed d⊥ threshold cannot follow it. In our data
+the growth is real but modest at the typical shadow:
+- the median shadow d⊥ rises from 0.059 to 0.092 across depth quintiles, with Spearman 0.12 pooled;
+- the upper tail grows more: the 75th percentile rises from 0.11 to 0.21;
+- removing the allowance costs the most recall on the deepest shadows (−0.077, −0.104 and −0.141 by depth tertile);
+- ε = 3.3° acts as an upper envelope rather than a typical value: 65% of shadow pairs lie below |d∥| sin ε.
+
+So the absolute cue on its own does not beat the allowance-based statistic we already use. The colour-blind
+(lightness-only) material boundaries remain the open problem: every photometric statistic we tried, including d⊥,
+reaches at most AUC 0.76 on them (|s(4)|-weighted).
+
+**Study 1 status.** The d⊥ reopening is closed. The rule track is paused again, and the precision review (dev
+sub-deck) resumes where it stopped.

@@ -1,0 +1,97 @@
+{
+ "sa_replace": {
+  "arm": "sa_rep_5",
+  "statistic": "S_A",
+  "mode": "REPLACE",
+  "t": 0.17542783647887644,
+  "grid_rate": 0.2,
+  "role": "primary test of Maxwell's cue",
+  "label": "not adopted",
+  "out_of_sample_D025": [
+   -0.0218,
+   -0.044,
+   -0.002
+  ],
+  "break_even_lambda": [
+   0.16,
+   0.07,
+   0.25
+  ],
+  "note": "D(lambda) > 0 only below the break-even; fine + coarse S_A gate, no skip analogue; material volume capped at 211k px vs H29's 882k",
+  "channel": {
+   "fine_sigma": 4.0,
+   "coarse_sigma": 6.0,
+   "coarse_resolution": "half (INTER_AREA)",
+   "n_orient": 8,
+   "snap": 3,
+   "min_len": 10,
+   "ridge": "S_A itself"
+  },
+  "pipeline_after": "frozen H35-SB (glossy_h35sb.sb_material, its own alpha 0.06), subtraction 2 px, soft map 2 / 1 (w_min 0.05)",
+  "or_base": null,
+  "masks_sha256": "b09077d8525984128c0bfd58d333a69fcbf0be8cbb52ad068f2340c03d1748e0"
+ },
+ "sa_or": {
+  "arm": "sa_or_3",
+  "statistic": "S_A",
+  "mode": "OR",
+  "t": 0.2959230085619861,
+  "grid_rate": 0.1,
+  "role": "secondary: S_A added as a channel",
+  "label": "not adopted",
+  "out_of_sample_D025": [
+   -0.0026,
+   -0.0069,
+   0.0018
+  ],
+  "break_even_lambda": [
+   0.39,
+   -0.08,
+   2.11
+  ],
+  "note": "break-even unstable (same-sign share 0.84)",
+  "channel": {
+   "fine_sigma": 4.0,
+   "coarse_sigma": 6.0,
+   "coarse_resolution": "half (INTER_AREA)",
+   "n_orient": 8,
+   "snap": 3,
+   "min_len": 10,
+   "ridge": "S_A itself"
+  },
+  "pipeline_after": "frozen H35-SB (glossy_h35sb.sb_material, its own alpha 0.06), subtraction 2 px, soft map 2 / 1 (w_min 0.05)",
+  "or_base": "working default H29 material (candidates_v2.material_h29)",
+  "masks_sha256": "249bac22b353b4be1a7fbf30d3a5faaacc449cd32226fe8ee2a2a2253f4cd90f"
+ },
+ "theta_or": {
+  "arm": "th_or_1",
+  "statistic": "theta",
+  "mode": "OR",
+  "t": 0.2757894562583874,
+  "grid_rate": 0.02,
+  "role": "exploratory, post hoc from Phase 1",
+  "label": "not adopted; post hoc, not supported out of sample",
+  "family_out_of_sample_D025": [
+   -0.0016,
+   -0.0032,
+   0.0029
+  ],
+  "in_sample_D025": [
+   0.0009,
+   0.0003,
+   0.0017
+  ],
+  "channel": {
+   "fine_sigma": 4.0,
+   "coarse_sigma": 6.0,
+   "coarse_resolution": "half (INTER_AREA)",
+   "n_orient": 8,
+   "snap": 3,
+   "min_len": 10,
+   "ridge": "|Delta| at o* (theta has no ridge)"
+  },
+  "pipeline_after": "frozen H35-SB (glossy_h35sb.sb_material, its own alpha 0.06), subtraction 2 px, soft map 2 / 1 (w_min 0.05)",
+  "or_base": "working default H29 material (candidates_v2.material_h29)",
+  "masks_sha256": "3c84f12a8b8e5984498369ae51a826e9680e283e7dd4bb045569898b0e673fc0"
+ }
+}

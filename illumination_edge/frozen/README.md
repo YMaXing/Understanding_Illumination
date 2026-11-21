@@ -42,6 +42,7 @@ stays `step_minus_material/`** (this folder's `MANIFEST.json`; held-out result i
 | `sm_h35sb/` | step − material + H35-SB | frozen; glossy-test primary arm (GLOSSY_PROTOCOL.md, draft) |
 | `candidate1/`, `c1_h35/` | step − material + H29 (soft 1 / 1), + H35 | frozen; not adopted (re-use validation, 2026-11-11) |
 | `bundle_h29_v2/` | H29 + V2 colour-blind gate | frozen; not adopted |
+| `../frozen_drafts/dperp/` | Maxwell's d⊥ cue: S_A REPLACE (t 0.175), S_A OR (t 0.296); θ OR (t 0.276, post hoc) | frozen records; **not adopted** (2026-11-20; DECISIONS.md closing entry) |
 | `phase4/`, `variant_c/` | Phase 6 candidates | frozen; not chosen |
 
 ## Phase 6 candidates

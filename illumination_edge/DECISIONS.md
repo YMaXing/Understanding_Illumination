@@ -3992,3 +3992,41 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - `outputs/dperp/p2y_catch.json`: `abae7a46ecb4919d7eacc31b5b1783b3979b8b66a6c501926d2b48710857f5d2`
   - `outputs/dperp/p2y_lam.json`: `ee89d8306e87189ced90ebc788261beabe54ddb19110946dd485bb20a58fb429`
   - `outputs/dperp/fig/d_lambda.png`: `953006efff248140764ffcf4465e159b3d5cd62e5ecc2e2d441b7c6fca596eb8`
+
+## 2026-11-20: d⊥ study CLOSED (owner decision)
+
+- **S_A (Maxwell's absolute ISD-perpendicular distance cue) is not adopted**, neither as the default material channel
+  nor as an added channel. The material detector stays unchanged: working default H29 + H35-SB.
+  - Out-of-sample pass/fail D(0.25): REPLACE −0.022 [−0.044, −0.002]; OR −0.003 [−0.007, +0.002].
+  - Break-even λ: REPLACE 0.16 [0.07, 0.25] (D > 0 only below it); OR 0.39 [−0.08, 2.11] (unstable).
+- **Caveat:** REPLACE was tested with a fine + coarse S_A gate and no skip analogue. Its material volume is capped at
+  211k px against H29's 882k. A skip-analogue arm was not run, by owner decision.
+- **Incumbent shadow-allowance ablation (not Maxwell's cue):** α = 0 and α = 0.03 are not adopted at λ = 0.25.
+  - Break-even λ 0.64 [0.43, 1.07] and 0.35 [0.19, 0.66], recorded for the open λ question.
+  - Conversion: λ = 0.456 κ (W_m / W_ib over the 46), so λ = 0.25 ≈ κ 0.55.
+- **θ:** post hoc, not supported out of sample.
+- **Frozen records** (, each labelled "not adopted"):
+  - S_A REPLACE, t = 0.17543;
+  - S_A OR, t = 0.29592;
+  - θ OR at the 2% point, t = 0.27579 ("post hoc, not supported out of sample").
+  - The channel code stays flag-gated and default off; no production path imports .
+  -  reproduces all three records bit for bit on all 46 images (base material and
+    illumination), and the mask hashes match.
+  - No power estimate.
+- **The ~54 fresh images were not spent.**
+- **[flag, mine] Wording of the ISD-error statement** in the report's paragraph for Prof. Maxwell: the data support it
+  only partly, so the paragraph states the limits.
+  - Shadow (i/b) d⊥ grows with |d∥| only weakly at the median: Spearman 0.12 pooled, 0.09 within images. The median
+    goes 0.059 → 0.092 across |d∥| quintiles, the 75th percentile 0.11 → 0.21.
+  - 65% of shadow pairs lie below |d∥| sin ε_img, so ε ≈ 3.3° is an upper envelope.
+  - At detector level, removing the allowance costs the most recall on the deepest shadows.
+  - The incumbent's α = 0.06 is an angle of 3.43°.
+- **frozen/README.md:** the status table gains a row for  (not adopted), at the owner's
+  instruction. That file is not under any MANIFEST hash.
+- **Study 1 status:** the d⊥ reopening is closed. The rule track is paused again, and the precision review (dev
+  sub-deck, 118 items) resumes where it stopped. Nothing in its storage or files was touched during the d⊥ study.
+- **Hashes:**
+  - `frozen_drafts/dperp/MANIFEST.json`: `9f49b03217879c6ac2c104167eea9ee8591187932921c00f4c9187a34fecfdaf`
+  - `frozen_drafts/dperp/params.json`: `627865f1ff0cd2b4a9c0c319cda3ad6b070f753f0914a441149f457fe899cf5c`
+  - `outputs/dperp/freeze_verify.json`: `b5d91f2a33ea166fb5785adf9220a25c844ea2647b710f116d6702664c2451af`
+  - `outputs/dperp/pairs.csv`: `bbd78ed36ef7d87cdf26fc8d5d6e88e5323ab32dd4db9018a97ec4e7bf567d17`
