@@ -1380,13 +1380,30 @@ across a boundary leaves the illuminant direction by more than a shadow could. I
 allowance, so a boundary counts as material only if d⊥ exceeds 0.06 |d∥| plus a floor. That allowance is an angle of
 3.4° (atan 0.06), about the 3.3° scatter we measure in the per-pixel ISD.
 
-We tested your cue, d⊥ alone with no allowance, at three levels on the 46 annotated images.
-- **Per boundary pair**, it separates material from shadow edges somewhat worse than the current statistic. When
-  both are measured the same way along the pair segment, the two are level.
-- **As an extra channel** added to the current detector, it newly catches at most about 15 lightness-only and 9
-  chromatic material boundaries. The net effect is not distinguishable from zero.
-- **As the only material statistic**, it lets hundreds of material boundaries back into the illumination map. It
-  gains some recall on deep shadows but loses overall.
+We tested your cue, d⊥ alone with no allowance, on the 46 annotated images.
+- **Per boundary pair**, it separates material from shadow edges worse than the current
+  statistic (AUC 0.753 vs 0.809). Measured the same way along the pair segment the two
+  are level, but only because the current statistic degrades more under that treatment.
+- **Chromatic material boundaries**, the case your argument targets, show the largest
+  deficit: AUC 0.867 vs 0.946, worse at every operating point. The angle to the ISD on
+  the same step matches the current statistic there (0.949). A likely reason is the
+  mirror image of angle dilution: d⊥ = |Δ| sin θ shrinks for low-contrast material
+  edges, which on these images seem to outweigh high-contrast pairs whose angle is
+  diluted. We have not tested this split directly.
+- **Lightness-like boundaries** (step within 15° of the ISD; white paint on asphalt
+  belongs here, being a near-neutral step) are weak for every photometric statistic
+  (AUC 0.67–0.76), and d⊥ is below the current one (0.687 vs 0.731). Geometry limits
+  any form of the cue here: a lightness-only step has d⊥ = L·sin(ISD angle from
+  neutral, typically 3–6°), while a shadow's ISD-error part is M·sin ε with ε up to
+  about 3.3°. Both scale with step size, so absolute and angular forms rest on the same
+  angle-vs-ε separation.
+- **As an extra channel** added to the current detector, it newly catches at most about
+  15 lightness-like and 9 chromatic material boundaries; the net effect is
+  indistinguishable from zero.
+- **As the only material statistic**, it lets hundreds of material boundaries back into
+  the illumination map, gaining some recall on deep shadows but losing overall. This was
+  tested with a two-scale confirmation and no strong-edge bypass, which caps its material
+  volume at about a quarter of the current detector's.
 
 A shadow's d⊥ is not zero, and has two parts. For a typical shadow it sits at a roughly depth-independent floor:
 median 0.059–0.092 across depth quintiles (r = 0.12 pooled, 0.09 within images), comparable to the 90th percentile on
@@ -1398,9 +1415,10 @@ proportional allowance at an angle of 3.4°, about ε. In the allowance ablation
 proportional term costs recall most on the deepest shadows (−0.077, −0.104, −0.141 by tertile). A single absolute d⊥
 threshold cannot fit both parts at once.
 
-So the absolute cue on its own does not beat the allowance-based statistic we already use. The colour-blind
-(lightness-only) material boundaries remain the open problem: every photometric statistic we tried, including d⊥,
-reaches at most AUC 0.76 on them (|s(4)|-weighted).
+So the absolute cue on its own does not beat the allowance-based statistic we already
+use. The colour-blind (lightness-like) material boundaries remain the open problem:
+every photometric statistic we tried, including d⊥, reaches at most AUC 0.76 on them
+(|s(4)|-weighted).
 
 **Study 1 status.** The d⊥ reopening is closed. The rule track is paused again, and the precision review (dev
 sub-deck) resumes where it stopped.
