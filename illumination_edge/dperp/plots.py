@@ -3,6 +3,7 @@
 
     env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 geometry/dedicated/.venv/bin/python illumination_edge/dperp/plots.py roc
 
+gap: gap-check ECDFs, i vs precision-failure m classes -> outputs/dperp/fig/gap_check.png
 cls: weighted ECDFs of S_A by class + flat floor -> outputs/dperp/fig/dperp_by_class.png
 dlam: pass/fail D(lambda) small multiples per Phase 2 arm -> outputs/dperp/fig/d_lambda.png
 curves: in-sample D(0.25) / D(0.5) vs threshold per Phase 2 family -> outputs/dperp/fig/d025_vs_threshold.png
@@ -187,5 +188,38 @@ def cls():
     print(OUT / "fig" / "dperp_by_class.png")
 
 
+def gap():
+    """Gap check: |s(4)|-weighted ECDFs of S_A, i vs the precision-failure m classes; log x; threshold markers."""
+    import csv
+    R = list(csv.DictReader(open(OUT / "pairs.csv")))
+    groups = [("i (shadow)", lambda r: r["type"] == "i", "#2a78d6", "-"),
+              ("failures, lightness-like m", lambda r: r["type"] == "m" and r["m_stratum"] == "lightness" and r["def_wrel_long"] == "1", "#1baf7a", "-"),
+              ("failures, chromatic m", lambda r: r["type"] == "m" and r["m_stratum"] == "chromatic" and r["def_wrel_long"] == "1", "#eda100", "-"),
+              ("failures, all m", lambda r: r["type"] == "m" and r["def_wrel_long"] == "1", "#eb6834", "--")]
+    fig, ax = plt.subplots(figsize=(8.5, 4.8), facecolor=SURF)
+    style(ax)
+    for lab, f, col, ls in groups:
+        S = [r for r in R if f(r)]
+        x = np.array([float(r["S_A"]) for r in S])
+        w = np.array([float(r["w4"]) for r in S])
+        o = np.argsort(x)
+        ax.step(np.maximum(x[o], 1e-4), np.cumsum(w[o]) / w.sum(), where="post", color=col, lw=2, ls=ls, label=f"{lab} (n {len(S)})")
+    for tv, nm in ((0.089, "0.089 flat p90"), (0.175, "0.175 REPLACE pick"), (0.296, "0.296 OR pick")):
+        ax.axvline(tv, color=AXIS, lw=1)
+        ax.text(tv * 1.04, 0.03, nm, color=INK2, fontsize=7.5, rotation=90, va="bottom")
+    ax.axhline(0.9, color=GRID, lw=1)
+    ax.axhline(0.1, color=GRID, lw=1)
+    ax.set_xscale("log")
+    ax.set_xlim(3e-3, 5)
+    ax.set_ylim(0, 1)
+    ax.set_xlabel("S_A = d⊥ of the scale-4 step (log-RGB units, log scale)", color=INK2, fontsize=9)
+    ax.set_ylabel("cumulative share (|s(4)|-weighted)", color=INK2, fontsize=9)
+    ax.set_title("Gap check: shadows (i) vs material pairs the working default relaxes", color=INK, fontsize=10, loc="left")
+    ax.legend(frameon=False, fontsize=8, labelcolor=INK2, loc="upper left")
+    fig.tight_layout()
+    fig.savefig(OUT / "fig" / "gap_check.png", dpi=150, facecolor=SURF)
+    print(OUT / "fig" / "gap_check.png")
+
+
 if __name__ == "__main__":
-    {"roc": roc, "curves": curves, "dlam": dlam, "cls": cls}[sys.argv[1]]()
+    {"roc": roc, "curves": curves, "dlam": dlam, "cls": cls, "gap": gap}[sys.argv[1]]()

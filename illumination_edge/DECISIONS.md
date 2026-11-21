@@ -4058,3 +4058,17 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
     range.
   - "Best t at i share ≤ 5% / 10%" = the smallest grid t whose weighted i share above it is ≤ the cap, which
     maximises the failure share subject to the cap.
+
+## 2026-11-20: d⊥ gap check result: no gap; the d⊥ study stays closed
+
+- **Result** (criterion in the previous entry; `dperp/gapcheck.py`; report "Gap check for reviving Maxwell's cue"):
+  **no class meets the criterion.** p90 of S_A on i pairs is 0.265.
+  - Lightness-like failures (522 pairs, 43 images): p10 0.033; p10 − p90_i = −0.232 [−0.358, −0.138].
+  - Chromatic failures (95 pairs, 26 images): p10 0.095; −0.169 [−0.304, −0.062].
+  - All failures (617 pairs): p10 0.034; −0.231 [−0.356, −0.137].
+- **Consequence:** the d⊥ study stays closed, as pre-declared. Nothing is revived and the working default is
+  unchanged.
+- **θ (descriptive only):** no class meets the analogous criterion either. Chromatic failures come closest: −0.036
+  [−0.095, +0.040].
+- **Hashes:**
+  - `outputs/dperp/gapcheck.json`: `c40b470a2615562bf1706606c5655e3760830db65b2eb06d6f6e0b0b2a29733c`

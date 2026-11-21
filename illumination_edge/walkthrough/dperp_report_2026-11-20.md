@@ -1570,5 +1570,56 @@ These are descriptive. The recall and D(λ) results keep the i/b definition.
 - **The ε bound holds on i:** 67% of i pairs sit below |d∥|·sin ε_img.
 - **The allowance-ablation recall loss by tertile** (−0.077 / −0.104 / −0.141) is a recall result and keeps its i/b
   definition.
-- **The Maxwell paragraph's figures are i/b.** Corrected i-only sentences are drafted for the owner; the paragraph is
-  unchanged until approved.
+- **The Maxwell paragraph's figures were i/b.** The paragraph now uses the i-only figures (owner-approved, 2026-11-20).
+
+### Gap check for reviving Maxwell's cue (owner; criterion recorded in DECISIONS.md before computing)
+
+**Criterion.** A gap exists for a class if the |s(4)|-weighted 90th percentile of S_A on i pairs lies below the
+weighted 10th percentile of S_A on that class's precision-failure m pairs, with the 95% image-bootstrap CI of
+(p10_fail − p90_i) above 0.
+- Precision-failure m pairs are the m pairs the working default relaxes (pass/fail confusion definition).
+- The failure status is used only in aggregate; the precision review stays blind. No detector runs.
+- Code: `dperp/gapcheck.py` (`outputs/dperp/gapcheck.json`).
+
+**Result: no class meets the criterion; the d⊥ study stays closed.**
+
+**S_A (criterion):**
+
+| class | n (images) | w p5 / p10 / p25 / p50 / p75 / p90 / p95 | p10_class − p90_i [95% CI] | gap? | best t at i ≤ 5%: t, i share, class share | at i ≤ 10% |
+|---|---|---|---|---|---|---|
+| i | 2312 (46) | 0.012 / 0.019 / 0.036 / 0.071 / 0.129 / 0.265 / 0.388 | (p90_i = 0.265) | — | — | — |
+| failures, lightness-like | 522 (43) | 0.021 / 0.033 / 0.069 / 0.136 / 0.212 / 0.281 / 0.344 | −0.232 [−0.358, −0.138] | no | 0.390, 0.050, 0.025 | 0.269, 0.098, 0.123 |
+| failures, chromatic | 95 (26) | 0.043 / 0.095 / 0.157 / 0.397 / 0.695 / 1.054 / 1.175 | −0.169 [−0.304, −0.062] | no | 0.390, 0.050, 0.505 | 0.269, 0.098, 0.630 |
+| failures, all | 617 (44) | 0.022 / 0.034 / 0.075 / 0.142 / 0.231 / 0.339 / 0.488 | −0.231 [−0.356, −0.137] | no | 0.390, 0.050, 0.074 | 0.269, 0.098, 0.174 |
+| all m, lightness-like (reference) | 1191 (45) | 0.021 / 0.035 / 0.080 / 0.170 / 0.273 / 0.413 / 0.569 | −0.230 [−0.355, −0.136] | no | 0.390, 0.050, 0.122 | 0.269, 0.098, 0.257 |
+| all m, chromatic (reference) | 1115 (45) | 0.056 / 0.102 / 0.207 / 0.451 / 0.811 / 1.224 / 1.834 | −0.163 [−0.283, −0.066] | no | 0.390, 0.050, 0.548 | 0.269, 0.098, 0.670 |
+
+**θ (rad; descriptive only):**
+
+| class | n (images) | w p5 / p10 / p25 / p50 / p75 / p90 / p95 | p10_class − p90_i [95% CI] | gap? | best t at i ≤ 5%: t, i share, class share | at i ≤ 10% |
+|---|---|---|---|---|---|---|
+| i | 2312 (46) | 0.004 / 0.007 / 0.014 / 0.029 / 0.056 / 0.095 / 0.135 | (p90_i = 0.095) | — | — | — |
+| failures, lightness-like | 522 (43) | 0.012 / 0.019 / 0.035 / 0.054 / 0.088 / 0.127 / 0.160 | −0.076 [−0.109, −0.054] | no | 0.135, 0.050, 0.076 | 0.096, 0.099, 0.214 |
+| failures, chromatic | 95 (26) | 0.020 / 0.060 / 0.153 / 0.304 / 0.430 / 0.665 / 0.834 | −0.036 [−0.095, +0.040] | no | 0.135, 0.050, 0.781 | 0.096, 0.099, 0.817 |
+| failures, all | 617 (44) | 0.012 / 0.020 / 0.036 / 0.058 / 0.105 / 0.175 / 0.312 | −0.075 [−0.109, −0.054] | no | 0.135, 0.050, 0.147 | 0.096, 0.099, 0.275 |
+| all m, lightness-like (reference) | 1191 (45) | 0.016 / 0.025 / 0.044 / 0.078 / 0.137 / 0.198 / 0.235 | −0.070 [−0.103, −0.050] | no | 0.135, 0.050, 0.252 | 0.096, 0.099, 0.428 |
+| all m, chromatic (reference) | 1115 (45) | 0.065 / 0.101 / 0.236 / 0.331 / 0.521 / 0.837 / 0.959 | +0.006 [−0.034, +0.055] | no | 0.135, 0.050, 0.865 | 0.096, 0.099, 0.906 |
+
+![gap check](../outputs/dperp/fig/gap_check.png)
+
+*Figure: |s(4)|-weighted ECDFs of S_A for i pairs and the precision-failure m classes; log x-axis; markers at 0.089 /
+0.175 / 0.296; grid lines at 0.1 and 0.9 (`outputs/dperp/fig/gap_check.png`; untracked, regenerate with
+`dperp/plots.py gap`).*
+
+**Reading:**
+- **Lightness-like failures sit inside the shadow distribution.** Their weighted median S_A is 0.136, below that of
+  all lightness-like m (0.170): the working default misses the low-d⊥ ones.
+  - Their p10 (0.033) is far below the i p90 (0.265).
+  - At an i share ≤ 5% (t = 0.390) S_A would catch 2.5% of them; at ≤ 10% (t = 0.269), 12.3%.
+- **Chromatic failures (95 pairs on 26 images) lie higher**, with median 0.397. A threshold at i ≤ 5% would catch
+  half of them. But their low tail reaches the shadow range (p10 0.095), so the criterion fails here too:
+  −0.169 [−0.304, −0.062].
+- **θ, descriptive:**
+  - On chromatic failures, θ comes close to separating them from shadows (p10 − p90_i = −0.036 [−0.095, +0.040];
+    78% caught at i ≤ 5%), but on only 95 pairs.
+  - On lightness-like failures θ does not separate (−0.076 [−0.109, −0.054]).
