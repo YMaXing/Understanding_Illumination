@@ -3854,7 +3854,7 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   5. **θ is added as an exploratory Phase 2 channel** (REPLACE and OR; same grid and LOIO with nested bootstrap).
      It is **post hoc, selected from Phase 1, and not adoption-eligible on dev alone.**
   6. All exploratory grids (S_A, θ, re-tuned current) are shown in absolute units before any run.
-- **Phase 1 addendum** (; report §Phase 1 addendum):
+- **Phase 1 addendum** (`dperp/p1b.py`; report §Phase 1 addendum):
   - Placement does not explain S_A's deficit: S_A_seg AUC 0.751, S_A 0.753.
   - Like-for-like, S_A_seg vs D(0.06) segment max is +0.018 [−0.033, +0.070].
   - S_A's point-estimate ROC lies below D(0.06)'s everywhere (no crossing). All six pointwise differences are
