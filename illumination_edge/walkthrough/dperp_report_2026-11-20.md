@@ -1422,3 +1422,78 @@ every photometric statistic we tried, including d⊥, reaches at most AUC 0.76 o
 
 **Study 1 status.** The d⊥ reopening is closed. The rule track is paused again, and the precision review (dev
 sub-deck) resumes where it stopped.
+
+## Descriptive: d⊥ by class (owner query, read-only)
+
+Aggregates only, pooled over the 46 images; nothing here changes a decision. Code: `dperp/desc_class.py`. Full tables
+(weighted and unweighted p5–p95, means with CIs, all four scopes) are in `outputs/dperp/class_section.md` and
+`outputs/dperp/class_stats.json`.
+- **Weights:** weighted = |s(4)|. CIs are 95% image-bootstrap intervals (2000 draws, seed 0).
+- **Classes:** lightness-like / chromatic m = the export's ISD angle ≤ 15° / > 15°.
+
+**Three measurements of d⊥ (with their |d∥|):**
+- **S_A:** the scale-4 step at te ± 8 px, as in `pairs.csv`.
+- **Half-disk at crossing:** the detector's fine-pass dmu and |dpar| at the crossing pixel. This is the pixel of the
+  stored D(0.06)-at-crossing; the detector's D there matches it on all 5,011 pairs.
+- **Export patch:** the annotation export's patch-median dperp / dpar. These are undefined on 1 b and 4 m pairs, which
+  are dropped for this measurement only.
+
+| measurement | class | n | d⊥ w median | d⊥ w mean | d⊥ u mean | w share > 0.06 / 0.089 / 0.175 / 0.296 | \|d∥\| w median | w median angle ° |
+|---|---|---|---|---|---|---|---|---|
+| S_A | i | 2312 | 0.071 [0.061, 0.085] | 0.118 [0.086, 0.162] | 0.117 [0.081, 0.178] | 0.57 / 0.40 / 0.17 / 0.08 | 2.71 | 1.7 |
+| S_A | b | 389 | 0.120 [0.086, 0.176] | 0.189 [0.136, 0.263] | 0.165 [0.121, 0.233] | 0.73 / 0.61 / 0.35 / 0.19 | 2.85 | 2.3 |
+| S_A | i∪b | 2701 | 0.076 [0.065, 0.092] | 0.129 [0.097, 0.172] | 0.124 [0.090, 0.179] | 0.59 / 0.43 / 0.20 / 0.10 | 2.73 | 1.8 |
+| S_A | m (all) | 2310 | 0.224 [0.186, 0.262] | 0.346 [0.277, 0.437] | 0.283 [0.223, 0.353] | 0.87 / 0.80 / 0.60 / 0.37 | 1.70 | 7.3 |
+| S_A | lightness-like m | 1191 | 0.170 [0.139, 0.213] | 0.207 [0.173, 0.246] | 0.149 [0.128, 0.172] | 0.82 / 0.73 / 0.49 / 0.21 | 2.15 | 4.5 |
+| S_A | chromatic m | 1115 | 0.451 [0.335, 0.592] | 0.588 [0.454, 0.759] | 0.425 [0.324, 0.552] | 0.95 / 0.92 / 0.80 / 0.64 | 1.21 | 19.0 |
+| half-disk at crossing | i | 2312 | 0.045 [0.034, 0.063] | 0.092 [0.070, 0.115] | 0.087 [0.068, 0.108] | 0.42 / 0.32 / 0.16 / 0.07 | 0.28 | 7.0 |
+| half-disk at crossing | b | 389 | 0.128 [0.093, 0.173] | 0.209 [0.160, 0.276] | 0.196 [0.161, 0.243] | 0.70 / 0.59 / 0.39 / 0.25 | 1.05 | 8.1 |
+| half-disk at crossing | i∪b | 2701 | 0.051 [0.039, 0.074] | 0.109 [0.085, 0.135] | 0.103 [0.083, 0.123] | 0.46 / 0.36 / 0.19 / 0.10 | 0.34 | 7.1 |
+| half-disk at crossing | m (all) | 2310 | 0.286 [0.234, 0.352] | 0.424 [0.341, 0.518] | 0.376 [0.307, 0.452] | 0.86 / 0.81 / 0.69 / 0.48 | 1.15 | 13.2 |
+| half-disk at crossing | lightness-like m | 1191 | 0.211 [0.162, 0.266] | 0.252 [0.205, 0.307] | 0.200 [0.171, 0.235] | 0.79 / 0.72 / 0.57 / 0.32 | 1.25 | 8.2 |
+| half-disk at crossing | chromatic m | 1115 | 0.614 [0.473, 0.733] | 0.728 [0.588, 0.883] | 0.563 [0.454, 0.684] | 0.98 / 0.96 / 0.90 / 0.75 | 1.06 | 29.5 |
+| export patch | i | 2312 | 0.083 [0.072, 0.102] | 0.131 [0.104, 0.166] | 0.128 [0.103, 0.159] | 0.64 / 0.48 / 0.21 / 0.11 | 3.21 | 1.6 |
+| export patch | b | 388 | 0.167 [0.121, 0.222] | 0.236 [0.173, 0.329] | 0.220 [0.165, 0.307] | 0.81 / 0.71 / 0.48 / 0.25 | 3.03 | 3.0 |
+| export patch | i∪b | 2700 | 0.091 [0.077, 0.112] | 0.147 [0.117, 0.186] | 0.141 [0.116, 0.175] | 0.67 / 0.51 / 0.25 / 0.13 | 3.20 | 1.8 |
+| export patch | m (all) | 2306 | 0.274 [0.232, 0.343] | 0.441 [0.356, 0.548] | 0.383 [0.308, 0.467] | 0.88 / 0.82 / 0.69 / 0.47 | 1.78 | 9.1 |
+| export patch | lightness-like m | 1191 | 0.199 [0.161, 0.234] | 0.240 [0.199, 0.291] | 0.175 [0.150, 0.204] | 0.82 / 0.75 / 0.56 / 0.28 | 2.31 | 5.3 |
+| export patch | chromatic m | 1115 | 0.649 [0.519, 0.797] | 0.798 [0.638, 0.982] | 0.606 [0.487, 0.741] | 0.98 / 0.96 / 0.92 / 0.80 | 1.06 | 29.4 |
+
+**S_A by scope** (weighted median with CI; weighted share > 0.175):
+
+| class | all 46 | without adke_neel_037 | glossy 21 | non-glossy 25 |
+|---|---|---|---|---|
+| i | 0.071 [0.061, 0.085]; 0.17 | 0.071 [0.060, 0.084]; 0.17 | 0.074 [0.062, 0.096]; 0.19 | 0.066 [0.050, 0.090]; 0.15 |
+| b | 0.120 [0.086, 0.176]; 0.35 | 0.120 [0.084, 0.172]; 0.35 | 0.120 [0.078, 0.190]; 0.34 | 0.137 [0.080, 0.240]; 0.39 |
+| i∪b | 0.076 [0.065, 0.092]; 0.20 | 0.076 [0.065, 0.091]; 0.20 | 0.078 [0.067, 0.105]; 0.21 | 0.071 [0.054, 0.094]; 0.18 |
+| m (all) | 0.224 [0.186, 0.262]; 0.60 | 0.218 [0.182, 0.255]; 0.59 | 0.223 [0.175, 0.282]; 0.60 | 0.224 [0.174, 0.291]; 0.60 |
+| lightness-like m | 0.170 [0.139, 0.213]; 0.49 | 0.170 [0.138, 0.215]; 0.49 | 0.167 [0.122, 0.217]; 0.48 | 0.175 [0.135, 0.241]; 0.50 |
+| chromatic m | 0.451 [0.335, 0.592]; 0.80 | 0.415 [0.327, 0.520]; 0.79 | 0.488 [0.283, 0.701]; 0.80 | 0.401 [0.347, 0.521]; 0.80 |
+
+**Flat-segment floor** (S_A on 4,600 edge-free segments, unweighted):
+- p5 / p10 / p25 / p50 / p75 / p90 / p95 = 0.003 / 0.004 / 0.009 / 0.018 / 0.040 / 0.086 / 0.135;
+- shares above 0.06 / 0.089 / 0.175 / 0.296 = 0.15 / 0.10 / 0.03 / 0.01.
+
+![d⊥ by class](../outputs/dperp/fig/dperp_by_class.png)
+
+*Figure: |s(4)|-weighted ECDFs of S_A for i, b, lightness-like m and chromatic m, with the unweighted flat-segment floor
+(dashed); log x-axis; markers at 0.089 (flat p90), 0.175 (S_A REPLACE pick) and 0.296 (S_A OR pick)
+(`outputs/dperp/fig/dperp_by_class.png`; untracked, regenerate with `dperp/plots.py cls`).*
+
+**Reading (descriptive):**
+- **Shadows and lightness-like material overlap most.** S_A weighted medians are 0.071 for i, 0.120 for b, 0.170 for
+  lightness-like m and 0.451 for chromatic m.
+  - At the REPLACE pick (0.175), 17% of i pairs are above, against 49% of lightness-like and 80% of chromatic m.
+  - At the flat-surface p90 (0.089), 40% of i pairs are already above.
+- **The class separation is mostly in angle, not magnitude.** Weighted median angle d⊥/|d∥|: i 1.7°, b 2.3°,
+  lightness-like m 4.5°, chromatic m 19.0°. Meanwhile |d∥| is larger for shadows (median 2.71) than for
+  lightness-like m (2.15).
+- **The half-disk values at the crossing measure something different.** They are the detector's d⊥ and d∥ at its
+  best-D orientation, not across the step. For shadow pairs that orientation often runs along the edge, because the
+  allowance penalises the across-edge orientation. Hence the small |d∥| for i (median 0.28) and the larger angle.
+  Compare those values only within this measurement.
+- **The export patch medians** read slightly higher than S_A, both d⊥ and |d∥|: the patches sit at the segment ends,
+  not ±8 px from the edge after σ-4 smoothing.
+- **Without adke_neel_037** the chromatic-m median moves most (0.451 → 0.415); that image's 32 m pairs are all
+  chromatic. The other class medians move by ≤ 0.006.
+- **Glossy and non-glossy images** have the same class medians within their CIs.
