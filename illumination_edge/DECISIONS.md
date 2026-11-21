@@ -3716,3 +3716,47 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - Not applied.
 - **Hashes:**
   - `outputs/study1/noise_energy/check.json`: `da0ddff84ebe66a5a34bfbee6b47184f14fe55f05f46ff32584112fba22c2f4e`
+
+## 2026-11-20: Study 1 rule track reopened for the d⊥ channel by owner decision; definitions fixed at 6712b80
+
+- **Scope (owner; Maxwell, weekly meeting 2026-11-20):** test an absolute ISD-perpendicular distance cue d⊥ for the
+  material edge detector. The Study 1 material upgrade (U2 / J) and the 118-item precision sub-deck are paused, not
+  closed. Code in `dperp/`, outputs in `outputs/dperp/`, report `walkthrough/dperp_report_2026-11-20.md`.
+- **Data:** the 46 annotated images with their current frozen labels (dev v2 10, the 15, glossy dev 12, glossy
+  confirmation 9), through the existing set configurations. The teammate's new annotations are not read.
+  - **[flag]** The glossy confirmation 9 were the blind confirmation set of h29_h35sb (scored once, 2026-11-15). Here
+    they are development data, so no glossy confirmation set remains for this cue.
+- **Blinding:** printed output and reports carry aggregates only. Per-pair values are only in `outputs/dperp/pairs.csv`.
+- **Definitions (fixed at commit 6712b80, `dperp/defs.py`):**
+  - Δ = the log-RGB step of the s(4) code path: `importance.pair_s` unchanged for the edge location te; the same
+    difference L(te − 8) − L(te + 8) taken per σ-4 log channel with the same sampler. Check: mean(Δ) = s(4) on all
+    5,011 pairs (max deviation 4.5e-6); |s(4)| equals the descriptors' w4 exactly.
+  - û = the detector's ISD at the located edge point.
+    - **[flag]** The detector uses a per-pixel ISD map, not one vector per image. û samples that map bilinearly at
+      te, then normalises.
+  - d∥ = Δ·û; d⊥ = |Δ − d∥ û|; θ = atan2(d⊥, |d∥|).
+  - σ_log(I_dark) = √(2(1 − e⁻²) · mean_c v_c(I_dark)), v_c = (g_c I + r2_c)/I² / (4πσ²).
+    - Noise from `common.estimate_noise_robust`; propagation as `pair_s`'s standard error.
+    - I_dark = the σ-4-smoothed RGB at the sample point with the lower σ-4 log luma.
+  - ε_img = Study 1d's σ_ISD (`study1d.calibrate`, unchanged), pooled over the 46 for images with fewer than 3
+    calibration contours.
+  - S_A = d⊥; S_B = d⊥/σ_log; S_C = d⊥/√(σ_log² + (|d∥| sin ε_img)²).
+  - **Strata:**
+    - m pairs: lightness-like when the export's ISD angle (folded) is ≤ 15°, chromatic otherwise. This is the
+      scorer's `--m-isd-max` rule and the cut between mconf_decomp categories (4) and (1), applied to all m pairs. 4 m
+      pairs have no angle.
+    - Images: glossy = the 21 images of the two glossy sets.
+- **Phase 0 checks:**
+  - Working-default parity: the frozen runner (`glossy_h35sb.run_image`, `check_frozen` first) on the 46.
+    - The step − material base equals the frozen detector on 46 of 46 images.
+    - h29_h35sb masks equal the stored ones on 34 of 34 images.
+    - 3,397 stored per-pair cells match with 0 mismatches; 1,969 stored centre hits match with 0 mismatches.
+    - The glossy confirmation 9 have stored masks but no stored cells.
+  - ε_img parity: the 25-image calibration reproduces `outputs/study1d/best.json` exactly (25 of 25 images, maximum
+    difference 0).
+- **Hashes:**
+  - `outputs/dperp/pairs.csv`: `cb71bb9c68ab97987ac4142a555985b5ff134d0c28b2e35ca0fcf37f7643a72d`
+  - `outputs/dperp/isd_cal.json`: `98732fd49582d438c24ad259cb3f97b9aecc9a05b8de18edff190630a02d2902`
+  - `outputs/dperp/p0_default_checks.json`: `f024883d2a33e86e964d73cfae6d6ed8a409c37319eceaf1f096753ed65d92cc`
+  - `outputs/dperp/p0_summary.json`: `44af3612df51f2acedeb8acd9fb71cc0b21429e0a07d3454a04736f451a9741f`
+  - `outputs/dperp/p0_noise.json`: `c0dee7f0d1ef08ed73261d70d94483ef2dfc6e4846b70a767bf210b8cfe01d7e`
