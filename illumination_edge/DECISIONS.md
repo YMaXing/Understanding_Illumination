@@ -3881,3 +3881,88 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - `outputs/dperp/p2_grids.json`: `013dc9d558b3b41a715f70f0e04595dfa6b4661e8bd89b74be308ca5918521b4`
   - `outputs/dperp/arms/a006/summary.json`: `6a11933a0ee37a2b42c787ffdfa141c58ec49562f73111532136af8749a68a07`
   - `outputs/dperp/fig/roc_pooled_w.png`: `fafd6434c0ae0293287dab279111623d213c8be2eb965fab13df3befd972ab6f`
+
+## 2026-11-20: d⊥ study, Phase 2 review (owner): reframe; S_A channel primary; extended grids (recorded before the run)
+
+- **Relabel (owner).**
+  - Maxwell's cue is the absolute ISD-perpendicular distance d⊥ alone (S_A); α is irrelevant to it.
+  - The α = 0 and α = 0.03 arms are the **incumbent shadow-allowance ablation**, not a test of Maxwell's cue.
+  - Pre-specified outcome: **not adopted at λ = 0.25** (α = 0: D(0.25) −0.072 [−0.107, −0.042]; α = 0.03: −0.009
+    [−0.026, +0.008]). Nothing more is recorded for them.
+  - The earlier entry's wording "PRIMARY / SECONDARY" for these arms is superseded by this label. The report §2.1
+    now carries the outcome only.
+- **Primary test of Maxwell's cue = the S_A channel at detector level.**
+  - **REPLACE (primary):** S_A is the only material statistic. Fine-pass S_A > t, confirmed by coarse-pass S_A > t
+    at the detector's coarse scale. No D, D_tex, texture scaling, allowance or D ≥ 8 skip.
+  - **OR (secondary):** H29 material ∪ the gated S_A pixels.
+  - Then the detector's own cleanup / minimum-size rule, H35-SB, subtraction and the soft map.
+  - Selection per mode: LOIO over the grid by pass/fail D(0.25). Out-of-sample D(0.25) with a nested image bootstrap
+    (selection redone per replicate).
+  - Adoption: lower bound > 0. Pass/fail is primary, continuous is the required secondary, D(0.5) is robustness.
+    Confirmation on the ~54 fresh images comes before any default change.
+- **Fair baseline:** the re-tuned current statistic, changing only H29's fine-pass threshold, with the same grid and
+  LOIO.
+- **θ:** the same channel structure. Exploratory, post hoc from Phase 1, not adoption-eligible on dev alone.
+- **Extended grids** (shown before the run; |s(4)|-weighted i/b rates 1 / 2 / 5 / 10 / 15 / 20 / 30 / 43%;
+  `outputs/dperp/p2_grids.json`):
+  - S_A: 0.99812, 0.67179, 0.42905, 0.29592, 0.22779, 0.17543, 0.12467, 0.089221.
+  - θ (rad): 0.63421, 0.27579, 0.14834, 0.10154, 0.083549, 0.072277, 0.052046, 0.036653.
+  - Re-tuned D(0.06): 16.562, 13.164, 8.6328, 6.2266, 4.6797, 3.8086, 2.8281, **2 exactly** (the frozen threshold;
+    it flags 43.2% of i/b pairs at pair level).
+- **[flag, mine] Channel implementation** (`dperp/p2x.py`):
+  - **Per-pixel statistic:** at 8 orientations (the detector's convention), Δ_o(x) = σ-smoothed log channels at
+    x − 2σe_o minus x + 2σe_o, with û(x) the per-pixel ISD map.
+    - S_A(x) = max_o d⊥, oriented at the argmax.
+    - θ(x) = atan2(d⊥, |d∥|) at o\* = argmax_o |Δ_o|.
+  - **Fine pass:** full resolution, σ 4.
+  - **Coarse pass:** the detector's coarse scale, i.e. half resolution (INTER_AREA image and ISD), σ 6 (the
+    detector's fine : coarse radius ratio, 4 : 6). Maps are upsampled as the detector does.
+  - **Cleanup (the detector's own rule):**
+    - fine: NMS along the orientation, statistic > t;
+    - support: the 7×7 dilation of the coarse edges, where coarse edges = coarse NMS pixels with statistic > t in
+      8-connected pieces ≥ 10 px;
+    - then fine pieces < 10 px dropped. This is the min_len 10 and snap 3 of `material_edges.detect`, and the
+      candidate ∧ support, length ≥ 10 rule of `candidates_v2.material_h29`.
+  - **θ's ridge** for NMS is |Δ_o\*|, because θ has no ridge of its own.
+  - The coarse threshold equals the fine one (a single t; the detector's coarse hysteresis 2 / 4 has no S_A
+    counterpart).
+  - **Re-tuned current:** `material_h29` with only its fine lo replaced. Parity at t = 2: material and illumination
+    equal the working default on 46 of 46 images.
+  - **Unit check:** the per-pixel fine S_A maximised over a pair's edge zone is about 1.23× the pair S_A (median ratio;
+    Spearman 0.88). For θ it is 1.12× (Spearman 0.92). So pair-level grid thresholds flag somewhat more at pixel
+    level.
+  - **LOIO tie-break:** the lowest grid index (the strictest threshold) wins ties.
+- **Like-for-like pointwise** (`dperp/p1c.py`): S_A_seg vs D(0.06) segment max, alongside S_A vs D(0.06) zone max, at
+  1–43%, pooled and per stratum, weighted and unweighted.
+
+## 2026-11-20: d⊥ study, Phase 2 results: Maxwell's cue as a detector channel (report §2.3, §2.4)
+
+- **Primary, S_A REPLACE: not adopted.** Out-of-sample pass/fail D(0.25) −0.022 [−0.044, −0.002]; continuous −0.017
+  [−0.038, +0.002]; D(0.5) −0.085 [−0.112, −0.066].
+  - LOIO picks the 20% point (t = 0.175) for all 46 images. Selected on dev: t = 0.17543.
+  - vs the re-tuned current: −0.007 [−0.043, +0.007].
+- **Secondary, S_A OR: not adopted.** Out-of-sample D(0.25) −0.003 [−0.007, +0.002]; D(0.5) −0.002 [−0.006, +0.005].
+  - Selected on dev: t = 0.29592.
+  - vs the re-tuned current: +0.012 [−0.013, +0.015].
+- **Fair baseline, re-tuned current: not adopted.** Out-of-sample D(0.25) −0.014 [−0.017, +0.011]. Selected on dev:
+  t = 8.6328 (5% point).
+- **θ (post hoc; not adoption-eligible on dev alone):** REPLACE −0.024 [−0.046, −0.004]; OR −0.002 [−0.003, +0.003].
+  The only in-sample arm with a D(0.25) lower bound above 0 is θ OR at 2%: +0.0009 [+0.0003, +0.0017].
+- **[flag] Volume.** The pair-calibrated grid puts the S_A and θ channels at 1–18% of H29's base-material volume,
+  so REPLACE mostly removes material (confusion +0.25).
+  - The coarse confirmation is not misaligned (taiwei_cui_083: S_A 12% vs the incumbent's 15.5% of fine ridge pixels
+    within 3 px of the coarse edges).
+  - A volume-matched REPLACE point is outside the grid. Owner's call; not run.
+- **Like-for-like pointwise:**
+  - S_A_seg − D(0.06) segment max: no CI excludes 0 in any weighted scope. Some lie below 0 unweighted (3 of 8
+    pooled, 3 of 8 chromatic, 1 of 8 lightness-like). None lies above 0.
+  - The zone form is below 0 at every rate in 4 of 6 scopes.
+- **Fixed during the run:** none. All parity checks passed first time (re-tuned t = 2 on 46 of 46 images).
+- **Hashes:**
+  - `outputs/dperp/pairs.csv`: `74ad4ab0f2b9344c59a4b903cce6e5145d2fd638a4a91ce7c0eaafe25de23d1a`
+  - `outputs/dperp/p2_grids.json`: `d8e446e5bb85c0041b50d607f6b0c6f91ffb8ecaaf9f56bf489942f9225e4521`
+  - `outputs/dperp/p2x_check.json`: `eb64599673611eca472bcd97ef9340e4d4dc8767216aa58a3cb1e9b661528062`
+  - `outputs/dperp/p2x_run.json`: `7c9a3ef86352dbe52bfaaadc003c0523baa34ecf367185ae4bd983bf06114388`
+  - `outputs/dperp/p2x_results.json`: `8c5a44d14ad80614edc41f58dba83ddaeadc3e2620fa46f784e60d446da7aebe`
+  - `outputs/dperp/p1c_results.json`: `5badefdc0780c9ca7dc2109301af27b11ba9276672cf022a3beda242ea0f72f5`
+  - `outputs/dperp/fig/d025_vs_threshold.png`: `f91062d36232c786e7de153f359abf190f53427ac7e84e4f6ea4985065966b3e`

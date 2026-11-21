@@ -606,7 +606,7 @@ Pointwise m catch at matched i/b flag rates (95% image-bootstrap CIs; threshold 
 
 ## Phase 2: detector level
 
-Arms are run by `dperp/p2.py`:
+The incumbent-allowance arms (2.1) are run by `dperp/p2.py`:
 - Base material: `study1/material_u1.material_h29(img, isd, α)`, with α replaced in both the fine and the coarse pass.
 - Then the working default's own steps: frozen H35-SB (its α stays 0.06), subtraction at 2 px, soft map 2 / 1.
 - **Parity:** the α = 0.06 arm equals the working default on all 46 images (illumination, material and base
@@ -614,228 +614,16 @@ Arms are run by `dperp/p2.py`:
 - Metrics are measured against the working default, |s(4)|-weighted, with a 95% image bootstrap. Pass/fail is
   primary; continuous is the required secondary.
 
-### 2.1 Pre-specified arms: both not adopted
+### 2.1 Incumbent shadow-allowance ablation (not a test of Maxwell's cue)
 
-- **PRIMARY, α = 0** (Maxwell's minimal change): pass/fail **D(0.25) −0.072 [−0.107, −0.042]**, D(0.5) −0.026
-  [−0.072, +0.019]. Continuous D(0.25) −0.084 [−0.119, −0.051]. **Not adopted.**
-  - It removes 22% of the illumination pixels (871,558 → 679,035) and grows base material by 45%.
-  - Recall falls by 0.118 [−0.145, −0.094]; long-contour confusion falls by 0.183 [−0.259, −0.117]. The break-even
-    λ is 0.64.
-  - **The confusion gain is almost all on lightness-like m:** 0.542 → 0.264 (−0.278 [−0.369, −0.182]), against
-    −0.019 on chromatic m.
-  - **The recall loss grows with shadow strength:** by |d∥| tertile, Δrecall is −0.077, −0.104 and −0.141 (all CIs
-    exclude 0).
-  - Glossy 21: D(0.25) −0.099 [−0.144, −0.064]. Non-glossy 25: −0.033 [−0.083, +0.015].
-  - D(0.25) is negative on 34 of the 46 images.
-- **SECONDARY, α = 0.03:** pass/fail **D(0.25) −0.009 [−0.026, +0.008]**, D(0.5) +0.014 [−0.010, +0.039].
-  **Not adopted.**
-  - Recall −0.032 [−0.044, −0.021]; confusion −0.091 [−0.132, −0.054]; break-even λ 0.35.
-  - Lightness-like m confusion falls by 0.138 [−0.188, −0.085].
-  - Non-glossy 25: D(0.25) +0.012 [−0.014, +0.037], D(0.5) +0.046 [+0.004, +0.085]. Glossy 21: D(0.25) −0.024
-    [−0.045, −0.006].
-  - D(0.25) is negative on 22 of the 46 images.
-- **adke_neel_037 changes nothing:** every pooled number moves by ≤ 0.004.
-- **Reading.** Removing the allowance is a real colour-blind lever: it roughly halves lightness-like confusion at
-  α = 0. But it costs recall in proportion, concentrated on strong shadows. At λ = 0.25 the trade is negative at
-  α = 0 and break-even at α = 0.03.
+Owner ruling (Phase 2 review): Maxwell's cue is the absolute ISD-perpendicular distance d⊥ alone (S_A), and α is irrelevant to it. These two arms vary the incumbent detector's shadow allowance α (both passes, existing thresholds) against the working default. Pre-specified outcome:
 
+- **α = 0:** pass/fail D(0.25) −0.072 [−0.107, −0.042] — **not adopted** at λ = 0.25.
+- **α = 0.03:** pass/fail D(0.25) −0.009 [−0.026, +0.008] — **not adopted** at λ = 0.25.
 
-### 2.1 tables
+Per-arm data: `outputs/dperp/p2_a0.json`, `outputs/dperp/p2_a003.json`.
 
-#### PRIMARY (pre-specified): α = 0 in both passes, existing thresholds, vs the working default
-
-| scope | form | recall default → arm | conf_long default → arm | Δrecall | Δconfusion | D(0.25) | D(0.5) | break-even λ | outcome |
-|---|---|---|---|---|---|---|---|---|---|
-| pooled 46 | pass/fail | 0.9292 → 0.8112 | 0.3830 → 0.1996 | -0.1180 [-0.1454, -0.0937] | -0.1834 [-0.2590, -0.1167] | -0.0722 [-0.1065, -0.0419] | -0.0263 [-0.0717, +0.0191] | 0.64 | not adopted |
-| pooled 46 | continuous | 0.8611 → 0.7329 | 0.3195 → 0.1433 | -0.1283 [-0.1568, -0.1033] | -0.1762 [-0.2595, -0.1059] | -0.0842 [-0.1185, -0.0513] | -0.0402 [-0.0868, +0.0100] | 0.73 | not adopted |
-| without adke_neel_037 (sensitivity) | pass/fail | 0.9294 → 0.8111 | 0.3908 → 0.2037 | -0.1183 [-0.1442, -0.0934] | -0.1872 [-0.2607, -0.1191] | -0.0715 [-0.1040, -0.0382] | -0.0247 [-0.0704, +0.0200] | 0.63 | not adopted |
-| without adke_neel_037 (sensitivity) | continuous | 0.8614 → 0.7330 | 0.3260 → 0.1463 | -0.1284 [-0.1544, -0.1021] | -0.1798 [-0.2615, -0.1078] | -0.0834 [-0.1181, -0.0484] | -0.0385 [-0.0857, +0.0116] | 0.71 | not adopted |
-| glossy 21 | pass/fail | 0.9123 → 0.7786 | 0.3340 → 0.1933 | -0.1337 [-0.1760, -0.0993] | -0.1407 [-0.1867, -0.0899] | -0.0985 [-0.1441, -0.0640] | -0.0633 [-0.1132, -0.0256] | 0.95 | not adopted |
-| glossy 21 | continuous | 0.8424 → 0.7000 | 0.2782 → 0.1502 | -0.1424 [-0.1848, -0.1056] | -0.1280 [-0.1716, -0.0817] | -0.1104 [-0.1548, -0.0745] | -0.0784 [-0.1271, -0.0401] | 1.11 | not adopted |
-| non-glossy 25 | pass/fail | 0.9565 → 0.8637 | 0.4493 → 0.2081 | -0.0928 [-0.1235, -0.0618] | -0.2412 [-0.3765, -0.1068] | -0.0325 [-0.0833, +0.0149] | +0.0278 [-0.0504, +0.1065] | 0.38 | not adopted |
-| non-glossy 25 | continuous | 0.8914 → 0.7859 | 0.3754 → 0.1340 | -0.1055 [-0.1366, -0.0752] | -0.2413 [-0.3923, -0.0978] | -0.0452 [-0.0983, +0.0070] | +0.0152 [-0.0701, +0.1023] | 0.44 | not adopted |
-
-Δconfusion by m stratum (|s(4)|-weighted):
-
-| m stratum | scope | form | n | conf default → arm | Δconfusion |
-|---|---|---|---|---|---|
-| lightness | all 46 | pass/fail | 1191 | 0.5417 → 0.2637 | -0.2779 [-0.3687, -0.1823] |
-| lightness | all 46 | continuous | 1191 | 0.4708 → 0.2013 | -0.2695 [-0.3739, -0.1690] |
-| chromatic | all 46 | pass/fail | 1115 | 0.1076 → 0.0890 | -0.0186 [-0.0318, -0.0083] |
-| chromatic | all 46 | continuous | 1115 | 0.0562 → 0.0428 | -0.0134 [-0.0251, -0.0045] |
-| lightness | without 037 | pass/fail | 1191 | 0.5417 → 0.2637 | -0.2779 [-0.3655, -0.1811] |
-| lightness | without 037 | continuous | 1191 | 0.4708 → 0.2013 | -0.2695 [-0.3716, -0.1663] |
-| chromatic | without 037 | pass/fail | 1083 | 0.1140 → 0.0943 | -0.0197 [-0.0342, -0.0089] |
-| chromatic | without 037 | continuous | 1083 | 0.0595 → 0.0454 | -0.0142 [-0.0273, -0.0049] |
-
-Recall by |d∥| tertile of i/b pairs (cuts 1.746, 2.714):
-
-| tertile | scope | form | n | recall default → arm | Δrecall |
-|---|---|---|---|---|---|
-| T1 | all 46 | pass/fail | 900 | 0.8782 → 0.8010 | -0.0772 [-0.1190, -0.0453] |
-| T1 | all 46 | continuous | 900 | 0.7807 → 0.6946 | -0.0861 [-0.1330, -0.0506] |
-| T2 | all 46 | pass/fail | 900 | 0.9669 → 0.8624 | -0.1044 [-0.1565, -0.0656] |
-| T2 | all 46 | continuous | 900 | 0.8983 → 0.7866 | -0.1117 [-0.1625, -0.0743] |
-| T3 | all 46 | pass/fail | 901 | 0.9220 → 0.7815 | -0.1405 [-0.1681, -0.1139] |
-| T3 | all 46 | continuous | 901 | 0.8642 → 0.7110 | -0.1531 [-0.1779, -0.1264] |
-| T1 | without 037 | pass/fail | 886 | 0.8791 → 0.8011 | -0.0780 [-0.1184, -0.0456] |
-| T1 | without 037 | continuous | 886 | 0.7815 → 0.6954 | -0.0861 [-0.1315, -0.0499] |
-| T2 | without 037 | pass/fail | 899 | 0.9668 → 0.8623 | -0.1045 [-0.1585, -0.0661] |
-| T2 | without 037 | continuous | 899 | 0.8983 → 0.7865 | -0.1118 [-0.1643, -0.0728] |
-| T3 | without 037 | pass/fail | 901 | 0.9220 → 0.7815 | -0.1405 [-0.1681, -0.1139] |
-| T3 | without 037 | continuous | 901 | 0.8642 → 0.7110 | -0.1531 [-0.1779, -0.1264] |
-
-Per image (point estimates, pass/fail form; continuous in the JSON):
-
-| set | image | Δrecall | Δconfusion | D(0.25) |
-|---|---|---|---|---|
-| dev | taiwei_cui_070 | -0.154 | -0.120 | -0.124 |
-| dev | taiwei_cui_075 | -0.025 | -0.079 | -0.005 |
-| dev | taiwei_cui_076 | +0.000 | +0.000 | +0.000 |
-| dev | taiwei_cui_079 | -0.032 | -0.143 | +0.003 |
-| dev | taiwei_cui_080 | +0.000 | -0.125 | +0.031 |
-| dev | taiwei_cui_082 | -0.079 | -0.295 | -0.005 |
-| dev | taiwei_cui_083 | -0.141 | -0.151 | -0.104 |
-| dev | taiwei_cui_084 | +0.000 | -0.061 | +0.015 |
-| dev | taiwei_cui_088 | -0.120 | -0.142 | -0.085 |
-| dev | taiwei_cui_090 | -0.141 | -0.015 | -0.137 |
-| glossy | acharya_mrudula_072 | -0.486 | +0.000 | -0.486 |
-| glossy | acharya_mrudula_113 | -0.171 | -0.258 | -0.106 |
-| glossy | adke_neel_037 | +0.000 | +0.000 | +0.000 |
-| glossy | baskar_akilan_005 | -0.085 | +0.000 | -0.085 |
-| glossy | baskar_akilan_013 | -0.287 | +0.000 | -0.287 |
-| glossy | baskar_akilan_030 | -0.143 | -0.085 | -0.122 |
-| glossy | gade_surabhi_013 | -0.138 | -0.278 | -0.069 |
-| glossy | taiwei_cui_097 | +0.000 | -0.162 | +0.041 |
-| glossy | taiwei_cui_100 | -0.179 | -0.032 | -0.171 |
-| glossy | taiwei_cui_105 | -0.040 | -0.017 | -0.036 |
-| glossy | visaria_keval_025 | -0.303 | -0.069 | -0.286 |
-| glossy | visaria_keval_036 | -0.175 | -0.131 | -0.142 |
-| glossy_confirm | acharya_mrudula_048 | -0.145 | -0.159 | -0.105 |
-| glossy_confirm | acharya_mrudula_076 | -0.154 | -0.273 | -0.086 |
-| glossy_confirm | adke_neel_006 | -0.097 | -0.203 | -0.046 |
-| glossy_confirm | adke_neel_007 | -0.028 | -0.139 | +0.007 |
-| glossy_confirm | amir_adnan_044 | -0.092 | -0.070 | -0.074 |
-| glossy_confirm | taiwei_cui_089 | -0.092 | +0.000 | -0.092 |
-| glossy_confirm | visaria_keval_042 | -0.081 | -0.232 | -0.023 |
-| glossy_confirm | visaria_keval_069 | -0.047 | -0.013 | -0.044 |
-| glossy_confirm | visaria_keval_094 | -0.185 | -0.180 | -0.140 |
-| heldout | acharya_mrudula_039 | -0.106 | -0.605 | +0.045 |
-| heldout | acharya_mrudula_079 | -0.040 | -0.131 | -0.007 |
-| heldout | acharya_mrudula_101 | +0.000 | -0.347 | +0.087 |
-| heldout | acharya_mrudula_103 | +0.000 | -0.101 | +0.025 |
-| heldout | acharya_mrudula_112 | -0.137 | -0.133 | -0.104 |
-| heldout | amir_adnan_023 | -0.128 | -0.109 | -0.101 |
-| heldout | amir_adnan_096 | -0.219 | -0.088 | -0.197 |
-| heldout | baskar_akilan_047 | -0.044 | -0.659 | +0.121 |
-| heldout | baskar_akilan_068 | -0.041 | -0.062 | -0.025 |
-| heldout | baskar_akilan_076 | -0.161 | -0.283 | -0.091 |
-| heldout | baskar_akilan_099 | -0.123 | -0.434 | -0.015 |
-| heldout | gade_surabhi_003 | -0.124 | -0.090 | -0.102 |
-| heldout | gade_surabhi_046 | +0.000 | -0.084 | +0.021 |
-| heldout | visaria_keval_017 | -0.193 | -0.215 | -0.139 |
-| heldout | visaria_keval_076 | -0.199 | -0.022 | -0.194 |
-
-Images with negative pass/fail D(0.25): 34 of 46.
-
-#### SECONDARY (pre-specified): α = 0.03 in both passes, existing thresholds, vs the working default
-
-| scope | form | recall default → arm | conf_long default → arm | Δrecall | Δconfusion | D(0.25) | D(0.5) | break-even λ | outcome |
-|---|---|---|---|---|---|---|---|---|---|
-| pooled 46 | pass/fail | 0.9292 → 0.8973 | 0.3830 → 0.2921 | -0.0319 [-0.0441, -0.0215] | -0.0908 [-0.1321, -0.0543] | -0.0091 [-0.0256, +0.0075] | +0.0136 [-0.0100, +0.0390] | 0.35 | not adopted |
-| pooled 46 | continuous | 0.8611 → 0.8268 | 0.3195 → 0.2302 | -0.0343 [-0.0462, -0.0242] | -0.0892 [-0.1316, -0.0512] | -0.0120 [-0.0284, +0.0051] | +0.0103 [-0.0130, +0.0364] | 0.38 | not adopted |
-| without adke_neel_037 (sensitivity) | pass/fail | 0.9294 → 0.8975 | 0.3908 → 0.2981 | -0.0319 [-0.0438, -0.0208] | -0.0927 [-0.1345, -0.0551] | -0.0087 [-0.0261, +0.0082] | +0.0144 [-0.0100, +0.0400] | 0.34 | not adopted |
-| without adke_neel_037 (sensitivity) | continuous | 0.8614 → 0.8270 | 0.3260 → 0.2350 | -0.0344 [-0.0458, -0.0236] | -0.0911 [-0.1342, -0.0526] | -0.0116 [-0.0284, +0.0050] | +0.0111 [-0.0132, +0.0368] | 0.38 | not adopted |
-| glossy 21 | pass/fail | 0.9123 → 0.8746 | 0.3340 → 0.2773 | -0.0377 [-0.0561, -0.0221] | -0.0567 [-0.0853, -0.0269] | -0.0235 [-0.0448, -0.0055] | -0.0093 [-0.0357, +0.0133] | 0.66 | not adopted |
-| glossy 21 | continuous | 0.8424 → 0.8020 | 0.2782 → 0.2256 | -0.0404 [-0.0583, -0.0256] | -0.0526 [-0.0790, -0.0248] | -0.0273 [-0.0475, -0.0110] | -0.0141 [-0.0381, +0.0061] | 0.77 | not adopted |
-| non-glossy 25 | pass/fail | 0.9565 → 0.9340 | 0.4493 → 0.3123 | -0.0224 [-0.0376, -0.0083] | -0.1370 [-0.2041, -0.0647] | +0.0118 [-0.0136, +0.0370] | +0.0461 [+0.0043, +0.0854] | 0.16 | not adopted |
-| non-glossy 25 | continuous | 0.8914 → 0.8669 | 0.3754 → 0.2365 | -0.0245 [-0.0390, -0.0105] | -0.1388 [-0.2115, -0.0631] | +0.0102 [-0.0162, +0.0367] | +0.0449 [+0.0012, +0.0875] | 0.18 | not adopted |
-
-Δconfusion by m stratum (|s(4)|-weighted):
-
-| m stratum | scope | form | n | conf default → arm | Δconfusion |
-|---|---|---|---|---|---|
-| lightness | all 46 | pass/fail | 1191 | 0.5417 → 0.4038 | -0.1379 [-0.1880, -0.0850] |
-| lightness | all 46 | continuous | 1191 | 0.4708 → 0.3339 | -0.1369 [-0.1904, -0.0822] |
-| chromatic | all 46 | pass/fail | 1115 | 0.1076 → 0.0989 | -0.0088 [-0.0177, +0.0025] |
-| chromatic | all 46 | continuous | 1115 | 0.0562 → 0.0500 | -0.0061 [-0.0135, +0.0037] |
-| lightness | without 037 | pass/fail | 1191 | 0.5417 → 0.4038 | -0.1379 [-0.1877, -0.0847] |
-| lightness | without 037 | continuous | 1191 | 0.4708 → 0.3339 | -0.1369 [-0.1896, -0.0818] |
-| chromatic | without 037 | pass/fail | 1083 | 0.1140 → 0.1047 | -0.0093 [-0.0190, +0.0029] |
-| chromatic | without 037 | continuous | 1083 | 0.0595 → 0.0530 | -0.0065 [-0.0153, +0.0040] |
-
-Recall by |d∥| tertile of i/b pairs (cuts 1.746, 2.714):
-
-| tertile | scope | form | n | recall default → arm | Δrecall |
-|---|---|---|---|---|---|
-| T1 | all 46 | pass/fail | 900 | 0.8782 → 0.8561 | -0.0221 [-0.0422, -0.0068] |
-| T1 | all 46 | continuous | 900 | 0.7807 → 0.7539 | -0.0268 [-0.0468, -0.0115] |
-| T2 | all 46 | pass/fail | 900 | 0.9669 → 0.9415 | -0.0254 [-0.0394, -0.0139] |
-| T2 | all 46 | continuous | 900 | 0.8983 → 0.8742 | -0.0241 [-0.0368, -0.0134] |
-| T3 | all 46 | pass/fail | 901 | 0.9220 → 0.8827 | -0.0393 [-0.0549, -0.0250] |
-| T3 | all 46 | continuous | 901 | 0.8642 → 0.8207 | -0.0435 [-0.0577, -0.0305] |
-| T1 | without 037 | pass/fail | 886 | 0.8791 → 0.8567 | -0.0223 [-0.0417, -0.0073] |
-| T1 | without 037 | continuous | 886 | 0.7815 → 0.7544 | -0.0271 [-0.0468, -0.0120] |
-| T2 | without 037 | pass/fail | 899 | 0.9668 → 0.9414 | -0.0254 [-0.0387, -0.0134] |
-| T2 | without 037 | continuous | 899 | 0.8983 → 0.8742 | -0.0241 [-0.0367, -0.0130] |
-| T3 | without 037 | pass/fail | 901 | 0.9220 → 0.8827 | -0.0393 [-0.0549, -0.0250] |
-| T3 | without 037 | continuous | 901 | 0.8642 → 0.8207 | -0.0435 [-0.0577, -0.0305] |
-
-Per image (point estimates, pass/fail form; continuous in the JSON):
-
-| set | image | Δrecall | Δconfusion | D(0.25) |
-|---|---|---|---|---|
-| dev | taiwei_cui_070 | +0.000 | -0.120 | +0.030 |
-| dev | taiwei_cui_075 | -0.025 | -0.039 | -0.015 |
-| dev | taiwei_cui_076 | +0.000 | +0.000 | +0.000 |
-| dev | taiwei_cui_079 | -0.014 | -0.104 | +0.012 |
-| dev | taiwei_cui_080 | +0.000 | +0.000 | +0.000 |
-| dev | taiwei_cui_082 | +0.000 | -0.295 | +0.074 |
-| dev | taiwei_cui_083 | -0.017 | -0.046 | -0.006 |
-| dev | taiwei_cui_084 | +0.006 | -0.041 | +0.016 |
-| dev | taiwei_cui_088 | -0.035 | -0.088 | -0.013 |
-| dev | taiwei_cui_090 | -0.028 | +0.000 | -0.028 |
-| glossy | acharya_mrudula_072 | -0.108 | +0.000 | -0.108 |
-| glossy | acharya_mrudula_113 | -0.024 | -0.214 | +0.029 |
-| glossy | adke_neel_037 | +0.000 | +0.000 | +0.000 |
-| glossy | baskar_akilan_005 | +0.000 | +0.000 | +0.000 |
-| glossy | baskar_akilan_013 | -0.039 | -0.058 | -0.025 |
-| glossy | baskar_akilan_030 | -0.046 | -0.012 | -0.043 |
-| glossy | gade_surabhi_013 | -0.046 | -0.024 | -0.040 |
-| glossy | taiwei_cui_097 | +0.000 | +0.000 | +0.000 |
-| glossy | taiwei_cui_100 | -0.083 | -0.032 | -0.075 |
-| glossy | taiwei_cui_105 | -0.010 | +0.000 | -0.010 |
-| glossy | visaria_keval_025 | -0.176 | -0.016 | -0.172 |
-| glossy | visaria_keval_036 | +0.009 | -0.158 | +0.049 |
-| glossy_confirm | acharya_mrudula_048 | -0.016 | -0.105 | +0.010 |
-| glossy_confirm | acharya_mrudula_076 | -0.075 | -0.103 | -0.049 |
-| glossy_confirm | adke_neel_006 | -0.069 | -0.040 | -0.059 |
-| glossy_confirm | adke_neel_007 | -0.012 | -0.114 | +0.016 |
-| glossy_confirm | amir_adnan_044 | -0.064 | -0.017 | -0.060 |
-| glossy_confirm | taiwei_cui_089 | -0.071 | +0.000 | -0.071 |
-| glossy_confirm | visaria_keval_042 | +0.000 | -0.014 | +0.004 |
-| glossy_confirm | visaria_keval_069 | -0.035 | -0.005 | -0.034 |
-| glossy_confirm | visaria_keval_094 | -0.071 | -0.004 | -0.070 |
-| heldout | acharya_mrudula_039 | +0.000 | -0.309 | +0.077 |
-| heldout | acharya_mrudula_079 | -0.040 | -0.075 | -0.021 |
-| heldout | acharya_mrudula_101 | +0.000 | -0.268 | +0.067 |
-| heldout | acharya_mrudula_103 | +0.000 | -0.154 | +0.038 |
-| heldout | acharya_mrudula_112 | +0.000 | -0.133 | +0.033 |
-| heldout | amir_adnan_023 | -0.053 | -0.081 | -0.032 |
-| heldout | amir_adnan_096 | +0.000 | -0.088 | +0.022 |
-| heldout | baskar_akilan_047 | +0.000 | -0.322 | +0.081 |
-| heldout | baskar_akilan_068 | -0.015 | +0.068 | -0.032 |
-| heldout | baskar_akilan_076 | +0.000 | -0.283 | +0.071 |
-| heldout | baskar_akilan_099 | +0.000 | -0.471 | +0.118 |
-| heldout | gade_surabhi_003 | +0.000 | +0.000 | +0.000 |
-| heldout | gade_surabhi_046 | +0.000 | -0.084 | +0.021 |
-| heldout | visaria_keval_017 | -0.088 | -0.131 | -0.055 |
-| heldout | visaria_keval_076 | -0.102 | -0.022 | -0.096 |
-
-Images with negative pass/fail D(0.25): 22 of 46.
-
-
-### 2.2 Exploratory channels: grids and design (awaiting owner approval; nothing run)
+### 2.2 Exploratory grids as first shown (superseded by the Phase 2 review: see 2.3)
 
 **θ as a channel is post hoc, selected from Phase 1, and not adoption-eligible on dev alone.**
 
@@ -876,3 +664,380 @@ pooled over the 46, in absolute units (`outputs/dperp/p2_grids.json`).
 2. **Pair-level rates are not pipeline rates.** The frozen detector flags 43% of i/b pairs at fine level, but the
    pipeline loses only 7% recall, because the coarse gate, NMS and length do the rest. REPLACE channels have no
    coarse gate, so their pipeline recall cost should be close to their pair rate.
+
+### 2.3 Maxwell's cue as a detector channel (owner's Phase 2 review)
+
+Design: `dperp/p2x.py` docstring and DECISIONS.md 2026-11-20 (Phase 2 review), both recorded before the run.
+- The extended grids (|s(4)|-weighted i/b pair rates 1–43%) were shown before the run.
+- **Parity:** the re-tuned family at t = 2 equals the working default on all 46 images (material and illumination).
+- **Selection:** leave-one-image-out (LOIO) by pass/fail D(0.25). The out-of-sample D comes from a nested image
+  bootstrap (2000 draws, selection redone per replicate).
+- **"Selected on dev"** marks the threshold picked on all 46 images.
+
+#### Reading
+
+- **Primary: S_A REPLACE is not adopted.**
+  - Out-of-sample pass/fail D(0.25) **−0.022 [−0.044, −0.002]**; D(0.5) −0.085 [−0.112, −0.066]. Continuous
+    D(0.25) −0.017 [−0.038, +0.002].
+  - LOIO picks the 20% grid point (t = 0.175) for all 46 held-out images.
+  - Against the re-tuned current statistic: −0.007 [−0.043, +0.007].
+  - In-sample, D(0.25) is negative at all 8 grid points. The CI excludes 0 at 7 of them (at 20% the upper bound is
+    +0.0005).
+- **Secondary: S_A OR is not adopted.**
+  - Out-of-sample D(0.25) **−0.003 [−0.007, +0.002]**; D(0.5) −0.002 [−0.006, +0.005]. LOIO picks 10% for 41 of 46
+    images.
+  - Against the re-tuned current: +0.012 [−0.013, +0.015].
+  - In-sample, D(0.25) lies between −0.0004 and −0.0075 at every grid point. The CI excludes 0 only at 43%.
+- **Fair baseline: the re-tuned current statistic is not adopted either.**
+  - Out-of-sample D(0.25) −0.014 [−0.017, +0.011]. LOIO picks the 5% point (t = 8.63) for 38 of 46 images.
+  - In-sample, every grid point has D(0.25) within ±0.002 of 0, except the strictest two (−0.014, −0.010).
+  - The frozen t = 2 (D = 0 by construction) is never selected.
+- **θ (exploratory, post hoc from Phase 1, not adoption-eligible on dev alone).**
+  - REPLACE out-of-sample −0.024 [−0.046, −0.004]. OR −0.002 [−0.003, +0.003].
+  - In-sample, θ OR at 2% (t = 0.276) is the only grid arm of any family whose D(0.25) lower bound is above 0:
+    +0.0009 [+0.0003, +0.0017]; D(0.5) +0.0018 [+0.0005, +0.0033]. θ OR at 10% also has a D(0.5) lower bound
+    above 0: +0.0037 [+0.0003, +0.0072].
+  - That arm is post hoc, in-sample and tiny, and it is not supported out of sample.
+- **Why REPLACE fails: material volume.**
+  - The pair-calibrated grid puts the S_A channel at 11k–144k base-material pixels over the 46 images, against
+    882k for H29 (1–16%). θ is at 7k–158k.
+  - So REPLACE mostly removes material. Recall rises (+0.04) but long-contour confusion rises far more (+0.25).
+  - The confusion rises on both strata: lightness-like +0.20 to +0.27, chromatic +0.33 to +0.44.
+  - The coarse confirmation is not misaligned. On taiwei_cui_083, 12% of S_A fine ridge pixels lie within 3 px of
+    its coarse edges, against 15.5% of the incumbent's fine candidates.
+  - S_A simply produces far fewer ridges above these thresholds (21k vs 95k fine-ridge pixels on that image), and has
+    no D ≥ 8 skip to bypass the coarse gate.
+  - Reaching H29's volume would need t below the lowest grid point (0.089), which is about the flat-surface d⊥ p90
+    (0.086, Phase 1).
+  - **[flag]** The test answers "S_A as default channel" only within the grid's volume range. A volume-matched
+    point (t such that S_A REPLACE base material equals H29's) is not in the grid. That is the owner's call; not run.
+- **[note] OR mode is not strictly monotone.** H35-SB runs on the union, so adding material changes its surface fits.
+  For example, θ OR at 1% has Δrecall +0.0006.
+- **adke_neel_037 changes nothing:** D(0.25) without it moves by ≤ 0.001 for every arm.
+- **Breakdowns** (tables below): Δconfusion lightness-like vs chromatic, glossy vs non-glossy, recall by |d∥| tertile,
+  and images with D(0.25) < 0, per arm; per image for the dev-selected arm of each S_A family and the baseline.
+
+![D(0.25) and D(0.5) vs threshold](../outputs/dperp/fig/d025_vs_threshold.png)
+
+*Figure: in-sample pass/fail D(0.25) and D(0.5) vs the working default for every grid arm, with 95%
+image-bootstrap bands (`outputs/dperp/fig/d025_vs_threshold.png`; untracked, regenerate with `dperp/plots.py curves`).*
+
+#### Out-of-sample (leave-one-image-out selection by pass/fail D(0.25); nested image bootstrap, 2000 draws)
+
+| family | form | Δrecall | Δconfusion | D(0.25) | D(0.5) | D(0.25) − re-tuned | D(0.5) − re-tuned | outcome vs working default |
+|---|---|---|---|---|---|---|---|---|
+| S_A REPLACE (primary test of Maxwell's cue) | pass/fail | +0.0416 [+0.0147, +0.0747] | +0.2539 [+0.1977, +0.3313] | -0.0218 [-0.0440, -0.0020] | -0.0853 [-0.1122, -0.0659] | -0.0074 [-0.0434, +0.0073] | -0.0497 [-0.1069, -0.0304] | not adopted |
+| S_A REPLACE (primary test of Maxwell's cue) | continuous | +0.0405 [+0.0152, +0.0708] | +0.2296 [+0.1773, +0.3015] | -0.0169 [-0.0379, +0.0020] | -0.0743 [-0.1012, -0.0560] | -0.0066 [-0.0376, +0.0064] | -0.0453 [-0.0948, -0.0271] | (secondary) |
+| S_A OR (secondary: S_A added as a channel) | pass/fail | -0.0033 [-0.0078, +0.0000] | -0.0030 [-0.0165, +0.0000] | -0.0026 [-0.0069, +0.0018] | -0.0018 [-0.0063, +0.0054] | +0.0119 [-0.0134, +0.0149] | +0.0338 [-0.0034, +0.0443] | not adopted |
+| S_A OR (secondary: S_A added as a channel) | continuous | -0.0033 [-0.0088, -0.0003] | -0.0029 [-0.0152, +0.0000] | -0.0026 [-0.0078, +0.0009] | -0.0019 [-0.0072, +0.0041] | +0.0078 [-0.0138, +0.0106] | +0.0272 [-0.0040, +0.0353] | (secondary) |
+| θ REPLACE (exploratory, post hoc; not adoption-eligible on dev alone) | pass/fail | +0.0452 [+0.0162, +0.0780] | +0.2772 [+0.2122, +0.3502] | -0.0241 [-0.0463, -0.0041] | -0.0933 [-0.1192, -0.0726] | -0.0096 [-0.0455, +0.0043] | -0.0577 [-0.1140, -0.0394] | not adopted |
+| θ REPLACE (exploratory, post hoc; not adoption-eligible on dev alone) | continuous | +0.0459 [+0.0179, +0.0766] | +0.2578 [+0.1959, +0.3251] | -0.0185 [-0.0406, +0.0013] | -0.0830 [-0.1088, -0.0627] | -0.0081 [-0.0401, +0.0058] | -0.0539 [-0.1038, -0.0355] | (secondary) |
+| θ OR (exploratory, post hoc; not adoption-eligible on dev alone) | pass/fail | -0.0029 [-0.0045, +0.0000] | -0.0051 [-0.0164, +0.0000] | -0.0016 [-0.0032, +0.0029] | -0.0003 [-0.0025, +0.0067] | +0.0129 [-0.0119, +0.0167] | +0.0353 [-0.0012, +0.0460] | not adopted |
+| θ OR (exploratory, post hoc; not adoption-eligible on dev alone) | continuous | -0.0024 [-0.0042, +0.0003] | -0.0033 [-0.0123, +0.0000] | -0.0016 [-0.0031, +0.0018] | -0.0008 [-0.0024, +0.0045] | +0.0088 [-0.0122, +0.0124] | +0.0283 [-0.0014, +0.0385] | (secondary) |
+| Re-tuned current D(0.06), H29 fine threshold only (fair baseline) | pass/fail | +0.0067 [+0.0000, +0.0362] | +0.0847 [+0.0000, +0.1245] | -0.0145 [-0.0170, +0.0110] | -0.0356 [-0.0447, +0.0010] | — | — | not adopted |
+| Re-tuned current D(0.06), H29 fine threshold only (fair baseline) | continuous | +0.0083 [+0.0000, +0.0349] | +0.0748 [+0.0000, +0.1122] | -0.0104 [-0.0127, +0.0113] | -0.0291 [-0.0370, +0.0008] | — | — | (secondary) |
+
+Selections (LOIO: how often each grid point was chosen for a held-out image; full-46: the threshold chosen on all 46, **selected on dev**):
+
+- **S_A REPLACE (primary test of Maxwell's cue):** LOIO picks 20% (t 0.1754): 46. Full-46 pick: 20% rate, t = 0.17543 (selected on dev).
+- **S_A OR (secondary: S_A added as a channel):** LOIO picks 1% (t 0.9981): 2, 10% (t 0.2959): 41, 20% (t 0.1754): 3. Full-46 pick: 10% rate, t = 0.29592 (selected on dev).
+- **θ REPLACE (exploratory, post hoc; not adoption-eligible on dev alone):** LOIO picks 5% (t 0.1483): 46. Full-46 pick: 5% rate, t = 0.14834 (selected on dev).
+- **θ OR (exploratory, post hoc; not adoption-eligible on dev alone):** LOIO picks 2% (t 0.2758): 41, 5% (t 0.1483): 1, 10% (t 0.1015): 4. Full-46 pick: 2% rate, t = 0.27579 (selected on dev).
+- **Re-tuned current D(0.06), H29 fine threshold only (fair baseline):** LOIO picks 5% (t 8.633): 38, 15% (t 4.68): 6, 20% (t 3.809): 1, 30% (t 2.828): 1. Full-46 pick: 5% rate, t = 8.6328 (selected on dev).
+
+#### D(0.25) vs threshold (in-sample, every grid arm vs the working default; |s(4)|-weighted; 95% image bootstrap)
+
+**S_A REPLACE (primary test of Maxwell's cue)**
+
+| i/b rate | t | Δrecall p/f | Δconf p/f | D(0.25) p/f | D(0.5) p/f | D(0.25) continuous | D(0.25) p/f without 037 |
+|---|---|---|---|---|---|---|---|
+| 1% | 0.99812 | +0.0486 [+0.0228, +0.0818] | +0.3323 [+0.2610, +0.4085] | -0.0345 [-0.0579, -0.0110] | -0.1175 [-0.1491, -0.0895] | -0.0266 [-0.0494, -0.0033] | -0.0343 [-0.0579, -0.0106] |
+| 2% | 0.67179 | +0.0481 [+0.0223, +0.0812] | +0.3132 [+0.2449, +0.3871] | -0.0302 [-0.0529, -0.0074] | -0.1085 [-0.1371, -0.0820] | -0.0234 [-0.0456, -0.0003] | -0.0300 [-0.0527, -0.0076] |
+| 5% | 0.42905 | +0.0460 [+0.0205, +0.0792] | +0.2868 [+0.2237, +0.3611] | -0.0257 [-0.0465, -0.0033] | -0.0974 [-0.1232, -0.0736] | -0.0197 [-0.0394, +0.0008] | -0.0253 [-0.0463, -0.0029] |
+| 10% | 0.29592 | +0.0447 [+0.0188, +0.0780] | +0.2718 [+0.2104, +0.3439] | -0.0233 [-0.0441, -0.0006] | -0.0912 [-0.1165, -0.0681] | -0.0177 [-0.0369, +0.0023] | -0.0228 [-0.0437, -0.0004] |
+| 15% | 0.22779 | +0.0421 [+0.0164, +0.0758] | +0.2635 [+0.2031, +0.3355] | -0.0238 [-0.0441, -0.0018] | -0.0897 [-0.1134, -0.0671] | -0.0183 [-0.0378, +0.0016] | -0.0233 [-0.0435, -0.0014] |
+| 20% | 0.17543 | +0.0416 [+0.0158, +0.0754] | +0.2539 [+0.1927, +0.3264] | -0.0218 [-0.0420, +0.0005] | -0.0853 [-0.1096, -0.0622] | -0.0169 [-0.0365, +0.0036] | -0.0213 [-0.0412, +0.0003] |
+| 30% | 0.12467 | +0.0366 [+0.0096, +0.0713] | +0.2455 [+0.1799, +0.3207] | -0.0247 [-0.0468, -0.0004] | -0.0861 [-0.1130, -0.0607] | -0.0205 [-0.0420, +0.0020] | -0.0241 [-0.0471, -0.0014] |
+| 43% | 0.089221 | +0.0321 [+0.0043, +0.0667] | +0.2420 [+0.1753, +0.3182] | -0.0284 [-0.0513, -0.0045] | -0.0889 [-0.1162, -0.0632] | -0.0255 [-0.0486, -0.0030] | -0.0278 [-0.0512, -0.0035] |
+
+**S_A OR (secondary: S_A added as a channel)**
+
+| i/b rate | t | Δrecall p/f | Δconf p/f | D(0.25) p/f | D(0.5) p/f | D(0.25) continuous | D(0.25) p/f without 037 |
+|---|---|---|---|---|---|---|---|
+| 1% | 0.99812 | -0.0009 [-0.0023, +0.0000] | +0.0000 [+0.0000, +0.0000] | -0.0009 [-0.0023, +0.0000] | -0.0009 [-0.0023, +0.0000] | -0.0011 [-0.0033, +0.0003] | -0.0009 [-0.0023, +0.0000] |
+| 2% | 0.67179 | -0.0016 [-0.0036, +0.0000] | -0.0009 [-0.0027, +0.0000] | -0.0014 [-0.0033, +0.0001] | -0.0012 [-0.0030, +0.0004] | -0.0013 [-0.0029, -0.0000] | -0.0014 [-0.0033, +0.0002] |
+| 5% | 0.42905 | -0.0018 [-0.0038, -0.0001] | -0.0018 [-0.0049, +0.0000] | -0.0014 [-0.0034, +0.0005] | -0.0009 [-0.0031, +0.0014] | -0.0013 [-0.0030, +0.0003] | -0.0014 [-0.0034, +0.0005] |
+| 10% | 0.29592 | -0.0011 [-0.0030, +0.0002] | -0.0029 [-0.0066, +0.0000] | -0.0004 [-0.0024, +0.0013] | +0.0003 [-0.0021, +0.0027] | -0.0003 [-0.0018, +0.0010] | -0.0004 [-0.0024, +0.0013] |
+| 15% | 0.22779 | -0.0019 [-0.0043, +0.0002] | -0.0034 [-0.0063, -0.0010] | -0.0011 [-0.0036, +0.0013] | -0.0002 [-0.0030, +0.0026] | -0.0012 [-0.0038, +0.0012] | -0.0011 [-0.0038, +0.0011] |
+| 20% | 0.17543 | -0.0024 [-0.0047, -0.0004] | -0.0074 [-0.0122, -0.0032] | -0.0006 [-0.0030, +0.0016] | +0.0013 [-0.0016, +0.0042] | -0.0011 [-0.0037, +0.0014] | -0.0006 [-0.0031, +0.0016] |
+| 30% | 0.12467 | -0.0059 [-0.0102, -0.0018] | -0.0149 [-0.0269, -0.0056] | -0.0022 [-0.0074, +0.0029] | +0.0015 [-0.0051, +0.0085] | -0.0035 [-0.0091, +0.0010] | -0.0021 [-0.0072, +0.0029] |
+| 43% | 0.089221 | -0.0119 [-0.0176, -0.0072] | -0.0176 [-0.0299, -0.0073] | -0.0075 [-0.0143, -0.0018] | -0.0031 [-0.0114, +0.0049] | -0.0095 [-0.0172, -0.0035] | -0.0075 [-0.0141, -0.0018] |
+
+**θ REPLACE (exploratory, post hoc; not adoption-eligible on dev alone)**
+
+| i/b rate | t | Δrecall p/f | Δconf p/f | D(0.25) p/f | D(0.5) p/f | D(0.25) continuous | D(0.25) p/f without 037 |
+|---|---|---|---|---|---|---|---|
+| 1% | 0.63421 | +0.0486 [+0.0228, +0.0818] | +0.3403 [+0.2671, +0.4160] | -0.0364 [-0.0592, -0.0141] | -0.1215 [-0.1525, -0.0930] | -0.0289 [-0.0509, -0.0068] | -0.0354 [-0.0581, -0.0129] |
+| 2% | 0.27579 | +0.0486 [+0.0228, +0.0818] | +0.3059 [+0.2387, +0.3802] | -0.0279 [-0.0494, -0.0063] | -0.1043 [-0.1317, -0.0795] | -0.0214 [-0.0428, +0.0004] | -0.0277 [-0.0496, -0.0055] |
+| 5% | 0.14834 | +0.0452 [+0.0195, +0.0789] | +0.2772 [+0.2128, +0.3490] | -0.0241 [-0.0443, -0.0031] | -0.0933 [-0.1164, -0.0715] | -0.0185 [-0.0384, +0.0021] | -0.0237 [-0.0436, -0.0031] |
+| 10% | 0.10154 | +0.0415 [+0.0157, +0.0746] | +0.2678 [+0.2041, +0.3406] | -0.0254 [-0.0442, -0.0054] | -0.0924 [-0.1150, -0.0714] | -0.0199 [-0.0392, +0.0003] | -0.0251 [-0.0440, -0.0052] |
+| 15% | 0.083549 | +0.0319 [+0.0095, +0.0580] | +0.2641 [+0.2023, +0.3350] | -0.0341 [-0.0515, -0.0183] | -0.1002 [-0.1238, -0.0781] | -0.0300 [-0.0472, -0.0141] | -0.0338 [-0.0510, -0.0169] |
+| 20% | 0.072277 | +0.0231 [-0.0001, +0.0486] | +0.2607 [+0.1997, +0.3317] | -0.0420 [-0.0621, -0.0258] | -0.1072 [-0.1335, -0.0837] | -0.0372 [-0.0559, -0.0216] | -0.0417 [-0.0613, -0.0245] |
+| 30% | 0.052046 | +0.0094 [-0.0188, +0.0365] | +0.2540 [+0.1936, +0.3237] | -0.0541 [-0.0813, -0.0347] | -0.1176 [-0.1498, -0.0908] | -0.0513 [-0.0764, -0.0323] | -0.0538 [-0.0798, -0.0330] |
+| 43% | 0.036653 | -0.0110 [-0.0442, +0.0174] | +0.2448 [+0.1831, +0.3138] | -0.0722 [-0.1041, -0.0472] | -0.1334 [-0.1711, -0.1019] | -0.0700 [-0.1005, -0.0458] | -0.0719 [-0.1040, -0.0470] |
+
+**θ OR (exploratory, post hoc; not adoption-eligible on dev alone)**
+
+| i/b rate | t | Δrecall p/f | Δconf p/f | D(0.25) p/f | D(0.5) p/f | D(0.25) continuous | D(0.25) p/f without 037 |
+|---|---|---|---|---|---|---|---|
+| 1% | 0.63421 | +0.0006 [+0.0000, +0.0019] | +0.0000 [+0.0000, +0.0000] | +0.0006 [+0.0000, +0.0019] | +0.0006 [+0.0000, +0.0019] | +0.0005 [-0.0002, +0.0012] | +0.0006 [+0.0000, +0.0019] |
+| 2% | 0.27579 | +0.0000 [+0.0000, +0.0000] | -0.0036 [-0.0066, -0.0011] | +0.0009 [+0.0003, +0.0017] | +0.0018 [+0.0005, +0.0033] | +0.0006 [+0.0001, +0.0011] | +0.0009 [+0.0003, +0.0017] |
+| 5% | 0.14834 | -0.0012 [-0.0034, +0.0006] | -0.0071 [-0.0113, -0.0037] | +0.0006 [-0.0016, +0.0024] | +0.0023 [-0.0001, +0.0048] | +0.0002 [-0.0016, +0.0016] | +0.0006 [-0.0015, +0.0025] |
+| 10% | 0.10154 | -0.0025 [-0.0055, -0.0005] | -0.0124 [-0.0191, -0.0072] | +0.0006 [-0.0025, +0.0030] | +0.0037 [+0.0003, +0.0072] | -0.0004 [-0.0034, +0.0019] | +0.0007 [-0.0023, +0.0032] |
+| 15% | 0.083549 | -0.0083 [-0.0161, -0.0030] | -0.0137 [-0.0202, -0.0082] | -0.0049 [-0.0126, +0.0007] | -0.0014 [-0.0091, +0.0047] | -0.0068 [-0.0147, -0.0013] | -0.0048 [-0.0123, +0.0009] |
+| 20% | 0.072277 | -0.0122 [-0.0255, -0.0034] | -0.0151 [-0.0222, -0.0094] | -0.0084 [-0.0214, +0.0002] | -0.0046 [-0.0173, +0.0044] | -0.0102 [-0.0222, -0.0021] | -0.0083 [-0.0215, +0.0007] |
+| 30% | 0.052046 | -0.0253 [-0.0458, -0.0115] | -0.0199 [-0.0286, -0.0127] | -0.0204 [-0.0408, -0.0068] | -0.0154 [-0.0360, -0.0018] | -0.0237 [-0.0434, -0.0100] | -0.0203 [-0.0405, -0.0069] |
+| 43% | 0.036653 | -0.0421 [-0.0689, -0.0224] | -0.0281 [-0.0389, -0.0189] | -0.0351 [-0.0618, -0.0155] | -0.0281 [-0.0550, -0.0084] | -0.0396 [-0.0653, -0.0208] | -0.0350 [-0.0633, -0.0158] |
+
+**Re-tuned current D(0.06), H29 fine threshold only (fair baseline)**
+
+| i/b rate | t | Δrecall p/f | Δconf p/f | D(0.25) p/f | D(0.5) p/f | D(0.25) continuous | D(0.25) p/f without 037 |
+|---|---|---|---|---|---|---|---|
+| 1% | 16.562 | +0.0459 [+0.0216, +0.0764] | +0.2397 [+0.1788, +0.3148] | -0.0140 [-0.0382, +0.0110] | -0.0739 [-0.1081, -0.0430] | -0.0083 [-0.0312, +0.0152] | -0.0141 [-0.0393, +0.0105] |
+| 2% | 13.164 | +0.0403 [+0.0194, +0.0654] | +0.2011 [+0.1426, +0.2706] | -0.0100 [-0.0331, +0.0128] | -0.0602 [-0.0941, -0.0299] | -0.0035 [-0.0249, +0.0184] | -0.0106 [-0.0340, +0.0127] |
+| 5% | 8.6328 | +0.0271 [+0.0128, +0.0442] | +0.1006 [+0.0717, +0.1337] | +0.0020 [-0.0137, +0.0209] | -0.0232 [-0.0436, -0.0010] | +0.0040 [-0.0103, +0.0214] | +0.0015 [-0.0145, +0.0198] |
+| 10% | 6.2266 | +0.0129 [+0.0043, +0.0246] | +0.0502 [+0.0345, +0.0679] | +0.0003 [-0.0090, +0.0128] | -0.0122 [-0.0243, +0.0018] | +0.0026 [-0.0064, +0.0142] | +0.0001 [-0.0094, +0.0115] |
+| 15% | 4.6797 | +0.0081 [+0.0027, +0.0151] | +0.0268 [+0.0150, +0.0397] | +0.0014 [-0.0054, +0.0093] | -0.0053 [-0.0143, +0.0043] | +0.0013 [-0.0045, +0.0084] | +0.0012 [-0.0056, +0.0088] |
+| 20% | 3.8086 | +0.0028 [+0.0008, +0.0053] | +0.0101 [+0.0033, +0.0179] | +0.0003 [-0.0022, +0.0033] | -0.0022 [-0.0063, +0.0019] | +0.0007 [-0.0015, +0.0032] | +0.0002 [-0.0023, +0.0031] |
+| 30% | 2.8281 | +0.0020 [+0.0005, +0.0041] | +0.0047 [+0.0018, +0.0079] | +0.0008 [-0.0010, +0.0031] | -0.0003 [-0.0028, +0.0023] | +0.0007 [-0.0008, +0.0025] | +0.0008 [-0.0011, +0.0029] |
+| 43% | 2 | +0.0000 [+0.0000, +0.0000] | +0.0000 [+0.0000, +0.0000] | +0.0000 [+0.0000, +0.0000] | +0.0000 [+0.0000, +0.0000] | +0.0000 [+0.0000, +0.0000] | +0.0000 [+0.0000, +0.0000] |
+
+#### Breakdowns per arm (pass/fail, point estimates; CIs in `outputs/dperp/p2x_results.json`)
+
+**S_A REPLACE (primary test of Maxwell's cue)**
+
+| i/b rate | Δconf lightness-like | Δconf chromatic | D(0.25) glossy 21 | D(0.25) non-glossy 25 | Δrecall by |d∥| tertile T1 / T2 / T3 | Δconf lightness / chromatic without 037 | images with D(0.25) < 0 |
+|---|---|---|---|---|---|---|---|
+| 1% | +0.272 | +0.436 | -0.0260 | -0.0494 | +0.035 / +0.025 / +0.069 | +0.272 / +0.441 | 36 of 46 |
+| 2% | +0.268 | +0.390 | -0.0212 | -0.0462 | +0.035 / +0.025 / +0.067 | +0.268 / +0.393 | 37 of 46 |
+| 5% | +0.248 | +0.360 | -0.0179 | -0.0401 | +0.035 / +0.025 / +0.063 | +0.248 / +0.361 | 36 of 46 |
+| 10% | +0.234 | +0.344 | -0.0168 | -0.0359 | +0.034 / +0.023 / +0.062 | +0.234 / +0.344 | 36 of 46 |
+| 15% | +0.225 | +0.337 | -0.0187 | -0.0342 | +0.028 / +0.021 / +0.061 | +0.225 / +0.336 | 36 of 46 |
+| 20% | +0.213 | +0.331 | -0.0177 | -0.0309 | +0.025 / +0.021 / +0.061 | +0.213 / +0.330 | 35 of 46 |
+| 30% | +0.202 | +0.327 | -0.0211 | -0.0334 | +0.018 / +0.019 / +0.054 | +0.202 / +0.326 | 36 of 46 |
+| 43% | +0.196 | +0.327 | -0.0250 | -0.0370 | +0.013 / +0.010 / +0.053 | +0.196 / +0.326 | 36 of 46 |
+
+**S_A OR (secondary: S_A added as a channel)**
+
+| i/b rate | Δconf lightness-like | Δconf chromatic | D(0.25) glossy 21 | D(0.25) non-glossy 25 | Δrecall by |d∥| tertile T1 / T2 / T3 | Δconf lightness / chromatic without 037 | images with D(0.25) < 0 |
+|---|---|---|---|---|---|---|---|
+| 1% | +0.000 | +0.000 | -0.0008 | -0.0010 | -0.002 / +0.000 / -0.001 | +0.000 / +0.000 | 2 of 46 |
+| 2% | +0.000 | -0.003 | -0.0008 | -0.0024 | -0.002 / -0.002 / -0.001 | +0.000 / -0.003 | 3 of 46 |
+| 5% | -0.002 | -0.002 | -0.0016 | -0.0010 | -0.002 / -0.001 / -0.002 | -0.002 / -0.002 | 4 of 46 |
+| 10% | -0.003 | -0.002 | -0.0003 | -0.0006 | -0.001 / -0.001 / -0.001 | -0.003 / -0.002 | 2 of 46 |
+| 15% | -0.003 | -0.005 | -0.0009 | -0.0012 | -0.001 / -0.001 / -0.003 | -0.003 / -0.005 | 3 of 46 |
+| 20% | -0.008 | -0.007 | -0.0012 | +0.0004 | -0.004 / -0.001 / -0.003 | -0.008 / -0.007 | 4 of 46 |
+| 30% | -0.019 | -0.009 | -0.0031 | -0.0012 | -0.008 / -0.003 / -0.007 | -0.019 / -0.009 | 12 of 46 |
+| 43% | -0.022 | -0.009 | -0.0091 | -0.0057 | -0.012 / -0.012 / -0.012 | -0.022 / -0.010 | 19 of 46 |
+
+**θ REPLACE (exploratory, post hoc; not adoption-eligible on dev alone)**
+
+| i/b rate | Δconf lightness-like | Δconf chromatic | D(0.25) glossy 21 | D(0.25) non-glossy 25 | Δrecall by |d∥| tertile T1 / T2 / T3 | Δconf lightness / chromatic without 037 | images with D(0.25) < 0 |
+|---|---|---|---|---|---|---|---|
+| 1% | +0.275 | +0.454 | -0.0295 | -0.0494 | +0.035 / +0.025 / +0.069 | +0.275 / +0.450 | 37 of 46 |
+| 2% | +0.275 | +0.358 | -0.0196 | -0.0426 | +0.035 / +0.025 / +0.069 | +0.275 / +0.360 | 37 of 46 |
+| 5% | +0.242 | +0.335 | -0.0152 | -0.0402 | +0.029 / +0.021 / +0.066 | +0.242 / +0.336 | 37 of 46 |
+| 10% | +0.230 | +0.335 | -0.0186 | -0.0386 | +0.020 / +0.022 / +0.062 | +0.230 / +0.336 | 37 of 46 |
+| 15% | +0.226 | +0.331 | -0.0324 | -0.0390 | +0.007 / +0.020 / +0.048 | +0.226 / +0.331 | 38 of 46 |
+| 20% | +0.222 | +0.330 | -0.0438 | -0.0414 | +0.000 / +0.019 / +0.034 | +0.222 / +0.330 | 38 of 46 |
+| 30% | +0.211 | +0.329 | -0.0568 | -0.0521 | -0.005 / -0.001 / +0.021 | +0.211 / +0.330 | 40 of 46 |
+| 43% | +0.197 | +0.329 | -0.0794 | -0.0630 | -0.020 / -0.018 / -0.004 | +0.197 / +0.330 | 41 of 46 |
+
+**θ OR (exploratory, post hoc; not adoption-eligible on dev alone)**
+
+| i/b rate | Δconf lightness-like | Δconf chromatic | D(0.25) glossy 21 | D(0.25) non-glossy 25 | Δrecall by |d∥| tertile T1 / T2 / T3 | Δconf lightness / chromatic without 037 | images with D(0.25) < 0 |
+|---|---|---|---|---|---|---|---|
+| 1% | +0.000 | +0.000 | +0.0000 | +0.0015 | +0.001 / +0.001 / +0.000 | +0.000 / +0.000 | 0 of 46 |
+| 2% | +0.000 | -0.010 | +0.0009 | +0.0009 | +0.000 / +0.000 / +0.000 | +0.000 / -0.011 | 0 of 46 |
+| 5% | -0.002 | -0.016 | +0.0000 | +0.0014 | +0.000 / -0.000 / -0.002 | -0.002 / -0.017 | 3 of 46 |
+| 10% | -0.010 | -0.016 | +0.0002 | +0.0011 | -0.008 / -0.001 / -0.001 | -0.010 / -0.017 | 5 of 46 |
+| 15% | -0.013 | -0.015 | -0.0080 | +0.0001 | -0.020 / -0.004 / -0.007 | -0.013 / -0.016 | 10 of 46 |
+| 20% | -0.014 | -0.017 | -0.0133 | -0.0006 | -0.027 / -0.003 / -0.013 | -0.014 / -0.018 | 12 of 46 |
+| 30% | -0.021 | -0.017 | -0.0257 | -0.0122 | -0.033 / -0.022 / -0.025 | -0.021 / -0.018 | 23 of 46 |
+| 43% | -0.034 | -0.017 | -0.0432 | -0.0225 | -0.046 / -0.037 / -0.044 | -0.034 / -0.018 | 27 of 46 |
+
+**Re-tuned current D(0.06), H29 fine threshold only (fair baseline)**
+
+| i/b rate | Δconf lightness-like | Δconf chromatic | D(0.25) glossy 21 | D(0.25) non-glossy 25 | Δrecall by |d∥| tertile T1 / T2 / T3 | Δconf lightness / chromatic without 037 | images with D(0.25) < 0 |
+|---|---|---|---|---|---|---|---|
+| 1% | +0.241 | +0.233 | -0.0009 | -0.0352 | +0.030 / +0.024 / +0.066 | +0.241 / +0.235 | 35 of 46 |
+| 2% | +0.214 | +0.173 | +0.0020 | -0.0293 | +0.030 / +0.020 / +0.057 | +0.214 / +0.179 | 33 of 46 |
+| 5% | +0.108 | +0.084 | +0.0092 | -0.0096 | +0.020 / +0.013 / +0.039 | +0.108 / +0.089 | 28 of 46 |
+| 10% | +0.056 | +0.036 | +0.0025 | -0.0027 | +0.018 / +0.007 / +0.015 | +0.056 / +0.038 | 25 of 46 |
+| 15% | +0.034 | +0.010 | -0.0007 | +0.0044 | +0.013 / +0.007 / +0.007 | +0.034 / +0.011 | 17 of 46 |
+| 20% | +0.014 | +0.003 | -0.0015 | +0.0028 | +0.004 / +0.005 / +0.001 | +0.014 / +0.003 | 11 of 46 |
+| 30% | +0.006 | +0.002 | +0.0003 | +0.0017 | +0.001 / +0.002 / +0.002 | +0.006 / +0.002 | 8 of 46 |
+| 43% | +0.000 | +0.000 | +0.0000 | +0.0000 | +0.000 / +0.000 / +0.000 | +0.000 / +0.000 | 0 of 46 |
+
+#### By image: the full-46 selected arm of each S_A family (pass/fail D(0.25), point estimates)
+
+| set | image | sa_rep (20%) | sa_or (10%) | dre (5%) |
+|---|---|---|---|---|
+| dev | taiwei_cui_070 | -0.080 | +0.000 | -0.031 |
+| dev | taiwei_cui_075 | +0.082 | +0.007 | -0.028 |
+| dev | taiwei_cui_076 | -0.090 | +0.000 | +0.000 |
+| dev | taiwei_cui_079 | -0.051 | +0.000 | -0.002 |
+| dev | taiwei_cui_080 | -0.026 | +0.000 | -0.040 |
+| dev | taiwei_cui_082 | +0.000 | +0.000 | +0.000 |
+| dev | taiwei_cui_083 | -0.036 | +0.000 | -0.018 |
+| dev | taiwei_cui_084 | -0.017 | +0.003 | +0.009 |
+| dev | taiwei_cui_088 | -0.086 | -0.035 | -0.027 |
+| dev | taiwei_cui_090 | -0.103 | +0.000 | -0.068 |
+| glossy | acharya_mrudula_072 | -0.007 | +0.000 | +0.159 |
+| glossy | acharya_mrudula_113 | -0.043 | +0.000 | -0.010 |
+| glossy | adke_neel_037 | -0.087 | +0.000 | +0.000 |
+| glossy | baskar_akilan_005 | -0.033 | +0.000 | +0.000 |
+| glossy | baskar_akilan_013 | -0.036 | +0.000 | +0.000 |
+| glossy | baskar_akilan_030 | +0.002 | +0.000 | +0.135 |
+| glossy | gade_surabhi_013 | -0.067 | +0.000 | -0.039 |
+| glossy | taiwei_cui_097 | -0.007 | +0.000 | -0.011 |
+| glossy | taiwei_cui_100 | -0.052 | +0.000 | -0.020 |
+| glossy | taiwei_cui_105 | -0.044 | -0.010 | -0.025 |
+| glossy | visaria_keval_025 | -0.123 | +0.000 | -0.057 |
+| glossy | visaria_keval_036 | -0.058 | +0.017 | -0.004 |
+| glossy_confirm | acharya_mrudula_048 | +0.074 | +0.000 | +0.025 |
+| glossy_confirm | acharya_mrudula_076 | -0.024 | +0.000 | +0.015 |
+| glossy_confirm | adke_neel_006 | -0.016 | +0.000 | -0.015 |
+| glossy_confirm | adke_neel_007 | +0.020 | +0.000 | +0.049 |
+| glossy_confirm | amir_adnan_044 | +0.115 | +0.000 | +0.031 |
+| glossy_confirm | taiwei_cui_089 | -0.045 | +0.008 | -0.030 |
+| glossy_confirm | visaria_keval_042 | -0.047 | +0.000 | -0.003 |
+| glossy_confirm | visaria_keval_069 | +0.005 | +0.000 | +0.017 |
+| glossy_confirm | visaria_keval_094 | -0.022 | +0.000 | -0.043 |
+| heldout | acharya_mrudula_039 | +0.004 | +0.000 | -0.005 |
+| heldout | acharya_mrudula_079 | -0.092 | +0.000 | -0.022 |
+| heldout | acharya_mrudula_101 | +0.012 | +0.000 | +0.069 |
+| heldout | acharya_mrudula_103 | -0.044 | +0.000 | -0.047 |
+| heldout | acharya_mrudula_112 | -0.023 | +0.000 | -0.023 |
+| heldout | amir_adnan_023 | -0.117 | +0.000 | -0.043 |
+| heldout | amir_adnan_096 | -0.012 | +0.000 | +0.057 |
+| heldout | baskar_akilan_047 | -0.002 | +0.000 | -0.002 |
+| heldout | baskar_akilan_068 | -0.075 | +0.000 | -0.028 |
+| heldout | baskar_akilan_076 | -0.057 | +0.000 | -0.054 |
+| heldout | baskar_akilan_099 | -0.030 | +0.000 | -0.030 |
+| heldout | gade_surabhi_003 | -0.024 | +0.000 | +0.000 |
+| heldout | gade_surabhi_046 | +0.000 | +0.000 | +0.000 |
+| heldout | visaria_keval_017 | +0.026 | +0.000 | +0.011 |
+| heldout | visaria_keval_076 | -0.080 | +0.000 | -0.079 |
+
+### 2.4 Like-for-like pointwise comparison (pair level; owner's Phase 2 review item 5)
+
+S_A_seg vs D(0.06) segment max (both maximised along the whole segment), alongside S_A vs D(0.06) zone max. The i/b
+flag rates are 1–43%, with thresholds re-solved per replicate and 95% image-bootstrap CIs (`dperp/p1c.py`).
+
+Summary: "below" means the pointwise CI lies entirely below 0. No comparison has any CI entirely above 0.
+
+| scope | segment form (S_A_seg − D seg max) | zone form (S_A − D zone max) |
+|---|---|---|
+| pooled, weighted | no CI excludes 0 (8 of 8 include 0); point estimates negative at 6 of 8 (positive at 30%, 43%) | below at 4 of 8 (1–10%); point estimates negative at 8 of 8 |
+| pooled, unweighted | below at 3 of 8; negative at 8 of 8 | below at every rate |
+| chromatic m, weighted | no CI excludes 0; negative at 7 of 8 | below at every rate |
+| chromatic m, unweighted | below at 3 of 8; negative at 8 of 8 | below at every rate |
+| lightness-like m, weighted | no CI excludes 0; negative at 5 of 8 | below at 3 of 8; negative at 8 of 8 |
+| lightness-like m, unweighted | below at 1 of 8; negative at 6 of 8 | below at every rate |
+
+- **Segment form:** never negative at every threshold, and never significantly positive.
+- **Zone form:** negative at every threshold (every CI below 0) in 4 of the 6 scopes. In the other two (pooled
+  weighted, lightness-like weighted) only the point estimates are negative everywhere.
+- θ, S_A and S_C strata contrasts are partly circular.
+
+#### pooled, |s(4)|-weighted — 2310 m vs 2701 i/b on 46 images
+
+| i/b flag rate | S_A_seg catch | D(0.06) seg-max catch | Δ segment form | S_A catch | D(0.06) zone-max catch | Δ zone form |
+|---|---|---|---|---|---|---|
+| 1% | 0.051 [0.021, 0.185] | 0.105 [0.041, 0.204] | -0.054 [-0.072, +0.030] | 0.064 [0.024, 0.202] | 0.198 [0.148, 0.296] | -0.133 [-0.202, -0.025] |
+| 2% | 0.142 [0.041, 0.255] | 0.167 [0.077, 0.271] | -0.025 [-0.079, +0.037] | 0.132 [0.044, 0.273] | 0.264 [0.190, 0.378] | -0.132 [-0.237, -0.012] |
+| 5% | 0.256 [0.149, 0.349] | 0.294 [0.201, 0.397] | -0.038 [-0.097, +0.026] | 0.246 [0.144, 0.395] | 0.409 [0.331, 0.510] | -0.163 [-0.252, -0.057] |
+| 10% | 0.347 [0.268, 0.485] | 0.433 [0.341, 0.520] | -0.086 [-0.142, +0.034] | 0.366 [0.271, 0.545] | 0.537 [0.456, 0.652] | -0.171 [-0.252, -0.033] |
+| 15% | 0.444 [0.347, 0.600] | 0.494 [0.415, 0.598] | -0.050 [-0.147, +0.088] | 0.489 [0.353, 0.640] | 0.623 [0.533, 0.726] | -0.134 [-0.252, +0.004] |
+| 20% | 0.551 [0.417, 0.698] | 0.560 [0.469, 0.660] | -0.009 [-0.140, +0.121] | 0.599 [0.436, 0.701] | 0.680 [0.583, 0.776] | -0.081 [-0.218, +0.028] |
+| 30% | 0.714 [0.583, 0.799] | 0.655 [0.557, 0.754] | +0.059 [-0.075, +0.153] | 0.717 [0.616, 0.785] | 0.755 [0.667, 0.842] | -0.038 [-0.129, +0.040] |
+| 43% | 0.812 [0.746, 0.867] | 0.737 [0.645, 0.835] | +0.075 [-0.006, +0.155] | 0.796 [0.737, 0.846] | 0.839 [0.776, 0.904] | -0.043 [-0.098, +0.017] |
+
+Segment form: mixed: CI below 0 at 0, above 0 at 0, includes 0 at 8 of 8 rates; point estimates negative at 6 of 8. Zone form: mixed: CI below 0 at 4, above 0 at 0, includes 0 at 4 of 8 rates; point estimates negative at 8 of 8.
+
+#### pooled, unweighted — 2310 m vs 2701 i/b on 46 images
+
+| i/b flag rate | S_A_seg catch | D(0.06) seg-max catch | Δ segment form | S_A catch | D(0.06) zone-max catch | Δ zone form |
+|---|---|---|---|---|---|---|
+| 1% | 0.035 [0.013, 0.154] | 0.054 [0.032, 0.190] | -0.019 [-0.060, +0.009] | 0.035 [0.014, 0.169] | 0.206 [0.151, 0.272] | -0.171 [-0.211, -0.046] |
+| 2% | 0.074 [0.023, 0.209] | 0.120 [0.049, 0.250] | -0.046 [-0.071, -0.000] | 0.070 [0.020, 0.222] | 0.267 [0.207, 0.341] | -0.197 [-0.262, -0.057] |
+| 5% | 0.198 [0.077, 0.297] | 0.258 [0.139, 0.361] | -0.061 [-0.110, -0.013] | 0.197 [0.066, 0.328] | 0.391 [0.336, 0.483] | -0.194 [-0.323, -0.088] |
+| 10% | 0.308 [0.200, 0.428] | 0.406 [0.288, 0.493] | -0.099 [-0.158, -0.011] | 0.326 [0.197, 0.472] | 0.547 [0.473, 0.635] | -0.221 [-0.324, -0.113] |
+| 15% | 0.406 [0.300, 0.545] | 0.494 [0.409, 0.583] | -0.088 [-0.171, +0.023] | 0.452 [0.305, 0.552] | 0.630 [0.557, 0.710] | -0.178 [-0.298, -0.099] |
+| 20% | 0.519 [0.386, 0.633] | 0.563 [0.483, 0.654] | -0.044 [-0.163, +0.039] | 0.532 [0.405, 0.616] | 0.691 [0.614, 0.759] | -0.158 [-0.257, -0.087] |
+| 30% | 0.661 [0.568, 0.740] | 0.668 [0.584, 0.748] | -0.007 [-0.091, +0.052] | 0.637 [0.568, 0.701] | 0.767 [0.699, 0.832] | -0.130 [-0.183, -0.081] |
+| 43% | 0.751 [0.686, 0.812] | 0.755 [0.677, 0.823] | -0.003 [-0.047, +0.044] | 0.719 [0.656, 0.778] | 0.842 [0.790, 0.891] | -0.122 [-0.167, -0.080] |
+
+Segment form: mixed: CI below 0 at 3, above 0 at 0, includes 0 at 5 of 8 rates; point estimates negative at 8 of 8. Zone form: negative at every threshold (every CI below 0).
+
+#### chromatic m, |s(4)|-weighted — 1115 m vs 2701 i/b on 46 images
+
+| i/b flag rate | S_A_seg catch | D(0.06) seg-max catch | Δ segment form | S_A catch | D(0.06) zone-max catch | Δ zone form |
+|---|---|---|---|---|---|---|
+| 1% | 0.141 [0.057, 0.452] | 0.265 [0.101, 0.468] | -0.124 [-0.159, +0.081] | 0.172 [0.068, 0.470] | 0.447 [0.356, 0.619] | -0.275 [-0.398, -0.042] |
+| 2% | 0.357 [0.107, 0.566] | 0.384 [0.191, 0.586] | -0.027 [-0.155, +0.076] | 0.326 [0.113, 0.565] | 0.576 [0.438, 0.712] | -0.249 [-0.450, -0.037] |
+| 5% | 0.545 [0.354, 0.679] | 0.592 [0.427, 0.734] | -0.047 [-0.132, +0.047] | 0.514 [0.319, 0.683] | 0.733 [0.626, 0.828] | -0.219 [-0.380, -0.085] |
+| 10% | 0.649 [0.535, 0.788] | 0.743 [0.630, 0.822] | -0.094 [-0.160, +0.025] | 0.641 [0.505, 0.774] | 0.849 [0.773, 0.917] | -0.209 [-0.312, -0.113] |
+| 15% | 0.739 [0.621, 0.853] | 0.802 [0.729, 0.879] | -0.063 [-0.161, +0.033] | 0.715 [0.595, 0.843] | 0.910 [0.867, 0.946] | -0.195 [-0.288, -0.091] |
+| 20% | 0.810 [0.696, 0.909] | 0.868 [0.793, 0.918] | -0.058 [-0.147, +0.037] | 0.798 [0.671, 0.875] | 0.938 [0.905, 0.962] | -0.140 [-0.245, -0.074] |
+| 30% | 0.913 [0.823, 0.958] | 0.927 [0.882, 0.953] | -0.014 [-0.086, +0.030] | 0.869 [0.794, 0.917] | 0.961 [0.939, 0.978] | -0.092 [-0.155, -0.051] |
+| 43% | 0.965 [0.928, 0.982] | 0.957 [0.929, 0.974] | +0.007 [-0.014, +0.028] | 0.916 [0.869, 0.949] | 0.974 [0.958, 0.989] | -0.058 [-0.096, -0.032] |
+
+Segment form: mixed: CI below 0 at 0, above 0 at 0, includes 0 at 8 of 8 rates; point estimates negative at 7 of 8. Zone form: negative at every threshold (every CI below 0).
+
+#### chromatic m, unweighted — 1115 m vs 2701 i/b on 46 images
+
+| i/b flag rate | S_A_seg catch | D(0.06) seg-max catch | Δ segment form | S_A catch | D(0.06) zone-max catch | Δ zone form |
+|---|---|---|---|---|---|---|
+| 1% | 0.072 [0.025, 0.306] | 0.107 [0.063, 0.353] | -0.035 [-0.100, +0.020] | 0.072 [0.027, 0.328] | 0.377 [0.290, 0.491] | -0.305 [-0.372, -0.084] |
+| 2% | 0.149 [0.045, 0.401] | 0.228 [0.092, 0.457] | -0.079 [-0.119, +0.004] | 0.142 [0.040, 0.405] | 0.476 [0.376, 0.587] | -0.335 [-0.442, -0.106] |
+| 5% | 0.362 [0.150, 0.521] | 0.456 [0.248, 0.606] | -0.093 [-0.159, -0.015] | 0.354 [0.123, 0.535] | 0.634 [0.551, 0.751] | -0.280 [-0.486, -0.140] |
+| 10% | 0.507 [0.344, 0.662] | 0.632 [0.479, 0.743] | -0.126 [-0.212, -0.017] | 0.511 [0.332, 0.671] | 0.804 [0.730, 0.875] | -0.292 [-0.425, -0.173] |
+| 15% | 0.620 [0.468, 0.765] | 0.740 [0.634, 0.832] | -0.120 [-0.224, -0.007] | 0.638 [0.459, 0.752] | 0.867 [0.819, 0.918] | -0.230 [-0.370, -0.144] |
+| 20% | 0.725 [0.575, 0.840] | 0.810 [0.733, 0.887] | -0.085 [-0.201, +0.005] | 0.713 [0.576, 0.801] | 0.903 [0.860, 0.939] | -0.190 [-0.301, -0.119] |
+| 30% | 0.854 [0.757, 0.918] | 0.890 [0.834, 0.934] | -0.036 [-0.109, +0.010] | 0.803 [0.718, 0.864] | 0.938 [0.901, 0.968] | -0.135 [-0.194, -0.090] |
+| 43% | 0.917 [0.865, 0.957] | 0.932 [0.892, 0.962] | -0.015 [-0.043, +0.013] | 0.857 [0.791, 0.910] | 0.960 [0.932, 0.983] | -0.102 [-0.152, -0.062] |
+
+Segment form: mixed: CI below 0 at 3, above 0 at 0, includes 0 at 5 of 8 rates; point estimates negative at 8 of 8. Zone form: negative at every threshold (every CI below 0).
+
+#### lightness-like m, |s(4)|-weighted — 1191 m vs 2701 i/b on 46 images
+
+| i/b flag rate | S_A_seg catch | D(0.06) seg-max catch | Δ segment form | S_A catch | D(0.06) zone-max catch | Δ zone form |
+|---|---|---|---|---|---|---|
+| 1% | 0.001 [0.000, 0.040] | 0.016 [0.003, 0.068] | -0.015 [-0.045, +0.004] | 0.004 [0.000, 0.056] | 0.059 [0.035, 0.111] | -0.055 [-0.093, -0.011] |
+| 2% | 0.019 [0.000, 0.088] | 0.046 [0.008, 0.108] | -0.026 [-0.061, +0.018] | 0.022 [0.000, 0.112] | 0.091 [0.057, 0.183] | -0.069 [-0.129, -0.002] |
+| 5% | 0.086 [0.021, 0.175] | 0.126 [0.058, 0.223] | -0.040 [-0.099, +0.014] | 0.088 [0.029, 0.244] | 0.228 [0.155, 0.340] | -0.139 [-0.196, -0.036] |
+| 10% | 0.171 [0.085, 0.329] | 0.260 [0.161, 0.364] | -0.089 [-0.153, +0.035] | 0.206 [0.113, 0.433] | 0.359 [0.262, 0.500] | -0.153 [-0.228, +0.009] |
+| 15% | 0.273 [0.155, 0.478] | 0.321 [0.231, 0.448] | -0.048 [-0.156, +0.123] | 0.357 [0.186, 0.543] | 0.460 [0.341, 0.596] | -0.103 [-0.241, +0.060] |
+| 20% | 0.401 [0.222, 0.587] | 0.385 [0.280, 0.516] | +0.016 [-0.144, +0.176] | 0.484 [0.274, 0.621] | 0.534 [0.409, 0.661] | -0.051 [-0.213, +0.084] |
+| 30% | 0.600 [0.416, 0.717] | 0.501 [0.377, 0.642] | +0.099 [-0.075, +0.213] | 0.628 [0.483, 0.721] | 0.637 [0.519, 0.762] | -0.008 [-0.128, +0.094] |
+| 43% | 0.725 [0.619, 0.805] | 0.613 [0.491, 0.748] | +0.112 [-0.007, +0.219] | 0.726 [0.632, 0.798] | 0.761 [0.669, 0.854] | -0.035 [-0.116, +0.050] |
+
+Segment form: mixed: CI below 0 at 0, above 0 at 0, includes 0 at 8 of 8 rates; point estimates negative at 5 of 8. Zone form: mixed: CI below 0 at 3, above 0 at 0, includes 0 at 5 of 8 rates; point estimates negative at 8 of 8.
+
+#### lightness-like m, unweighted — 1191 m vs 2701 i/b on 46 images
+
+| i/b flag rate | S_A_seg catch | D(0.06) seg-max catch | Δ segment form | S_A catch | D(0.06) zone-max catch | Δ zone form |
+|---|---|---|---|---|---|---|
+| 1% | 0.001 [0.000, 0.024] | 0.004 [0.002, 0.048] | -0.003 [-0.033, +0.002] | 0.001 [0.000, 0.031] | 0.046 [0.024, 0.073] | -0.045 [-0.062, -0.011] |
+| 2% | 0.003 [0.000, 0.046] | 0.019 [0.004, 0.076] | -0.016 [-0.043, +0.000] | 0.003 [0.000, 0.063] | 0.071 [0.042, 0.121] | -0.068 [-0.099, -0.018] |
+| 5% | 0.042 [0.002, 0.113] | 0.075 [0.021, 0.164] | -0.033 [-0.083, -0.002] | 0.048 [0.001, 0.162] | 0.165 [0.116, 0.254] | -0.117 [-0.173, -0.039] |
+| 10% | 0.119 [0.037, 0.238] | 0.196 [0.084, 0.284] | -0.076 [-0.131, +0.008] | 0.149 [0.044, 0.308] | 0.306 [0.221, 0.421] | -0.156 [-0.234, -0.054] |
+| 15% | 0.205 [0.099, 0.370] | 0.264 [0.178, 0.369] | -0.060 [-0.142, +0.060] | 0.275 [0.124, 0.399] | 0.407 [0.310, 0.528] | -0.132 [-0.241, -0.048] |
+| 20% | 0.324 [0.163, 0.468] | 0.331 [0.241, 0.454] | -0.007 [-0.140, +0.086] | 0.362 [0.218, 0.467] | 0.492 [0.381, 0.596] | -0.130 [-0.227, -0.044] |
+| 30% | 0.479 [0.346, 0.591] | 0.461 [0.355, 0.577] | +0.018 [-0.094, +0.095] | 0.480 [0.387, 0.569] | 0.605 [0.504, 0.709] | -0.125 [-0.203, -0.054] |
+| 43% | 0.595 [0.502, 0.685] | 0.589 [0.485, 0.693] | +0.007 [-0.065, +0.080] | 0.589 [0.500, 0.673] | 0.730 [0.650, 0.809] | -0.141 [-0.209, -0.081] |
+
+Segment form: mixed: CI below 0 at 1, above 0 at 0, includes 0 at 7 of 8 rates; point estimates negative at 6 of 8. Zone form: negative at every threshold (every CI below 0).
+
