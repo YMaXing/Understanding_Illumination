@@ -3841,3 +3841,43 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - `outputs/dperp/p1_floor.json`: `8d2d9ebbcb6c478c842ee4192414466aacfbafa93b085550a5a46e5a82004e60`
   - `outputs/dperp/p1_z_check.json`: `a873c3c1c090399376283b67101c73a8213f871a250109c45222e1f40348ade4`
   - `outputs/dperp/p1_stats_check.json`: `caf8efb6595345bd2cbf03bf4f6852109c7ea5f049a1bd593c3b3ecac50fd79f`
+
+## 2026-11-20: d⊥ study, Phase 1 review (owner), Phase 1 addendum, Phase 2 pre-specified arms; exploratory grids shown
+
+- **Owner rulings:**
+  1. Placement check before Phase 2. Label-free and for all pair types: S_A_seg (the maximum d⊥ of the scale-4 step
+     along the whole segment) and D(0.06) segment max. Report AUC, pAUC, and ΔAUC vs both current forms.
+  2. Pointwise comparison at i/b flag rates 1 / 2 / 5 / 10 / 15 / 20%, plus ROC curves with pointwise bands and the
+     stated crossings. S_A may be called negative at every threshold only if every pointwise difference is negative.
+  3. The chromatic and lightness-like strata are reported in the pooled format.
+  4. The α = 0 / α = 0.03 arms are run regardless of Phase 1. The exploratory S_A channel includes the OR mode.
+  5. **θ is added as an exploratory Phase 2 channel** (REPLACE and OR; same grid and LOIO with nested bootstrap).
+     It is **post hoc, selected from Phase 1, and not adoption-eligible on dev alone.**
+  6. All exploratory grids (S_A, θ, re-tuned current) are shown in absolute units before any run.
+- **Phase 1 addendum** (; report §Phase 1 addendum):
+  - Placement does not explain S_A's deficit: S_A_seg AUC 0.751, S_A 0.753.
+  - Like-for-like, S_A_seg vs D(0.06) segment max is +0.018 [−0.033, +0.070].
+  - S_A's point-estimate ROC lies below D(0.06)'s everywhere (no crossing). All six pointwise differences are
+    negative. The weighted CIs exclude 0 at 1–10%; the unweighted at all six.
+  - θ crosses D(0.06) six times, and none of its six weighted pointwise differences excludes 0.
+  - [Note] The palette validator could not run (no node). The figure uses the reference palette's documented,
+    pre-validated slots 1–4, with direct labels and tables.
+- **Phase 2 pre-specified arms** (`dperp/p2.py`; the α = 0.06 arm equals the working default on 46 of 46 images):
+  - **PRIMARY α = 0: not adopted.** Pass/fail D(0.25) −0.072 [−0.107, −0.042]; D(0.5) −0.026 [−0.072, +0.019].
+    Recall −0.118, confusion −0.183, lightness-like confusion −0.278.
+  - **SECONDARY α = 0.03: not adopted.** D(0.25) −0.009 [−0.026, +0.008]; D(0.5) +0.014 [−0.010, +0.039].
+  - The continuous form agrees on both arms.
+- **Exploratory grids** (pooled, |s(4)|-weighted i/b rates 1 / 2 / 5 / 10 / 15 / 20%):
+  - S_A: 0.99812, 0.67179, 0.42905, 0.29592, 0.22779, 0.17543.
+  - θ (rad): 0.63421, 0.27579, 0.14834, 0.10154, 0.083549, 0.072277.
+  - D(0.06): 16.562, 13.164, 8.6328, 6.2266, 4.6797, 3.8086.
+  - **Not run; awaiting approval.** Proposed per-pixel channel definitions and the "add t = 2 to the re-tuned grid"
+    flag are in the report §2.2.
+- **Hashes:**
+  - `outputs/dperp/pairs.csv`: `cd51c4c01a257a0fc0cc37936b3369a056ec2329a157072f911d2919c77964c6`
+  - `outputs/dperp/p1b_results.json`: `30f2a401c9dc008cb0af2fb5fc6389186dfafb510a7c3eb2beaac530becb8df9`
+  - `outputs/dperp/p2_a0.json`: `004ade6749a2ef67a03a5676b9e72c22cef3a79abc5552c651c8a0c8f4281344`
+  - `outputs/dperp/p2_a003.json`: `582dbe7d957819a4288cc2aff2837c99e520587ba412880b7163cacbcc955992`
+  - `outputs/dperp/p2_grids.json`: `013dc9d558b3b41a715f70f0e04595dfa6b4661e8bd89b74be308ca5918521b4`
+  - `outputs/dperp/arms/a006/summary.json`: `6a11933a0ee37a2b42c787ffdfa141c58ec49562f73111532136af8749a68a07`
+  - `outputs/dperp/fig/roc_pooled_w.png`: `fafd6434c0ae0293287dab279111623d213c8be2eb965fab13df3befd972ab6f`
