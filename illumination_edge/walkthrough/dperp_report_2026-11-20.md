@@ -1388,13 +1388,15 @@ We tested your cue, d⊥ alone with no allowance, at three levels on the 46 anno
 - **As the only material statistic**, it lets hundreds of material boundaries back into the illumination map. It
   gains some recall on deep shadows but loses overall.
 
-The constraint is the ISD error. A shadow's step lies along the illuminant direction only up to that error, so a pure
-shadow leaks d⊥ ≈ |d∥| sin ε, which grows with shadow depth, and a fixed d⊥ threshold cannot follow it. In our data
-the growth is real but modest at the typical shadow:
-- the median shadow d⊥ rises from 0.059 to 0.092 across depth quintiles, with Spearman 0.12 pooled;
-- the upper tail grows more: the 75th percentile rises from 0.11 to 0.21;
-- removing the allowance costs the most recall on the deepest shadows (−0.077, −0.104 and −0.141 by depth tertile);
-- ε = 3.3° acts as an upper envelope rather than a typical value: 65% of shadow pairs lie below |d∥| sin ε.
+A shadow's d⊥ is not zero, and has two parts. For a typical shadow it sits at a roughly depth-independent floor:
+median 0.059–0.092 across depth quintiles (r = 0.12 pooled, 0.09 within images), comparable to the 90th percentile on
+flat, edge-free surfaces (0.086). On top of that, ISD error adds a depth-proportional part, visible mainly in the deep
+tail: the 75th percentile rises from 0.11 to 0.21 across depth quintiles. The measured per-image ISD scatter
+(ε ≈ 3.3°) bounds this part rather than being typical: 65% of shadow pairs sit below |d∥|·sin ε. On untextured
+surfaces the incumbent's threshold already has this two-part form, d⊥ ≥ 0.06 + 0.06|d∥|: a constant floor plus a
+proportional allowance at an angle of 3.4°, about ε. In the allowance ablation (not Maxwell's cue), removing the
+proportional term costs recall most on the deepest shadows (−0.077, −0.104, −0.141 by tertile). A single absolute d⊥
+threshold cannot fit both parts at once.
 
 So the absolute cue on its own does not beat the allowance-based statistic we already use. The colour-blind
 (lightness-only) material boundaries remain the open problem: every photometric statistic we tried, including d⊥,

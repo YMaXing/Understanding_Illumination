@@ -4014,13 +4014,16 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
     illumination), and the mask hashes match.
   - No power estimate.
 - **The ~54 fresh images were not spent.**
-- **[flag, mine] Wording of the ISD-error statement** in the report's paragraph for Prof. Maxwell: the data support it
-  only partly, so the paragraph states the limits.
-  - Shadow (i/b) d⊥ grows with |d∥| only weakly at the median: Spearman 0.12 pooled, 0.09 within images. The median
-    goes 0.059 → 0.092 across |d∥| quintiles, the 75th percentile 0.11 → 0.21.
-  - 65% of shadow pairs lie below |d∥| sin ε_img, so ε ≈ 3.3° is an upper envelope.
-  - At detector level, removing the allowance costs the most recall on the deepest shadows.
-  - The incumbent's α = 0.06 is an angle of 3.43°.
+- **ISD-error statement** (owner wording, replacing my earlier flag at the owner's instruction in the review of the
+  closing commit; also in the report's paragraph for Prof. Maxwell): A shadow's d⊥ is not zero, and has two parts.
+  For a typical shadow it sits at a roughly depth-independent floor: median 0.059–0.092 across depth quintiles
+  (r = 0.12 pooled, 0.09 within images), comparable to the 90th percentile on flat, edge-free surfaces (0.086). On top
+  of that, ISD error adds a depth-proportional part, visible mainly in the deep tail: the 75th percentile rises from
+  0.11 to 0.21 across depth quintiles. The measured per-image ISD scatter (ε ≈ 3.3°) bounds this part rather than
+  being typical: 65% of shadow pairs sit below |d∥|·sin ε. On untextured surfaces the incumbent's threshold already has
+  this two-part form, d⊥ ≥ 0.06 + 0.06|d∥|: a constant floor plus a proportional allowance at an angle of 3.4°, about
+  ε. In the allowance ablation (not Maxwell's cue), removing the proportional term costs recall most on the deepest
+  shadows (−0.077, −0.104, −0.141 by tertile). A single absolute d⊥ threshold cannot fit both parts at once.
 - **frozen/README.md:** the status table gains a row for `frozen_drafts/dperp/` (not adopted), at the owner's
   instruction. That file is not under any MANIFEST hash.
 - **Study 1 status:** the d⊥ reopening is closed. The rule track is paused again, and the precision review (dev
