@@ -2,7 +2,7 @@
  "schema_version": "1.2",
  "image": "amir_adnan_006",
  "set": "draw54",
- "split": "val",
+ "split": "test",
  "seen_in_training": "unknown",
  "width": 768,
  "height": 1023,
