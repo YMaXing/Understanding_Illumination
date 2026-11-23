@@ -2,7 +2,7 @@
  "schema_version": "1.2",
  "image": "taiwei_cui_070",
  "set": "dev_v2",
- "split": "val",
+ "split": "train",
  "seen_in_training": "unknown",
  "width": 1023,
  "height": 768,

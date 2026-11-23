@@ -2,7 +2,7 @@
  "schema_version": "1.2",
  "image": "baskar_akilan_030",
  "set": "glossy_dev",
- "split": "train",
+ "split": "val",
  "seen_in_training": "unknown",
  "width": 768,
  "height": 1023,

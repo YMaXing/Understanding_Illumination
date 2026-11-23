@@ -2,7 +2,7 @@
  "schema_version": "1.2",
  "image": "adke_neel_026",
  "set": "draw54",
- "split": "train",
+ "split": "val",
  "reflective_advisory": true,
  "seen_in_training": "unknown",
  "width": 768,
