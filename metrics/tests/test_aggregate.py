@@ -147,7 +147,7 @@ def test_report_blocks_by_split(cfg, tmp_path):
     import json as J
     from conftest import need_dataset
     from core import config as K
-    imgs = ["taiwei_cui_080", "taiwei_cui_070", "taiwei_cui_084"]          # train, val, test
+    imgs = ["taiwei_cui_080", "taiwei_cui_084", "adke_neel_052"]           # train, val, test (dev: no test images)
     need_dataset(cfg, imgs)
     assert [K.split_of(cfg, s) for s in imgs] == ["train", "val", "test"]
     M = Path(__file__).resolve().parent.parent
@@ -158,7 +158,7 @@ def test_report_blocks_by_split(cfg, tmp_path):
     s = J.loads((out / "summary.json").read_text())
     assert set(s["summary"]) == {"train", "val"} and s["meta"]["skipped_test_images"] == 1
     assert set(s["meta"]["train_val_gap"]["all_L"]) == {"split", "leak", "long_range", "composite"}
-    assert "taiwei_cui_084" not in s["meta"]["images"]
+    assert "adke_neel_052" not in s["meta"]["images"]
     md = (out / "summary.md").read_text()
     assert "Train - val gap" in md and "Data split: train" in md and "Data split: val" in md and "Data split: test" not in md
     rows = list(csv.DictReader(open(out / "per_pair.csv", newline="")))

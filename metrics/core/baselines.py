@@ -3,6 +3,8 @@
   all_R   ℓR = ℓI                  (everything in reflectance)
   all_L   ℓR = 0                   (everything in illumination)
   blur_L  ℓR = ℓI - G_sigma * ℓI    (L = the input blurred, sigma = 8 px; per channel, reflect borders)
+  classic_retinex   small log-I gradients to L, the rest to R, Poisson reintegration (core/retinex.py; threshold
+                    baselines.retinex.threshold, picked on train). Not degenerate: the first mid-range reference.
 """
 
 import numpy as np
@@ -25,7 +27,13 @@ def blur_L(lI, cfg):
     return lI - G
 
 
-BASELINES = {"all_R": all_R, "all_L": all_L, "blur_L": blur_L}
+def classic_retinex(lI, cfg):
+    from . import retinex as RX
+    X = cfg["baselines"]["retinex"]
+    return RX.classic_retinex(lI, X["threshold"], X.get("mode", "channel_norm"))
+
+
+BASELINES = {"all_R": all_R, "all_L": all_L, "blur_L": blur_L, "classic_retinex": classic_retinex}
 
 
 def predict(name, lI, cfg):

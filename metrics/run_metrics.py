@@ -32,11 +32,13 @@ from pathlib import Path
 import numpy as np
 
 from core import aggregate as AG
+from core import api as API
 from core import baselines as BL
 from core import config as K
 from core import dense as DN
 from core import io as IO
 from core import pair_metrics as PM
+from core import provenance as PV
 from core import summary as SM
 
 VERSION = "1.0"
@@ -183,6 +185,8 @@ def main():
         raise SystemExit(f"--name {a.name} clashes with a baseline name")
     ann_dir = K.repo_path(cfg["paths"]["annotations"])
     files, ann_sha, pred_sha, geom_sha, map_src = {}, {}, {}, {}, {}
+    used = {ann_dir / "annotators.json": (ann_dir / "annotators.json").read_bytes()}
+    ident, pred_warn = {}, []
     rows = {m: [] for m in methods}
     dense_rows = []
     prof = dict(t=[], I=[], R=[], L=[], index=[])
@@ -190,11 +194,17 @@ def main():
     t_start = dt.datetime.now(dt.timezone.utc)
     for stem in stems:
         p = ann_dir / f"{stem}.json"
-        f = json.loads(p.read_text(encoding="utf-8"))
+        raw = p.read_bytes()
+        used[p] = raw
+        f = json.loads(raw.decode("utf-8"))
         files[stem], ann_sha[stem] = f, K.sha256(p)
         img = IO.load_image(cfg, stem)
+        ident[stem] = PV.image_identity(img, f)
         set_name = f["set"]
         maps = None
+        ctx0 = IO.context(cfg, stem, None, img, set_name)            # ℓI side only; sets img["geom_edge"]
+        statics = [PM.prepare_pair(q, ctx0, cfg) for q in f["pairs"]]
+        fields = API.pair_fields(cfg, f, stem, glossy)
         for mi, m in enumerate(methods):
             if m in BL.BASELINES:
                 lR = BL.predict(m, img["lI"], cfg)
@@ -202,16 +212,19 @@ def main():
             else:
                 lR, lL = IO.load_prediction(cfg, a.pred, stem, img)
                 pred_sha[stem] = K.sha256(Path(a.pred) / f"{stem}.npz")
-            ctx = IO.context(cfg, stem, lR, img, set_name)
+                w = IO.range_warning(cfg, stem, IO.log_spread(img["lI"], img["valid"], cfg), lR, img["valid"])
+                if w:
+                    pred_warn.append(w)
+                    print(f"WARNING {w}", file=sys.stderr, flush=True)
             if maps is None:
                 maps = DN.ImageMaps(cfg, stem, set_name, img)
                 map_src[stem] = maps.sources
                 gd = cfg["maps"]["geom_v1_1"]["dirs"].get(set_name)
                 geom_sha[stem] = K.sha256(K.repo_path(gd) / f"{stem}.npz") if gd else None
-            for rec, J, pr in PM.score_pairs(f["pairs"], ctx, cfg, taus):
-                rec.update(group=K.group_of(cfg, set_name), annotator_group=K.annotator_group(cfg, set_name),
-                           glossy_pool=stem in glossy, data_split=f["split"], reflective_advisory=bool(f.get("reflective_advisory")),
-                           annotator_id=rec["annotator"], annotator=name_of(rec["annotator"]))
+            for S in statics:                              # ℓI-only part prepared once per image (core/api.py too)
+                rec, pr = PM.measure_pred(S, lR)
+                API.decorate(rec, fields, name_of)
+                J = {t: PM.judge(rec, t, cfg) for t in taus}
                 rows[m].append(dict(rec=rec, J=J))
                 n = len(pr["t"])
                 for k in ("t", "I", "R", "L"):
@@ -296,7 +309,9 @@ def main():
                 groups=groups, taus=taus, tau=tau0, config={k: v for k, v in cfg.items() if not k.startswith("_")},
                 config_path=cfg["_path"], config_sha256=K.sha256(cfg["_path"]), git=git_state(),
                 detector_versions=map_meta(cfg), map_sources=map_src, geom_sha256=geom_sha,
-                annotation_sha256=ann_sha, gt_floor=floors, report_splits=splits_on, skipped_test_images=len(skipped_test),
+                annotation_sha256=ann_sha, annotation_freeze=PV.annotation_freeze(cfg, used),
+                annotators_sha256=K.sha256(ann_dir / "annotators.json"), image_identity=ident,
+                prediction_warnings=pred_warn, gt_floor=floors, report_splits=splits_on, skipped_test_images=len(skipped_test),
                 train_val_gap=gaps,
                 gt_floor_reference=dict(path=cfg["texture"]["floor_reference"], sha256=K.sha256(fref) if fref.exists() else None))
     (out / "summary.json").write_text(json.dumps(dict(meta=meta, summary=summ, dense=dense_summ, lit_end=le),
@@ -316,6 +331,13 @@ def render_md(meta, summ, dense, le, cfg):
          "textured pairs; m plain tau). Plain-tau values in brackets. Error rates are micro over eligible pairs; CIs: "
          f"cluster bootstrap over images ({cfg['aggregate']['bootstrap_n']} resamples, seed {cfg['aggregate']['bootstrap_seed']}). "
          "Never read the composite alone.", ""]
+    fz = meta.get("annotation_freeze") or {}
+    L += [f"Annotations: freeze tag `{fz.get('tag')}` (commit `{(fz.get('commit') or '')[:10]}`): {fz.get('status')}. "
+          f"Image pixels identical to every annotation file's image_pixel_sha256: "
+          f"{all(v['pixel_matches'] is not False for v in meta['image_identity'].values())} "
+          f"({len(meta['image_identity'])} images; SHA-256s in summary.json).", ""]
+    for w in meta.get("prediction_warnings") or []:
+        L += [f"**WARNING:** {w}", ""]
     if not meta["pred_dir"]:
         L += ["**Baselines only:** no prediction folder was given (no network exists yet, Delta B1).", ""]
     if meta.get("skipped_test_images"):

@@ -111,10 +111,64 @@ def load_prediction(cfg, pred_dir, stem, img):
     lR = lR.astype(np.float64)
     lL = derive_log_L(img["lI"], lR)
     if lL_pred is not None:
-        if lL_pred.shape != want:
-            raise PredictionError(f"{p}: log_L shape {lL_pred.shape}, need {want}")
-        dev = float(np.max(np.abs(lL_pred.astype(np.float64) - lL)[img["valid"]], initial=0.0))
-        if not dev <= P["log_L_tol"]:
-            raise PredictionError(f"{p}: identity log_L = ℓI − log_R fails on valid pixels: max |dev| {dev:.3g} "
-                                  f"> {P['log_L_tol']:g} (is the network's ℓI the metrics loader's?)")
+        check_log_L(lL_pred, lL, img["valid"], P["log_L_tol"], str(p))
     return lR, lL
+
+
+def check_log_L(lL_pred, lL, valid, tol, label):
+    """Identity check of a supplied log_L against ℓI − ℓR (float64) on valid pixels; PredictionError on a mismatch."""
+    lL_pred = np.asarray(lL_pred)
+    if lL_pred.shape != lL.shape:
+        raise PredictionError(f"{label}: log_L shape {lL_pred.shape}, need {lL.shape}")
+    dev = float(np.max(np.abs(lL_pred.astype(np.float64) - lL)[valid], initial=0.0))
+    if not dev <= tol:
+        raise PredictionError(f"{label}: identity log_L = ℓI − log_R fails on valid pixels: max |dev| {dev:.3g} "
+                              f"> {tol:g} (is the network's ℓI the metrics loader's?)")
+    return dev
+
+
+def as_log_R(x, shape, label):
+    """An in-memory prediction (numpy array or anything with __array__) as float64 (H, W, 3); PredictionError if it is
+    not a finite floating-point array of exactly that shape (natural log, full res, stored frame, channels last)."""
+    try:
+        a = np.asarray(x)
+    except Exception as e:                                   # noqa: BLE001
+        raise PredictionError(f"{label}: cannot convert to an array ({type(x).__name__}: {e})") from e
+    if a.shape != tuple(shape):
+        hint = " (channels first? the contract is H x W x 3, channels last)" if a.shape == (shape[2], shape[0], shape[1]) else ""
+        raise PredictionError(f"{label}: log_R shape {a.shape}, need {tuple(shape)}{hint}")
+    if not np.issubdtype(a.dtype, np.floating):
+        raise PredictionError(f"{label}: log_R dtype {a.dtype}, need a floating-point type (natural log R)")
+    bad = ~np.isfinite(a)
+    if bad.any():
+        raise PredictionError(f"{label}: {int(bad.any(-1).sum())} pixels with non-finite log_R")
+    return a.astype(np.float64)
+
+
+def log_spread(X, valid, cfg):
+    """Robust log range of an image: the q_lo..q_hi spread of the brightness b(X) = mean over channels, on valid
+    pixels of a stride grid (config predictions.range_check). Invariant to constant offsets, like the metrics."""
+    R = cfg["predictions"]["range_check"]
+    s = int(R["stride"])
+    b = np.asarray(X[::s, ::s], np.float64).mean(axis=-1)[valid[::s, ::s]]
+    if b.size < 2:
+        return float("nan")
+    lo, hi = np.quantile(b, R["quantiles"])
+    return float(hi - lo)
+
+
+def range_warning(cfg, label, spread_I, lR, valid):
+    """None, or a message when the prediction's log spread is implausible relative to ℓI's (a normalization of log I
+    inside the network that was not undone before grading: log10 / [0, 1] scaling / standardization)."""
+    R = cfg["predictions"]["range_check"]
+    sp = log_spread(lR, valid, cfg)
+    if not (np.isfinite(sp) and np.isfinite(spread_I) and spread_I > 0):
+        return None
+    ratio = sp / spread_I
+    lo, hi = R["ratio_warn"]
+    if lo <= ratio <= hi:
+        return None
+    return (f"{label}: log_R spread {sp:.3f} is {ratio:.3g} x ℓI's {spread_I:.3f} (plausible {lo:g}-{hi:g} x; q "
+            f"{R['quantiles'][0]:g}-{R['quantiles'][1]:g} of the brightness). The prediction must be log R in the natural-log "
+            f"units of ℓI: undo any multiplicative normalization of log I (division by log 65535, log10, standardization) "
+            f"before grading. Constant offsets are harmless.")

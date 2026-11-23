@@ -1,6 +1,7 @@
 """Per-pair metrics (DESIGN.md §2, §4 and the Checkpoint 0/1 deltas).
 
     rec, prof = measure(pair, ctx, cfg)      # tau-independent values: Δ vectors, norms, alpha, H, SEs, flags
+    S = prepare_pair(pair, ctx, cfg); rec, prof = measure_pred(S, lR)   # the same, split: ℓI-only part done once
     j = judge(rec, tau, cfg)                 # tau-dependent: low_snr, pass (plain / widened), bins, exclusions
 
 ctx = dict(lI, lR, valid, I (raw DN), noise [(g, r2)] or None, geom_edge (bool map) or None, regions or None).
@@ -62,36 +63,25 @@ def _segment_hits(edge, A, B):
     return bool(edge[ys, xs].any())
 
 
-def measure(pair, ctx, cfg):
+def prepare_pair(pair, ctx, cfg):
+    """Everything of measure() that does not depend on ℓR: ℓI patch statistics (median, MAD SE, noise SE), the
+    patches' valid pixels, the band geometry, p_I and its smoothing weights, H_I (H_ref), se_tex, textured, sigma_t,
+    flags (invalid, geom_cross, detector_split, length_out_of_range). ctx needs lI, valid, I, noise, geom_edge,
+    regions, set (not lR). measure_pred(prepare_pair(pair, ctx, cfg), lR, cfg) == measure(pair, ctx, cfg)."""
     P, PR, PRS = cfg["patch"], cfg["profile"], cfg["pairs"]
     A, B = pair["A"], pair["B"]
-    lI, lR, valid = ctx["lI"], ctx["lR"], ctx["valid"]
+    lI, valid = ctx["lI"], ctx["valid"]
     sIA = PT.patch_stats(lI, valid, A["x"], A["y"], A["r"], P, I=ctx.get("I"), noise=ctx.get("noise"))
     sIB = PT.patch_stats(lI, valid, B["x"], B["y"], B["r"], P, I=ctx.get("I"), noise=ctx.get("noise"))
-    sRA = PT.patch_stats(lR, valid, A["x"], A["y"], A["r"], P)
-    sRB = PT.patch_stats(lR, valid, B["x"], B["y"], B["r"], P)
-    PIA, PIB, PRA, PRB = sIA["median"], sIB["median"], sRA["median"], sRB["median"]
-    PLA, PLB = PIA - PRA, PIB - PRB
-    dI, dR = PIB - PIA, PRB - PRA
-    dL = dI - dR
-    nI, nR, nL = cn(dI), cn(dR), cn(dL)
-    ii = float(dI @ dI)
-    alpha = float(dL @ dI) / ii if ii > 0 and np.isfinite(ii) else float("nan")
     se_tex = PT.combined_se(sIA, sIB, "se")
     textured = bool(se_tex > cfg["texture"]["textured_se_tex"]) if np.isfinite(se_tex) else None
     st_tex = PR.get("sigma_t_textured_px")
-    prof = PF.profiles(lI, lR, valid, A, B, PR, sigma_t=st_tex if (st_tex and textured) else None)
-    H_I = PF.excursion(prof["I"], PIA, PIB)
-    H_R = PF.excursion(prof["R"], PRA, PRB)
-    H_L = PF.excursion(prof["L"], PLA, PLB)
-    H_ref = PF.iso_excursion(prof["I"]) if cfg["texture"].get("profile_ref", "H_I") == "iso" else float("nan")
+    pst = PF.profile_I(lI, valid, A, B, PR, sigma_t=st_tex if (st_tex and textured) else None)
+    PIA, PIB = sIA["median"], sIB["median"]
+    H_I = PF.excursion(pst["pI"], PIA, PIB)
+    H_ref = PF.iso_excursion(pst["pI"]) if cfg["texture"].get("profile_ref", "H_I") == "iso" else float("nan")
     kind = kind_of(pair)
     length = math.hypot(B["x"] - A["x"], B["y"] - A["y"])
-    E_kind = "R" if kind in R_FLAT else ("L" if kind in L_FLAT else None)
-    E = {"R": nR, "L": nL, None: float("nan")}[E_kind]
-    H_key = PROFILE_KINDS.get(kind)
-    H = {"H_R": H_R, "H_L": H_L, None: float("nan")}[H_key]
-    se_noise = PT.combined_se(sIA, sIB, "se_noise") if "se_noise" in sIA else float("nan")
     near = pair["type"] in PRS["near_types"]
     out_of_range = (length > PRS["near_max_px"]) if near else (length < PRS["distant_min_px"])
     ge = ctx.get("geom_edge")
@@ -100,21 +90,52 @@ def measure(pair, ctx, cfg):
         det_split = bool(regions[A["y"], A["x"]] != regions[B["y"], B["x"]])
     else:
         det_split = None                                   # n/a: no region source (B2) or not applicable
-    rec = dict(id=pair["id"], image=pair["image"], set=ctx.get("set"), annotator=pair["annotator"],
+    return dict(pair=pair, set=ctx.get("set"), kind=kind, length=length, out_of_range=bool(out_of_range),
+                sIA=sIA, sIB=sIB, idxA=sIA["index"], idxB=sIB["index"], se_tex=se_tex, textured=textured, prof=pst,
+                H_I=H_I, H_ref=H_ref, geom_cross=(None if ge is None else _segment_hits(ge, A, B)), det_split=det_split,
+                se_noise=PT.combined_se(sIA, sIB, "se_noise") if "se_noise" in sIA else float("nan"))
+
+
+def measure_pred(S, lR):
+    """The ℓR-dependent half of measure(): S from prepare_pair, lR (H, W, C) float64. Returns (rec, prof)."""
+    pair, kind = S["pair"], S["kind"]
+    A, B = pair["A"], pair["B"]
+    sIA, sIB = S["sIA"], S["sIB"]
+    PIA, PIB = sIA["median"], sIB["median"]
+    PRA, PRB = PT.patch_median(lR, S["idxA"]), PT.patch_median(lR, S["idxB"])
+    PLA, PLB = PIA - PRA, PIB - PRB
+    dI, dR = PIB - PIA, PRB - PRA
+    dL = dI - dR
+    nI, nR, nL = cn(dI), cn(dR), cn(dL)
+    ii = float(dI @ dI)
+    alpha = float(dL @ dI) / ii if ii > 0 and np.isfinite(ii) else float("nan")
+    prof = PF.profile_R(S["prof"], lR)
+    H_I = S["H_I"]
+    H_R = PF.excursion(prof["R"], PRA, PRB)
+    H_L = PF.excursion(prof["L"], PLA, PLB)
+    E_kind = "R" if kind in R_FLAT else ("L" if kind in L_FLAT else None)
+    E = {"R": nR, "L": nL, None: float("nan")}[E_kind]
+    H_key = PROFILE_KINDS.get(kind)
+    H = {"H_R": H_R, "H_L": H_L, None: float("nan")}[H_key]
+    rec = dict(id=pair["id"], image=pair["image"], set=S["set"], annotator=pair["annotator"],
                type=pair["type"], kind=kind, confidence=pair["confidence"], used_in_loss=bool(pair.get("used_in_loss", False)),
                pool=pair.get("pool"), lighting=pair.get("lighting"), material=pair.get("material"),
                illumination=pair.get("illumination"), lit_end=pair.get("lit_end"),
-               ax=A["x"], ay=A["y"], ar=A["r"], bx=B["x"], by=B["y"], br=B["r"], length_px=length,
+               ax=A["x"], ay=A["y"], ar=A["r"], bx=B["x"], by=B["y"], br=B["r"], length_px=S["length"],
                dI=dI.tolist(), dR=dR.tolist(), dL=dL.tolist(), nI=nI, nR=nR, nL=nL, alpha=alpha,
                PA_I=PIA.tolist(), PB_I=PIB.tolist(), PA_R=PRA.tolist(), PB_R=PRB.tolist(),
-               H_I=H_I, H_R=H_R, H_L=H_L, H_ref=H_ref, E_kind=E_kind, E=E, H_kind=H_key, H=H,
+               H_I=H_I, H_R=H_R, H_L=H_L, H_ref=S["H_ref"], E_kind=E_kind, E=E, H_kind=H_key, H=H,
                leaked_frac=(E / nI if kind in ("i", "m") and nI > 0 else float("nan")),
-               se_noise=se_noise, se_tex=se_tex,
+               se_noise=S["se_noise"], se_tex=S["se_tex"],
                fracA=sIA["frac_valid"], fracB=sIB["frac_valid"], invalid=not (sIA["ok"] and sIB["ok"]),
-               geom_cross=(None if ge is None else _segment_hits(ge, A, B)), detector_split=det_split,
-               length_out_of_range=bool(out_of_range),
-               textured=textured, sigma_t=prof["sigma_t"])
+               geom_cross=S["geom_cross"], detector_split=S["det_split"],
+               length_out_of_range=S["out_of_range"],
+               textured=S["textured"], sigma_t=prof["sigma_t"])
     return rec, prof
+
+
+def measure(pair, ctx, cfg):
+    return measure_pred(prepare_pair(pair, ctx, cfg), ctx["lR"])
 
 
 def _bin(f, eps=0.0):

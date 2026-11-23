@@ -33,14 +33,28 @@ def patch_pixels(valid_shape, x, y, r, shape):
     return rr[inb], cc[inb], len(dy)
 
 
+def patch_index(valid, x, y, r, P):
+    """The patch's valid pixels (rows, cols), its nominal pixel count and in-bounds count (prediction-independent)."""
+    rr, cc, n_total = patch_pixels(valid.shape, int(x), int(y), int(r), P["shape"])
+    v = valid[rr, cc]
+    return rr[v], cc[v], n_total, len(rr)
+
+
+def patch_median(X, idx):
+    """Per-channel median of X over patch_index's valid pixels (NaN if none): patch_stats(X, ...)['median']."""
+    rv, cv = idx[0], idx[1]
+    if len(rv):
+        return np.median(X[rv, cv], axis=0)
+    return np.full(X.shape[-1], np.nan)
+
+
 def patch_stats(X, valid, x, y, r, P, I=None, noise=None):
     """Statistics of map X (H, W, C) over the patch at (x, y), radius / half-size r. P = config['patch'].
     se = MAD-based SE (§2 formula; on ℓI this is se_tex's per-end term). With raw I (DN) and the sensor-noise model
     noise = [(g, r2)] per channel, also se_noise = factor * sqrt(mean_i (g I_i + r2) / I_i^2 / n) (Delta Q1)."""
-    rr, cc, n_total = patch_pixels(valid.shape, int(x), int(y), int(r), P["shape"])
-    v = valid[rr, cc]
-    vals = X[rr[v], cc[v]]
-    n = int(v.sum())
+    rvv, cvv, n_total, n_inb = patch_index(valid, x, y, r, P)
+    vals = X[rvv, cvv]
+    n = len(rvv)
     C = X.shape[-1]
     if n:
         med = np.median(vals, axis=0)
@@ -48,11 +62,11 @@ def patch_stats(X, valid, x, y, r, P, I=None, noise=None):
         se = P["se_median_factor"] * P["mad_to_sigma"] * mad / np.sqrt(n)
     else:
         med = mad = se = np.full(C, np.nan)
-    out = dict(median=med, mad=mad, se=se, n_valid=n, n_total=n_total, n_inbounds=len(rr), frac_valid=n / n_total,
-               ok=bool(n / n_total >= P["min_valid_frac"]))
+    out = dict(median=med, mad=mad, se=se, n_valid=n, n_total=n_total, n_inbounds=n_inb, frac_valid=n / n_total,
+               ok=bool(n / n_total >= P["min_valid_frac"]), index=(rvv, cvv))
     if I is not None and noise is not None:
         if n:
-            Iv = np.maximum(I[rr[v], cc[v]].astype(np.float64), 1.0)
+            Iv = np.maximum(I[rvv, cvv].astype(np.float64), 1.0)
             g = np.array([p[0] for p in noise])
             r2 = np.array([p[1] for p in noise])
             var_log = (g * Iv + r2) / Iv ** 2

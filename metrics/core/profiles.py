@@ -22,7 +22,9 @@ def channel_norm(v, axis=-1):
     return np.sqrt(np.mean(np.square(v), axis=axis))
 
 
-def _bilinear(X, valid, xs, ys):
+def _corners(valid, xs, ys):
+    """Bilinear corners: [(rows, cols, weight)] x 4 and the validity of each sample (in bounds; every neighbour with
+    non-zero weight valid). Depends only on the geometry and the validity mask."""
     H, W = valid.shape
     inb = (xs >= 0) & (xs <= W - 1) & (ys >= 0) & (ys <= H - 1)
     xs = np.clip(xs, 0, W - 1)
@@ -31,16 +33,28 @@ def _bilinear(X, valid, xs, ys):
     y0 = np.clip(np.floor(ys).astype(int), 0, max(H - 2, 0))
     fx, fy = xs - x0, ys - y0
     x1, y1 = np.minimum(x0 + 1, W - 1), np.minimum(y0 + 1, H - 1)
-    out = 0.0
     ok = inb.copy()
+    corners = []
     for yy, xx, w in ((y0, x0, (1 - fy) * (1 - fx)), (y0, x1, (1 - fy) * fx), (y1, x0, fy * (1 - fx)), (y1, x1, fy * fx)):
         ok &= valid[yy, xx] | (w == 0)
+        corners.append((yy, xx, w))
+    return corners, ok
+
+
+def _interp(X, corners):
+    out = 0.0
+    for yy, xx, w in corners:
         out = out + w[..., None] * X[yy, xx]
-    return out, ok
+    return out
 
 
-def sample_band(maps, valid, A, B, w):
-    """Band medians along A->B for each map in `maps` (name -> (H, W, C)). Returns t (n,), {name: (n, C)}, n_ok (n,)."""
+def _bilinear(X, valid, xs, ys):
+    corners, ok = _corners(valid, xs, ys)
+    return _interp(X, corners), ok
+
+
+def band_geometry(valid, A, B, w):
+    """Sample positions along A->B and their bilinear corners / validity (prediction-independent; reusable)."""
     ax, ay, bx, by = float(A["x"]), float(A["y"]), float(B["x"]), float(B["y"])
     T = math.hypot(bx - ax, by - ay)
     n = int(math.ceil(T)) + 1 if T > 0 else 1
@@ -50,15 +64,36 @@ def sample_band(maps, valid, A, B, w):
     s = np.arange(-w, w + 1, dtype=float)
     xs = ax + t[:, None] * ux + s[None, :] * nx
     ys = ay + t[:, None] * uy + s[None, :] * ny
-    out = {}
-    ok = None
-    for name, X in maps.items():
-        vals, ok = _bilinear(X, valid, xs, ys)            # (n, 2w+1, C); ok depends only on valid
-        v = np.where(ok[..., None], vals, np.nan)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", RuntimeWarning)        # all-NaN band -> NaN median
-            out[name] = np.nanmedian(v, axis=1)
-    return t, out, ok.sum(axis=1)
+    corners, ok = _corners(valid, xs, ys)                 # (n, 2w+1); ok depends only on valid
+    return dict(t=t, corners=corners, ok=ok, n_ok=ok.sum(axis=1))
+
+
+def band_median(geo, X):
+    """Per-t median across the band of map X (H, W, C) at the samples of band_geometry: (n, C)."""
+    vals = _interp(X, geo["corners"])                     # (n, 2w+1, C)
+    v = np.where(geo["ok"][..., None], vals, np.nan)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)            # all-NaN band -> NaN median
+        return np.nanmedian(v, axis=1)
+
+
+def sample_band(maps, valid, A, B, w):
+    """Band medians along A->B for each map in `maps` (name -> (H, W, C)). Returns t (n,), {name: (n, C)}, n_ok (n,)."""
+    geo = band_geometry(valid, A, B, w)
+    return geo["t"], {name: band_median(geo, X) for name, X in maps.items()}, geo["n_ok"]
+
+
+def smooth_weights(t, fin, sigma):
+    """The normalized-convolution weights of smooth() for the finite-sample mask fin: (W, den)."""
+    W = np.exp(-0.5 * ((t[:, None] - t[None, :]) / sigma) ** 2) * fin[None, :]
+    return W, W.sum(axis=1)
+
+
+def smooth_apply(Wd, p, fin):
+    W, den = Wd
+    num = W @ np.where(fin[:, None], p, 0.0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(den[:, None] > 0, num / den[:, None], np.nan)
 
 
 def smooth(t, p, sigma):
@@ -66,21 +101,38 @@ def smooth(t, p, sigma):
     fin = np.all(np.isfinite(p), axis=-1)
     if sigma <= 0:
         return p.copy()
-    W = np.exp(-0.5 * ((t[:, None] - t[None, :]) / sigma) ** 2) * fin[None, :]
-    den = W.sum(axis=1)
-    num = W @ np.where(fin[:, None], p, 0.0)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        return np.where(den[:, None] > 0, num / den[:, None], np.nan)
+    return smooth_apply(smooth_weights(t, fin, sigma), p, fin)
+
+
+def profile_I(lI, valid, A, B, P, sigma_t=None):
+    """The prediction-independent half of profiles(): band geometry, p_I and the smoothing weights."""
+    s = P["sigma_t_px"] if sigma_t is None else sigma_t
+    geo = band_geometry(valid, A, B, P["band_half_width_px"])
+    bI = band_median(geo, lI)
+    fin = np.all(np.isfinite(bI), axis=-1)
+    Wd = smooth_weights(geo["t"], fin, s) if s > 0 else None
+    pI = smooth_apply(Wd, bI, fin) if s > 0 else bI.copy()
+    return dict(geo=geo, sigma_t=s, fin=fin, Wd=Wd, pI=pI)
+
+
+def profile_R(st, lR):
+    """p_I, p_R, p_L (= p_I - p_R) from profile_I's state and ℓR; identical to profiles()."""
+    bR = band_median(st["geo"], lR)
+    fin = np.all(np.isfinite(bR), axis=-1)
+    if st["sigma_t"] <= 0:
+        pR = bR.copy()
+    elif np.array_equal(fin, st["fin"]):
+        pR = smooth_apply(st["Wd"], bR, fin)
+    else:                                                  # non-finite ℓR in the band: weights from its own mask
+        pR = smooth(st["geo"]["t"], bR, st["sigma_t"])
+    pI = st["pI"]
+    return dict(t=st["geo"]["t"], I=pI, R=pR, L=pI - pR, n_ok=st["geo"]["n_ok"], sigma_t=st["sigma_t"])
 
 
 def profiles(lI, lR, valid, A, B, P, sigma_t=None):
     """p_I, p_R, p_L (= p_I - p_R) along A->B. P = config['profile']; sigma_t overrides P['sigma_t_px'].
     Returns dict(t, I, R, L, n_ok, sigma_t)."""
-    s = P["sigma_t_px"] if sigma_t is None else sigma_t
-    t, bm, n_ok = sample_band({"I": lI, "R": lR}, valid, A, B, P["band_half_width_px"])
-    pI = smooth(t, bm["I"], s)
-    pR = smooth(t, bm["R"], s)
-    return dict(t=t, I=pI, R=pR, L=pI - pR, n_ok=n_ok, sigma_t=s)
+    return profile_R(profile_I(lI, valid, A, B, P, sigma_t), lR)
 
 
 def excursion(p, a, b):

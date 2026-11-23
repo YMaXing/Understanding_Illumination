@@ -91,6 +91,10 @@ predictions:
   key_log_L: log_L           # optional; if present the identity log_L = ℓI - log_R is checked
   dtype: float32
   log_L_tol: 1.0e-5          # [flag] for a float32 log_L key; see PROGRESS.md
+  # Plausibility of a prediction's log range (core/io.py range_warning; run_metrics --pred and core/api.py): the
+  # q-spread of the brightness b(log_R) over valid pixels (stride grid) relative to ℓI's. Outside ratio_warn = a
+  # warning (a normalization of log I inside the network not undone: log10, division by log 65535, standardization).
+  range_check: {quantiles: [0.01, 0.99], stride: 4, ratio_warn: [0.25, 2.0]}
 identity_tol: 1.0e-6         # §7: ℓL derived here (float64) vs ℓI - ℓR
 
 # Parity (§7 as amended by B1): ℓI patch medians vs the frozen exporter CSV (5 decimals).
@@ -129,6 +133,12 @@ baselines:
   names: [all_R, all_L, blur_L]
   blur_sigma_px: 8
   blur_truncate: 4.0          # Gaussian support = truncate * sigma; reflect at the borders
+  # Classic Retinex (owner 2026-11-23; core/retinex.py): log-I links with magnitude < threshold go to L, the rest to
+  # R; Poisson (least squares, Neumann) reintegration. threshold is picked on train only (tools/retinex_sweep.py).
+  retinex:
+    threshold: null
+    mode: channel_norm        # channel_norm: one decision per link on the §2 channel norm | per_channel
+    sweep: [0.005, 0.01, 0.02, 0.03, 0.04, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.5]
 
 # Aggregation (§5).
 aggregate:
@@ -148,6 +158,11 @@ aggregate:
     B: [draw54]                                        # the 54 new images (the second annotator)
   bootstrap_n: 2000
   bootstrap_seed: 20261118
+
+# Annotation freeze (owner 2026-11-23): the git tag of the definitive annotations. Every grading run (run_metrics.py,
+# core/api.py) records whether each annotation file it read is byte-identical to the tag's copy.
+annotations_freeze:
+  tag: annotations-v1
 
 # Image sets (provenance). images = a key of `dataset`. Sources are read-only; SHA-256 checked before use.
 sets:
