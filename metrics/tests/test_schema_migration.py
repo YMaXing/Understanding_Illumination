@@ -101,12 +101,14 @@ def test_migration_defaults_and_070(cfg, files):
     n = 0
     ids = set()
     for f in files.values():
-        for p in f["pairs"]:
+        for p in f["pairs"] + [t["pair"] for t in f.get("deleted_pairs", [])]:   # deleted later in the tool: tombstones
             if "v0" not in p.get("legacy", {}):
                 continue                                                    # new pairs (tool), not migrated
             n += 1
             assert p["id"] not in ids
             ids.add(p["id"])
+            if p.get("last_edited_by"):
+                continue                                                    # edited in the tool after migration
             assert (p["annotator"], p["confidence"], p["used_in_loss"], p["overlay_seen"]) == ("yueren", "sure", False, "unknown")
         assert f["seen_in_training"] == "unknown"
     assert n == 871 + 1098 + 1428 + 1614
