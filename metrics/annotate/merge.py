@@ -8,6 +8,8 @@ Per image file present in OTHER_DIR:
   - present: pairs are unioned by id. Same id + identical content: kept once. Same id + different content: a CONFLICT,
     reported; this folder's version is kept (never overwritten). An id deleted on either side (deleted_pairs tombstone)
     is not resurrected; a pair edited on one side and deleted on the other is a conflict.
+  - exhausted marks: union by type; the same type with a different mark is a conflict (this folder's kept). A mark
+    removed on one side comes back from the other (there are no tombstones for marks).
   - s_seed_log: union by seed (the seeded RNG gives both machines the same seed for the same index). Same seed with a
     different outcome: a conflict, this folder's entry kept. Seeds only in OTHER_DIR are appended in index order.
 annotators.json: union by id; a rename recorded only in OTHER_DIR's history is taken over; the same id with a different
@@ -85,6 +87,15 @@ def merge_file(mine, theirs):
             out["s_seed_log"].append(copy.deepcopy(e))
             rep["added"].append(f"seed {e['seed']}")
     out["s_seed_log"].sort(key=lambda e: e["index"])
+    ex = dict(mine.get("exhausted") or {})                     # exhausted marks: union by type; a type marked
+    for k, v in (theirs.get("exhausted") or {}).items():      # differently on the two sides is a conflict (ours kept)
+        if k not in ex:
+            ex[k] = copy.deepcopy(v)
+            rep["added"].append(f"exhausted {k}")
+        elif ex[k] != v:
+            rep["conflicts"].append(f"exhausted {k}: marked differently on the two machines (kept this folder's)")
+    if ex or "exhausted" in out:
+        out["exhausted"] = ex or out.get("exhausted")
     return out, rep
 
 

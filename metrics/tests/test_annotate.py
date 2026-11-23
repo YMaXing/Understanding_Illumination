@@ -226,6 +226,20 @@ def test_rename_changes_only_annotators_json(srv):
     assert next(t for t in tags["annotators"] if t["id"] == "yueren")["name"] == "Yueren Xing"
 
 
+def test_merge_exhausted_marks():
+    base = dict(image="x", set="draw54", pairs=[], deleted_pairs=[], s_seed_log=[], exhausted=None)
+    mine = dict(base, exhausted={"b": dict(by="yueren", at="2026-11-19T00:00:00Z", note="ours")})
+    theirs = dict(base, exhausted={"i": dict(by="annotator_b", at="2026-11-19T00:00:00Z", note="theirs"),
+                                   "b": dict(by="annotator_b", at="2026-11-19T00:00:00Z", note="different")})
+    out, rep = MR.merge_file(mine, theirs)
+    assert out["exhausted"]["i"]["note"] == "theirs" and out["exhausted"]["b"]["note"] == "ours"
+    assert "exhausted i" in rep["added"] and len(rep["conflicts"]) == 1
+    out, rep = MR.merge_file(base, dict(base, exhausted={"d": dict(by="annotator_b", at="t", note="n")}))
+    assert out["exhausted"] == {"d": dict(by="annotator_b", at="t", note="n")}       # null on our side
+    out, rep = MR.merge_file(base, base)
+    assert out["exhausted"] is None and rep["added"] == []
+
+
 def test_merge_annotators_by_id():
     mine = dict(schema_version="1.2", annotators=[dict(id="yueren", name="Yueren", created="2026-11-18T00:00:00Z", history=[])])
     theirs = dict(schema_version="1.2", annotators=[
