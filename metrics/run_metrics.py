@@ -384,6 +384,20 @@ def render_md(meta, summ, dense, le, cfg):
                 L.append(f"| {m} | {nm} | " + " | ".join(
                     f"{fmt(S[key][t]['wide']['split'])} (i {S[key][t]['wide']['ER']['i']['n']}, m {S[key][t]['wide']['ER']['m']['n']})"
                     for t in meta["taus"]) + " |")
+        L += ["", "Leak and Long-range by input shading (flat: ||ΔℓI|| <= tau, shaded: > tau; pairs eligible at that tau). "
+              "The target ΔℓR = 0 holds in both; an R that keeps the shading fails the shaded pairs:", "",
+              "| method | number | " + " | ".join(f"tau {t:g} flat | tau {t:g} shaded" for t in meta["taus"]) + " |",
+              "|---|---|" + "---|---|" * len(meta["taus"])]
+        for m, S in by_m.items():
+            for k, nm in (("s_random", "Leak"), ("d_R", "Long-range")):
+                L.append(f"| {m} | {nm} | " + " | ".join(f"{S['shading'][t][k]['flat']['text']} | {S['shading'][t][k]['shaded']['text']}"
+                                                      for t in meta["taus"]) + " |")
+        L += ["", "Headline numbers per annotator group (widened; 95% image-bootstrap CI within the group):", "",
+              "| method | group | images | Split | Leak | Long-range |", "|---|---|---|---|---|---|"]
+        for m, S in by_m.items():
+            for gname, G in S["annotator_groups"].items():
+                cell = lambda k: G[k]["text"] + (f" [{G[k]['ci'][0]:.3f}, {G[k]['ci'][1]:.3f}]" if G[k]["ci"][0] is not None else "")
+                L.append(f"| {m} | {gname} | {G['n_images']} | {cell('split')} | {cell('leak')} | {cell('long_range')} |")
         S0 = next(iter(by_m.values()))
         L += ["", f"Exclusions at tau {t0} (they depend only on ℓI and the annotations, so they are the same for every "
               "method; a pair can have several reasons):", "",

@@ -95,6 +95,10 @@ predictions:
   # q-spread of the brightness b(log_R) over valid pixels (stride grid) relative to ℓI's. Outside ratio_warn = a
   # warning (a normalization of log I inside the network not undone: log10, division by log 65535, standardization).
   range_check: {quantiles: [0.01, 0.99], stride: 4, ratio_warn: [0.25, 2.0]}
+  # core/api.py grade(log_I_input=...): the log I the network received, fitted against ℓI per image (one slope +
+  # per-channel offsets, valid pixels on a stride grid). |slope - 1| > slope_tol refuses the grading (with the slope
+  # and the unscaling); a residual RMS > resid_warn warns (not an affine function of ℓI).
+  input_check: {stride: 4, slope_tol: 1.0e-3, resid_warn: 1.0e-3}
 identity_tol: 1.0e-6         # §7: ℓL derived here (float64) vs ℓI - ℓR
 
 # Parity (§7 as amended by B1): ℓI patch medians vs the frozen exporter CSV (5 decimals).

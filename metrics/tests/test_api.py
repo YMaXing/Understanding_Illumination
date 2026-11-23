@@ -211,3 +211,21 @@ def test_annotation_freeze_status(cfg, tmp_path):
     used[k] = used[k] + b" "
     st = PV.annotation_freeze(c2, used)
     assert st["matches"] is False and st["differing"] == [f"{cfg['annotations_freeze']['path']}/{k.name}"]
+
+
+def test_log_I_input_check(cfg, grader):
+    lI = grader.log_I
+    preds = {s: model_pred(cfg, lI[s]) for s in STEMS}
+    ok = grader.grade(preds, log_I_input={s: (lI[s] + np.array([0.5, -1.0, 2.0])).astype(np.float32) for s in STEMS})
+    assert all(abs(v["slope"] - 1) < 1e-6 and v["warning"] is None for v in ok["input_check"].values())   # offsets are fine
+    with pytest.raises(IO.PredictionError, match=r"0\.434294.*log10.*log_R / 0\.434294"):
+        grader.grade(preds, log_I_input={s: (lI[s] / np.log(10)).astype(np.float32) for s in STEMS})
+    with pytest.raises(IO.PredictionError, match=r"slope differs from 1"):
+        grader.grade(preds, log_I_input={STEMS[0]: lI[STEMS[0]] * 1.002})            # beyond 1e-3
+    near = grader.grade(preds, log_I_input={STEMS[0]: lI[STEMS[0]] * 1.0005})      # within 1e-3: graded
+    assert abs(near["input_check"][STEMS[0]]["slope"] - 1.0005) < 1e-6
+    with pytest.warns(API.PredictionRangeWarning, match="not an affine function"):
+        noisy = lI[STEMS[0]] + np.random.default_rng(1).normal(0, 0.01, lI[STEMS[0]].shape)  # slope 1, not affine
+        grader.grade(preds, log_I_input={STEMS[0]: noisy})
+    with pytest.raises(IO.PredictionError, match="full-resolution"):
+        grader.grade(preds, log_I_input={STEMS[0]: lI[STEMS[0]][::2, ::2]})

@@ -172,3 +172,51 @@ def range_warning(cfg, label, spread_I, lR, valid):
             f"{R['quantiles'][0]:g}-{R['quantiles'][1]:g} of the brightness). The prediction must be log R in the natural-log "
             f"units of ℓI: undo any multiplicative normalization of log I (division by log 65535, log10, standardization) "
             f"before grading. Constant offsets are harmless.")
+
+
+
+KNOWN_SCALES = ((1 / np.log(10.0), "log10 instead of the natural log"), (1 / np.log(2.0), "log2 instead of the natural log"),
+                (1 / np.log(65535.0), "natural log divided by log 65535"), (1 / np.log(65536.0), "natural log divided by log 65536"))
+
+
+def input_sample(lI, valid, cfg):
+    """The stride-grid sample of ℓI on valid pixels that fit_log_I_input compares against (kept by the API)."""
+    s = int(cfg["predictions"]["input_check"]["stride"])
+    m = valid[::s, ::s]
+    return np.asarray(lI[::s, ::s][m], np.float64), m
+
+
+def fit_log_I_input(x, ref, mask, shape, cfg, label):
+    """Fit the log I the network received (x, (H, W, 3)) against ℓI: x = a * ℓI + b_c (one slope, per-channel offsets,
+    least squares over the valid stride-grid pixels). PredictionError if |a - 1| > slope_tol, with the slope and the
+    unscaling. Returns dict(slope, intercepts, resid_rms, n, warning)."""
+    C = cfg["predictions"]["input_check"]
+    try:
+        a = np.asarray(x)
+    except Exception as e:                                   # noqa: BLE001
+        raise PredictionError(f"{label}: log_I_input cannot be converted to an array ({e})") from e
+    if a.shape != tuple(shape):
+        hint = " (channels first?)" if a.shape == (shape[2], shape[0], shape[1]) else \
+            " (the network's input must be the full-resolution stored frame, like the prediction)"
+        raise PredictionError(f"{label}: log_I_input shape {a.shape}, need {tuple(shape)}{hint}")
+    s = int(C["stride"])
+    Y = np.asarray(a[::s, ::s][mask], np.float64)
+    if not np.isfinite(Y).all():
+        raise PredictionError(f"{label}: log_I_input has non-finite values on valid pixels")
+    Xc, Yc = ref - ref.mean(axis=0), Y - Y.mean(axis=0)
+    den = float((Xc * Xc).sum())
+    slope = float((Xc * Yc).sum() / den) if den > 0 else float("nan")
+    b = Y.mean(axis=0) - slope * ref.mean(axis=0)
+    rms = float(np.sqrt(np.mean((Yc - slope * Xc) ** 2)))
+    if not (np.isfinite(slope) and abs(slope - 1.0) <= C["slope_tol"]):
+        guess = next((f" — looks like {nm} (slope {k:.4f})" for k, nm in KNOWN_SCALES if abs(slope - k) <= 0.01 * k), "")
+        raise PredictionError(
+            f"{label}: the network's log I input is {slope:.6g} x ℓI + [{', '.join(f'{v:.4g}' for v in b)}] (least squares over "
+            f"{len(ref)} valid pixels; residual RMS {rms:.3g}), slope differs from 1 by more than {C['slope_tol']:g}{guess}. "
+            f"The prediction is then in those units: grade log_R / {slope:.6g} (i.e. x {1 / slope:.6g}; offsets need not be "
+            f"removed), or undo the normalization in the network's output.")
+    w = None
+    if rms > C["resid_warn"]:
+        w = (f"{label}: log_I_input = {slope:.6f} x ℓI + offsets, but the residual RMS is {rms:.3g} (> {C['resid_warn']:g}): "
+             f"not an affine function of ℓI (a different black level, clamp, gamma or loader?)")
+    return dict(slope=slope, intercepts=b.tolist(), resid_rms=rms, n=int(len(ref)), warning=w)

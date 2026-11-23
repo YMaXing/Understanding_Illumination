@@ -20,6 +20,8 @@ Constant offsets (global or per channel) are harmless: every metric uses log dif
 normalization of log I inside the network must be undone before grading; a prediction whose log spread is
 implausible relative to ℓI's gets a PredictionRangeWarning (config predictions.range_check). log_L is optional; if
 given it is checked against ℓI − ℓR (predictions.log_L_tol, 1e-5 for float32) and a mismatch is rejected.
+log_I_input is optional: the log I the network actually received, fitted per image as a * ℓI + b_c; |a - 1| >
+1e-3 refuses the grading, with the slope and the unscaling (predictions.input_check).
 
 Test images are reachable only with Grader("test", test=True), as run_metrics.py needs --test. Each result records
 the annotation freeze tag status (annotations_freeze.tag), the annotation files' SHA-256 and each image's pixel and
@@ -127,7 +129,9 @@ class Grader:
             ctx = IO.context(cfg, stem, None, img, f["set"])
             fields = pair_fields(cfg, f, stem, glossy)
             statics = [PM.prepare_pair(q, ctx, cfg) for q in f["pairs"]]
+            ref, rmask = IO.input_sample(img["lI"], img["valid"], cfg)
             self.images[stem] = dict(set=f["set"], shape=img["lI"].shape, valid=img["valid"], fields=fields,
+                                     input_ref=ref, input_mask=rmask,
                                      statics=statics, spread_I=IO.log_spread(img["lI"], img["valid"], cfg),
                                      used_in_loss=any(q.get("used_in_loss") for q in f["pairs"]))
             if keep_log_I:
@@ -145,8 +149,10 @@ class Grader:
     def _lI(self, stem):
         return self.log_I[stem] if stem in self.log_I else IO.load_image(self.cfg, stem)["lI"]
 
-    def grade(self, preds, log_L=None, profiles=False):
+    def grade(self, preds, log_L=None, log_I_input=None, profiles=False):
         """preds: {stem: log_R} for every image of this grader (no more, no fewer). log_L: optional {stem: log_L}.
+        log_I_input: optional {stem: the log I the network received}; fitted against ℓI per image, and grading is
+        refused (PredictionError) if the slope differs from 1 by more than predictions.input_check.slope_tol.
         Returns a dict: split, images, tau, taus, headline (compact §5 numbers + CIs), summary (aggregate.summarize,
         as summary.json's per-split block), supervised_fit (the same for used_in_loss pairs, or None), pairs (per-pair
         dict(rec=..., J={tau: judge}) [+ prof]), warnings, provenance, seconds."""
@@ -158,9 +164,17 @@ class Grader:
         if missing or extra:
             raise GradingError(f"{self.split} grader: predictions missing for {missing[:10]}{'…' if len(missing) > 10 else ''}"
                                + (f"; not {self.split} images of this grader: {extra[:10]}" if extra else ""))
-        if log_L is not None and set(log_L) - set(self.stems):
-            raise GradingError(f"log_L for images outside this grader: {sorted(set(log_L) - set(self.stems))[:10]}")
-        rows, warns = [], []
+        for nm, d in (("log_L", log_L), ("log_I_input", log_I_input)):
+            if d is not None and set(d) - set(self.stems):
+                raise GradingError(f"{nm} for images outside this grader: {sorted(set(d) - set(self.stems))[:10]}")
+        rows, warns, inputs = [], [], {}
+        for stem in (log_I_input or {}):                    # all inputs first: refuse before any grading work
+            im = self.images[stem]
+            fit = IO.fit_log_I_input(log_I_input[stem], im["input_ref"], im["input_mask"], im["shape"], cfg, stem)
+            inputs[stem] = fit
+            if fit["warning"]:
+                warns.append(fit["warning"])
+                warnings.warn(fit["warning"], PredictionRangeWarning, stacklevel=2)
         for stem in self.stems:
             im = self.images[stem]
             lR = IO.as_log_R(preds[stem], im["shape"], stem)
@@ -184,7 +198,7 @@ class Grader:
         fit = AG.summarize(used, self.taus, self.tau, self.stems, cfg) if any(v["used_in_loss"] for v in self.images.values()) else None
         return dict(split=self.split, images=list(self.stems), tau=self.tau, taus=self.taus,
                     headline=headline_view(summ, self.tau), summary=summ, supervised_fit=fit, pairs=rows,
-                    warnings=warns, provenance=self.provenance, seconds=time.perf_counter() - t0)
+                    warnings=warns, input_check=inputs or None, provenance=self.provenance, seconds=time.perf_counter() - t0)
 
 
 def select_score(results):

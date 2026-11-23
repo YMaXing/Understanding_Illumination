@@ -465,3 +465,30 @@ Owner rulings, 2026-11-23. They override Part A and earlier deltas where they di
   (lowest train Split error, ties to the smaller threshold); val is reported at the pick
   (`tools/retinex_sweep.py`, `reference/retinex_sweep.json`). It runs alongside the three degenerate baselines. The
   detector-assisted variant is queued until the edge detectors are updated; it will record the detector version.
+
+## Deltas from 2026-11-23, second set (D1, D2, re-split 2, input check)
+
+Owner rulings, 2026-11-23. They override Part A and earlier deltas where they differ.
+
+- **D1.** The edit of acharya_mrudula_075 i pair t=1795060323657 made after `annotations-v1` is Yueren's review edit:
+  kept, `last_edited_by` = yueren (its history steps too); the pair's annotator stays annotator_b. The freeze happens
+  once, as **`annotations-v1.1`**, after the re-split and the coverage fills. Annotation tags are never pushed (they
+  point into metrics-v1).
+- **D2. §5 expectations corrected.** The s target is ΔℓR = 0 whatever the shading: an R that keeps the shading is
+  wrong. §5's "Under R = I: passes (ΔℓI ≈ 0)" for Leak is replaced by: **R = I fails every random s pair whose
+  shading exceeds the tolerance** (about 40% of the annotated ones); R = const passes. Likewise for Long-range: **R =
+  I fails same-material d pairs wherever their ℓI differs beyond the tolerance, in different and in same
+  illumination**; R = const passes. Leak and Long-range are reported by input shading at each τ (flat: ‖ΔℓI‖ ≤ τ;
+  shaded: > τ; `aggregate.shading`, summary.md table, strata at τ = 0.10).
+- **"Same illumination" means the same light source**, not equal irradiance (a d pair under one light can still
+  differ in shading by orientation or distance). The same-light, different-material d pairs therefore do not have
+  ΔℓL = 0 as a target, and their L-drift test stays a **diagnostic only** (§8 alternative not adopted).
+- **Selection uses Split only:** all-L (R = const) scores 0 on Leak and Long-range.
+- **Re-split 2.** The glossy pool is 13 / 4 / 4 and every glossy test image comes from glossy_confirm; glossy_dev
+  images (like dev) are in train / val only. Same seed; the Checkpoint 5 permutation of each (annotator group,
+  glossy) stratum orders its test-policy sub-strata (`tools/assign_splits.py --glossy-totals 13,4,4`, default
+  no-test groups dev and glossy_dev). The annotator group is a reported stratum for every headline number
+  (per-group Split, Leak, Long-range with CIs; strata for i, m, random s, same-material d).
+- **Input check.** `grade(log_I_input=...)` fits the log I the network received against ℓI per image (one slope,
+  per-channel offsets) and refuses the grading when the slope differs from 1 by more than 1e-3, naming the slope
+  and the unscaling. The log-range warning stays.

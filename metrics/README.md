@@ -12,7 +12,7 @@ parts): `docs/SETUP.md`.
 cd metrics && env -u PYTHONPATH UV_LINK_MODE=copy uv sync      # Python 3.12; versions pinned in pyproject.toml + uv.lock
 cp config.local.example.yaml config.local.yaml                  # machine-specific: dataset.val_set, maps, parity CSV, tools
 cd .. && metrics/run.sh doctor.py                               # what is missing on this machine, and how to fix it
-metrics/run.sh -m pytest -q -p no:cacheprovider                 # 115 tests; those needing local files skip with a message
+metrics/run.sh -m pytest -q -p no:cacheprovider                 # 116 tests; those needing local files skip with a message
 metrics/run.sh annotate/selftest.py                             # annotation tool in headless Chrome with real input events
 ```
 
@@ -86,6 +86,14 @@ entry = sel.update(res, name="step_1000")   # + Leak and Long-range, flagged whe
   (`tests/test_api.py`).
 - Time on CPU (i9-14900HX): grading the 20 val images (2182 pairs) takes about 0.9 s per call; the one-time
   precompute about 15 s. Dense diagnostics (D1–D3) are CLI-only.
+- **Selection uses Split only**, never Leak or Long-range: the degenerate all-L (ℓR = 0) scores 0 on both (it passes
+  every random s and same-material d pair), so a score that rewarded them would favour pushing everything into L.
+  Leak and Long-range are reported alongside, with their split into flat (‖ΔℓI‖ ≤ τ) and shaded (> τ) pairs; R = I
+  fails the shaded ones, correctly (the target ΔℓR = 0 holds whatever the shading).
+- `grade(..., log_I_input={stem: the log I the network received})` fits it against ℓI per image (one slope, per-channel
+  offsets). A slope off 1 by more than 1e-3 refuses the grading and names the slope and the unscaling (grade
+  log_R / slope); log10, log2 and division by log 65535 are recognized by name. A residual RMS above 1e-3 warns (not
+  an affine function of ℓI: another black level, clamp or loader).
 - `select_score(results)` accepts val results only. `selection_report(results, best)` and `CheckpointSelector` report
   Leak and Long-range alongside and flag either when it is worse than the upper end of the best checkpoint's 95% CI.
 

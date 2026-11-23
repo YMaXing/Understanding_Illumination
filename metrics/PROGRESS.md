@@ -17,6 +17,7 @@ approved decisions, deviations with reasons, open questions.
 | 5b Fresh-clone setup + 100-image split | done; Checkpoint 6 rulings applied (DESIGN.md deltas) | 2026-11-18 |
 | 5c Teammate onboarding (ids, assignments, pixel identity, check_pr) | **done, at Checkpoint 7** | 2026-11-18 |
 | 6 Annotations final; metrics as the training grader (re-split, freeze, API, contract, selection, classic Retinex) | **done, at Checkpoint 8** | 2026-11-23 |
+| 6b Second rulings (D1, D2, re-split 2, coverage, input check, Q11) | **done; waiting for the owner's coverage fills, then the annotations-v1.1 freeze and the baseline re-run** | 2026-11-23 |
 | 7 (queued) Detector-assisted Retinex baseline | queued until the edge detectors are updated | |
 
 Git: metrics/ is committed on branch **`metrics-v1`** (owner, Checkpoint 1). The shared working tree stays on `study1`
@@ -477,7 +478,7 @@ Rulings: DESIGN.md "Deltas from 2026-11-23".
 - **Commits:** 1681a27, 5f02cb4 (annotations), ab566ce, and the closing commit of this checkpoint (config, CLI
   --annotations, tools, docs). Tag `annotations-v1` (local; not pushed).
 
-## Open questions (Checkpoint 8)
+## Open questions (Checkpoint 8; Q12 and Q13 resolved by D2 and D1)
 
 - **Q12. Leak under all-R is 0.39–0.40, not "passes" (§5).** Lean: keep the definition (the s pairs are right:
   same material, same light, real shading) and correct the §5 expectation: Leak is passed by R = const, and an R
@@ -489,6 +490,71 @@ Rulings: DESIGN.md "Deltas from 2026-11-23".
   changes no pass / fail of any baseline). Keep the tag (and restore the file from it), or include the edit
   (re-attribute to yueren, new commit, move or add a tag, e.g. annotations-v1.1)?
 - Q11 (float32 tie on the widened H rule) is still open; `test_cli_prediction_path` still fails on it.
+
+## Second rulings (owner, 2026-11-23): D1, D2, re-split 2, coverage, input check, Q11
+
+Rulings: DESIGN.md "Deltas from 2026-11-23, second set". Q12 and Q13 are resolved by D2 and D1.
+
+- **D1** (commit b501bbb): acharya_mrudula_075 i pair t=1795060323657, `last_edited_by` annotator_b → yueren and its 5
+  history steps; annotator stays annotator_b. **Not frozen yet**: the freeze is `annotations-v1.1`, after the fills.
+  The earlier local tag `annotations-v1` (5f02cb4) is left as it is (never pushed); `annotations_freeze.tag` still
+  names it, so runs until the freeze report "differ from annotations-v1".
+- **D2:** §5 expectations corrected in DESIGN.md (R = I failing shaded random s pairs and shaded same-material d pairs
+  is correct). New: `aggregate.shading` (Leak and Long-range by flat ‖ΔℓI‖ ≤ τ / shaded > τ at each τ; summary.md
+  table; strata at τ 0.10); README: selection uses Split only, all-L scores 0 on Leak and Long-range; DESIGN.md: "same
+  illumination" = the same light source, so the same-light different-material d test stays diagnostic.
+- **Re-split 2** (commits df28afb code, 5eb5f19 the 10 split fields; old settings reproduce the previous record):
+
+  | stratum | n | train | val | test |
+  |---|---|---|---|---|
+  | A glossy, glossy_dev (no test) | 12 | 9 | 3 | 0 |
+  | A glossy, glossy_confirm | 9 | 4 | 1 | 4 |
+  | A non-glossy = dev (no test) | 25 | 19 | 6 | 0 |
+  | B non-glossy (draw54) | 54 | 28 | 10 | 16 |
+  | total | 100 | 60 | 20 | 20 |
+
+  Glossy 13 / 4 / 4. **Annotator mix: yueren 32 / 10 / 4, annotator_b 28 / 10 / 16**: val is balanced; test is 80%
+  annotator_b, because 37 of yueren's 46 images (dev, glossy_dev) may not be in test. Annotator group is now a
+  reported stratum for every headline number (`aggregate.by_annotator_group`: Split, Leak, Long-range with CIs per
+  group; strata i, m, random s, same-material d by group).
+- **Coverage on val and test** (`tools/coverage.py --zeros --ci`; test counted, never graded):
+
+  | type | val pairs (eligible) | test pairs (est. eligible) | deff | implied 95% half-width, val / test, at the baselines' val ER |
+  |---|---|---|---|---|
+  | i | 564 (563) | 787 (786) | 4.14 | all-R 1.000: 0 / 0; all-L 0: 0 / 0; blur-L 0.970: 0.029 / 0.024 |
+  | m | 627 (604) | 656 (632) | 3.17 | all-R 0: 0 / 0; all-L 1.000: 0 / 0; blur-L 0.944: 0.033 / 0.032 |
+  | random s | 313 (312) | 277 (276) | 1.89 | all-R 0.426: 0.075 / 0.080; blur-L 0.420: 0.075 / 0.080; Retinex 0.545: 0.076 / 0.081 |
+  | same-material d | 209 (209) | 213 (213) | 2.22 | all-R 0.928: 0.052 / 0.052; blur-L 0.349: 0.096 / 0.095 |
+
+  deff = (val bootstrap half-width / binomial half-width)² of blur-L (image clustering). **m needs no top-up**: its
+  half-width is <= 0.033 on val and test at every baseline's rate (0.071 on val at p = 0.5). Random s and
+  same-material d exceed 0.05 at the baselines' rates. Zero-count types without an exhausted mark: val
+  **baskar_akilan_056 i (0)**, **gade_surabhi_008 d (0)**; b only: val baskar_akilan_005, adke_neel_026,
+  acharya_mrudula_094, adke_neel_083; test amir_adnan_006, gade_surabhi_018, amir_adnan_026, acharya_mrudula_063,
+  acharya_mrudula_034. Owner fills or marks these before the freeze.
+- **Input check** (`grade(log_I_input=...)`, `io.fit_log_I_input`, config `predictions.input_check`): slope fit
+  against a stride-4 sample of valid ℓI kept at prepare time; |slope − 1| > 1e-3 refuses with the slope, offsets,
+  the unscaling (log_R / slope) and a named cause for log10 / log2 / log 65535; residual RMS > 1e-3 warns. Tests:
+  offsets pass, log10 refused and named, 1.002 refused, 1.0005 graded, a non-affine input warns, a downscaled input
+  refused.
+- **Q11 measured** (all-R as float64 vs the same ℓI stored as float32, 80 train + val images): float32 moves H_R off
+  H_I by at most 4.7e-7 and |ΔℓR| by at most 7.0e-7, and **144 of 4230 R-flat profile pairs flip pass → fail, all
+  random s** (train 103, val 41): all-R Leak 0.403 → 0.499 (train), 0.426 → 0.558 (val). Split and Long-range do not
+  change. See "Open questions (Checkpoint 8b)".
+
+## Open questions (Checkpoint 8b)
+
+- **Q11 (must be resolved, or xfailed with an approved reason, before the first training run). Exact ties in the
+  widened H rule.** R-flat kinds pass the profile test when H_R <= max(τ, H_I). Wherever ℓR equals ℓI along a pair's
+  band (all-R everywhere; a network locally passing ℓI through), H_R = H_I exactly, so every such pair with H_I > τ
+  is decided by rounding: float64 passes, float32 (the file contract and the usual network output) fails. Measured
+  above: 144 pairs, all-R Leak 0.43 vs 0.56 on val for the same prediction. **Lean: a tie slack on the
+  input-referenced profile tolerance only, H_R <= max(τ, H_I) + 1e-5** (config `thresholds.tie_slack`; 1e-5 =
+  predictions.log_L_tol, 21× the largest float32 effect measured, 10⁴ below τ). Plain τ comparisons and the E
+  tolerances get no slack (they are not structural ties). Consequence: all-R's Leak is the float64 value in both
+  precisions (train 0.403, val 0.426), and test_cli_prediction_path passes. Alternative: keep the rule and xfail
+  the test with the reason "pass at an exact tie depends on precision; baselines are scored in float64" (then a
+  float32 all-R scores worse than the float64 baseline).
 
 ## Deviations from Part A (implementation; approved at Checkpoint 1)
 

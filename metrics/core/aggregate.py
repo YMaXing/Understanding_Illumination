@@ -182,6 +182,10 @@ def standard_strata(rows, tau):
         "d same-material by illumination": strata(rows, tau, "d_R", lambda r: R(r)["illumination"]),
         "i by textured": strata(rows, tau, "i", lambda r: lab(R(r)["textured"], "textured", "smooth")),
         "s_random by textured": strata(rows, tau, "s_random", lambda r: lab(R(r)["textured"], "textured", "smooth")),
+        "s_random by input shading": strata(rows, tau, "s_random", lambda r: "flat" if R(r)["nI"] <= tau else "shaded"),
+        "d_R by input shading": strata(rows, tau, "d_R", lambda r: "flat" if R(r)["nI"] <= tau else "shaded"),
+        "s_random by annotator group": strata(rows, tau, "s_random", lambda r: R(r).get("annotator_group")),
+        "d_R by annotator group": strata(rows, tau, "d_R", lambda r: R(r).get("annotator_group")),
         "d_R by textured": strata(rows, tau, "d_R", lambda r: lab(R(r)["textured"], "textured", "smooth")),
         "i by provenance group": strata(rows, tau, "i", lambda r: R(r).get("group")),
         "m by provenance group": strata(rows, tau, "m", lambda r: R(r).get("group")),
@@ -196,6 +200,34 @@ def standard_strata(rows, tau):
         "i by length_out_of_range": strata(rows, tau, "i", lambda r: lab(R(r)["length_out_of_range"], "out", "in")),
         "m by length_out_of_range": strata(rows, tau, "m", lambda r: lab(R(r)["length_out_of_range"], "out", "in")),
     }
+
+
+def shading(rows, taus):
+    """Leak (s_random) and Long-range (d_R) by input shading at each tau (owner 2026-11-23, D2): flat = ||ΔℓI|| <= tau,
+    shaded = ||ΔℓI|| > tau, on the pairs eligible at that tau. The target ΔℓR = 0 holds in both: a shaded pair fails
+    when R keeps the shading."""
+    out = {}
+    for t in taus:
+        out[t] = {}
+        for k in ("s_random", "d_R"):
+            sel = [r for r in rows if r["rec"]["kind"] == k and elig(r, t)]
+            out[t][k] = dict(flat=SM.rate(fails(r, t) for r in sel if r["rec"]["nI"] <= t),
+                             shaded=SM.rate(fails(r, t) for r in sel if not r["rec"]["nI"] <= t))
+    return out
+
+
+def by_annotator_group(rows, tau, B, seed):
+    """Headline numbers (widened) with image-bootstrap CIs per annotator group (A: yueren's 46 images, B: the 54
+    drawn ones); images = those of the group with at least one pair in rows."""
+    out = {}
+    for g in sorted({r["rec"].get("annotator_group") for r in rows} - {None}):
+        sub = [r for r in rows if r["rec"].get("annotator_group") == g]
+        h = headline(sub, tau)
+        ci = bootstrap(sub, tau, {r["rec"]["image"] for r in sub}, B, seed)
+        out[g] = dict(n_images=ci["n_images"], **{k: dict(value=h[k], text=h["text"][k], ci=(ci["ci"][k]["lo"], ci["ci"][k]["hi"]))
+                                                   for k in ("split", "leak", "long_range")},
+                      ER={k: h["ER"][k] for k in ("i", "m", "s_random", "d_R")})
+    return out
 
 
 def m_with_without_excursion(rows, tau):
@@ -244,4 +276,5 @@ def summarize(rows, taus, tau0, images, cfg):
         exclusions={t: exclusion_counts(rows, t) for t in taus},
         companions=companions(rows, tau0), bins=bins(rows, tau0), bins_plain=bins(rows, tau0, "plain"),
         b=b_diag(rows, tau0), strata=standard_strata(rows, tau0), m_excursion=m_with_without_excursion(rows, tau0),
+        shading=shading(rows, taus), annotator_groups=by_annotator_group(rows, tau0, A["bootstrap_n"], A["bootstrap_seed"]),
         crosstab=crosstab(rows, tau0), per_image=per_image(rows, tau0))
