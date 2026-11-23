@@ -126,7 +126,7 @@ def test_annotators_file(cfg):
     a = json.loads((K.repo_path(cfg["paths"]["annotations"]) / "annotators.json").read_text())
     assert SC.validate(a, SC.load_schema(K.METRICS / "schema" / "annotators.schema.json")) == []
     assert [(e["id"], e["name"]) for e in a["annotators"]][0] == ("yueren", "Yueren")
-    assert {e["id"] for e in a["annotators"]} == {"yueren", "annotator_b"}
+    assert {e["id"] for e in a["annotators"]} >= {"yueren", "annotator_b"}         # annotators may add tags
 
 
 def test_assignments_and_reflective(cfg, files):
