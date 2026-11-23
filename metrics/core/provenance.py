@@ -5,8 +5,9 @@ of each image and annotation file.
     image_identity(img, f)         # the decoded image vs its annotation file's image_pixel_sha256 (refuses a mismatch)
 
 The freeze tag (config annotations_freeze.tag, "annotations-v1") names the git commit holding the definitive
-annotations. A run reports whether every annotation file it read is byte-identical to that commit's copy (compared
-as git blob ids, so no checkout is needed). Read-only; never fails a run: without git or the tag it says so.
+annotations (under annotations_freeze.path in its tree). A run reports whether every annotation file it read is
+byte-identical to that commit's copy of the same name (compared as git blob ids, so no checkout is needed; an
+exported copy of the tag in another folder verifies as identical). Read-only; never fails a run: without git or the tag it says so.
 """
 
 import hashlib
@@ -45,24 +46,23 @@ def annotation_freeze(cfg, used):
     commit = (_git("rev-parse", "--verify", "-q", f"{tag}^{{commit}}") or "").strip()
     if not commit:
         return dict(tag=tag, commit=None, matches=None, status=f"tag {tag!r} not found in this repository")
+    prefix = (cfg.get("annotations_freeze") or {}).get("path", "metrics/annotations").rstrip("/")
     if commit not in _tree_cache:
-        prefix = Path(cfg["paths"]["annotations"]).as_posix()
         tree = {}
         for ln in (_git("ls-tree", "-r", commit, "--", prefix) or "").splitlines():
             meta, path = ln.split("\t", 1)
             tree[path] = meta.split()[2]
         _tree_cache[commit] = tree
     tree = _tree_cache[commit]
-    root = K.REPO.resolve()
+    ann = K.repo_path(cfg["paths"]["annotations"]).resolve()
     diff = []
     for p, data in sorted(used.items(), key=lambda kv: str(kv[0])):
-        try:
-            rel = Path(p).resolve().relative_to(root).as_posix()
-        except ValueError:                                 # an annotation folder outside the repository
-            diff.append(str(p))
-            continue
-        if tree.get(rel) != git_blob_id(data):
-            diff.append(rel)
+        try:                                               # by name within the annotation folder, wherever it is
+            name = Path(p).resolve().relative_to(ann).as_posix()
+        except ValueError:
+            name = Path(p).name
+        if tree.get(f"{prefix}/{name}") != git_blob_id(data):
+            diff.append(f"{prefix}/{name}")
     return dict(tag=tag, commit=commit, matches=not diff, n_files=len(used), n_differing=len(diff), differing=diff[:50],
                 status="identical to the tag" if not diff else f"{len(diff)} of {len(used)} annotation files differ from {tag}")
 

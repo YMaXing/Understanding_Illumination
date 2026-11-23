@@ -187,3 +187,26 @@ def test_retinex_limits_and_poisson():
     ramp = np.linspace(0, 1, 30)[None, :, None] * np.ones((20, 30, 3))
     r = RX.classic_retinex(step + ramp, 0.2)
     assert abs((r[:, 15:] - r[:, :15].mean()).mean() - (1 + 1 / 29)) < 1e-9 and np.ptp(r) - (1 + 1 / 29) < 1e-9
+
+
+def test_annotation_freeze_status(cfg, tmp_path):
+    from core import config as K
+    from core import provenance as PV
+    tag = cfg["annotations_freeze"]["tag"]
+    if subprocess.run(["git", "-C", str(K.REPO), "rev-parse", "--verify", "-q", f"{tag}^{{commit}}"],
+                      capture_output=True).returncode:
+        pytest.skip(f"tag {tag} not in this clone")
+    arc = subprocess.run(["git", "-C", str(K.REPO), "archive", tag, cfg["annotations_freeze"]["path"]], capture_output=True, check=True).stdout
+    import io
+    import tarfile
+    with tarfile.open(fileobj=io.BytesIO(arc)) as t:
+        t.extractall(tmp_path, filter="data")
+    d = tmp_path / cfg["annotations_freeze"]["path"]
+    c2 = dict(cfg, paths=dict(cfg["paths"], annotations=str(d)))
+    used = {p: p.read_bytes() for p in sorted(d.glob("*.json"))[:5]}
+    st = PV.annotation_freeze(c2, used)
+    assert st["matches"] is True and st["n_files"] == 5 and st["commit"]
+    k = next(iter(used))
+    used[k] = used[k] + b" "
+    st = PV.annotation_freeze(c2, used)
+    assert st["matches"] is False and st["differing"] == [f"{cfg['annotations_freeze']['path']}/{k.name}"]

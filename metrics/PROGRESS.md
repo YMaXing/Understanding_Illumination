@@ -16,7 +16,8 @@ approved decisions, deviations with reasons, open questions.
 | 5 Review mode and docs | done; Checkpoint 5 rulings applied (DESIGN.md deltas) | 2026-11-18 |
 | 5b Fresh-clone setup + 100-image split | done; Checkpoint 6 rulings applied (DESIGN.md deltas) | 2026-11-18 |
 | 5c Teammate onboarding (ids, assignments, pixel identity, check_pr) | **done, at Checkpoint 7** | 2026-11-18 |
-| 6 (queued) Detector-based Retinex baseline | queued after Phase 5 (owner, Checkpoint 3) | |
+| 6 Annotations final; metrics as the training grader (re-split, freeze, API, contract, selection, classic Retinex) | **done, at Checkpoint 8** | 2026-11-23 |
+| 7 (queued) Detector-assisted Retinex baseline | queued until the edge detectors are updated | |
 
 Git: metrics/ is committed on branch **`metrics-v1`** (owner, Checkpoint 1). The shared working tree stays on `study1`
 because a parallel session (`material_edge_detector_upgrade`, Study 1) works in it; switching branches under it would
@@ -382,6 +383,113 @@ Q8 keep the placeholder, fail loudly; Q9 keep the paths, verify is maintainer-on
   of 1e-6 on input-referenced tolerances (`H_R <= max(tau, H_I) + 1e-6`), far below any meaningful excursion; the
   alternative is to keep the rule and document that ties are precision-dependent.
 
+## Annotations final; metrics as the training grader (owner, 2026-11-23)
+
+Rulings: DESIGN.md "Deltas from 2026-11-23".
+
+- **Annotation status.** All 100 images annotated (yueren 46, annotator_b 54). **Every annotator_b pair was reviewed
+  by Yueren: about 95–97% accepted as placed, the rest edited** (review commit 034027e: +53 pairs, 68 edited, 19
+  deleted, 2 seeds resolved; re-attributed from annotator_b's tag to yueren). **No double-annotated overlap**: each
+  image has one annotator, so there is no inter-annotator agreement set (blind relabels: none).
+- **Re-split** (`tools/assign_splits.py`, default `--no-test-group dev`): the 25 dev images in train / val only. Same
+  seed 20261118, strata, permutations; 60 / 20 / 20 kept. 18 images moved (record in `splits/split100.json`,
+  `history`). Commits 1681a27 (code), 5f02cb4 (the 18 split fields only; verified no other field changed).
+
+  | annotator group | glossy pool | test | n | train | val | test |
+  |---|---|---|---|---|---|---|
+  | A | glossy | allowed | 21 | 11 | 4 | 6 |
+  | A | non-glossy (= dev) | none | 25 | 19 | 6 | 0 |
+  | B | non-glossy | allowed | 54 | 30 | 10 | 14 |
+  | total | | | 100 | 60 | 20 | 20 |
+
+  By provenance: dev 19 / 6 / 0, glossy_dev 7 / 2 / 3, glossy_confirm 4 / 2 / 3, draw54 30 / 10 / 14. By annotator:
+  yueren 30 / 10 / 6, annotator_b 30 / 10 / 14 (`docs/ASSIGNMENTS.md` regenerated).
+- **Freeze:** annotated tag **`annotations-v1`** → metrics-v1 **5f02cb4** (the review edits + the re-split's split
+  fields; `annotators.json` as merged, including annotator_b's unused extra tag `sanvidha`). Every run records
+  `annotation_freeze` (tag, commit, identical or the differing files; git blob ids compared by file name, so an
+  export of the tag verifies), the annotation and annotators.json SHA-256, and each image's pixel and file SHA-256
+  (`image_identity`; a pixel mismatch refuses the image). `run_metrics.py --annotations DIR` grades another folder
+  (e.g. `git archive annotations-v1 metrics/annotations`).
+- **Pair coverage** (`tools/coverage.py`; test not shown). Targets per image: i 33, m 33, b 3, random s 12, d 12.
+
+  | split | i | m | b | random s | d (same material / different light) | targeted s |
+  |---|---|---|---|---|---|---|
+  | train (60) | 2110 (median 29; met 26, far below 13) | 1970 (median 21; met 18, far below 23) | 379 | 1074 (met 59) | 707 (447 = 63%; met 37) | 0 |
+  | val (20) | 731 (median 33; met 11, far below 6) | 736 (median 29; met 8, far below 9) | 171 | 298 (met 19) | 246 (159 = 65%; met 15) | 0 |
+
+  Exhausted marks: gade_surabhi_003 d; acharya_mrudula_039 b; acharya_mrudula_075 i, b, s_random. Far below (< half
+  the target, not exhausted), headline types: val **baskar_akilan_056 i 0**, amir_adnan_006 i 5, visaria_keval_074
+  i 6, baskar_akilan_004 i 8, adke_neel_074 i 9 / m 7, adke_neel_026 m 8, **gade_surabhi_008 d 0**; train
+  **amir_adnan_069 i 0** / m 10, **visaria_keval_003 i 1**, adke_neel_096 m 3, baskar_akilan_051 m 7,
+  amir_adnan_066 m 7, baskar_akilan_099 random s 2; full list from the tool. m is the most under-covered type.
+- **Baselines on the 80 train + val images** (`runs/baselines_100_v1`, graded on the tag export: freeze identical;
+  1 m 58 s; widened rule, plain in brackets, 95% image-bootstrap CI):
+
+  | split | method | Split | Leak | Long-range |
+  |---|---|---|---|---|
+  | train | all_R | 0.500 [0.499, 0.500] | 0.404 [0.363, 0.446] (0.594) | 0.900 [0.872, 0.928] |
+  | train | all_L | 0.500 | 0.000 | 0.000 |
+  | train | blur_L | 0.940 [0.924, 0.953] | 0.393 [0.351, 0.438] | 0.344 [0.297, 0.396] |
+  | train | classic_retinex (0.005) | 0.500 [0.499, 0.500] | 0.486 [0.442, 0.529] | 0.900 [0.872, 0.928] |
+  | val | all_R | 0.500 [0.500, 0.500] | 0.387 [0.297, 0.474] (0.599) | 0.909 [0.864, 0.948] |
+  | val | all_L | 0.500 | 0.000 | 0.000 |
+  | val | blur_L | 0.938 [0.905, 0.975] | 0.424 [0.346, 0.507] | 0.409 [0.312, 0.500] |
+  | val | classic_retinex (0.005) | 0.500 [0.500, 0.500] | 0.505 [0.407, 0.609] | 0.909 [0.864, 0.948] |
+
+  Eligible pairs: train i 2108, m 1862, random s 1073, same-material d 663; val 729 / 708 / 297 / 230. Split: all_R
+  i 2106 / 2108 fail, m 0; all_L i 0, m all fail: as §7.
+- **Leak and Long-range against §5:**
+  - all_L passes both (0 / 0), as §5 says for R = const.
+  - all_R **Long-range** fails where illumination differs (train 440 / 445, val 158 / 159), as §5 says, but also
+    on 72% of same-illumination same-material d pairs (157 / 218, 51 / 71): pairs >= 150 px apart differ in shading
+    beyond tau (median ||ΔℓI|| 0.21 / 0.18).
+  - all_R **Leak does not "pass"** (§5: "passes (ΔℓI ≈ 0)"): 0.404 train / 0.387 val. Every failure is the endpoint
+    test (||ΔℓR|| = ||ΔℓI|| > max(tau, 2.5 se_tex)); none is the profile test. Random s pairs carry real shading:
+    median ||ΔℓI|| 0.083, upper quartile 0.15; textured s fail more (0.54 vs 0.37). So Leak penalizes an R that keeps
+    within-material shading, and is won by R = const: read it with Split, as Long-range. Q12.
+  - blur_L: Leak 0.39 / 0.42, Long-range 0.34 / 0.41 (removes the large-scale part of ΔℓI, keeps the rest).
+- **In-process API** (`core/api.py`; README "In-process grading"): `Grader` precomputes once, `grade` measures ℓR
+  only. Equality with run_metrics.py: per-pair (every per_pair.csv column) and the whole summary block
+  (tests/test_api.py); measure() split into prepare_pair / measure_pred is bit-identical to the old measure() on 308
+  real pairs. **Time on CPU (i9-14900HX): 0.89–0.93 s per grade() of the 20 val images (2182 pairs), precompute
+  15 s once** (train: 60 images, 6240 pairs, precompute 34 s, grade about 3 s).
+- **Contract** (README "Prediction contract"): range warning at 0.25–2 × ℓI's log spread. Measured: classic
+  Retinex 0.77–1.00, blur_L about 0.14 and all_L 0 (they trigger it; degenerate by construction), log I divided by
+  log 65535 about 0.09.
+- **Selection:** `select_score` = val Split (widened); `selection_report` / `CheckpointSelector` flag Leak or
+  Long-range above the best checkpoint's 95% CI upper end. Test only via `Grader("test", test=True)`.
+- **Classic Retinex** (`core/retinex.py`; Poisson solve exact: matches a dense least-squares solve to 4e-15; 0.12 s
+  per image). Sweep on train only (`tools/retinex_sweep.py`, `reference/retinex_sweep.json`, on the tag export):
+
+  | threshold | 0.005 | 0.01 | 0.02 | 0.03 | 0.05 | 0.075 | 0.1 | 0.15 | 0.2 | 0.3 | 0.5 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|
+  | links to R | 0.97 | 0.92 | 0.80 | 0.70 | 0.55 | 0.42 | 0.33 | 0.22 | 0.16 | 0.09 | 0.03 |
+  | train Split | 0.500 | 0.500 | 0.501 | 0.503 | 0.532 | 0.618 | 0.705 | 0.845 | 0.905 | 0.910 | 0.835 |
+  | ER_i / ER_m | .999 / 0 | .999 / 0 | .999 / .003 | .997 / .010 | .993 / .071 | .989 / .248 | .982 / .427 | .969 / .722 | .945 / .865 | .851 / .970 | .675 / .995 |
+
+  **No threshold reaches a mid-range Split:** m pairs start failing long before any i pair passes (cast-shadow edges
+  are as steep per link as material edges, so they go to R). The minimum is at the low end of the grid (pick 0.005,
+  config `baselines.retinex.threshold`), where classic Retinex is all-R with 3% of links zeroed: val Split 0.500,
+  Leak worse than all_R (0.505 vs 0.387: the zeroed noise-level links add reintegration drift). The per-channel
+  variant (each channel thresholds |Δ_c|) gives the same curve (train Split 0.500 at 0.005–0.02, rising after;
+  pick 0.005, val 0.500). The question "does the metric resolve differences below 0.5" stays open for the detector-
+  assisted variant.
+- **Commits:** 1681a27, 5f02cb4 (annotations), ab566ce, and the closing commit of this checkpoint (config, CLI
+  --annotations, tools, docs). Tag `annotations-v1` (local; not pushed).
+
+## Open questions (Checkpoint 8)
+
+- **Q12. Leak under all-R is 0.39–0.40, not "passes" (§5).** Lean: keep the definition (the s pairs are right:
+  same material, same light, real shading) and correct the §5 expectation: Leak is passed by R = const, and an R
+  that keeps within-material shading fails it in proportion to how much shading exceeds tau. Alternative: an s
+  tolerance on ΔℓI (e.g. E <= max(tau_eff, ||ΔℓI||)) — that would make Leak blind to an all-R model.
+- **Q13. Edit after the freeze.** acharya_mrudula_075 (val) was edited in the tool at 14:50 local on 2026-11-23, six
+  minutes after the tag (14:44): i pair t=1795060323657 (A/B r 4 → 1, both ends dragged), saved under annotator_b's tag. It is in
+  the working file, not in annotations-v1 and not committed; the reported runs graded the tag export (the edit
+  changes no pass / fail of any baseline). Keep the tag (and restore the file from it), or include the edit
+  (re-attribute to yueren, new commit, move or add a tag, e.g. annotations-v1.1)?
+- Q11 (float32 tie on the widened H rule) is still open; `test_cli_prediction_path` still fails on it.
+
 ## Deviations from Part A (implementation; approved at Checkpoint 1)
 
 1. **Patch size per end inside A/B:** `A = {x, y, r}`, `B = {x, y, r}` instead of one pair-level `r` (old pairs have
@@ -433,11 +541,15 @@ summary page: not now.
   1.3%, strong 16.7%, i not-textured on textured material 1.8%, m 0% everywhere. Strong boundary se_tex 0.065
   (config texture.strong_se_tex). Headline floor ≈ 0.006–0.013 (i strata 678 / 190 / 57).
 
-## Queue (after Phase 5)
+## Queue
 
-- **Detector-based Retinex baseline** (owner, Checkpoint 3): log-I gradients on default-detector illumination-edge
-  pixels go to L, all other gradients to R; reintegrate by Poisson solve; run it through the metrics like the other
-  baselines. Purpose: the first mid-range reference, testing whether the metric resolves differences below Split 0.5.
+- **Detector-assisted Retinex baseline** (owner, Checkpoint 3; queued again 2026-11-23 until the edge detectors are
+  updated): log-I links on the illumination-edge detector's pixels go to L, all other links to R; reintegrate with
+  core/retinex.poisson_neumann; run it through the metrics like the other baselines (train-only choice of any
+  parameter, val at the pick). It records the detector version it ran with (arm, map folder, meta / run file
+  SHA-256 and per-image map SHA-256, as run_metrics' detector_versions / map_sources do). Purpose: the first
+  mid-range reference, testing whether the metric resolves differences below Split 0.5 (classic Retinex does not
+  reach one).
 
 ## Housekeeping
 

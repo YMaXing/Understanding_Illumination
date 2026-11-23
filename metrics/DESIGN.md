@@ -434,3 +434,34 @@ Owner rulings, 2026-11-18. They override Part A and earlier deltas where they di
   Annotations merged on GitHub come back into metrics-v1 first (`publish.py pull --apply`, then an annotations
   commit); build refuses while GitHub has annotations metrics-v1 does not contain, or other changes under metrics/.
   The migrate-verify tests skip when the old pair files are absent (they are not published).
+
+## Deltas from 2026-11-23 (annotations final; metrics as the training grader)
+
+Owner rulings, 2026-11-23. They override Part A and earlier deltas where they differ.
+
+- **Re-split.** The 25 dev images (provenance group dev = dev_v2 + heldout) are in train / val only; none is in test.
+  Same seed (20261118), strata and per-stratum permutations; totals 60 / 20 / 20 kept. A no-test stratum's ideal is
+  n × (0.75, 0.25, 0); the other strata share the remaining totals by size (`tools/assign_splits.py`,
+  `--no-test-group`). 18 images moved (only the cut points within each stratum shift); the previous record and the
+  moved list are kept in `splits/split100.json`. Targets are unchanged (the same on every split).
+- **Freeze.** The definitive annotations are the git tag **`annotations-v1`** (metrics-v1 commit 5f02cb4: every
+  annotator_b pair reviewed by Yueren, the re-split's split fields). Every grading run (CLI and API) records the tag,
+  its commit and whether each annotation file it read is byte-identical to the tag's copy, alongside the annotation
+  file SHA-256 and each image's pixel and file SHA-256 (a pixel mismatch refuses the image).
+- **In-process grading API** (`core/api.py`): `Grader(split, config)` precomputes the prediction-independent part
+  of every pair once (`pair_metrics.prepare_pair`); `grade({stem: log_R})` measures ℓR only (`measure_pred`) and
+  aggregates as run_metrics.py does, with identical per-pair results and §5 numbers (tested). Numpy arrays or
+  objects exposing `__array__`; never imports torch; writes no files. Optional `log_L` checked against ℓI − ℓR
+  (1e-5). Test is reachable only with `test=True`.
+- **Input contract** (README "Prediction contract"): log R in the natural-log units of the loader's ℓI; offsets
+  harmless; multiplicative normalizations of log I undone before grading; a warning when the prediction's log
+  spread is outside 0.25–2 × ℓI's (`predictions.range_check`).
+- **Checkpoint selection.** `select_score(results)` = val Split error (widened). Leak and Long-range are reported
+  alongside and flagged when worse than the upper end of the best checkpoint's 95% image-bootstrap CI
+  (`selection_report`, `CheckpointSelector`).
+- **Classic Retinex baseline** (`core/retinex.py`, `baselines.classic_retinex`): forward-difference log-I links whose
+  channel-norm magnitude ‖Δ‖ is below the threshold go to L, the rest to R; ℓR per channel by the exact
+  least-squares Poisson solve with a Neumann boundary (DCT-II). The threshold is swept and picked on train only
+  (lowest train Split error, ties to the smaller threshold); val is reported at the pick
+  (`tools/retinex_sweep.py`, `reference/retinex_sweep.json`). It runs alongside the three degenerate baselines. The
+  detector-assisted variant is queued until the edge detectors are updated; it will record the detector version.

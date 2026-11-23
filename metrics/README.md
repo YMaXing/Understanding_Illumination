@@ -12,7 +12,7 @@ parts): `docs/SETUP.md`.
 cd metrics && env -u PYTHONPATH UV_LINK_MODE=copy uv sync      # Python 3.12; versions pinned in pyproject.toml + uv.lock
 cp config.local.example.yaml config.local.yaml                  # machine-specific: dataset.val_set, maps, parity CSV, tools
 cd .. && metrics/run.sh doctor.py                               # what is missing on this machine, and how to fix it
-metrics/run.sh -m pytest -q -p no:cacheprovider                 # 105 tests; those needing local files skip with a message
+metrics/run.sh -m pytest -q -p no:cacheprovider                 # 115 tests; those needing local files skip with a message
 metrics/run.sh annotate/selftest.py                             # annotation tool in headless Chrome with real input events
 ```
 
@@ -33,8 +33,61 @@ metrics/run.sh run_metrics.py --out runs/NAME [--pred DIR [--name model]] [--ima
 - `--images`: a file of stems, a comma list, or image-set names (`dev_v2`, `heldout`, `glossy_dev`, `glossy_confirm`,
   `draw54`). Default: all 100 images.
 - `--test`: also score and report the **test** split. Without it, test images are not even loaded.
-- The three degenerate baselines (`all_R`: ℓR = ℓI; `all_L`: ℓR = 0; `blur_L`: ℓR = ℓI − G₈ ∗ ℓI) always run alongside.
-- Runtime: about 80 s for 46 images and the three baselines.
+- The three degenerate baselines (`all_R`: ℓR = ℓI; `all_L`: ℓR = 0; `blur_L`: ℓR = ℓI − G₈ ∗ ℓI) and classic
+  Retinex (`classic_retinex`: log-I links with ‖Δ‖ < threshold to L, Poisson reintegration; threshold picked on
+  train by `tools/retinex_sweep.py`) always run alongside (`baselines.names`).
+- `--annotations DIR`: grade another annotation folder, e.g. the freeze tag exported with
+  `git archive annotations-v1 metrics/annotations | tar -x -C DIR`.
+- Runtime: about 2 min for the 80 train + val images and the four baselines.
+- Every run records the annotation freeze tag (`annotations_freeze.tag` = `annotations-v1`) and whether each annotation
+  file it read is byte-identical to the tag's copy, plus each annotation file's SHA-256 and each image's pixel and file
+  SHA-256 (an image whose pixels differ from its annotation file's `image_pixel_sha256` is refused).
+
+## Prediction contract (what the network must hand over)
+
+- **The prediction is log R** in the **natural-log units of the loader's ℓI** (`loader.log_i`: ℓI = log(max(I, 1))
+  of the linear 16-bit RGB, no black level, no scaling). Full resolution, the stored TIFF frame (no crop, resize, flip
+  or rotation), shape H × W × 3, channels last, finite. Files for `run_metrics.py --pred`: `log_R` float32 in
+  `<stem>.npz`; in memory (`core/api.py`): any float array.
+- **Constant offsets are harmless**, global or per channel: every metric is a difference of logs (ratios), so
+  ℓR + c gives identical results (tested). A network may output ℓR up to any per-channel constant.
+- **Multiplicative normalizations are not harmless.** If the network normalizes log I inside (divides by log 65535,
+  uses log10 or log2, standardizes by a standard deviation, maps to [0, 1]), undo it before grading: a scaled ℓR
+  changes every Δ and every excursion. A prediction whose log spread (q 0.01–0.99 of the brightness over valid
+  pixels) is outside 0.25–2 × ℓI's gets a warning (`predictions.range_check`; `run_metrics.py --pred` prints it and
+  records it in summary.json; the API raises a `PredictionRangeWarning`). The check is coarse by design: it catches
+  log I squeezed toward [0, 1] (×0.09–0.15) but not a log2 output (×1.44) or a standardization near ×1. The degenerate
+  `blur_L` (×0.14) and `all_L` (×0) baselines trigger it by construction; classic Retinex sits at ×0.8–1.0.
+- `log_L` is optional. If given, it must equal ℓI − ℓR on valid pixels within 1e-5 (float32 rounding), else the
+  prediction is rejected: a mismatch means the network's ℓI is not the metrics loader's.
+
+## In-process grading (training code: `core/api.py`)
+
+```
+import sys; sys.path.insert(0, "metrics")
+from core.api import Grader, select_score, CheckpointSelector
+
+val = Grader("val")                     # once: loads the 20 val images, precomputes every pair (about 15 s)
+sel = CheckpointSelector()
+res = val.grade({stem: log_R for stem in val.stems})     # numpy arrays or anything with __array__ (t.detach().cpu())
+score = select_score(res)               # val Split error, widened rule; lower is better
+entry = sel.update(res, name="step_1000")   # + Leak and Long-range, flagged when worse than the best checkpoint's CI
+```
+
+- `Grader(split, config=None, test=False, images=None, keep_log_I=False)` precomputes, per image, everything that does
+  not depend on the prediction: patch pixels and ℓI patch statistics, band sample coordinates and bilinear weights,
+  p_I and its smoothing weights, H_I, se_tex, textured / σ_t, flags. Splits: `train`, `val`; **`test` only with
+  `test=True`** (as the CLI needs `--test`).
+- `grade(preds, log_L=None, profiles=False)` needs exactly the grader's images. It returns `headline` (Split, Leak,
+  Long-range: widened value, plain value, 95% image-bootstrap CI, text; ER per kind), `summary` (the same block as
+  summary.json's per-split entry), `supervised_fit` (used_in_loss pairs, or None), `pairs` (per-pair `rec` and `J`
+  per τ, the per_pair.csv fields), `warnings`, `provenance` (freeze tag status, annotation and image hashes, config
+  hash). It writes no files and never imports torch. Results equal `run_metrics.py` on the same inputs
+  (`tests/test_api.py`).
+- Time on CPU (i9-14900HX): grading the 20 val images (2182 pairs) takes about 0.9 s per call; the one-time
+  precompute about 15 s. Dense diagnostics (D1–D3) are CLI-only.
+- `select_score(results)` accepts val results only. `selection_report(results, best)` and `CheckpointSelector` report
+  Leak and Long-range alongside and flag either when it is worse than the upper end of the best checkpoint's 95% CI.
 
 ## Reading the outputs (`metrics/runs/NAME/`, git-ignored)
 
@@ -82,7 +135,9 @@ After changing a config value, re-run the tests (`metrics/run.sh -m pytest -q -p
 | `metrics/run.sh migrate_v0.py run / verify / counts` | lossless migration of the old pair files (done; verify re-checks it) |
 | `metrics/run.sh doctor.py` | checks env, dataset, image identity (file hash, else pixel hash with a warning), cache; overlays and maps as notes; READY needs no maps; prints fixes |
 | `metrics/run.sh tools/draw_images.py` | seeded draw of new images from val_set (excludes annotated, glossy pool, FRESH_PROTOCOL span) |
-| `metrics/run.sh tools/assign_splits.py` | the stratified train / val / test assignment (`splits/split100.json`) |
+| `metrics/run.sh tools/assign_splits.py [--apply]` | the stratified train / val / test assignment (`splits/split100.json`; dev images in train / val only; `--apply` writes each file's `split`) |
+| `metrics/run.sh tools/coverage.py [--test]` | pair counts per type per split against the targets, exhausted marks, images far below target |
+| `metrics/run.sh tools/retinex_sweep.py` | classic Retinex threshold sweep on train, val at the pick (`reference/retinex_sweep.json`) |
 | `metrics/run.sh tools/init_images.py --assign ID --images LIST` | empty annotation files for new images (split, assigned_to, pixel hash); then `annotate/prepare.py --images LIST` |
 | `metrics/run.sh tools/upgrade_schema_1_1.py`, `upgrade_schema_1_2.py` | annotation files 1.0 -> 1.1 -> 1.2 (done; idempotent). 1.2: annotator ids, `assigned_to`, `image_pixel_sha256`, `reflective_advisory` |
 | `metrics/run.sh tools/assignments.py` | regenerate `docs/ASSIGNMENTS.md` and the draw54 contact sheet copy |

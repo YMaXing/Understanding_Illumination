@@ -130,13 +130,14 @@ dense:
 
 # Degenerate baselines (§7), always run alongside the model.
 baselines:
-  names: [all_R, all_L, blur_L]
+  names: [all_R, all_L, blur_L, classic_retinex]   # the three degenerate baselines (§7) + classic Retinex (2026-11-23)
   blur_sigma_px: 8
   blur_truncate: 4.0          # Gaussian support = truncate * sigma; reflect at the borders
   # Classic Retinex (owner 2026-11-23; core/retinex.py): log-I links with magnitude < threshold go to L, the rest to
   # R; Poisson (least squares, Neumann) reintegration. threshold is picked on train only (tools/retinex_sweep.py).
   retinex:
-    threshold: null
+    threshold: 0.005          # picked on train (reference/retinex_sweep.json): the lowest train Split error is at the
+                              # low end of the grid, i.e. classic Retinex is best when it is all-R (see PROGRESS.md)
     mode: channel_norm        # channel_norm: one decision per link on the §2 channel norm | per_channel
     sweep: [0.005, 0.01, 0.02, 0.03, 0.04, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.5]
 
@@ -163,6 +164,7 @@ aggregate:
 # core/api.py) records whether each annotation file it read is byte-identical to the tag's copy.
 annotations_freeze:
   tag: annotations-v1
+  path: metrics/annotations   # where the annotation files are in the tag's tree
 
 # Image sets (provenance). images = a key of `dataset`. Sources are read-only; SHA-256 checked before use.
 sets:

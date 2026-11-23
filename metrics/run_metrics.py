@@ -7,6 +7,7 @@
   --images LIST  a file of stems (one per line, # comments), a comma-separated list, or set names (dev_v2, heldout,
                  glossy_dev, glossy_confirm); default: every eval image in config.yaml
   --out          relative paths resolve against metrics/ (runs/ is git-ignored)
+  --annotations  annotation folder (default paths.annotations); e.g. the freeze tag exported with git archive
 The three §7 baselines (all_R, all_L, blur_L) always run alongside. Outputs in --out:
   per_pair.csv   one row per (method, pair): measurements, flags, judge at the config tau, pass/excluded per sweep tau
   profiles.npz   p_I, p_R, p_L per (method, pair): concatenated arrays t, I, R, L + index (method, image, id, start, stop)
@@ -165,9 +166,13 @@ def main():
     ap.add_argument("--name", default="model")
     ap.add_argument("--images")
     ap.add_argument("--config")
+    ap.add_argument("--annotations", help="annotation folder to grade (default: paths.annotations), e.g. an export of "
+                                          "the freeze tag: git archive annotations-v1 metrics/annotations")
     ap.add_argument("--test", action="store_true", help="also score and report the test split (never pooled)")
     a = ap.parse_args()
     cfg = K.load_config(a.config)
+    if a.annotations:
+        cfg["paths"]["annotations"] = str(Path(a.annotations).resolve())
     out = Path(a.out)
     out = out if out.is_absolute() else K.METRICS / out
     out.mkdir(parents=True, exist_ok=True)
