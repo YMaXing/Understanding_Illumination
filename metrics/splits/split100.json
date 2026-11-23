@@ -1,5 +1,5 @@
 {
- "assigned_at": "2026-11-23T22:43:12+00:00",
+ "assigned_at": "2026-11-23T23:29:44+00:00",
  "seed": 20261118,
  "fractions": {
   "train": 0.6,
@@ -12,20 +12,45 @@
   "test": 20
  },
  "no_test_groups": [
-  "dev"
+  "dev",
+  "glossy_dev"
  ],
- "method": "per stratum, the ideal counts n * (0.6, 0.2, 0.2) are floored, then the remaining units go to the\n(stratum, split) cells with the largest fractional parts, subject to each stratum's size and each split's global\ntotal (60 / 20 / 20); ties break by stratum order, then split order. A no-test stratum's ideal is n * (0.75, 0.25, 0)\n(train : val kept at 3 : 1) and its test cell is closed; the other strata share the remaining totals in proportion\nto their size (ideal n * remaining_k / n_others). Within a stratum, the stems sorted by name are permuted with numpy\ndefault_rng(seed + stratum index) and taken in order: train, val, test. Strata are (annotator group, glossy pool,\ntest allowed), sorted, so the stratum indices (and seeds) are unchanged where no group is barred from test.",
+ "pool_totals": {
+  "glossy": {
+   "train": 13,
+   "val": 4,
+   "test": 4
+  },
+  "non-glossy": {
+   "train": 47,
+   "val": 16,
+   "test": 16
+  }
+ },
+ "method": "(annotator group, glossy pool, test allowed). Pools: glossy and non-glossy, each with its own totals (glossy:\n--glossy-totals; non-glossy: 60 / 20 / 20 minus the glossy totals); without --glossy-totals one pool holds all.\nAllocation per pool: per stratum, the ideal counts are floored, then the remaining units go to the (stratum, split)\ncells with the largest fractional parts, subject to each stratum's size and the pool's totals; ties break by stratum\norder, then split order. Ideal: n * (0.6, 0.2, 0.2) when no stratum of the pool is barred from test; a no-test\nstratum's ideal is n * (0.75, 0.25, 0) (train : val 3 : 1) and its test cell is closed, and the pool's other strata\nshare the remaining totals by size (ideal n * remaining_k / n_others).\nOrder: the stems of each (annotator group, glossy pool) stratum, sorted by name, are permuted with numpy\ndefault_rng(seed + its index among those strata, sorted) \u2014 the Checkpoint 5 permutations \u2014 and a test-policy\nsub-stratum takes its stems in that order: train, val, test.",
  "strata": [
   {
+   "pool": "glossy",
+   "annotator_group": "A",
+   "glossy": "glossy",
+   "test_policy": "no test",
+   "n": 12,
+   "train": 9,
+   "val": 3,
+   "test": 0
+  },
+  {
+   "pool": "glossy",
    "annotator_group": "A",
    "glossy": "glossy",
    "test_policy": "test allowed",
-   "n": 21,
-   "train": 11,
-   "val": 4,
-   "test": 6
+   "n": 9,
+   "train": 4,
+   "val": 1,
+   "test": 4
   },
   {
+   "pool": "non-glossy",
    "annotator_group": "A",
    "glossy": "non-glossy",
    "test_policy": "no test",
@@ -35,13 +60,14 @@
    "test": 0
   },
   {
+   "pool": "non-glossy",
    "annotator_group": "B",
    "glossy": "non-glossy",
    "test_policy": "test allowed",
    "n": 54,
-   "train": 30,
+   "train": 28,
    "val": 10,
-   "test": 14
+   "test": 16
   }
  ],
  "images": [
@@ -103,7 +129,7 @@
   },
   {
    "stem": "acharya_mrudula_075",
-   "split": "val",
+   "split": "test",
    "set": "draw54",
    "provenance_group": "draw54",
    "annotator_group": "B",
@@ -175,7 +201,7 @@
   },
   {
    "stem": "adke_neel_007",
-   "split": "val",
+   "split": "test",
    "set": "glossy_confirm",
    "provenance_group": "glossy_confirm",
    "annotator_group": "A",
@@ -247,7 +273,7 @@
   },
   {
    "stem": "adke_neel_083",
-   "split": "train",
+   "split": "val",
    "set": "draw54",
    "provenance_group": "draw54",
    "annotator_group": "B",
@@ -311,7 +337,7 @@
   },
   {
    "stem": "amir_adnan_006",
-   "split": "val",
+   "split": "test",
    "set": "draw54",
    "provenance_group": "draw54",
    "annotator_group": "B",
@@ -351,7 +377,7 @@
   },
   {
    "stem": "amir_adnan_037",
-   "split": "train",
+   "split": "val",
    "set": "draw54",
    "provenance_group": "draw54",
    "annotator_group": "B",
@@ -423,7 +449,7 @@
   },
   {
    "stem": "baskar_akilan_005",
-   "split": "test",
+   "split": "val",
    "set": "glossy_dev",
    "provenance_group": "glossy_dev",
    "annotator_group": "A",
@@ -431,7 +457,7 @@
   },
   {
    "stem": "baskar_akilan_013",
-   "split": "val",
+   "split": "train",
    "set": "glossy_dev",
    "provenance_group": "glossy_dev",
    "annotator_group": "A",
@@ -439,7 +465,7 @@
   },
   {
    "stem": "baskar_akilan_030",
-   "split": "val",
+   "split": "train",
    "set": "glossy_dev",
    "provenance_group": "glossy_dev",
    "annotator_group": "A",
@@ -543,7 +569,7 @@
   },
   {
    "stem": "gade_surabhi_013",
-   "split": "test",
+   "split": "val",
    "set": "glossy_dev",
    "provenance_group": "glossy_dev",
    "annotator_group": "A",
@@ -767,7 +793,7 @@
   },
   {
    "stem": "visaria_keval_036",
-   "split": "test",
+   "split": "val",
    "set": "glossy_dev",
    "provenance_group": "glossy_dev",
    "annotator_group": "A",
@@ -985,6 +1011,106 @@
      "stem": "visaria_keval_069",
      "provenance_group": "glossy_confirm",
      "before": "train",
+     "after": "val"
+    }
+   ]
+  },
+  {
+   "assigned_at": "2026-11-23T22:43:12+00:00",
+   "seed": 20261118,
+   "no_test_groups": [
+    "dev"
+   ],
+   "pool_totals": null,
+   "sha256": "dd32d1bdde992382683de7cf7d21660d082cbe94aff64c0716d9598a2eedfeca",
+   "strata": [
+    {
+     "annotator_group": "A",
+     "glossy": "glossy",
+     "test_policy": "test allowed",
+     "n": 21,
+     "train": 11,
+     "val": 4,
+     "test": 6
+    },
+    {
+     "annotator_group": "A",
+     "glossy": "non-glossy",
+     "test_policy": "no test",
+     "n": 25,
+     "train": 19,
+     "val": 6,
+     "test": 0
+    },
+    {
+     "annotator_group": "B",
+     "glossy": "non-glossy",
+     "test_policy": "test allowed",
+     "n": 54,
+     "train": 30,
+     "val": 10,
+     "test": 14
+    }
+   ],
+   "moved_by_next": [
+    {
+     "stem": "acharya_mrudula_075",
+     "provenance_group": "draw54",
+     "before": "val",
+     "after": "test"
+    },
+    {
+     "stem": "adke_neel_007",
+     "provenance_group": "glossy_confirm",
+     "before": "val",
+     "after": "test"
+    },
+    {
+     "stem": "adke_neel_083",
+     "provenance_group": "draw54",
+     "before": "train",
+     "after": "val"
+    },
+    {
+     "stem": "amir_adnan_006",
+     "provenance_group": "draw54",
+     "before": "val",
+     "after": "test"
+    },
+    {
+     "stem": "amir_adnan_037",
+     "provenance_group": "draw54",
+     "before": "train",
+     "after": "val"
+    },
+    {
+     "stem": "baskar_akilan_005",
+     "provenance_group": "glossy_dev",
+     "before": "test",
+     "after": "val"
+    },
+    {
+     "stem": "baskar_akilan_013",
+     "provenance_group": "glossy_dev",
+     "before": "val",
+     "after": "train"
+    },
+    {
+     "stem": "baskar_akilan_030",
+     "provenance_group": "glossy_dev",
+     "before": "val",
+     "after": "train"
+    },
+    {
+     "stem": "gade_surabhi_013",
+     "provenance_group": "glossy_dev",
+     "before": "test",
+     "after": "val"
+    },
+    {
+     "stem": "visaria_keval_036",
+     "provenance_group": "glossy_dev",
+     "before": "test",
      "after": "val"
     }
    ]

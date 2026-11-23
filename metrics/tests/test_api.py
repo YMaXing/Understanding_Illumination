@@ -19,7 +19,7 @@ from core import io as IO
 from core import retinex as RX
 
 M = Path(__file__).resolve().parent.parent
-STEMS = ["adke_neel_026", "acharya_mrudula_075"]          # two val images (one per annotator group)
+STEMS = ["adke_neel_026", "acharya_mrudula_079"]          # two val images (one per annotator group)
 
 
 def model_pred(cfg, lI):
@@ -52,7 +52,8 @@ def test_api_equals_run_metrics(cfg, grader, tmp_path):
     for s, x in preds.items():
         np.savez(pd / f"{s}.npz", log_R=x)
     out = tmp_path / "out"
-    r = subprocess.run([sys.executable, "-B", str(M / "run_metrics.py"), "--pred", str(pd), "--images", ",".join(STEMS),
+    # the CLI grades --images in the order given; the API in config order (run_metrics' default for whole splits)
+    r = subprocess.run([sys.executable, "-B", str(M / "run_metrics.py"), "--pred", str(pd), "--images", ",".join(grader.stems),
                         "--out", str(out)], cwd=M, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-2000:]
     res = grader.grade(preds)
@@ -68,7 +69,7 @@ def test_api_equals_run_metrics(cfg, grader, tmp_path):
         assert mine == [row[c] for c in REC_COLS + J_COLS], rec["id"]
         assert [" ".join(f"{v:.6f}" for v in rec[k]) for k in ("dI", "dR", "dL")] == [row[k] for k in ("dI", "dR", "dL")]
         for t in res["taus"]:
-            assert str(p["J"][t]["pass"]) == row[f"pass@{t:g}"] and ";".join(p["J"][t]["exclusions"]) == row[f"excluded@{t:g}"]
+            assert as_csv(p["J"][t]["pass"]) == row[f"pass@{t:g}"] and ";".join(p["J"][t]["exclusions"]) == row[f"excluded@{t:g}"]
     # the whole per-split summary block (headline numbers, CIs, sweep, exclusions, strata, per image)
     S = json.loads((out / "summary.json").read_text())
     theirs = S["summary"]["val"]["model"]

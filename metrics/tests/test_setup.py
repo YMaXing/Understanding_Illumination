@@ -42,9 +42,11 @@ def test_split_allocation():
     cnt = AS.allocate([21, 25, 54], [60, 20, 20])
     assert cnt == [[13, 4, 4], [15, 5, 5], [32, 11, 11]]
     assert [sum(c[k] for c in cnt) for k in range(3)] == [60, 20, 20]
-    nt = AS.allocate([21, 25, 54], [60, 20, 20], no_test=[1])               # owner 2026-11-23: dev in train / val only
+    nt = AS.allocate([21, 25, 54], [60, 20, 20], no_test=[1])               # dev barred from test, one pool
     assert nt == [[11, 4, 6], [19, 6, 0], [30, 10, 14]]
     assert [sum(c[k] for c in nt) for k in range(3)] == [60, 20, 20]
+    assert AS.allocate([12, 9], [13, 4, 4], no_test=[0]) == [[9, 3, 0], [4, 1, 4]]          # glossy pool (2026-11-23)
+    assert AS.allocate([25, 54], [47, 16, 16], no_test=[0]) == [[19, 6, 0], [28, 10, 16]]   # non-glossy pool
 
 
 def test_split_record_matches_files(cfg):
@@ -54,9 +56,12 @@ def test_split_record_matches_files(cfg):
         assert K.split_of(cfg, x["stem"]) == x["split"]
     glossy = {x["stem"] for x in rec["images"] if x["glossy_pool"]}
     assert len(glossy) == 21 and glossy <= K.glossy_pool(cfg)
-    assert rec["no_test_groups"] == ["dev"]
-    assert not [x["stem"] for x in rec["images"] if x["provenance_group"] == "dev" and x["split"] == "test"]
+    assert rec["no_test_groups"] == ["dev", "glossy_dev"]
+    assert not [x["stem"] for x in rec["images"] if x["provenance_group"] in ("dev", "glossy_dev") and x["split"] == "test"]
     assert sum(x["provenance_group"] == "dev" for x in rec["images"]) == 25
+    g = [x for x in rec["images"] if x["glossy_pool"]]
+    assert [sum(x["split"] == sp for x in g) for sp in ("train", "val", "test")] == [13, 4, 4]
+    assert {x["provenance_group"] for x in g if x["split"] == "test"} == {"glossy_confirm"}
 
 
 def test_upgrade_1_1_to_1_2():
