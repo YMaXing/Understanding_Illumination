@@ -1,5 +1,5 @@
 {
- "assigned_at": "2026-11-18T20:24:06+00:00",
+ "assigned_at": "2026-11-23T22:43:12+00:00",
  "seed": 20261118,
  "fractions": {
   "train": 0.6,
@@ -11,31 +11,37 @@
   "val": 20,
   "test": 20
  },
- "method": "per stratum, the ideal counts n * (0.6, 0.2, 0.2) are floored, then the remaining units go to the\n(stratum, split) cells with the largest fractional parts, subject to each stratum's size and each split's global\ntotal (60 / 20 / 20); ties break by stratum order, then split order. Within a stratum, the stems sorted by name are\npermuted with numpy default_rng(seed + stratum index) and taken in order: train, val, test.",
+ "no_test_groups": [
+  "dev"
+ ],
+ "method": "per stratum, the ideal counts n * (0.6, 0.2, 0.2) are floored, then the remaining units go to the\n(stratum, split) cells with the largest fractional parts, subject to each stratum's size and each split's global\ntotal (60 / 20 / 20); ties break by stratum order, then split order. A no-test stratum's ideal is n * (0.75, 0.25, 0)\n(train : val kept at 3 : 1) and its test cell is closed; the other strata share the remaining totals in proportion\nto their size (ideal n * remaining_k / n_others). Within a stratum, the stems sorted by name are permuted with numpy\ndefault_rng(seed + stratum index) and taken in order: train, val, test. Strata are (annotator group, glossy pool,\ntest allowed), sorted, so the stratum indices (and seeds) are unchanged where no group is barred from test.",
  "strata": [
   {
    "annotator_group": "A",
    "glossy": "glossy",
+   "test_policy": "test allowed",
    "n": 21,
-   "train": 13,
+   "train": 11,
    "val": 4,
-   "test": 4
+   "test": 6
   },
   {
    "annotator_group": "A",
    "glossy": "non-glossy",
+   "test_policy": "no test",
    "n": 25,
-   "train": 15,
-   "val": 5,
-   "test": 5
+   "train": 19,
+   "val": 6,
+   "test": 0
   },
   {
    "annotator_group": "B",
    "glossy": "non-glossy",
+   "test_policy": "test allowed",
    "n": 54,
-   "train": 32,
-   "val": 11,
-   "test": 11
+   "train": 30,
+   "val": 10,
+   "test": 14
   }
  ],
  "images": [
@@ -57,7 +63,7 @@
   },
   {
    "stem": "acharya_mrudula_039",
-   "split": "test",
+   "split": "val",
    "set": "heldout",
    "provenance_group": "dev",
    "annotator_group": "A",
@@ -113,7 +119,7 @@
   },
   {
    "stem": "acharya_mrudula_079",
-   "split": "test",
+   "split": "val",
    "set": "heldout",
    "provenance_group": "dev",
    "annotator_group": "A",
@@ -129,7 +135,7 @@
   },
   {
    "stem": "acharya_mrudula_101",
-   "split": "val",
+   "split": "train",
    "set": "heldout",
    "provenance_group": "dev",
    "annotator_group": "A",
@@ -137,7 +143,7 @@
   },
   {
    "stem": "acharya_mrudula_103",
-   "split": "val",
+   "split": "train",
    "set": "heldout",
    "provenance_group": "dev",
    "annotator_group": "A",
@@ -185,7 +191,7 @@
   },
   {
    "stem": "adke_neel_026",
-   "split": "train",
+   "split": "val",
    "set": "draw54",
    "provenance_group": "draw54",
    "annotator_group": "B",
@@ -217,7 +223,7 @@
   },
   {
    "stem": "adke_neel_052",
-   "split": "val",
+   "split": "test",
    "set": "draw54",
    "provenance_group": "draw54",
    "annotator_group": "B",
@@ -313,7 +319,7 @@
   },
   {
    "stem": "amir_adnan_016",
-   "split": "val",
+   "split": "test",
    "set": "draw54",
    "provenance_group": "draw54",
    "annotator_group": "B",
@@ -321,7 +327,7 @@
   },
   {
    "stem": "amir_adnan_023",
-   "split": "test",
+   "split": "val",
    "set": "heldout",
    "provenance_group": "dev",
    "annotator_group": "A",
@@ -353,7 +359,7 @@
   },
   {
    "stem": "amir_adnan_044",
-   "split": "val",
+   "split": "test",
    "set": "glossy_confirm",
    "provenance_group": "glossy_confirm",
    "annotator_group": "A",
@@ -433,7 +439,7 @@
   },
   {
    "stem": "baskar_akilan_030",
-   "split": "train",
+   "split": "val",
    "set": "glossy_dev",
    "provenance_group": "glossy_dev",
    "annotator_group": "A",
@@ -497,7 +503,7 @@
   },
   {
    "stem": "baskar_akilan_072",
-   "split": "train",
+   "split": "val",
    "set": "draw54",
    "provenance_group": "draw54",
    "annotator_group": "B",
@@ -585,7 +591,7 @@
   },
   {
    "stem": "taiwei_cui_070",
-   "split": "val",
+   "split": "train",
    "set": "dev_v2",
    "provenance_group": "dev",
    "annotator_group": "A",
@@ -649,7 +655,7 @@
   },
   {
    "stem": "taiwei_cui_084",
-   "split": "test",
+   "split": "val",
    "set": "dev_v2",
    "provenance_group": "dev",
    "annotator_group": "A",
@@ -673,7 +679,7 @@
   },
   {
    "stem": "taiwei_cui_090",
-   "split": "val",
+   "split": "train",
    "set": "dev_v2",
    "provenance_group": "dev",
    "annotator_group": "A",
@@ -729,7 +735,7 @@
   },
   {
    "stem": "visaria_keval_017",
-   "split": "test",
+   "split": "val",
    "set": "heldout",
    "provenance_group": "dev",
    "annotator_group": "A",
@@ -745,7 +751,7 @@
   },
   {
    "stem": "visaria_keval_020",
-   "split": "val",
+   "split": "test",
    "set": "draw54",
    "provenance_group": "draw54",
    "annotator_group": "B",
@@ -777,7 +783,7 @@
   },
   {
    "stem": "visaria_keval_042",
-   "split": "val",
+   "split": "test",
    "set": "glossy_confirm",
    "provenance_group": "glossy_confirm",
    "annotator_group": "A",
@@ -793,7 +799,7 @@
   },
   {
    "stem": "visaria_keval_069",
-   "split": "train",
+   "split": "val",
    "set": "glossy_confirm",
    "provenance_group": "glossy_confirm",
    "annotator_group": "A",
@@ -838,6 +844,150 @@
    "provenance_group": "glossy_confirm",
    "annotator_group": "A",
    "glossy_pool": true
+  }
+ ],
+ "history": [
+  {
+   "assigned_at": "2026-11-18T20:24:06+00:00",
+   "seed": 20261118,
+   "no_test_groups": [],
+   "sha256": "a971381799981c7a5cf371fb0b144a5961d1afcf12ae9cb499f1af9e7499e5cf",
+   "strata": [
+    {
+     "annotator_group": "A",
+     "glossy": "glossy",
+     "n": 21,
+     "train": 13,
+     "val": 4,
+     "test": 4
+    },
+    {
+     "annotator_group": "A",
+     "glossy": "non-glossy",
+     "n": 25,
+     "train": 15,
+     "val": 5,
+     "test": 5
+    },
+    {
+     "annotator_group": "B",
+     "glossy": "non-glossy",
+     "n": 54,
+     "train": 32,
+     "val": 11,
+     "test": 11
+    }
+   ],
+   "moved_by_next": [
+    {
+     "stem": "acharya_mrudula_039",
+     "provenance_group": "dev",
+     "before": "test",
+     "after": "val"
+    },
+    {
+     "stem": "acharya_mrudula_079",
+     "provenance_group": "dev",
+     "before": "test",
+     "after": "val"
+    },
+    {
+     "stem": "acharya_mrudula_101",
+     "provenance_group": "dev",
+     "before": "val",
+     "after": "train"
+    },
+    {
+     "stem": "acharya_mrudula_103",
+     "provenance_group": "dev",
+     "before": "val",
+     "after": "train"
+    },
+    {
+     "stem": "adke_neel_026",
+     "provenance_group": "draw54",
+     "before": "train",
+     "after": "val"
+    },
+    {
+     "stem": "adke_neel_052",
+     "provenance_group": "draw54",
+     "before": "val",
+     "after": "test"
+    },
+    {
+     "stem": "amir_adnan_016",
+     "provenance_group": "draw54",
+     "before": "val",
+     "after": "test"
+    },
+    {
+     "stem": "amir_adnan_023",
+     "provenance_group": "dev",
+     "before": "test",
+     "after": "val"
+    },
+    {
+     "stem": "amir_adnan_044",
+     "provenance_group": "glossy_confirm",
+     "before": "val",
+     "after": "test"
+    },
+    {
+     "stem": "baskar_akilan_030",
+     "provenance_group": "glossy_dev",
+     "before": "train",
+     "after": "val"
+    },
+    {
+     "stem": "baskar_akilan_072",
+     "provenance_group": "draw54",
+     "before": "train",
+     "after": "val"
+    },
+    {
+     "stem": "taiwei_cui_070",
+     "provenance_group": "dev",
+     "before": "val",
+     "after": "train"
+    },
+    {
+     "stem": "taiwei_cui_084",
+     "provenance_group": "dev",
+     "before": "test",
+     "after": "val"
+    },
+    {
+     "stem": "taiwei_cui_090",
+     "provenance_group": "dev",
+     "before": "val",
+     "after": "train"
+    },
+    {
+     "stem": "visaria_keval_017",
+     "provenance_group": "dev",
+     "before": "test",
+     "after": "val"
+    },
+    {
+     "stem": "visaria_keval_020",
+     "provenance_group": "draw54",
+     "before": "val",
+     "after": "test"
+    },
+    {
+     "stem": "visaria_keval_042",
+     "provenance_group": "glossy_confirm",
+     "before": "val",
+     "after": "test"
+    },
+    {
+     "stem": "visaria_keval_069",
+     "provenance_group": "glossy_confirm",
+     "before": "train",
+     "after": "val"
+    }
+   ]
   }
  ]
 }
