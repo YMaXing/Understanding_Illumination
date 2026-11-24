@@ -8,9 +8,9 @@ Gate (any failure refuses; nothing is tagged):
   2. every image file passes the schema;
   3. coverage: no val or test image has a zero count in i, m, random s or d without an exhausted mark for that type
      (b is exempt; tools/coverage.py --zeros lists them);
-  4. random-s provenance: every random-pool s pair is linked from a seed-log entry (pair_id) and has an end within
-     annotate.nudge_max_px of its seed (a pair moved further is no longer a uniform draw); --allow-seed-drift reports
-     these instead of refusing;
+  4. random-s provenance, reported (owner 2026-11-23: freeze as is): random-pool s pairs not linked from a seed-log
+     entry (pair_id) or with no end within annotate.nudge_max_px of their seed (moved after acceptance, so no longer
+     a uniform draw) are counted per split and written into the tag message; --refuse-seed-drift refuses instead;
   5. TAG does not exist yet.
 With --apply: an annotated tag TAG on the metrics-v1 commit (message: the gate summary). Local only: annotation tags
 point into metrics-v1, which is never pushed; never push them.
@@ -60,7 +60,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("tag")
     ap.add_argument("--apply", action="store_true")
-    ap.add_argument("--allow-seed-drift", action="store_true")
+    ap.add_argument("--refuse-seed-drift", action="store_true")
     a = ap.parse_args()
     cfg = K.load_config()
     ann = K.repo_path(cfg["paths"]["annotations"])
@@ -104,7 +104,7 @@ def main():
     if any(nd.values()):
         msg = (f"4. random s pairs whose seed end is > {nudge} px from their seed (or unlinked): train {nd['train']}, val "
                f"{nd['val']}, test {nd['test']} of {n_rand}")
-        (notes if a.allow_seed_drift else errors).append(msg + ("" if a.allow_seed_drift else " (--allow-seed-drift to freeze anyway)"))
+        (errors if a.refuse_seed_drift else notes).append(msg)
     if git("rev-parse", "--verify", "-q", f"refs/tags/{a.tag}", ok=True):
         errors.append(f"5. tag {a.tag} exists")
     n_pairs = sum(len(f["pairs"]) for f in files.values())
