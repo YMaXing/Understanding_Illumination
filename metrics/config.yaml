@@ -51,6 +51,9 @@ thresholds:
   snr_divisor: 3             # low-SNR if RMS_c sqrt(SE_A^2 + SE_B^2) on ℓI > tau / snr_divisor
   alpha_min_factor: 2        # alpha undefined when ||ΔℓI|| < alpha_min_factor * tau
   bin_eps: 1.0e-4            # numerical slack at the 0 and 1 bin edges (float32 predictions give |alpha err| <~ 1e-5)
+  tie_slack: 1.0e-5          # Q11 (owner 2026-11-23): widened profile rule H_R <= max(tau, H_I) + tie_slack. Where ℓR = ℓI
+                             # along a band, H_R = H_I exactly: an intended pass. float32 moves H_R by <= 4.7e-7 (measured);
+                             # without the slack 144 train + val random s pairs flipped to fail. No other comparison changes.
 
 # Sensor noise (Delta Q1): low_snr uses the SE of the patch median from this model, imported (never copied).
 #   model(I) -> [(g, r2)] per channel, var(I_c) = g * I_c + r2 (DN^2). Per pixel sigma_log = sqrt(g I + r2) / I;

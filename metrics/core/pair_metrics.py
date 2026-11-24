@@ -11,7 +11,8 @@ d_L (same illumination, different material: drift diagnostic), d_unscored (other
   E: i, s_*, d_R -> ||ΔℓR||;  m, d_L -> ||ΔℓL||;  b, d_unscored -> none.
   H: i, s_* -> H_R;  m -> H_L;  b, d_* -> none (d is endpoint-only).
 Tolerances: plain = tau for E and H. Widened (Delta Q1) for the R-flat kinds (i, s_*, d_R): E <= max(tau,
-k_tex * se_tex), H_R <= max(tau, H_I) [or H_ref with texture.profile_ref: iso]; m and d_L keep plain tau.
+k_tex * se_tex), H_R <= max(tau, H_I) + tie_slack (Q11, 1e-5: an exact tie is a pass whatever the precision) [or
+max(tau, H_ref) with texture.profile_ref: iso]; m and d_L keep plain tau. No other comparison has a slack.
 low_contrast (i, m): ||ΔℓI|| <= tau at the judged tau; excluded from Split (no split information). "pass" (the headline) is the widened rule.
 Endpoint P(ℓL) := P(ℓI) - P(ℓR) and p_L := p_I - p_R (one degree of freedom per pixel, §1), so ΔℓL = ΔℓI - ΔℓR exactly.
 Split fraction alpha = ΔℓL·ΔℓI / ΔℓI·ΔℓI, undefined when ||ΔℓI|| < alpha_min_factor * tau. Bins (failing i: alpha,
@@ -172,8 +173,11 @@ def judge(rec, tau, cfg):
         if k in R_FLAT:
             st = rec["se_tex"]
             tolE_w = max(tau, cfg["texture"]["k_tex"] * st) if np.isfinite(st) else tau
-            ref = rec["H_ref"] if cfg["texture"].get("profile_ref", "H_I") == "iso" else rec["H_I"]
+            iso = cfg["texture"].get("profile_ref", "H_I") == "iso"
+            ref = rec["H_ref"] if iso else rec["H_I"]
             tolH_w = max(tau, ref) if np.isfinite(ref) else tau
+            if not iso:                                    # Q11: an exact tie H_R = H_I is an intended pass, in any precision
+                tolH_w += T.get("tie_slack", 0.0)
         has_H = rec["H_kind"] is not None
         for name, tE, tH in (("plain", tau, tau), ("wide", tolE_w, tolH_w)):
             ok = _le(rec["E"], tE) and (not has_H or _le(rec["H"], tH))

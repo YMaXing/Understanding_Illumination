@@ -109,7 +109,8 @@ entry = sel.update(res, name="step_1000")   # + Leak and Long-range, flagged whe
 
 Error rate = failing / eligible pairs, micro over pairs. A pair passes when its endpoint error E and its profile
 excursion H are within tolerance: plain τ = 0.10; widened for R-flat kinds (i, s, same-material d): E ≤ max(τ, 2.5 ·
-se_tex), H_R ≤ max(τ, H_I), with σ_t = 3 px on textured pairs. Excluded from headlines (and counted): low SNR
+se_tex), H_R ≤ max(τ, H_I) + 10⁻⁵ (an exact tie H_R = H_I passes in any precision; Q11), with σ_t = 3 px on
+textured pairs. Excluded from headlines (and counted): low SNR
 (sensor-noise model), invalid patches, unsure, low_contrast (i, m with ‖ΔℓI‖ ≤ τ), b pairs, targeted s,
 same-illumination different-material d, unscored d labels.
 

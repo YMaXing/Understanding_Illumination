@@ -332,7 +332,7 @@ def render_md(meta, summ, dense, le, cfg):
          f"config SHA-256 `{meta['config_sha256'][:12]}` · git HEAD `{(meta['git']['head'] or '')[:10]}` "
          f"({meta['git']['head_branch']}), metrics-v1 `{(meta['git']['metrics_v1'] or '')[:10]}`, metrics/ matches "
          f"metrics-v1: {meta['git'].get('metrics_matches_metrics_v1')} · detector arm `{meta['detector_versions']['detector_arm']}`", "",
-         "Headline = the widened rule (R-flat kinds: E <= max(tau, 2.5 se_tex), H_R <= max(tau, H_I), sigma_t 3 px on "
+         "Headline = the widened rule (R-flat kinds: E <= max(tau, 2.5 se_tex), H_R <= max(tau, H_I) + 1e-5, sigma_t 3 px on "
          "textured pairs; m plain tau). Plain-tau values in brackets. Error rates are micro over eligible pairs; CIs: "
          f"cluster bootstrap over images ({cfg['aggregate']['bootstrap_n']} resamples, seed {cfg['aggregate']['bootstrap_seed']}). "
          "Never read the composite alone.", ""]

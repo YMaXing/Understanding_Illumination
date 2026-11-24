@@ -120,6 +120,9 @@ def test_cli_prediction_path(cfg, tmp_path):
     for k in mod:
         assert (mod[k]["pass_wide"], mod[k]["bin_wide"], mod[k]["exclusions"]) == \
                (base[k]["pass_wide"], base[k]["bin_wide"], base[k]["exclusions"]), k
+    tie = mod.get("t=1795055865898")                       # Q11: float32 H_R = H_I + 1e-7, an exact tie: passes
+    if tie:
+        assert tie["pass_wide"] == "True" and float(tie["H_R"]) > float(tie["H_I"])
     for f in ("per_pair.csv", "profiles.npz", "per_image.csv", "summary.json", "summary.md"):
         assert (out / f).exists()
 
@@ -163,3 +166,16 @@ def test_report_blocks_by_split(cfg, tmp_path):
     assert "Train - val gap" in md and "Data split: train" in md and "Data split: val" in md and "Data split: test" not in md
     rows = list(csv.DictReader(open(out / "per_pair.csv", newline="")))
     assert {x["data_split"] for x in rows} == {"train", "val"} and {x["used_in_loss"] for x in rows} == {"False"}
+
+
+def test_q11_tie_slack(cfg):
+    """Q11 (owner 2026-11-23): the widened profile rule is H_R <= max(tau, H_I) + 1e-5; nothing else has a slack."""
+    from core import pair_metrics as PM
+    base = dict(kind="s_random", E_kind="R", H_kind="H_R", E=0.01, nI=0.05, se_tex=0.001, se_noise=0.001, alpha=float("nan"),
+                H_I=0.15, H_ref=float("nan"), invalid=False, confidence="sure", nR=0.01, nL=0.0)
+    j = lambda **kw: PM.judge(dict(base, **kw), 0.10, cfg)
+    assert j(H=0.15)["pass_wide"] and j(H=0.15 + 5e-7)["pass_wide"]               # tie, float32-sized excess
+    assert not j(H=0.15 + 2e-5)["pass_wide"]
+    assert j(H=0.15)["tolH_wide"] == 0.15 + cfg["thresholds"]["tie_slack"]
+    assert not j(H=0.15)["pass_plain"] and j(H=0.10)["pass_plain"] and not j(H=0.10 + 5e-7)["pass_plain"]   # plain tau
+    assert not j(E=0.10 + 5e-7, H=0.0)["pass_wide"]                                  # E tolerance: no slack
