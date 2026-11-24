@@ -4141,3 +4141,33 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
     - R-dev-254, R-dev-127, R-dev-077.
 - **Reporting statement (replaces the earlier one):** i → m was measured on matched i controls only; i pairs outside
   that population were not reviewed.
+
+## 2026-11-24: Dev sub-deck review, Phase B results (`walkthrough/study1/subdeck_review.md`)
+
+- **Deck:**
+  - 88 m: arm A 40, arm B 35, anchors 12, and R-dev-379.
+  - 30 i: Study 3 matched controls.
+  - Blind set: 84 non-anchor items (54 m, 30 i). 34 previously unblinded items are reported alongside.
+- **No label-type correction**, primary and every sensitivity. m → i: 0 of 54 blind m cases (0 of 88 with the
+  unblinded items). i → m: 0 of 30 blind i controls.
+- **Status shares, primary** (|s(4)|/π-weighted, 95% image bootstrap):
+  - i controls: should relax 0.869 [0.631, 1.000]; indifferent 0.131 (thin shadows).
+  - m cases: should not relax 0.346 [0.113, 0.706]; indifferent 0.613 [0.214, 0.881] (17 geometry-covered material
+    + geometry, 7 relaxed only by contours < 16 px, 1 thin shadow); unresolved 0.041.
+- **labels_v2** (`outputs/study1/phaseb/labels_v2/`, with a diff log; frozen labels untouched): 0 type changes, 41
+  indifferent, 2 unresolved. Sensitivity columns: S1 makes 3 m pairs b; S2a makes R-dev-304 b.
+- **Corrected dev metrics** (working default): every change within ±0.03, every CI including 0.
+  - Weight-rule confusion 0.253 → 0.240 (Δ −0.013 [−0.051, +0.020]).
+  - Lightness-like confusion 0.384 → 0.370.
+  - Recall 0.951 → 0.950.
+  - The change comes only from indifferent exclusions.
+- **Phase 1 lightness-like AUCs on labels_v2:** unchanged (|Δ| ≤ 0.002).
+- **Discovery** ("brighter side brighter than any sunlit surface of the darker material"): yes on 0 of 30 i
+  controls, and on 25 of 40 lightness-like m cases (0.518 [0.192, 0.902]).
+- **Hashes:**
+  - `outputs/study1/review_subdeck/verdicts_merged_v2.json`: `5eb42914319aa4f1128d26718aea5c5125c7f3df845b30c44962c00c083f06b3`
+  - `outputs/precision_char/review/exports/precision_review_dev_2026-11-24T19-05-40.json`: `d8db020f6bf749e0ba2c2766f24500d8e912eb30ca5310aec7ec9168e7390d0f`
+  - `outputs/study1/phaseb/results.json`: `39b9c1ddc8a0a5a4908887a108349c3c7c40d19abb5305726c75bb2a06f629ac`
+  - `outputs/study1/phaseb/auc_labels_v2.json`: `171640d0214669e9896ce811f497900d06a00920d663817d87fc5a0fd8d86ca2`
+  - `outputs/study1/phaseb/labels_v2/frozen_v2_pairs_labels_v2.csv`: `3a4046b393d97be37cdb97a456cff2246c04840efc266bed63566d9fb7ce39b3`
+  - `outputs/study1/phaseb/labels_v2/diff_log.csv`: `dbb388adbffe0f985b2fec0feda7c6b5b8ea23e67a273e5bcdb14b99d66e70fd`
