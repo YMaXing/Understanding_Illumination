@@ -1487,5 +1487,12 @@
   }
  ],
  "legacy": {},
- "deleted_pairs": []
+ "deleted_pairs": [],
+ "exhausted": {
+  "i": {
+   "by": "yueren",
+   "at": "2026-11-24T00:10:49.360Z",
+   "note": "Shadows are either on fine tiles of varying tones or glasses."
+  }
+ }
 }

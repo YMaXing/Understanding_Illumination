@@ -1122,12 +1122,12 @@
    "A": {
     "x": 296,
     "y": 499,
-    "r": 4
+    "r": 2
    },
    "B": {
     "x": 304,
     "y": 516,
-    "r": 4
+    "r": 2
    },
    "confidence": "sure",
    "used_in_loss": false,
@@ -1135,7 +1135,127 @@
    "annotator": "annotator_b",
    "created": "2026-11-22T00:36:57.793Z",
    "note": "",
-   "schema_version": "1.2"
+   "schema_version": "1.2",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-24T00:07:09.539Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-24T00:07:08.452Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 296,
+       "y": 499,
+       "r": 4
+      },
+      "B": {
+       "x": 304,
+       "y": 516,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 296,
+       "y": 499,
+       "r": 2
+      },
+      "B": {
+       "x": 304,
+       "y": 516,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:07:08.632Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 296,
+       "y": 499,
+       "r": 3
+      },
+      "B": {
+       "x": 304,
+       "y": 516,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 296,
+       "y": 499,
+       "r": 2
+      },
+      "B": {
+       "x": 304,
+       "y": 516,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:07:08.780Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 296,
+       "y": 499,
+       "r": 2
+      },
+      "B": {
+       "x": 304,
+       "y": 516,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 296,
+       "y": 499,
+       "r": 2
+      },
+      "B": {
+       "x": 304,
+       "y": 516,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:07:09.539Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 296,
+       "y": 499,
+       "r": 1
+      },
+      "B": {
+       "x": 304,
+       "y": 516,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 296,
+       "y": 499,
+       "r": 2
+      },
+      "B": {
+       "x": 304,
+       "y": 516,
+       "r": 2
+      }
+     }
+    }
+   ]
   },
   {
    "id": "t=1795307824010",
@@ -1597,14 +1717,14 @@
    "image": "gade_surabhi_008",
    "type": "i",
    "A": {
-    "x": 641,
-    "y": 891,
-    "r": 4
+    "x": 633,
+    "y": 879,
+    "r": 3
    },
    "B": {
     "x": 596,
     "y": 868,
-    "r": 4
+    "r": 3
    },
    "confidence": "sure",
    "used_in_loss": false,
@@ -1613,7 +1733,117 @@
    "created": "2026-11-22T00:38:38.098Z",
    "note": "",
    "schema_version": "1.2",
-   "lit_end": "B"
+   "lit_end": "B",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-24T00:08:43.677Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-24T00:08:37.901Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 641,
+       "y": 891,
+       "r": 4
+      },
+      "B": {
+       "x": 596,
+       "y": 868,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 633,
+       "y": 879,
+       "r": 3
+      },
+      "B": {
+       "x": 596,
+       "y": 868,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:08:38.068Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 641,
+       "y": 891,
+       "r": 3
+      },
+      "B": {
+       "x": 596,
+       "y": 868,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 633,
+       "y": 879,
+       "r": 3
+      },
+      "B": {
+       "x": 596,
+       "y": 868,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:08:38.824Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 641,
+       "y": 891,
+       "r": 2
+      },
+      "B": {
+       "x": 596,
+       "y": 868,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 633,
+       "y": 879,
+       "r": 3
+      },
+      "B": {
+       "x": 596,
+       "y": 868,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:08:43.677Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 641,
+       "y": 891,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 633,
+       "y": 879,
+       "r": 3
+      }
+     }
+    }
+   ]
   },
   {
    "id": "t=1795307921893",
@@ -1965,30 +2195,6 @@
    "pool": "random"
   },
   {
-   "id": "t=1795388668360",
-   "image": "gade_surabhi_008",
-   "type": "s",
-   "A": {
-    "x": 328,
-    "y": 497,
-    "r": 4
-   },
-   "B": {
-    "x": 354,
-    "y": 506,
-    "r": 4
-   },
-   "confidence": "sure",
-   "used_in_loss": false,
-   "overlay_seen": false,
-   "annotator": "annotator_b",
-   "created": "2026-11-22T23:04:28.360Z",
-   "note": "",
-   "schema_version": "1.2",
-   "lighting": "lit",
-   "pool": "random"
-  },
-  {
    "id": "t=1795388682959",
    "image": "gade_surabhi_008",
    "type": "s",
@@ -2041,13 +2247,13 @@
    "image": "gade_surabhi_008",
    "type": "s",
    "A": {
-    "x": 480,
-    "y": 762,
+    "x": 469,
+    "y": 789,
     "r": 4
    },
    "B": {
-    "x": 509,
-    "y": 778,
+    "x": 497,
+    "y": 793,
     "r": 4
    },
    "confidence": "sure",
@@ -2058,15 +2264,76 @@
    "note": "",
    "schema_version": "1.2",
    "lighting": "lit",
-   "pool": "random"
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-24T00:08:22.550Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:08:20.420Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 480,
+       "y": 762,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 469,
+       "y": 789,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:08:21.581Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 509,
+       "y": 778,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 497,
+       "y": 793,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:08:22.550Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 475,
+       "y": 795,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 469,
+       "y": 789,
+       "r": 4
+      }
+     }
+    }
+   ]
   },
   {
    "id": "t=1795388716843",
    "image": "gade_surabhi_008",
    "type": "s",
    "A": {
-    "x": 693,
-    "y": 705,
+    "x": 687,
+    "y": 708,
     "r": 4
    },
    "B": {
@@ -2082,7 +2349,30 @@
    "note": "",
    "schema_version": "1.2",
    "lighting": "lit",
-   "pool": "random"
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-24T00:08:27.401Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:08:27.401Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 693,
+       "y": 705,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 687,
+       "y": 708,
+       "r": 4
+      }
+     }
+    }
+   ]
   },
   {
    "id": "t=1795388728394",
@@ -2791,6 +3081,923 @@
       "A": {
        "x": 251,
        "y": 551,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795478621961",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 631,
+    "y": 988,
+    "r": 4
+   },
+   "B": {
+    "x": 157,
+    "y": 839,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:03:41.961Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795478628889",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 251,
+    "y": 538,
+    "r": 3
+   },
+   "B": {
+    "x": 158,
+    "y": 538,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:03:48.889Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-24T00:03:54.713Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-24T00:03:50.754Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 250,
+       "y": 536,
+       "r": 4
+      },
+      "B": {
+       "x": 158,
+       "y": 538,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 251,
+       "y": 538,
+       "r": 3
+      },
+      "B": {
+       "x": 158,
+       "y": 538,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:03:54.713Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 250,
+       "y": 536,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 251,
+       "y": 538,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795478638089",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 190,
+    "y": 530,
+    "r": 4
+   },
+   "B": {
+    "x": 84,
+    "y": 664,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:03:58.089Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795478643742",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 596,
+    "y": 561,
+    "r": 4
+   },
+   "B": {
+    "x": 383,
+    "y": 520,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:04:03.742Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795478654646",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 725,
+    "y": 600,
+    "r": 4
+   },
+   "B": {
+    "x": 467,
+    "y": 602,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:04:14.646Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795478678376",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 674,
+    "y": 923,
+    "r": 2
+   },
+   "B": {
+    "x": 341,
+    "y": 783,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:04:38.376Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-24T00:04:50.852Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-24T00:04:40.603Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 674,
+       "y": 923,
+       "r": 4
+      },
+      "B": {
+       "x": 243,
+       "y": 749,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 674,
+       "y": 923,
+       "r": 2
+      },
+      "B": {
+       "x": 341,
+       "y": 783,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:04:40.772Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 674,
+       "y": 923,
+       "r": 3
+      },
+      "B": {
+       "x": 243,
+       "y": 749,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 674,
+       "y": 923,
+       "r": 2
+      },
+      "B": {
+       "x": 341,
+       "y": 783,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:04:40.927Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 674,
+       "y": 923,
+       "r": 2
+      },
+      "B": {
+       "x": 243,
+       "y": 749,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 674,
+       "y": 923,
+       "r": 2
+      },
+      "B": {
+       "x": 341,
+       "y": 783,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:04:41.442Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 674,
+       "y": 923,
+       "r": 1
+      },
+      "B": {
+       "x": 243,
+       "y": 749,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 674,
+       "y": 923,
+       "r": 2
+      },
+      "B": {
+       "x": 341,
+       "y": 783,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:04:50.852Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 243,
+       "y": 749,
+       "r": 2
+      }
+     },
+     "after": {
+      "B": {
+       "x": 341,
+       "y": 783,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795478698297",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 26,
+    "y": 952,
+    "r": 4
+   },
+   "B": {
+    "x": 54,
+    "y": 780,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:04:58.297Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-24T00:05:02.727Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:05:02.727Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 31,
+       "y": 936,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 26,
+       "y": 952,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795478710084",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 144,
+    "y": 956,
+    "r": 4
+   },
+   "B": {
+    "x": 91,
+    "y": 776,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:05:10.084Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795478740836",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 351,
+    "y": 722,
+    "r": 4
+   },
+   "B": {
+    "x": 240,
+    "y": 917,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:05:40.836Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795478748838",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 688,
+    "y": 1013,
+    "r": 4
+   },
+   "B": {
+    "x": 157,
+    "y": 839,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:05:48.838Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-24T00:05:54.329Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:05:54.329Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 168,
+       "y": 841,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 157,
+       "y": 839,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795478761913",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 164,
+    "y": 755,
+    "r": 2
+   },
+   "B": {
+    "x": 36,
+    "y": 738,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:06:01.913Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-24T00:06:08.265Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-24T00:06:04.010Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 171,
+       "y": 753,
+       "r": 4
+      },
+      "B": {
+       "x": 36,
+       "y": 738,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 164,
+       "y": 755,
+       "r": 2
+      },
+      "B": {
+       "x": 36,
+       "y": 738,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:06:05.452Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 171,
+       "y": 753,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 164,
+       "y": 755,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:06:05.572Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 168,
+       "y": 754,
+       "r": 3
+      },
+      "B": {
+       "x": 36,
+       "y": 738,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 164,
+       "y": 755,
+       "r": 2
+      },
+      "B": {
+       "x": 36,
+       "y": 738,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:06:06.447Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 168,
+       "y": 754,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 164,
+       "y": 755,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:06:06.499Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 167,
+       "y": 755,
+       "r": 2
+      },
+      "B": {
+       "x": 36,
+       "y": 738,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 164,
+       "y": 755,
+       "r": 2
+      },
+      "B": {
+       "x": 36,
+       "y": 738,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:06:07.246Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 167,
+       "y": 755,
+       "r": 1
+      },
+      "B": {
+       "x": 36,
+       "y": 738,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 164,
+       "y": 755,
+       "r": 2
+      },
+      "B": {
+       "x": 36,
+       "y": 738,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:06:08.265Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 167,
+       "y": 755,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 164,
+       "y": 755,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795478791823",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 234,
+    "y": 656,
+    "r": 4
+   },
+   "B": {
+    "x": 225,
+    "y": 602,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:06:31.823Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795478840565",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 597,
+    "y": 437,
+    "r": 4
+   },
+   "B": {
+    "x": 598,
+    "y": 356,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:07:20.565Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-24T00:07:23.605Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-24T00:07:23.605Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 596,
+       "y": 441,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 597,
+       "y": 437,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795478863210",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 108,
+    "y": 515,
+    "r": 4
+   },
+   "B": {
+    "x": 9,
+    "y": 512,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:07:43.211Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795478870352",
+   "image": "gade_surabhi_008",
+   "type": "d",
+   "A": {
+    "x": 22,
+    "y": 230,
+    "r": 2
+   },
+   "B": {
+    "x": 96,
+    "y": 365,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-24T00:07:50.352Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-24T00:07:53.432Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-24T00:07:52.718Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 22,
+       "y": 230,
+       "r": 4
+      },
+      "B": {
+       "x": 96,
+       "y": 365,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 22,
+       "y": 230,
+       "r": 2
+      },
+      "B": {
+       "x": 96,
+       "y": 365,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:07:52.888Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 22,
+       "y": 230,
+       "r": 3
+      },
+      "B": {
+       "x": 96,
+       "y": 365,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 22,
+       "y": 230,
+       "r": 2
+      },
+      "B": {
+       "x": 96,
+       "y": 365,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:07:53.045Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 22,
+       "y": 230,
+       "r": 2
+      },
+      "B": {
+       "x": 96,
+       "y": 365,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 22,
+       "y": 230,
+       "r": 2
+      },
+      "B": {
+       "x": 96,
+       "y": 365,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-24T00:07:53.432Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 22,
+       "y": 230,
+       "r": 1
+      },
+      "B": {
+       "x": 96,
+       "y": 365,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 22,
+       "y": 230,
+       "r": 2
+      },
+      "B": {
+       "x": 96,
+       "y": 365,
        "r": 2
       }
      }
@@ -3617,6 +4824,155 @@
         "x": 151,
         "y": 557,
         "r": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "t=1795388668360",
+   "deleted_at": "2026-11-24T00:07:05.284Z",
+   "deleted_by": "yueren",
+   "pair": {
+    "id": "t=1795388668360",
+    "image": "gade_surabhi_008",
+    "type": "s",
+    "A": {
+     "x": 328,
+     "y": 497,
+     "r": 2
+    },
+    "B": {
+     "x": 354,
+     "y": 506,
+     "r": 2
+    },
+    "confidence": "sure",
+    "used_in_loss": false,
+    "overlay_seen": false,
+    "annotator": "annotator_b",
+    "created": "2026-11-22T23:04:28.360Z",
+    "note": "",
+    "schema_version": "1.2",
+    "lighting": "lit",
+    "pool": "random",
+    "last_edited_by": "yueren",
+    "edited": "2026-11-24T00:06:42.293Z",
+    "history": [
+     {
+      "op": "r",
+      "at": "2026-11-24T00:06:40.186Z",
+      "by": "yueren",
+      "before": {
+       "A": {
+        "x": 328,
+        "y": 497,
+        "r": 4
+       },
+       "B": {
+        "x": 354,
+        "y": 506,
+        "r": 4
+       }
+      },
+      "after": {
+       "A": {
+        "x": 328,
+        "y": 497,
+        "r": 2
+       },
+       "B": {
+        "x": 354,
+        "y": 506,
+        "r": 2
+       }
+      }
+     },
+     {
+      "op": "r",
+      "at": "2026-11-24T00:06:40.396Z",
+      "by": "yueren",
+      "before": {
+       "A": {
+        "x": 328,
+        "y": 497,
+        "r": 3
+       },
+       "B": {
+        "x": 354,
+        "y": 506,
+        "r": 3
+       }
+      },
+      "after": {
+       "A": {
+        "x": 328,
+        "y": 497,
+        "r": 2
+       },
+       "B": {
+        "x": 354,
+        "y": 506,
+        "r": 2
+       }
+      }
+     },
+     {
+      "op": "r",
+      "at": "2026-11-24T00:06:41.432Z",
+      "by": "yueren",
+      "before": {
+       "A": {
+        "x": 328,
+        "y": 497,
+        "r": 2
+       },
+       "B": {
+        "x": 354,
+        "y": 506,
+        "r": 2
+       }
+      },
+      "after": {
+       "A": {
+        "x": 328,
+        "y": 497,
+        "r": 2
+       },
+       "B": {
+        "x": 354,
+        "y": 506,
+        "r": 2
+       }
+      }
+     },
+     {
+      "op": "r",
+      "at": "2026-11-24T00:06:42.293Z",
+      "by": "yueren",
+      "before": {
+       "A": {
+        "x": 328,
+        "y": 497,
+        "r": 1
+       },
+       "B": {
+        "x": 354,
+        "y": 506,
+        "r": 1
+       }
+      },
+      "after": {
+       "A": {
+        "x": 328,
+        "y": 497,
+        "r": 2
+       },
+       "B": {
+        "x": 354,
+        "y": 506,
+        "r": 2
        }
       }
      }
