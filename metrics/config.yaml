@@ -170,7 +170,7 @@ aggregate:
 # Annotation freeze (owner 2026-11-23): the git tag of the definitive annotations. Every grading run (run_metrics.py,
 # core/api.py) records whether each annotation file it read is byte-identical to the tag's copy.
 annotations_freeze:
-  tag: annotations-v1
+  tag: annotations-v1.1
   path: metrics/annotations   # where the annotation files are in the tag's tree
 
 # Image sets (provenance). images = a key of `dataset`. Sources are read-only; SHA-256 checked before use.

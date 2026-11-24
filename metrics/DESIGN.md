@@ -492,3 +492,21 @@ Owner rulings, 2026-11-23. They override Part A and earlier deltas where they di
 - **Input check.** `grade(log_I_input=...)` fits the log I the network received against ℓI per image (one slope,
   per-channel offsets) and refuses the grading when the slope differs from 1 by more than 1e-3, naming the slope
   and the unscaling. The log-range warning stays.
+
+## Deltas from 2026-11-23, third set (Q11, freeze gate, annotations-v1.1)
+
+Owner rulings, 2026-11-23. They override Part A and earlier deltas where they differ.
+
+- **Q11. Widened profile rule: H_R <= max(τ, H_I) + 1e-5** (R-flat kinds; `thresholds.tie_slack`). An exact tie
+  H_R = H_I (ℓR equal to ℓI along the band) is an intended pass, in float64 and float32 alike. No other comparison
+  changes: plain τ, the E tolerances, the iso H_ref option and the bins have no slack.
+- **Freeze gate** (`tools/freeze.py`): coverage is re-checked before tagging; the freeze is refused if any val or test
+  image has a zero count in i, m, random s or d without an exhausted mark (b is exempt), if the annotations on disk
+  differ from metrics-v1, if a file fails the schema, or if the tag exists.
+- **Random-s seed drift: frozen as is.** Random-pool s pairs whose seed end was later moved more than nudge_max_px
+  (10 px) from the logged seed stay random s pairs and count in Leak (177 of 1667; val 12, test 2). The gate reports
+  them in the tag message. The tool is not changed (annotation is finished).
+- **annotations-v1.1** is the freeze (local tag, never pushed); `annotations_freeze.tag` names it. The earlier local
+  tag annotations-v1 was deleted.
+- **Guards' precision.** Random s and same-material d half-widths are not topped up (they guard; Split selects).
+  After the first trained model their half-widths are reported at that model's val error rates, flagged above 0.05.

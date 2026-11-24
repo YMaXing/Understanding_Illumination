@@ -17,7 +17,8 @@ approved decisions, deviations with reasons, open questions.
 | 5b Fresh-clone setup + 100-image split | done; Checkpoint 6 rulings applied (DESIGN.md deltas) | 2026-11-18 |
 | 5c Teammate onboarding (ids, assignments, pixel identity, check_pr) | **done, at Checkpoint 7** | 2026-11-18 |
 | 6 Annotations final; metrics as the training grader (re-split, freeze, API, contract, selection, classic Retinex) | **done, at Checkpoint 8** | 2026-11-23 |
-| 6b Second rulings (D1, D2, re-split 2, coverage, input check, Q11) | **done; waiting for the owner's coverage fills, then the annotations-v1.1 freeze and the baseline re-run** | 2026-11-23 |
+| 6b Second rulings (D1, D2, re-split 2, coverage, input check, Q11) | done | 2026-11-23 |
+| 6c Q11 resolved, freeze gate, **annotations-v1.1**, baselines re-run | **done, at Checkpoint 9** | 2026-11-23 |
 | 7 (queued) Detector-assisted Retinex baseline | queued until the edge detectors are updated | |
 
 Git: metrics/ is committed on branch **`metrics-v1`** (owner, Checkpoint 1). The shared working tree stays on `study1`
@@ -542,7 +543,7 @@ Rulings: DESIGN.md "Deltas from 2026-11-23, second set". Q12 and Q13 are resolve
   random s** (train 103, val 41): all-R Leak 0.403 → 0.499 (train), 0.426 → 0.558 (val). Split and Long-range do not
   change. See "Open questions (Checkpoint 8b)".
 
-## Open questions (Checkpoint 8b)
+## Open questions (Checkpoint 8b; Q11 resolved 2026-11-23: H_R <= max(τ, H_I) + 1e-5)
 
 - **Q11 (must be resolved, or xfailed with an approved reason, before the first training run). Exact ties in the
   widened H rule.** R-flat kinds pass the profile test when H_R <= max(τ, H_I). Wherever ℓR equals ℓI along a pair's
@@ -555,6 +556,55 @@ Rulings: DESIGN.md "Deltas from 2026-11-23, second set". Q12 and Q13 are resolve
   precisions (train 0.403, val 0.426), and test_cli_prediction_path passes. Alternative: keep the rule and xfail
   the test with the reason "pass at an exact tie depends on precision; baselines are scored in float64" (then a
   float32 all-R scores worse than the float64 baseline).
+
+## Freeze: annotations-v1.1 (owner, 2026-11-23)
+
+Rulings: DESIGN.md "Deltas from 2026-11-23, third set".
+
+- **Coverage fills** (commit 9de5584, owner's own work under the yueren tag): baskar_akilan_056 (val) i exhausted
+  ("shadows are either on fine tiles of varying tones or glasses": every crossing is b); gade_surabhi_008 (val) +15
+  d pairs (10 same material / different light, 5 same / same; 5 of them shorter than 150 px, scored with the
+  length_out_of_range flag as C4 rules) plus review edits on her pairs (4 edited, 1 random s deleted), all
+  `last_edited_by` / `deleted_by` yueren. b zeros stay (b is exempt from the gate).
+- **Q11 resolved** (commit 6464608): H_R <= max(τ, H_I) + 1e-5; test_cli_prediction_path passes (float32 all-R
+  equals the all-R baseline pair by pair, including the tie pair t=1795055865898); test_q11_tie_slack.
+- **Gate and freeze** (`tools/freeze.py annotations-v1.1 --apply`): metrics-v1 90e30b7; 100 image files, 10455
+  pairs; annotations on disk = metrics-v1; schema OK; no zero-count i / m / random s / d on val or test without an
+  exhausted mark. Reported, not refused (owner: freeze as is): **177 of 1667 random s pairs have their seed end > 10
+  px from the logged seed** (train 163, val 12, test 2; almost all on yueren's 46 images, moved by drags after
+  acceptance; the largest, val visaria_keval_069 t=1795410223825, 585 px). They stay in Leak. Tag message records it.
+- **Tags:** `annotations-v1.1` → **90e30b7** (annotated, local, never pushed); `annotations_freeze.tag` =
+  annotations-v1.1. The earlier local tag **annotations-v1 (→ 5f02cb4) was deleted** (it had never been pushed).
+- **Baselines on train and val** (`runs/baselines_100_v1.1`; graded files identical to annotations-v1.1, every image's
+  pixels match; 1 m 45 s; widened rule with the Q11 slack; 95% image-bootstrap CIs):
+
+  | split | method | Split | Leak | Long-range |
+  |---|---|---|---|---|
+  | train | all_R | 0.500 [0.499, 0.500] | 0.403 [0.360, 0.445] | 0.899 [0.871, 0.924] |
+  | train | all_L | 0.500 | 0.000 | 0.000 |
+  | train | blur_L | 0.939 [0.922, 0.953] | 0.397 [0.357, 0.444] | 0.364 [0.316, 0.414] |
+  | train | classic_retinex (0.005) | 0.500 [0.499, 0.500] | 0.469 [0.426, 0.509] | 0.899 [0.871, 0.924] |
+  | val | all_R | 0.500 [0.500, 0.500] | 0.428 [0.328, 0.514] | 0.924 [0.879, 0.966] |
+  | val | all_L | 0.500 | 0.000 | 0.000 |
+  | val | blur_L | 0.957 [0.932, 0.975] | 0.415 [0.339, 0.490] | 0.384 [0.273, 0.487] |
+  | val | classic_retinex (0.005) | 0.500 [0.500, 0.500] | 0.527 [0.433, 0.620] | 0.924 [0.879, 0.966] |
+
+  Eligible pairs: train i 2273, m 1878, random s 1077, same-material d 681; val 563 / 604 / 311 / 224.
+  **Flat / shaded (τ 0.10):** all-R Leak flat 0.000 (0/616 train, 0/173 val), shaded 0.941 (434/461) / 0.964
+  (133/138); Long-range flat 0 / 0 (68, 13 pairs), shaded 0.998 / 0.981; all-L 0 everywhere; blur-L Leak flat 0.287 /
+  0.306, shaded 0.544 / 0.551; classic Retinex Leak flat 0.104 / 0.173 (reintegration drift), shaded 0.957 / 0.971.
+  Same pattern at τ 0.05 and 0.20 (summary.md).
+  **Annotator groups (val, 10 images each):** all-R Leak A 0.407 [0.257, 0.540], B 0.457 [0.359, 0.556]; Long-range A
+  0.904, B 0.949; blur-L Split A 0.960, B 0.951, Long-range A 0.448, B 0.303 [0.131, 0.500]. No group difference
+  beyond the CIs. Train − val gap (val minus train): all-R Leak +0.025, Long-range +0.025; blur-L Split +0.018.
+- **Classic Retinex re-swept on the new train set** (annotations-v1.1): pick unchanged, 0.005 (train Split 0.500;
+  the curve rises from 0.534 at 0.05 to 0.915 at 0.3); val at the pick equals the CLI run.
+
+## Queue
+
+- **After the first trained model:** report the random s and same-material d CI half-widths at that model's val
+  error rates (tools/coverage.py --ci logic) and flag any above 0.05 (owner 2026-11-23: no top-up now; they guard,
+  Split selects).
 
 ## Deviations from Part A (implementation; approved at Checkpoint 1)
 

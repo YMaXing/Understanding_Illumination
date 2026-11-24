@@ -12,7 +12,7 @@ parts): `docs/SETUP.md`.
 cd metrics && env -u PYTHONPATH UV_LINK_MODE=copy uv sync      # Python 3.12; versions pinned in pyproject.toml + uv.lock
 cp config.local.example.yaml config.local.yaml                  # machine-specific: dataset.val_set, maps, parity CSV, tools
 cd .. && metrics/run.sh doctor.py                               # what is missing on this machine, and how to fix it
-metrics/run.sh -m pytest -q -p no:cacheprovider                 # 116 tests; those needing local files skip with a message
+metrics/run.sh -m pytest -q -p no:cacheprovider                 # 117 tests; those needing local files skip with a message
 metrics/run.sh annotate/selftest.py                             # annotation tool in headless Chrome with real input events
 ```
 
