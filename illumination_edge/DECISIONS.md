@@ -4171,3 +4171,22 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   - `outputs/study1/phaseb/auc_labels_v2.json`: `171640d0214669e9896ce811f497900d06a00920d663817d87fc5a0fd8d86ca2`
   - `outputs/study1/phaseb/labels_v2/frozen_v2_pairs_labels_v2.csv`: `3a4046b393d97be37cdb97a456cff2246c04840efc266bed63566d9fb7ce39b3`
   - `outputs/study1/phaseb/labels_v2/diff_log.csv`: `dbb388adbffe0f985b2fec0feda7c6b5b8ea23e67a273e5bcdb14b99d66e70fd`
+
+## 2026-11-24: Precision review closed (owner)
+
+Precision review (dev sub-deck, 84 blind items): no label errors (m → i 0/54, i → m 0/30; 95% upper bound ≈ 3.6%).
+Measured colour-blind harm stands; no re-estimation. Remaining harm is lightness-like; chromatic failures are almost all
+indifferent. review_15_subset40 parked, not opened.
+
+Study 1 leads:
+1. Non-local brightness-bound cue (reviewer-judged yes on 0/30 i, 25/40 lightness-like m; partly tautological on i,
+   same-reviewer judgement), deferred until the material-linking layer exists.
+2. Seam/band structure, in discovery on dev only.
+
+No rule track reopened.
+
+- **[note, mine] The bound's basis:** ≈ 3.6% is the rule-of-three 95% upper bound on the pooled 84 blind items
+  (3/84). Per class: 0/54 → 5.6% and 0/30 → 10% (rule of three); Clopper–Pearson 6.6% and 11.6%.
+- **Verification** before closing: the deck composition re-derived from key.json, the sub-deck key, the frozen labels
+  and the merged verdicts matches `walkthrough/study1/subdeck_review.md` and `subdeck_review_tables.md` exactly. No
+  fixes were needed.
