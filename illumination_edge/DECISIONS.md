@@ -4190,3 +4190,26 @@ No rule track reopened.
 - **Verification** before closing: the deck composition re-derived from key.json, the sub-deck key, the frozen labels
   and the merged verdicts matches `walkthrough/study1/subdeck_review.md` and `subdeck_review_tables.md` exactly. No
   fixes were needed.
+
+## 2026-11-24: Seam/band lead closed (discovery, dev; not adoption-eligible) (owner)
+
+Seam/band lead closed (discovery, dev): automatic band detection finds 8/25 grooves; none has matched flanks (flank
+|Δ| 0.37–1.12) — grooves here are material boundaries with a groove, not seams on one surface; 'band with matched
+flanks → no relaxation' costs recall (−0.007 at 0.086, −0.017 at 0.363) with no confusion gain.
+
+Threshold note: 0.086 is the flat-surface d⊥ p90; the |Δ| p90 is 0.363 (reported as sensitivity).
+
+Measuring D flank-to-flank lowers the incumbent's D on lightness-like m (share D > 2: 0.72 → 0.37).
+
+- **[note, mine] "No confusion gain":** exactly 0 at 0.086. At the 0.363 sensitivity, confusion falls by 0.0037
+  [−0.0068, −0.0012] (lightness-like −0.0059), at about 4.7 points of recall per point of confusion.
+- **Scope:** read-only, the 46 dev images; Part B (reviewer-judged signature tables, the panel's widths) and Part C
+  (band detection, flank-to-flank step, the 25 groove items, the matched-flank rule). Both are discovery, not
+  adoption-eligible. No rule adopted.
+- **Code (committed):** `study1/disc_signatures.py` (Part B), `study1/disc_bands.py` (Part C).
+- **Outputs** (`outputs/` is ignored, so not committed; SHA-256):
+  - `outputs/study1/discovery/partB.md`: `40ec849dd126a0e9f0554b540a8551a0018350d36c6ee31c8c9ca2bebe2148f9`
+  - `outputs/study1/discovery/partB.json`: `082e6e765bf1b4a18f38fc7ce39e7349b39f6ec3942f8ea24cba0a0927a7d5d0`
+  - `outputs/study1/discovery/partC.md`: `9391046aff102f75c59193cee4f68f8e882f09a426566fe1e8178657674ed8ff`
+  - `outputs/study1/discovery/partC.json`: `33b2aa8e2c78e72cbd07bd7f07ddbb05d81f614589f9b7e5a56e383a6262df6e`
+  - `outputs/study1/discovery/bands.csv`: `04977a71e93d1b510ea8015bda235919991fd70b4104028f80f9ebd3e051d560`
