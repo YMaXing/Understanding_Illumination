@@ -4072,3 +4072,72 @@ secondary. This is written into HELDOUT_PROTOCOL.md §5a and implemented in `hel
   [−0.095, +0.040].
 - **Hashes:**
   - `outputs/dperp/gapcheck.json`: `c40b470a2615562bf1706606c5655e3760830db65b2eb06d6f6e0b0b2a29733c`
+
+## 2026-11-24: Dev sub-deck review: merge, Phase A corrections, type-conditional mapping (recorded before reading raw types or key.json)
+
+- **Inputs** (Study 1 dev sub-deck, 118 items):
+  - The owner's CSV export `precision_review_dev_sub_2026-11-23T23-56-00.csv` was converted to the page JSON by
+    `study1/subdeck_verdicts.py`. The round trip back to CSV is byte-identical; both files are kept.
+  - Merged by `study1/merge_verdicts.py` (newest verdict wins) with the `review_dev` saves
+    `…2026-11-24T00-13-42.json` and `precision_review_dev_2026-11-24T19-05-40.json` →
+    `outputs/study1/review_subdeck/verdicts_merged_v2.json`.
+  - All 118 items have exactly one verdict. R-dev-001 is the only record that changed from the first merge: label
+    "unsure" → "material + geometry" (owner re-review; `at` 2026-11-14T07:10Z → 2026-11-24T18:44Z).
+  - The 9 older `review_dev` records outside the deck are excluded.
+- **Phase A corrections (owner):**
+  - The m → i list and "every deck item is an m pair" are withdrawn.
+  - The sub-deck's controls were drawn from `review_dev`'s non-target items, which hold both Study 3 cases (m) and
+    Study 3 matched controls (i pairs; `precision_char.py:24`).
+  - **So Phase A's blind counts mix m cases and i controls.** The 31-item read-only check (owner-approved) found the
+    30 cast-shadow / shading items to be raw type i.
+- **Type-conditional mapping (owner):**
+  - **m pair:**
+    - true material → confirmed m, should not relax;
+    - material + geometry → indifferent if geom_v1_1 covers the edge zone, else should not relax (sensitivity S1:
+      treated as b, should relax);
+    - cast shadow / shading → m → i candidate, should relax;
+    - unsure / blank → unresolved.
+  - **i pair:**
+    - cast shadow / shading → confirmed i, should relax;
+    - true material → i → m candidate, should not relax;
+    - material + geometry → indifferent if geom_v1_1 covers the edge zone, else i → m candidate (sensitivity S1:
+      treated as b, should relax);
+    - unsure / blank → unresolved.
+  - **Either type, overriding the above in this order:**
+    1. groove = yes → should not relax (075 narrow-seam ruling; TAXONOMY P-SEAM).
+    2. Thin shadow → indifferent.
+    3. Relaxed only by contours < 16 px → indifferent (frozen detections).
+  - **R-dev-304:** unresolved. Sensitivity S2 both ways: b / should relax, and should not relax.
+  - **R-dev-001:** material + geometry.
+  - The blind verdicts are used as given; nothing is re-inspected after unblinding.
+- **[flag, mine] Definitions used:**
+  - **Thin shadow:** DECISIONS.md mentions R-THIN without a definition. The project's definition is TAXONOMY.md
+    ("R-THIN: thin band… band width < about 2σ*"), implemented as `walkthrough.thin_of` (|s(8)|/|s(2)| < 0.4, or a
+    fitted band width < 8 px where |s| attenuates).
+    - A thin *shadow* is `thin_of` true **and** descriptor polarity "dark band" (H31: thin dark bands are
+      shadow-like).
+  - **geom_v1_1 covers the edge zone:** descriptor `geom_zone` (geom w < 0.5 at some edge-zone pixel; the mconf_decomp
+    "covered" rule).
+  - **Frozen detections:** the working default h29_h35sb (`outputs/dperp/default`, Phase 0 parity).
+    - "Relaxed only by contours < 16 px" = wrel = 1 and wrel_long = 0. It applies to should-not-relax items only.
+  - **Inclusion probability π:**
+    - Study 1 targets (59) are all reviewed: π = 1.
+    - Sub-deck controls: 59 drawn uniformly (seed 0) from the 320 `review_dev` non-target items: π = 59/320.
+    - Weights are |s(4)| / π.
+  - **Extrapolation:** correction rates come from blind non-anchor items only, by raw type, and are applied only to
+    the unreviewed items of the sampled population (the 320 non-target `review_dev` items).
+    - i rates apply only to the matched-control population.
+    - Nothing is applied to pairs outside the reviewed populations, or to anchors.
+  - **Metrics:** dev v2, working default, |s(4)|-weighted.
+    - Weight rule: recall = wrel over should-relax items; confusion = wrel_long over should-not-relax items.
+    - Zone rule: confusion = relaxed at an edge-zone pixel where geometry does not relax (cells `harm`); recall =
+      centre hit.
+    - Indifferent items are excluded from both. Unresolved items keep their frozen label (primary).
+  - **Previously unblinded** (every result reported with and without them):
+    - the anchors;
+    - the failure-walkthrough pairs on 070, 075 and 084 (pairs listed in `walkthrough/taiwei_cui_0{70,75,84}.md`;
+      includes R-dev-304);
+    - taiwei_cui_076 t = 1794166675999;
+    - R-dev-254, R-dev-127, R-dev-077.
+- **Reporting statement (replaces the earlier one):** i → m was measured on matched i controls only; i pairs outside
+  that population were not reviewed.
