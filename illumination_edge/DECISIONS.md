@@ -4213,3 +4213,19 @@ Measuring D flank-to-flank lowers the incumbent's D on lightness-like m (share D
   - `outputs/study1/discovery/partC.md`: `9391046aff102f75c59193cee4f68f8e882f09a426566fe1e8178657674ed8ff`
   - `outputs/study1/discovery/partC.json`: `33b2aa8e2c78e72cbd07bd7f07ddbb05d81f614589f9b7e5a56e383a6262df6e`
   - `outputs/study1/discovery/bands.csv`: `04977a71e93d1b510ea8015bda235919991fd70b4104028f80f9ebd3e051d560`
+
+## 2026-11-24: Signature-conjunction bound (discovery, reviewer-judged; not adoption-eligible) (owner)
+
+Signature-conjunction bound (discovery, reviewer-judged, dev sub-deck): orientation 'aligned' alone catches 25/26
+lightness-like failures (w 0.98) at 2/24 non-indifferent i controls (w 0.11); adding 'occluder ≠ yes OR darker side
+in sun' removes those 2 (0/24). The occluder clause is partly tautological with the cast-shadow verdict. The sunlit-side
+clause needs local evidence of the darker side's illumination independent of the step itself (junctions with confident
+shadows, log-texture contrast). Orientation is the most directly automatable lead. Upper bound; matched controls (not
+recall); same reviewer; 10 images.
+
+- **Definition (mine, flagged in the report):** a labels_v2 lightness-like failure is a blind lightness-like m item
+  with primary status "should not relax" that the working default relaxes (wrel_long = 1).
+- **Code (committed):** `study1/disc_conj.py`.
+- **Output** (`outputs/` is ignored; SHA-256):
+  - `outputs/study1/discovery/partD.md`: `4b01d95afb9974f8b6d1100c94cf6b59bc81f471d9fabe2201bfa5ec627dc70b`
+  - `outputs/study1/discovery/partD.json`: `e441c44ecc7f7a1b9d324d9a62cc7d23dc4531a0f82ca5c46d3a6d25b79fc282`
