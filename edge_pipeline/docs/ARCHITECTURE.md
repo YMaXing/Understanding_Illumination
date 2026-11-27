@@ -64,5 +64,9 @@ bundle's `env_hash`, and the installed versions are checked against it.
 **Status.**
 - Phase 1 (contracts), Phase 2 (export_fields, adapters) and Phase 3 (h35sb resolver, weight function, `pipeline.py`;
   schema 0.3; bit-exact parity with the frozen working default on the 42) are done.
-- Next: Phase 4 (bundle writer and harness), Phase 4b (fresh caches for the 38), Phase 5 (sizing).
+- Phase 4 is done: `writer.py` (bundles and attribution arms), `labels.py` (frozen and v1.1 pairs with descriptors)
+  and `harness.py` (legacy_illum_only, combined, bootstrap, attribution forms). Harness parity holds on the 42, and
+  the end correction is c = 0, with the length-rule flag in DECISIONS.md 2026-11-27.
+- Next, each on its own go-ahead: Phase 4b (fresh caches for the 38), Phase 4c (region builder spec v1), then Phase 5
+  (sizing).
 - Schemas: `docs/SCHEMAS.md`. Metric definitions: `docs/METRICS.md`.

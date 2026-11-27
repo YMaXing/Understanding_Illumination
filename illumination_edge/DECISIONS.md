@@ -4873,3 +4873,81 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `edge_pipeline/outputs/phase4/calib_diag.json` (post hoc): `cbf64cdc14cf1a53754ff00a426a690d5e35702ef63b828c3a0005220ef74b6b`
   - `edge_pipeline/outputs/phase4/bundles.json`: `4fe18900980236f09712ef7d4a0f0bab8ba4f2097cc89160603c746caa863a7b`
   - `edge_pipeline/outputs/phase4/labels.json`: `86d23cc92eb8d8673a5dd4d38191df1a697c956f56f6285449015628e34be35d`
+
+## 2026-11-27: edge_pipeline Phase 4 (bundle + harness): gate, working_default baseline on v1.1, attribution (branch edge-pipeline)
+
+- **Code:**
+  - 0acc4a4, committed before any run.
+  - eb5cdff: c = 0 recorded, with the post-hoc calibration diagnostic.
+  - `tools/phase4_harness.py` ran once with c = 0. It was not edited after the run.
+- **Gate** (`edge_pipeline/outputs/phase4/harness.md`, `bundles.json`):
+
+  | check | result |
+  |---|---|
+  | legacy_illum_only on the bundles, frozen labels: the 8 targets on the 42 | 7 bit-identical; recall continuous unweighted 0.84898025572931**31** vs target …**33** (1 ULP, 2.2e-16, from summing per image first) |
+  | the same: per-pair cells vs `dperp/pairs.csv` def_* (wrel, wrel_long, harm, relax, relax_long) | 4218 / 4218 identical |
+  | the same: all at the published 4 decimals (recall 0.9428 / 0.9220, confusion_long 0.3893 / 0.2719; continuous 0.8749 / 0.8490, 0.3245 / 0.2190); harm 0.3325 / 0.2790 | equal |
+  | bundles read back by the standalone `bundle_reader` with expect_env_hash = env.lock | 42 / 42 |
+  | determinism: bundle content hashes, second independent run | 42 / 42 identical (npz and json files byte-identical too) |
+  | determinism: metric hash, second independent run | identical (`e6dd2cf285aa…`) |
+
+- **Baseline: working_default on annotations-v1.1, the 42 (the A/B reference)**:
+  - Combined metric on the bundle w, c = 0, no geometry exemption; legacy_illum_only for reference.
+  - 2228 i + b and 1985 m pairs. Values are value [95% image-bootstrap CI].
+
+  | form | combined, weighted | combined, unweighted | legacy, weighted | legacy, unweighted |
+  |---|---|---|---|---|
+  | recall p/f | 0.9696 [0.9550, 0.9808] | 0.9475 [0.9218, 0.9651] | 0.9443 [0.9232, 0.9634] | 0.9241 [0.8969, 0.9453] |
+  | confusion_long p/f **(provisional: length rule)** | 0.6532 [0.5574, 0.7408] | 0.5612 [0.4760, 0.6485] | 0.3884 [0.2762, 0.4985] | 0.2715 [0.2074, 0.3441] |
+  | recall continuous | 0.9010 [0.8830, 0.9159] | 0.8760 [0.8500, 0.8940] | 0.8762 [0.8544, 0.8956] | 0.8509 [0.8248, 0.8714] |
+  | confusion_long continuous **(provisional)** | 0.5439 [0.4548, 0.6314] | 0.4590 [0.3821, 0.5399] | 0.3240 [0.2237, 0.4293] | 0.2188 [0.1647, 0.2849] |
+
+  - Non-glossy 25 and glossy 17 are in harness.md (combined recall p/f weighted 0.9790 / 0.9617; confusion_long
+    0.7482 / 0.5604).
+  - Relaxed pairs by source (descriptive, |s(4)| share): recall illumination 0.781, geometry 0.026, mixed 0.193;
+    confusion_long illumination 0.390, geometry 0.228, mixed 0.381.
+- **Pre-registered length-rule comparison** (illumination-only relaxed zone pixels; 2269 pairs have one):
+  - Pair-level agreement between the contour rule and the skeleton rule is 0.925 weighted, 0.889 unweighted. 242
+    pairs are long only under the skeleton rule and 9 only under the contour rule.
+  - m confusion_long on those pixels: contour 0.2325, skeleton 0.2951 (weighted).
+  - On the same relaxed set (T(R_i) < 0.5), the skeleton rule gives confusion_long 0.4781 against legacy's contour rule
+    0.3884 (the T(R_i)-basis "all" arm vs the legacy baseline).
+- **Attribution on final w (primary; v1.1, the 42; paired Δ, |s(4)|-weighted, pass/fail):**
+
+  | form | Δrecall | Δconfusion_long (provisional) | D(0.25) | D(0.5) | cells changed: recall gain / loss; confusion up / down |
+  |---|---|---|---|---|---|
+  | H35-SB, leave-one-out (= alone; one resolver) | +0.0167 [+0.0015, +0.0345] | +0.0065 [+0.0011, +0.0135] | +0.0151 [+0.0003, +0.0329] | +0.0135 [−0.0013, +0.0318] | 32 / 0; 11 / 0 |
+  | release, leave-one-out | +0.0132 [+0.0005, +0.0292] | +0.0037 [−0.0004, +0.0090] | +0.0123 [+0.0000, +0.0283] | +0.0114 [−0.0007, +0.0275] | 24 / 0; 9 / 1 |
+  | release, alone | +0.0159 [+0.0010, +0.0337] | +0.0042 [+0.0000, +0.0097] | +0.0148 [+0.0005, +0.0326] | +0.0138 [−0.0003, +0.0317] | 30 / 0; 8 / 0 |
+  | piece_drop, leave-one-out | +0.0008 [+0.0000, +0.0021] | +0.0022 [+0.0000, +0.0055] | +0.0003 [−0.0010, +0.0017] | −0.0003 [−0.0023, +0.0015] | 2 / 0; 3 / 0 |
+  | piece_drop, alone | +0.0035 [+0.0008, +0.0070] | +0.0028 [+0.0000, +0.0062] | +0.0028 [−0.0002, +0.0064] | +0.0021 [−0.0014, +0.0059] | 8 / 0; 3 / 0 |
+  | interaction (both tags) | −0.0027 [−0.0053, −0.0005] | −0.0006 [−0.0016, +0.0001] | −0.0026 [−0.0052, −0.0003] | −0.0024 [−0.0051, −0.0001] | — |
+
+  - Continuous and unweighted forms are in harness.md.
+- **Attribution on T(R_i) (pre-registered diagnostic; never for adoption):**
+  - H35-SB: Δrecall +0.0255 [+0.0015, +0.0523], 64 recall gains. Δconfusion_long +0.0065, equal to the final-w value.
+  - release leave-one-out: +0.0217 / +0.0037. piece_drop leave-one-out: +0.0008 / +0.0022.
+  - Interaction: −0.0029 / −0.0006.
+  - On recall, geometry hides half of H35-SB's catches: 64 on T(R_i) vs 32 on final w.
+- **piece_drop question (read-only): no.**
+  - All 4,375 piece_drop pixels lie in H29 components that contain a released pixel, so 0 pixels are in pieces the
+    release did not break. Every dropped piece is a fragment the release created.
+- **[flag, mine] The length rule** (as in the calibration entry above): the combined confusion_long, and every Δ
+  built on it, is provisional until the owner rules (METRICS.md). On the same relaxed set the skeleton rule raises
+  confusion_long from 0.388 to 0.478.
+  - Descriptive split of the combined vs legacy gap (0.653 vs 0.388): about +0.09 is the length rule (0.478 vs 0.388
+    on T(R_i)), and about +0.175 is adding geometric relaxation with no exemption (0.653 vs 0.478). The two parts are
+    not strictly additive, because the components change.
+  - Combined recall has no length rule and is unaffected.
+- **[flag, mine] "piece_drop alone" is not a configuration that can exist.** Its pieces exist only after the release,
+  so that arm cuts gaps into intact H29 contours. Leave-one-out (release without the cleanup) is meaningful, and is
+  the primary form. The negative recall interaction (−0.0027) comes from the same dependence: the cleanup frees
+  fewer new pairs once the release has freed them.
+- **[flag, mine] The parity gate is exact at the cell level and at the published 4 decimals.** One of the eight
+  float aggregates differs from the Phase 1 value by 1 ULP, from summation order. I report it as such and did not
+  re-sum to hide it.
+- **Outputs** (SHA-256):
+  - `edge_pipeline/outputs/phase4/harness.json`: `027cd56a4e1bcd8351e7f89a8131137d945b026cc6231ac275d3dc784caff286`
+  - `edge_pipeline/outputs/phase4/harness.md`: `5ecbf7f593397e64032593ea9c0c904b4e77c718a5f82402bffa47d2bb2c5ac7`
+  - Bundles, labels and calibration are listed in the c = 0 entry above. Bundle content hashes per image are in
+    bundles.json.

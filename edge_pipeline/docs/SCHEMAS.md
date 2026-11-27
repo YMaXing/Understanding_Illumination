@@ -110,7 +110,12 @@ source is null); mask/<name> (bool); graph/*; and delta/<i>/idx|old|new.
 `<stem>.json` holds bundle_schema, schema_versions, stem, shape, w_min, groups {source, status}, masks {name: emitted
 | disabled | n/a: no source}, deltas (headers), resolver_log, provenance {config_name, config_hash, config,
 components, inputs, env {env_hash = SHA-256 of env.lock, versions}, graph_hash}, content_hash and created (not
-hashed). `read` verifies content_hash. The training repo uses `bundle_reader.py` (numpy only, same hash check).
+hashed). `read` verifies content_hash. The training repo uses `bundle_reader.py` (numpy only, same hash check;
+`read_bundle(d, stem, expect_env_hash=...)` also refuses a bundle written under another env.lock).
+
+Writer (`writer.py`): `bundle_from_run(run, cfg)` builds the bundle from one pipeline run. The working_default bundles
+for the 42 are in `edge_pipeline/outputs/bundles/working_default/`. The attribution arms (w and T(R_i) for every subset
+of the H35-SB tags) are kept outside the bundle folder, in `outputs/phase4/variants/`.
 
 ## Cache (`cache.py`)
 
