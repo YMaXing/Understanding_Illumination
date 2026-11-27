@@ -1,4 +1,4 @@
-# Schemas (version 0.2; amended 2026-11-27 per the Phase 1 review rulings)
+# Schemas (version 0.3; amended 2026-11-27 per the Phase 1 and Phase 2 review rulings)
 
 Source of truth: the modules named in each heading. `tests/test_docs.py` checks that this page lists every evidence
 channel the code defines.
@@ -13,20 +13,20 @@ channel the code defines.
 | step_contour_id, mat_contour_id | int32 (N,) | 8-connected contour of the node in that source's mask, numbered 0..K−1 by first pixel in row-major order; −1 if the node is not from that source |
 | step_contour_len, mat_contour_len | int32 (K,) | pixel count per contour of that source (the frozen "≥ 16 px" length for step) |
 | labels | p_illum, p_mat, p_geom, p_refl: float32 (N,) in [0, 1] | multi-label scores; 0 where a label has no evidence; no set difference |
-| prov | uint16 (N,) per label | index into prov_table: the module@version:field that last set the value (0 = init) |
-| adjudicated | uint16 (N,) | index into prov_table of the last resolver that examined the node, changed or not (0 = none) |
+| prov | uint16 (N,) per label | index into prov_table: the module@version:tag that last set the value (0 = init) |
+| adjudicated | uint16 (N,) per label (`graph/adjudicated_<label>`) | index into prov_table of the last resolver that examined the node for that label, changed or not (0 = none). A resolver adjudicates only the labels in its may_modify (Phase 2 review ruling 3) |
 | prov_table, node_source, schema | strings | provenance; node_source = SHA-256 of the step and material masks |
 
 Contours are kept per source detector, not per union component: union components would merge crossing contours and
 break the legacy length rule.
 
-**Delta:** module, version, label, idx (int64, sorted unique), old and new (float32), field.
+**Delta:** module, version, label, idx (int64, sorted unique), old and new (float32), tag (the rule that produced it; attribution prices each tag on its own).
 **ContourLog:** module, source (step | mat), contour_id, n_changed, info (JSON scalars).
 **ResolverResult:** deltas, log, examined (int64 node indices; "examined, no change" is adjudication).
 
 **Adapter semantics (ruling 2, `adapters.py`).**
 - p_illum = 1 at raw step nodes, 0 at material-only nodes.
-- p_mat = 1 at H29 material nodes, 0 at step-only nodes. H35-SB lowers it where it releases (Phase 3).
+- p_mat = 1 at H29 material nodes, 0 at step-only nodes. H35-SB lowers it to 0 by two tagged deltas, `release` and `piece_drop`.
 - p_geom = R_g = clip((1 − w)/0.95, 0, 1) at the node, from the stored geom_v1_1 w.
 - p_refl = 0, since there is no source yet.
 - The subtraction is a policy rule: a step node relaxes iff no node with p_mat ≥ 0.5 lies within r_sub (2 px).
@@ -63,15 +63,21 @@ full maps at the graph's nodes.
 ## Resolver contract (`resolver.py`, `registry.py`)
 
 Each resolver declares name, version, pass_ (pass1 | pass2), requires, may_modify {label: down | up | both} and a
-frozen Params dataclass. `run(graph, evidence, ctx)` returns ResolverResult(deltas, log). `apply` enforces the
+frozen Params dataclass. `run(graph, evidence, ctx)` returns ResolverResult(deltas, log, examined). `apply` enforces the
 contract.
 
 The registry builds the plan in config order. Only enabled entries are included, and a name appears at most once
 per pass. linking, pass2 and resegmentation are reserved slots that must be null or empty.
 
-working_default has one resolver, `h35sb` 1.0.0-frozen-2026-11-15. It requires step.raw, mat.edges_h29, h35.cand,
-h35.released, h35.material_final and geom.surfaces. It may modify p_mat (down only), and its params are the frozen
-ones. `run` comes in Phase 3.
+working_default has one resolver, `h35sb` 1.0.0-frozen-2026-11-15, with the frozen params. It may modify p_mat (down
+only).
+- It requires mat.edges_h29, h35.cand, h35.surface, h35.S, h35.D_S, h35.cos, h35.released, h35.dropped_short and
+  h35.material_final.
+- Deltas: `release` (candidates with S > 0, D(S) < τ, cos ≥ 0.5) and `piece_drop` (material pieces < 10 px after
+  release), both p_mat → 0. Both sets are re-derived from the per-candidate evidence, and `run` refuses if they differ
+  from the export.
+- Examined: the candidates plus the dropped-piece nodes, adjudicated for p_mat only. Logs one entry per H29 contour
+  it examined.
 
 ## Policy (`policy.py`)
 
@@ -86,11 +92,15 @@ ones. `run` comes in Phase 3.
 | geometry_agreement | source raw_step_abs_s4_in_geometry_band, threshold null, status not_implemented | owner lean, not ruled |
 | regions.source | null | "n/a: no region source"; must be null (ruling 2) |
 | regions.depth_edges_bound_regions | false | needs a region source |
-| masks.unresolved | enabled, source graph.adjudicated | suppressed step nodes no resolver adjudicated (ruling 4); node pixels; emitted only |
+| masks.unresolved | enabled, source graph.adjudicated.p_illum | suppressed step nodes no resolver adjudicated for p_illum (ruling 4; Phase 2 review ruling 3: in working_default, every suppressed step node); node pixels; emitted only |
 | masks.glossy_eval_exclusion | disabled, source null | "n/a: no source" |
 | masks.thin_shadow_deferral | disabled, tau 0.4 | step nodes with abs_s8/abs_s2 < τ on a dark band (ruling 5; ratio clause of walkthrough.thin_of, SHA in policy.py); consumer named when switched on |
 
 Masks never change w in this schema version.
+
+**Weight** (`policy.evaluate`): R_i by the EDT path when a is binary (the frozen expression, bit-exact with
+`candidates_v2.w_illum`) and by grey dilation otherwise; T(R) on R clipped to [0, 1]; at γ = 1 the geometry term is
+clip(w_geom, w_min, 1), so w equals the frozen w_union bit for bit.
 
 ## Bundle (`bundle.py`)
 

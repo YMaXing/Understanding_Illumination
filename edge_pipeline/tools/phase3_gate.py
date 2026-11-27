@@ -146,6 +146,13 @@ def _one(job):
              relaxed_nodes=dict(off=int(off.relaxed.sum()), release=int(rel.relaxed.sum()), piece_drop=int(drop.relaxed.sum()),
                                 all=int(o.relaxed.sum())))
     A["interaction"] = {k: A["all_vs_off"][k] - A["release_vs_off"][k] - A["piece_drop_vs_off"][k] for k in ("any", "cross_0_5")}
+    # added after the first run (descriptive): the same counts on the illumination term T(R_i) alone, and how many of the
+    # T(R_i) changes the geometry term hides (w unchanged there)
+    ti = lambda v: v.w_illum_term
+    A["illum_term"] = dict(all_vs_off=n_changed(ti(o), ti(off)), release_vs_off=n_changed(ti(rel), ti(off)),
+                           piece_drop_vs_off=n_changed(ti(drop), ti(off)))
+    chg = ti(o) != ti(off)
+    A["illum_term"]["hidden_by_geometry"] = int((chg & (o.w == off.w)).sum())
     r["attribution"] = A
     r["w_sha256"] = array_sha256(o.w)
     from edge_pipeline import adapters as AD2
@@ -193,6 +200,10 @@ def summarise(res, h2):
     AK = ["all_vs_off", "release_vs_off", "piece_drop_vs_off", "all_vs_all_minus_release", "all_vs_all_minus_piece_drop", "interaction"]
     S["attribution"] = {k: {m: sum(r["attribution"][k][m] for r in res) for m in ("any", "cross_0_5")} for k in AK}
     S["attribution"]["images_any_change"] = sum(r["attribution"]["all_vs_off"]["any"] > 0 for r in res)
+    S["attribution"]["illum_term"] = {k: {m: sum(r["attribution"]["illum_term"][k][m] for r in res) for m in ("any", "cross_0_5")}
+                                      for k in ("all_vs_off", "release_vs_off", "piece_drop_vs_off")}
+    S["attribution"]["illum_term"]["hidden_by_geometry"] = sum(r["attribution"]["illum_term"]["hidden_by_geometry"] for r in res)
+    S["attribution"]["illum_term"]["images_any_change"] = sum(r["attribution"]["illum_term"]["all_vs_off"]["any"] > 0 for r in res)
     P = [p for r in res for p in r["projection"]]
     w4 = np.array([p["w4"] for p in P])
     cs = np.array([p["cos"] for p in P])
@@ -256,12 +267,23 @@ def render(G):
                   ("all_vs_all_minus_release", "all vs all minus release"), ("all_vs_all_minus_piece_drop", "all vs all minus piece_drop"),
                   ("interaction", "interaction (all vs off − the two per-tag counts)")):
         L.append(f"| {nm} | {A[k]['any']} | {A[k]['cross_0_5']} |")
+    T = A["illum_term"]
     L += ["", f"Images where H35-SB changes w at all: {A['images_any_change']} / {n}.", "",
-          "| set | image | all vs off (any / < 0.5 flips) | release vs off | piece_drop vs off | relaxed nodes off → all |", "|---|---|---|---|---|---|"]
+          "Added after the first run (descriptive): the same counts on the illumination term T(R_i) alone. Where the stored "
+          "geometry w is already at or below the new T(R_i), w does not move.", "",
+          "| comparison (illumination term) | pixels where T(R_i) changes | pixels crossing 0.5 |", "|---|---|---|",
+          f"| all deltas vs off | {T['all_vs_off']['any']} | {T['all_vs_off']['cross_0_5']} |",
+          f"| release only vs off | {T['release_vs_off']['any']} | {T['release_vs_off']['cross_0_5']} |",
+          f"| piece_drop only vs off | {T['piece_drop_vs_off']['any']} | {T['piece_drop_vs_off']['cross_0_5']} |", "",
+          f"T(R_i) changes hidden by geometry (w unchanged): {T['hidden_by_geometry']} of {T['all_vs_off']['any']}. Images where "
+          f"T(R_i) changes: {T['images_any_change']} / {n}.", "",
+          "| set | image | w: all vs off (any / crossing 0.5) | w: release vs off | w: piece_drop vs off | T(R_i): all vs off | relaxed nodes off → all |",
+          "|---|---|---|---|---|---|---|"]
     for r in G["per_image"]:
         a = r["attribution"]
         L.append(f"| {r['set']} | {r['stem']} | {a['all_vs_off']['any']} / {a['all_vs_off']['cross_0_5']} | {a['release_vs_off']['any']} / "
                  f"{a['release_vs_off']['cross_0_5']} | {a['piece_drop_vs_off']['any']} / {a['piece_drop_vs_off']['cross_0_5']} | "
+                 f"{a['illum_term']['all_vs_off']['any']} / {a['illum_term']['all_vs_off']['cross_0_5']} | "
                  f"{a['relaxed_nodes']['off']} → {a['relaxed_nodes']['all']} |")
     L += ["", "## Projection diagnostic (ruling 1; frozen-label pairs on the 42, all types; neither quantity changed)", "",
           "proj = |s(4)|_pixel(p) · |cos(u, ∇L₄)|; proj_lin = 4σ · |∇L₄ · u| (σ = 4); s4_pix = the unprojected Phase 2 comparison. "

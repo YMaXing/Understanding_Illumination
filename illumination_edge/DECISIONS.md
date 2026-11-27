@@ -4565,3 +4565,95 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
       `illumination_edge/outputs/export_weights_glossy17/`.
     - Final-material reference: export_fields h35.material_final (Phase 2: equals `run_image` 42 / 42). For dev and
       the 15, also the frozen runner's files in `export_verify_default/*/frozen_runner/h29_h35sb/`.
+
+## 2026-11-27: edge_pipeline Phase 3 (working_default: H35-SB resolver + policy): gate results on the 42 (branch edge-pipeline)
+
+- **Code** (committed in 177f4ce, before the gate ran):
+  - **Schema 0.3:** adjudication per label; `Delta.tag`; the resolver, policy, config and bundle schemas follow, and
+    `bundle_reader.py` reads 0.3.
+  - **`resolvers/h35sb.py`:** the `release` and `piece_drop` deltas, re-derived from the per-candidate evidence, with
+    the export consistency refusal. Examined = candidates ∪ dropped-piece nodes, adjudicated for p_mat only.
+  - **`policy.evaluate`:**
+    - R_i by the EDT path (the frozen expression) when a is binary, else by grey dilation.
+    - T(R) on R clipped to [0, 1]; at γ = 1 the geometry term is clip(w_geom, 0.05, 1).
+    - The unresolved mask.
+    - Not-yet-buildable options (branch B, thin_shadow_deferral, glossy_eval_exclusion) are refused at run time.
+  - **`pipeline.py`:** adapters → pass 1 → policy; `variant` recomputes w with a subset of the deltas, for attribution.
+  - 80 unit tests pass, including the weight-function tests below.
+  - **[note]** After the first full run I added descriptive T(R_i) counts to the attribution section of
+    `tools/phase3_gate.py` (final SHA-256 `a5c26441dc320a5d017a6a482d587edd8149e8dd1d3c9dd2e1b5a51e5a7b1bac`). The
+    gate checks did not change, and all three full runs gave identical gate results and hashes.
+- **working_default config hash: `b2b01d3dfe87e1b07ba2c5410828001f29994ca5f063763c845f6a19ec49dcc8` →
+  `40050dcbe36bd2d3cce45a5ffc6ac597f659932ead4c355cb1139f8b3fb86524`** (re-pinned in `tests/test_config.py`).
+  - Causes: config schema 0.2 → 0.3; the unresolved mask source `graph.adjudicated` → `graph.adjudicated.p_illum`.
+- **References:**
+  - **Dev and the 15** (existing, not regenerated): written 2026-11-15 by `export_weights.py` at 584b938 (SHA-256
+    `3a26b29471b2…`); the current file is `b904952abb30…`. The difference is CLI parsing, aliases and the status
+    string only. The detector manifests in their meta.json equal the current ones (candidate1, c1_h35, sm_h35sb,
+    h29_h35sb), and their stems and input folders (raw, geom, image, ISD) equal edge_pipeline's set_config.
+  - **The 17 glossy** (generated): `export_weights.py run --arms default` at `b904952abb30…`, soft width r0 2 / σ 1,
+    manifests equal the current ones, written to `illumination_edge/outputs/export_weights_glossy17/{glossy,glossy_confirm}/`.
+- **Gate on the 42** (`edge_pipeline/outputs/phase3/gate.md`):
+
+  | check | result |
+  |---|---|
+  | final material after the H35-SB deltas = export_fields h35.material_final | 42 / 42 |
+  | final material = frozen runner material (dev, the 15) | 25 / 25 |
+  | policy relaxed set = frozen illum (h35.illum_final); = reference illum; = frozen runner illum (dev, the 15) | 42 / 42; 42 / 42; 25 / 25 |
+  | w (γ = 1) = reference w_union bit for bit | 42 / 42 (dev 10, the 15, glossy 12, glossy_confirm 5) |
+  | T(R_i) = reference w_illum | 42 / 42 |
+  | determinism: graph, delta and w hashes identical in a second process pool | 42 / 42 each |
+  | unresolved = suppressed step nodes (ruling 3) | 42 / 42 |
+
+- **Weight-function tests:**
+  - EDT path vs the frozen `candidates_v2.w_illum`: bit-exact on 40 random masks.
+  - General dilation path vs EDT on binary input: max abs diff 0, on 40 random masks and on each of the 42 images'
+    own a.
+  - At γ = 0.5 and 2: w ≥ 0.05; T is non-increasing in R; R is clipped to [0, 1] before T (R in [−0.5, 1.5] gives
+    finite T equal to T of the clipped R); w is monotone in the geometry weight.
+- **Report:**
+  - **Deltas:** release 8,564, piece_drop 4,375 nodes (the Phase 2 export sets); 317,514 nodes examined. 3 images
+    have no deltas: acharya_mrudula_112, gade_surabhi_046, amir_adnan_096.
+  - **Unresolved:** 281,204 of 1,063,550 step nodes (26.4% pooled).
+    - Per image: median 25.0%, range 3.3% (baskar_akilan_047) to 69.4% (adke_neel_037).
+    - By set: dev 25.6%, the 15 20.6%, glossy 29.6%, glossy_confirm 34.7%.
+  - **Attribution** (pixels summed over the 42; any change / changes crossing 0.5):
+
+    | comparison | w | T(R_i) |
+    |---|---|---|
+    | all deltas vs off | 52,851 / 20,860 | 122,282 / 68,714 |
+    | release only vs off | 35,708 / 13,158 | 85,520 / 44,737 |
+    | piece_drop only vs off | 12,939 / 4,393 | 33,358 / 14,587 |
+    | all vs all minus release | 44,327 / 16,467 | — |
+    | all vs all minus piece_drop | 22,568 / 7,702 | — |
+    | interaction (all vs off − the two tags alone) | 4,204 / 3,309 | — |
+
+    - w changes in 38 / 42 images and T(R_i) in 39 / 42. On taiwei_cui_070, H35-SB changes T(R_i) at 2,247 pixels
+      and w at none: the stored geometry w is already at 0.05 at all of them.
+    - **[flag, mine]** Geometry hides 69,431 of the 122,282 T(R_i) changes (57%). Per-resolver attribution on the
+      final w (METRICS.md catch-and-price) therefore prices H35-SB only where geometry does not already relax.
+    - **[flag, mine]** The interaction is positive: a step node is often freed only when both the released pixels and
+      a dropped piece near it are gone. So a tag priced alone (vs off) and a tag priced as all minus that tag differ,
+      e.g. piece_drop 12,939 vs 22,568 pixels. METRICS.md's attribution is "r's deltas removed, all other deltas
+      kept", which is the all-minus-tag form; at tag level, Phase 4 should state which form it reports.
+  - **Projection diagnostic (ruling 1)** (frozen-label pairs on the 42, all types; median relative residual
+    (w4 − x) / w4, |s(4)|-weighted in brackets; share |rel| < 10%):
+
+    | pairs | n | s4_pix (unprojected) | proj = s4_pix · \|cos\| | proj_lin = 4σ \|∇L₄ · u\| |
+    |---|---|---|---|---|
+    | all | 4,218 | −0.005 (−0.004); 0.79 | +0.010 (+0.011); 0.77 | −0.566 (−0.526); 0.03 |
+    | \|cos\| ≥ 0.95 | 2,648 | −0.001 (−0.001); 0.95 | +0.004 (+0.004); 0.95 | −0.595 (−0.563); 0.03 |
+    | \|cos\| < 0.95 | 1,570 | −0.057 (−0.045); 0.52 | +0.070 (+0.077); 0.47 | −0.494 (−0.451); 0.03 |
+
+    - **[flag, mine]** Projecting does not reconcile the two quantities. Off-normal, the unprojected per-pixel s(4)
+      overstates w4 (median 5.7%) and the cosine projection understates it (median 7.0%).
+    - The linear gradient form overstates w4 by about 57% everywhere: the L₄ step is not linear over ±8 px.
+    - This is consistent with ruling 1: pair-level numbers come from the pair code only. Neither quantity was
+      changed.
+- **Outputs** (`outputs/` folders are ignored, so not committed; SHA-256):
+  - `edge_pipeline/outputs/phase3/gate.json`: `bbefba8bf9ac70566cccc5b83662b219662681996ddbc8c5161c75e0065dd41c`
+  - `edge_pipeline/outputs/phase3/gate.md`: `2aca1c365ca27784e94edaf38e3fb135eb7f0d0e9ba6f8e30a289bed7c01984a`
+  - `edge_pipeline/outputs/phase3/refs.json` (SHA-256 of every reference npz used, 42):
+    `5f2e1d197a09e79a50cd3328fd9d6282c0758091b6f6b2483eeff3ff666eb6b0`
+  - `illumination_edge/outputs/export_weights_glossy17/glossy/meta.json`: `891abdcdac32daf377793832a63bf7fcf5369e8bdb789ec91b4fe5d6902d323d`
+  - `illumination_edge/outputs/export_weights_glossy17/glossy_confirm/meta.json`: `e4c9ba6508878938051624474aefffb7e5a3c5a7f4ee17e86a4c6d28f049230a`

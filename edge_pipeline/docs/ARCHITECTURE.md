@@ -26,10 +26,11 @@ component.
 
 **Resolver contract** (`resolver.py`). Each resolver declares `name`, `version`, `pass_`, `requires` (evidence names),
 `may_modify` ({label: down | up | both}) and a frozen `Params` dataclass. `run(graph, evidence, ctx)` returns
-`Delta`s, a per-contour `ContourLog` and the nodes it examined. `apply` checks every delta against the contract before applying it:
+tagged `Delta`s, a per-contour `ContourLog` and the nodes it examined. `apply` checks every delta against the contract before applying it:
 declared label, declared direction, values in [0, 1], and old values equal to the graph (stale deltas are refused).
 It applies the deltas to a copy and updates per-node provenance. Every examined node (changed or not) is marked
-adjudicated; the `unresolved` mask is the suppressed step nodes no resolver adjudicated. The order is the config
+adjudicated, for the labels in the resolver's may_modify only. The `unresolved` mask is the suppressed step nodes no
+resolver adjudicated for p_illum; in working_default (H35-SB modifies p_mat only) that is every suppressed step node. The order is the config
 order; `enabled: false` removes an entry. Resolvers must be deterministic.
 
 **Weight** (policy, ruling 1). a = evidence_ramp(s); R_i = grey dilation of a with kernel k (the frozen EDT path for
@@ -61,7 +62,7 @@ bundle's `env_hash`, and the installed versions are checked against it.
 - Outputs go to `edge_pipeline/outputs/` (git-ignored). Their SHA-256s are recorded in DECISIONS.md.
 
 **Status.**
-- Phase 1 (contracts) and Phase 2 (export_fields, adapters; schema 0.2) are done.
-- Next: Phase 3 (h35sb.run, the weight function, parity on the 42),
-  Phase 4 (bundle writer and harness), Phase 4b (fresh caches for the 38), Phase 5 (sizing).
+- Phase 1 (contracts), Phase 2 (export_fields, adapters) and Phase 3 (h35sb resolver, weight function, `pipeline.py`;
+  schema 0.3; bit-exact parity with the frozen working default on the 42) are done.
+- Next: Phase 4 (bundle writer and harness), Phase 4b (fresh caches for the 38), Phase 5 (sizing).
 - Schemas: `docs/SCHEMAS.md`. Metric definitions: `docs/METRICS.md`.
