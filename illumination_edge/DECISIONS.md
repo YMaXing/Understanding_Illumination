@@ -4429,3 +4429,80 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     - Graph: the node set equals raw ∪ H29 exactly; the p_illum / p_mat indicator maps equal their masks; contour ids
       are deterministic (two runs, identical hashes).
   - The H35-SB resolver run and the working_default policy parity stay in Phase 3.
+
+## 2026-11-27: edge_pipeline Phase 2 (export_fields and adapters): gate results on the 42 (branch edge-pipeline)
+
+- **Code** (committed in ef527a6, before the gate ran; the gate's step sampling is declared in
+  `edge_pipeline/tools/phase2_gate.py`):
+  - **Schema 0.2:**
+    - Nodes = raw step ∪ H29 material, with per-source contours (step / mat) and an adjudication index.
+    - Resolver results carry the examined nodes.
+    - The policy has r_sub (2 px), and the subtraction and the unresolved mask are defined on the graph. A unit test
+      reproduces raw & ~(common.dist_to(material) ≤ r) exactly on random masks.
+  - **`illumination_edge/export_fields.py`** (new, export-only; calls the frozen functions; refuses to start if a
+    manifest file or the copied block changed).
+    - The copy of `glossy_h35sb.release_sb`, lines 57–72, is recorded next to it with file SHA-256
+      `62f821baa034df82e663f9aa21b002a7c9c54855a9c055d232e024fb38dab0cf` and block SHA-256
+      `c24986b807dc1ae5320a777c096dc01886ca0f0db0d951bb442ce21e7d1d908d`.
+  - **Adapters:** step, material (incl. H35-SB internals), geometry and ISD → evidence store → edge graph, with the
+    ruling-2 semantics.
+  - **Environment:** `edge_pipeline/env.lock` (SHA-256 `c2f19940ff92e7db830c185229e2518bac08b3c1f2bc37fb44e8cd54bc378ead`)
+    is the bundle's env_hash; the installed versions match it.
+  - **`bundle_reader.py`:** standalone, numpy only. A test runs it with scipy, cv2, yaml and edge_pipeline blocked.
+  - The parity-targets rows go through `sources.admit_rows`, and a test shows test-split rows are refused. Its outputs
+    are byte-identical to the Phase 1 hashes.
+  - No SHA-locked file changed; `check_frozen` passes. 67 unit tests pass.
+- **working_default config hash: `4682cf53b1c38dfffc8e594af6875fc5e28bf08d57d34c59324ef39b227cf6f2` →
+  `b2b01d3dfe87e1b07ba2c5410828001f29994ca5f063763c845f6a19ec49dcc8`** (re-pinned in `tests/test_config.py`).
+  - Causes: policy.r_sub 2.0 added; config schema 0.1 → 0.2; the unresolved mask's source changed from graph / τ 0.5
+    to graph.adjudicated (ruling 4).
+- **Gate on the 42** (`edge_pipeline/outputs/phase2/gate.md`):
+  - **export_fields:** final illum and material equal `run_image` bit for bit, 42 / 42. Also on 42 / 42: the copied
+    release equals `release_sb`; the mirror's fine D equals `boundary_strength`; the replayed step fill-in equals the
+    raw mask; the rebuilt H29 stages equal `material_h29`.
+  - **Material vs the float16 mirror:** 0 pixels round differently, in every field. Max |float32 − float16| is
+    float16 quantisation (half-spacing 0.0625 on [128, 256)):
+
+    | field | max diff |
+    |---|---|
+    | fine_D | 0.0620 |
+    | fine_Dmu | 0.0619 |
+    | fine_Dtex | 0.00098 |
+    | coarse_D | 0.0156 |
+    | coarse_Dmu | 0.0156 |
+    | coarse_Dtex | 0.00098 |
+
+  - **Step: mismatch, reported as declared (sampling not adjusted).** The control |pair_s| recomputed from L₄ equals
+    w4 exactly. The exported per-pixel |s(4)| sampled at the descriptor's te point matches w4 exactly on 0 of 4,218
+    pairs:
+
+    | pairs | n | median rel diff | p90 | share rel < 10% (weighted) |
+    |---|---|---|---|---|
+    | all | 4,218 | 0.020 | 0.24 | 0.79 (0.86) |
+    | segment within ~18° of the L₄ gradient (\|cos\| ≥ 0.95) | 2,648 | 0.0077 | 0.058 | 0.95 (0.98) |
+    | others | 1,570 | 0.095 | 0.59 | 0.52 (0.63) |
+
+    - The σ-4 log-RGB Δ at the same point vs the pairs.csv Δ (sign-aligned): median cos(angle) 0.99999; median
+      max-component difference 0.023 (0.010 / 0.098 in the two strata). te equals the pairs.csv te exactly.
+    - **[flag, mine]** The per-pixel fields difference across the gradient normal, the pair statistics along the
+      segment, so they are different quantities off-normal. Pair-level s(4) and Δ should keep being read with
+      `importance.pair_s` / `dperp.defs` on the cached L₄ and log channels, not off the per-pixel maps.
+  - **H35-SB: the released set alone does NOT equal H29 & ~final material (4 / 42).**
+    - Of the 12,939 H29 pixels H35-SB removes, 8,564 are released by the rule. The other 4,375 (34%) are removed by
+      the < 10 px piece drop after release (exported as `h35.dropped_short`; disjoint from released in 42 / 42).
+    - released ∪ dropped_short equals H29 & ~final in 42 / 42.
+    - The 4 images where the released set alone matches are those where H35-SB removed nothing, or 16 px.
+    - **[flag, mine]** For Phase 3 parity, the h35sb resolver must lower p_mat on both sets.
+  - **Geometry:** the adapter's w equals the stored full-resolution w (float16, exact cast) 42 / 42;
+    `geom.attribution_net` is diagnostic-only.
+  - **Graph:**
+    - Node set = raw ∪ H29, 42 / 42 (1,749,987 nodes: step 1,063,550, H29 782,416, both 95,979).
+    - The p_illum / p_mat indicator maps equal raw / H29 and p_refl = 0, 42 / 42.
+    - Step contour length ≥ 16 equals `major_edges.long_only`, 42 / 42.
+    - The content hash is identical in two independent process pools, 42 / 42.
+- **Outputs** (`outputs/` folders are ignored, so not committed; SHA-256):
+  - `edge_pipeline/outputs/phase2/gate.json`: `d0c63f1b5f337f169c78d8a130a4840f7beec88a409e16e38d7ee2fbc1e493f2`
+  - `edge_pipeline/outputs/phase2/gate.md`: `a598e8776648d7d80e23e7c16b49542ea15389ebde7320b038ac7c33411abfd3`
+  - `edge_pipeline/outputs/phase2/export_fields_npz.sha256` (one line per export npz, 42):
+    `a29168f1ba04ec9817548a9939f7d256ea5551d90c1bd38db7efb3c6d3a52e5a`
+  - `illumination_edge/outputs/export_fields/run_log.json`: `6cf7cae14990d6f381d5391857749d11de738548e6edcb37256833ef2c0a5c7e`

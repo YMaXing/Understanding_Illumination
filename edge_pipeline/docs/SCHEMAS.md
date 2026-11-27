@@ -8,22 +8,28 @@ channel the code defines.
 | field | type | meaning |
 |---|---|---|
 | shape | (H, W) | image frame (stored TIFF frame, full resolution) |
-| rr, cc | int32 (N,) | nodes: the raw step pixels, unique and in row-major order |
-| contour_id | int32 (N,) | 8-connected contour of each node, numbered 0..K−1 by first node in row-major order |
-| contour_len | int32 (K,) | node count per contour (the frozen "≥ 16 px" length) |
-| labels | p_illum, p_mat, p_geom, p_refl: float32 (N,) in [0, 1] | multi-label scores; no set difference |
-| prov | uint16 (N,) per label | index into prov_table, the module@version:field that last set the value (0 = init) |
-| prov_table, node_source, schema | strings | provenance |
+| rr, cc | int32 (N,) | nodes: raw step pixels ∪ H29 material pixels, unique and in row-major order |
+| src_step, src_mat | bool (N,) | which detector contributed the node (both on crossings) |
+| step_contour_id, mat_contour_id | int32 (N,) | 8-connected contour of the node in that source's mask, numbered 0..K−1 by first pixel in row-major order; −1 if the node is not from that source |
+| step_contour_len, mat_contour_len | int32 (K,) | pixel count per contour of that source (the frozen "≥ 16 px" length for step) |
+| labels | p_illum, p_mat, p_geom, p_refl: float32 (N,) in [0, 1] | multi-label scores; 0 where a label has no evidence; no set difference |
+| prov | uint16 (N,) per label | index into prov_table: the module@version:field that last set the value (0 = init) |
+| adjudicated | uint16 (N,) | index into prov_table of the last resolver that examined the node, changed or not (0 = none) |
+| prov_table, node_source, schema | strings | provenance; node_source = SHA-256 of the step and material masks |
+
+Contours are kept per source detector, not per union component: union components would merge crossing contours and
+break the legacy length rule.
 
 **Delta:** module, version, label, idx (int64, sorted unique), old and new (float32), field.
-**ContourLog:** module, contour_id, n_changed, info (JSON scalars).
+**ContourLog:** module, source (step | mat), contour_id, n_changed, info (JSON scalars).
+**ResolverResult:** deltas, log, examined (int64 node indices; "examined, no change" is adjudication).
 
-**Planned adapter semantics (Phase 2, for review).**
-- p_illum = 1 at every raw step node: step evidence before subtraction.
-- p_mat = 1 where the node is within remove_px (2) of H29 material.
-- p_geom = R_g at the node, geometric relaxation from the stored w.
+**Adapter semantics (ruling 2, `adapters.py`).**
+- p_illum = 1 at raw step nodes, 0 at material-only nodes.
+- p_mat = 1 at H29 material nodes, 0 at step-only nodes. H35-SB lowers it where it releases (Phase 3).
+- p_geom = R_g = clip((1 − w)/0.95, 0, 1) at the node, from the stored geom_v1_1 w.
 - p_refl = 0, since there is no source yet.
-- H35-SB lowers p_mat where the released material no longer covers the node.
+- The subtraction is a policy rule: a step node relaxes iff no node with p_mat ≥ 0.5 lies within r_sub (2 px).
 
 ## Evidence channels (`evidence.py`)
 
@@ -71,7 +77,8 @@ ones. `run` comes in Phase 3.
 
 | field | working_default | notes |
 |---|---|---|
-| relax_rule | step_and_not_material | s = p_illum·(1 − p_mat) |
+| relax_rule | step_and_not_material | s = p_illum · [no node with p_mat ≥ 0.5 within r_sub] |
+| r_sub | 2 | subtraction tolerance (px); reproduces illum = raw & ~(dist ≤ 2) |
 | weight.w_min, r0, sigma | 0.05, 2, 1 | kernel support r0 + 3σ = 5 |
 | weight.gamma, gamma_illum, gamma_geom | 1, null, null | shared γ; per-term overrides |
 | weight.evidence_ramp | p_lo 0, p_hi 1 | a = clip((s − p_lo)/(p_hi − p_lo), 0, 1) |
@@ -79,9 +86,9 @@ ones. `run` comes in Phase 3.
 | geometry_agreement | source raw_step_abs_s4_in_geometry_band, threshold null, status not_implemented | owner lean, not ruled |
 | regions.source | null | "n/a: no region source"; must be null (ruling 2) |
 | regions.depth_edges_bound_regions | false | needs a region source |
-| masks.unresolved | enabled, tau 0.5 | **proposal**: nodes with p_illum ≥ τ and p_mat ≥ τ, rasterised to d ≤ 5 |
+| masks.unresolved | enabled, source graph.adjudicated | suppressed step nodes no resolver adjudicated (ruling 4); node pixels; emitted only |
 | masks.glossy_eval_exclusion | disabled, source null | "n/a: no source" |
-| masks.thin_shadow_deferral | disabled, tau 0.4 | **proposal**: nodes with abs_s8/abs_s2 < τ on a dark band (walkthrough.thin_of) |
+| masks.thin_shadow_deferral | disabled, tau 0.4 | step nodes with abs_s8/abs_s2 < τ on a dark band (ruling 5; ratio clause of walkthrough.thin_of, SHA in policy.py); consumer named when switched on |
 
 Masks never change w in this schema version.
 
@@ -92,7 +99,8 @@ source is null); mask/<name> (bool); graph/*; and delta/<i>/idx|old|new.
 
 `<stem>.json` holds bundle_schema, schema_versions, stem, shape, w_min, groups {source, status}, masks {name: emitted
 | disabled | n/a: no source}, deltas (headers), resolver_log, provenance {config_name, config_hash, config,
-components, inputs, env, graph_hash}, content_hash and created (not hashed). `read` verifies content_hash.
+components, inputs, env {env_hash = SHA-256 of env.lock, versions}, graph_hash}, content_hash and created (not
+hashed). `read` verifies content_hash. The training repo uses `bundle_reader.py` (numpy only, same hash check).
 
 ## Cache (`cache.py`)
 
