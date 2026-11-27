@@ -4657,3 +4657,182 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     `5f2e1d197a09e79a50cd3328fd9d6282c0758091b6f6b2483eeff3ff666eb6b0`
   - `illumination_edge/outputs/export_weights_glossy17/glossy/meta.json`: `891abdcdac32daf377793832a63bf7fcf5369e8bdb789ec91b4fe5d6902d323d`
   - `illumination_edge/outputs/export_weights_glossy17/glossy_confirm/meta.json`: `e4c9ba6508878938051624474aefffb7e5a3c5a7f4ee17e86a4c6d28f049230a`
+
+## 2026-11-27: edge_pipeline Phase 3 review rulings and region builder spec v1 (owner-approved; recorded before Phase 4 runs)
+
+- **Ruling 1, attribution basis:**
+  - Primary: final w, as in `edge_pipeline/docs/METRICS.md`.
+  - Also: an illumination-term-only attribution, as a pre-registered diagnostic. It is never used for adoption
+    decisions.
+  - Resolver prices are conditional on the geometry term. Every resolver is re-priced after any change to it (the
+    gate at build step 6, its thresholds, γ_geom).
+  - Phase 5 sizing reports both forms.
+- **Ruling 2, attribution form, at both resolver and change (tag) level:**
+  - Primary: leave-one-out (remove X, keep the rest).
+  - Also reported: "alone" (X only, on the X-off base) and the interaction (the difference between the two).
+  - Shapley values only if the number of resolvers grows.
+- **Ruling 3, pre-registration:**
+  - The T(R_i) columns added after the first Phase 3 run are accepted as descriptive.
+  - From now on, any quantity used for a decision is registered in METRICS.md before the run that produces it. Later
+    additions are allowed but labelled "added post hoc".
+- **Ruling 4, projection diagnostic: closed.** Recorded as unreconciled: there is no simple mapping between node-level
+  s(4) and pair-level w4, and the pair code reproduces w4 exactly. It is irrelevant under the Phase 2 review ruling 1.
+  No more time is spent on it.
+- **Ruling 5:** the region builder spec v1 below is owner-approved and recorded here as pre-registration. It is
+  implemented in Phase 4c.
+- **Ruling 6:** Phase 5 sizing adds a breakdown of unresolved nodes by the annotated pair type crossing them (i, b, m),
+  with adke_neel_037 listed separately.
+- **Phase 4 scope (bundle + harness, build step 3):**
+  - Registered in METRICS.md before any run: the type filter (s and d excluded from detector-level metrics); the
+    attribution forms of rulings 1–2; the component-length calibration (c calibrated label-free on illumination-only
+    relaxed components, as the c at which "skeleton count + c per free end ≥ 16 px" best agrees with the
+    contour-length rule, recorded before any labelled comparison).
+  - Deliverables:
+    - The bundle writer for working_default on the 42, with a test that a written bundle round-trips through
+      `bundle_reader`, content hash and env_hash checked.
+    - The weight-level harness on bundles: recall and confusion_long; pass/fail primary, continuous secondary;
+      |s(4)|-weighted and unweighted; 95% image-bootstrap CIs (paired for Δ); D(λ) at λ 0.25 and 0.5; attribution
+      per rulings 1–2.
+  - Gate:
+    - Harness parity: legacy_illum_only on the working_default bundles with frozen labels reproduces all eight
+      42-image targets exactly (pass/fail recall 0.9428 / 0.9220, confusion_long 0.3893 / 0.2719; continuous recall
+      0.8749 / 0.8490, confusion_long 0.3245 / 0.2190; weighted / unweighted).
+    - Determinism: two runs give identical bundle and metric hashes.
+  - Report:
+    - c and its agreement rate with the contour-length rule.
+    - The working_default baseline on v1.1 (the 42) under the combined metric, with legacy for reference, all forms,
+      with CIs. This is the A/B reference.
+    - Attribution for H35-SB, release and piece_drop: leave-one-out, alone and interaction, on final w and on the
+      illumination term.
+    - Read-only question: does piece_drop ever remove material pieces that the release did not break? If so, count
+      those pixels.
+  - Stop after Phase 4 and report. Phases 4b (fresh caches for the 38, as ruled after Phase 0) and 4c (region builder)
+    start on separate go-aheads, then Phase 5.
+- **Region builder spec v1 (owner-approved; implemented in Phase 4c):**
+  - **Role:**
+    - S1 units: an over-segmentation bounded by all edge evidence. False splits are allowed here because they are
+      recoverable.
+    - S2 loss regions: a constrained merge of adjacent S1 units, so S2 is a coarsening of S1 by construction.
+    - Groups: one per S2 region until linking exists. Planned, not built now: linking runs on S1 units; a one-time
+      group repair runs after pass 2 (pass-2 material labels between units of one group become cannot-links, and only
+      the affected groups are re-clustered, once). No resolver re-runs.
+    - The output is a loss input only. It is never registered as the metrics B2 region source.
+  - **Configs:** working_default stays unchanged (regions null; parity untouched). The builder runs in a new named
+    config, `working_default_regions_v1`.
+  - **S1 units** (cached per image; they depend on evidence and S1 params only):
+    - Surface f = max(D_fine / 2, r₄ / τ_step). r₄ is the σ = 4 response the step detector thresholds and τ_step is
+      that threshold; both are to be identified. float32, from export_fields or the frozen step functions.
+    - Node pixels and the occlusion edges (depth_edge_mask, upsampled, no creases) are set to max f. Occlusion edges
+      are always ridges in S1.
+    - Markers: h-minima of f, with a minimum marker area. A marker-controlled watershed, so units are closed by
+      construction.
+  - **Boundary vote** (on the region-adjacency graph of the units):
+    - Γ_uv is the set of boundary pixels between adjacent units u and v.
+    - A pixel of Γ_uv is covered if it lies within r_b = 2 px of a node with p_mat ≥ τ_mat (0.5), or of an occlusion
+      edge when depth_edges_bound_regions is on (off in working_default_regions_v1).
+    - keep_split(u, v) iff covered ≥ L_min (16 px) or covered / |Γ_uv| ≥ φ (0.5).
+    - piece_drop pixels follow p_mat: they are not boundaries.
+  - **S2 merge** (constrained agglomerative):
+    - Every keep_split pair is a cannot-link between the current regions that contain its two units.
+    - Adjacent regions merge in ascending order of the ISD-aware level distance: the material detector's D_mu form
+      applied to the two regions' robust log-RGB levels, implemented as one shared function that linking will reuse.
+    - A merge is refused if it would violate a cannot-link, or if the distance exceeds the material detector's lo
+      threshold (the appearance veto).
+    - Deterministic tie-break (e.g. by unit id). Every merge and every refusal is logged with its distance and reason.
+  - **Material-loss masks** (material loss only; smoothness is unaffected):
+    - A 2 px band around the S2 region boundaries, closure segments included.
+    - Regions below A_min (0.05% of the image) get no anchor.
+    - Sky (geometry sky_mask, upsampled) is excluded. Saturated pixels are excluded from the anchor statistic.
+  - **Parameters** (all in the policy): τ_mat, r_b, L_min, φ, h, the minimum marker area, A_min, the depth option, the
+    appearance veto on/off, the saturation threshold.
+  - **Open items** (I propose each, record it before the builder's first labelled run, and flag it with my lean in the
+    Phase 4c report): the robust region level (lean: median log-RGB excluding the boundary band); the per-region ISD
+    (lean: median of the per-pixel ISD map); the texture term in the region distance; the saturation threshold; the
+    exact construction of Γ_uv; the minimum marker area and the h grid in threshold units.
+  - **Outputs:** S1 unit ids; the region-adjacency graph with |Γ_uv|, coverage and keep_split per edge; the merge log,
+    S2 region ids and group ids; masks, params and hash, written into the bundle's region slot.
+  - **Gate** (pre-registered; train + val only):
+    - Each pair end maps to a region by majority over the descriptor's patch, not its centre pixel.
+    - Primary: the false-merge rate, m and b pairs with both ends in one S2 region; |s(4)|-weighted and unweighted,
+      with 95% image-bootstrap CIs.
+    - Secondary: the i-split rate, i pairs whose ends fall in different S2 regions.
+    - Reported separately: false merges on lightness-like vs chromatic m pairs (Study 1 classification); coverage
+      (pairs with an end in a masked pixel); per-image region count and area distribution.
+    - Baselines: S1 units alone; connected components of the complement of the material mask dilated by r_b (the
+      naive version).
+    - Selection on the 42: grid L_min {8, 16, 32} × φ {0.3, 0.5, 0.7} × the h grid, registered before the run. Rule:
+      the lowest weighted false-merge rate; among configs within 0.01 (absolute) of that minimum, the lowest i-split
+      rate; remaining ties by the larger L_min.
+    - Confirmation on the 38 (after Phase 4b): the selected config must beat the naive version on false merges and S1
+      units on i splits, both by the paired 95% image-bootstrap bound.
+    - Determinism: two runs give identical hashes.
+  - **Timing:** Phase 4c implements the builder and runs the selection on the 42, possibly alongside 4b. The
+    confirmation on the 38 runs after 4b.
+- **How I implement Phase 4 (mine; declared before running):**
+  - **Bundle writer** (`edge_pipeline/writer.py`, `tools/phase4_bundles.py`):
+    - pipeline.run → Bundle, with w, both terms, the final graph, the deltas, the resolver logs and the unresolved
+      mask. Provenance: config name, hash and payload; component versions; input SHA-256s; env (env_hash = SHA-256 of
+      `edge_pipeline/env.lock`).
+    - Written to `edge_pipeline/outputs/bundles/working_default/`. Every bundle is read back with `bundle_reader`; its
+      content hash must equal the writer's and its env_hash the lock file's.
+    - `bundle_reader.read_bundle` gains an optional `expect_env_hash` that refuses a mismatch. The unit test writes
+      one real image's bundle and reads it back that way.
+    - Attribution arms are computed with `PipelineRun.variant` when the bundles are written: off, release only,
+      piece_drop only. They are stored as w and T(R_i) maps beside the bundles (`variants/`). The all-deltas variant
+      must equal the bundle's w bit for bit.
+  - **Labels** (`edge_pipeline/labels.py`):
+    - frozen = set_config pairs with the walkthrough descriptors (parity only).
+    - v1.1 = `metrics/annotations` read from tag `annotations-v1.1` (git show), the `pairs` list only.
+    - Type filter: i, b and m are scored; s and d are dropped by name; any other type is refused.
+    - v1.1 descriptors: a pair whose id t matches a frozen pair with the same type and the same A / B centres and radii
+      takes the frozen descriptor (w4, edge_pos). Otherwise w4 = |`importance.pair_s`(L_4, q, 4)[0]|, and for i and b
+      edge_pos = its [1]. On the 42 that applies to 2 pairs, both type b (1 moved, 1 retyped m → b). An m pair needing
+      a new descriptor is refused: `mconf_decomp.m_record` needs the detector context. That is Phase 4b work for the
+      38.
+    - Check: on matched pairs, recomputed |pair_s| equals the frozen w4 exactly.
+  - **legacy_illum_only** (`harness.legacy_cells`): `armb2.cells_of`'s body (copied, marked) with wi = the bundle's
+    w_illum_term.
+    - The mask is the illumination node set {a = 1}, recomputed from the bundle graph and the config recorded in its
+      provenance. Refused unless a is binary and the EDT of that set reproduces w_illum_term exactly.
+    - gw = the bundle's w_geom_term (clip(gw, 0.05, 1) at γ = 1, so the harm test gw ≥ 0.5 is unchanged).
+  - **Combined metric details** (the METRICS.md definition; these are the points it leaves open):
+    - Skeleton: `contours.thin` (Zhang–Suen, imported) applied to Z_w = {w < 0.5}. 8-components do not interact under
+      3 × 3 thinning, so one call serves all components.
+    - Free end: a skeleton pixel with exactly one 8-neighbour in the skeleton. An isolated skeleton pixel counts as two
+      ends.
+    - long(x) = 0 for x outside Z_w.
+  - **Calibration of c** (label-free; run, then recorded here, before any labelled comparison):
+    - On each of the 42 working_default bundles, Z_i = {T(R_i) < 0.5} and its 8-components (illumination-only by
+      construction).
+    - Contour rule at x ∈ Z_i: `major_edges.long_only`({a = 1}, 16) at x's nearest illumination node pixel (EDT
+      indices, as `cells_of`).
+    - Skeleton rule at x: ℓ_c(C(x)) ≥ 16.
+    - Agreement = the share of Z_i pixels where the two rules agree, pooled over the 42. c is the value in
+      {0, 0.25, …, 8} with the highest agreement; ties go to the smallest c. Both disagreement directions are reported.
+  - **Bootstrap:** one index matrix `default_rng(0).integers(0, n_images, (2000, n_images))`, as `parity_targets.py`.
+    - Rates are ratios of summed per-image numerators and denominators; CIs are the 2.5 / 97.5 percentiles.
+    - Δ and D(λ) use the same draws for both arms (paired). D(λ) = Δrecall − λ·Δconfusion_long, for pass/fail
+      (primary) and continuous, weighted and unweighted.
+  - **Attribution** (v1.1 labels, the 42, combined metric; arms all, off, release only, piece_drop only):
+    - **Resolver level (H35-SB, the only pass-1 resolver):** leave-one-out = alone = M(all) − M(off), and the
+      interaction is 0 by construction.
+    - **Tag level:**
+      - Leave-one-out: release = M(all) − M(piece_drop only); piece_drop = M(all) − M(release only).
+      - Alone: X = M(X only) − M(off).
+      - Interaction: X = leave-one-out − alone, which is M(all) − M(release) − M(piece_drop) + M(off) for both tags.
+    - Each with Δrecall, Δconfusion_long (pass/fail and continuous, weighted and unweighted), D(0.25) and D(0.5),
+      paired CIs, and the count of pairs whose pass/fail cell changes, by type.
+    - Primary on final w. Diagnostic: the same with w replaced by each arm's T(R_i) (components from
+      {T(R_i) < 0.5}).
+  - **Pre-registered length-rule comparison** (METRICS.md, run with the baseline):
+    - On illumination-only relaxed zone pixels (T(R_i) < 0.5 and T(R_g) ≥ 0.5): per pair, the legacy contour rule
+      (nearest detection on a contour ≥ 16 px) vs the skeleton rule on Z_w components.
+    - Reported: |s(4)|-weighted agreement over the i / b / m pairs that have such a pixel; m confusion_long
+      (pass/fail) under each rule on those pixels.
+  - **Baseline scopes:** the 42 (the A/B reference), with non-glossy 25 and glossy 17 alongside (descriptive).
+  - **piece_drop question (read-only):** a piece_drop pixel is "not broken by release" when its 8-connected component
+    of the H29 material mask contains no released pixel, i.e. the piece was already under 10 px before the release.
+    Reported: pixels and pieces, per image and total.
+  - **Determinism:** the bundles are written a second time, in a fresh process pool, to a separate folder, and the
+    per-image content hashes must be identical. The metric hash (obj_hash of the results, without times or paths)
+    must be identical across two harness runs.

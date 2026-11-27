@@ -1,15 +1,22 @@
 # Metric definitions (ruling 3; recorded before any comparison)
 
-Status: written down in Phase 1; implemented in the Phase 4 harness. Rulings: `illumination_edge/DECISIONS.md`,
-2026-11-26.
+Status: written down in Phase 1; implemented in the Phase 4 harness (`edge_pipeline/harness.py`). Rulings:
+`illumination_edge/DECISIONS.md`, 2026-11-26 and 2026-11-27.
+
+**Pre-registration (Phase 3 review ruling 3, 2026-11-27).** Any quantity used for a decision is registered here before
+the run that produces it. Later additions are allowed but are labelled "added post hoc" where they are reported.
 
 ## Common to both definitions
 
 **Pairs.**
-- **Type filter (explicit; ruling 7, 2026-11-27):** detector-level metrics score only pairs whose type is in
-  `{i, b, m}`: i and b should relax, m should not. Every other type is dropped by name before any aggregation. That
-  includes s and d in annotations-v1.1, and any type added later; the harness refuses an unknown type rather than
-  scoring it.
+- **Type filter (explicit; ruling 7 and the Phase 3 review, 2026-11-27):** detector-level metrics score only pairs
+  whose type is in `{i, b, m}`: i and b should relax, m should not. The annotations-v1.1 types s and d are excluded
+  by name before any aggregation. Any other type (one added later) is refused by the harness rather than scored or
+  silently dropped.
+- **Descriptors for v1.1 pairs** (Phase 4): a pair whose id `t=<t>` matches a frozen pair with the same type and the
+  same A / B centres and radii takes the frozen descriptor (w4, edge_pos). Any other i or b pair gets
+  w4 = |`importance.pair_s`(L_4, q, 4)[0]| and edge_pos = its [1], the frozen i / b rule. An m pair needing a new
+  descriptor needs `mconf_decomp.m_record` and is refused until Phase 4b provides it.
 - Frozen labels are used for parity only, in Phases 3–4.
 - After parity, the single label source is `metrics/annotations` at tag `annotations-v1.1`, for the 80 train + val
   images. labels_v2 is not mixed in.
@@ -37,7 +44,10 @@ descriptors computed with the frozen descriptor code on the cached evidence (Pha
 **Weights and aggregation.**
 - Each pair is weighted by |s(4)| (descriptor `w4`, `importance.pair_s` at σ = 4).
 - A rate is a ratio of weighted sums over the pairs of the scope. Unweighted rates are reported alongside.
-- 95% CIs: image bootstrap, 2000 resamples, `numpy.random.default_rng(0)`.
+- 95% CIs: image bootstrap, 2000 resamples, `numpy.random.default_rng(0)`. One index matrix
+  `integers(0, n_images, (2000, n_images))` serves every statistic of a run. A rate is the ratio of the summed
+  per-image numerators and denominators. The CI is the 2.5 / 97.5 percentiles. Δ and D(λ) use the same draws for both
+  arms (paired).
 
 **D(λ).** D(λ) = Δrecall − λ·Δconfusion_long between two arms on the same pairs, with λ 0.25 primary and 0.5 as the
 robustness check. The bootstrap resamples images, paired across the arms (HELDOUT_PROTOCOL §5a statistic).
@@ -80,7 +90,18 @@ counts as harm.
   [ℓ(C(x)) ≥ 16]. The rule is source-agnostic: an illumination band and a geometric band that touch form one
   component.
   - **c** is calibrated once, label-free, on illumination-only components, so that the band rule matches the
-    contour-length rule. It is fixed and recorded in DECISIONS.md before any comparison (Phase 4).
+    contour-length rule. It is fixed and recorded in DECISIONS.md before any labelled comparison (Phase 4).
+  - **Calibration procedure (registered before the Phase 4 run):**
+    - On each of the 42 working_default bundles, take Z_i = {T(R_i) < 0.5} and its 8-components. These are
+      illumination-only by construction.
+    - Contour rule at x ∈ Z_i: `major_edges.long_only`({a = 1}, 16) at x's nearest illumination node pixel, as
+      `armb2.cells_of` uses it.
+    - Skeleton rule at x: ℓ_c(C(x)) ≥ 16.
+    - Agreement = the share of Z_i pixels where the two rules agree, pooled over the 42. c is the value in
+      {0, 0.25, …, 8} with the highest agreement; ties go to the smallest c.
+  - **Skeleton details:** `contours.thin` is applied to the whole relaxed set at once; 8-components do not interact
+    under 3 × 3 thinning. A free end is a skeleton pixel with exactly one 8-neighbour in the skeleton, and an isolated
+    skeleton pixel counts as two ends. long(x) = 0 outside the relaxed set.
   - The original proposal had no end correction; the notes below explain why c is needed.
   - Why a skeleton: the relaxed set is a band about 2·3.1 px wide around each illumination contour (T(R_i) < 0.5 for
     d < r0 + σ·√(2 ln(0.95/0.5)) ≈ 3.13 px), and geometric bands have other widths. Area therefore measures width ×
@@ -108,3 +129,21 @@ For each pass-1 resolver r, w is recomputed from the graph with r's deltas remov
 "caught" by r when its pass/fail cell differs between the two w maps. Each catch is priced by its |s(4)| as a recall
 gain (i + b) or a confusion change (m). Reported per resolver: Δrecall, Δconfusion_long and D(λ), with the bootstrap
 above.
+
+**Forms (Phase 3 review rulings 1–2, 2026-11-27), at resolver level and at change (delta tag) level.** M(S) is a
+combined-metric rate on the w computed with the delta set S. "Off" is S with no deltas of the resolver or tag in
+question.
+- **Leave-one-out (primary):** M(all) − M(all minus X).
+- **Alone:** M(X only, on the X-off base) − M(X-off base). At tag level the base is "no deltas of the resolver".
+- **Interaction:** leave-one-out − alone. With one resolver it is 0 by construction. With two tags (H35-SB `release`
+  and `piece_drop`) it is M(all) − M(release only) − M(piece_drop only) + M(off), the same for both tags.
+- Each is reported as Δrecall and Δconfusion_long (pass/fail primary, continuous secondary; weighted and unweighted)
+  and D(0.25) and D(0.5), with paired image-bootstrap CIs and the count of pairs whose pass/fail cell changes, by type.
+- Shapley values only if the number of resolvers grows.
+
+**Basis (ruling 1).**
+- Primary: final w (the bundle `w`).
+- Diagnostic, pre-registered and never used for adoption: the same forms with w replaced by T(R_i) of each arm, and
+  the relaxed set and components taken from {T(R_i) < 0.5}.
+- Prices are conditional on the geometry term. Every resolver is re-priced after any change to it (the build-step-6
+  gate, its thresholds, γ_geom). Phase 5 sizing reports both bases.
