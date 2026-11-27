@@ -4,7 +4,7 @@ Every channel has a spec: group, resolution, dtype, channel count, source and wh
 Resolutions:
   full      (H, W[, C]) in the image's stored frame
   net       (h, w[, C]) at the geometry network resolution (long side 504). Read-only context; never resampled into w.
-  nodes     (N[, C]) aligned with the edge graph's nodes
+  nodes     (N[, C]) aligned with the edge graph's nodes (none defined in schema 0.2; node values are read off full maps)
   surfaces  (S,) per H35-SB surface (indexed by h35.surface)
 Sources (approved Phase 0 item 5; DECISIONS.md 2026-11-26):
   export_fields  illumination_edge/export_fields.py (new module, Phase 2): reruns the frozen chain through its
@@ -45,10 +45,10 @@ _SPECS = [
     # ---- step (log luma; edges/step_edges.py at its StepConfig defaults)
     _s("step.raw", "step", "full", bool, "step_raw", "raw step detection (graph nodes), before any subtraction"),
     _s("step.scale", "step", "full", np.uint8, "export_fields", "sigma of origin of each raw pixel (2/4/8/16; 0 = none)"),
-    _s("step.abs_s2", "step", "nodes", np.float32, "export_fields", "|s(2)|: log-luma difference 2 sigma either side along the L_sigma gradient (importance.pixel_s)"),
-    _s("step.abs_s4", "step", "nodes", np.float32, "export_fields", "|s(4)| (importance.pixel_s)"),
-    _s("step.abs_s8", "step", "nodes", np.float32, "export_fields", "|s(8)| (importance.pixel_s)"),
-    _s("step.dlogrgb4", "step", "nodes", np.float32, "export_fields", "sigma-4 log-RGB step, bright minus dark side, sampled as step.abs_s4", channels=3),
+    _s("step.abs_s2", "step", "full", np.float32, "export_fields", "|s(2)| at every pixel: log-luma difference 2 sigma either side along the L_sigma gradient (importance.pixel_s)"),
+    _s("step.abs_s4", "step", "full", np.float32, "export_fields", "|s(4)| at every pixel (importance.pixel_s)"),
+    _s("step.abs_s8", "step", "full", np.float32, "export_fields", "|s(8)| at every pixel (importance.pixel_s)"),
+    _s("step.dlogrgb4", "step", "full", np.float32, "export_fields", "sigma-4 log-RGB step at every pixel, bright minus dark side, sampled as step.abs_s4", channels=3),
     # ---- material (log_chromaticity/material_edges.py; H29 per candidates_v2.material_h29)
     _s("mat.fine_D", "material", "full", np.float32, "export_fields", "fine-pass D = hypot(D_mu, D_tex), best of 8 orientations"),
     _s("mat.fine_Dmu", "material", "full", np.float32, "export_fields", "fine-pass chroma-gap term at the winning orientation"),
@@ -71,10 +71,12 @@ _SPECS = [
     _s("h35.D_S", "h35sb", "full", np.float32, "export_fields", "D(S) at each candidate (NaN elsewhere)"),
     _s("h35.cos", "h35sb", "full", np.float32, "export_fields", "direction cosine at each candidate (NaN elsewhere)"),
     _s("h35.released", "h35sb", "full", bool, "export_fields", "candidates released by the S > 0, D(S) < 2, cos >= 0.5 rule"),
-    _s("h35.material_final", "h35sb", "full", bool, "export_fields", "material after release and the < 10 px piece drop"),
+    _s("h35.dropped_short", "h35sb", "full", bool, "export_fields", "H29 pixels removed by the < 10 px piece drop after release (not released by the rule)"),
+    _s("h35.material_final", "h35sb", "full", bool, "export_fields", "material after release and the < 10 px piece drop (= H29 & ~(released | dropped_short))"),
+    _s("h35.illum_final", "h35sb", "full", bool, "export_fields", "frozen working-default illumination mask raw & ~(dist_to(material_final) <= 2) (parity reference only)"),
     # ---- geometry (geom_v1_1; combined value = the stored full-res w)
     _s("geom.w", "geometry", "full", np.float32, "geom_v1_1", "combined geometric weight w (stored float16, read as float32)"),
-    _s("geom.surfaces", "geometry", "full", np.int16, "derived", "geometry surfaces: make_benchmark.geom_regions(geom.w, 0.005). For H35-SB only; never material regions (ruling 2)"),
+    _s("geom.surfaces", "geometry", "full", np.int16, "export_fields", "geometry surfaces: make_benchmark.geom_regions(geom.w, 0.005). For H35-SB only; never material regions (ruling 2)"),
     _s("geom.w_net", "geometry", "net", np.float32, "geom_v1_1", "combined weight at network resolution"),
     _s("geom.depth_w_net", "geometry", "net", np.float32, "geom_v1_1", "depth-channel weight"),
     _s("geom.fold_w_net", "geometry", "net", np.float32, "geom_v1_1", "fold-channel weight"),

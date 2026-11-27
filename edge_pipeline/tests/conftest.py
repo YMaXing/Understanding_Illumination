@@ -5,19 +5,22 @@ from edge_pipeline.graph import EdgeGraph
 
 
 @pytest.fixture
-def mask():
-    m = np.zeros((20, 30), bool)
-    m[5, 3:20] = True          # contour of 17 px
-    m[12:15, 25] = True        # contour of 3 px
-    m[18, 0] = True            # contour of 1 px
-    return m
+def masks():
+    step = np.zeros((20, 30), bool)
+    step[5, 3:20] = True           # step contour of 17 px
+    step[12:15, 25] = True         # step contour of 3 px
+    step[18, 0] = True             # step contour of 1 px
+    mat = np.zeros((20, 30), bool)
+    mat[2:9, 10] = True            # material contour of 7 px crossing the 17-px step contour at (5, 10)
+    mat[16, 20:28] = True          # material-only contour of 8 px
+    return step, mat
 
 
 @pytest.fixture
-def graph(mask):
-    g = EdgeGraph.from_mask(mask, "test-mask")
-    n = g.n
-    g.labels["p_illum"][:] = 1.0
-    g.labels["p_mat"][: n // 2] = 1.0
+def graph(masks):
+    step, mat = masks
+    g = EdgeGraph.from_masks(step, mat, node_source={"step": "s", "mat": "m"})
+    g.labels["p_illum"] = g.src["step"].astype(np.float32)
+    g.labels["p_mat"] = g.src["mat"].astype(np.float32)
     g.validate()
     return g

@@ -17,10 +17,12 @@ Per image, two files in <bundle_dir>/:
     deltas           [{module, version, label, field, n}]  headers for delta/<i>
     resolver_log     [{module, contour_id, n_changed, info}]  per-contour logs
     provenance       {config_name, config_hash, config (the hashed payload), components {name: version},
-                      inputs {name: SHA-256}, env, graph_hash}
+                      inputs {name: SHA-256}, env {env_hash = SHA-256 of edge_pipeline/env.lock, versions, ...},
+                      graph_hash}
     content_hash     SHA-256 over every array hash and every field above except `created`
     created          ISO time (informational; not hashed, so identical runs give identical content hashes)
-`read` recomputes content_hash and refuses a bundle whose files disagree with it.
+`read` recomputes content_hash and refuses a bundle whose files disagree with it. The training repo uses
+bundle_reader.py instead: a standalone file that needs only numpy and performs the same hash check.
 """
 
 from __future__ import annotations
@@ -93,6 +95,8 @@ class Bundle:
         for key in ("config_name", "config_hash", "config", "components", "inputs", "env"):
             if key not in self.provenance:
                 raise BundleError(f"provenance.{key} missing")
+        if not isinstance(self.provenance["env"], dict) or not self.provenance["env"].get("env_hash"):
+            raise BundleError("provenance.env.env_hash missing")
 
     # ---- files
     def arrays(self) -> dict[str, np.ndarray]:
@@ -113,7 +117,8 @@ class Bundle:
                     shape=list(self.shape), w_min=self.w_min, groups=groups, masks=dict(sorted(self.mask_status.items())),
                     deltas=[dict(module=d.module, version=d.version, label=d.label, field=d.field, n=int(len(d.idx)))
                             for d in self.deltas],
-                    resolver_log=[dict(module=l.module, contour_id=int(l.contour_id), n_changed=int(l.n_changed), info=l.info)
+                    resolver_log=[dict(module=l.module, source=l.source, contour_id=int(l.contour_id), n_changed=int(l.n_changed),
+                                       info=l.info)
                                   for l in self.resolver_log],
                     provenance=self.provenance | {"graph_hash": self.graph.content_hash()})
 
@@ -149,7 +154,7 @@ def read(bundle_dir: str | Path, stem: str) -> Bundle:
     graph = EdgeGraph.from_arrays(a)
     deltas = [Delta(h["module"], h["version"], h["label"], a[f"delta/{i}/idx"], a[f"delta/{i}/old"], a[f"delta/{i}/new"], h["field"])
               for i, h in enumerate(meta["deltas"])]
-    logs = [ContourLog(l["module"], l["contour_id"], l["n_changed"], l["info"]) for l in meta["resolver_log"]]
+    logs = [ContourLog(l["module"], l["source"], l["contour_id"], l["n_changed"], l["info"]) for l in meta["resolver_log"]]
     prov = {k: v for k, v in meta["provenance"].items() if k != "graph_hash"}
     b = Bundle(stem, a["w"], a["w_illum_term"], a["w_geom_term"], graph, prov, meta["w_min"],
                a.get("group_ids"), meta["groups"]["source"], {k[5:]: v for k, v in a.items() if k.startswith("mask/")},

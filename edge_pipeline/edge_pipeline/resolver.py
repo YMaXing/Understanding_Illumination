@@ -8,9 +8,11 @@ A resolver is a deterministic module that reads evidence and the current edge gr
   requires    evidence channel names it reads (checked against evidence.EVIDENCE and the loaded store)
   may_modify  {label: "down" | "up" | "both"}: the only labels it may change, and in which direction
   Params      frozen dataclass of its parameters (hashed into the config hash)
-  run(graph, evidence, ctx) -> ResolverResult(deltas, log)
-              deltas: graph.Delta per changed label (checked by graph.apply_deltas against may_modify)
-              log:    graph.ContourLog per contour it examined (per-contour log; JSON scalars)
+  run(graph, evidence, ctx) -> ResolverResult(deltas, log, examined)
+              deltas:   graph.Delta per changed label (checked by graph.apply_deltas against may_modify)
+              log:      graph.ContourLog per contour it examined (per-contour log; JSON scalars)
+              examined: int64 node indices it examined, changed or not (ruling 4: "examined, no change" is
+                        adjudication; the unresolved mask depends on it). Changed nodes count as examined anyway.
 
 run must not mutate its inputs and must give identical output for identical inputs (no randomness, no clock, no
 dependence on dict or set iteration order).
@@ -25,7 +27,9 @@ from typing import ClassVar, Mapping
 
 from . import SCHEMA_VERSIONS
 from .evidence import EVIDENCE, EvidenceStore
-from .graph import DIRECTIONS, LABELS, ContourLog, ContractError, Delta, EdgeGraph, apply_deltas
+import numpy as np
+
+from .graph import DIRECTIONS, LABELS, SOURCES, ContourLog, ContractError, Delta, EdgeGraph, apply_deltas
 from .hashing import obj_hash
 
 PASSES = ("pass1", "pass2")
@@ -42,6 +46,7 @@ class RunContext:
 class ResolverResult:
     deltas: tuple[Delta, ...]
     log: tuple[ContourLog, ...]
+    examined: np.ndarray = dataclasses.field(default_factory=lambda: np.zeros(0, np.int64))
 
 
 @dataclass(frozen=True)
@@ -101,6 +106,6 @@ class Resolver(ABC):
             if d.module != self.name or d.version != self.version:
                 raise ContractError(f"{self.name}: delta tagged {d.module}@{d.version}")
         for lg in res.log:
-            if lg.module != self.name:
-                raise ContractError(f"{self.name}: log entry tagged {lg.module}")
-        return apply_deltas(graph, res.deltas, self.may_modify), res
+            if lg.module != self.name or lg.source not in SOURCES:
+                raise ContractError(f"{self.name}: log entry tagged {lg.module} / source {lg.source}")
+        return apply_deltas(graph, res.deltas, self.may_modify, res.examined, self.name, self.version), res

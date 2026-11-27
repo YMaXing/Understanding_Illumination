@@ -13,7 +13,7 @@ from edge_pipeline.sources import IE
 WD = Path(__file__).resolve().parents[1] / "configs" / "working_default.yaml"
 # Golden hash of configs/working_default.yaml. If this changes, the config (or the hashing / schema) changed:
 # every cache entry and bundle keyed on it is invalidated. Update only together with a DECISIONS.md note.
-WORKING_DEFAULT_HASH = "4682cf53b1c38dfffc8e594af6875fc5e28bf08d57d34c59324ef39b227cf6f2"
+WORKING_DEFAULT_HASH = "b2b01d3dfe87e1b07ba2c5410828001f29994ca5f063763c845f6a19ec49dcc8"
 
 
 def raw():
@@ -51,7 +51,7 @@ def test_int_and_float_spellings_hash_the_same():
 
 def test_param_changes_change_the_hash():
     base = CF.config_hash(build(raw()))
-    for path, v in ((("policy", "weight", "gamma"), 1.5), (("policy", "weight", "w_min"), 0.04),
+    for path, v in ((("policy", "weight", "gamma"), 1.5), (("policy", "weight", "w_min"), 0.04), (("policy", "r_sub"), 2.5),
                     (("policy", "geometry_relaxes_alone"), False), (("policy", "masks", "unresolved", "enabled"), False)):
         d = raw()
         x = d

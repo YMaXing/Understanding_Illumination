@@ -1,7 +1,7 @@
 # working_default: the current working default detector (H29 + H35-SB on step - material; frozen/h29_h35sb/) expressed
 # as an edge_pipeline config. Status: working default by owner judgement; failed blind confirmation; not validated.
 # Parity target (Phase 3): masks and w bit-exact with frozen/h29_h35sb on the 42 (DECISIONS.md 2026-11-26).
-schema: "0.1"
+schema: "0.2"
 name: working_default
 
 pass1:
@@ -27,7 +27,8 @@ pass2: []
 resegmentation: null
 
 policy:
-  relax_rule: step_and_not_material       # relax iff step evidence AND NOT material (the current set difference)
+  relax_rule: step_and_not_material       # relax iff step evidence AND NOT material within r_sub (the set difference)
+  r_sub: 2.0                              # subtraction tolerance (px): illum = raw & ~(dist_to(material) <= 2)
   weight:
     w_min: 0.05
     r0: 2.0
@@ -42,6 +43,6 @@ policy:
     source: null                          # "n/a: no region source" (ruling 2)
     depth_edges_bound_regions: false
   masks:
-    unresolved: {enabled: true, source: graph, tau: 0.5}
+    unresolved: {enabled: true, source: graph.adjudicated, tau: null}   # suppressed and not adjudicated (emitted only)
     glossy_eval_exclusion: {enabled: false, source: null, tau: null}
     thin_shadow_deferral: {enabled: false, source: "step.abs_s2,step.abs_s8", tau: 0.4}

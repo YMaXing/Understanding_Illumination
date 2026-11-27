@@ -8,14 +8,14 @@ from edge_pipeline.evidence import EVIDENCE, EvidenceError, EvidenceStore
 def test_store_validates_dtype_and_shape():
     ev = EvidenceStore((4, 5), 3, net_shape=(2, 3))
     ev.put("geom.w", np.ones((4, 5), np.float32), {"source": "t"})
-    ev.put("step.abs_s4", np.ones(3, np.float32), {"source": "t"})
+    ev.put("step.abs_s4", np.ones((4, 5), np.float32), {"source": "t"})
     ev.put("geom.n_hat", np.zeros((2, 3, 3), np.float32), {"source": "t"})
     with pytest.raises(EvidenceError):
         ev.put("geom.w", np.ones((4, 5), np.float16), {})          # dtype
     with pytest.raises(EvidenceError):
         ev.put("geom.w", np.ones((5, 4), np.float32), {})          # shape
     with pytest.raises(EvidenceError):
-        ev.put("step.dlogrgb4", np.ones(3, np.float32), {})        # channels
+        ev.put("step.dlogrgb4", np.ones((4, 5), np.float32), {})   # channels
     with pytest.raises(EvidenceError):
         ev.put("no.such", np.ones(1), {})
     with pytest.raises(ValueError):

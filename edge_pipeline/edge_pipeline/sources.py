@@ -54,6 +54,19 @@ def allowed(stems) -> list[str]:
     return [s for s in stems if split_of(s) != "test"]
 
 
+def admit_rows(rows, key: str = "image") -> tuple[list, list[str]]:
+    """Split guard for row streams (ruling 8): (admitted rows, sorted stems refused). A row whose `key` names a
+    network-test image is refused before any use; an unknown stem raises (KeyError) rather than passing."""
+    kept, refused = [], set()
+    for r in rows:
+        s = r[key]
+        if split_of(s) == "test":
+            refused.add(s)
+        else:
+            kept.append(r)
+    return kept, sorted(refused)
+
+
 def ie_path() -> None:
     """Put illumination_edge/ on sys.path (its modules import each other by bare name)."""
     p = str(IE)

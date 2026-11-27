@@ -1,9 +1,13 @@
 """Policy schema: maps the edge graph to the loss weight w, the region / group slot and masks. Evidence never decides
 anything by itself; the policy is the only place where labels become weights.
 
+SUBTRACTION (ruling 2, DECISIONS.md 2026-11-27; `suppressed`, implemented here)
+  r_sub         2 px. A step node (p_illum >= 0.5) is suppressed iff some node with p_mat >= 0.5 lies within r_sub:
+                Euclidean distance by cv2.distanceTransform(DIST_L2, DIST_MASK_PRECISE), the frozen common.dist_to.
+                This reproduces illum = raw & ~(dist_to(material) <= 2) exactly.
 WEIGHT (ruling 1, DECISIONS.md 2026-11-26; implemented and parity-tested in Phase 3)
-  relax score   s(c) = p_illum(c) * (1 - p_mat(c))  for relax_rule "step_and_not_material". With binary labels this is
-                the current set difference: relax iff step evidence AND NOT material.
+  relax score   s(c) = p_illum(c) * [c not suppressed]  for relax_rule "step_and_not_material". With binary labels
+                this is the current set difference: relax iff step evidence AND NOT material within r_sub.
   evidence_ramp a(c) = clip((s(c) - p_lo) / (p_hi - p_lo), 0, 1)              p_lo 0, p_hi 1
   kernel        k(d) = exp(-max(d - r0, 0)^2 / (2 sigma^2)) for d <= r0 + 3 sigma, else 0      r0 2, sigma 1
   R_i(x)        max_c a(c) k(|x - c|)      grey dilation of a with kernel k (support d <= r0 + 3 sigma = 5).
@@ -23,18 +27,25 @@ GEOMETRY
 REGIONS (ruling 2)
   source null: the group slot is empty; region-dependent outputs report "n/a: no region source" (metrics B2).
   depth_edges_bound_regions (occlusion edges only) is off. Geometry surfaces are evidence for H35-SB, never regions.
-MASKS (bundle outputs; they never change w in this schema version)
-  unresolved             nodes where illumination and material evidence conflict (p_illum >= tau and p_mat >= tau,
-                         tau 0.5), rasterised to the kernel support (d <= r0 + 3 sigma). In working_default these are
-                         the step pixels the set difference removed. [proposal, for schema review]
+MASKS (bundle outputs; they never change w)
+  unresolved             (ruling 4) step nodes suppressed by the subtraction that no resolver has adjudicated
+                         (graph.adjudicated == 0; "examined, no change" counts as adjudication). Node pixels only.
+                         `unresolved_nodes`, implemented here.
   glossy_eval_exclusion  pixels excluded from evaluation on glossy surfaces (bare metal / glass). No automatic source
                          exists: source null -> "n/a: no source".
-  thin_shadow_deferral   nodes on thin dark bands (walkthrough.thin_of: |s(8)|/|s(2)| < 0.4 at the node, dark band),
-                         rasterised as unresolved; deferred = emitted as a mask only. Off in working_default.
-                         [proposal, for schema review]
+  thin_shadow_deferral   (ruling 5) step nodes with |s(8)|/|s(2)| < 0.4 on a dark band; off by default. Its consumer
+                         (evaluation exclusion and/or keep-smoothing) is named when it is switched on.
+                         Source of the existing thin-band rule: illumination_edge/walkthrough.py, thin_of (lines
+                         750-752), file SHA-256 006a07691982d33d4745378353b620ea6602930371014534127dfffcbb9f6732 - a
+                         pair-level rule (ratio82 < 0.4, or a fitted band width < 2 sigma*); only its ratio clause is
+                         taken, at node level. "Dark band" = the descriptor polarity of the 2026-11-24 Phase A thin
+                         shadow (H31).
 """
 
 from __future__ import annotations
+
+import cv2
+import numpy as np
 
 from dataclasses import dataclass, field
 from typing import Optional
@@ -98,7 +109,7 @@ class MaskSpec:
 
 @dataclass(frozen=True)
 class MasksConfig:
-    unresolved: MaskSpec = field(default_factory=lambda: MaskSpec(True, "graph", 0.5))
+    unresolved: MaskSpec = field(default_factory=lambda: MaskSpec(True, "graph.adjudicated", None))
     glossy_eval_exclusion: MaskSpec = field(default_factory=lambda: MaskSpec(False, None, None))
     thin_shadow_deferral: MaskSpec = field(default_factory=lambda: MaskSpec(False, "step.abs_s2,step.abs_s8", 0.4))
 
@@ -106,6 +117,7 @@ class MasksConfig:
 @dataclass(frozen=True)
 class PolicyConfig:
     relax_rule: str = "step_and_not_material"
+    r_sub: float = 2.0
     weight: WeightConfig = field(default_factory=WeightConfig)
     geometry_relaxes_alone: bool = True
     geometry_agreement: GeometryAgreement = field(default_factory=GeometryAgreement)
@@ -117,6 +129,8 @@ class PolicyConfig:
         w = self.weight
         if self.relax_rule not in RELAX_RULES:
             raise PolicyError(f"relax_rule must be one of {RELAX_RULES}")
+        if self.r_sub < 0:
+            raise PolicyError("r_sub must be >= 0")
         if not (0.0 <= w.w_min < 1.0):
             raise PolicyError("w_min must be in [0, 1)")
         if w.r0 < 0 or w.sigma <= 0:
@@ -133,13 +147,37 @@ class PolicyConfig:
             raise PolicyError("depth_edges_bound_regions needs a region source; not available")
         if self.masks.glossy_eval_exclusion.enabled and self.masks.glossy_eval_exclusion.source is None:
             raise PolicyError("glossy_eval_exclusion enabled without a source")
-        for nm in ("unresolved", "thin_shadow_deferral"):
-            m = getattr(self.masks, nm)
-            if m.enabled and (m.tau is None or not (0 < m.tau)):
-                raise PolicyError(f"mask {nm}: tau required")
+        m = self.masks.thin_shadow_deferral
+        if m.enabled and (m.tau is None or not (0 < m.tau)):
+            raise PolicyError("mask thin_shadow_deferral: tau required")
 
     def check_runnable(self) -> None:
         """Schema-valid but not yet buildable options are refused at run time, not at load time."""
         self.validate()
         if not self.geometry_relaxes_alone:
             raise NotImplementedError("geometry_relaxes_alone = false (branch B) is build step 6 (ruling 4)")
+
+
+def dist_to(mask: np.ndarray) -> np.ndarray:
+    """Euclidean distance to the nearest True pixel; inf where mask is empty. Same call as the frozen common.dist_to."""
+    if not mask.any():
+        return np.full(mask.shape, np.inf, np.float32)
+    return cv2.distanceTransform((~mask).astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+
+
+def geom_relaxation(w_geom: np.ndarray, w_min: float = 0.05) -> np.ndarray:
+    """R_g = clip((1 - w_geom) / (1 - w_min), 0, 1), float32 (ruling 1)."""
+    w = np.asarray(w_geom, np.float32)
+    return np.clip((np.float32(1) - w) / np.float32(1 - w_min), 0, 1).astype(np.float32)
+
+
+def suppressed(graph, r_sub: float) -> np.ndarray:
+    """bool (N,): step nodes (p_illum >= 0.5) with a node of p_mat >= 0.5 within r_sub (the subtraction)."""
+    mat = graph.raster(graph.labels["p_mat"] >= 0.5, False, bool)
+    d = dist_to(mat)[graph.rr, graph.cc]
+    return (graph.labels["p_illum"] >= 0.5) & (d <= r_sub)
+
+
+def unresolved_nodes(graph, r_sub: float) -> np.ndarray:
+    """bool (N,): suppressed step nodes that no resolver has adjudicated (ruling 4)."""
+    return suppressed(graph, r_sub) & (graph.adjudicated == 0)

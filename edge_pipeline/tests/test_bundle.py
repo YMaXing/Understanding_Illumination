@@ -7,7 +7,7 @@ from edge_pipeline.bundle import Bundle, BundleError, read
 from edge_pipeline.graph import ContourLog, Delta
 
 PROV = dict(config_name="t", config_hash="c" * 64, config={}, components={"h35sb": "1"}, inputs={"raw": "r" * 64},
-            env={"numpy": "x"})
+            env={"env_hash": "e" * 64, "numpy": "x"})
 STATUS_NONE = {"unresolved": "disabled", "glossy_eval_exclusion": "n/a: no source", "thin_shadow_deferral": "disabled"}
 
 
@@ -19,7 +19,7 @@ def make(graph, **kw):
               np.zeros(2, np.float32), "h35.released")
     base = dict(stem="img", w=w, w_illum_term=w.copy(), w_geom_term=np.ones((H, W), np.float32), graph=graph,
                 provenance=dict(PROV), mask_status=dict(STATUS_NONE), deltas=[d],
-                resolver_log=[ContourLog("h35sb", 0, 2, {"surface": 3, "S": 0.25})], created="2026-11-26T00:00:00")
+                resolver_log=[ContourLog("h35sb", "mat", 0, 2, {"surface": 3, "S": 0.25})], created="2026-11-26T00:00:00")
     base.update(kw)
     return Bundle(**base)
 
@@ -31,7 +31,7 @@ def test_round_trip_null_groups(tmp_path, graph):
     assert np.array_equal(r.w, b.w) and r.group_ids is None and r.group_source is None
     assert json.loads((tmp_path / "img.json").read_text())["groups"]["status"] == "n/a: no region source"
     assert r.deltas[0].field == "h35.released" and np.array_equal(r.deltas[0].idx, b.deltas[0].idx)
-    assert r.resolver_log[0].info == {"surface": 3, "S": 0.25}
+    assert r.resolver_log[0].info == {"surface": 3, "S": 0.25} and r.resolver_log[0].source == "mat"
     assert r.content_hash() == b.content_hash()
 
 

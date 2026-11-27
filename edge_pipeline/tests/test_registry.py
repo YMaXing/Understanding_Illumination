@@ -16,21 +16,21 @@ class DropParams:
 
 
 class Drop(Resolver):
-    """Test resolver: sets p_mat to `value` on contour 0."""
+    """Test resolver: sets p_mat to `value` on material contour 0."""
     name, version, pass_, requires, may_modify, Params = "t_drop", "1", "pass1", ("step.raw",), {"p_mat": "down"}, DropParams
 
     def run(self, g, ev, ctx):
-        idx = np.flatnonzero(g.contour_id == 0).astype(np.int64)
+        idx = np.flatnonzero(g.contour_id["mat"] == 0).astype(np.int64)
         d = Delta(self.name, self.version, "p_mat", idx, g.labels["p_mat"][idx].copy(),
                   np.full(len(idx), self.params.value, np.float32), "test")
-        return ResolverResult((d,), (ContourLog(self.name, 0, len(idx), {}),))
+        return ResolverResult((d,), (ContourLog(self.name, "mat", 0, len(idx), {}),), idx)
 
 
 class Raise(Resolver):
     name, version, pass_, requires, may_modify = "t_raise", "1", "pass1", (), {"p_mat": "down"}
 
     def run(self, g, ev, ctx):
-        idx = np.array([0], np.int64)
+        idx = np.flatnonzero(g.src["mat"])[:1].astype(np.int64)
         return ResolverResult((Delta(self.name, self.version, "p_mat", idx, g.labels["p_mat"][idx].copy(),
                                      np.ones(1, np.float32)),), ())
 
@@ -79,9 +79,12 @@ def test_apply_enforces_contract(graph):
     ctx = RunContext("img", "a" * 64, graph.shape)
     with pytest.raises(Exception):          # required evidence missing
         Drop().apply(graph, ev, ctx)
-    ev.put("step.raw", graph.mask(), {"source": "test"})
+    ev.put("step.raw", graph.mask("step"), {"source": "test"})
     g2, res = Drop(DropParams(0.0)).apply(graph, ev, ctx)
-    assert g2.labels["p_mat"][graph.contour_id == 0].max() == 0
+    on0 = graph.contour_id["mat"] == 0
+    assert g2.labels["p_mat"][on0].max() == 0 and (g2.adjudicated[on0] > 0).all() and (g2.adjudicated[~on0] == 0).all()
+    g3, _ = Drop(DropParams(0.0)).apply(g2, ev, ctx)        # idempotent re-run: values equal, delta still valid
+    assert np.array_equal(g3.labels["p_mat"], g2.labels["p_mat"])
     with pytest.raises(ContractError):      # Raise increases a 'down' label
         Raise().apply(g2, ev, ctx)
 

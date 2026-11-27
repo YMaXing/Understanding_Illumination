@@ -72,20 +72,19 @@ def scope_table(R, stems):
     return out
 
 
-def main():
-    need = {"def_wrel", "def_wrel_long", "def_relax", "def_relax_long", "def_harm", "w4", "type", "image", "set"}
-    with open(PAIRS, newline="") as f:
+def load_rows(path, need):
+    """pairs.csv rows through the split guard (sources.admit_rows): test-split rows are refused on read and never
+    aggregated (rulings 5 and 8)."""
+    with open(path, newline="") as f:
         rd = csv.DictReader(f)
         if not need <= set(rd.fieldnames):
-            raise SystemExit(f"pairs.csv lacks {need - set(rd.fieldnames)}")
-        excl = set()
-        R = []
-        for r in rd:                     # network-test rows are dropped on read and never aggregated (ruling 5)
-            if SRC.split_of(r["image"]) == "test":
-                excl.add(r["image"])
-            else:
-                R.append(r)
-    excl = sorted(excl)
+            raise SystemExit(f"{path.name} lacks {need - set(rd.fieldnames)}")
+        return SRC.admit_rows(rd)
+
+
+def main():
+    need = {"def_wrel", "def_wrel_long", "def_relax", "def_relax_long", "def_harm", "w4", "type", "image", "set"}
+    R, excl = load_rows(PAIRS, need)
     if excl != sorted(SRC.EXCLUDED_TEST_46):
         raise SystemExit(f"unexpected test-split stems {excl}")
     glossy = lambda r: r["set"] in SRC.GLOSSY_SETS

@@ -1,4 +1,4 @@
-# Schemas (version 0.1; for owner review)
+# Schemas (version 0.2; amended 2026-11-27 per the Phase 1 review rulings)
 
 Source of truth: the modules named in each heading. `tests/test_docs.py` checks that this page lists every evidence
 channel the code defines.
@@ -27,24 +27,25 @@ channel the code defines.
 
 ## Evidence channels (`evidence.py`)
 
-Resolutions: full (H, W[, 3]); net (network resolution, read-only context); nodes (N[, 3]); surfaces (S,).
+Resolutions: full (H, W[, 3]); net (network resolution, read-only context); surfaces (S,). Node values are read off the
+full maps at the graph's nodes.
 
 | channel | group | resolution | dtype | source |
 |---|---|---|---|---|
 | step.raw | step | full | bool | step_raw |
 | step.scale | step | full | uint8 | export_fields |
-| step.abs_s2, step.abs_s4, step.abs_s8 | step | nodes | float32 | export_fields |
-| step.dlogrgb4 | step | nodes ×3 | float32 | export_fields |
+| step.abs_s2, step.abs_s4, step.abs_s8 | step | full | float32 | export_fields (importance.pixel_s at every pixel) |
+| step.dlogrgb4 | step | full ×3 | float32 | export_fields (pixel_s sampling per σ-4 log channel, bright − dark) |
 | mat.fine_D, mat.fine_Dmu, mat.fine_Dtex, mat.fine_theta | material | full | float32 | export_fields |
 | mat.coarse_D, mat.coarse_Dmu, mat.coarse_Dtex | material | full | float32 | export_fields |
 | mat.fine_nms, mat.coarse_edges, mat.coarse_support, mat.h29_skip | material | full | bool | export_fields |
 | mat.edges_sm, mat.edges_h29 | material | full | bool | export_fields |
-| h35.cand, h35.released, h35.material_final | h35sb | full | bool | export_fields |
+| h35.cand, h35.released, h35.dropped_short, h35.material_final, h35.illum_final | h35sb | full | bool | export_fields |
 | h35.surface | h35sb | full | int32 (−1 off-candidate) | export_fields |
 | h35.D_S, h35.cos | h35sb | full | float32 (NaN off-candidate) | export_fields |
 | h35.S, h35.S_bound | h35sb | surfaces | float32 | export_fields |
 | geom.w | geometry | full | float32 | geom_v1_1 (stored float16; the combined value) |
-| geom.surfaces | geometry | full | int16 | make_benchmark.geom_regions (H35-SB only; never material regions) |
+| geom.surfaces | geometry | full | int16 | export_fields: make_benchmark.geom_regions (H35-SB only; never material regions) |
 | geom.w_net, geom.depth_w_net, geom.fold_w_net, geom.laplacian_w_net | geometry | net | float32 | geom_v1_1 |
 | geom.depth_strength, geom.fold_strength, geom.laplacian_strength | geometry | net | float32 | geom_v1_1 |
 | geom.depth_edge_mask, geom.normal_valid, geom.sky_mask | geometry | net | bool | geom_v1_1 |

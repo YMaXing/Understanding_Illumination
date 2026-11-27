@@ -6,11 +6,17 @@ Status: written down in Phase 1; implemented in the Phase 4 harness. Rulings: `i
 ## Common to both definitions
 
 **Pairs.**
-- Near pair types are i and b (should relax) and m (should not relax).
+- **Type filter (explicit; ruling 7, 2026-11-27):** detector-level metrics score only pairs whose type is in
+  `{i, b, m}`: i and b should relax, m should not. Every other type is dropped by name before any aggregation. That
+  includes s and d in annotations-v1.1, and any type added later; the harness refuses an unknown type rather than
+  scoring it.
 - Frozen labels are used for parity only, in Phases 3–4.
 - After parity, the single label source is `metrics/annotations` at tag `annotations-v1.1`, for the 80 train + val
-  images. The s and d pairs there are not scored by these metrics.
-- The network test split is never scored.
+  images. labels_v2 is not mixed in.
+- **A/B reference:** Phase 4 records the working_default baseline on annotations-v1.1 for the 42 (and the 38 after
+  Phase 4b). That baseline is the reference for every comparison; the frozen-label parity targets below are not.
+- The network test split is never scored, and rows naming a test-split image are refused on read
+  (`sources.admit_rows`).
 
 **Edge zone Z(q).** `validation.band(q, shape, edge_pos)`: pixels within 1 px of the A–B segment and within 2 px along
 it of `edge_pos`, the descriptor's located edge position. For v1.1 labels, `edge_pos` and |s(4)| come from
@@ -57,9 +63,13 @@ Computed on the final combined w (bundle `w`), with **no geometry exemption**: a
 counts as harm.
 
 - **Relaxed set:** Z_w = {x : w(x) < 0.5}. Components are its 8-connected components.
-- **Component length ℓ(C)** (proposal, owner lean): the pixel count of the Zhang–Suen skeleton of C, from the thinning
-  `contours.py` already uses (imported, not copied). long(x) = [ℓ(C(x)) ≥ 16]. The rule is source-agnostic: an
-  illumination band and a geometric band that touch form one component.
+- **Component length ℓ(C)** (ruling 3, 2026-11-27): ℓ(C) = (pixel count of the Zhang–Suen skeleton of C, from the
+  thinning `contours.py` already uses, imported) + c × (number of free ends of the skeleton). long(x) =
+  [ℓ(C(x)) ≥ 16]. The rule is source-agnostic: an illumination band and a geometric band that touch form one
+  component.
+  - **c** is calibrated once, label-free, on illumination-only components, so that the band rule matches the
+    contour-length rule. It is fixed and recorded in DECISIONS.md before any comparison (Phase 4).
+  - The original proposal had no end correction; the notes below explain why c is needed.
   - Why a skeleton: the relaxed set is a band about 2·3.1 px wide around each illumination contour (T(R_i) < 0.5 for
     d < r0 + σ·√(2 ln(0.95/0.5)) ≈ 3.13 px), and geometric bands have other widths. Area therefore measures width ×
     length. The skeleton measures length and is cheap.
