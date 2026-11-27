@@ -22,7 +22,7 @@ from .config import from_dict
 
 ST8 = np.ones((3, 3), bool)
 L_MIN = 16
-C_END = None                 # set from the calibration, recorded in DECISIONS.md before any labelled comparison
+C_END = 0.0                  # calibrated 2026-11-27 (tools/phase4_calibrate.py; DECISIONS.md), before any labelled comparison
 C_GRID = tuple(np.arange(0, 8.0001, 0.25).round(2).tolist())
 N_BOOT = 2000
 LAMBDAS = (0.25, 0.5)

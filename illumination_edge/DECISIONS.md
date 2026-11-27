@@ -4836,3 +4836,40 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - **Determinism:** the bundles are written a second time, in a fresh process pool, to a separate folder, and the
     per-image content hashes must be identical. The metric hash (obj_hash of the results, without times or paths)
     must be identical across two harness runs.
+
+## 2026-11-27: edge_pipeline Phase 4: end correction c = 0 (label-free calibration; recorded before any labelled comparison)
+
+- **Code:** committed in 0acc4a4 before any run.
+- **Bundles and labels before the calibration** (`tools/phase4_bundles.py`, `tools/phase4_labels.py`; neither scores
+  anything):
+  - 42 working_default bundles in `edge_pipeline/outputs/bundles/working_default/`. Each was read back with the
+    standalone `bundle_reader` (expect_env_hash = the env.lock SHA-256 `c2f19940ff92…`) and gave the writer's content
+    hash, 42 / 42.
+  - The all-deltas arm equals the bundle w, 42 / 42. A second independent run gave identical content hashes, 42 / 42.
+  - The v1.1 tables have 1900 / 328 / 1985 i / b / m pairs (s 844 and d 565 excluded by name). 4211 pairs take the
+    frozen descriptor and 2 are recomputed (1 moved, 1 retyped). On the 4211, recomputed |pair_s| equals w4 exactly,
+    and te equals edge_pos on the 2226 i / b pairs.
+- **Calibration** (`tools/phase4_calibrate.py`, as registered in METRICS.md):
+  - Z_i on the 42: 13,860 components, 5,886,111 pixels; 55.4% of the pixels are long under the contour rule.
+  - **Agreement is highest at c = 0 and c = 0.25 (0.6398); the tie goes to the smallest, so c = 0.** It falls
+    monotonically after that (0.6246 at c = 3, 0.5540 at c = 8).
+  - At c = 0, 35.5% of the Z_i pixels are long by skeleton but short by contour; 0.57% are the reverse.
+  - Per set at c = 0: dev 0.641, the 15 0.699, glossy 0.630, glossy_confirm 0.515.
+  - **c = 0 is recorded as the end correction** and set as `harness.C_END`.
+- **[flag, mine] The calibration lands on the grid boundary, and the disagreement it shows is not the end bias c was
+  meant to correct.** The skeleton rule overstates length, where c assumed it understates.
+  - Descriptive diagnostic, added post hoc (`tools/phase4_calib_diag.py`, label-free): components that contain a
+    single illumination node piece have no "skeleton long, contour short" pixels at all. 77.5% of those pixels lie in
+    components that merge 11 or more node pieces, and 17.3% in components with no node piece of 16 px or more.
+  - So a Z_i component joins the bands of nearby short pieces (within about one band width) into one long component.
+    The contour rule (8-connected node pieces, `major_edges.long_only`) keeps them short.
+  - METRICS.md says the owner rules before any comparison uses the combined form if the two rules disagree
+    materially. A 36% pixel disagreement is material. The Phase 4 harness still runs as registered, with c = 0. The
+    combined confusion_long numbers and the combined-form attribution are reported as provisional pending that
+    ruling. Combined recall has no length rule and is unaffected.
+- **Outputs** (SHA-256):
+  - `edge_pipeline/outputs/phase4/calibration.json`: `93d8866775d2043936fa30f6c3ed838360c51098b9c74e3def82a1c1edfcce0a`
+  - `edge_pipeline/outputs/phase4/calibration.md`: `f3fa5bde9451c74148ae5380bc12186d1b345b44f3cdc8119d51c77f898460f0`
+  - `edge_pipeline/outputs/phase4/calib_diag.json` (post hoc): `cbf64cdc14cf1a53754ff00a426a690d5e35702ef63b828c3a0005220ef74b6b`
+  - `edge_pipeline/outputs/phase4/bundles.json`: `4fe18900980236f09712ef7d4a0f0bab8ba4f2097cc89160603c746caa863a7b`
+  - `edge_pipeline/outputs/phase4/labels.json`: `86d23cc92eb8d8673a5dd4d38191df1a697c956f56f6285449015628e34be35d`
