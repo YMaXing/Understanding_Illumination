@@ -1,0 +1,47 @@
+# working_default: the current working default detector (H29 + H35-SB on step - material; frozen/h29_h35sb/) expressed
+# as an edge_pipeline config. Status: working default by owner judgement; failed blind confirmation; not validated.
+# Parity target (Phase 3): masks and w bit-exact with frozen/h29_h35sb on the 42 (DECISIONS.md 2026-11-26).
+schema: "0.1"
+name: working_default
+
+pass1:
+  - name: h35sb                 # the only pass-1 resolver; params = frozen/h29_h35sb/params.json
+    enabled: true
+    params:
+      bound_pct: 5.0
+      shared_s: true
+      neutral: true
+      tau: 2.0
+      cos: 0.5
+      chroma_r: 0.05
+      n_grid: 40
+      clip: 8.0
+      candidates_px: 2.0
+      min_len: 10
+      remove_px: 2.0
+      regions_min_area_frac: 0.005
+
+# reserved slots (typed; not built): material regions -> linking -> pass 2 -> one re-segmentation
+linking: null
+pass2: []
+resegmentation: null
+
+policy:
+  relax_rule: step_and_not_material       # relax iff step evidence AND NOT material (the current set difference)
+  weight:
+    w_min: 0.05
+    r0: 2.0
+    sigma: 1.0
+    gamma: 1.0
+    gamma_illum: null
+    gamma_geom: null
+    evidence_ramp: {p_lo: 0.0, p_hi: 1.0}
+  geometry_relaxes_alone: true            # false = branch (B), build step 6
+  geometry_agreement: {source: raw_step_abs_s4_in_geometry_band, threshold: null, status: not_implemented}
+  regions:
+    source: null                          # "n/a: no region source" (ruling 2)
+    depth_edges_bound_regions: false
+  masks:
+    unresolved: {enabled: true, source: graph, tau: 0.5}
+    glossy_eval_exclusion: {enabled: false, source: null, tau: null}
+    thin_shadow_deferral: {enabled: false, source: "step.abs_s2,step.abs_s8", tau: 0.4}

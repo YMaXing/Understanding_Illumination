@@ -4229,3 +4229,145 @@ recall); same reviewer; 10 images.
 - **Output** (`outputs/` is ignored; SHA-256):
   - `outputs/study1/discovery/partD.md`: `4b01d95afb9974f8b6d1100c94cf6b59bc81f471d9fabe2201bfa5ec627dc70b`
   - `outputs/study1/discovery/partD.json`: `e441c44ecc7f7a1b9d324d9a62cc7d23dc4531a0f82ca5c46d3a6d25b79fc282`
+
+## 2026-11-26: edge_pipeline, Phase 0 rulings (owner; recorded before any comparison)
+
+New package `../edge_pipeline/`: reads the detector caches and writes a versioned loss-input bundle per image.
+`illumination_edge/` stays the detector repo (export-only additions, no algorithm changes); the training repo reads only
+the bundle. Phase 0 was a read-only inventory.
+
+1. **Unified weight** (approved with amendments). Defaults: γ 1, r0 2, σ 1, w_min 0.05.
+   - **evidence_ramp:** a(c) = clip((p_illum(c) − p_lo)/(p_hi − p_lo), 0, 1), with p_lo 0 and p_hi 1.
+   - **Illumination relaxation:** R_i(x) = max_c a(c)·k(|x − c|), a grey dilation of a with kernel k (support d ≤ 5),
+     where k(d) = exp(−max(d − r0, 0)²/(2σ²)) for d ≤ r0 + 3σ, else 0.
+     - For binary a this equals k(d(x)). The frozen EDT expression stays as the binary-a path, and a test checks that
+       the general path agrees with it on binary input.
+   - **Geometry relaxation:** R_g = (1 − w_geom)/0.95. R_i and R_g are clipped to [0, 1] before T is applied.
+   - **T(R) = 1 − 0.95·(1 − (1 − R)^γ)**, which equals 0.05 + 0.95·u^γ with u = (w − 0.05)/0.95 (the floor-preserving
+     remap of w).
+     - One shared γ applies to both terms by default; per-term T followed by min is then the same as remapping the
+       combined w. Separate γ_illum / γ_geom are an option.
+     - γ = 1 keeps a special case, so the frozen bits are reproduced exactly.
+   - **w = clip(min(T(R_i), T(R_g)), 0.05, 1).**
+2. **Material regions:** not geom regions.
+   - working_default ships an empty region/group slot: null, with the schema defined. Region-dependent outputs report
+     "n/a: no region source", as in metrics B2.
+   - Geom regions stay available under their own name ("geometry surfaces") for H35-SB, never as material regions.
+   - A loss-region builder is a later step with its own ruling. Its output is a loss input and is never registered as
+     the metrics B2 region source (B2 forbids regions derived from open contours).
+3. **Metrics.**
+   - **legacy_illum_only:** parity only, never used for adoption decisions. It is `armb2.cells_of` applied verbatim to
+     T(R_i), including its existing geometry handling. Its test is exact reproduction of the frozen targets. No new
+     attribution rule on combined w.
+   - **combined:** used for all comparisons.
+     - Computed on the final combined w, with no geometry exemption: geometry-covered m relaxations count as harm.
+     - The ≥ 16 px rule is source-agnostic: it applies to connected components of the combined relaxed set.
+     - Component length is to be proposed (owner lean: skeleton pixel count) and compared with the contour-length rule
+       on illumination-only relaxations.
+4. **geometry_relaxes_alone:** a policy flag, true in working_default.
+   - The false branch is (B): geometry relaxes only where illumination evidence agrees. Not (A).
+   - Implementation and thresholds come in build step 6. Planned evidence source (owner lean, not ruled): raw step
+     |s(4)| in the geometry band, before the subtraction.
+   - Phase 1 defines the flag in the schema only.
+5. **Network test split:** the 4 network-test images (adke_neel_006, adke_neel_007, amir_adnan_044, visaria_keval_042)
+   are excluded from every phase: no runs, caches, metrics or reports.
+   - Parity is on the 42 remaining images. Masks and w must be bit-exact.
+   - Metric targets are recomputed by `armb2.cells_of` semantics from the existing def_* cells in
+     `outputs/dperp/pairs.csv`, restricted to the 42; there is no new run on the 4.
+   - These targets replace 0.929 / 0.383 (on the 46) as the Phase 4 harness target, and are recorded in Phase 1.
+   - Glossy w_union references are generated with the frozen exporter for the 17 train/val glossy images only.
+6. **Fresh caches:** a new Phase 4b, after harness parity and before Phase 5, builds caches for the 38 draw54
+   train/val images.
+   - Contents: ISD, raw step, a frozen detector run, geom_v1_1, export_fields, and descriptors from the v1.1 labels.
+   - Phase 5 (sizing) reports the 42 and the 38 separately.
+7. **Labels:** frozen labels are used for parity only (Phases 3–4).
+   - After parity, the single label source for every comparison is `metrics/annotations` at tag `annotations-v1.1`,
+     for all 80 train + val images, with descriptors computed from the caches.
+   - labels_v2 is not mixed with frozen labels.
+- **Other approvals:**
+  - Export-only means new modules that call the frozen functions. The SHA-locked files are not edited.
+  - `export_fields.py` is approved as proposed in Phase 0.
+    - The source file and SHA-256 of the copied `release_sb` block are recorded next to the copy.
+    - Gate: final illum and material equal `glossy_h35sb.run_image` bit for bit, on the 42 now and on the 38 in
+      Phase 4b.
+  - Geometry: the adapter uses the stored full-resolution w as the combined value.
+    - Channel attribution at network resolution is diagnostic only and is labelled as such.
+    - Full-resolution channel export is deferred to build step 6.
+  - `walkthrough/study1/study1_summary.md` does not exist. Not blocking: the DECISIONS.md record is sufficient.
+
+## 2026-11-26: edge_pipeline Phase 1 (contracts): schemas, parity targets on the 42, label diff, GPU check (for schema review)
+
+- **Package** (`../edge_pipeline/`, committed): schemas for the edge graph, evidence, resolver contract, policy and
+  bundle; a registry; YAML config; config hashing; a content-addressed cache; 53 unit tests.
+  - Docs: `docs/ARCHITECTURE.md` (one page), `docs/SCHEMAS.md`, `docs/METRICS.md`.
+  - Only pass 1 is built. linking, pass 2 and re-segmentation are reserved slots, and a config that fills them is
+    refused.
+  - `h35sb` is declared (contract and frozen params, checked against `frozen/h29_h35sb/params.json`). Its `run` comes
+    in Phase 3.
+- **Environment:** `edge_pipeline/run.sh` uses the metrics uv env, offline and frozen; nothing was installed.
+  - That env is pinned to the detector env's numpy 2.5.4 / scipy 1.18.1 / opencv 5.0.0.93, and its numpy and cv2
+    binaries are byte-identical to the log_chromaticity env's.
+  - It adds PyYAML and pytest, which the detector env lacks.
+- **working_default config hash** (`configs/working_default.yaml`, pinned in `tests/test_config.py`):
+  `4682cf53b1c38dfffc8e594af6875fc5e28bf08d57d34c59324ef39b227cf6f2`.
+- **Parity targets on the 42** (they replace 0.929 / 0.383 on the 46 as the Phase 4 harness target; ruling 5):
+  - Computed with `armb2.cells_of` semantics from the def_* cells in `outputs/dperp/pairs.csv`
+    (SHA-256 `1e1ccf61c4ecba00669bdc3abc351ab0cf66d01decc81ffff993ca7c040d9b3b`). Test-split rows are dropped on read.
+  - Frozen labels; 4,218 pairs (i 1,900 / b 332 / m 1,986). Values are |s(4)|-weighted / unweighted, 95% image
+    bootstrap (2000, rng 0) on the weighted value.
+  - **recall, pass/fail: 0.9428 / 0.9220** [0.921, 0.961]
+  - **confusion_long, pass/fail: 0.3893 / 0.2719** [0.280, 0.506]
+  - recall, continuous: 0.8749 / 0.8490 [0.852, 0.894]
+  - confusion_long, continuous: 0.3245 / 0.2190 [0.223, 0.434]
+  - harm, pass/fail (reference): 0.3325 / 0.2790
+  - Sanity: all 16 published values of the d⊥ report §0.3 rows that contain no network-test image (dev, the 15,
+    glossy dev 12, non-glossy 25) are reproduced to 3 decimals.
+  - **[flag, mine]** My first run of the script also aggregated the 46-image row in memory as a sanity check. Only
+    match flags were printed, nothing was written, and it was replaced before recording by the test-free check above.
+- **Metric definitions** (ruling 3, recorded before any comparison; full text in `docs/METRICS.md`):
+  - **legacy_illum_only** (parity only): `armb2.cells_of` verbatim on T(R_i), with mask {a = 1}. Its test is exact
+    reproduction of the targets above.
+  - **combined** (all comparisons): on the final w, with no geometry exemption.
+    - recall: i + b pairs with any edge-zone pixel w < 0.5.
+    - confusion_long: m pairs with such a pixel in a long component.
+    - Continuous forms: mean edge-zone (1 − w), with the long indicator for m.
+  - **Component length (proposal, owner lean):** the pixel count of the Zhang–Suen skeleton (`contours.py`'s
+    thinning, imported) of each 8-connected component of {w < 0.5}. long = ≥ 16 px, source-agnostic.
+    - Known bias: thinning shortens a band by about its half-width (≈ 3 px) at each free end, while merged components
+      grow.
+    - The agreement with the contour-length rule on illumination-only relaxations is reported in Phase 4, before the
+      combined form is used.
+  - Common to both: edge zone `validation.band`; |s(4)| = descriptor w4; ratio of weighted sums; image bootstrap
+    2000, rng 0; D(λ) = Δrecall − λ·Δconfusion_long (λ 0.25 primary, 0.5 robustness).
+  - Per-resolver catch-and-price: w recomputed without one resolver's deltas; pairs whose cell changes, priced by
+    |s(4)|.
+- **Schema proposals flagged for review** (not rulings):
+  - Masks: `unresolved` = nodes with p_illum ≥ 0.5 and p_mat ≥ 0.5, rasterised to d ≤ 5. In working_default these
+    are the step pixels the set difference removes; emitted, does not change w.
+  - Masks: `thin_shadow_deferral` = nodes with |s(8)|/|s(2)| < 0.4 on a dark band (walkthrough.thin_of); off.
+  - Masks: `glossy_eval_exclusion` has no source ("n/a: no source").
+  - Planned adapter semantics: p_illum = 1 at raw step nodes; p_mat = 1 within 2 px of H29 material; p_geom = R_g;
+    p_refl = 0. H35-SB lowers p_mat only.
+- **Label diff on the 42** (annotations-v1.1 read from the tag vs frozen pairs vs labels_v2):
+  - Frozen i/b/m 1,900 / 332 / 1,986; v1.1 i/b/m 1,900 / 328 / 1,985, plus s 844 and d 565 (new types).
+  - 4,213 frozen pairs are matched by t.
+  - Differences, all owner edits recorded in v1.1:
+    - taiwei_cui_075: 5 b pairs deleted on 2026-11-23 (v1.1 `deleted_pairs`).
+    - taiwei_cui_070: 1 pair retyped m → b (also the one labels_v2 pair whose type differs from v1.1).
+    - acharya_mrudula_039: 1 b pair moved (B end dragged 3 px on 2026-11-19).
+  - No v1.1 i/b/m pair lacks a frozen t, and there are no sky-excluded frozen pairs. labels_v2 (dev 10): 41
+    indifferent, 2 unresolved (status only).
+- **GPU (read-only; nothing missing):**
+  - RTX 4090 Laptop (16 GiB, compute 8.9), CUDA available; geometry env torch 2.14.1+cu130.
+  - depth_anything_3, geocalib and illum_baseline import.
+  - Weights cached: DA3METRIC-LARGE (1.34 GB safetensors) and GeoCalib pinhole (116 MB).
+  - geom_v1_1 runtime from existing records (37 non-test images): stage A (DA3 + GeoCalib, GPU) ≈ 0.92 s per image
+    after model load; stage B (CPU, single process) ≈ 6.8 s per image (context 5.2, fold 1.0, depth 0.7).
+- **Code (committed):** `edge_pipeline/` (package, configs, tests, docs, `tools/parity_targets.py`,
+  `tools/label_diff.py`, `tools/gpu_check.py`).
+- **Outputs** (`edge_pipeline/outputs/` is ignored, so not committed; SHA-256):
+  - `outputs/phase1/parity_targets.json`: `88926c6b1713adb7484b4be697ec6ef46fb9455df72f387fb2ad54edd982d79d`
+  - `outputs/phase1/parity_targets.md`: `c858d48b37e253dbf1ac37f1dc5a3f1968d077fec26726dc922c00005eaa12b5`
+  - `outputs/phase1/label_diff.json`: `4b3ced06cdfe4a67a40d3483337a3dd2152c24d469adf591f373cc672ed80def`
+  - `outputs/phase1/label_diff.md`: `f6d2d4153d6b7316b31cb3f64cba35bb13b7570830ba6165b45a8361290a3b8a`
+  - `outputs/phase1/gpu_check.json`: `229ce80006bfe51699fbcc6977deb63996c93ebaeb9470e01c494c95dba97429`
