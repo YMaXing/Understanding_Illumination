@@ -10,6 +10,7 @@ bundle whose arrays or metadata disagree with it.
     b["group_ids"]             # None when meta["groups"]["status"] == "n/a: no region source"
     b["masks"]                 # {name: bool (H, W)} for emitted masks
     b["meta"]["provenance"]    # config hash, component versions, input SHA-256s, env hash
+    read_bundle(d, stem, expect_env_hash="...")   # also refuse a bundle written under another env.lock
 
 Hash definition (must stay identical to bundle._content_hash):
   array hash  = SHA-256 over dtype.str, repr(shape) and the C-order bytes
@@ -51,7 +52,9 @@ def content_hash(arrays: dict, meta: dict) -> str:
     return hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()
 
 
-def read_bundle(bundle_dir, stem: str) -> dict:
+def read_bundle(bundle_dir, stem: str, expect_env_hash: str | None = None) -> dict:
+    """expect_env_hash: if given, refuse a bundle whose provenance.env.env_hash differs (e.g. the SHA-256 of the
+    edge_pipeline env.lock the training repo was told to expect)."""
     d = Path(bundle_dir)
     meta = json.loads((d / f"{stem}.json").read_text())
     if meta.get("bundle_schema") not in READS_BUNDLE_SCHEMA:
@@ -61,6 +64,9 @@ def read_bundle(bundle_dir, stem: str) -> dict:
     got = content_hash(arrays, meta)
     if got != meta.get("content_hash"):
         raise BundleHashError(f"{stem}: content hash mismatch (files {got[:12]}, recorded {str(meta.get('content_hash'))[:12]})")
+    if expect_env_hash is not None and meta["provenance"].get("env", {}).get("env_hash") != expect_env_hash:
+        raise BundleHashError(f"{stem}: env_hash {str(meta['provenance'].get('env', {}).get('env_hash'))[:12]} differs from the "
+                              f"expected {expect_env_hash[:12]}")
     w = arrays["w"]
     if w.dtype != np.float32 or w.ndim != 2 or not np.all(np.isfinite(w)) or w.min() < np.float32(meta["w_min"]) or w.max() > 1:
         raise BundleHashError(f"{stem}: w must be finite float32 (H, W) in [w_min, 1]")
