@@ -14,7 +14,7 @@ Per image, two files in <bundle_dir>/:
     bundle_schema, schema_versions, stem, shape
     groups           {"source": null, "status": "n/a: no region source"} or {"source": ..., "status": "emitted"}
     masks            {name: "emitted" | "disabled" | "n/a: no source"}
-    deltas           [{module, version, label, field, n}]  headers for delta/<i>
+    deltas           [{module, version, label, tag, n}]  headers for delta/<i>
     resolver_log     [{module, contour_id, n_changed, info}]  per-contour logs
     provenance       {config_name, config_hash, config (the hashed payload), components {name: version},
                       inputs {name: SHA-256}, env {env_hash = SHA-256 of edge_pipeline/env.lock, versions, ...},
@@ -115,7 +115,7 @@ class Bundle:
                   else {"source": self.group_source, "status": "emitted"})
         return dict(bundle_schema=SCHEMA_VERSIONS["bundle"], schema_versions=dict(SCHEMA_VERSIONS), stem=self.stem,
                     shape=list(self.shape), w_min=self.w_min, groups=groups, masks=dict(sorted(self.mask_status.items())),
-                    deltas=[dict(module=d.module, version=d.version, label=d.label, field=d.field, n=int(len(d.idx)))
+                    deltas=[dict(module=d.module, version=d.version, label=d.label, tag=d.tag, n=int(len(d.idx)))
                             for d in self.deltas],
                     resolver_log=[dict(module=l.module, source=l.source, contour_id=int(l.contour_id), n_changed=int(l.n_changed),
                                        info=l.info)
@@ -152,7 +152,7 @@ def read(bundle_dir: str | Path, stem: str) -> Bundle:
     if want != got:
         raise BundleError(f"{stem}: content hash mismatch (files {got[:12]}, recorded {str(want)[:12]})")
     graph = EdgeGraph.from_arrays(a)
-    deltas = [Delta(h["module"], h["version"], h["label"], a[f"delta/{i}/idx"], a[f"delta/{i}/old"], a[f"delta/{i}/new"], h["field"])
+    deltas = [Delta(h["module"], h["version"], h["label"], a[f"delta/{i}/idx"], a[f"delta/{i}/old"], a[f"delta/{i}/new"], h["tag"])
               for i, h in enumerate(meta["deltas"])]
     logs = [ContourLog(l["module"], l["source"], l["contour_id"], l["n_changed"], l["info"]) for l in meta["resolver_log"]]
     prov = {k: v for k, v in meta["provenance"].items() if k != "graph_hash"}

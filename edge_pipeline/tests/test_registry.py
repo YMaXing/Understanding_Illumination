@@ -82,7 +82,7 @@ def test_apply_enforces_contract(graph):
     ev.put("step.raw", graph.mask("step"), {"source": "test"})
     g2, res = Drop(DropParams(0.0)).apply(graph, ev, ctx)
     on0 = graph.contour_id["mat"] == 0
-    assert g2.labels["p_mat"][on0].max() == 0 and (g2.adjudicated[on0] > 0).all() and (g2.adjudicated[~on0] == 0).all()
+    assert g2.labels["p_mat"][on0].max() == 0 and (g2.adjudicated["p_mat"][on0] > 0).all() and (g2.adjudicated["p_mat"][~on0] == 0).all()
     g3, _ = Drop(DropParams(0.0)).apply(g2, ev, ctx)        # idempotent re-run: values equal, delta still valid
     assert np.array_equal(g3.labels["p_mat"], g2.labels["p_mat"])
     with pytest.raises(ContractError):      # Raise increases a 'down' label

@@ -47,10 +47,12 @@ def test_unresolved_is_suppressed_minus_adjudicated(graph):
     sup = PO.suppressed(graph, 2.0)
     assert np.array_equal(PO.unresolved_nodes(graph, 2.0), sup)          # nothing adjudicated yet
     some = np.flatnonzero(sup)[:2].astype(np.int64)
-    g2 = apply_deltas(graph, [], {"p_mat": "down"}, examined=some, module="r", version="1")   # examined, no change
+    g1 = apply_deltas(graph, [], {"p_mat": "down"}, examined=some, module="r", version="1")   # p_mat only: no effect
+    assert np.array_equal(PO.unresolved_nodes(g1, 2.0), sup)                                  # (Phase 2 ruling 3)
+    g2 = apply_deltas(graph, [], {"p_illum": "both"}, examined=some, module="r", version="1")  # examined, no change
     un = PO.unresolved_nodes(g2, 2.0)
     assert not un[some].any() and un.sum() == sup.sum() - len(some)
-    assert np.array_equal(g2.labels["p_mat"], graph.labels["p_mat"])
+    assert np.array_equal(g2.labels["p_illum"], graph.labels["p_illum"])
 
 
 def test_geom_relaxation():
@@ -62,5 +64,5 @@ def test_geom_relaxation():
 
 def test_r_sub_default_and_validation():
     p = PO.PolicyConfig()
-    assert p.r_sub == 2.0 and p.masks.unresolved.enabled and p.masks.unresolved.source == "graph.adjudicated"
+    assert p.r_sub == 2.0 and p.masks.unresolved.enabled and p.masks.unresolved.source == "graph.adjudicated.p_illum"
     assert not p.masks.thin_shadow_deferral.enabled and p.masks.thin_shadow_deferral.tau == 0.4

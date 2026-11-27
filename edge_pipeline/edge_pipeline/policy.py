@@ -28,9 +28,11 @@ REGIONS (ruling 2)
   source null: the group slot is empty; region-dependent outputs report "n/a: no region source" (metrics B2).
   depth_edges_bound_regions (occlusion edges only) is off. Geometry surfaces are evidence for H35-SB, never regions.
 MASKS (bundle outputs; they never change w)
-  unresolved             (ruling 4) step nodes suppressed by the subtraction that no resolver has adjudicated
-                         (graph.adjudicated == 0; "examined, no change" counts as adjudication). Node pixels only.
-                         `unresolved_nodes`, implemented here.
+  unresolved             (ruling 4) step nodes suppressed by the subtraction that no resolver has adjudicated for
+                         p_illum (graph.adjudicated["p_illum"] == 0; "examined, no change" counts as adjudication).
+                         A resolver adjudicates only the labels in its may_modify (Phase 2 review ruling 3), so in
+                         working_default (H35-SB modifies p_mat only) it is every suppressed step node. Node pixels
+                         only; emitted, never changes w. `unresolved_nodes`, implemented here.
   glossy_eval_exclusion  pixels excluded from evaluation on glossy surfaces (bare metal / glass). No automatic source
                          exists: source null -> "n/a: no source".
   thin_shadow_deferral   (ruling 5) step nodes with |s(8)|/|s(2)| < 0.4 on a dark band; off by default. Its consumer
@@ -55,6 +57,7 @@ from . import SCHEMA_VERSIONS
 RELAX_RULES = ("step_and_not_material",)
 NO_REGION_SOURCE = "n/a: no region source"
 NO_MASK_SOURCE = "n/a: no source"
+UNRESOLVED_SOURCE = "graph.adjudicated.p_illum"
 
 
 class PolicyError(ValueError):
@@ -109,7 +112,7 @@ class MaskSpec:
 
 @dataclass(frozen=True)
 class MasksConfig:
-    unresolved: MaskSpec = field(default_factory=lambda: MaskSpec(True, "graph.adjudicated", None))
+    unresolved: MaskSpec = field(default_factory=lambda: MaskSpec(True, UNRESOLVED_SOURCE, None))
     glossy_eval_exclusion: MaskSpec = field(default_factory=lambda: MaskSpec(False, None, None))
     thin_shadow_deferral: MaskSpec = field(default_factory=lambda: MaskSpec(False, "step.abs_s2,step.abs_s8", 0.4))
 
@@ -150,12 +153,18 @@ class PolicyConfig:
         m = self.masks.thin_shadow_deferral
         if m.enabled and (m.tau is None or not (0 < m.tau)):
             raise PolicyError("mask thin_shadow_deferral: tau required")
+        if self.masks.unresolved.enabled and self.masks.unresolved.source != UNRESOLVED_SOURCE:
+            raise PolicyError(f"mask unresolved: source must be {UNRESOLVED_SOURCE}")
 
     def check_runnable(self) -> None:
         """Schema-valid but not yet buildable options are refused at run time, not at load time."""
         self.validate()
         if not self.geometry_relaxes_alone:
             raise NotImplementedError("geometry_relaxes_alone = false (branch B) is build step 6 (ruling 4)")
+        if self.masks.thin_shadow_deferral.enabled:
+            raise NotImplementedError("thin_shadow_deferral: its consumer is named when it is switched on (ruling 5)")
+        if self.masks.glossy_eval_exclusion.enabled:
+            raise NotImplementedError("glossy_eval_exclusion: no source exists")
 
 
 def dist_to(mask: np.ndarray) -> np.ndarray:
@@ -179,5 +188,119 @@ def suppressed(graph, r_sub: float) -> np.ndarray:
 
 
 def unresolved_nodes(graph, r_sub: float) -> np.ndarray:
-    """bool (N,): suppressed step nodes that no resolver has adjudicated (ruling 4)."""
-    return suppressed(graph, r_sub) & (graph.adjudicated == 0)
+    """bool (N,): suppressed step nodes that no resolver has adjudicated for p_illum (ruling 4; Phase 2 review ruling 3)."""
+    return suppressed(graph, r_sub) & (graph.adjudicated["p_illum"] == 0)
+
+
+# ---------------------------------------------------------------- weight (ruling 1, 2026-11-26)
+def kernel(d, r0: float, sigma: float) -> np.ndarray:
+    """k(d) = exp(-max(d - r0, 0)^2 / (2 sigma^2)) for d <= r0 + 3 sigma, else 0, float32. The operation order and dtypes
+    are those of the frozen candidates_v2.w_illum, so the binary-a path is bit-exact with it."""
+    d = np.asarray(d, np.float32)
+    r0, sigma = float(r0), float(sigma)
+    return np.where(d <= r0 + 3 * sigma, np.exp(-np.maximum(d - r0, 0) ** 2 / (2 * sigma ** 2)), 0).astype(np.float32)
+
+
+def relax_score(graph, r_sub: float) -> np.ndarray:
+    """s (N,) float32 = p_illum * [not suppressed] (relax_rule step_and_not_material)."""
+    return np.where(suppressed(graph, r_sub), np.float32(0), graph.labels["p_illum"]).astype(np.float32)
+
+
+def evidence_ramp(s: np.ndarray, ramp: EvidenceRamp) -> np.ndarray:
+    lo, hi = float(ramp.p_lo), float(ramp.p_hi)
+    return np.clip((np.asarray(s, np.float32) - lo) / (hi - lo), 0, 1).astype(np.float32)
+
+
+def illum_relaxation_edt(a_map: np.ndarray, r0: float, sigma: float) -> np.ndarray:
+    """Binary-a path: R_i = k(d), d = Euclidean distance to {a = 1} (cv2 DIST_MASK_PRECISE, as the frozen code)."""
+    if not np.all((a_map == 0) | (a_map == 1)):
+        raise PolicyError("the EDT path needs binary a")
+    m = a_map == 1
+    if not m.any():
+        return np.zeros(a_map.shape, np.float32)
+    return kernel(dist_to(m), r0, sigma)
+
+
+def illum_relaxation_dilation(a_map: np.ndarray, r0: float, sigma: float) -> np.ndarray:
+    """General path: R_i(x) = max_c a(c) k(|x - c|), a grey dilation of a over the disk |x - c| <= r0 + 3 sigma."""
+    a_map = np.asarray(a_map, np.float32)
+    H, W = a_map.shape
+    sup = float(r0) + 3 * float(sigma)
+    R = int(np.floor(sup))
+    pad = np.pad(a_map, R)
+    out = np.zeros((H, W), np.float32)
+    for dy in range(-R, R + 1):
+        for dx in range(-R, R + 1):
+            kv = kernel(np.float32(np.hypot(dy, dx)), r0, sigma)
+            if kv == 0:
+                continue
+            np.maximum(out, kv * pad[R + dy:R + dy + H, R + dx:R + dx + W], out=out)
+    return out
+
+
+def transfer(R: np.ndarray, gamma: float, w_min: float) -> np.ndarray:
+    """T(R) = 1 - (1 - w_min)(1 - (1 - R)^gamma) on R clipped to [0, 1]; gamma = 1 is the frozen expression 1 - (1 - w_min) R."""
+    R = np.clip(np.asarray(R, np.float32), 0, 1).astype(np.float32)
+    w_min = float(w_min)
+    if float(gamma) == 1.0:
+        return (1 - (1 - w_min) * R).astype(np.float32)
+    return (1 - (1 - w_min) * (1 - (1 - R) ** np.float32(gamma))).astype(np.float32)
+
+
+def geom_term(w_geom: np.ndarray, gamma: float, w_min: float) -> np.ndarray:
+    """T_geom(R_g). gamma = 1 is special-cased to clip(w_geom, w_min, 1), which T(R_g) equals in exact arithmetic, so
+    that w at gamma = 1 is the frozen w_union bit for bit."""
+    w_geom = np.asarray(w_geom, np.float32)
+    if float(gamma) == 1.0:
+        return np.clip(w_geom, float(w_min), 1).astype(np.float32)
+    return transfer(geom_relaxation(w_geom, w_min), gamma, w_min)
+
+
+@dataclass
+class PolicyOutput:
+    w: np.ndarray                 # float32 (H, W) in [w_min, 1]
+    w_illum_term: np.ndarray      # T_illum(R_i)
+    w_geom_term: np.ndarray       # T_geom(R_g)
+    R_i: np.ndarray               # float32 (H, W)
+    a: np.ndarray                 # float32 (N,) evidence ramp per node
+    relaxed: np.ndarray           # bool (H, W): node pixels with a = 1 (the illumination node set)
+    suppressed: np.ndarray        # bool (N,)
+    masks: dict                   # name -> bool (H, W), emitted masks only
+    mask_status: dict             # name -> "emitted" | "disabled" | "n/a: no source"
+    path: str                     # "edt" or "dilation"
+    group_ids: Optional[np.ndarray] = None
+    group_source: Optional[str] = None
+
+
+def _status(m: MaskSpec) -> str:
+    return "emitted" if m.enabled else (NO_MASK_SOURCE if m.source is None else "disabled")
+
+
+def evaluate(graph, w_geom: np.ndarray, cfg: PolicyConfig, path: str = "auto") -> PolicyOutput:
+    """The graph and the stored geometry weight -> w, its two terms and the masks. path: "auto" (EDT when a is binary,
+    else dilation), "edt" or "dilation"."""
+    cfg.check_runnable()
+    wc = cfg.weight
+    if tuple(w_geom.shape) != tuple(graph.shape):
+        raise PolicyError("w_geom shape differs from the graph")
+    sup = suppressed(graph, cfg.r_sub)
+    a = evidence_ramp(np.where(sup, np.float32(0), graph.labels["p_illum"]).astype(np.float32), wc.evidence_ramp)
+    a_map = graph.raster(a)
+    binary = bool(np.all((a == 0) | (a == 1)))
+    use = ("edt" if binary else "dilation") if path == "auto" else path
+    if use == "edt":
+        R_i = illum_relaxation_edt(a_map, wc.r0, wc.sigma)
+    elif use == "dilation":
+        R_i = illum_relaxation_dilation(a_map, wc.r0, wc.sigma)
+    else:
+        raise PolicyError(f"unknown path {path}")
+    g_i, g_g = wc.gammas()
+    t_i = transfer(R_i, g_i, wc.w_min)
+    t_g = geom_term(w_geom, g_g, wc.w_min)
+    w = np.clip(np.minimum(t_i, t_g), float(wc.w_min), 1).astype(np.float32)
+    status = {"unresolved": _status(cfg.masks.unresolved), "glossy_eval_exclusion": _status(cfg.masks.glossy_eval_exclusion),
+              "thin_shadow_deferral": _status(cfg.masks.thin_shadow_deferral)}
+    masks = {}
+    if cfg.masks.unresolved.enabled:
+        masks["unresolved"] = graph.raster(sup & (graph.adjudicated["p_illum"] == 0), False, bool)
+    return PolicyOutput(w, t_i, t_g, R_i, a, graph.raster(a == 1, False, bool), sup, masks, status, use)

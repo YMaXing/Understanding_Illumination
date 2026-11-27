@@ -1,4 +1,4 @@
-"""Multi-label edge graph over detector pixels (schema 0.2).
+"""Multi-label edge graph over detector pixels (schema 0.3).
 
 Nodes (ruling 1, DECISIONS.md 2026-11-27) = raw step pixels ∪ H29 material pixels (reflection later), unique and in
 row-major order. src_step / src_mat record which detector contributed each node. Each node carries four scores in
@@ -10,9 +10,10 @@ break the legacy length rule):
   step_contour_id[i]  8-connected component of the raw step mask containing node i (-1 if i is not a step node),
                       numbered 0..Ks-1 by first pixel in row-major order; step_contour_len[k] = its pixel count
   mat_contour_id[i]   the same for the H29 material mask
-Provenance: prov[label][i] indexes prov_table, the module@version:field that last set node i's value (0 = "init", the
-adapter). adjudicated[i] indexes prov_table too: the last resolver that examined node i, changed or not (0 = none;
-ruling 4: any such entry counts as adjudication, including "examined, no change").
+Provenance: prov[label][i] indexes prov_table, the module@version:tag that last set node i's value (0 = "init", the
+adapter). adjudicated[label][i] indexes prov_table too: the last resolver that examined node i for that label, changed
+or not (0 = none). Ruling 4 (2026-11-27): "examined, no change" counts as adjudication. Ruling 3 (2026-11-27, Phase 2
+review): a resolver adjudicates a node only for the labels in its may_modify.
 
 Resolvers never edit a graph in place: they return Deltas plus the nodes they examined, which apply_deltas checks
 against the resolver's declared contract (may_modify labels and directions) and applies to a copy.
@@ -67,7 +68,7 @@ class EdgeGraph:
     contour_len: dict[str, np.ndarray]     # "step" / "mat" -> int32 (K_source,)
     labels: dict[str, np.ndarray]          # label -> float32 (N,)
     prov: dict[str, np.ndarray]            # label -> uint16 (N,)
-    adjudicated: np.ndarray                # uint16 (N,), 0 = never examined by a resolver
+    adjudicated: dict[str, np.ndarray]     # label -> uint16 (N,), 0 = never examined by a resolver for that label
     prov_table: list[str] = field(default_factory=lambda: ["init"])
     node_source: dict = field(default_factory=dict)    # {"step": "<sha256>", "mat": "<sha256>"} of the source masks
     schema: str = SCHEMA_VERSIONS["graph"]
@@ -90,7 +91,8 @@ class EdgeGraph:
                 raise ContractError(f"unknown label {k}")
             labels[k] = np.asarray(v, np.float32).copy()
         g = cls(tuple(int(x) for x in step.shape), rr.astype(np.int32), cc.astype(np.int32), src, cid, clen, labels,
-                {k: np.zeros(n, np.uint16) for k in LABELS}, np.zeros(n, np.uint16), ["init"], dict(node_source or {}))
+                {k: np.zeros(n, np.uint16) for k in LABELS}, {k: np.zeros(n, np.uint16) for k in LABELS}, ["init"],
+                dict(node_source or {}))
         g.validate()
         return g
 
@@ -150,18 +152,20 @@ class EdgeGraph:
             p = self.prov[k]
             if p.dtype != np.uint16 or p.shape != (n,) or (n and p.max() >= len(self.prov_table)):
                 raise ContractError(f"prov[{k}] invalid")
-        a = self.adjudicated
-        if a.dtype != np.uint16 or a.shape != (n,) or (n and a.max() >= len(self.prov_table)):
-            raise ContractError("adjudicated invalid")
+        if set(self.adjudicated) != set(LABELS):
+            raise ContractError(f"adjudicated must have exactly {LABELS}")
+        for k, a in self.adjudicated.items():
+            if a.dtype != np.uint16 or a.shape != (n,) or (n and a.max() >= len(self.prov_table)):
+                raise ContractError(f"adjudicated[{k}] invalid")
 
     def copy(self) -> "EdgeGraph":
         return dataclasses.replace(self, labels={k: v.copy() for k, v in self.labels.items()},
-                                   prov={k: v.copy() for k, v in self.prov.items()}, adjudicated=self.adjudicated.copy(),
+                                   prov={k: v.copy() for k, v in self.prov.items()}, adjudicated={k: v.copy() for k, v in self.adjudicated.items()},
                                    prov_table=list(self.prov_table))
 
     # ---- serialisation (npz, no pickle)
     def to_arrays(self, prefix: str = "graph/") -> dict[str, np.ndarray]:
-        a = {f"{prefix}rr": self.rr, f"{prefix}cc": self.cc, f"{prefix}adjudicated": self.adjudicated}
+        a = {f"{prefix}rr": self.rr, f"{prefix}cc": self.cc}
         for s in SOURCES:
             a[f"{prefix}src_{s}"] = self.src[s]
             a[f"{prefix}{s}_contour_id"] = self.contour_id[s]
@@ -169,6 +173,7 @@ class EdgeGraph:
         for k in LABELS:
             a[f"{prefix}{k}"] = self.labels[k]
             a[f"{prefix}prov_{k}"] = self.prov[k]
+            a[f"{prefix}adjudicated_{k}"] = self.adjudicated[k]
         a[f"{prefix}meta"] = np.array(json.dumps(dict(schema=self.schema, shape=list(self.shape), prov_table=self.prov_table,
                                                       node_source=self.node_source), sort_keys=True))
         return a
@@ -181,7 +186,7 @@ class EdgeGraph:
         g = cls(tuple(meta["shape"]), z[f"{prefix}rr"], z[f"{prefix}cc"],
                 {s: z[f"{prefix}src_{s}"] for s in SOURCES}, {s: z[f"{prefix}{s}_contour_id"] for s in SOURCES},
                 {s: z[f"{prefix}{s}_contour_len"] for s in SOURCES}, {k: z[f"{prefix}{k}"] for k in LABELS},
-                {k: z[f"{prefix}prov_{k}"] for k in LABELS}, z[f"{prefix}adjudicated"], meta["prov_table"],
+                {k: z[f"{prefix}prov_{k}"] for k in LABELS}, {k: z[f"{prefix}adjudicated_{k}"] for k in LABELS}, meta["prov_table"],
                 meta["node_source"], meta["schema"])
         g.validate()
         return g
@@ -201,7 +206,7 @@ class Delta:
     idx: np.ndarray        # int64 (M,)
     old: np.ndarray        # float32 (M,)
     new: np.ndarray        # float32 (M,)
-    field: str = ""        # evidence / rule that produced it (provenance)
+    tag: str = ""          # the rule that produced it (ruling 2, 2026-11-27: attribution prices each tag on its own)
 
     def to_arrays(self, prefix: str) -> dict[str, np.ndarray]:
         return {f"{prefix}idx": self.idx, f"{prefix}old": self.old, f"{prefix}new": self.new}
@@ -256,11 +261,11 @@ def _tag(out: EdgeGraph, tag: str) -> int:
 def apply_deltas(g: EdgeGraph, deltas, may_modify: Mapping[str, str], examined: np.ndarray | None = None,
                  module: str = "", version: str = "") -> EdgeGraph:
     """Check every delta against the contract, then apply them in order to a copy. Every changed node and every node in
-    `examined` is marked adjudicated by module@version (ruling 4)."""
+    `examined` is marked adjudicated by module@version, for the labels in may_modify only (rulings 4 and 3)."""
     out = g.copy()
     for d in deltas:
         check_delta(d, out, may_modify)
-        t = _tag(out, f"{d.module}@{d.version}:{d.field}" if d.field else f"{d.module}@{d.version}")
+        t = _tag(out, f"{d.module}@{d.version}:{d.tag}" if d.tag else f"{d.module}@{d.version}")
         out.labels[d.label][d.idx] = d.new
         out.prov[d.label][d.idx] = t
     adj = [d.idx for d in deltas]
@@ -270,8 +275,15 @@ def apply_deltas(g: EdgeGraph, deltas, may_modify: Mapping[str, str], examined: 
     if adj and module:
         t = _tag(out, f"{module}@{version}:examined")
         idx = np.unique(np.concatenate(adj)) if adj else np.zeros(0, np.int64)
-        out.adjudicated[idx] = t
+        for k in may_modify:
+            out.adjudicated[k][idx] = t
     elif deltas and not module:
         raise ContractError("apply_deltas: module/version required to record adjudication")
     out.validate()
     return out
+
+
+def delta_hash(deltas) -> str:
+    """SHA-256 over the deltas in order (module, version, label, tag and the idx / old / new arrays)."""
+    return obj_hash([dict(module=d.module, version=d.version, label=d.label, tag=d.tag, idx=array_sha256(d.idx),
+                          old=array_sha256(d.old), new=array_sha256(d.new)) for d in deltas])

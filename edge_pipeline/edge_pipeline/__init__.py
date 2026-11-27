@@ -9,11 +9,11 @@ Layers (docs/ARCHITECTURE.md):
 """
 
 SCHEMA_VERSIONS = {
-    "config": "0.2",      # 0.2: policy.r_sub (2026-11-27)
-    "graph": "0.2",       # 0.2: nodes = raw step U H29 material; per-source contours; adjudication (2026-11-27)
+    "config": "0.3",      # 0.3: unresolved mask source graph.adjudicated.p_illum (2026-11-27); 0.2: policy.r_sub
+    "graph": "0.3",       # 0.3: adjudication per label; Delta.tag (Phase 2 review); 0.2: union nodes, per-source contours
     "evidence": "0.2",    # 0.2: step maps at full resolution; h35.dropped_short, h35.illum_final
-    "resolver": "0.2",    # 0.2: results carry the examined nodes
-    "policy": "0.2",      # 0.2: r_sub; subtraction and unresolved defined on the graph
-    "bundle": "0.2",      # 0.2: environment hash in provenance
+    "resolver": "0.3",    # 0.3: tagged deltas, per-label adjudication; 0.2: results carry the examined nodes
+    "policy": "0.3",      # 0.3: weight function implemented; unresolved on adjudicated[p_illum]; 0.2: r_sub
+    "bundle": "0.3",      # 0.3: graph schema 0.3 arrays, delta tags; 0.2: environment hash in provenance
     "cache": "0.1",
 }

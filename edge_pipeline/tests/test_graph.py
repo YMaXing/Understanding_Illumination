@@ -6,7 +6,7 @@ from edge_pipeline.graph import LABELS, ContractError, Delta, EdgeGraph, apply_d
 
 
 def test_schema_bumped():
-    assert SCHEMA_VERSIONS["graph"] == "0.2"
+    assert SCHEMA_VERSIONS["graph"] == "0.3"
 
 
 def test_contours_numbered_by_first_pixel(masks):
@@ -80,9 +80,13 @@ def test_apply_delta_provenance_and_adjudication(graph):
     g2 = apply_deltas(graph, [_delta(graph, "p_mat", idx, [0.0, 0.0])], {"p_mat": "down"}, examined=seen, module="r", version="1")
     assert np.all(g2.labels["p_mat"][idx] == 0) and np.all(graph.labels["p_mat"][idx] == 1)      # input untouched
     assert g2.prov_table[g2.prov["p_mat"][idx[0]]] == "r@1:f"
-    adj = g2.adjudicated > 0
+    adj = g2.adjudicated["p_mat"] > 0
     assert adj[idx].all() and adj[seen].all() and adj.sum() == len(idx) + len(seen)            # changed + examined
-    assert g2.prov_table[g2.adjudicated[seen[0]]] == "r@1:examined"
+    assert g2.prov_table[g2.adjudicated["p_mat"][seen[0]]] == "r@1:examined"
+    for k in ("p_illum", "p_geom", "p_refl"):                                                  # only may_modify labels
+        assert (g2.adjudicated[k] == 0).all()
+    g3 = EdgeGraph.from_arrays(g2.to_arrays())                                                 # round trip keeps it
+    assert all(np.array_equal(g3.adjudicated[k], g2.adjudicated[k]) for k in g2.adjudicated)
 
 
 def test_contract_enforced(graph):

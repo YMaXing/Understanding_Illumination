@@ -30,7 +30,7 @@ def test_round_trip_null_groups(tmp_path, graph):
     r = read(tmp_path, "img")
     assert np.array_equal(r.w, b.w) and r.group_ids is None and r.group_source is None
     assert json.loads((tmp_path / "img.json").read_text())["groups"]["status"] == "n/a: no region source"
-    assert r.deltas[0].field == "h35.released" and np.array_equal(r.deltas[0].idx, b.deltas[0].idx)
+    assert r.deltas[0].tag == "h35.released" and np.array_equal(r.deltas[0].idx, b.deltas[0].idx)
     assert r.resolver_log[0].info == {"surface": 3, "S": 0.25} and r.resolver_log[0].source == "mat"
     assert r.content_hash() == b.content_hash()
 

@@ -13,7 +13,7 @@ from edge_pipeline.sources import IE
 WD = Path(__file__).resolve().parents[1] / "configs" / "working_default.yaml"
 # Golden hash of configs/working_default.yaml. If this changes, the config (or the hashing / schema) changed:
 # every cache entry and bundle keyed on it is invalidated. Update only together with a DECISIONS.md note.
-WORKING_DEFAULT_HASH = "b2b01d3dfe87e1b07ba2c5410828001f29994ca5f063763c845f6a19ec49dcc8"
+WORKING_DEFAULT_HASH = "40050dcbe36bd2d3cce45a5ffc6ac597f659932ead4c355cb1139f8b3fb86524"   # 2026-11-27 Phase 3 (was b2b01d3d...)
 
 
 def raw():

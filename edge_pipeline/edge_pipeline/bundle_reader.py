@@ -25,7 +25,7 @@ from pathlib import Path
 
 import numpy as np
 
-READS_BUNDLE_SCHEMA = ("0.2",)
+READS_BUNDLE_SCHEMA = ("0.3",)
 
 
 class BundleHashError(ValueError):
