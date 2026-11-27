@@ -4371,3 +4371,61 @@ the bundle. Phase 0 was a read-only inventory.
   - `outputs/phase1/label_diff.json`: `4b3ced06cdfe4a67a40d3483337a3dd2152c24d469adf591f373cc672ed80def`
   - `outputs/phase1/label_diff.md`: `f6d2d4153d6b7316b31cb3f64cba35bb13b7570830ba6165b45a8361290a3b8a`
   - `outputs/phase1/gpu_check.json`: `229ce80006bfe51699fbcc6977deb63996c93ebaeb9470e01c494c95dba97429`
+
+## 2026-11-27: edge_pipeline, Phase 1 review rulings (owner; recorded before Phase 2 runs anything)
+
+Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not rewritten.
+
+1. **Node set** (schema amendment; graph schema version bumped).
+   - Nodes = raw step pixels ∪ H29 material pixels (reflection later). A label without evidence at a node is 0.
+   - Contour id and length are kept per source detector (step_contour_id, mat_contour_id), not per union component.
+     Union components would merge crossing contours and break the legacy length rule.
+2. **Adapter semantics.**
+   - p_illum = 1 at raw step nodes.
+   - p_mat = 1 at H29 material nodes; H35-SB lowers it where it releases.
+   - p_geom = R_g at the node; p_refl = 0.
+   - The subtraction tolerance moves to the policy as **r_sub** (default 2 px): a step node relaxes iff no node with
+     p_mat ≥ 0.5 lies within r_sub. This must reproduce illum = raw & ~(dist ≤ 2) exactly.
+   - Adding r_sub changes the working_default config hash. It is re-pinned and old → new is recorded here.
+3. **Component length (combined metric):** skeleton pixel count + c per free end.
+   - c is calibrated once on illumination-only components, so that the band rule matches the contour-length rule.
+     The calibration uses no labels.
+   - c is fixed and recorded before any comparison. Phase 4 reports agreement with the contour rule.
+4. **unresolved mask:** step nodes suppressed by the subtraction (p_mat ≥ 0.5 within r_sub) that no resolver has
+   adjudicated.
+   - A provenance entry counts as adjudication, including "examined, no change". Resolvers must log the nodes they
+     examined.
+   - Emitted only; it does not change w.
+5. **thin_shadow_deferral mask:** |s(8)|/|s(2)| < 0.4 on a dark band; off by default.
+   - Its consumer (evaluation exclusion and/or keep-smoothing) is named when it is switched on, not now.
+   - **Source of the existing thin-band rule:** `illumination_edge/walkthrough.py`, function `thin_of` (lines
+     750–752), file SHA-256 `006a07691982d33d4745378353b620ea6602930371014534127dfffcbb9f6732` (last changed in
+     56c8658).
+     - `thin_of` is pair-level: ratio82 < 0.4, or a fitted band width < 2σ* where |s| attenuates.
+     - The accepted mask rule takes only its ratio clause, at node level.
+     - "Dark band" is the descriptor polarity used in the 2026-11-24 Phase A definition of a thin shadow (H31).
+6. **Environment:** the metrics env is accepted.
+   - A lock file with package hashes is added to `edge_pipeline/`, and the environment hash goes into the bundle
+     provenance.
+   - The bundle reader the training repo uses needs only numpy and the hash check.
+7. **Labels after parity.**
+   - s and d pairs are excluded from the detector-level metrics by an explicit type filter, recorded in
+     `edge_pipeline/docs/METRICS.md`.
+   - Phase 4 also records the working_default baseline on v1.1 (the 42). That baseline, not the frozen-label parity
+     targets, is the A/B reference.
+8. **Test-split guard:** the parity-targets script goes through the split guard, and a test shows that it refuses any
+   row containing a test-split image.
+- **Phase 2 scope** (build step 1): the schema amendments of rulings 1, 2 and 4 with tests; `export_fields.py`; and
+  the adapters (step, material incl. H35-SB internals, geometry, ISD) → edge graph.
+  - **Gate (the 42 only):**
+    - export_fields: final illum and material equal `run_image` bit for bit.
+    - Material: the float32 fields agree with the float16 mirror in `walkthrough/cache/me/` to float16 rounding
+      (max abs diff per field reported).
+    - Step: per-pair s(4), recomputed from the exported per-pixel s(4) with the descriptor's own sampling, matches w4.
+      The σ-4 log-RGB Δ matches Δ in `dperp/pairs.csv`. Mismatches are reported; the sampling is not adjusted to fit.
+    - H35-SB: the exported released set equals H29 material & ~final material.
+    - Geometry: the combined w equals the stored full-resolution w exactly; network-resolution attribution is
+      labelled diagnostic.
+    - Graph: the node set equals raw ∪ H29 exactly; the p_illum / p_mat indicator maps equal their masks; contour ids
+      are deterministic (two runs, identical hashes).
+  - The H35-SB resolver run and the working_default policy parity stay in Phase 3.
