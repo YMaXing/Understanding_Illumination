@@ -18,6 +18,18 @@ Status: written down in Phase 1; implemented in the Phase 4 harness. Rulings: `i
 - The network test split is never scored, and rows naming a test-split image are refused on read
   (`sources.admit_rows`).
 
+**Which step quantity each consumer uses** (ruling 1, 2026-11-27). The per-pixel maps difference across the L_σ
+gradient normal and the pair code differences along the A–B segment, so they are different quantities off-normal.
+
+| consumer | quantity | source |
+|---|---|---|
+| pair weight \|s(4)\| (every rate, D(λ), bootstrap) | pair-level s(4) | descriptor `w4` = \|`importance.pair_s`(L_4, q, 4)\| |
+| pair log-RGB Δ (dperp, pair diagnostics) | pair-level Δ | `dperp.defs` on the cached log channels |
+| node-level evidence (resolvers, policy, masks such as thin_shadow_deferral) | per-pixel edge-normal \|s(σ)\|, Δ | `step.abs_s2/4/8`, `step.dlogrgb4` (export_fields) |
+| direction (θ) | either; direction transfers | — |
+
+Magnitude thresholds calibrated on pair statistics do not transfer to node evidence and are re-derived there before use.
+
 **Edge zone Z(q).** `validation.band(q, shape, edge_pos)`: pixels within 1 px of the A–B segment and within 2 px along
 it of `edge_pos`, the descriptor's located edge position. For v1.1 labels, `edge_pos` and |s(4)| come from
 descriptors computed with the frozen descriptor code on the cached evidence (Phases 4 and 4b).

@@ -4506,3 +4506,62 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `edge_pipeline/outputs/phase2/export_fields_npz.sha256` (one line per export npz, 42):
     `a29168f1ba04ec9817548a9939f7d256ea5551d90c1bd38db7efb3c6d3a52e5a`
   - `illumination_edge/outputs/export_fields/run_log.json`: `6cf7cae14990d6f381d5391857749d11de738548e6edcb37256833ef2c0a5c7e`
+
+## 2026-11-27: edge_pipeline Phase 2 review rulings (owner-approved; recorded before Phase 3 runs)
+
+- **Ruling 1, step evidence:**
+  - The per-pixel edge-normal s(σ) and Δ maps (`step.abs_s*`, `step.dlogrgb4`) are node-level evidence.
+  - Pair-level numbers (the |s(4)| weights, pair Δ) come only from the existing pair code (`importance.pair_s`,
+    `dperp.defs`). `edge_pipeline/docs/METRICS.md` records which quantity each consumer uses.
+  - Magnitude thresholds calibrated on pair statistics do not transfer to node evidence and must be re-derived there.
+    θ (direction only) transfers.
+  - Non-blocking diagnostic: project the per-pixel scale-4 gradient onto the segment direction at the descriptor
+    point and compare with w4. Report the residual distribution; change neither quantity.
+- **Ruling 2, H35-SB deltas:** two separately tagged deltas, `release` and `piece_drop`, both lowering p_mat, so
+  attribution can price each on its own.
+- **Ruling 3, examined set: option (b).**
+  - A resolver adjudicates a node only for the labels in its may_modify.
+  - H35-SB examines its candidates plus the dropped pieces (material nodes), not step nodes.
+  - So in working_default, unresolved is every suppressed step node. It is emitted only and does not change w.
+- **Phase 3 scope (build step 2):** the H35-SB pass-1 resolver (two tagged deltas, examined-node log); the
+  working_default policy (relax rule with r_sub, the ruling-1 weight function, the masks); reference w_union for the
+  17 train/val glossy images from the frozen exporter. An existing reference (dev, the 15) produced by a different
+  detector version is reported, not regenerated. Harness and metric parity stay in Phase 4.
+- **How I implement the rulings (mine; declared before running):**
+  - **Per-label adjudication (ruling 3):** graph schema 0.2 → 0.3. `adjudicated` becomes one uint16 array per label.
+    A resolver's examined and changed nodes are marked only for the labels in its may_modify.
+    - unresolved = suppressed step nodes with adjudicated[p_illum] == 0. The mask source string becomes
+      `graph.adjudicated.p_illum`, so the working_default config hash changes again. Old → new is recorded with the
+      Phase 3 results.
+    - The resolver and policy schemas also move to 0.3 (tagged deltas; weight implemented). The bundle schema moves
+      to 0.3 with the graph arrays, and `bundle_reader.py` follows.
+  - **Delta tags (ruling 2):** `Delta.field` is renamed `tag`. H35-SB emits `release` (p_mat 1 → 0 at
+    h35.released nodes) and `piece_drop` (p_mat 1 → 0 at h35.dropped_short nodes).
+    - The resolver re-derives both sets from the per-candidate evidence: release = cand & S(surface) > 0 & D(S) < 2 &
+      cos ≥ 0.5, as in `release_sb`; piece_drop = 8-connected pieces < 10 px of H29 & ~release, as in
+      `walkthrough_h35.released_material`. It refuses to run if they differ from the exported h35.released /
+      h35.dropped_short.
+    - Examined = h35.cand nodes ∪ dropped-piece nodes, adjudicated for p_mat only.
+  - **Projection diagnostic (ruling 1), defined before running:**
+    - p = the descriptor point (te from `importance.pair_s`, as in the Phase 2 gate); u = unit A→B; g = ∇L₄ at p
+      (np.gradient, sampled with order 1).
+    - Primary: proj = |s(4)|_pixel(p) · |cos(u, g)|, from the exported map. Secondary (linear):
+      proj_lin = 4σ · |g · u| with σ = 4.
+    - Reported: residual w4 − proj and relative residual (w4 − proj) / w4, as quantiles, overall and in the
+      |cos| ≥ 0.95 / < 0.95 strata, |s(4)|-weighted and unweighted. Frozen-label pairs on the 42, all types.
+  - **Attribution (Phase 3 report):** per image, w is recomputed with no H35-SB deltas, with each tag alone, and
+    with all deltas.
+    - Reported: the pixels where w changes (any change, and changes that cross 0.5), for all vs off, for each tag vs
+      off, and for all minus each tag vs all. The interaction is the gap between the per-tag counts and the all-vs-off
+      count.
+  - **References for the w gate:**
+    - Dev and the 15: the existing `illumination_edge/outputs/export_verify_default/{dev,heldout}/export/default/`,
+      written 2026-11-15 by `export_weights.py` at 584b938 (SHA-256 `3a26b294…`). The current file (`b904952a…`)
+      differs only in CLI parsing, aliases and the status string; `_one` and `run` are unchanged.
+    - The detector manifests recorded in their meta.json equal the current ones (candidate1, c1_h35, sm_h35sb,
+      h29_h35sb). They are not regenerated, and the exporter difference is reported.
+    - The 17 train/val glossy images (glossy 12, glossy_confirm 5): `export_weights.py run --arms default` at the
+      current SHA, with stems passed through the split guard, written to
+      `illumination_edge/outputs/export_weights_glossy17/`.
+    - Final-material reference: export_fields h35.material_final (Phase 2: equals `run_image` 42 / 42). For dev and
+      the 15, also the frozen runner's files in `export_verify_default/*/frozen_runner/h29_h35sb/`.
