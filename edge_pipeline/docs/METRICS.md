@@ -232,3 +232,80 @@ pass-1 graph. Implementation: `edge_pipeline/region_eval.py`, `tools/phase4c_reg
   (at the selected h) on weighted i splits. Each is tested by the paired 95% image-bootstrap bound: the 97.5th
   percentile of (selected − baseline) < 0.
 - **Determinism:** two independent runs give identical region and bundle hashes.
+
+## Phase 5 additions (registered 2026-11-27, before any Phase 5 run; Phase 4c review)
+
+Sizing only: no adoption decision, no threshold tuned on labels. Population: v1.1 i / b / m pairs (fresh descriptors,
+`outputs/phase4b/labels.json`) on the working_default_regions_v1 bundles (w = working_default's w; regions v1). The 42
+and the 38 are reported separately throughout, |s(4)|-weighted (primary) and unweighted, with 95% image-bootstrap CIs
+over the set's images. Study 1 class (`labels.angle_classes`) for m and b pairs: lightness-like (folded QC angle ≤ 15°),
+chromatic, or unclassified.
+
+- **i-split causes** (split i pairs of regions v1). Sample the A–B segment every 0.5 px (rounded to pixels). Each place
+  where the S2 label changes is a crossing c, with the S1 units (u, v) on either side and final regions R1 ≠ R2.
+  Each crossing gets the first cause that applies:
+  - (a) the RAG edge (u, v) is keep_split, a node with p_mat ≥ 0.5 lies within r_b + 1 px of c, and c is within
+    2 + r_b px (along the segment) of edge_pos: the split sits on the i edge itself, a material false positive;
+  - (b) (u, v) is keep_split, or R1 and R2 carry a cannot-link from any keep_split unit pair between them: a keep_split
+    from a nearby, distinct material edge;
+  - (c) the final-state region distance D(R1, R2) exceeds the veto threshold: an appearance-veto refusal;
+  - (d) none of these: no merge path (residual).
+  A pair takes its highest-priority crossing cause (a > b > c > d). The i-split rate is reported as the sum of the four
+  parts.
+- **Lightness-like shares:** the share of the false-merge numerator (regions v1) from lightness-like pairs, for m and
+  for b separately; and the share of the combined confusion_long numerator from lightness-like m pairs.
+- **θ sizing** (a candidate θ-based p_mat resolver):
+  - θ = atan2(d⊥, |d∥|) from `dperp.defs.pair_vector`, the existing pair code, on the cached image and raw ISD map
+    (σ = 4). On the 42, fresh θ is checked against `dperp/pairs.csv` on shared pairs.
+  - Target set T: lightness-like m and b pairs that are falsely merged (both ends in one regions-v1 region) or relaxed
+    (combined wrel).
+  - Reach: the weighted share of T whose θ exceeds the q-quantile of the set's i-pair θ, for q ∈ {0.90, 0.95, 0.99}. A
+    descriptive curve; no operating point is chosen.
+  - Separation: AUC(T vs i), ties count one half, weighted (w4 products) and unweighted, with CIs.
+- **partH (the merged prompt's Phase 5 plan; "diagnostic, sizing only"):**
+  - (a) A b pair is subtracted by step − material if it is relaxed (wrel) under T_raw, the same weight function on the
+    raw step node set, and not under T(R_i).
+    - Reported: the weighted share of b pairs subtracted. It is split by geometry: "geometry relaxes" (some zone pixel
+      with T_g < 0.5) vs "geometry does not" (T_g ≥ 0.5 over the whole zone; the prompt's "geom w ≥ 0.5 over the edge
+      zone"). It is also split by class.
+  - (b)(i) m pairs relaxed only through geometry (combined wrel, and wrel_long, source "geometry only"): weighted share
+    of all m, by class. (ii) The same for i pairs, and for b.
+  - (b)(iii) Gated sizing simulation, a proxy for build step 6 (ruling 2: evidence = the post-subtraction relaxed set
+    ∪ b-adjudicated nodes), not its design.
+    - T_g′ = T_g on the 8-connected components of {T_g < 0.5} that contain an a = 1 node pixel or a b-adjudicated node
+      (none in working_default), and 1 elsewhere.
+    - w_gate = clip(min(T_i, T_g′), 0.05, 1).
+    - Reported: combined recall and confusion_long (pass/fail and continuous) on w_gate, and the paired Δ against w.
+  - (c) Glossy (the 42 only; the 38 hold no glossy-pool image).
+    - The 17 glossy images' share of the 42's confusion_long numerator, on T(R_i) and on combined w, and of the recall
+      failures (the weight of i + b pairs not relaxed).
+    - Pairs with a bare metal or glass side: the owner-decided glossy strata (`glossy_dev/strata`, `glossy_confirm/
+      strata`: bare_metal ∪ glass_side) and the precision review's metal_glass = yes (dev export), matched by t.
+      Reported: counts and shares of confusion_long and of recall failures.
+- **Candidate ceilings** (the ranking table). An addressable pair set S is defined per candidate.
+  - Recall ceiling = Σ w over the i + b pairs in S that are not relaxed, / Σ w over all i + b.
+  - Confusion ceiling = Σ w over the m pairs in S that are counted in confusion_long, / Σ w over all m. Where a
+    candidate can also add confusion: risk = Σ w over the m pairs in S not counted, / Σ w over m.
+  - Each is computed on final w (combined) and on T(R_i) (the illumination term), with CIs.
+  - Region ceilings = Σ w over falsely merged m + b pairs in S / Σ w over m + b, and Σ w over split i pairs in S /
+    Σ w over i.
+  - Addressable sets:
+    - **Step 5, b-edge policy:** recall: b pairs. Region: b false merges.
+    - **Step 6, gate + depth-edge region option:** confusion: m pairs counted with every counted pixel geometry-only and
+      gate evidence (component) "raw step only" or "none". Recall cost: i / b pairs relaxed geometry-only with that
+      evidence. The (b)(iii) simulation is reported alongside. Region: falsely merged m + b pairs whose A–B segment
+      crosses an occlusion-edge pixel (`m_confusion.seg_hits` on the nearest-upsampled depth_edge_mask). Cost: unsplit
+      i pairs whose segment crosses one.
+    - **Step 7, continuation override:** recall: i + b pairs not relaxed whose edge zone dilated by 3 px holds an
+      unresolved (suppressed) step node. Risk: m pairs not counted with that property. Region: none. An upper bound;
+      the override itself is not re-tested.
+    - **Step 8, linking, pass-2 resolvers and the global anchor:** region: all split i pairs (linking), and falsely
+      merged lightness-like m pairs (the pass-2 brightness bound needs linking). Weight: the step-7 sets (pass-2
+      adjudication of unresolved nodes), shown as overlapping.
+    - **θ-based p_mat resolver:** confusion: counted m pairs in T with θ above the i-quantile q; recall cost: relaxed
+      i / b pairs above it; region: falsely merged pairs of T above it. At q 0.90 / 0.95 / 0.99, plus the bound with all
+      of T.
+    - **working_default − piece_drop:** measured, not bounded.
+      - Weight: −(piece_drop leave-one-out), from the attribution arms, on final w and T(R_i).
+      - Region: regions v1 rebuilt on the release-only graph (piece_drop removed), with the paired Δ in false merges and
+        i splits.
