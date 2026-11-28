@@ -98,6 +98,7 @@ class GeometryAgreement:
 
 
 REGION_SOURCES = (None, "region_builder_v1")
+GEOMETRY_SOURCES = ("geom_v1_1", "geom_v1_1_nolap")
 
 
 @dataclass(frozen=True)
@@ -163,6 +164,9 @@ class PolicyConfig:
     version: str = SCHEMA_VERSIONS["policy"]
     # false: w = clip(T(R_i), w_min, 1), geometry never relaxes (illum_only configs). Hashed only when false.
     geometry_term: bool = True
+    # which stored geometry weight feeds T(R_g): geom_v1_1 (the stored w) or geom_v1_1_nolap (depth + fold only, the
+    # export-only recomputation in outputs/geom_nolap; Phase 7 ruling 1). Hashed only when not the default.
+    geometry_source: str = "geom_v1_1"
 
     def validate(self) -> None:
         w = self.weight
@@ -179,6 +183,8 @@ class PolicyConfig:
                 raise PolicyError("gamma must be > 0")
         if not (w.evidence_ramp.p_lo < w.evidence_ramp.p_hi):
             raise PolicyError("evidence_ramp needs p_lo < p_hi")
+        if self.geometry_source not in GEOMETRY_SOURCES:
+            raise PolicyError(f"geometry_source must be one of {GEOMETRY_SOURCES}")
         if self.regions.source not in REGION_SOURCES:
             raise PolicyError(f"regions.source must be one of {REGION_SOURCES}")
         if self.regions.depth_edges_bound_regions and self.regions.source is None:

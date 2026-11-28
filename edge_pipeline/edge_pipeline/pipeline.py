@@ -67,12 +67,32 @@ def run(cfg: PipelineConfig, setname: str, stem: str, path: str = "auto") -> Pip
         g, res = r.apply(g, ev, ctx)
         steps.append(Step(r.name, r.version, dict(r.may_modify), res))
     w_geom = ev.get("geom.w")
+    if cfg.policy.geometry_source == "geom_v1_1_nolap":
+        w_geom, prov = nolap_geometry(stem, prov)
     out = PO.evaluate(g, w_geom, cfg.policy, path)
     reg = None
     if cfg.policy.regions.source is not None:
         reg = build_regions(cfg, setname, stem, ev, g, prov)
         out.group_ids, out.group_source = reg.group_ids, cfg.policy.regions.source
     return PipelineRun(stem, config_hash(cfg), g0, g, steps, out, prov, w_geom, reg, AD.isd_field(ev.get("isd.map")))
+
+
+def nolap_geometry(stem: str, prov: dict):
+    """The Laplacian-free stored-frame geometry weight (tools/geom_nolap_worker.py), checked against this run's own geom
+    input (same geom_v1_1 npz) and its own file SHA-256; float16 read as float32 (exact). Returns (w, provenance)."""
+    import json
+    from . import sources as SRC
+    from .hashing import file_sha256
+    d = SRC.OUT / "geom_nolap"
+    key = json.loads((d / f"{stem}.json").read_text())
+    if key["inputs"]["geom_npz"] != prov["inputs"]["geom"] or not key["gate_full_w_equal"]:
+        raise ValueError(f"{stem}: geom_nolap was built from another geometry file, or its gate failed")
+    if file_sha256(d / f"{stem}.npz") != key["npz_sha256"]:
+        raise ValueError(f"{stem}: geom_nolap file differs from its key")
+    with np.load(d / f"{stem}.npz") as z:
+        w = z["w"].astype(np.float32)
+    prov = dict(prov, inputs=dict(prov["inputs"]) | {"geom_w_nolap": key["npz_sha256"]})
+    return w, prov
 
 
 def region_inputs(setname: str, stem: str, ev, g, prm):

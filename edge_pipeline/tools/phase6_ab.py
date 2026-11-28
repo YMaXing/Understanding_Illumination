@@ -159,7 +159,9 @@ def render(S, sha):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--out", default=str(OUT), help="output folder (Phase 6: outputs/phase6; Phase 7 three-arm run: outputs/phase7)")
     a = ap.parse_args()
+    out = Path(a.out)
     arms = arms_present()
     if "working_default_regions_v1" not in arms or "illum_only_regions_v1" not in arms:
         raise SystemExit(f"arms missing: {arms}")
@@ -171,11 +173,11 @@ def main():
     S = {"arms": arms, "the 42": summarize([r for r in res if r["set"] != SRC.FRESH_SET], arms),
          "the 38": summarize([r for r in res if r["set"] == SRC.FRESH_SET], arms),
          "nolap_note": "working_default_nolap_regions_v1 not built (Part B recipe check failed)." if "working_default_nolap_regions_v1" not in arms else ""}
-    OUT.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     txt = json.dumps(dict(summary=S, bundle_hashes={r["stem"]: {k: v["bundle_hash"] for k, v in r["arms"].items()} for r in res}),
                      indent=1, default=float)
-    (OUT / "ab.json").write_text(txt)
-    (OUT / "ab.md").write_text(render(S, hashlib.sha256(txt.encode()).hexdigest()))
+    (out / "ab.json").write_text(txt)
+    (out / "ab.md").write_text(render(S, hashlib.sha256(txt.encode()).hexdigest()).replace("`outputs/phase6/ab.json`", f"`{out.relative_to(SRC.ROOT)}/ab.json`"))
     print("wrote ab.json / ab.md;", hashlib.sha256(txt.encode()).hexdigest())
 
 
