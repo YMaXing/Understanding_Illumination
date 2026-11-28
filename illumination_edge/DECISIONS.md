@@ -5385,6 +5385,11 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `edge_pipeline/outputs/phase4c/bundles.json`: `77d1566e9b3791b0c9765bdeb4acab81296f3a8b8d11a787ed0597ba58abdc07`
   - `edge_pipeline/outputs/regions/s1_run.json` (S1 caches; per-file SHA-256s in each cache key):
     `b6838c085adf22e8ba0dffbc6e1065772cf7900cfd299a768248da5690958297`
+- **Correction note** (appended 2026-11-28 on the owner's Phase 8b ruling 4; the text above is unchanged): on the 42
+  the selected config's regions per image have median **180** (q90 **333**), not "175 [q10 68, q90 308]" as written
+  under "Regions per image" above. The other values there (q10 68, range 22–445) stand.
+  - Source: this entry's own `outputs/phase4c/select.json` (n_regions_median 180.0), reproduced exactly by the Phase 8a
+    rebuild of regions v1 (`outputs/phase8a/regions_v2/eval.json`: median 180, q10 68.9, q90 333.2).
 
 ## 2026-11-27: edge_pipeline Phase 4c review rulings and Phase 5 scope (owner-approved; recorded before any Phase 5 run)
 
@@ -6677,3 +6682,27 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `linking/link.md`: `2911ea175c820c833cfa0dd8eac18db5ca986eb8dc7cd575171c69f5545d6761`
   - `linking/records.json`: `3bce50da7c9d2cb0d846fd2977a3237eb3ea5bff6b8f2dd00c2a36fed9e61289`
 - Stopped after Part B. These entries merge after both phases stop.
+
+## 2026-11-28: Phase 8b (parallel): rulings on the Phase 8a report (owner-approved; recorded before anything runs)
+
+- **Scope:** CPU-only preparation, while Phase 7d runs or after it.
+  - The prep-8a worktree continues, on branch prep-8b created from prep-8a HEAD (f3c006a).
+  - The Phase 8a isolation rules stand (run_cpu.sh; threads ≤ nproc − 4; train + val only).
+  - No Phase 7d output is read, even if 7d finishes during this phase.
+  - Nothing is adopted. Choices are pre-registered and evaluated at region or group level only. Selection by
+    loss-level Split comes after Phase 7d.
+  - Order: these rulings and the housekeeping, then Parts T, S, G and L. Stop after Part L.
+- **Ruling 1, D2:** P⊥ applies to log L itself, not to its gradient, so that D2 → D1 exactly as μ → ∞.
+  - The Charbonnier smoothing (ε = 1e-3) is accepted.
+  - The limit test uses the real, varying bundle n.
+- **Ruling 2, builder v2 (junction-aware coverage) is not adopted.**
+  - The t45_L8 bundles (3 arms) are kept for the later loss-level check.
+  - bundles_run2 and the bundles of the other v2 configs are deleted, after confirming their hashes are recorded. They
+    regenerate deterministically.
+- **Ruling 3, linking with the D_mu family is not admissible.** Finding recorded:
+  - The persistent false links are lightness-like pairs with D_mu = 0 exactly.
+  - The ISD lies 4–9° from grey and the level difference along it.
+  - The 8a texture term's form is kept for reuse.
+- **Ruling 4:** a correction note is appended to the Phase 4c results entry: v1's regions per image have median 180
+  (q90 333), not 175 (q90 308). The old text is not edited.
+- **Ruling 5:** the input symlinks go into .git/info/exclude.
