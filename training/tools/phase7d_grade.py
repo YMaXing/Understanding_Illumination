@@ -7,6 +7,7 @@
     training/grade.sh tools/phase7d_grade.py pick_agree      # the pick's 80-image agreement (after its s = 1 runs)
     training/grade.sh tools/phase7d_grade.py attribution     # region-error attribution (pick; per arm at the stage-1 λ_m)
     training/grade.sh tools/phase7d_grade.py representability
+    training/grade.sh tools/phase7d_grade.py addendum        # R1-R3 (registered after the run; diagnostic only)
 
 Predictions: ℓI (the grader's loader) − a·n (bundle isd). Grader("train") and Grader("val") only. Writes outputs/phase7d/.
 """
@@ -389,13 +390,115 @@ def cmd_representability(a):
     (OUT / "representability.json").write_text(json.dumps(dict(groups=out, per_pair=per), indent=1, default=float))
 
 
+
+# ---- addendum (registered after the run; diagnostic only): R1, R2, R3 ----
+def region_status():
+    """{(image, id): same_region} for every pair, from the S2 map (identical across arms; checked)."""
+    f = OUT / "region_status.json"
+    if f.exists():
+        return {tuple(k.split("|")): v for k, v in json.loads(f.read_text()).items()}
+    for s in CM.stems("train") + CM.stems("val"):
+        m = [CM.read_bundle(arm, s)["region"]["s2"] for arm in CM.ARMS]
+        if not all(np.array_equal(m[0], x) for x in m[1:]):
+            raise SystemExit(f"{s}: S2 maps differ across arms")
+    rows = []
+    for sp in ("train", "val"):
+        rows += compact(G(sp).grade({s: G(sp).log_I[s] for s in G(sp).stems}))
+    rows = classify(rows, CM.ARMS[0])
+    st = {(r["image"], r["id"]): r["same_region"] for r in rows}
+    f.write_text(json.dumps({f"{k[0]}|{k[1]}": v for k, v in st.items()}))
+    return st
+
+
+def ref_rows():
+    """Per-pair rows of the reference predictions, re-graded (refs.json holds headlines only); headlines must match."""
+    f = OUT / "ref_rows.json"
+    if f.exists():
+        return json.loads(f.read_text())
+    if str(CM.METRICS) not in sys.path:
+        sys.path.insert(0, str(CM.METRICS))
+    from core.retinex import classic_retinex
+    from training import retinex as RX
+    refs = json.loads((CM.OUT / "phase7" / "refs.json").read_text())
+    sel = refs["colour_retinex"]["selected"]
+    out = {}
+    for nm in ("trivial", "classic_retinex", "colour_retinex"):
+        out[nm] = {}
+        for sp in ("train", "val"):
+            g = G(sp)
+            f_ = {"trivial": lambda x: x, "classic_retinex": lambda x: classic_retinex(x, 0.005, "channel_norm"),
+                  "colour_retinex": lambda x: RX.colour_retinex(x, sel["T_Y"], sel["T_rho"])}[nm]
+            res = g.grade({s: f_(g.log_I[s]) for s in g.stems})
+            want = (refs[nm][sp] if nm != "colour_retinex" else refs[nm]["rows"][sp])["headline"]["split"]["value"]
+            got = GR.headline(res)["split"]["value"]
+            if abs(got - want) > 1e-12:
+                raise SystemExit(f"{nm} {sp}: re-graded Split {got} != refs.json {want}")
+            out[nm][sp] = compact(res)
+    f.write_text(json.dumps(out, default=float))
+    return out
+
+
+def r1(rows, images, st):
+    for r in rows:
+        r["same_region"] = st[(r["image"], r["id"])]
+    sel = lambda r: (r["kind"] == "i" and r["same_region"]) or (r["kind"] == "m" and not r["same_region"])
+    e_i = GR.er(rows, images, lambda r: r["kind"] == "i" and r["same_region"])
+    e_m = GR.er(rows, images, lambda r: r["kind"] == "m" and not r["same_region"])
+    return dict(split=GR.split_of(rows, images, sel), ER_i=e_i, ER_m=e_m)
+
+
+def r2(rows, images, st):
+    out = {}
+    for nm, kind, bad in (("ER_i_split_minus_unsplit", "i", False), ("ER_m_merged_minus_unmerged", "m", True)):
+        per = {}
+        for r in rows:
+            if r["eligible"] and r["kind"] == kind:
+                same = st[(r["image"], r["id"])]
+                x = per.get(r["image"], [0.0, 0.0, 0.0, 0.0])
+                j = 0 if same == bad else 2                   # [error side k, n, other side k, n]
+                x[j] += float(r["fail"])
+                x[j + 1] += 1.0
+                per[r["image"]] = x
+        per = {k: tuple(v) for k, v in per.items()}
+        v, ci = GR._boot(images, per, lambda s: (s[0] / s[1] - s[2] / s[3]) if s[1] and s[3] else float("nan"))
+        tot = np.sum(list(per.values()), axis=0)
+        out[nm] = dict(value=v, ci=ci, error_side=dict(k=int(tot[0]), n=int(tot[1])), other_side=dict(k=int(tot[2]), n=int(tot[3])))
+    return out
+
+
+def cmd_addendum(a):
+    st = region_status()
+    out = dict(configs={}, refs={})
+    for f in sorted((OUT / "grades").glob("*.json")):
+        g = json.loads(f.read_text())
+        nm = f.stem
+        out["configs"][nm] = dict(arm=g["arm"], q=g["q"], lam=g["lam"],
+                                  **{sp: dict(R1=r1(g[sp]["rows"], G(sp).stems, st), R2=r2(g[sp]["rows"], G(sp).stems, st)) for sp in ("train", "val")})
+        c = out["configs"][nm]
+        print(nm, "R1 train %.4f %s val %.4f" % (c["train"]["R1"]["split"]["value"], np.round(c["train"]["R1"]["split"]["ci"], 4).tolist(),
+              c["val"]["R1"]["split"]["value"]), "R2 train", {k: round(v["value"], 3) for k, v in c["train"]["R2"].items()}, flush=True)
+    for nm, sps in ref_rows().items():
+        out["refs"][nm] = {sp: dict(R1=r1(sps[sp], G(sp).stems, st), R2=r2(sps[sp], G(sp).stems, st)) for sp in ("train", "val")}
+        print(nm, "R1 train %.4f val %.4f" % (out["refs"][nm]["train"]["R1"]["split"]["value"], out["refs"][nm]["val"]["R1"]["split"]["value"]), flush=True)
+    r3 = {}
+    S1 = json.loads((OUT / "stage1.json").read_text()) if (OUT / "stage1.json").exists() else {}
+    for arm in CM.ARMS:
+        for q in ((0.95, 0.5) if arm == S1.get("stage1_arm") else (0.95,)):
+            cand = [c for c in out["configs"].values() if c["arm"] == arm and c["q"] == q]
+            if cand:
+                b = min(cand, key=lambda c: (c["train"]["R1"]["split"]["value"], c["lam"]))
+                r3[f"{arm} q{q:g}"] = dict(lam=b["lam"], train_R1_split=b["train"]["R1"]["split"], val_R1_split=b["val"]["R1"]["split"])
+    out["R3_provisional_lambda_reported_only"] = r3
+    print("R3 (reported only, not a selection):", {k: v["lam"] for k, v in r3.items()})
+    (OUT / "addendum.json").write_text(json.dumps(out, indent=1, default=float))
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["stage1", "agree", "final", "pick_agree", "attribution", "representability"])
+    ap.add_argument("cmd", choices=["stage1", "agree", "final", "pick_agree", "attribution", "representability", "addendum"])
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     {"stage1": cmd_stage1, "agree": cmd_agree, "final": cmd_final, "pick_agree": cmd_pick_agree, "attribution": cmd_attribution,
-     "representability": cmd_representability}[a.cmd](a)
+     "representability": cmd_representability, "addendum": cmd_addendum}[a.cmd](a)
 
 
 if __name__ == "__main__":
