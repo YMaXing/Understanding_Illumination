@@ -334,3 +334,54 @@ Informative only: no arm is eliminated at weight level; every built and validate
 - **Confusion change by class:** Δconfusion_long split into the chromatic and the lightness-like m parts (numerator
   restricted to the class, denominator all m, so the parts sum to the total, unclassified listed if nonzero), and also
   as within-class rate changes; pass/fail and continuous, weighted and unweighted, with CIs.
+
+## Phase 7: decomposition-level evaluation (registered 2026-11-27, before any graded run)
+
+The grader (`metrics/`, untouched) is the evaluation authority (Phase 6 review ruling 4).
+- **Grading protocol:**
+  - Predictions are {stem: ℓI − a·n}. ℓI comes from the grader's own loader (`core.io.load_image`: full resolution,
+    stored frame, natural log of max(I, 1)); n is the bundle isd; a is the predicted per-pixel scalar.
+  - Grading runs in-process (`core.api.Grader`) in the grader's own pinned uv env (metrics/), never with test=True:
+    `Grader("train")` (60 images) and `Grader("val")` (20 images).
+  - The torch env (geometry/dedicated) has the grader's dependencies, but at other versions, so predictions are made
+    there and graded in the metrics env.
+- **Headline** (lower is better; the grader's numbers and CIs): Split = (ER_i + ER_m)/2 (the selection score, Phase 6
+  review ruling 3), ER_i, ER_m, Leak, Long-range.
+- **Secondaries** (training layer, from `res["pairs"]`; grader unmodified). Eligible = J[0.10]["headline"] is not None;
+  fail = not J[0.10]["pass"]. Image bootstrap 2000, default_rng(0). Checked: the layer's own ER_i / ER_m equal the
+  grader's.
+  - **Δr-only on i** (Prof. Maxwell's metric 1): over eligible i pairs, fail iff E = ‖ΔℓR‖ > the grader's widened E
+    tolerance (tolE_wide), dropping the H_R part. Also the mean E, with CI.
+  - **ER_m by Study 1 class** (lightness-like / chromatic; `labels.angle_classes`, joined by pair id).
+  - **Glossy / non-glossy** (split100 glossy_pool): ER_i, ER_m and Split per subset, with CIs.
+  - **Metal / glass pairs:** the glossy strata (bare_metal ∪ glass_side) and the precision review's metal_glass = yes,
+    matched by pair id: ER per kind, with CIs.
+  - Leak and Long-range (headline).
+- **Part D reference rows** (evaluation only; never used in training):
+  - **Trivial:** L = constant (ℓR = ℓI, i.e. a = 0).
+  - **Existing classic Retinex:** `metrics/core/retinex.classic_retinex` (metrics-v1 65f8c5c and the working copy;
+    absent from all other branches) at its configured threshold 0.005, channel_norm. Not re-tuned.
+  - **Colour Retinex, MIT intrinsic-images form** (`training/training/retinex.py`):
+    - ℓY = log of the mean of the three channels (intensity); chromaticity ρ = I / Σ_c I_c.
+    - A forward 4-neighbour link goes to R iff |ΔℓY| > T_Y or ‖Δρ‖₂ > T_ρ, otherwise to L.
+    - ℓR_Y is reconstructed from the R links by a least-squares Poisson solve with Neumann boundary
+      (`metrics/core/retinex.poisson_neumann`).
+    - ℓL = ℓY − ℓR_Y (grey), and ℓR_c = ℓI_c − ℓL.
+    - Grid: T_Y ∈ {0.05, 0.1, 0.2, 0.4} × T_ρ ∈ {0.005, 0.01, 0.02, 0.04, ∞}, 20 configs (T_ρ = ∞ is intensity-only).
+    - Selection: the lowest train Split; ties go to the larger T_Y, then the larger T_ρ. Reported on train and val.
+- **Part C loss-level sweep:** defined as the Phase 7 scope rules (every built arm × λ_m ∈ {0.01, 0.03, 0.1, 0.3, 1},
+  q 0.95, γ 1, all 80; train Split selection, ties by smaller λ_m; val confirmation by the paired bootstrap).
+  - Optimiser (Part B): Adam lr 0.01, from a = 0; stop when |L_t − L_{t−50}| / |L_{t−50}| < 1e-5, cap 3000 steps.
+  - **Not run** (Phase 7 report): the label-free drift diagnostic (`training/tools/drift_diag.py`) shows that the
+    registered loss has no fixed point. With the stop-gradient q = 0.95 anchor, a drifts at about lr per step and the
+    loss stops changing, so the converged a and every score depend on lr and the stop rule. The sweep awaits the
+    owner's ruling.
+- **Visual set rule** (label-free; recorded before it is computed):
+  - Crease score = the share of an image's network-resolution pixels with fold_w_net < 0.5 or laplacian_w_net < 0.5
+    (its stored geom_v1_1 npz).
+  - The set: the 4 highest among the non-glossy train + val images and the 3 highest among the glossy train + val
+    images (split100 glossy_pool); ties by stem.
+- **U-Net smoke test** (Part E): an infrastructure check only. With no selected config, it uses a declared
+  placeholder, working_default_regions_v1 at λ_m 0.1 (the grid midpoint). It is not a selection.
+- **Join check** (read-only): grader per-pair records (image, id) vs the harness's v1.1 pair cells (stem,
+  "t=" + t), for the i / b / m pairs of the 42 and the 38.
