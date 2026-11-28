@@ -6572,3 +6572,108 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
 - **Label-free observation (one image, for the record):** D_mu is 0 for more than a quarter of that image's unit pairs.
   Its along-ISD discount, max(0, d⊥ − 0.06|d∥|), makes units that differ mainly along the ISD indistinguishable. This
   is the expected lightness blind spot; the class split of the false links measures it.
+
+## 2026-11-28: Phase 8a (parallel): results, Parts D, A and B (branch prep-8a; nothing adopted; stopped after Part B)
+
+- **Code and runs:**
+  - Every piece of code was committed before its run: Part D d3954df; Part A c97aaa7, registered in 525b881; Part B
+    993ef0e, with its registration.
+  - One run each, and no tool was edited after its run.
+  - CPU only: CUDA_VISIBLE_DEVICES = "", at most 26 of the 28-thread cap in use at once (Part A bundles 20 workers,
+    Part B 6).
+  - No Phase 7d output was read.
+- **Part D** (code and unit tests only; see the isolation entry):
+  - 34 new tests pass, and the existing CPU tests still pass.
+  - Nothing ran on a GPU, and nothing was graded.
+- **Part A, region builder v2** (`edge_pipeline/outputs/phase8a/regions_v2/eval.md`; weighted; descriptive; no
+  selection):
+  - **Sanity:**
+    - v1 rebuilt in this worktree equals the v1 bundles' region hash on 80 / 80 images.
+    - Its numbers equal Phase 4c / Phase 5 exactly. On the 42: false merge 0.366, i split 0.357, causes (a) 0.052,
+      (b) 0.249, (c) 0.056, (d) 0.001. On the 38: 0.298 and 0.265.
+  - **Coverage (label-free):** v2 keeps 0.78 / 0.85 / 0.91 of the Γ pixels the v1 rule covers, at θ_tol 20 / 30 / 45°
+    (both sets). keep_split edges fall by 10–30%.
+  - **The 42, paired Δ (v2 − v1) [95% CI]:**
+
+    | config | Δ false merge m + b | Δ b | Δ i split | Δ cause (b) |
+    |---|---|---|---|---|
+    | t20_L8 | +0.021 [−0.001, 0.044] | +0.024 | −0.027 [−0.057, 0.002] | −0.024 |
+    | t20_L16 | +0.024 [−0.015, 0.065] | +0.068 | −0.060 [−0.091, −0.030] | −0.048 |
+    | t30_L8 | +0.015 | +0.021 | −0.009 | −0.006 |
+    | t30_L16 | +0.032 [−0.001, 0.068] | +0.071 | −0.047 [−0.081, −0.010] | −0.040 |
+    | t45_L8 | +0.008 | +0.013 | +0.001 | +0.001 |
+    | t45_L16 | +0.026 | +0.086 [0.005, 0.151] | −0.045 [−0.072, −0.016] | −0.038 |
+
+    - Chromatic m false merges rise by 0.009–0.025 in every config. Lightness-like m changes by −0.001 to +0.021.
+  - **The 38, paired Δ (v2 − v1):**
+    - False merges rise in every config: +0.019 (t45_L8) to +0.103 (t20_L16), all CIs above 0. Most of it is b:
+      +0.04 to +0.19.
+    - i splits fall significantly only at t20_L8 (−0.025), t30_L16 (−0.042) and t45_L16 (−0.039).
+  - **[flag, mine] The junction-aware rule trades false merges for i splits, and the trade is unfavourable at
+    L_min 8.**
+    - Cause (b) falls by at most 0.048 of 0.249 (the 42) and 0.047 of 0.214 (the 38).
+    - So most "nearby distinct material edge" splits are not junction artefacts. Their covering nodes run along Γ.
+    - The L_min 16 configs remove more splits, but mostly by raising the length bar, and they pay the largest
+      false-merge cost (b pairs).
+  - **Regions per image (the 42):** median 180 (v1) → 134–158 (v2). The largest region's share rises from 0.221 to
+    0.27–0.28. Coverage masks change little (any: 0.127 → 0.098–0.122).
+  - **[flag, mine] An earlier entry's numbers do not match its own output.** The Phase 4c results entry gives the
+    regions-per-image median on the 42 as "175 [q10 68, q90 308]". Its own select.json says 180 and q90 333, and this
+    run reproduces those. The earlier entry is not edited.
+  - **Bundles** (`outputs/phase8a/bundles.json`): **the gate passes.** 18 configs × 80, each 80 / 80 on:
+    - round trip (content hash, env_hash = env.lock);
+    - determinism (second pool);
+    - all 32 non-region arrays byte-identical to the arm's v1 bundle;
+    - region/s1_units identical;
+    - meta and provenance as registered;
+    - region hash equal to the evaluation run's.
+    - Regions are identical across the three arms, 480 / 480 (config, image).
+    - The 18 config hashes are distinct and differ from every v1 hash.
+    - The v2 regions differ from v1 on 79 / 80 images per config.
+    - The two bundle folders take 11 GB each. bundles_run2 exists only for the determinism check and can be deleted
+      (the owner decides).
+- **Part B, linking prototype** (`outputs/phase8a/linking/link.md`):
+  - **Result: no config is admissible, so nothing is selected (the registered outcome when none passes).**
+  - **The d_L constraint fails in all 20 configs.** Train d_L pairs: 22, of which 21 have ends in different units. The
+    best rate is 2 / 21 = 0.095, at every complete-linkage config.
+    - Diagnostic, added post hoc: both of those pairs are lightness-like (adke_neel_054, acharya_mrudula_073).
+    - D_mu between their units is exactly 0. Their ISD lies 4.2° and 9.3° from grey, and the level difference lies
+      almost entirely along it (d∥ −2.73 vs d⊥ 0.15; −0.29 vs 0.01), which the α-discount zeroes.
+    - **No threshold t ≥ 0 in this distance family can separate them.** This is the ISD-near-grey blind spot. The
+      texture term does not rescue them either.
+  - **The m constraint is met only by complete linkage:** 0.021–0.059 weighted on train. Average linkage gives
+    0.084–0.320.
+    - The m false links are almost all lightness-like. Example, t1_complete: lightness-like 0.050, chromatic 0.004.
+  - **d_R recall is low wherever m false links are low:**
+    - Complete linkage: 0.030 (t0.5, texture off) to 0.117 (t2, texture on).
+    - Average linkage: 0.165 to 0.550, at m false links of 0.08 to 0.32.
+    - Texture on raises complete-linkage recall a little (e.g. 0.073 → 0.102 at t1.5) at about equal m false links.
+    - Split-i recovery under complete linkage is ≤ 0.043 (weighted).
+  - **Train, for reference** (ends in different units): d_R 656 pairs, m 1743.
+    - 17–22% of those pairs have an end unit below A_min, which is never linked.
+    - Without linking, d_R ends share an S2 region on 0.369 of pairs (train).
+  - **Val** (20 images; descriptive, the registered rates with CIs for every config):
+    - Only 7 d_L pairs, every one in different units.
+    - Complete linkage has 0 / 7 d_L false links and m false links of 0.012–0.042, with d_R recall of 0.066–0.165.
+  - **S2 mapping (OPEN item lean):**
+    - Ties at 50 / 50 occurred twice in all 80 images.
+    - Under complete linkage, 7020–7627 of 15,293 S2 regions join a multi-unit group.
+    - Nearly every linkable unit (31.3–32.0k of 32.1k) lands in some multi-unit group, even at t 0.5. The many
+      D_mu = 0 unit pairs make that so.
+  - **[flag, mine] Before any new grid:**
+    - the d_L constraint on 21 train pairs has a resolution of about 0.048 per pair;
+    - the failing pairs are blind-spot pairs that D_mu scores at exactly 0.
+    - Linking on D_mu alone can therefore not meet it. A lightness term (|d∥| beyond the α-discount, e.g. the
+      brightness bound planned as a pass-2 resolver) or a cannot-link source would be needed. That is an owner
+      decision.
+  - Group assignments: `outputs/phase8a/linking/<config>/<stem>.npz` (unit_group, region_group), for 20 configs × 80
+    images. No bundle was written.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8a/, not in git):
+  - `regions_v2/eval.json`: `451d5a54d5568332b4d9e640ac9c49d187fdf7d996002d0803c4017a4181fbf8`
+  - `regions_v2/eval.md`: `ffd6f6c9eb37171e1cf016cd0acc9b2ec54e8dfe66eab3bdfb2568f57ae7cd3a`
+  - `regions_v2/records.json`: `e624157fcf7a1a62ed7c19d892e0562340abcc1617960da27bd81aec0b430a48`
+  - `bundles.json` (per-config SHA-256 of the sorted stem:content_hash lines inside): `5a84978dda2f37945074c9c08d2e0f5c6fa7f819eff0739489532aee80e879ea`
+  - `linking/link.json`: `d45ca2fd7a8ba95e074edc2e58b4ae960541b1a19652ee9d84112e4806cdab22`
+  - `linking/link.md`: `2911ea175c820c833cfa0dd8eac18db5ca986eb8dc7cd575171c69f5545d6761`
+  - `linking/records.json`: `3bce50da7c9d2cb0d846fd2977a3237eb3ea5bff6b8f2dd00c2a36fed9e61289`
+- Stopped after Part B. These entries merge after both phases stop.
