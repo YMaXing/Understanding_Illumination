@@ -9,6 +9,7 @@ bundle whose arrays or metadata disagree with it.
     w = b["w"]                 # float32 (H, W) in [w_min, 1]: multiply neighbour differences by it, never divide
     b["group_ids"]             # None when meta["groups"]["status"] == "n/a: no region source"
     b["masks"]                 # {name: bool (H, W)} for emitted masks
+    b["region"]                # None, or the region slot: s1_units, s2, rag, merge_log, mask/<band|small|sky|saturated>, meta
     b["meta"]["provenance"]    # config hash, component versions, input SHA-256s, env hash
     read_bundle(d, stem, expect_env_hash="...")   # also refuse a bundle written under another env.lock
 
@@ -73,4 +74,6 @@ def read_bundle(bundle_dir, stem: str, expect_env_hash: str | None = None) -> di
     return {"stem": stem, "w": w, "w_illum_term": arrays["w_illum_term"], "w_geom_term": arrays["w_geom_term"],
             "group_ids": arrays.get("group_ids"), "masks": {k[5:]: v for k, v in arrays.items() if k.startswith("mask/")},
             "graph": {k[6:]: v for k, v in arrays.items() if k.startswith("graph/")}, "meta": meta,
+            "region": None if "region" not in meta else {"meta": meta["region"],
+                                                       **{k[7:]: v for k, v in arrays.items() if k.startswith("region/")}},
             "content_hash": got}

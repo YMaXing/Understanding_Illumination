@@ -38,8 +38,20 @@ def bundle_from_run(run: PipelineRun, cfg: PipelineConfig, created: str = "") ->
     prov = dict(config_name=cfg.name, config_hash=run.config_hash, config=hash_payload(cfg), components=components(run),
                 inputs=dict(run.provenance["inputs"]), env=env_info())
     logs = [l for s in run.steps for l in s.result.log]
+    region = None
+    if run.regions is not None:
+        reg = run.regions
+        k = reg.s1_key
+        prov["inputs"] = dict(prov["inputs"]) | {"s1_units": k["units_npz_sha256"], "s1_surface": k["surface_npz_sha256"]}
+        prov["components"] = dict(prov["components"]) | {"regions.builder": reg.params["version"], "s1_worker": k["code_sha256"],
+                                                        "s1_env_lock": k["env_lock_sha256"]}
+        st = {kk: v for kk, v in reg.stats.items() if kk != "region_area"}
+        region = dict(arrays={kk[7:]: v for kk, v in reg.arrays().items()},
+                      meta=dict(source=cfg.policy.regions.source, params=reg.params, stats=st, content_hash=reg.content_hash(),
+                                s1_key={kk: k[kk] for kk in ("version", "params", "n_units", "units_npz_sha256", "code_sha256",
+                                                             "env_lock_sha256")}))
     b = Bundle(run.stem, o.w, o.w_illum_term, o.w_geom_term, run.graph, prov, float(cfg.policy.weight.w_min),
-               o.group_ids, o.group_source, dict(o.masks), dict(o.mask_status), list(run.deltas), logs, created)
+               o.group_ids, o.group_source, dict(o.masks), dict(o.mask_status), list(run.deltas), logs, created, region)
     b.validate()
     return b
 

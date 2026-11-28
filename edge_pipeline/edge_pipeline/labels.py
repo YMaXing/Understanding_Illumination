@@ -206,3 +206,36 @@ def pair_desc(L4, q) -> tuple[float, float]:
     import importance as IM
     s, te, _ = IM.pair_s(L4, q, 4.0)
     return abs(float(s)), float(te)
+
+
+def angle_classes(setname: str, stem: str, pairs: list[dict]) -> dict:
+    """Study 1 classification of m pairs, as the pair export computes its QC angle (annotate_pairs.export): patch medians
+    of log-RGB over valid pixels (annotate_pairs.patch_stats), dp = A - B, n = unit ISD at the rounded segment midpoint
+    (common.load_isd), angle = degrees(atan2(dperp, dpar)) rounded to 3 decimals, folded = min(a, 180 - a)
+    (pairs_score.read_pairs). Class: "lightness" if folded <= 15, "chromatic" if > 15, "nan" if undefined.
+    Returns {t: (folded, class)} for every pair given."""
+    SRC.assert_allowed(stem)
+    SRC.ie_path()
+    from pathlib import Path
+    import annotate_pairs as AP
+    import common as C
+    cfg = SRC.set_config(setname)
+    img = C.load_rgb(cfg["img"][stem])
+    p, valid = C.log_rgb(img), C.valid_mask(img)
+    bad = np.zeros(valid.shape, bool)
+    isd = C.load_isd(stem, Path(cfg["isd"][stem]).parent, img.shape).astype(np.float64)
+    out = {}
+    for pr in pairs:
+        q = pr["q"]
+        ar, ac, br, bc = (int(round(float(q[k]))) for k in ("a_row", "a_col", "b_row", "b_col"))
+        ma, _, _ = AP.patch_stats(p, valid, bad, ar, ac, int(q["half_a"]))
+        mb, _, _ = AP.patch_stats(p, valid, bad, br, bc, int(q["half_b"]))
+        dp = ma - mb
+        mr, mc = int(round((ar + br) / 2)), int(round((ac + bc) / 2))
+        n = isd[mr, mc] / np.linalg.norm(isd[mr, mc])
+        dpar = float(n @ dp)
+        dperp = float(np.sqrt(max(dp @ dp - dpar ** 2, 0.0)))
+        a = round(float(np.degrees(np.arctan2(dperp, dpar))), 3)
+        f = min(a, 180 - a) if np.isfinite(a) else float("nan")
+        out[pr["t"]] = (f, "nan" if not np.isfinite(f) else "lightness" if f <= 15 else "chromatic")
+    return out

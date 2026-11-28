@@ -5186,3 +5186,100 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     optimisation utility.
   - If the loss runs standalone: both terms once on one train image at L = constant, R = I, without writing anything.
 - Stop after Phase 4c and report.
+
+## 2026-11-27: edge_pipeline Phase 4c: OPEN-item choices and implementation (mine; recorded before the first labelled run)
+
+- **Code:** 07f9766 (the S1 worker, regions.py and the policy additions). The evaluation, the tools and the tests (102
+  pass) are committed with this entry.
+- **Label-free work before this entry** (no labels read):
+  - A 3-image trial of S1 over h 0.1–4, then S1 caches for all 80 images at h {0.25, 0.5, 1}, min marker area 16.
+  - A timing check of the merge on 2 images, and a smoke run of the gate tool with no pairs.
+- **S1 surface, identified:**
+  - r₄ is the σ = 4 response the step detector thresholds (`edges.step_edges._accept`): |S₄(p + 12n) − S₄(p − 12n)|.
+    S₄ is the σ = 4 mask-normalised Gaussian of the preprocessed log luma (StepConfig defaults). n is the σ = 4
+    gradient normal; d = d_mult · max(σ, a_min) = 12.
+  - τ_step = ln(r_step) = ln 1.4 = 0.3365.
+  - r₄ is recomputed in float32 with the frozen step functions, in the edges uv project (`tools/s1_worker.py`). Check:
+    float16(r₄) equals the step probe's test_4 on 80 / 80 images.
+  - D_fine is export_fields mat.fine_D. The divisor 2 is the material detector's fine threshold lo = 2, so f is in
+    threshold units: 1 = the detector's own threshold.
+  - Ridges: every graph node (raw step ∪ H29) and the occlusion edges (depth_edge_mask, nearest-upsampled by index
+    floor(r·h/H)) are set to max f.
+- **Environment:**
+  - The edge_pipeline env has no scikit-image, and nothing is installed. S1 (surface, markers, watershed) runs in the
+    edges uv project (scikit-image 0.26, numpy 2.5.4). Its uv.lock SHA-256 is in every S1 cache key and in the
+    bundle's components.
+  - Everything downstream of S1 runs in the edge_pipeline env.
+- **Markers (my interpretation of "h-minima of f, with a minimum marker area"):**
+  - On a continuous float surface, `skimage.morphology.h_minima` returns only the minimum pixels themselves (all 1 px in
+    the trial), so no area rule can act on them.
+  - Markers are therefore the regional-minimum plateaus (8-connected) of the h-minima transform HMIN_h(f), the
+    reconstruction by erosion of f + h over f (with skimage's float resolution shift). That is each basin's lake up to
+    depth h. Plateaus under the minimum marker area are dropped.
+  - Watershed: `skimage.segmentation.watershed(f, markers, connectivity=1)`, with no watershed line, so every pixel is in
+    exactly one unit.
+- **OPEN items** (each my proposal; the lean is the value used):
+  1. **Robust region level:** per-channel median of log-RGB, log max(I, 1), over core pixels. Core = valid pixels not
+     within 2 px of an S1 unit crack (dist ≤ 1 to the both-side crack pixels). If a unit has fewer than 10 core pixels,
+     all its valid pixels are used. A merged region uses the median over the union of its units' cores, recomputed
+     exactly. Lean: the owner's lean, with the band taken around S1 unit boundaries.
+  2. **Per-region ISD:** per-component median of the per-pixel unit ISD (oriented to a positive sum, `common.unit`)
+     over the same core, renormalised. A pair of regions uses n = unit(n_u + n_v). Lean: the owner's lean.
+  3. **Texture term:** the D_mu denominator uses each region's in-plane texture variance, T = tr S − nᵀSn − 2 ×
+     mean per-pixel log-noise variance, clipped at 0. S is the core covariance (additive sufficient statistics); the
+     noise model is `material_edges.estimate_noise`, as in boundary_strength.
+     - So D = max(0, d⊥ − 0.06·|d∥|) / √(0.03² + (T_u + T_v)/4).
+     - There is no D_tex term. A region-level D_tex compares texture amplitudes over whole regions, which shading
+       gradients and mixed content inflate.
+     - Lean: this. "none" (floor only) is implemented as an option and not run.
+  4. **Saturation threshold:** any channel ≥ 65000 (`common.SAT`; the material detector's validity bound and the pair
+     export's bad mask). Saturated and zero pixels are excluded from every statistic and form the saturated mask.
+     Lean: 65000.
+  5. **Γ_uv:** 4-adjacency. Γ_uv = the pixels of the lower-id unit with a 4-neighbour in the other unit, one pixel per
+     boundary position, so |Γ_uv| measures boundary length in px. A pixel is covered if it lies within r_b = 2 (EDT ≤ 2)
+     of a node pixel with p_mat ≥ 0.5 in the final pass-1 graph. Lean: this.
+  6. **Minimum marker area and h grid:** 16 px; h ∈ {0.25, 0.5, 1.0} threshold units.
+     - Label-free trial: h 2 gives 12–42 units per image (merges cannot recover under-segmentation), and h 0.1 loses
+       most lakes to the area rule.
+     - On the 80, the median unit count is 751 / 824 / 406 for h 0.25 / 0.5 / 1, range 24–2,115.
+     - Lean: this grid.
+- **Fixed v1 parameters:** τ_mat 0.5, r_b 2, A_min 0.05% of the image, depth_edges_bound_regions off, appearance veto
+  on at the material detector's lo = 2.0, α 0.06 and floor 0.03 (material detector defaults). The material-loss band is
+  2 px either side of an S2 crack (dist ≤ 1 to the crack pixels).
+- **Merge:**
+  - A heap keyed (D, smaller region id, larger region id); a region's id is its smallest unit id. Stale entries are
+    dropped by version.
+  - A refused pair is reconsidered only after one of its regions changes. A region with no valid pixel has D = inf, so
+    it is vetoed.
+  - Refusals are counted as events; unique refused region pairs are also reported.
+- **Gate implementation** (`edge_pipeline/region_eval.py`):
+  - Pair end → region by majority over its patch ((2r + 1)², r = the end's half-size, clipped); ties go to the smaller
+    label.
+  - Naive baseline only: label 0 (the dilated mask) is ignored. An end whose patch is all 0 is unassigned, and a pair
+    with an unassigned end counts as not merged and as split. That is conservative for the naive baseline on false
+    merges.
+  - False merge (primary): m + b pairs with both ends in one region, |s(4)|-weighted and unweighted, with 95%
+    image-bootstrap CIs. i split (secondary).
+  - Reported separately: m lightness-like / chromatic / unclassified and b alone; coverage (an end's centre pixel in
+    band, small, sky, or any of them); regions per image and area quantiles.
+  - m classes use the pair export's QC angle recomputed for the v1.1 pairs (`labels.angle_classes`): patch medians,
+    ISD at the segment midpoint, folded angle ≤ 15° = lightness-like. On the 42 it is checked against the frozen
+    isd_angle_folded on shared m pairs.
+- **Selection** (as registered): the lowest weighted false-merge rate, then among configs within 0.01 the lowest
+  weighted i-split rate, then the larger L_min. Remaining ties (mine): the lower weighted false-merge rate, the larger
+  φ, then the larger h.
+- **Confirmation** (as registered): on the 38, the selected config's weighted false-merge rate minus the naive
+  version's, and its weighted i-split rate minus S1's (at the selected h). The 97.5th percentile of each paired
+  difference must be < 0; unweighted values are reported.
+- **Determinism:** the selected config's region outputs are rebuilt in a second process pool, on the 42 and the 38.
+  The bundles are written twice.
+- **Configs and schemas:**
+  - The region builder parameters live in `policy.regions.builder`. `policy.geometry_term` (false: w = clip(T(R_i),
+    0.05, 1)) is new.
+  - Both are hashed only when they act: the builder only with a region source, geometry_term only when false. So
+    working_default's config hash is unchanged (pinned test), and the three configs hash differently (test).
+  - Config, policy and bundle schemas stay 0.3. The region slot is the optional slot 0.3 reserved: `region/*` arrays and
+    a `region` meta key appear only with a region source. `bundle_reader` exposes them.
+  - working_default and its bundles are not touched.
+  - After the selection, `configs/working_default_regions_v1.yaml` is working_default plus region_builder_v1 at the
+    selected h / L_min / φ. `illum_only_regions_v1.yaml` is the same with geometry_term false.

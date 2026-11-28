@@ -251,11 +251,16 @@ def unit_core(units: np.ndarray, im: Image, prm: RegionBuilderParams) -> dict[in
     return out
 
 
-def merge(units: np.ndarray, R: np.ndarray, keep: np.ndarray, im: Image, prm: RegionBuilderParams):
-    """Constrained agglomerative merge. Returns (unit -> region representative array, merge log, counts)."""
-    K = int(units.max())
+def unit_stats(units: np.ndarray, im: Image, prm: RegionBuilderParams) -> dict[int, Stats]:
     core = unit_core(units, im, prm)
-    st = {k: stats_of(im, core[k]) for k in range(1, K + 1)}
+    return {k: stats_of(im, core[k]) for k in range(1, int(units.max()) + 1)}
+
+
+def merge(units: np.ndarray, R: np.ndarray, keep: np.ndarray, im: Image, prm: RegionBuilderParams, base: dict | None = None):
+    """Constrained agglomerative merge. Returns (unit -> region representative array, merge log, counts). base: the
+    unit statistics (unit_stats), reused across vote settings; never mutated."""
+    K = int(units.max())
+    st = dict(base) if base is not None else unit_stats(units, im, prm)
     nb = {k: set() for k in range(1, K + 1)}
     cl = {k: set() for k in range(1, K + 1)}
     for (u, v, _, _), ks in zip(R[:, :4], keep):
@@ -312,13 +317,18 @@ def merge(units: np.ndarray, R: np.ndarray, keep: np.ndarray, im: Image, prm: Re
     return rep, np.array(log, np.float64).reshape(-1, 5), counts
 
 
+def prepare(units, mat, occlusion, im: Image, prm: RegionBuilderParams, depth_on: bool) -> dict:
+    """What does not depend on L_min / phi: the RAG with coverage (depends on r_b, tau_mat via mat) and unit statistics."""
+    return dict(R=rag(units, covered_mask(mat, occlusion, prm, depth_on)), base=unit_stats(units, im, prm))
+
+
 def build(units: np.ndarray, mat: np.ndarray, occlusion: np.ndarray | None, sky: np.ndarray | None, im: Image,
-          prm: RegionBuilderParams, depth_on: bool, s1_key: dict | None = None) -> RegionOutput:
+          prm: RegionBuilderParams, depth_on: bool, s1_key: dict | None = None, prep: dict | None = None) -> RegionOutput:
     H, W = units.shape
-    covp = covered_mask(mat, occlusion, prm, depth_on)
-    R = rag(units, covp)
+    prep = prep or prepare(units, mat, occlusion, im, prm, depth_on)
+    R = prep["R"]
     keep = cannot_links(R, prm)
-    rep, log, counts = merge(units, R, keep, im, prm)
+    rep, log, counts = merge(units, R, keep, im, prm, prep["base"])
     reps = np.unique(rep[1:])
     relabel = np.zeros(rep.max() + 1, np.int32)
     relabel[reps] = np.arange(1, len(reps) + 1, dtype=np.int32)

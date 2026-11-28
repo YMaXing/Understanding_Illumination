@@ -10,9 +10,13 @@ Per image, two files in <bundle_dir>/:
     mask/<name>      bool (H, W)     emitted policy masks
     graph/*          the final edge graph (graph.EdgeGraph.to_arrays)
     delta/<i>/idx|old|new            every applied resolver delta, in application order
+    region/*         only with a region source (the optional slot schema 0.3 reserves): s1_units, s2 (= group_ids),
+                     rag (u, v, |Gamma|, covered, keep_split), merge_log (step, rep_a, rep_b, distance, outcome),
+                     mask/band|small|sky|saturated (material loss only)
   <stem>.json  metadata
     bundle_schema, schema_versions, stem, shape
     groups           {"source": null, "status": "n/a: no region source"} or {"source": ..., "status": "emitted"}
+    region           only with a region source: {source, params, stats, s1_key, content_hash}
     masks            {name: "emitted" | "disabled" | "n/a: no source"}
     deltas           [{module, version, label, tag, n}]  headers for delta/<i>
     resolver_log     [{module, contour_id, n_changed, info}]  per-contour logs
@@ -64,6 +68,7 @@ class Bundle:
     deltas: list[Delta] = field(default_factory=list)
     resolver_log: list[ContourLog] = field(default_factory=list)
     created: str = ""
+    region: dict | None = None          # {"arrays": {name: array}, "meta": {...}} with a region source, else None
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -97,6 +102,15 @@ class Bundle:
                 raise BundleError(f"provenance.{key} missing")
         if not isinstance(self.provenance["env"], dict) or not self.provenance["env"].get("env_hash"):
             raise BundleError("provenance.env.env_hash missing")
+        if self.region is not None:
+            ra = self.region["arrays"]
+            if self.group_ids is None or not np.array_equal(ra["s2"], self.group_ids):
+                raise BundleError("region slot: group_ids must equal region/s2")
+            if ra["s1_units"].shape != (H, W) or ra["s1_units"].dtype != np.int32:
+                raise BundleError("region/s1_units: int32 (H, W) required")
+            for k, m in ra.items():
+                if k.startswith("mask/") and (m.dtype != bool or m.shape != (H, W)):
+                    raise BundleError(f"region/{k}: bool (H, W) required")
 
     # ---- files
     def arrays(self) -> dict[str, np.ndarray]:
@@ -108,12 +122,15 @@ class Bundle:
         a |= self.graph.to_arrays()
         for i, d in enumerate(self.deltas):
             a |= d.to_arrays(f"delta/{i}/")
+        if self.region is not None:
+            a |= {f"region/{k}": v for k, v in sorted(self.region["arrays"].items())}
         return a
 
     def meta(self) -> dict:
         groups = ({"source": None, "status": NO_REGION_SOURCE} if self.group_source is None
                   else {"source": self.group_source, "status": "emitted"})
-        return dict(bundle_schema=SCHEMA_VERSIONS["bundle"], schema_versions=dict(SCHEMA_VERSIONS), stem=self.stem,
+        extra = {} if self.region is None else {"region": self.region["meta"]}
+        return extra | dict(bundle_schema=SCHEMA_VERSIONS["bundle"], schema_versions=dict(SCHEMA_VERSIONS), stem=self.stem,
                     shape=list(self.shape), w_min=self.w_min, groups=groups, masks=dict(sorted(self.mask_status.items())),
                     deltas=[dict(module=d.module, version=d.version, label=d.label, tag=d.tag, n=int(len(d.idx)))
                             for d in self.deltas],
@@ -158,6 +175,8 @@ def read(bundle_dir: str | Path, stem: str) -> Bundle:
     prov = {k: v for k, v in meta["provenance"].items() if k != "graph_hash"}
     b = Bundle(stem, a["w"], a["w_illum_term"], a["w_geom_term"], graph, prov, meta["w_min"],
                a.get("group_ids"), meta["groups"]["source"], {k[5:]: v for k, v in a.items() if k.startswith("mask/")},
-               dict(meta["masks"]), deltas, logs, meta.get("created", ""))
+               dict(meta["masks"]), deltas, logs, meta.get("created", ""),
+               None if "region" not in meta else dict(arrays={k[7:]: v for k, v in a.items() if k.startswith("region/")},
+                                                     meta=meta["region"]))
     b.validate()
     return b

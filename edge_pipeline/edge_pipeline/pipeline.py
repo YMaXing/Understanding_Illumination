@@ -37,6 +37,7 @@ class PipelineRun:
     out: PO.PolicyOutput
     provenance: dict
     w_geom: np.ndarray = field(repr=False, default=None)
+    regions: object = field(repr=False, default=None)          # regions.RegionOutput when the policy has a region source
 
     @property
     def deltas(self):
@@ -66,4 +67,34 @@ def run(cfg: PipelineConfig, setname: str, stem: str, path: str = "auto") -> Pip
         steps.append(Step(r.name, r.version, dict(r.may_modify), res))
     w_geom = ev.get("geom.w")
     out = PO.evaluate(g, w_geom, cfg.policy, path)
-    return PipelineRun(stem, config_hash(cfg), g0, g, steps, out, prov, w_geom)
+    reg = None
+    if cfg.policy.regions.source is not None:
+        reg = build_regions(cfg, setname, stem, ev, g, prov)
+        out.group_ids, out.group_source = reg.group_ids, cfg.policy.regions.source
+    return PipelineRun(stem, config_hash(cfg), g0, g, steps, out, prov, w_geom, reg)
+
+
+def region_inputs(setname: str, stem: str, ev, g, prm):
+    """(image arrays for the statistics, final material mask, occlusion edges, sky), all at full resolution."""
+    from . import regions as RE
+    from . import sources as SRC
+    SRC.ie_path()
+    import common as C
+    img = C.load_rgb(AD.image_inputs(setname, stem)["image"])
+    im = RE.Image(img, C.unit(ev.get("isd.map").astype(np.float64)), C.ME.estimate_noise(img), prm.sat_threshold)
+    mat = g.raster(g.labels["p_mat"] >= prm.tau_mat, False, bool)
+    occ = RE.upsample_nearest(ev.get("geom.depth_edge_mask"), g.shape)
+    sky = RE.upsample_nearest(ev.get("geom.sky_mask"), g.shape)
+    return im, mat, occ, sky
+
+
+def build_regions(cfg: PipelineConfig, setname: str, stem: str, ev, g, prov):
+    """Region builder spec v1 on the pass-1 graph (S1 from the cache, checked against this run's input SHA-256s)."""
+    from . import regions as RE
+    rc = cfg.policy.regions
+    if rc.source != RE.SOURCE:
+        raise ValueError(f"unknown region source {rc.source}")
+    prm = rc.builder
+    units, key = RE.load_s1(stem, prm, prov["inputs"])
+    im, mat, occ, sky = region_inputs(setname, stem, ev, g, prm)
+    return RE.build(units, mat, occ, sky, im, prm, rc.depth_edges_bound_regions, key)

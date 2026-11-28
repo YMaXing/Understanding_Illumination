@@ -202,3 +202,33 @@ here is an adoption criterion.
   - adke_neel_037 is listed separately and also shown with the image excluded.
 - **Attribution:** on final w (primary) and on the illumination term (diagnostic), in the forms above, with the void
   rule (`harness.arm_valid`).
+
+## Region builder gate (spec v1; registered in Phase 4c, 2026-11-27, before the first labelled run)
+
+Train + val only (the 42 for selection, the 38 for confirmation), v1.1 labels (i / b / m; fresh descriptors), working_default
+pass-1 graph. Implementation: `edge_pipeline/region_eval.py`, `tools/phase4c_regions.py`.
+
+- **Pair end → region:** the majority label over the end's patch ((2r + 1)², r = its half-size, clipped to the image),
+  not its centre pixel; ties go to the smaller label. Only the naive baseline has an unlabelled class (the dilated
+  material mask), which is ignored. An end with no labelled patch pixel is unassigned, and its pair counts as not merged
+  and as split.
+- **Primary: false-merge rate.** m and b pairs with both ends in one S2 region; |s(4)|-weighted and unweighted, 95%
+  image-bootstrap CIs.
+- **Secondary: i-split rate.** i pairs whose ends fall in different S2 regions.
+- **Reported separately:**
+  - False merges on lightness-like vs chromatic m pairs. The Study 1 classification is the pair export's folded QC
+    angle ≤ 15°, recomputed for v1.1 pairs by `labels.angle_classes`. Unclassified (undefined angle) m pairs and b
+    pairs are shown too.
+  - Coverage: pairs with an end whose centre pixel lies in the band, small-region or sky mask, or any of them.
+  - Per-image region count and area distribution.
+- **Baselines:** S1 units alone (at each h), and the naive version: 8-connected components of the complement of the
+  final material mask dilated by r_b = 2.
+- **Selection on the 42.**
+  - Grid: L_min {8, 16, 32} × φ {0.3, 0.5, 0.7} × **h {0.25, 0.5, 1.0}** (threshold units of f = max(D_fine / 2,
+    r₄ / τ_step)). Minimum marker area 16 px. 27 configs.
+  - Rule: the lowest weighted false-merge rate. Among configs within 0.01 (absolute) of it, the lowest weighted i-split
+    rate. Then the larger L_min. Then the lower weighted false-merge rate, the larger φ, the larger h.
+- **Confirmation on the 38:** the selected config must beat the naive version on weighted false merges, and S1 units
+  (at the selected h) on weighted i splits. Each is tested by the paired 95% image-bootstrap bound: the 97.5th
+  percentile of (selected − baseline) < 0.
+- **Determinism:** two independent runs give identical region and bundle hashes.
