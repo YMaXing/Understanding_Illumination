@@ -165,3 +165,21 @@ def test_smoothness_equals_existing_branch():
     lI, n, w, reg, el = rand_scene(H=40, W=50, seed=3)
     lL = torch.randn_like(lI)
     assert float(LS.smoothness(lL, w)) == pytest.approx(float(ref(lL, w)), rel=1e-12)
+
+
+def test_amended_loss_matches_pd_solver_objective():
+    """The U-Net's amended loss (stop-gradient form) equals pd_solver.stopgrad_objective at the same a."""
+    import numpy as np
+    from training import pd_solver as PD
+    rng = np.random.default_rng(1)
+    H, W = 10, 12
+    n = rng.normal([0.6, 0.58, 0.52], 0.05, (H, W, 3)); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    reg = (np.arange(H)[:, None] // 5) * 3 + (np.arange(W)[None] // 4)
+    lI = rng.normal(-1, 0.3, (H, W, 3)); w = rng.uniform(0.05, 1, (H, W)); el = rng.uniform(size=(H, W)) > 0.2
+    a = rng.normal(0, 0.5, (H, W))
+    t = lambda x, dt=torch.float64: torch.as_tensor(x, dtype=dt)
+    L = LS.amended_total_loss(t(lI).permute(2, 0, 1)[None], t(a)[None, None], t(n).permute(2, 0, 1)[None], t(w)[None, None],
+                              t(reg, torch.int64)[None], t(el, torch.bool)[None], 0.3, 0.95, 1e-2, 1e-3)
+    P = PD.Problem(lI.transpose(2, 0, 1), n.transpose(2, 0, 1), w, reg, el, 0.95, 0.3, 1e-2, 1e-3, device="cpu")
+    ref = PD.stopgrad_objective(P, t(a))
+    assert abs(float(L["total"]) - ref["total"]) <= 1e-9 * abs(ref["total"])

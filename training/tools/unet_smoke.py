@@ -30,6 +30,7 @@ from training import optimize as OP  # noqa: E402
 from training.unet import UNet  # noqa: E402
 
 ARM, LAM, Q = "working_default_regions_v1", 0.1, 0.95       # overridden by the command line
+DELTA, ETA = 0.0, 0.0                                        # Phase 7d: --delta 1e-4 --eta 1e-6 (the amended loss)
 OUT = CM.OUT / "phase7"
 
 
@@ -66,7 +67,10 @@ def run(steps, seed=0):
         opt.zero_grad(set_to_none=True)
         with torch.autocast("cuda", dtype=torch.float16):
             a = model(x)
-        L = LS.total_loss(T["log_I"], a.float(), T["n"], T["w"], T["regions"], T["eligible"], LAM, Q)
+        if DELTA or ETA:
+            L = LS.amended_total_loss(T["log_I"], a.float(), T["n"], T["w"], T["regions"], T["eligible"], LAM, Q, DELTA, ETA)
+        else:
+            L = LS.total_loss(T["log_I"], a.float(), T["n"], T["w"], T["regions"], T["eligible"], LAM, Q)
         if not torch.isfinite(L["total"]):
             raise FloatingPointError(f"non-finite loss at step {step}")
         scaler.scale(L["total"]).backward()
@@ -86,9 +90,11 @@ def main():
     ap.add_argument("--lam", type=float, default=LAM)
     ap.add_argument("--q", type=float, default=Q)
     ap.add_argument("--out", default="phase7")
+    ap.add_argument("--delta", type=float, default=0.0)
+    ap.add_argument("--eta", type=float, default=0.0)
     a = ap.parse_args()
-    global ARM, LAM, Q, OUT
-    ARM, LAM, Q, OUT = a.arm, a.lam, a.q, CM.OUT / a.out
+    global ARM, LAM, Q, OUT, DELTA, ETA
+    ARM, LAM, Q, OUT, DELTA, ETA = a.arm, a.lam, a.q, CM.OUT / a.out, a.delta, a.eta
     t0 = time.time()
     model, log1, mem = run(a.steps)
     wall1 = time.time() - t0
@@ -103,7 +109,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(OUT / "smoke_val_a.npz", a=av.astype(np.float32), stem=val, arm=ARM)
     st = np.array([r["seconds"] for r in log1[1:]])
-    S = dict(config=dict(arm=ARM, lam_m=LAM, q=Q, augmentation="horizontal flips only" if a.out != "phase7" else "flips + exposure shift"),
+    S = dict(config=dict(arm=ARM, lam_m=LAM, q=Q, delta=DELTA, eta=ETA, augmentation="horizontal flips only" if a.out != "phase7" else "flips + exposure shift"),
              a_median_first10=[r["a_median"] for r in log1[:10]], a_median_last10=[r["a_median"] for r in log1[-10:]],
              env=CM.env_record("torch"), steps=a.steps, wall_s=wall1, step_time_s=dict(median=float(np.median(st)), p90=float(np.percentile(st, 90))),
              peak_memory_gib=mem, any_nan=False, first_step_loss=[log1[0]["total"], log2[0]["total"]],

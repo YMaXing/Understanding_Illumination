@@ -134,3 +134,25 @@ def total_loss(log_I: torch.Tensor, a: torch.Tensor, n: torch.Tensor, w: torch.T
     S = smoothness(log_L, w)
     M = material(log_R, regions, eligible, q, anchor_grad=anchor_grad)
     return dict(S=S, M=M, total=S + lam_m * M)
+
+
+def quadratic_smoothness(log_L: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
+    """Q (Phase 7c ruling 2): Σ w_link ‖Δ log L‖² / Σ w_link over the same links and weights as S (denominator clamped at 1)."""
+    if w.dim() == 3:
+        w = w.unsqueeze(1)
+    w = w.to(log_L.dtype)
+    dx = log_L[..., :, 1:] - log_L[..., :, :-1]
+    dy = log_L[..., 1:, :] - log_L[..., :-1, :]
+    wx = torch.minimum(w[..., :, 1:], w[..., :, :-1])
+    wy = torch.minimum(w[..., 1:, :], w[..., :-1, :])
+    num = (wx * dx.pow(2).sum(1, keepdim=True)).sum() + (wy * dy.pow(2).sum(1, keepdim=True)).sum()
+    return num / (wx.sum() + wy.sum()).clamp_min(1.0)
+
+
+def amended_total_loss(log_I, a, n, w, regions, eligible, lam_m, q=0.95, delta=1e-4, eta=1e-6) -> dict:
+    """The amended loss in stop-gradient form (Phase 7c rulings 2–3; the U-Net's loss): S + λ_m M + δ Q + η mean(a²)."""
+    log_L = a * n
+    S = smoothness(log_L, w)
+    M = material(log_I - log_L, regions, eligible, q)
+    Q = quadratic_smoothness(log_L, w)
+    return dict(S=S, M=M, Q=Q, total=S + lam_m * M + delta * Q + eta * a.pow(2).mean())
