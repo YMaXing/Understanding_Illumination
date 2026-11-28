@@ -5,17 +5,13 @@ Kinds (DECISIONS.md "Phase 8a (parallel)"; METRICS.md "Phase 8a (parallel)"):
   an_bg   D1: log L = a·n + b·g, g = (1, 1, 1)/√3     2 outputs per pixel
   free    D2: log L = ℓ, a free 3-vector per pixel       3 outputs per pixel, plus μ·P(ℓ) below
 
-D2's penalty P (the owner's "μ·mean(|P⊥ ∇log L|)", made concrete here):
-  - per link ℓ = (p, q) of the loss's 4-neighbour forward differences, Δ = log L_q − log L_p (3-vector);
-  - P⊥ projects onto the orthogonal complement of span{n_link, g}, with n_link = unit(n_p + n_q) (the pair rule the region
-    distance uses: n = unit(n_u + n_v)). Gram–Schmidt: e = n_link − (n_link·g) g, k = e/|e| (k = 0 where |e| < 1e-9, i.e.
-    n ∥ g, where the span is g alone), P⊥Δ = Δ − (g·Δ) g − (k·Δ) k;
-  - P = Σ_links ρ_ε(P⊥ Δ) / (number of links), ρ_ε(v) = sqrt(‖v‖² + ε²) − ε with the loss's ε = 1e-3 (S's Charbonnier;
-    the plain norm has no gradient at 0, and log L = 0 at the U-Net's step 0): unweighted by w, a mean over every link in
-    the image (batch-pooled).
-  With a spatially constant n, P = 0 exactly on D1's set, so D2 → D1 as μ grows (up to a constant offset along the
-  complement, which only the η term sees). With a varying n, ∇(a·n) = ∇a·n + a·∇n and a·∇n is not in the span, so
-  D2's limit set is wider than D1's; the unit tests use a constant n for the limit.
+D2's penalty P (Phase 8b ruling 1: P⊥ on log L itself, so that D2 → D1 exactly as μ → ∞):
+  - per pixel p, P⊥_p projects onto the orthogonal complement of span{n_p, g}: Gram–Schmidt from g, e = n_p − (n_p·g) g,
+    k = e/|e| (k = 0 where |e| < 1e-9, i.e. n ∥ g, where the span is g alone), P⊥ℓ = ℓ − (g·ℓ) g − (k·ℓ) k;
+  - P = Σ_p ρ_ε(P⊥_p log L_p) / (number of pixels), ρ_ε(v) = sqrt(‖v‖² + ε²) − ε with the loss's ε = 1e-3 (accepted by
+    the owner; the plain norm has no gradient at 0, and log L = 0 at the U-Net's step 0); unweighted, batch-pooled.
+  P = 0 exactly on D1's set (any n), so D2's optimum rises to D1's as μ grows (gap ≈ 1/μ: ρ_ε is smooth at 0).
+  (Phase 8a applied P⊥ to the link differences; superseded.)
 
 Shared pieces, identical for every kind:
   - S, M and Q are the Phase 7c functions of log L and log R = log I − log L (loss.smoothness, loss.material,
@@ -72,32 +68,26 @@ def eta_term(coef: torch.Tensor, logL: torch.Tensor, eta_on: str = "coef") -> to
     raise ValueError(eta_on)
 
 
-def link_complement(n: torch.Tensor):
-    """Per link, the unit vector k completing (g, k) to an orthonormal basis of span{n_link, g}; (B, 3, H, W−1) for
-    horizontal links and (B, 3, H−1, W) for vertical ones. k = 0 where n_link ∥ g."""
-    def one(nl):
-        nl = nl / nl.norm(dim=1, keepdim=True).clamp_min(1e-30)
-        g = g_like(nl)
-        e = nl - (nl * g).sum(1, keepdim=True) * g
-        en = e.norm(dim=1, keepdim=True)
-        return torch.where(en > DEGENERATE, e / en.clamp_min(1e-30), torch.zeros_like(e))
-    return one(n[..., :, 1:] + n[..., :, :-1]), one(n[..., 1:, :] + n[..., :-1, :])
+def pixel_complement(n: torch.Tensor) -> torch.Tensor:
+    """Per pixel, the unit vector k completing (g, k) to an orthonormal basis of span{n_p, g}; same shape as n
+    (B, 3, H, W). k = 0 where n_p ∥ g."""
+    nl = n / n.norm(dim=1, keepdim=True).clamp_min(1e-30)
+    g = g_like(nl)
+    e = nl - (nl * g).sum(1, keepdim=True) * g
+    en = e.norm(dim=1, keepdim=True)
+    return torch.where(en > DEGENERATE, e / en.clamp_min(1e-30), torch.zeros_like(e))
 
 
 def perp(d: torch.Tensor, k: torch.Tensor) -> torch.Tensor:
-    """P⊥ d for link differences d (B, 3, ...) and the links' k (same shape)."""
+    """P⊥ d for vectors d (B, 3, ...) and their complement vectors k (same shape)."""
     g = g_like(d)
     return d - (d * g).sum(1, keepdim=True) * g - (d * k).sum(1, keepdim=True) * k
 
 
 def perp_penalty(logL: torch.Tensor, n: torch.Tensor) -> torch.Tensor:
-    """P = Σ_links ρ_ε(P⊥ Δ log L) / number of links (Charbonnier, ε = loss.EPS; unweighted, batch-pooled)."""
-    kx, ky = link_complement(n)
-    dx = logL[..., :, 1:] - logL[..., :, :-1]
-    dy = logL[..., 1:, :] - logL[..., :-1, :]
-    px, py = perp(dx, kx), perp(dy, ky)
-    num = LS.charbonnier_joint(px).sum() + LS.charbonnier_joint(py).sum()
-    return num / max(px[:, 0].numel() + py[:, 0].numel(), 1)
+    """P = Σ_p ρ_ε(P⊥_p log L_p) / number of pixels (Charbonnier, ε = loss.EPS; unweighted, batch-pooled)."""
+    p = perp(logL, pixel_complement(n))
+    return LS.charbonnier_joint(p).sum() / max(p[:, 0].numel(), 1)
 
 
 def amended_total_loss_param(log_I, coef, n, w, regions, eligible, lam_m, q=0.95, delta=1e-4, eta=1e-6, kind="an",
