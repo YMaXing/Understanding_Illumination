@@ -5599,3 +5599,63 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `edge_pipeline/outputs/sizing/records.json` (per-pair indicators): `739cbcba231a1882790c278f1801400138e0183c86ddf3f5605d9213c58aed0e`
   - `edge_pipeline/outputs/sizing/partH.md`: `a1d87be1c7bcbf7a86e4129f1f5264b7e55faa77a7e391e6aa0bfb8a69da3879`
   - `edge_pipeline/outputs/sizing/phase5.md`: `82540820e1db71703424096abe450143edf3168dc6c804eca18f81bf4bb8d800`
+
+## 2026-11-27: edge_pipeline Phase 5 review rulings and Phase 6 scope (owner-approved; recorded before any Phase 6 run)
+
+- **Ruling 1, the step-6 evidence rule:**
+  - The ruled gate is a tautology. Wherever geometry relaxes alone, T(R_i) ≥ 0.5, so local post-subtraction evidence
+    never supports it. Gated on local evidence it equals illum_only until b-adjudicated nodes exist; gated on the whole
+    band it is inert.
+  - Raw-step evidence stays rejected. No middle evidence rule is written now.
+  - The first run's w is chosen by the training-side loss-level sweep among the geometry arms built in this phase. The
+    sweep report includes an L-map visual check at creases.
+  - An evidence rule is revisited only if an arm with geometry relaxation wins at decomposition level.
+- **Ruling 2, parameterisation for the training layer:** log L = a·n, with n the edge_pipeline ISD (the resize-512 ViT
+  map, oriented to a positive sum), carried in the bundle (schema bump, Part A). A grey term is a later ablation.
+- **Ruling 3, glossy, metal and glass:** no special loss mask in the first run. Network metrics are reported split
+  into glossy and non-glossy, with metal / glass pairs separately.
+- **Ruling 4:** the sweep's selection score is registered before the sweep.
+  - Primary: reflectance consistency across i pairs (Prof. Maxwell's metric 1).
+  - Constraint: illumination leak across m pairs, with lightness-like m reported separately.
+  - It is finalised in the training-layer prompt, using the grader inventory below.
+- **Ruling 5, plan note (nothing built):** after the training layer, the order is:
+  - the first run;
+  - build step 8 (linking), with the first run as its local-anchor baseline;
+  - the θ resolver, as a pass-2 resolver;
+  - build step 5, only if an arm without geometry-alone relaxation is adopted.
+  - Build step 7 stays parked. working_default − piece_drop and the depth-edge region option are deferred.
+- **Ruling 6, queued (not built):** region builder v2 with junction-aware coverage, i.e. only material nodes whose
+  contour runs along Γ_uv count. Motivation: 0.249 / 0.215 of i splits come from cannot-links set by a nearby, distinct
+  material edge.
+- **Phase 6 scope (pre-training): the ISD in bundles, and a geometry-arm A/B.**
+  - **Part A, bundle schema bump (ISD):**
+    - Add an ISD field: the exact ISD array material_edges consumes (the resize-512 ViT map, brought to full
+      resolution as the detector does), renormalised to unit length, oriented to a positive component sum, float32.
+    - Rewrite the bundles of every region config, including the Part B arm if built. working_default (no regions)
+      stays untouched as the parity artefact.
+    - Gate: every existing array is byte-identical to the Phase 5 bundles, 80 / 80 per config, and only the ISD field
+      and the hashes change. The field equals the detector's own input after orientation. Unit norm and positive sum
+      hold at every pixel. Bundles round-trip through bundle_reader (numpy only), and a second run is deterministic.
+  - **Part B, a third geometry arm (working_default minus the Laplacian channel):**
+    - Recipe check first: from the cached network-resolution channels, recompute the stored full-resolution geometry
+      w with the recipe the geometry code uses. It must reproduce the stored w bit for bit on all 80.
+    - If it does: build w_geom_nolap with the same recipe on the depth and fold channels only, and write config
+      working_default_nolap_regions_v1 (w = clip(min(T(R_i), T(R_g′)), 0.05, 1), the same regions, its own config
+      hash, bundles for all 80).
+    - If it does not: the geometry code is not modified in this phase. Report what an export-only stage_b option
+      would take (changes, runtime, whether existing outputs stay byte-identical), and skip the arm.
+  - **Part C, paired weight-level A/B** (registered in METRICS.md before the run):
+    - Arms: working_default_regions_v1, illum_only_regions_v1, and working_default_nolap_regions_v1 if built. Every
+      pair of arms is compared.
+    - Reported, for the 42 and the 38 separately, with the contour diagnostic alongside: Δrecall, Δconfusion_long,
+      D(0.25) and D(0.5) on the combined metric; pass/fail primary, continuous secondary; weighted and unweighted; 95%
+      paired image-bootstrap CIs; the break-even λ per comparison and set; and each confusion change split into
+      chromatic and lightness-like m.
+    - Informative only: no arm is eliminated at weight level. Every built and validated arm goes to the training-side
+      sweep.
+  - **Read-only checks (reported with this phase):**
+    - Glossy counts from split100.json: how many glossy images are in train and in val, with their stems.
+    - Grader inventory (metrics/): every network-level metric (name, definition, pair types, whether it reads
+      predicted L, R or both); whether Prof. Maxwell's metric 1 (Δr across i pairs) is implemented; what the s and d
+      pair types mean; the interface for passing predicted arrays from a training layer.
+  - Stop after Phase 6 and report.
