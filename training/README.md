@@ -19,7 +19,11 @@ METRICS.md, "Phase 7".
 - `./grade.sh` runs in the grader's own pinned env (metrics/).
 - Nothing is installed.
 - Tests: `./run.sh -m pytest -q tests`.
-- Status (Phase 7b): the material term is the exact pinball with the inverted-CDF order-statistic anchor; the drift is
-  gone. The Part B convergence gate fails (`tools/gate_run.py`, `tools/gate_grade.py`): the per-image problem is convex
-  but badly conditioned, and Adam at a constant lr ends at lr-dependent points. The sweep is not run and awaits the
-  owner's ruling (DECISIONS.md, Phase 7b results).
+- Status (Phase 7c): the amended loss S + λ_m M + δQ + η mean(a²) is solved jointly in (a, c) by a Condat–Vũ
+  primal–dual solver (`training/pd_solver.py`, `tools/phase7c_solve.py`).
+  - The solver passes its checks on synthetic cases and on the gate images.
+  - It recovers the truth on the oracle synthetic scene (`tools/phase7c_oracle.py`).
+  - On real images no δ ≤ 1e-1 gives a unique solution within 40,000 iterations: the region-level modes are nearly
+    flat. The B3 stop fired.
+  - Diagnostics are in `tools/phase7c_diag.py` and `tools/phase7c_a4.py`; grading is in `tools/phase7c_grade.py`.
+  - The sweep and the smoke re-run are not run. They await the owner's ruling (DECISIONS.md, Phase 7c results).

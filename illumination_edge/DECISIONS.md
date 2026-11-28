@@ -6213,3 +6213,164 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   settings disagree by sup |Δa| ≈ 1 after 40,000 iterations at δ 1e-2 and 1e-1, almost entirely as per-region constant
   offsets. B2 is run as registered regardless.
 - Definitions and numbers: METRICS.md, "Phase 7c, B1 prototype revisions".
+
+## 2026-11-28: Phase 7c results: the B3 stop fires (no δ in the grid gives a unique solution); oracle recovered; stopped (branch training)
+
+- **Summary:**
+  - The first registered stop condition fires: no δ in {1e-4, 1e-3, 1e-2, 1e-1} gives a unique solution at the worst
+    gate setting.
+  - So B3 fails at every δ, because the worst setting is one of B3's settings on the same images and arm.
+  - Per the Part D addendum, the oracle synthetic test was run, and it recovers the truth. Then I stopped.
+  - B3 as a separate run, B4, Part C's B4 and D3 on B4's runs are **not run**. D3 is reported on B2's runs instead.
+  - The sweep and the smoke re-run are not run.
+- **Code:** f4e15be (solver, diagnostics, tests; before B2), ca773bd (B-part grader, oracle tool, K2T scatter). Tests:
+  22 pass.
+- **Part A, diagnostics** (no labels used for any choice):
+  - **A1, per image** (working_default; a at step 5000):
+
+    | config | lr | Split (048 / 072 / 073) | ER_i | ER_m |
+    |---|---|---|---|---|
+    | trivial | – | 0.500 / 0.500 / 0.500 | 1.000 | 0.000 |
+    | q .95 λ 10 | 0.01 | 0.629 / 0.676 / 0.848 | 0.392 | 0.957 |
+    | q .95 λ .3 | 0.01 | 0.614 / 0.733 / 0.938 | 0.766 | 0.640 |
+    | q .5 λ 10 | 0.01 | 0.593 / 0.563 / 0.826 | 0.329 | 0.928 |
+
+    - Pair counts per image: 92 / 43 / 23 eligible i pairs and 108 / 15 / 16 m pairs.
+    - **D1** (median / mean E):
+      - At λ 10: E_i = 0.05 / 0.30 to 0.35, E_m = 0.35 to 0.38 / 0.56 to 0.59.
+      - At λ .3: E_i = 0.33 to 0.41 / 0.63 to 0.70, E_m = 0.17 to 0.20 / 0.38.
+      - Trivial: E_i = 1.92 / 1.78, E_m = 0.
+    - At λ 10, i pairs are mostly fixed (ER_i 0.33–0.39) and nearly every m pair breaks (ER_m 0.93–0.96). At λ 0.3 both
+      are bad.
+    - Image 073 is worst in every config.
+  - **A2, constant a** (all 80; a₀ ∈ {−0.5, −1, −2}): ER_m = 0.000 for every a₀ and every n (bundle, i, ii).
+    - Median E_m ≤ 1.3e-3. ER_i stays at 0.999–1.000, so Split = 0.4996–0.5000 (train), 0.5000 (val), the trivial row.
+    - **The bundle n is near-constant within each image:**
+      - The angle between a pair's two end-patch n's has median 0.04°–0.08°, p90 0.17°–0.38°, p99 0.65°–1.3° (i, m and
+        s_random alike).
+      - The per-image angular spread has median 0.24° and p95 0.56°, both medians over images. The worst image has
+        p95 ≈ 3°.
+      - The σ = 64 px low-passed map keeps norm ≥ 0.999 in every image.
+  - **A3, the 7b gate on illum_only_regions_v1** (`outputs/phase7c/a3/gate_run.json`):
+
+    | config | Split lr .01 / .003 | max abs Δa between lrs (illum_only) | max abs Δa (working_default, 7b) |
+    |---|---|---|---|
+    | q .95 λ 10 | 0.658 / 0.668 | 31.2 | 33 |
+    | q .95 λ .3 | 0.673 / 0.698 | 1.7 | 26 |
+    | q .5 λ 10 | 0.636 / 0.639 | 35.0 | 35 |
+
+    - a stable: 10 / 18 runs. Plateau: 6 / 18.
+    - The per-image pattern is as A1, slightly better than working_default at λ 0.3 (ER_m 0.61 vs 0.64).
+    - The timings were contended (another GPU job was running) and are not used.
+  - **A4, per region** (508 regions with boundary links; the regions are identical across the arms):
+    - |Δa| between lrs rises with the share of weak (w < 0.5) boundary links only at λ_m 0.3:
+      - working_default: Spearman 0.53 (p 3e-37). The bin medians run from 0.012 (share < 0.2) to 0.108 (≥ 0.8).
+      - illum_only: 0.41 (p 2e-21), 0.013 to 0.117.
+    - At λ_m 10 it is weak or none: 0.14 and 0.12 (working_default), 0.09 and −0.01 (illum_only). The |Δa| there is
+      ≈ 0.1 at every share.
+    - Boundary w has a floor of 0.05, so no region is isolated.
+- **Part B:**
+  - **B1, solver checks:**
+    - Synthetic: passes (METRICS.md, B1 prototype revisions).
+    - Real gate images, all B2 runs:
+      - every c within 3.2e-4 of its region's exact pinball minimiser set (0 entries over 1e-3);
+      - P/N vs the stop-gradient formulation at the same a: relative difference ≤ 1.8e-6;
+      - no box hit.
+  - **B2** (q 0.95, λ_m 0.3, working_default; 40,000-iteration cap; s = 1 and 0.25):
+
+    | δ | max abs Δa between settings (048 / 072 / 073) | Split s=1 / s=.25 | gaps ≤ 1e-3 |
+    |---|---|---|---|---|
+    | 1e-4 | 1.66 / 1.51 / 1.76 | 0.6218 / 0.6186 | 1 of 6 |
+    | 1e-3 | 1.90 / 1.86 / 1.81 | 0.6218 / 0.6186 | 1 of 6 |
+    | 1e-2 | 1.13 / 1.30 / 1.53 | 0.6186 / 0.6186 | 1 of 6 |
+    | 1e-1 | 0.94 / 1.00 / 1.23 | 0.6146 / 0.6146 | 0 of 6 |
+
+    - **No δ is unique:** max |Δa| ≈ 1, against < 0.01.
+    - The Split criterion alone would pass (Δ ≤ 0.003): the per-region level differences rarely flip a pair's pass/fail.
+    - The tight relative gap at the cap is 7e-2 to 1e-1 (s = 1) and 1e-3 to 3e-2 (s = 0.25). Only 048 at s = 0.25 meets
+      1e-3, at 31–33k iterations.
+    - Run-to-run repeat (048, s = 1, δ 1e-1): max |Δa| 1.7e-4. The disagreement is not atomics noise.
+    - η = 1e-6 vs 0 at δ 1e-1 (none chosen): Split 0.6146 vs 0.6146; max |Δa| 0.009 / 0.014 / 0.016.
+    - Time per image per config: 33–49 s at the cap (mean ≈ 43 s at s = 1). Compile time (≈ 60–90 s per image shape) is
+      separate.
+    - Projection: 24 × 80 × 43 s / 3 ≈ 7.6 h, at the cap, unconverged.
+  - **B3:** fails at every δ, by B2 (see the summary). Not run separately.
+  - **B4:** not run (stop). For context, the B2 runs' Split is 0.615–0.622, against the trivial row's 0.500 on the same
+    images.
+- **Part C:** A2 run for both candidates (above; same result as the bundle n). B4 not run (stop).
+- **Part D:**
+  - **D1:** given with every row above. B2 at δ 1e-1, s = 1: E_i median 0.105 (mean 0.36), E_m median 0.162 (mean
+    0.375).
+  - **D2, representability ceiling on ER_i under a·n** (2836 eligible i pairs, train and val):
+
+    | n | projection, widened tol | projection, plain τ | two-end span, unbounded | two-end span, abs(a) ≤ 5 | free 3-ch L |
+    |---|---|---|---|---|---|
+    | bundle | 0.166 [0.114, 0.229] | 0.187 | 0.043 | 0.159 | 0 |
+    | per-image ISD | 0.195 [0.137, 0.262] | 0.216 | 0.195 | 0.195 | 0 |
+    | low-passed | 0.170 [0.118, 0.231] | 0.192 | 0.045 | 0.166 | 0 |
+
+    - The unbounded span needs end coefficients |a| of median 58 (bundle), because n_A ≈ n_B. It is not a physical
+      ceiling.
+    - The realistic ceiling is ER_i ≥ 0.16–0.20. For a free 3-channel L it is 0 by construction.
+    - The residual ρ (projection, bundle): median 0.045, p90 0.15.
+  - **D3, failure attribution** (B2's runs, δ 1e-1, s = 1; k / n):
+    - ER_i on split i pairs (ends in different regions): 0.94 (47 / 50). On unsplit pairs: 0.50 (54 / 108).
+    - ER_m on m pairs with both ends in one region: 0.66 (27 / 41). In different regions: 0.56 (55 / 98).
+    - Identical in pattern at every δ.
+  - **Oracle synthetic test** (`outputs/phase7c/oracle.json`; δ 1e-1, the largest grid δ, as none was chosen):
+    - Setup: 384 × 384, 16 regions, two cast shadows crossing 11 regions, perfect w, regions and n.
+    - **Recovered at all three settings, both step settings.** Outside the penumbra, |a − a_true − m| has median
+      2e-4 to 7.5e-4 and p99 6e-4 to 3e-3.
+    - The step settings agree: max |Δa| 0.0046 / 0.0049 / 0.0020. This passes the B3 agreement criterion.
+    - The tight gap is still above 1e-3 at the cap (1.7e-3 to 0.25), so the certificate is the slow part even here.
+- **Mechanisms** (the requested mapping):
+  - **Floating levels at relaxed m edges** (A3, A4): **supported**, but they are not what makes the score worse than
+    trivial.
+    - At λ_m 0.3 the lr-sensitivity of a region tracks its weak-boundary share (A4: ρ 0.53 and 0.41).
+    - illum_only, whose material-edge links keep w high, cuts the lr disagreement at λ_m 0.3 from 26 to 1.7 (A3).
+    - In B2, 99% of the step-setting disagreement is per-region constant offsets.
+    - But the Split barely moves between the floating solutions.
+  - **n variation** (A2, C): **ruled out** as a cause of the m failures. Constant a gives ER_m = 0 for the bundle n and
+    both candidates, and the bundle n varies by under 1° within an image.
+    - n's one-dimensionality does cap ER_i at ≥ 0.16 (D2), the same for both candidates.
+  - **The flat set** (A4, B3): **confirmed in practice, unresolved by δ**.
+    - With η > 0 the amended loss is strictly convex, so the solution is mathematically unique.
+    - But the region-level modes are so weakly curved, held only by δQ on the boundary links (w ≥ 0.05) and by η, that
+      40,000 Condat–Vũ iterations leave the two step settings ≈ 1 apart at every δ ≤ 1e-1.
+    - P/N differs between the two solutions only in the 4th digit.
+    - The oracle has strong coupling (w = 1 off-penumbra, 16 large regions) and no such modes. It converges and
+      recovers the truth.
+  - **What makes Split worse than trivial** (D3, A1): i pairs that the region builder splits fail 94% of the time.
+    - Each region's level is set independently by its own c, and the relaxed boundary between them does not tie them.
+    - m pairs inside one region fail 66% of the time: the pinball flattens R across a merged material edge, and L
+      absorbs the edge.
+    - Both are input-side (regions and w), not loss-side: the loss recovers the truth when its inputs are right.
+- **[flag, mine] Options (for the owner; none taken):**
+  1. **Pin region levels across boundaries independently of w.** For example, a level term over adjacent regions'
+     c (or a) that does not use the relaxed w, or Q on separate weights (w_Q = 1, or a floor well above 0.05).
+     - This attacks the floating modes directly. Q with S's own weights cannot (B2).
+  2. Accept the near-flat set, and judge uniqueness on what the U-Net will see: the loss value and the Split, which
+     agree to ≤ 0.003 across settings. Then decide on the loss design from the Split being 0.61–0.62, against 0.50.
+  3. **Region inputs first:** split i pairs fail 94% and same-region m pairs 66% (D3). The region builder and w at
+     relaxed edges are the limiting inputs. The oracle says the loss itself is sound.
+  - My lean: 3, together with 1. The oracle shows the loss and solver work with correct inputs. The real failures sit
+    where the region map splits illumination edges or merges material edges.
+- **Outputs** (SHA-256; outputs/ is git-ignored, not added):
+  - `training/outputs/phase7c/a1_wd.json`: `958a7c4d85173e7ec382a7ba57bfed63fb1f1e1f0f4f42415d98941a477bc156`
+  - `training/outputs/phase7c/a1_illum_only.json`: `94178f0591031e38b2341ad73070c408428cf40dceb7ef2de84bbb6a5f067591`
+  - `training/outputs/phase7c/a2_bundle.json`: `f4d08564434d6f97927397a7cd28565f4ba6df1a8298833393db6d07fe6be61b`
+  - `training/outputs/phase7c/a2_img.json`: `22ffb95988be47ed279d3911aee5a1582a483179c02714da8c4166de4ff5d5d6`
+  - `training/outputs/phase7c/a2_lp.json`: `77a4e0ca9a7956d0753e1285589ea37fdc9f5540c83e5f170bc3a9c0bf05d5a7`
+  - `training/outputs/phase7c/a3/gate_run.json`: `d744f8657dbc5c92c878d509a8cbbcef75d56941beb924f4a9bf242c5e94a724`
+  - `training/outputs/phase7c/a4.json`: `26a3b10fb0da2cc15f8dfd5420dfe287add817ef3018a8650feea2d9ce9326e3`
+  - `training/outputs/phase7c/grade_b2.json`: `8255a158f9ecdce630debdfe897273785e6eefd63ebae8673d5402494f5d8fe1`
+  - `training/outputs/phase7c/grade_b2_eta0.json`: `0584d1c95b0efae1875edda64af0a80b85d29714c7f8b8e90d1ee997d927a729`
+  - `training/outputs/phase7c/oracle.json`: `c82e260545656b51ce91f7bce16c8d1fa31eb178191e07d22f92be740f608617`
+  - `training/outputs/phase7c/ncand/manifest.json`: `00ff59faf28f82768a197bd19704efe1cd79bc8c2b18fa45a1a5751c6618b8a2`
+  - B2 run records (`training/outputs/phase7c/solve/b2/`, δ 1e-4 / 1e-3 / 1e-2 / 1e-1):
+    `5da771beac85227f6bced97fb741bb90c6e1079b2ad9a583dc343320bea56393`,
+    `261ccf6803ba5718631bbd1bace86e9790a310a118e17ff3729afbebcea13f43`,
+    `2f5851ae5fd8aac8095c2d0fc10aa88f35387bb2fba5bfbc6d8b9ad81e7ec056`,
+    `081238a7b810d38c8fc4d393fc59a7ebac4e6459e294dd27101cfc79097cdd98`
+  - η = 0 run record: `c78c424f31f8e8867ebc160fb0952fc21c1595ef060d7f7e0a6001b2fcd130c5`. Repeat run record:
+    `501e0e0f5888fa10d64cb1c6248a79bf8616c3fed044615772a057d7ad6217d1`.
