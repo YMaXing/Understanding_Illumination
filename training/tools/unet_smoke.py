@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Phase 7 Part E: U-Net smoke test (infrastructure only; METRICS.md "Phase 7"). With no selected sweep config, it uses the
-declared placeholder working_default_regions_v1 at λ_m 0.1 (not a selection).
+"""U-Net smoke test. Phase 7 Part E ran it with the placeholder working_default_regions_v1, λ_m 0.1 (not a selection) and
+the exposure shift. Phase 7b Part E reruns it with the fixed loss at the pick (--arm --lam --q) and flips only (Phase 7
+review ruling 4: the exposure shift is dropped).
 
-    training/run.sh tools/unet_smoke.py [--steps 200]
+    training/run.sh tools/unet_smoke.py --arm ARM --lam L --q Q [--steps 200] [--out phase7b]
 
 Full images at batch 1, cycling through the 60 train images in a seeded order; mixed precision (autocast fp16 for the
 network, loss in fp32, GradScaler); Adam lr 1e-4 with a cosine schedule over the run; augmentation: horizontal flip
-(p 0.5, applied to log I, n, w, regions and eligibility) and a global exposure shift c ~ U(−0.5, 0.5) added to log I
-(the network input is mean-subtracted, so the shift reaches only the loss). Seed 0, deterministic algorithms requested.
+(p 0.5, applied to log I, n, w, regions and eligibility) only. Seed 0, deterministic algorithms requested.
 Run twice; the first-step losses must be identical. After the first run, a(x) for one val image (the first of
 split100's val list) is saved for the end-to-end grader call (tools/grade_smoke.py).
 Writes outputs/phase7/smoke.json and outputs/phase7/smoke_val_a.npz.
@@ -29,7 +29,7 @@ from training import loss as LS  # noqa: E402
 from training import optimize as OP  # noqa: E402
 from training.unet import UNet  # noqa: E402
 
-ARM, LAM = "working_default_regions_v1", 0.1
+ARM, LAM, Q = "working_default_regions_v1", 0.1, 0.95       # overridden by the command line
 OUT = CM.OUT / "phase7"
 
 
@@ -55,8 +55,8 @@ def run(steps, seed=0):
         stem = order[step % len(order)]
         lI, li = load(stem, cache)
         flip = bool(rng.random() < 0.5)
-        c = float(rng.uniform(-0.5, 0.5))
-        arrs = dict(lI=lI + np.float32(c), n=li["n"], w=li["w"], reg=li["regions"], el=li["eligible"])
+        c = 0.0                                               # no exposure shift (ruling 4)
+        arrs = dict(lI=lI, n=li["n"], w=li["w"], reg=li["regions"], el=li["eligible"])
         if flip:
             arrs = {k: v[:, ::-1] for k, v in arrs.items()}
         T = OP.to_tensors(arrs["lI"], dict(n=arrs["n"], w=arrs["w"], regions=arrs["reg"], eligible=arrs["el"]), dev)
@@ -66,7 +66,7 @@ def run(steps, seed=0):
         opt.zero_grad(set_to_none=True)
         with torch.autocast("cuda", dtype=torch.float16):
             a = model(x)
-        L = LS.total_loss(T["log_I"], a.float(), T["n"], T["w"], T["regions"], T["eligible"], LAM)
+        L = LS.total_loss(T["log_I"], a.float(), T["n"], T["w"], T["regions"], T["eligible"], LAM, Q)
         if not torch.isfinite(L["total"]):
             raise FloatingPointError(f"non-finite loss at step {step}")
         scaler.scale(L["total"]).backward()
@@ -82,7 +82,13 @@ def run(steps, seed=0):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--steps", type=int, default=200)
+    ap.add_argument("--arm", default=ARM)
+    ap.add_argument("--lam", type=float, default=LAM)
+    ap.add_argument("--q", type=float, default=Q)
+    ap.add_argument("--out", default="phase7")
     a = ap.parse_args()
+    global ARM, LAM, Q, OUT
+    ARM, LAM, Q, OUT = a.arm, a.lam, a.q, CM.OUT / a.out
     t0 = time.time()
     model, log1, mem = run(a.steps)
     wall1 = time.time() - t0
@@ -97,7 +103,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(OUT / "smoke_val_a.npz", a=av.astype(np.float32), stem=val, arm=ARM)
     st = np.array([r["seconds"] for r in log1[1:]])
-    S = dict(placeholder_config=dict(arm=ARM, lam_m=LAM, note="not a selection; the sweep is not run"),
+    S = dict(config=dict(arm=ARM, lam_m=LAM, q=Q, augmentation="horizontal flips only" if a.out != "phase7" else "flips + exposure shift"),
+             a_median_first10=[r["a_median"] for r in log1[:10]], a_median_last10=[r["a_median"] for r in log1[-10:]],
              env=CM.env_record("torch"), steps=a.steps, wall_s=wall1, step_time_s=dict(median=float(np.median(st)), p90=float(np.percentile(st, 90))),
              peak_memory_gib=mem, any_nan=False, first_step_loss=[log1[0]["total"], log2[0]["total"]],
              first_step_equal=log1[0]["total"] == log2[0]["total"],
