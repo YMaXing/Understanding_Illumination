@@ -6,6 +6,7 @@
     edge_pipeline/run_cpu.sh tools/phase8b_regions.py blindspot [--workers 24] # Part S
     edge_pipeline/run_cpu.sh tools/phase8b_regions.py gaec      [--workers 24] # Part G evaluation (v1 + 5 betas)
     edge_pipeline/run_cpu.sh tools/phase8b_regions.py bundles   [--workers 20] # Part G bundles (15 configs x 80), gated
+    edge_pipeline/run_cpu.sh tools/phase8b_regions.py s1a4      [--workers 24] # Part G conditional: S1 at marker area 4
 
 Pairs: v1.1 i / b / m with the Phase 4b descriptors (outputs/phase4b/labels.json), Study 1 class (labels.angle_classes)
 for every pair. The 42 and the 38 are reported separately. Rates: |s(4)|-weighted (primary) and unweighted ratio of sums,
@@ -456,14 +457,101 @@ def cmd_bundles(a):
     print(json.dumps(dict(pass_=S["pass"], same_across_arms=S["regions_same_across_arms"]), indent=1))
 
 
+# ---------------------------------------------------------------- Part G conditional: S1 with a 4 px minimum marker area
+S1A4 = OUT / "s1"
+AREA = 4
+
+
+def _a4_one(job):
+    """Regions v1's rule (h 0.5, L_min 8, phi 0.5; constrained merge) on the area-4 S1 units; region-level metrics only."""
+    import dataclasses
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import config as CF
+    from edge_pipeline import labels as LB
+    from edge_pipeline import pipeline as PL
+    from edge_pipeline import region_eval as RV
+    from edge_pipeline import regions as RE
+    from edge_pipeline import split_trace as ST
+    setname, stem, pairs = job
+    cfg = CF.load(V1CFG)
+    run = PL.run(cfg, setname, stem)
+    ev, _, prov = AD.load(setname, stem)
+    prm = dataclasses.replace(cfg.policy.regions.builder, min_marker_area=AREA)
+    im, mat, occ, sky = PL.region_inputs(setname, stem, ev, run.graph, prm)
+    units, key = RE.load_s1(stem, prm, prov["inputs"], root=S1A4)
+    o = RE.build(units, mat, occ, sky, im, prm, False, key)
+    ang = LB.angle_classes(setname, stem, pairs)
+    P = [dict(p, mcls=ang[p["t"]][1]) for p in pairs]
+    recs = {p["t"]: dict(t=p["t"], type=p["type"], w4=p["w4"], cls=p["mcls"], cfg={}) for p in P}
+    for name, oo, uu in (("v1", run.regions, run.regions.s1), ("a4", o, units)):
+        cells = RV.pair_cells(oo.s2, P)
+        tr = ST.Tracer(oo, uu, mat, im, RE.unit_core(uu, im, prm), prm, "v1")
+        split_i = [p for p in P if p["type"] == "i" and cells[p["t"]]["isplit"]]
+        tr.replay({(min(x["R1"], x["R2"]), max(x["R1"], x["R2"])) for p in split_i for x in tr.crossings(p["q"])})
+        fmr = ST.fm_regions(cells)
+        for t, c in cells.items():
+            recs[t]["cfg"][name] = dict(fm=c["fm"], isplit=c["isplit"])
+        for p in split_i:
+            recs[p["t"]]["cfg"][name]["tcls"] = tr.classify(p, fmr)[0]
+    summ = {nm: dict(regions=RV.region_summary(x.s2, prm.A_min_frac), n_units=int(x.s1.max())) for nm, x in (("v1", run.regions), ("a4", o))}
+    return dict(set=setname, stem=stem, recs=list(recs.values()), summ=summ)
+
+
+def cmd_s1a4(a):
+    import os
+    import subprocess
+    import phase4c_s1 as P4S
+    S1A4.mkdir(parents=True, exist_ok=True)
+    w = single_thread_workers(a.workers)
+    J = dict(out=str(S1A4), workers=w, h_grid=[0.5], min_marker_area=AREA, jobs=P4S.jobs(["42", "38"]),
+             result=str(S1A4 / "s1_worker_result.json"))
+    (S1A4 / "s1_jobs.json").write_text(json.dumps(J, indent=1))
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "VIRTUAL_ENV")}
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    py = SRC.CODEBASE / "edges" / ".venv" / "bin" / "python"           # the edges env, called directly (no uv sync)
+    subprocess.run([str(py), str(Path(__file__).resolve().with_name("s1_worker.py")), str(S1A4 / "s1_jobs.json")],
+                   cwd=SRC.CODEBASE, env=env, check=True)
+    W = json.loads((S1A4 / "s1_worker_result.json").read_text())
+    T = labels()
+    res = pool(_a4_one, [(s, st, T[(s, st)]) for s, st in SRC.jobs_42() + SRC.jobs_38()], a.workers)
+    S = dict(n_s1=len(W), probe_test4_equal=sum(r["probe_eq"] for r in W), per_set={})
+    for k, R in sets_of(res).items():
+        P = {}
+        for nm in ("v1", "a4"):
+            n = np.array([r["summ"][nm]["regions"]["n_regions"] for r in R], float)
+            u = np.array([r["summ"][nm]["n_units"] for r in R], float)
+            P[nm] = dict(false_merges=fm_rates(R, nm), classes=class_rates(R, nm), regions_median=float(np.median(n)), units_median=float(np.median(u)))
+        P["delta"] = {"false_merge": paired(R, lambda r: r["type"] in ("m", "b"), lambda r: r["cfg"]["v1"]["fm"], lambda r: r["cfg"]["a4"]["fm"]),
+                      "i_split": paired(R, lambda r: r["type"] == "i", lambda r: r["cfg"]["v1"]["isplit"], lambda r: r["cfg"]["a4"]["isplit"]),
+                      "b3": paired(R, lambda r: r["type"] == "i", lambda r: r["cfg"]["v1"].get("tcls") == "b3", lambda r: r["cfg"]["a4"].get("tcls") == "b3")}
+        S["per_set"][k] = P
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "s1a4.json").write_text(txt)
+    L = ["# Phase 8b Part G conditional: S1 with a 4 px minimum marker area under v1's S2 rule (region level only)", "",
+         f"s1a4.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`. S1 caches {S['n_s1']} (probe check {S['probe_test4_equal']} / {S['n_s1']}).", ""]
+    for k, P in S["per_set"].items():
+        L += [f"## The {k}", "", "| S1 | units / image (median) | regions / image (median) | false merge m+b | m lightness | m chromatic | b | i split | "
+              + " | ".join(CLASSES) + " |", "|" + "---|" * (8 + len(CLASSES))]
+        for nm in ("v1", "a4"):
+            F, C = P[nm]["false_merges"], P[nm]["classes"]
+            L.append(f"| {nm} | {P[nm]['units_median']:.0f} | {P[nm]['regions_median']:.0f} | {f3(F['false_merge']['w'])} | {f3(F['m_lightness']['w'])} | "
+                     f"{f3(F['m_chromatic']['w'])} | {f3(F['b']['w'])} | {f3(C['i_split']['w'])} | " + " | ".join(f"{C[c]['w']['value']:.3f}" for c in CLASSES) + " |")
+        D = P["delta"]
+        L += ["", f"Paired Δ (a4 − v1), weighted: false merge {f3(D['false_merge']['w'])}; i split {f3(D['i_split']['w'])}; b3 {f3(D['b3']['w'])}.", ""]
+    (OUT / "s1a4.md").write_text("\n".join(L) + "\n")
+    print(json.dumps({k: {kk: (vv["w"]["value"] if isinstance(vv, dict) and "w" in vv else None) for kk, vv in P["delta"].items()} for k, P in S["per_set"].items()}, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("configs", "trace", "blindspot", "gaec", "bundles"):
+    for n in ("configs", "trace", "blindspot", "gaec", "bundles", "s1a4"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
-    dict(configs=cmd_configs, trace=cmd_trace, blindspot=cmd_blindspot, gaec=cmd_gaec, bundles=cmd_bundles)[a.cmd](a)
+    dict(configs=cmd_configs, trace=cmd_trace, blindspot=cmd_blindspot, gaec=cmd_gaec, bundles=cmd_bundles, s1a4=cmd_s1a4)[a.cmd](a)
 
 
 if __name__ == "__main__":
