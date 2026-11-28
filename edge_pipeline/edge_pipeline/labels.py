@@ -18,6 +18,8 @@ from __future__ import annotations
 import json
 import subprocess
 
+import numpy as np
+
 from . import sources as SRC
 from .hashing import sha256_text
 
@@ -58,7 +60,8 @@ def frozen_pairs(setname: str, stem: str, cfg: dict | None = None, desc: dict | 
         if not type_filter(q["type"]):
             continue
         d = desc[(stem, t)]
-        out.append(dict(t=t, type=q["type"], q=q, w4=float(d["w4"]), edge_pos=float(d["edge_pos"]), desc_source="frozen"))
+        out.append(dict(t=t, type=q["type"], q=q, w4=float(d["w4"]), edge_pos=float(d["edge_pos"]), desc_source="frozen",
+                        w2=float(d["w2"]), w8=float(d["w8"])))
     return out
 
 
@@ -116,6 +119,76 @@ def v11_pairs(setname: str, stem: str, L4=None, frozen: list[dict] | None = None
         w4, te = pair_desc(L4_(), q)
         out.append(dict(t=q["t"], type=q["type"], q=q, w4=w4, edge_pos=te, desc_source=f"pair_s ({why})"))
         info["n_new_desc"][why] = info["n_new_desc"].get(why, 0) + 1
+    return out, info
+
+
+class ImageContext:
+    """What the descriptor expressions read for one image: L_sigma = smooth(lum(img), sigma) for sigma 2 / 4 / 8, the
+    log image and the unit ISD map (as mconf_decomp.load_image_set builds them)."""
+
+    def __init__(self, setname: str, stem: str):
+        SRC.assert_allowed(stem)
+        SRC.ie_path()
+        import cv2
+        import common as C
+        import importance as IM
+        cfg = SRC.set_config(setname)
+        img = C.load_rgb(cfg["img"][stem])
+        self.L = {sg: IM.smooth(IM.lum(img), sg) for sg in (2.0, 4.0, 8.0)}
+        self.logimg = C.log_rgb(img)
+        self.isd = C.unit(cv2.imread(str(cfg["isd"][stem]), cv2.IMREAD_UNCHANGED).astype(np.float64))
+
+
+def fresh_desc(ctx: ImageContext, q: dict) -> dict:
+    """The walkthrough descriptor expressions (walkthrough._desc_one), pair code only (Phase 2 ruling 1):
+    w_sigma = |importance.pair_s(L_sigma, q, sigma)[0]|; edge_pos = pair_s(L_4, q, 4)[1] for i / b, and for m the s_b of
+    m_confusion.seg_profile(log img, unit ISD at the rounded segment midpoint, q) (mconf_decomp.m_record's s_boundary)."""
+    SRC.ie_path()
+    import importance as IM
+    import m_confusion as MC
+    s_ = {sg: IM.pair_s(ctx.L[sg], q, sg) for sg in (2.0, 4.0, 8.0)}
+    if q["type"] == "m":
+        ar, ac, br, bc = (int(q[k]) for k in ("a_row", "a_col", "b_row", "b_col"))
+        mr, mc = int(round((ar + br) / 2)), int(round((ac + bc) / 2))
+        te = float(MC.seg_profile(ctx.logimg, ctx.isd[mr, mc], q)[3])
+    else:
+        te = float(s_[4.0][1])
+    return dict(w2=abs(float(s_[2.0][0])), w4=abs(float(s_[4.0][0])), w8=abs(float(s_[8.0][0])), edge_pos=te)
+
+
+def v11_pairs_fresh(setname: str, stem: str, ctx: ImageContext | None = None) -> tuple[list[dict], dict]:
+    """(scored v1.1 pairs, every one with fresh descriptors, info). info["shared"] compares, for every pair shared with
+    the frozen labels (same t, type, A / B centres and radii), the fresh w2 / w4 / w8 / edge_pos with desc_*.json."""
+    ann, sha = v11_file(stem)
+    if ann.get("image") != stem:
+        raise LabelError(f"{stem}: annotation file names {ann.get('image')}")
+    F = {} if setname == SRC.FRESH_SET else {p["t"]: p for p in frozen_pairs(setname, stem)}
+    ctx = ctx or ImageContext(setname, stem)
+    out = []
+    info = dict(v11_sha256=sha, image_sha256=ann.get("image_sha256"), n_excluded_by_name={}, kind={},
+                shared=dict(n=0, equal=0, by_key={k: 0 for k in ("w2", "w4", "w8", "edge_pos")}, by_type={}))
+    for p in ann["pairs"]:
+        if not type_filter(p["type"]):
+            info["n_excluded_by_name"][p["type"]] = info["n_excluded_by_name"].get(p["type"], 0) + 1
+            continue
+        q = q_from_v11(p, stem)
+        d = fresh_desc(ctx, q)
+        f = F.get(q["t"]) if str(p["id"]).startswith("t=") else None
+        kind = "new" if f is None else ("retyped" if f["type"] != q["type"] else
+                                        "moved" if geom_frozen(f["q"]) != geom_v11(p) else "shared")
+        info["kind"][kind] = info["kind"].get(kind, 0) + 1
+        if kind == "shared":
+            sh = info["shared"]
+            eq = {k: d[k] == f[k] for k in sh["by_key"]}
+            sh["n"] += 1
+            sh["equal"] += all(eq.values())
+            for k, v in eq.items():
+                sh["by_key"][k] += v
+            bt = sh["by_type"].setdefault(q["type"], [0, 0])
+            bt[0] += 1
+            bt[1] += all(eq.values())
+        out.append(dict(t=q["t"], type=q["type"], q=q, w4=d["w4"], edge_pos=d["edge_pos"], w2=d["w2"], w8=d["w8"],
+                        desc_source=f"fresh ({kind})"))
     return out, info
 
 

@@ -2,7 +2,8 @@
 
 Inputs per image (all read-only):
   step_raw       the frozen raw step mask (set_config "raw" folder, key illum)
-  export_fields  illumination_edge/outputs/export_fields/<stem>.npz (+ .json with its gate); written by
+  export_fields  illumination_edge/outputs/export_fields/<stem>.npz (the 42; the 38: outputs/fresh38/export_fields; with
+                 .json holding its gate); written by
                  illumination_edge/export_fields.py, whose gate is bit-equality with glossy_h35sb.run_image
   geom_v1_1      the stored <stem>.npz (set_config "geom" folder)
   isd            the stored <stem>_isd.tiff, read raw (cv2 IMREAD_UNCHANGED), as the detectors read it
@@ -40,8 +41,9 @@ GEOM_NET = {"geom.w_net": "w_net", "geom.depth_w_net": "depth_w_net", "geom.fold
 ADAPTER_VERSION = "1.0"
 
 
-def image_inputs(setname: str, stem: str, export_dir: Path = EXPORT_DIR) -> dict[str, Path]:
+def image_inputs(setname: str, stem: str, export_dir: Path | None = None) -> dict[str, Path]:
     SRC.assert_allowed(stem)
+    export_dir = SRC.export_dir(setname) if export_dir is None else export_dir
     cfg = SRC.set_config(setname)
     if stem not in cfg["stems"]:
         raise KeyError(f"{stem} not in set {setname}")
@@ -111,7 +113,7 @@ def build_graph(ev: EvidenceStore, w_min: float = 0.05) -> EdgeGraph:
     return g
 
 
-def load(setname: str, stem: str, export_dir: Path = EXPORT_DIR, w_min: float = 0.05):
+def load(setname: str, stem: str, export_dir: Path | None = None, w_min: float = 0.05):
     """(evidence, graph, provenance) for one image."""
     paths = image_inputs(setname, stem, export_dir)
     ev, prov = load_evidence(paths)

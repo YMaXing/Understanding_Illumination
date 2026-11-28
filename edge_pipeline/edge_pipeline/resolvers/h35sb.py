@@ -59,6 +59,9 @@ class H35SB(Resolver):
     requires = ("mat.edges_h29", "h35.cand", "h35.surface", "h35.S", "h35.D_S", "h35.cos", "h35.released",
                 "h35.dropped_short", "h35.material_final")
     may_modify = {"p_mat": "down"}
+    # change dependencies (Phase 4 review ruling 2): piece_drop removes only fragments the release creates, so it cannot
+    # exist without release; the harness gives it no "alone" price and no interaction row
+    change_requires = {"piece_drop": ("release",)}
     Params = H35SBParams
 
     def sets(self, graph, evidence):

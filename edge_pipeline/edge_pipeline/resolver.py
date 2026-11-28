@@ -60,6 +60,9 @@ class Resolver(ABC):
     pass_: ClassVar[str] = "pass1"
     requires: ClassVar[tuple[str, ...]] = ()
     may_modify: ClassVar[Mapping[str, str]] = {}
+    # change (delta tag) dependencies: {tag: (tags it requires)}. A dependent change cannot exist without its
+    # prerequisites, so the harness prices it by leave-one-out only (no "alone", no interaction; Phase 4 review ruling 2)
+    change_requires: ClassVar[Mapping[str, tuple[str, ...]]] = {}
     Params: ClassVar[type] = NoParams
 
     def __init__(self, params=None):

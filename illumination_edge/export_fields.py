@@ -2,6 +2,8 @@
 """Export-only: the working default's intermediate fields (edge_pipeline evidence), per image.
 
     illumination_edge/run.sh export_fields.py run [--sets dev heldout glossy glossy_confirm] [--stems S ...] [--workers 6]
+    illumination_edge/run.sh export_fields.py paths --set NAME --stems S ... --img-dir I --isd-dir D --raw-dir R \
+        --geom-dir G --step-dir P --out O [--workers 6]       # explicit folders (Phase 4b: the 38 fresh images)
 
 Approved 2026-11-26 (DECISIONS.md, edge_pipeline Phase 0 rulings). This module changes no detector. It reruns the frozen
 working default (frozen/h29_h35sb, glossy_h35sb.run_image) and recomputes its stages through the frozen modules' public
@@ -211,12 +213,13 @@ def h35_fields(img, isd, raw, mat29, gw):
 def _one(job):
     cv2.setNumThreads(1)
     import glossy_h35sb as GS
-    setname, stem, img_p, isd_p, raw_p, geom_p, out = job
+    setname, stem, img_p, isd_p, raw_p, geom_p, out = job[:7]
+    step_dir = Path(job[7]) if len(job) > 7 and job[7] else STEP_CACHE
     img = C.load_rgb(img_p)
     isd = cv2.imread(str(isd_p), cv2.IMREAD_UNCHANGED)
     raw = np.load(raw_p)["illum"].astype(bool)
     gw = np.load(geom_p)["w"].astype(np.float32)
-    probe_p = STEP_CACHE / f"{stem}_step.npz"
+    probe_p = step_dir / f"{stem}_step.npz"
     probe = np.load(probe_p)
     ref = GS.run_image(img, isd, raw, gw)
     il_ref, m_ref, _ = ref["h29_h35sb"]
@@ -250,7 +253,13 @@ def cmd_run(a):
     check_copy_source()
     excl = test_split_stems()
     jobs = []
-    for name in a.sets:
+    if a.cmd == "paths":
+        bad_req = [s for s in a.stems if s in excl]
+        if bad_req:
+            raise SystemExit(f"refused (network test split): {bad_req}")
+        jobs = [(a.set, s, Path(a.img_dir) / f"{s}.tif", Path(a.isd_dir) / f"{s}_isd.tiff", Path(a.raw_dir) / f"{s}.npz",
+                 Path(a.geom_dir) / f"{s}.npz", str(a.out), str(a.step_dir)) for s in a.stems]
+    for name in (a.sets if a.cmd == "run" else []):
         cfg = FR.set_config(name)
         for s in cfg["stems"]:
             if s in excl:
@@ -281,8 +290,15 @@ def main():
     r.add_argument("--stems", nargs="+")
     r.add_argument("--out", default=str(OUT))
     r.add_argument("--workers", type=int, default=6)
+    q = sub.add_parser("paths", help="explicit input folders (images not in the four set_config sets)")
+    q.add_argument("--set", required=True)
+    q.add_argument("--stems", nargs="+", required=True)
+    for k in ("img-dir", "isd-dir", "raw-dir", "geom-dir", "step-dir"):
+        q.add_argument(f"--{k}", required=True)
+    q.add_argument("--out", required=True)
+    q.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()
-    {"run": cmd_run}[a.cmd](a)
+    {"run": cmd_run, "paths": cmd_run}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -134,14 +134,20 @@ def end_correction(c: float | None) -> float:
     return float(c)
 
 
+def contour_long_on(Z: np.ndarray, mask: np.ndarray) -> np.ndarray:
+    """Diagnostic length rule (Phase 4 review ruling 1; never for adoption): x in Z is long iff its nearest illumination
+    node pixel lies on an 8-connected node piece of >= 16 px. All False without illumination nodes."""
+    return Z & nearest_long(mask)
+
+
 def combined_cells(w: np.ndarray, pairs: list[dict], c: float | None = None, t_i: np.ndarray | None = None,
-                   t_g: np.ndarray | None = None) -> dict:
+                   t_g: np.ndarray | None = None, long_rule: np.ndarray | None = None) -> dict:
     """The combined metric's cells on w. With t_i and t_g, each relaxed pair also gets its source (descriptive): "illum"
-    when every relaxed zone pixel has T_i < 0.5 <= T_g, "geom" when every one has T_g < 0.5 <= T_i, else "mixed"."""
+    when every relaxed zone pixel has T_i < 0.5 <= T_g, "geom" when every one has T_g < 0.5 <= T_i, else "mixed".
+    long_rule replaces the merged-band long map (diagnostics only, e.g. contour_long_on)."""
     _, _, V = _frozen()
-    c = end_correction(c)
     Z = w < 0.5
-    lg = long_map(Z, c)
+    lg = long_map(Z, end_correction(c)) if long_rule is None else (long_rule & Z)
     out = {}
     for p in pairs:
         zr, zc, _, _ = V.band(p["q"], w.shape, p["edge_pos"])
@@ -256,6 +262,13 @@ def combo_table(terms: list, idx: np.ndarray) -> dict:
                 (vr, br), (vc, bc) = boots[(r, k)], boots[(cf, k)]
                 out[f"D_{dn}_{lam}"][k] = dict(value=vr - lam * vc, ci95=ci(br - lam * bc))
     return out
+
+
+def alone_allowed(module: str, tag: str) -> bool:
+    """A change has an "alone" price (and an interaction row) only if it can exist independently: its resolver
+    declares no prerequisite for it (Resolver.change_requires; Phase 4 review ruling 2)."""
+    from .registry import get
+    return not get(module).change_requires.get(tag)
 
 
 def changed_cells(cA: list[dict], cB: list[dict]) -> dict:
