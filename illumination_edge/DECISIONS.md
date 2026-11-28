@@ -5385,3 +5385,71 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `edge_pipeline/outputs/phase4c/bundles.json`: `77d1566e9b3791b0c9765bdeb4acab81296f3a8b8d11a787ed0597ba58abdc07`
   - `edge_pipeline/outputs/regions/s1_run.json` (S1 caches; per-file SHA-256s in each cache key):
     `b6838c085adf22e8ba0dffbc6e1065772cf7900cfd299a768248da5690958297`
+
+## 2026-11-27: edge_pipeline Phase 4c review rulings and Phase 5 scope (owner-approved; recorded before any Phase 5 run)
+
+- **Ruling 1: regions v1 (h 0.5, L_min 8, φ 0.5) are accepted for the training layer.**
+  - Known limitation: false merges on the 42 are 0.458 for lightness-like m and 0.477 for b, against 0.128 for
+    chromatic m.
+  - Cause: the ISD-aware region distance discounts along-ISD differences.
+- **Ruling 2, implementation choices:**
+  - **Marker definition:** markers are the basin lakes of depth h, i.e. the regional-minimum plateaus of the h-minima
+    transform HMIN_h(f) = reconstruction by erosion of f + h over f, kept if ≥ the minimum marker area. Accepted.
+  - S1 in the edges environment: accepted. That environment's lock hash goes into the region provenance, so every
+    bundle lists both env hashes.
+- **Ruling 3: the existing loss code (origin/illumination-pipeline, 19a1abd) is not used as is.**
+  - It trains on 384 px crops without the split guard. Any model trained with it has therefore seen test images and
+    cannot be evaluated on the test split.
+  - Plan note only (nothing built in this phase). A new training layer will read bundles.
+    - It reuses the Charbonnier smoothness with min-of-pair link weights, the log L = a·ISD parameterisation and
+      R = I / L.
+    - It implements the anchor as designed: stop-gradient q-percentile per region, near-L1 per channel, per-pixel
+      averaging, with masks.
+    - It drops the two extra terms for the first run, and adds full-image training, the split guard, the metrics/
+      grader and a per-image optimisation utility.
+- **Housekeeping, before the sizing runs:**
+  - Rewrite the bundles of both configs (working_default_regions_v1, illum_only_regions_v1) with the edges-env lock
+    hash in the region provenance.
+  - Check that w, the region ids and the masks are byte-identical to the Phase 4c bundles, 80 / 80 per config. Only
+    provenance and hashes may change.
+  - Record the new hashes here.
+- **Read-only checks (reported with Phase 5):**
+  - Grep all local and remote branches for region_quantile and for any quantile-based anchor; report each location,
+    commit and signature.
+  - Report the exact parameterisation in pipeline/losses.py and train_illum.py: whether log L = a·ISD has any extra grey
+    or brightness component or offset, and how the ISD is sampled per pixel.
+- **Phase 5, sizing** (decides the order of build steps 5–8):
+  - Sizing only: no adoption decisions and no threshold tuned on labels. Train + val only, with the 42 and the 38
+    reported separately throughout.
+  - **Registered in METRICS.md before any run** (the Phase 4b registrations stand):
+    - i-split causes: each split i pair is assigned to (a) a keep_split whose covering node lies on the i edge itself
+      (a material false positive), (b) a keep_split from a nearby, distinct material edge, (c) an appearance-veto
+      refusal, or (d) no merge path.
+    - The lightness-like share, by the Study 1 class, of region false merges (m and b separately) and of relaxation
+      confusion (combined form).
+    - θ sizing for a candidate θ-based p_mat resolver:
+      - among the lightness-like m and b pairs that are falsely merged or relaxed, the share θ could reach;
+      - θ's separation (AUC) between those pairs and i pairs, with the pair-level θ from the existing pair code;
+      - no operating threshold is chosen.
+  - **Run:**
+    - partH, as planned in the merged prompt: (a) b pairs subtracted by step − material, split by geometry cover and by
+      lightness-like vs chromatic; (b) m and i pairs relaxed only through geometry, and combined-w recall and confusion
+      with geometry not relaxing alone (gated definition); (c) glossy shares of confusion and recall failures, and the
+      pairs with a bare metal or glass side where it was recorded. Written to outputs/sizing/partH.md, labelled
+      "diagnostic, sizing only". The continuation override is not re-tested.
+    - All Phase 4b registrations, and the new registrations above.
+  - **Report:** a ranking table over the candidates:
+    - build step 5, the b-edge policy;
+    - build step 6, the geometry gate (evidence = the post-subtraction relaxed set ∪ b-adjudicated nodes) plus the
+      depth-edge region option;
+    - build step 7, the continuation override;
+    - build step 8, linking, then pass-2 resolvers and the global anchor;
+    - the θ-based p_mat resolver;
+    - working_default − piece_drop.
+  - **For each candidate:**
+    - the weight-level ceiling: the recall and confusion_long it can address (weighted, 95% image-bootstrap CIs), on
+      final w and on the illumination term;
+    - the region-level ceiling: the false merges and i splits it can address;
+    - dependencies (e.g. the gate's cost on b edges until step 5 exists; the brightness bound needing linking);
+    - an order, with reasons. The owner decides.
+  - Stop after Phase 5 and report.
