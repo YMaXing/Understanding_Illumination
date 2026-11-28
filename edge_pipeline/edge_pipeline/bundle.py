@@ -6,6 +6,8 @@ Per image, two files in <bundle_dir>/:
                                      Multiply neighbour differences by it, never divide.
     w_illum_term     float32 (H, W)  T_illum(R_i)  (diagnostic; the evaluation harness reads it)
     w_geom_term      float32 (H, W)  T_geom(R_g)   (diagnostic)
+    isd              float32 (H, W, 3) (schema 0.4) the ISD n for log L = a n: material_edges' own input (the
+                                     resize-512 ViT map), unit length, oriented to a positive component sum
     group_ids        int32 (H, W)    only when a region source exists; absent when null (working_default)
     mask/<name>      bool (H, W)     emitted policy masks
     graph/*          the final edge graph (graph.EdgeGraph.to_arrays)
@@ -48,6 +50,11 @@ MASK_NAMES = ("unresolved", "glossy_eval_exclusion", "thin_shadow_deferral")
 MASK_STATUS = ("emitted", "disabled", "n/a: no source")
 
 
+ISD_META = {"source": "material_edges input: the stored resize-512 ViT ISD map (provenance.inputs.isd), normalised as "
+                      "boundary_strength does, oriented to a positive component sum", "dtype": "float32", "shape": "(H, W, 3)",
+            "use": "log L = a * isd (Phase 5 review ruling 2)"}
+
+
 class BundleError(ValueError):
     pass
 
@@ -69,6 +76,7 @@ class Bundle:
     resolver_log: list[ContourLog] = field(default_factory=list)
     created: str = ""
     region: dict | None = None          # {"arrays": {name: array}, "meta": {...}} with a region source, else None
+    isd: np.ndarray | None = None       # schema 0.4: float32 (H, W, 3), unit, positive sum
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -102,6 +110,9 @@ class Bundle:
                 raise BundleError(f"provenance.{key} missing")
         if not isinstance(self.provenance["env"], dict) or not self.provenance["env"].get("env_hash"):
             raise BundleError("provenance.env.env_hash missing")
+        if self.isd is not None:
+            if self.isd.dtype != np.float32 or self.isd.shape != (H, W, 3) or not np.all(np.isfinite(self.isd)):
+                raise BundleError("isd: finite float32 (H, W, 3) required")
         if self.region is not None:
             ra = self.region["arrays"]
             if self.group_ids is None or not np.array_equal(ra["s2"], self.group_ids):
@@ -115,6 +126,8 @@ class Bundle:
     # ---- files
     def arrays(self) -> dict[str, np.ndarray]:
         a = {"w": self.w, "w_illum_term": self.w_illum_term, "w_geom_term": self.w_geom_term}
+        if self.isd is not None:
+            a["isd"] = self.isd
         if self.group_ids is not None:
             a["group_ids"] = self.group_ids
         for k in sorted(self.masks):
@@ -130,6 +143,8 @@ class Bundle:
         groups = ({"source": None, "status": NO_REGION_SOURCE} if self.group_source is None
                   else {"source": self.group_source, "status": "emitted"})
         extra = {} if self.region is None else {"region": self.region["meta"]}
+        if self.isd is not None:
+            extra["isd"] = ISD_META
         return extra | dict(bundle_schema=SCHEMA_VERSIONS["bundle"], schema_versions=dict(SCHEMA_VERSIONS), stem=self.stem,
                     shape=list(self.shape), w_min=self.w_min, groups=groups, masks=dict(sorted(self.mask_status.items())),
                     deltas=[dict(module=d.module, version=d.version, label=d.label, tag=d.tag, n=int(len(d.idx)))
@@ -177,6 +192,6 @@ def read(bundle_dir: str | Path, stem: str) -> Bundle:
                a.get("group_ids"), meta["groups"]["source"], {k[5:]: v for k, v in a.items() if k.startswith("mask/")},
                dict(meta["masks"]), deltas, logs, meta.get("created", ""),
                None if "region" not in meta else dict(arrays={k[7:]: v for k, v in a.items() if k.startswith("region/")},
-                                                     meta=meta["region"]))
+                                                     meta=meta["region"]), a.get("isd"))
     b.validate()
     return b

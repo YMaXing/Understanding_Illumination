@@ -54,7 +54,7 @@ def bundle_from_run(run: PipelineRun, cfg: PipelineConfig, created: str = "") ->
                                 s1_key={kk: k[kk] for kk in ("version", "params", "n_units", "units_npz_sha256", "code_sha256",
                                                              "env_lock_sha256")}))
     b = Bundle(run.stem, o.w, o.w_illum_term, o.w_geom_term, run.graph, prov, float(cfg.policy.weight.w_min),
-               o.group_ids, o.group_source, dict(o.masks), dict(o.mask_status), list(run.deltas), logs, created, region)
+               o.group_ids, o.group_source, dict(o.masks), dict(o.mask_status), list(run.deltas), logs, created, region, run.isd)
     b.validate()
     return b
 

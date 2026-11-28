@@ -63,6 +63,18 @@ def _cast(a: np.ndarray, spec_dtype: str) -> np.ndarray:
     raise TypeError(f"no exact cast {a.dtype} -> {want}")
 
 
+def isd_field(isd_raw: np.ndarray) -> np.ndarray:
+    """The bundle's ISD (Phase 6 Part A; Phase 5 review ruling 2): exactly the array material_edges.boundary_strength
+    consumes (the stored resize-512 ViT map, read with cv2 IMREAD_UNCHANGED; its lines `u = isd.astype(np.float64)`,
+    `u /= np.maximum(np.linalg.norm(u, axis=-1, keepdims=True), 1e-12)`, `u = u.astype(np.float32)`), then oriented to
+    a positive component sum (common.unit's rule: negate where the float64 unit vector's sum < 0). float32 (H, W, 3)."""
+    u = np.asarray(isd_raw).astype(np.float64)
+    u /= np.maximum(np.linalg.norm(u, axis=-1, keepdims=True), 1e-12)
+    neg = u.sum(-1) < 0
+    u32 = u.astype(np.float32)
+    return np.where(neg[..., None], -u32, u32).astype(np.float32)
+
+
 def attribution_net(z) -> np.ndarray:
     """DIAGNOSTIC ONLY: 0 where w_net >= 0.5, else 1 depth / 2 fold / 3 laplacian (first channel attaining the min)."""
     ch = np.stack([z[k].astype(np.float32) for k in ("depth_w_net", "fold_w_net", "laplacian_w_net")], 0)

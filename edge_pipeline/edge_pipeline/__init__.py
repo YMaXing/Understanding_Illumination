@@ -14,6 +14,6 @@ SCHEMA_VERSIONS = {
     "evidence": "0.2",    # 0.2: step maps at full resolution; h35.dropped_short, h35.illum_final
     "resolver": "0.3",    # 0.3: tagged deltas, per-label adjudication; 0.2: results carry the examined nodes
     "policy": "0.3",      # 0.3: weight function implemented; unresolved on adjudicated[p_illum]; 0.2: r_sub
-    "bundle": "0.3",      # 0.3: graph schema 0.3 arrays, delta tags; 0.2: environment hash in provenance
+    "bundle": "0.4",      # 0.4: isd field (Phase 6); 0.3: graph schema 0.3 arrays, delta tags; 0.2: environment hash
     "cache": "0.1",
 }

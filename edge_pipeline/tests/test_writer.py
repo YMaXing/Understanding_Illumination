@@ -41,6 +41,8 @@ def test_round_trip_standalone_reader(written):
     assert p["env"]["env_hash"] == file_sha256(LOCK) and p["graph_hash"] == run.graph.content_hash()
     assert set(p["inputs"]) == {"image", "isd", "raw", "geom", "export", "export_info"}
     assert [x["tag"] for x in r["meta"]["deltas"]] == [d_.tag for d_ in run.deltas]
+    assert r["meta"]["bundle_schema"] == "0.4" and r["isd"].dtype == np.float32 and r["isd"].shape == r["w"].shape + (3,)
+    assert np.array_equal(r["isd"], run.isd) and (r["isd"].astype(np.float64).sum(-1) > 0).all()
 
 
 def test_full_reader_agrees(written):

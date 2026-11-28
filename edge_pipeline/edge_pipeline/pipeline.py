@@ -38,6 +38,7 @@ class PipelineRun:
     provenance: dict
     w_geom: np.ndarray = field(repr=False, default=None)
     regions: object = field(repr=False, default=None)          # regions.RegionOutput when the policy has a region source
+    isd: np.ndarray = field(repr=False, default=None)          # adapters.isd_field: the detector's ISD, unit, positive sum
 
     @property
     def deltas(self):
@@ -71,7 +72,7 @@ def run(cfg: PipelineConfig, setname: str, stem: str, path: str = "auto") -> Pip
     if cfg.policy.regions.source is not None:
         reg = build_regions(cfg, setname, stem, ev, g, prov)
         out.group_ids, out.group_source = reg.group_ids, cfg.policy.regions.source
-    return PipelineRun(stem, config_hash(cfg), g0, g, steps, out, prov, w_geom, reg)
+    return PipelineRun(stem, config_hash(cfg), g0, g, steps, out, prov, w_geom, reg, AD.isd_field(ev.get("isd.map")))
 
 
 def region_inputs(setname: str, stem: str, ev, g, prm):

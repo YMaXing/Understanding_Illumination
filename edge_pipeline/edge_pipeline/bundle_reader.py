@@ -10,6 +10,7 @@ bundle whose arrays or metadata disagree with it.
     b["group_ids"]             # None when meta["groups"]["status"] == "n/a: no region source"
     b["masks"]                 # {name: bool (H, W)} for emitted masks
     b["region"]                # None, or the region slot: s1_units, s2, rag, merge_log, mask/<band|small|sky|saturated>, meta
+    b["isd"]                   # schema 0.4: float32 (H, W, 3) unit ISD n (positive sum) for log L = a n; None in 0.3
     b["meta"]["provenance"]    # config hash, component versions, input SHA-256s, env hash
     read_bundle(d, stem, expect_env_hash="...")   # also refuse a bundle written under another env.lock
 
@@ -27,7 +28,7 @@ from pathlib import Path
 
 import numpy as np
 
-READS_BUNDLE_SCHEMA = ("0.3",)
+READS_BUNDLE_SCHEMA = ("0.3", "0.4")      # 0.4 adds the isd field
 
 
 class BundleHashError(ValueError):
@@ -71,7 +72,7 @@ def read_bundle(bundle_dir, stem: str, expect_env_hash: str | None = None) -> di
     w = arrays["w"]
     if w.dtype != np.float32 or w.ndim != 2 or not np.all(np.isfinite(w)) or w.min() < np.float32(meta["w_min"]) or w.max() > 1:
         raise BundleHashError(f"{stem}: w must be finite float32 (H, W) in [w_min, 1]")
-    return {"stem": stem, "w": w, "w_illum_term": arrays["w_illum_term"], "w_geom_term": arrays["w_geom_term"],
+    return {"stem": stem, "w": w, "w_illum_term": arrays["w_illum_term"], "w_geom_term": arrays["w_geom_term"], "isd": arrays.get("isd"),
             "group_ids": arrays.get("group_ids"), "masks": {k[5:]: v for k, v in arrays.items() if k.startswith("mask/")},
             "graph": {k[6:]: v for k, v in arrays.items() if k.startswith("graph/")}, "meta": meta,
             "region": None if "region" not in meta else {"meta": meta["region"],
