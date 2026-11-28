@@ -5138,3 +5138,51 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `edge_pipeline/outputs/fresh38/det/run.json`: `12bdebd6974e1fff3d26190aeb22128f21466624ab76feac54ef698715ffcfc8`
   - `edge_pipeline/outputs/fresh38/frozen_runner/run_log.json`: `806ac13a17ee365ed673e511445993e6c4681ae94e03618a88ff6e5d40fa20bd`
   - Per-file SHA-256s for every cache of the 38 are in caches.json; per-image bundle content hashes are in bundles.json.
+
+## 2026-11-27: edge_pipeline Phase 4b review rulings (owner-approved; recorded before Phase 4c runs)
+
+- **Ruling 1:** the ruling-2 inference is correct; release leave-one-out is void as well. The valid prices are H35-SB,
+  release alone and piece_drop leave-one-out.
+- **Ruling 2, geometry gate evidence source** (replaces the unruled lean in the Phase 0 rulings, item 4):
+  - Geometry relaxes only where the post-subtraction relaxed set, or a node adjudicated as b, supports it.
+  - Raw-step evidence is rejected: at an occlusion edge that coincides with a material edge, the material's own luma
+    change fires the raw step.
+  - Known cost: 075-style b edges lose geometry relaxation until b-edge handling exists. Whether build steps 5 and 6
+    are built together is decided after Phase 5.
+- **Ruling 3, order:** Phase 4c next, then Phase 5 (on a separate go-ahead).
+- **Ruling 4, plan note only (nothing built here):** the first U-Net run's config (working_default vs
+  illumination-only w) and λ_m are chosen by a loss-level sweep on the training side, after 4c.
+- **Phase 5 registrations:** written into METRICS.md in this phase, before any Phase 5 run.
+  - Source decomposition of recall and confusion_long (illumination only, geometry only, both), under the merged-band
+    rule and under the contour diagnostic, with the 42 and the 38 separate.
+  - Gate sizing for pairs that geometry alone relaxes: m pairs (harm the gate removes) and i / b pairs (recall the gate
+    costs). Each is split by the evidence a gate would see: raw step in the geometry band, a post-subtraction relaxed
+    node, a b-adjudicated node (none in working_default), or none.
+  - Channel attribution for those pairs (occlusion, fold, Laplacian), at network resolution, as a diagnostic.
+  - Already ruled: unresolved nodes by the annotated pair type crossing them (adke_neel_037 separately); attribution
+    on final w and on the illumination term.
+- **Phase 4c scope (region builder spec v1, config working_default_regions_v1; working_default unchanged):**
+  1. Implement it. Each OPEN item is proposed and recorded here before the first labelled run, and flagged with my
+     lean in the report. The h grid is registered in METRICS.md before the run.
+  2. Run the selection on the 42 with the registered grid and rule.
+  3. Run the confirmation on the 38 with the registered criterion: the selected config beats the naive version on
+     false merges and S1 units alone on i splits, both by the paired 95% image-bootstrap bound.
+  4. Only if the confirmation passes, write bundles for all 80 train + val images in two configs:
+     working_default_regions_v1, and illum_only_regions_v1 (w = clip(T(R_i), 0.05, 1) with the same regions, so
+     geometry never relaxes). The two configs must have distinct config hashes. If the confirmation fails, no training
+     bundles are written; stop and report.
+  - Gate: everything in the spec's gate section, on the 42 (selection) and the 38 (confirmation), with both
+    baselines. Region outputs and bundles are deterministic (two runs, identical hashes). Bundles round-trip through
+    bundle_reader, 80 / 80 per config. The test-split guard refuses all test images.
+  - Report: the OPEN-item choices, each with my lean; the selection table over the full grid, the selected config and
+    the confirmation result with CIs; false merges on lightness-like vs chromatic m pairs, coverage, and the per-image
+    region count and area distribution; merge-log statistics (merges, cannot-link refusals, appearance-veto refusals).
+- **Read-only check of the loss code**, reported with Phase 4c. Nothing is edited, nothing is trained, nothing is
+  written outside edge_pipeline/outputs/.
+  - Report: location (repo, path, branch, commit) and how it reads bundles; the smoothness term (Charbonnier ε, the
+    gradient operator, luma vs per channel, how w is applied, the reduction); the material term (the anchor statistic
+    and the near-L1 form with its ε, per-channel handling, the reduction, non-connected group ids, masks); the
+    parameterisation and every other loss term; the network metrics; the training-loop status; any per-image
+    optimisation utility.
+  - If the loss runs standalone: both terms once on one train image at L = constant, R = I, without writing anything.
+- Stop after Phase 4c and report.

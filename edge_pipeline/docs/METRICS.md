@@ -169,3 +169,36 @@ question.
   the relaxed set and components taken from {T(R_i) < 0.5}.
 - Prices are conditional on the geometry term. Every resolver is re-priced after any change to it (the build-step-6
   gate, its thresholds, γ_geom). Phase 5 sizing reports both bases.
+
+## Phase 5 sizing registrations (registered in Phase 4c, 2026-11-27, before any Phase 5 run)
+
+Phase 4b review, 2026-11-27. Every item is reported for the 42 and the 38 separately (v1.1 labels, working_default
+bundles), |s(4)|-weighted and unweighted, with 95% image-bootstrap CIs where it is a rate. Descriptive sizing: nothing
+here is an adoption criterion.
+
+- **Source decomposition of recall and confusion_long.** A relaxed zone pixel is illumination-only (T_i < 0.5 ≤ T_g),
+  geometry-only (T_g < 0.5 ≤ T_i) or both (T_i < 0.5 and T_g < 0.5).
+  - A counted pair (recall: wrel; confusion_long: wrel_long) takes the source "illumination only" if every counted
+    zone pixel is illumination-only, "geometry only" if every one is geometry-only, and "both" otherwise. The counted
+    pixels are relaxed for recall, and relaxed and long for confusion_long.
+  - The rate is reported as the sum of the three source parts.
+  - Confusion_long is decomposed under the merged-band rule (the metric) and under the contour diagnostic.
+- **Gate sizing for pairs that geometry alone relaxes** (pass/fail cells whose source is "geometry only"):
+  - m pairs (the harm a gate would remove), on wrel and on wrel_long; i / b pairs (the recall a gate would cost),
+    on wrel.
+  - Each pair is split by the evidence available to a gate. Evidence region (primary): the 8-connected components of
+    {T_g < 0.5} that contain the pair's relaxed zone pixels, i.e. the geometric band the pair crosses. Secondary: those
+    zone pixels dilated by 3 px.
+  - Classes, first match: a b-adjudicated node in the region (none exist in working_default); else a post-subtraction
+    relaxed node (a = 1); else a raw step node; else none.
+- **Channel attribution for those pairs** (diagnostic, network resolution):
+  - Each geometry-relaxed zone pixel (r, c) is mapped to the network grid at (⌊r·h/H⌋, ⌊c·w/W⌋), and its channel is read
+    from `geom.attribution_net`: 1 occlusion (depth), 2 fold, 3 Laplacian, 0 not relaxed at network resolution.
+  - A pair takes the channel that holds a strict majority of its mapped pixels, else "mixed".
+- **Unresolved nodes by the annotated pair type crossing them:**
+  - A node is crossed by pair q if it lies within 1 px of q's A–B segment (`m_confusion.seg_hits`).
+  - Reported: unresolved nodes crossed by at least one i, b and m pair (a node can count under several types) and
+    crossed by none; pairs of each type crossing at least one unresolved node.
+  - adke_neel_037 is listed separately and also shown with the image excluded.
+- **Attribution:** on final w (primary) and on the illumination term (diagnostic), in the forms above, with the void
+  rule (`harness.arm_valid`).
