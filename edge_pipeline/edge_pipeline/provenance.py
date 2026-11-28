@@ -53,3 +53,16 @@ def env_info() -> dict:
 def input_hashes(paths: dict[str, str | Path]) -> dict[str, str]:
     """{name: SHA-256} for the input files a component read (sorted by name)."""
     return {k: file_sha256(paths[k]) for k in sorted(paths)}
+
+
+def s1_env_info(lock_sha256: str) -> dict:
+    """Environment record of the S1 stage (the ../edges uv project, which holds the frozen step functions and
+    scikit-image; Phase 4c review ruling 2): its uv.lock SHA-256 (must equal the one recorded in the S1 cache key) and
+    the pinned versions of the packages S1 uses, read from that lock file."""
+    import tomllib
+    lock = LOCK.parents[1] / "edges" / "uv.lock"
+    if file_sha256(lock) != lock_sha256:
+        raise ValueError("edges/uv.lock differs from the one the S1 cache was built with")
+    pk = {p["name"]: p.get("version") for p in tomllib.loads(lock.read_text()).get("package", [])}
+    return {"env_hash": lock_sha256, "lock_file": "edges/uv.lock",
+            "versions": {k: pk.get(k) for k in ("numpy", "scipy", "scikit-image")}}
