@@ -5863,3 +5863,143 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - **Read-only check** (for the first-run attribution): confirm that the grader's per-pair output joins the harness's
     per-pair cells by pair id; report key alignment and counts on the 42 and the 38.
   - Stop after Phase 7 and report. The first run starts on a separate go-ahead, with its evaluation registered there.
+
+## 2026-11-27: Phase 7 results: nolap arm and three-arm A/B, training layer, drift finding (sweep not run), references, smoke test (branch training)
+
+- **Branch training**, created from edge-pipeline at 8996486 (the rulings entry).
+  - Each piece of code was committed before its run.
+  - Three tool bugs were fixed between failed attempts; each failed before writing any output:
+    - phase6_ab --out path (the md render only; ab.json was identical on rerun);
+    - the grade_refs import order;
+    - the grade.headline ER keys (the grader's entries carry rate / k / n).
+  - Tests: edge_pipeline 103 pass; training 11 pass.
+- **Ruling 1, the nolap arm** (export-only; geometry code unchanged):
+  - Gate (`edge_pipeline/tools/geom_nolap_worker.py`: `stage_b.run_geometry` + `outputs.deliverable_w`, with each run
+    folder's own config_resolved.yaml on the cached stage-A outputs):
+    - all three channels reproduce the stored full-resolution w bit for bit on **80 / 80**;
+    - the stored w_net and each channel's w_net are also equal on 80 / 80.
+  - w_geom from depth + fold (`outputs/geom_nolap/<stem>.npz`, keyed to its input SHA-256s): its config is
+    `policy.geometry_source: geom_v1_1_nolap`, hashed only when not the default, so the existing hashes are unchanged.
+  - Config working_default_nolap_regions_v1: hash `53cab9f18f835051e7f9231fb053df12a8d4161dadb0eb3118c8452853701bde`.
+  - Its schema-0.4 bundles for the 80, each 80 / 80:
+    - every array except w and w_geom_term is identical to working_default_regions_v1 (isd, regions, masks, graph);
+    - w_geom_term = clip(w_nolap, 0.05, 1) and w = clip(min(T(R_i), w_geom_term), 0.05, 1);
+    - bundle_reader round-trip and a deterministic second run.
+  - Mean relaxed share of pixels: 0.206, vs 0.298 for working_default_regions_v1.
+  - **[note]** The graph's p_geom label still records the full geom_v1_1 evidence. Only the policy's geometry term
+    changes.
+- **Three-arm A/B** (`edge_pipeline/outputs/phase7/ab.md`; registered outputs as in Phase 6; merged band; pass/fail;
+  weighted; the 42 / the 38):
+
+  | A − B | Δrecall | Δconfusion_long | D(0.25) | λ* | contour-diagnostic D(0.25) |
+  |---|---|---|---|---|---|
+  | working_default − nolap | +0.019 / +0.001 | +0.083 / +0.181 | −0.002 [−0.015, +0.012] / −0.044 | 0.223 / 0.007 | +0.011 / −0.018 |
+  | working_default − illum_only | +0.025 / +0.004 | +0.175 / +0.356 | −0.019 / −0.085 | 0.144 / 0.011 | +0.010 / −0.036 |
+  | nolap − illum_only | +0.007 / +0.003 | +0.092 / +0.175 | −0.016 [−0.027, −0.008] / −0.041 | 0.073 / 0.016 | −0.001 / −0.018 |
+
+  - Weight-level order by D(0.25), on both sets: illum_only ahead of nolap, nolap ahead of working_default.
+  - On the 42 under the contour diagnostic, working_default is ahead of nolap, which is ahead of illum_only.
+  - The Laplacian channel accounts for about half of geometry's confusion on the 42 and about half on the 38.
+  - Informative only (ruling 2).
+- **Ruling 2, recorded:** illum_only passes the weight-level adoption criterion at λ = 0.25 on both sets.
+  - Against working_default: D(0.25) −0.019 [−0.037, −0.001] on the 42 and −0.085 [−0.101, −0.070] on the 38, i.e.
+    working_default − illum_only is negative.
+  - It is robust on the 38. On the 42 it depends on the length rule: the contour diagnostic is near even, +0.010
+    [−0.004, +0.025].
+  - Every built arm goes to the sweep: working_default_regions_v1, working_default_nolap_regions_v1, illum_only_regions_v1.
+- **Environment:**
+  - Torch work runs in geometry/dedicated (torch 2.14.1+cu130, RTX 4090 Laptop; uv.lock
+    `77f8eb0379a56db1594996efb17745442f54d90e7ea309b848ace814b7da1a06`, recorded in every run record).
+  - That env has the grader's dependencies but at other versions (numpy 1.26 vs 2.5.4, opencv 4.11 vs 5.0), so
+    grading runs in-process in the grader's own pinned env (metrics/). Predictions are formed there as ℓI − a·n from the
+    grader's loader.
+  - Nothing was installed.
+- **Part A, the loss** (`training/training/loss.py`), as specified. Unit tests pass:
+  - S = 0 at constant a; the anchor carries no gradient; each mask is excluded from both the statistic and the loss;
+  - the vectorised quantile equals numpy's quantile per region (random data, ties, non-connected labels);
+  - a constant shift of a leaves S and M unchanged;
+  - S equals the existing branch's IlluminationSmoothnessLoss to rel 1e-12.
+  - **[flag, mine] "S = 0 at a = constant" and the shift invariance hold exactly only for a constant n.**
+    - With the per-pixel ISD, log L = (a + c)·n changes by c·n(x), so the global offset of a is not an exact null
+      direction of S, M or the grader (the grader is invariant only to per-channel constant offsets).
+    - The tests use constant n, plus a documented real-n test: S at a = 1 is 0 < S < 0.05.
+- **Part B and the sweep: the registered material term drifts; the sweep is not run** (`training/outputs/phase7/
+  drift.json`; label-free, no grader, no labels).
+  - Run: 3 train images, working_default_regions_v1, Adam lr 0.01, a fixed 3000 steps.
+  - The median a over anchored pixels moves linearly:
+    - λ_m 1: −9.9 / −19.9 / −29.8 at steps 1000 / 2000 / 3000, i.e. about lr per step, on all three images;
+    - λ_m 0.1: −7 to −10 by step 3000;
+    - λ_m 0.01: −0.5 by step 3000, still moving.
+  - The masked pixels (band, sky, saturated, small regions) are not pulled and lag behind, which opens steps in log L
+    at region boundaries.
+  - Diagnostics only:
+    - q 0.5 with stop-gradient does not drift (median a ≤ 0.7 at λ_m 1);
+    - q 0.95 with the gradient through the anchor still drifts on 2 of 3 images (to about −28).
+  - **[flag, mine] Cause:**
+    - In every channel, 95% of a region's eligible pixels lie below its q = 0.95 anchor. The near-L1 term pushes them
+      all up on every step.
+    - One scalar a per pixel cannot absorb within-region chroma, so that push never vanishes. The re-computed anchor
+      follows the pixels, so the loss is nearly flat along the drift.
+    - The loss-change stop rule fires while a still moves (e.g. λ_m 1, lr 0.01 stopped at step 2026 with median a
+      −20).
+    - So the "converged" a, and every grader score, depends on lr and the stop rule, and the sweep's selection of λ_m
+      would track the artefact.
+  - The U-Net shows the same tendency: in the smoke test, the median a fell from 0 to −0.18 over 200 steps.
+  - Options (for the owner; none taken):
+    1. q = 0.5 (no drift, but the anchor is no longer the lit level);
+    2. a one-sided or asymmetric penalty matched to q (pinball with weights q / 1 − q makes the q-quantile a fixed
+       point);
+    3. a drift-free anchor (fixed from log I, or updated slowly);
+    4. projecting out the per-region mean of the M gradient (no net push per region).
+  - Option 2 is my lean: it keeps the q-quantile "lit level" semantics and has a fixed point by construction.
+- **Part D, reference rows** (`training/outputs/phase7/refs.json`; grader headline with its CIs):
+  - Existing Retinex: only `metrics/core/retinex.classic_retinex` on metrics-v1 65f8c5c and the working copy. It is
+    classic, not colour, Retinex. The MIT colour form is implemented in `training/training/retinex.py`.
+
+  | row | train Split | train ER_i / ER_m / Leak / Long-range | val Split | val ER_i / ER_m / Leak / Long-range |
+  |---|---|---|---|---|
+  | trivial (ℓR = ℓI) | 0.4996 [0.4989, 0.5000] | 0.999 / 0.000 / 0.403 / 0.899 | 0.5000 | 1.000 / 0.000 / 0.428 / 0.924 |
+  | classic Retinex (threshold 0.005, configured) | 0.4996 | 0.999 / 0.000 / 0.469 / 0.899 | 0.5000 | 1.000 / 0.000 / 0.527 / 0.924 |
+  | colour Retinex, selected T_Y 0.05 / T_ρ 0.005 | 0.5068 [0.4989, 0.5140] | 0.993 / 0.020 / 0.444 / 0.890 | 0.5190 [0.5045, 0.5440] | 1.000 / 0.038 / 0.508 / 0.911 |
+
+  - All 20 colour configs are worse than the trivial row on train Split (0.507 to 0.951). The selected one is the
+    grid's most-to-R corner, as the existing classic Retinex note says ("best when all-R").
+  - Secondaries (validated: the layer's ER_i / ER_m equal the grader's on every row):
+    - Δr-only on i equals ER_i here: 0.999 / 0.993 train, because i pairs fail on E itself.
+    - Mean E on i: trivial 1.73 train.
+    - The glossy and non-glossy Splits, and the metal / glass ER (22 i and 126 m marked pairs in train, 18 m in val),
+      are in refs.json.
+- **Part E, U-Net smoke test** (`training/outputs/phase7/smoke.json`; placeholder config working_default_regions_v1 at
+  λ_m 0.1, not a selection):
+  - Step time median 0.093 s (p90 0.122) and peak memory 3.69 GiB at full 1023×768 resolution with AMP. No NaN.
+  - Loss: the first-10-step mean is 0.374 and the last-10 mean 0.227; the trend is periodic because 60 images cycle.
+  - Determinism: the first-step loss is 0.30422642827 in both of two independent runs.
+  - End-to-end grader call on one val image (acharya_mrudula_039, 101 pairs, 0.06 s, no warnings): Split 0.5, ER_i
+    1.0, ER_m 0.0, Leak 0.167, Long-range 0.733. Trivial on that image: Split 0.5, Leak 0.111.
+  - **[flag, mine]** The exposure-shift augmentation reaches only the loss: the input is mean-subtracted, and adding c
+    to log I shifts log R and every anchor by c. So it has no effect on S, M or the input; it is a no-op as specified.
+- **Read-only join check** (`training/outputs/phase7/join_check.json`): the grader's per-pair (image, id) and the
+  harness's (stem, "t=" + t) match one to one.
+  - The 42: 4213 / 4213 (i 1900, b 328, m 1985), with no keys on one side only and types agreeing on all.
+  - The 38: 1778 / 1778 (i 939, b 217, m 622).
+- **Visual set** (registered rule; `training/outputs/phase7/visual_set.json`):
+  - Non-glossy: visaria_keval_037, amir_adnan_071, acharya_mrudula_073, gade_surabhi_008 (val).
+  - Glossy: visaria_keval_094, taiwei_cui_097, visaria_keval_036 (val).
+  - The L and R renders await the sweep.
+- **Not delivered, pending the drift ruling:** the full sweep grid and its selection and confirmation, the per-arm
+  secondaries at the selected λ_m, the rank agreement between weight-level D(0.25) and decomposition-level Split, the
+  visual-set renders, and the convergence statistics over the sweep.
+- **Outputs** (SHA-256):
+  - `edge_pipeline/outputs/phase7/nolap_gate.json`: `fac2c41630f3efb1ff13403cc2a088bb3fd99695c90335a6551afc5ec8deb24b`
+  - `edge_pipeline/outputs/phase7/nolap_write.json`: `061a868c0f6a30a2fc1ab1c9c632ccb42c11f8b836a1bbd2e86ef4a1b10d5b36`
+  - `edge_pipeline/outputs/phase7/nolap_bundles.json`: `589ec3e0e50dc17177f2c86838463506782e46b640314446dcafbccd0053c51b`
+    (sorted stem:content_hash digest `2de3b7c80f75a3e66f3bf2cf242eb8cebcaec575d132786a8a10c7a58ce36df2`)
+  - `edge_pipeline/outputs/phase7/ab.json`: `5800a9114d50d992eaabac694d4309b7bebb2485217da01fa20e529e3c405f23`
+  - `edge_pipeline/outputs/phase7/ab.md`: `22e021044973afd637779eb542b54d2e00444c9f682afa269eceeb3364675d47`
+  - `training/outputs/phase7/drift.json`: `8e1a8cedd977e8581633161840b593792c0898d2df1b745fc2bf2b2315afdb10`
+  - `training/outputs/phase7/smoke.json`: `9c89fd4842b58ee78598cb1d895cdff2aa541fe9a7e39c94b36e2cc3a2fcb5b1`
+  - `training/outputs/phase7/smoke_grade.json`: `88edb0ed083f6e4f438d88a57b67b5070984529ab9a3059185c4c9844f65a86c`
+  - `training/outputs/phase7/refs.json`: `c831499ecb8dfe572fe8c1dac37e60cac4c55c1801bf880d0b2a114364d37cb5`
+  - `training/outputs/phase7/join_check.json`: `9166801ffb169fd1a0cb2b11356f84ee5b67cfa91fd7b9c9697a97b8daf1928c`
+  - `training/outputs/phase7/visual_set.json`: `aae98cdeac6261e38072da555b6f30b988e9952307c868c98181a5e0ed0c0d16`
+  - `training/outputs/phase7/m_classes_metal.json`: `07b5cea63b51eeeef2880bee7a117748bbe5e6ce94686312b3b25ebf6ead413f`
