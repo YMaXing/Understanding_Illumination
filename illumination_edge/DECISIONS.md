@@ -6992,3 +6992,53 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `features/<stem>.json` (80 per-pair feature files, 3.9 MB): SHA-256 of the sorted "file:sha256" lines
     `1fdcea5cfc5376e738afc54f48f4568813004cbaf08c63f6a7c5a8ccd2c04495`
 - Stopped after the combination. These entries merge after both phases stop.
+
+## 2026-11-28: Phase 8d (parallel): Phase 8c findings recorded; scope; registration (before the first labelled computation)
+
+- **Phase 8c findings, as recorded by the owner:**
+  - The combined cue separates lightness-like m from shadows at AUC 0.72 (train) / 0.73 (val). The colour-blind part,
+    excluding the missing-P indicator, is about 0.65–0.70.
+  - R failed through a scale mismatch: the node-level mode (about −1.4) against annotated shadows (−2.9 to −3.2).
+  - R3 is high-precision, low-recall. X is too sparse. P is the strongest single cue but inconsistent (0.60 / 0.79).
+- **Scope:** owner-approved, CPU-only.
+  - Part A diagnostics (A1, A2), region builder v4 (Part B: evidence-typed support, a two-phase merge, conflict-driven
+    repair), and R3 re-registered at pair scale (Part E).
+  - Branch prep-8d from prep-8c HEAD (1123200); isolation as 8a–8c.
+  - Nothing adopted; the loss-level check after Phase 7d.
+  - **[flag, mine] The scope text arrived truncated**, in the middle of Part E's report list ("the accuracy"), and with
+    no closing order or stop line. I register "the accuracy" as the accuracy of ρ̂ against the annotated shadows' along-n
+    steps (i pairs; METRICS). I run A, then B, then E, and stop after E.
+- **Code:** 52e7622, before any labelled computation. 133 edge_pipeline tests pass, 4 of them new for v4:
+  - cannot-links respected, with and without repairs;
+  - determinism;
+  - support classes;
+  - the v3 config hash unchanged.
+  - v1, v2 and v3 config and region hashes are unchanged: the v4 fields are hashed only for merge_rule two_phase.
+    v3 checked against the Phase 8b bundles' config hashes, 15 / 15.
+- **Label-free work before this entry** (2 smoke images; no annotation read; fake pair positions for Part E):
+  - **v4 timing:** 1–10 s per build.
+  - **The first version's repairs ran to the cap (100) on every conflict-on run.** Two causes:
+    - A repair could undo the previous repair's merge (re-joining K and D), so the original refusal fired again: a
+      ping-pong.
+    - A cut whose new merge was then vetoed let K and D re-merge normally.
+    - Fixed before registration: a repair's own merge is protected, and a cut is made only if its new merge is
+      admissible.
+    - Uncapped, repairs then ended naturally at 111 and 138 on the two images, with rare repeats (≤ 3 per D set), so the
+      cap became 200, a safety bound.
+  - **Part E:** ρ̂ ≈ −2.5 (the deeper mixture component) on the smoke image, from 1,092 contour points.
+- **Registered definitions, the three v4 OPEN items (separation test, two-sided conflicts, the cap), the "other"
+  support class, and the evaluation:** METRICS.md "Phase 8d (parallel)".
+- **Choices (mine):**
+  - **A1:** B is the Γ of the unit pairs the false-merged pair's segment crosses inside its region. Endpoint
+    directions come from an 8 px PCA. The 6 px and 30° tests apply as written, and B's tangent is also required to be
+    collinear.
+  - **v4:**
+    - support is additive over unit edges, with s fixed per unit pair (as v3);
+    - "other" pixels carry weight 0;
+    - the median phase-2 support is taken over all adjacent pairs at the start of phase 2;
+    - each merge's forest edge is the highest-support unit pair, so a cut always splits a region into two adjacent,
+      connected parts;
+    - repairs need admissibility first, and repair merges are protected.
+  - **B5:** i splits are re-classified from the final state; v3 is rebuilt in the same run.
+  - **E:** greedy 8 px point spacing, ± 12 px patch centres along the L₄ gradient, a median fallback for a single
+    component, and group ρ̂ only with ≥ 10 points.

@@ -1005,3 +1005,134 @@ Labels decide only the pair positions (the pair geometry, as in every earlier ph
 - **Out-of-fold scores** give the train report. The model refit on all 60 scores the 20 val images.
 - **Reported:** train (out of fold), val, and the 42 and the 38 (mixed out-of-fold and held-out scores, labelled as
   such); the same metrics as each cue; the final weights.
+
+## Phase 8d (parallel): Part A diagnostics, region builder v4, R3 re-registered (registered 2026-11-28, before the first labelled computation)
+
+Branch prep-8d. CPU only. Train + val only (split100; the test split is refused). The 42 and the 38 are reported
+separately. Phase 7d outputs are never read. Nothing is adopted; the loss-level check comes after Phase 7d.
+Code: `edge_pipeline/regions_v4.py` (builder v4), `cues.py` (Part E), `tools/phase8d.py`.
+
+**Common to all parts:**
+- Pairs: v1.1 i / b / m with the Phase 4b descriptors; Study 1 class per pair.
+- Pair end → S2 region and → S1 unit: patch majority (region_eval.end_label).
+- Rates: |s(4)|-weighted (primary) and counts, with 95% image-bootstrap CIs where marked (harness.boot_index).
+
+### Part A: diagnostics on regions v1 (the working_default_regions_v1 bundles)
+
+- **A2:**
+  - Population: every m or b pair with both ends in one S2 region (a false merge).
+  - S1-level: both ends also lie in one S1 unit. S2-level otherwise.
+  - Reported shares: all, m, b, lightness-like, chromatic, and the false merges behind Part T's b1 splits. Those are the
+    m or b pairs with both ends in the b1 split's R1 or R2 (8b trace records).
+- **A1:**
+  - **Per b1 split:** its defining false merges (as in A2), and for each one that is S2-level, the false-merged S1
+    boundary B. B is the Γ pixels of every unit pair (u, v) crossed by the pair's A–B segment (sampled every 0.5 px)
+    with both u and v in that region.
+  - **Material contour ends:** endpoints (exactly one 8-neighbour) of the 8-components of mat.edges_h29 with ≥ 10 px.
+    Each has an outward direction d: the PCA axis of the component's pixels within 8 px, oriented from their centroid to
+    the endpoint.
+  - **Step contours:** components of step.raw with ≥ 16 px.
+  - **Transferable** iff some endpoint e lies within 6 px of a step pixel s (the nearest one), and some b ∈ B lies within
+    6 px of s, with:
+    - b beyond s along d: (b − e)·d > (s − e)·d;
+    - angle(d, b − e) ≤ 30°;
+    - angle(d, B's local tangent at b) ≤ 30°, the tangent being the PCA of the B pixels within 4 px.
+  - **Reported:** the share of b1 splits with a transferable defining pair (weighted by the i pair's w4, and counts);
+    the b1 splits without a defining pair, and those whose defining pairs are all S1-level.
+
+### Part B: region builder v4 (source region_builder_v4; S1, coverage and keep_split as v1: L_min 8, φ 0.5)
+
+- **B1, support classes** per Γ_uv pixel, the first that applies:
+  - covered: v1's rule; it counts toward keep_split; weight 0 in the support;
+  - step-supported: within 2 px of a relaxed, unsuppressed illumination node (the policy output `relaxed`, a = 1);
+    w_step = 1;
+  - weak ridge: S1 surface f (the S1 cache's surface, SHA-checked) ∈ [0.5, 1), with no graph node within 2 px;
+    w_weak;
+  - no ridge: f < 0.5; w_none = 1;
+  - **other** (my completion; the scope lists four classes): f ≥ 1 without a node, or f ∈ [0.5, 1) next to a node
+    that is not relaxed; weight 0.
+  - **Support:** support_uv = Σ class weights × s_uv, with s_uv = max(0, 1 − d_uv / 2.0) and d_uv = region_distance on
+    the unit statistics, fixed per unit pair. A region pair's support is the sum over its unit edges.
+- **B2, two phases:**
+  - **Phase 1:** in descending support (ties: the regions' smallest unit ids), merge iff there is no cannot-link (a
+    keep_split unit edge between members), and on the regions' current robust statistics:
+    - |Δ·n̄| ≤ δ∥, with n̄ = unit(isd_a + isd_b);
+    - D_mu ≤ 1.0 (lo / 2).
+  - **Phase 2:** every remaining adjacent pair, in descending support. Refused on a cannot-link, vetoed if D_mu > 2.0,
+    else merged.
+  - A refused pair is reconsidered after either region changes (as v1).
+  - **Merge forest:** each merge adds a tree edge between the regions' highest-support adjacent unit pair, labelled with
+    its phase and support.
+- **B3, conflict-driven repair** (phase 2, conflict split on):
+  - **Trigger:** a phase-2 pair refused by a cannot-link, with support ≥ the median support over all adjacent region
+    pairs at the start of phase 2 (per image, label-free).
+  - **OPEN item 1, the separation test (my proposal):** removing a phase-2 tree edge of region X splits it into exactly
+    two connected parts. The cut qualifies iff one part K holds no conflicting unit and is adjacent to the other region,
+    and the other part D holds all of X's conflicting units. Conflicting units are those with a keep_split edge to the
+    other region.
+  - **OPEN item 2, conflicts in both R and R′ (my proposal):** both regions' trees are searched. A single cut on either
+    side resolves the pair, because a cannot-link needs a member on each side. The qualifying cut with the smallest
+    S_old wins (ties: the earlier merge).
+  - **Repair:** iff S_old < S_new, and only if the new merge (K, other region) is admissible after the cut (D_mu ≤ 2.0 on
+    K's statistics). Then remove the edge, merge K with the other region, and re-queue the neighbours.
+    - My reading of "perform the new merge if it is now admissible": a cut that would not enable the merge is not made.
+      Undoing alone only fragments, and in a label-free smoke run it looped.
+  - **Guards:**
+    - phase-1 edges are never cut;
+    - a repair's own merge is protected (never cut), so only original phase-2 merges are cut, each at most once;
+    - deterministic heap order.
+    - A label-free smoke run without the protection ping-ponged to the cap. With it, uncapped runs ended at 111 and 138
+      repairs.
+  - **OPEN item 3, the repair cap (my proposal):** 200 per image, a safety bound.
+  - **Logged per repair:** the cut edge, S_old, S_new, the K, D and other-region units, and whether it merged.
+- **B4, grid:** w_weak ∈ {0.1, 0.3} × δ∥ ∈ {0.1, 0.2} × conflict split {off, on}: 8 configs, × 3 arms = 24
+  (`configs/phase8d/`).
+- **B5, evaluation per config, against v1 and v3** (β 2, 4, 8; rebuilt in the same run), on the 42 and the 38:
+  - false merges (m + b, m by class, b);
+  - i splits by Part T class. These are final-state classes (split_trace mode v1 for v1 and v4, v3 for v3), without
+    the merge-log replay, whose refusals do not map onto repairs.
+  - regions per image;
+  - paired Δ vs v1;
+  - the A2 S1-level share of each config's false merges (all, lightness-like);
+  - **repairs** (labels for evaluation only):
+    - the number per image (median, max, at the cap);
+    - **precision:** the share of repairs whose cut separates the two ends of an annotated m or b pair (end units one in
+      K, one in D). Also among the "evaluable" repairs, those with any annotated pair entirely inside K ∪ D;
+    - the share of repairs that separate the two ends of an i pair (wrong cuts).
+- **B6, bundles:** 24 configs × 80 in `outputs/phase8d/bundles/<config>/`, gated as Phase 8b Part G:
+  - round trip, env_hash, all non-region arrays byte-identical to the arm's v1 bundle, s1_units identical, meta and
+    provenance;
+  - the region hash equals the evaluation run's and is the same across arms; 24 distinct config hashes;
+  - determinism by a second pool, whose folder is deleted once the gate has passed and its hashes are written to
+    bundles.json.
+
+### Part E: R3 re-registered (fresh; the 8c results do not count for it)
+
+- **ρ̂ at pair scale** (label-free, per image):
+  - Step contours: step.raw components with ≥ 16 px. On each, sample points greedily in raster order, every pair of
+    kept points ≥ 8 px apart.
+  - At each point, two 9 × 9 patches (half-size 4, the pair code's usual patch) centred 12 px (3σ at σ 4) either side
+    along the gradient of L₄ = importance.smooth(importance.lum(img), 4).
+  - Patch medians of log-RGB and of the bundle isd (valid pixels). Dark = the lower mean. n̄ as the pair code
+    (normalised sum of the two normalised patch ISDs). Step s = (dark − bright)·n̄.
+  - Darkening steps (s < 0).
+  - **Fit:** a 2-component 1-D Gaussian mixture by EM: means initialised at the 25th / 75th percentiles, variances at
+    var/2, weights ½; 500 iterations or a 1e-10 log-likelihood change; variance floor 1e-4.
+  - ρ̂ = the deeper (more negative) component mean.
+  - **Fallback:** the median of the darkening steps if there are fewer than 10, or if the smaller weight is < 0.1
+    (single component). Undefined below 3.
+- **Groups:** K ∈ {1, 3}. For K = 3, the 8c spherical k-means groups of the DA3 normals.
+  - A point's group is the group at its dark patch centre.
+  - A group's ρ̂ needs ≥ 10 darkening points, else the image ρ̂.
+  - A pair's group is the majority over its dark patch (as 8c).
+- **Per pair (as 8c):** dark side, n̄ and s∥ from the pair code's patch medians; the anchor is the 99.5th percentile of
+  log-RGB·n̄ over valid pixels.
+  - Continuous margin = dark·n̄ + |ρ̂| − anchor. Flag iff margin > m, m ∈ {0, 0.1}.
+- **Reported, on the 42 and the 38:**
+  - flag rates on targets (lightness-like m), controls (i), b and chromatic m, at each m and K;
+  - target recall at control FPR 1%, 2%, 5% (thresholds from the controls' margins);
+  - the AUC of the margin (targets vs controls, unweighted, 95% image-bootstrap CI);
+  - the same split by per-pair ISD angle from grey (< 5°, 5–10°, ≥ 10°).
+  - **Accuracy (the scope's text is truncated at "the accuracy"; my reading):** ρ̂ against the annotated shadows'
+    along-n steps. On i pairs: the median signed and absolute error s∥ − ρ̂, and the shares within 0.25 and 0.5 log
+    units.
