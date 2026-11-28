@@ -13,10 +13,12 @@ the run that produces it. Later additions are allowed but are labelled "added po
   whose type is in `{i, b, m}`: i and b should relax, m should not. The annotations-v1.1 types s and d are excluded
   by name before any aggregation. Any other type (one added later) is refused by the harness rather than scored or
   silently dropped.
-- **Descriptors for v1.1 pairs** (Phase 4): a pair whose id `t=<t>` matches a frozen pair with the same type and the
-  same A / B centres and radii takes the frozen descriptor (w4, edge_pos). Any other i or b pair gets
-  w4 = |`importance.pair_s`(L_4, q, 4)[0]| and edge_pos = its [1], the frozen i / b rule. An m pair needing a new
-  descriptor needs `mconf_decomp.m_record` and is refused until Phase 4b provides it.
+- **Descriptors for v1.1 pairs** (Phase 4b on; the pair code only, Phase 2 ruling 1), for every i / b / m pair:
+  w2 / w4 / w8 = |`importance.pair_s`(L_σ, q, σ)[0]| with L_σ = smooth(lum(img), σ); edge_pos for i / b =
+  `pair_s`(L_4, q, 4)[1]; edge_pos for m = s_b of `m_confusion.seg_profile`(log_rgb(img), unit ISD at the rounded
+  segment midpoint, q), the s_boundary that `walkthrough._desc_one` uses. On the 42 these reproduce desc_*.json exactly
+  for every pair shared with the frozen labels (Phase 4b gate). (Phase 4 took the frozen descriptor for shared pairs
+  and recomputed only the 2 changed i / b pairs.)
 - Frozen labels are used for parity only, in Phases 3–4.
 - After parity, the single label source is `metrics/annotations` at tag `annotations-v1.1`, for the 80 train + val
   images. labels_v2 is not mixed in.
@@ -114,6 +116,17 @@ counts as harm.
     T(R_g) ≥ 0.5): how often, |s(4)|-weighted, the skeleton rule agrees with the contour-length rule (pair-level
     wrel_long), and confusion_long under each rule. If they disagree materially, the owner rules before any
     comparison uses the combined form.
+  - **Ruling (Phase 4 review ruling 1, 2026-11-27): the merged-band rule stands** as the intended meaning, with c = 0.
+    It agrees exactly with the contour rule on single-contour components. It differs where chained fragments form one
+    continuous relaxed band in w, which the loss sees as one band. The combined confusion_long is not provisional.
+    - **Known limitation:** a long band crossed near its tip is over-counted (the pair sees a band that is long
+      elsewhere).
+    - **Not comparable with legacy:** combined and legacy levels measure different things (length rule, no geometry
+      exemption). Legacy stays as the history and is never differenced against combined.
+    - **Diagnostic, never used for adoption: "contour rule on the combined relaxed set".** Confusion_long with
+      long(x) = [x ∈ Z_w and x's nearest illumination node pixel lies on an 8-connected node piece of ≥ 16 px
+      (`major_edges.long_only`({a = 1}, 16))]. Everything else is as in the combined form: the same Z_w, zones and
+      weights, pass/fail and continuous. With no illumination node in the image, long(x) = 0.
 - **recall (pass/fail):** i + b pairs with any zone pixel where w < 0.5, from any source, with no length rule.
 - **confusion_long (pass/fail):** m pairs with any zone pixel where w < 0.5 and long(x).
 - **Continuous:** recall_cont = relax over i + b; conf_long_cont = relax_long over m, with long from the combined
@@ -135,8 +148,13 @@ combined-metric rate on the w computed with the delta set S. "Off" is S with no 
 question.
 - **Leave-one-out (primary):** M(all) − M(all minus X).
 - **Alone:** M(X only, on the X-off base) − M(X-off base). At tag level the base is "no deltas of the resolver".
-- **Interaction:** leave-one-out − alone. With one resolver it is 0 by construction. With two tags (H35-SB `release`
-  and `piece_drop`) it is M(all) − M(release only) − M(piece_drop only) + M(off), the same for both tags.
+  Reported only for a change that can exist independently (Phase 4 review ruling 2). A resolver declares its change
+  dependencies (`change_requires`; H35-SB: piece_drop requires release). A dependent change gets no "alone" and no
+  interaction row; it is priced by leave-one-out only. Its prerequisite's "alone" is the resolver minus the dependent
+  change (release alone = H35-SB minus piece_drop).
+- **Interaction:** leave-one-out − alone, only when both changes can exist independently. With one resolver it is 0
+  by construction. For two independent tags it would be M(all) − M(X only) − M(Y only) + M(off). For H35-SB it is
+  void (piece_drop requires release).
 - Each is reported as Δrecall and Δconfusion_long (pass/fail primary, continuous secondary; weighted and unweighted)
   and D(0.25) and D(0.5), with paired image-bootstrap CIs and the count of pairs whose pass/fail cell changes, by type.
 - Shapley values only if the number of resolvers grows.

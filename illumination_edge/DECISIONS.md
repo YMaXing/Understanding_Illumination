@@ -4951,3 +4951,111 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `edge_pipeline/outputs/phase4/harness.md`: `5ecbf7f593397e64032593ea9c0c904b4e77c718a5f82402bffa47d2bb2c5ac7`
   - Bundles, labels and calibration are listed in the c = 0 entry above. Bundle content hashes per image are in
     bundles.json.
+
+## 2026-11-27: edge_pipeline Phase 4 review rulings (owner-approved; recorded before Phase 4b runs)
+
+- **Ruling 1, length rule: the merged-band rule stands as the intended meaning.**
+  - It is the ruled definition: components of the combined relaxed set. It agrees exactly with the contour rule on
+    single-contour components. It differs where chained fragments form one continuous relaxed band in w, which the loss
+    sees as one band.
+  - "Provisional" is dropped from the combined confusion_long, and c = 0 stands.
+  - "Contour rule on the combined relaxed set" is registered in METRICS.md as a diagnostic, never used for adoption.
+  - Known limitation: a long band crossed near its tip is over-counted.
+  - Combined and legacy levels are not comparable. Legacy stays as the history.
+- **Ruling 2, change dependencies:**
+  - "piece_drop requires release" is declared in the change metadata. The harness reports "alone" only for changes that
+    can exist independently.
+  - The H35-SB interaction row is void. The valid prices are release alone (H35-SB minus piece_drop) and piece_drop
+    leave-one-out.
+  - The Phase 4 attribution table is re-rendered with the void cells marked. No recomputation.
+- **Ruling 3, piece_drop's value** (leave-one-out D(0.25) +0.0003, D(0.5) about −0.0003): no action now.
+  "working_default − piece_drop" is queued as a candidate config, to be ranked with build steps 5–8 after Phase 5.
+  Removing it needs its own A/B under the adoption rule.
+- **Ruling 4:** the 1 ULP difference in unweighted continuous recall is accepted. It is a float-summation-order
+  difference; the parity is the identical per-pair cells (4,218 / 4,218).
+- **Phase 4b scope: fresh caches and bundles for the 38** draw54 train / val images (28 train, 10 val):
+  - The split guard refuses any test-split image. Nothing is installed or downloaded.
+  - Per image: ISD (the existing ISD pipeline, unmodified; outputs under outputs/); raw step and the frozen detector
+    run (frozen/h29_h35sb runner, manifests unchanged); geom_v1_1 through the existing stage_b code path, on the GPU;
+    export_fields; descriptors from the v1.1 labels with the existing pair code only (Phase 2 ruling 1; s and d follow
+    the type filter); working_default bundles from the Phase 4 writer.
+  - Gate:
+    - export_fields final illum and material equal run_image bit for bit, 38 / 38.
+    - geom_v1_1 outputs have the same keys, shapes and dtypes as the 46.
+    - Descriptor-path check on the 42: the descriptor code applied to the v1.1 labels reproduces the existing
+      desc_*.json values for every pair shared with the frozen labels.
+    - Bundles round-trip through bundle_reader with content hash and env_hash checked, 38 / 38.
+    - Determinism: two runs give identical bundle hashes.
+  - Report:
+    - A per-image cache inventory and the wall-clock time per stage.
+    - Sanity against the 42: H35-SB change counts (release, piece_drop) and the unresolved share of step nodes.
+    - The working_default baseline on the 38 (v1.1): combined and legacy, pass/fail and continuous, weighted and
+      unweighted, 95% image-bootstrap CIs. This is the 38's A/B reference, kept separate from the 42.
+    - Confirmation that bundles exist for all 60 train images (the 32 train images of the 42, plus the 28).
+  - Stop after Phase 4b and report. Phase 4c starts on a separate go-ahead.
+- **How I implement Phase 4b (mine; declared before running):**
+  - **Location:** every cache for the 38 goes under `edge_pipeline/outputs/fresh38/`.
+    - `images/` holds symlinks to `image_data/val_set/<stem>.tif`, for the 38 only, created after the split guard.
+      Each image's SHA-256 is checked against its v1.1 annotation file.
+    - Then `isd/`, `det/`, `step_probe/`, `geom/`, `frozen_runner/` and `export_fields/`.
+    - Orchestration and timing: `edge_pipeline/tools/phase4b_caches.py`. Each stage is the existing command, run as a
+      subprocess, in this order:
+  - **Stages:**
+    1. **ISD:** `log_chromaticity/make_isd_and_logchroma.py images isd --no-preview --device cuda` in its own uv
+       project (offline, frozen): resize-512 ViT maps, as `heldout.py prepare` made them for the 15.
+    2. **Raw step and step − material:** `illumination_edge/run.sh candidates.py run images --isd-dir isd --out det
+       --candidates step_minus_material --baselines`. This gives `det/step_raw` and `det/step_minus_material`, the two
+       names in `outputs/glossy_dev/det/run.json`. ref_w0.5 is skipped (no geometry), as there.
+    3. **Step probe** (export_fields' step-scale replay input): `illumination_edge/step_probe.py --out step_probe` in the
+       edges uv project, as for the 46.
+    4. **geom_v1_1:** `cd geometry/dedicated && uv run python -m illum_baseline infer -i images -o geom --no-viz`.
+       - The default config is `candidate_geom_v1_1.yaml`'s pipeline, run name geom_v1_1, `device: cuda`: stage A
+         (DA3, GeoCalib) and stage B.
+       - geometry/dedicated is unchanged since 8703f93, the commit of the 15's run.
+       - `--no-viz` skips the diagnostic panels only, as in the 15's resumed run; HELDOUT_PROTOCOL records that it
+         leaves the npz bit-identical.
+    5. **Frozen runner:** `illumination_edge/run.sh glossy_h35sb.py run --stems <the 38> --img-dir images --isd-dir isd
+       --raw-dir det/step_raw --geom-dir geom/stage_b/geom_v1_1 --out frozen_runner` (the runner checks its manifests).
+    6. **export_fields:** `export_fields.py` gains a `paths` subcommand that takes explicit image, ISD, raw, geometry and
+       step-probe folders and the stems.
+       - It is the Phase 2 export-only module, not a SHA-locked file.
+       - `_one` and the gate are unchanged, apart from the probe path being passed in. VERSION stays 1.0.
+       - The split guard runs on every stem.
+  - **edge_pipeline:**
+    - `sources` gets a fifth set, `draw54`: the 38 train / val draw54 stems from split100.json, through the split
+      guard. Its set_config gives the fresh38 paths and no frozen pairs.
+    - The adapters read export_fields from the set's own folder.
+    - The 42's sets, paths and outputs are unchanged.
+  - **Descriptors** (pair code only), for every v1.1 i / b / m pair:
+    - w2 / w4 / w8 = |`importance.pair_s`(L_σ, q, σ)[0]|, with L_σ = smooth(lum(img), σ).
+    - edge_pos for i / b = `pair_s`(L_4, q, 4)[1].
+    - edge_pos for m = s_b of `m_confusion.seg_profile`(log_rgb(img), unit ISD at the rounded segment midpoint, q). This
+      is the value `mconf_decomp.m_record` stores as s_boundary, which `walkthrough._desc_one` uses as edge_pos; its
+      other fields are not needed.
+    - These are the walkthrough descriptor expressions. From now on, the v1.1 tables use these fresh descriptors for
+      every pair, on the 42 as well.
+  - **Descriptor-path check on the 42:** for every v1.1 pair shared with the frozen labels (same t, type, A / B centres
+    and radii), w2, w4, w8 and edge_pos must equal desc_*.json exactly.
+    - Rerunning the 42's baseline with the fresh descriptors must then reproduce the Phase 4 baseline exactly, as a
+      regression check.
+  - **geom gate:**
+    - Each of the 38 has the key set, per-key dtype and ndim of the 42's geom_v1_1 files (which agree among
+      themselves).
+    - `w` has the image's (H, W). Every other array has one common network shape (h, w), plus 3 channels for n_hat.
+    - The 4 network-test images are not read, so "the 46" is checked as the 42.
+  - **Bundles:**
+    - The Phase 4 writer writes to `edge_pipeline/outputs/bundles/working_default/`, next to the 42.
+    - Each bundle is read back by `bundle_reader` with expect_env_hash = env.lock.
+    - A second independent run goes to `outputs/phase4b/bundles_run2/`; content hashes must be identical.
+  - **Report:**
+    - The per-image inventory (files, SHA-256s) and the wall-clock time per stage.
+    - Sanity: per-image release / piece_drop counts and unresolved share, 38 vs 42 (pooled, median, range).
+    - The 38's baseline, combined and legacy, with its own 38-image bootstrap.
+    - The ruling-1 diagnostic on the 38 and the 42.
+    - The 60 train bundles: every split100 train stem of the 42 and the 38 has a bundle that reads back.
+  - **Ruling 2 implementation:**
+    - The H35-SB resolver declares `change_requires = {"piece_drop": ("release",)}`. `harness.alone_allowed` reads it,
+      and the harness reports "alone" only for changes with no requirement.
+    - The interaction row is marked void.
+    - `tools/phase4_rerender.py` re-renders the Phase 4 attribution tables from harness.json with those cells marked;
+      nothing is recomputed.
