@@ -436,3 +436,65 @@ headline and secondaries are unchanged.
   - Agreement = Kendall τ over the 3 arms, at the stage-1 λ_m and at each λ_m.
 - **q comparison:** at the stage-1 arm, per λ_m, Split(q 0.95) − Split(q 0.5) on train and on val, with the paired
   image-bootstrap CI.
+
+## Phase 7c (registered 2026-11-27, before any Phase 7c run; Phase 7b review rulings)
+
+Grading as in Phase 7. "The 3 gate images" are acharya_mrudula_048, acharya_mrudula_072, acharya_mrudula_073 (train).
+- **A1, breakdown:** per image, ER_i, ER_m and Split = (ER_i + ER_m)/2 (when both are defined), from the grader's per-pair
+  rows (eligible at τ 0.10). For every Phase 7b gate run (a at step 5000, both lrs) and for the trivial row.
+- **A2, constant-a test** (all 80; train and val graded separately):
+  - log R = ℓI − a₀·n for a₀ ∈ {−0.5, −1, −2}, with n the bundle isd (the same for every arm). Headline: ER_i, ER_m,
+    Split.
+  - Angle between the ends' n: each end's patch ((2r + 1)², clipped) per-channel median of n, normalised; the angle in
+    degrees between the two ends. Distribution quantiles 10 / 50 / 90 / 99 for i, m and s_random pairs (all eligible
+    or not; all 80).
+  - Per-image angular spread: the angle of each pixel's n to the image's normalised mean n. Per-image median and 95th
+    percentile, and their distribution over the 80.
+- **A3:** the Phase 7b gate (tools/gate_run.py, same images, configs, lrs, 5000 steps) on illum_only_regions_v1, with A1.
+- **A4, per region** (the S2 group ids, shared by both arms), for every gate run pair (config, lr 0.01 vs 0.003, both
+  arms):
+  - The median over the region's pixels of |a_0.01 − a_0.003| at step 5000.
+  - The region's boundary links (4-neighbour links with one end in the region), and the share of them with
+    w_link = min(w_p, w_q) < 0.5.
+  - Reported: the Spearman correlation across regions (all images pooled, and per image), and a binned table (share
+    bins [0, 0.2), [0.2, 0.4), [0.4, 0.6), [0.6, 0.8), [0.8, 1]: region count and the median of region |Δa|). Regions
+    without boundary links are excluded.
+- **Amended loss (rulings 2–3)**, in the original units: P(a, c) = S(a) + λ_m·M(a, c) + δ·Q(a) + η·mean(a²).
+  - M(a, c) = Σ_r Σ_{p eligible in r} Σ_ch ρ_q(ℓI − a·n − c_r)_p,ch / N_anchored, with ρ_q the exact pinball. At the
+    optimum over c this is Σ_r F_r / N_anchored, the Phase 7b M.
+  - Q = Σ_links w_link |Δ(a·n)|² / Σw: the same links and weights as S, with the squared Euclidean norm over channels.
+- **Solver** (`training/training/pd_solver.py`): Condat–Vũ on N_anchored·P, jointly over (a, c̃).
+  - c̃_r,ch = c_r,ch·sqrt(N_r), the scaling that makes ‖K‖² ≤ 10.
+  - The smooth part N(δQ + η mean(a²)) goes through its gradient (Lipschitz L_f).
+  - S = Σ_ℓ α_ℓ ρ_ε(Δ_ℓ(a·n)) with α_ℓ = N·w_ℓ/Σw, and the pinball λ Σ ρ_q(ℓI − a·n − c), go through the proxes of their
+    conjugates. The pinball's conjugate is a box [λ(q − 1), λq]; the Charbonnier's prox is radial, by Newton.
+  - Iteration: x⁺ = x − τ(∇f(x) + Kᵀy); y⁺ = prox_{σh*}(y + σK(2x⁺ − x)); with 1/τ − σ‖K‖² ≥ L_f/2, ‖K‖² ≤ 10.
+  - Step settings: σ = s/√10, τ = 0.99 / (L_f/2 + 10σ), for s ∈ {1, 0.25} (setting 1, setting 2).
+  - Warm start: a = 0; c = the per-region, per-channel inverted-CDF q-quantile of ℓI over eligible pixels; y = 0.
+  - **Stop on the duality gap.** The restricted gap on the box B = {|a| ≤ 50, |c| ≤ 50} (log units) is bounded by
+    G = [h(Kx) + h*(y) − ⟨Kx, y⟩] + ⟨∇f(x) + Kᵀy, x⟩ + Σ_j A_j |(∇f(x) + Kᵀy)_j|, with A_j the box half-widths. That
+    bound is ≥ the restricted gap, and 0 at a saddle point.
+  - Stop when G / P ≤ 1e-4 (tentative), or at 20,000 iterations (tentative). A label-free prototype on one gate image
+    (loss only, no grading) may revise this tolerance and cap; any revision is registered here before B2. A solution
+    with max |a| or |c| ≥ 50 voids the certificate and is reported.
+  - **B1 checks:**
+    - each c within 1e-3 of an exact minimiser of its region's pinball sum, i.e. inside the interval between its
+      ⌈qN⌉-th and next order statistics, widened by 1e-3;
+    - P(a, c) / N within 1e-4 (relative) of the stop-gradient formulation's loss at the same a;
+    - on 3 synthetic small cases and on the gate images.
+- **B2:**
+  - δ ∈ {1e-4, 1e-3, 1e-2, 1e-1} with η = 1e-6, at (q 0.95, λ_m 0.3, working_default_regions_v1) on the 3 gate images.
+  - The chosen δ is the smallest at which the B3 agreement criterion holds on all 3 images.
+  - η's effect: at the chosen δ, Split with η = 1e-6 vs η = 0 on the 3 images (both step setting 1).
+- **B3 uniqueness gate** (chosen δ; 3 gate images; settings (q 0.95, λ_m 10), (q 0.95, λ_m 0.3), (q 0.5, λ_m 10);
+  arms working_default_regions_v1, illum_only_regions_v1):
+  - Settings 1 and 2 must agree: max |Δa| < 0.01 over all pixels, Split (the 3 images) within 0.005, and both gaps
+    ≤ the tolerance.
+  - Projection: 24 × 80 × the mean seconds per image per config (setting 1) / 3 workers. Stop if > 12 h.
+- **B4:** ER_i, ER_m and Split on the 3 gate images (setting 1), both arms, every B3 setting, against the trivial row.
+- **Part C, n candidates** (evaluated, not adopted):
+  - (i) the per-image ISD: the normalised mean of the bundle isd over all pixels, oriented to a positive sum.
+  - (ii) the low-passed map: each isd component Gaussian-filtered at σ = 64 px (scipy.ndimage, mode reflect, truncate
+    4), renormalised per pixel and oriented to a positive sum.
+  - Each candidate replaces n in log L = a·n, in S, Q, M and the grading prediction. For each: A2 (all 80) and B4 (the
+    chosen δ; both arms).

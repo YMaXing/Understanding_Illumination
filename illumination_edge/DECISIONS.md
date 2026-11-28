@@ -6128,3 +6128,57 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
 - **Outputs** (SHA-256):
   - `training/outputs/phase7b/gate_run.json`: `389b76c07c19ba6f4bd7ca822e5a52cd5a0c680b5f9650da7a310b8c42388e2a`
   - `training/outputs/phase7b/gate.json`: `502d31736f6e7dc35053e45d5e5d32ba45d75725b2d3d54c0cb03efe370df967`
+
+## 2026-11-27: Phase 7b review rulings and Phase 7c scope (owner-approved; recorded before any Phase 7c run)
+
+- **Ruling 1:** the gate failure is non-uniqueness, not only conditioning. With both terms near piecewise-linear, a
+  region's level is optimal over an interval set by its low-w boundary links. An exact solver certifies the optimal
+  value, not a unique point, so uniqueness must come from the loss.
+- **Ruling 2, strict convexity (option 3),** applied identically to the per-image optimisation and to the U-Net:
+  - loss = S + λ_m·Σ_r F_r + δ·Q + η·mean(a²);
+  - Q = Σ_links w_link·|∇log L|² / Σw, over the same links and weights as S: a tie-breaker preferring the smoothest L
+    among equal-cost solutions;
+  - η·mean(a²) pins the global level of a.
+- **Ruling 3, solver (option 1):** solve jointly over (a, c), with c one explicit anchor per region and channel and no
+  stop-gradient. A primal–dual method (e.g. Condat–Vũ: the smooth terms through gradients, the pinball through its
+  prox), stopping on the duality gap.
+- **Ruling 4:** diagnose the "worse than trivial" result before any sweep. A smoother n for the parameterisation is
+  evaluated, not adopted.
+- **Ruling 5:** the sweep and the smoke re-run wait for this phase's results.
+- **Phase 7c scope: diagnostics, uniqueness fix, n candidates.**
+  - **Part A, diagnostics** (current loss; no labels used for any choice):
+    - A1: ER_i, ER_m and Split per image, for every Phase 7b gate run and for the trivial row.
+    - A2, the constant-a test on all 80 train + val images: grade log R = log I − a₀·n for a₀ ∈ {−0.5, −1, −2}; report
+      ER_i, ER_m, Split; the angle between the patch-median n at a pair's two ends, as a distribution for m, i and random
+      s pairs (s is the no-edge control); and the per-image angular spread of n.
+    - A3: rerun the Phase 7b gate on illum_only_regions_v1 (same images, settings, learning rates, step count), with
+      the A1 breakdown.
+    - A4: per region, for every gate run on both arms, |Δa| between the two learning rates (median within the region)
+      against the share of the region's boundary links with w < 0.5: the correlation and a binned table.
+  - **Part B, uniqueness fix (rulings 2 and 3):**
+    - B1: implement the amended loss and the joint (a, c) primal–dual solver. Warm start: a = 0, c = the per-region,
+      per-channel q-quantile of log I. Register a duality-gap tolerance. Check on small cases that at the solution
+      each c is a minimiser of its region's pinball sum (within tolerance), and that the objective matches the
+      stop-gradient formulation.
+    - B2, choose δ label-free: δ ∈ {1e-4, 1e-3, 1e-2, 1e-1} with η = 1e-6. Pick the smallest δ at which the solution
+      is unique (the B3 agreement criterion) at the worst gate setting (q 0.95, λ_m 0.3, working_default) on the 3 gate
+      images. Report η's effect on Split (η = 1e-6 vs 0).
+    - B3, uniqueness gate at the chosen δ, on the 3 gate images:
+      - settings q 0.95 at λ_m 10 and 0.3, and q 0.5 at λ_m 10; arms working_default and illum_only;
+      - two solver step-size settings must agree: max |Δa| < 0.01 over all pixels, Split within 0.005, and the duality
+        gap below tolerance;
+      - report the time per image per config and re-project the Phase 7b sweep total; stop if > 12 h.
+    - B4, with the amended loss: ER_i, ER_m and Split on the 3 gate images, both arms, every B3 setting, against the
+      trivial row.
+  - **Part C, n candidates** (evaluated, not adopted; the detector and the bundles keep the per-pixel map):
+    - (i) a per-image ISD, the normalised mean of the map, oriented to a positive sum;
+    - (ii) a low-passed map, Gaussian σ = 64 px, renormalised and oriented.
+    - For each: the A2 constant-a test (ER_m floor, angle distributions), and B4 with the amended loss on both arms.
+  - **Stop conditions:**
+    - if the B3 uniqueness gate fails at every δ in the grid, stop and report;
+    - if, with the amended loss and a unique solution, both arms are worse than the trivial row (Split > 0.50) on the 3
+      gate images for the original n and for both candidates, stop and report: the loss design itself needs
+      rethinking.
+  - **Report:** A1–A4, B1–B4 and C as specified, plus a mapping of each finding to three mechanisms: floating levels
+    at relaxed m edges (A3, A4), n variation (A2, C) and the flat set (A4, B3).
+  - Stop after Phase 7c and report. The sweep and the smoke re-run are not run.
