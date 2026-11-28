@@ -6440,3 +6440,92 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - **Smoke test** (branch A only): the 200-step U-Net smoke test at the pick (Phase 7b Part E, flips only), with one
     end-to-end grader call. Skipped in branch B.
   - Stop after Phase 7d and report the branch. Do not start the first run.
+
+## 2026-11-28: Phase 8a (parallel): isolation, Part D implementation, Part A registration (recorded before any Part A run)
+
+- **Scope:** owner-approved CPU-only preparation while Phase 7d runs. Nothing in this phase is adopted. Every choice is
+  pre-registered and evaluated at region or group level only. Order: D, then A, then B; stop after B.
+- **Isolation:**
+  - A new git worktree `../codebase-prep-8a`, branch prep-8a, created from fc183c0, the commit Phase 7d runs on. The
+    Phase 7d worktree, its outputs and every existing bundle and config are untouched.
+  - Inputs that live outside git are symlinked read-only into the worktree. These are metrics/, image_data/,
+    log_chromaticity/, the illumination_edge/outputs entries, edge_pipeline/outputs/{bundles, fresh38, geom_nolap,
+    phase4b, phase4c, phase5, regions, sizing}, geometry/dedicated/{.venv, uv.lock, baseline_output*, data} and
+    edges/uv.lock. training/outputs (where Phase 7d writes) is not linked, and nothing under it is read.
+  - Every new output goes to new folders: edge_pipeline/outputs/phase8a/ (a real folder in the worktree).
+  - CPU only: `edge_pipeline/run_cpu.sh` and `training/run_cpu.sh` set CUDA_VISIBLE_DEVICES="" and cap the
+    OMP / MKL / OpenBLAS / numexpr threads at nproc − 4 = 28.
+    - They call the env interpreters directly, not through uv, so nothing is synced or installed into an env that
+      Phase 7d shares.
+    - Process-pool tools run one thread per worker with at most 28 workers.
+  - The test-split guard applies throughout (sources.assert_allowed, labels, the training guard).
+- **Part D: parameterisation variants (code and unit tests only; d3954df):**
+  - `training/training/param.py` holds log L for each kind and the U-Net's loss for any kind. The kinds are: an
+    (a·n), an_bg (D1: a·n + b·g, g = (1, 1, 1)/√3) and free (D2: a free 3-channel log L plus μ·P).
+  - `training/training/pd_param.py` is the Phase 7c primal–dual solver for any kind. `training/unet.py` gains
+    `cout`, the head's output count (default 1).
+  - pd_solver.py and loss.py are not modified, so the Phase 7d code path is unchanged.
+  - **Choices (mine):**
+    - **D2's P⊥ term.** Per loss link (the 4-neighbour forward differences), P⊥ projects onto the orthogonal
+      complement of span{n_link, g}, with n_link = unit(n_p + n_q). That is the pair rule the region distance uses.
+      The basis comes from Gram–Schmidt from g; where n_link ∥ g, the span is g alone.
+      - P = Σ_links ρ_ε(P⊥Δ log L) / number of links: unweighted by w, as "mean(|P⊥ ∇log L|)" says.
+      - ρ_ε is the loss's Charbonnier, ε = 1e-3, not the plain norm. The plain norm has no gradient at 0, and the
+        U-Net starts at log L = 0: the first test run gave a NaN gradient at step 0.
+    - **η term:** η·mean Σ_k coef_k², the coefficient form: a² for a·n (the Phase 7c term), a² + b² for D1, ‖log L‖²
+      for D2. An option η·mean‖log L‖² (eta_on "logL") exists for the D2 → D1 limit test.
+    - **D1 with b fixed at 0:** the fixed coefficient is the indicator of a constraint set in Condat–Vũ (projected
+      after each primal step). The step-size bound uses the active columns only, so the step sizes equal
+      pd_solver's.
+    - **Solver steps:** ‖K‖² ≤ max(10, 8β² + 2β² [+ 8 for D2's term]), β² = max_p ‖B_p‖². For D1,
+      ‖[n g]‖² = 1 + |n·g|. The stop is pd_solver's tightened certificate, extended by D2's term and the fixed set.
+    - pd_param is uncompiled and device-agnostic. The padded, compiled GPU step of pd_solver is not extended in this
+      phase.
+  - **Tests** (`training/tests/test_param.py`, CPU, float64; 34 pass; the existing CPU tests still pass, 18, with 5
+    CUDA-only tests skipped):
+    - **a·n recovered:** kind "an" and D1 with b fixed at 0 run pd_solver.Problem's iteration with equal step sizes.
+      Iterates agree to ≤ 1e-10 after 2000 steps, b stays exactly 0, and the objective and gap agree. Solved to a
+      1e-7 gap, D1 with b = 0 reaches the a·n optimum (log L within 1e-6), and its c pass the c-optimality check. Its
+      objective equals the Phase 7c stop-gradient objective (rel 1e-4).
+    - **S and masks as for a·n:** D1 at b = 0 gives loss.amended_total_loss's S, M, Q and total exactly. For every
+      kind, S = Q = 0 at a constant log L (with D2's P = 0). Values at ineligible pixels never change M. The solver's
+      eligible set, regions, data and link weights are identical across kinds.
+    - **D2 → D1 as μ grows** (constant n, η on log L for both, solved to a 1e-7 gap):
+      - D2's optimum is never above D1's, and it rises monotonically in μ ∈ {0, 0.1, 1, 10, 100}.
+      - The relative gap shrinks about as 1/μ, the Charbonnier being smooth at 0, to ≤ 2e-6 at μ = 100.
+      - sup |log L_D2 − log L_D1| ≤ 1e-4, and P → 0.
+    - **Finite differences:** gradcheck of the U-Net loss without M for every kind. With M, central differences on
+      every coefficient away from a pinball kink (the anchor pixels), against autograd. The solver's smooth gradient
+      for both η forms, the adjoints of K₁, K₂, K₃, and the ‖K‖² bound by power iteration.
+    - The U-Net head with cout 1 / 2 / 3 outputs log L = 0 at step 0, and its loss has a finite gradient.
+  - **[flag, mine]** With a spatially varying n, D2's limit set is wider than D1's:
+    - ∇(a·n) = ∇a·n + a·∇n, and a·∇n is not in span{n, g}, so D1 solutions pay a small P.
+    - As μ → ∞, D2 tends to log L with every link difference in span{n_link, g}. That differs from D1 by the a·∇n
+      component.
+    - The limit test therefore uses a constant n. A per-pixel P⊥ applied to log L itself (rather than to its
+      gradient) would make the limit exactly D1, but it is not what the scope says.
+- **Part A: region builder v2 (code c97aaa7, before any run; definitions in METRICS.md "Phase 8a (parallel): Part A"):**
+  - **Implementation:**
+    - New policy fields `coverage` ("v1" | "junction_v2"), `theta_tol_deg` and `tangent_half_px` (3). They are hashed,
+      and written into the region params, only when coverage ≠ v1, so every v1 config and region hash is unchanged.
+    - A pinned test checks the three v1 config hashes. v1 rebuilt in this worktree gives the v1 bundles' region hash.
+    - New source `region_builder_v2`; the policy refuses a source / coverage mismatch.
+    - `regions.rag_v2` scores each (u, v, pixel) triple of Γ_uv, so a pixel shared by two boundaries gets each pair's
+      own tangent.
+    - The bundle's region stats gain the label-free coverage counts for v2 only.
+  - **Choices (mine):**
+    - Node orientation is mat.fine_theta (the edge-normal angle), and the contour runs at t + 90°.
+    - The tangent window is Chebyshev ± 3 px over the same pair's Γ pixels, as a stand-in for "± 3 px of the boundary
+      chain".
+    - An undefined tangent falls back to v1.
+    - The v1 disk (Euclidean ≤ r_b) is kept.
+  - **Checks before any labelled run** (`edge_pipeline/tests/test_regions_v2.py`, 11 pass; edge_pipeline 114 pass):
+    - θ_tol = 90° reproduces v1's RAG exactly.
+    - A crossing material contour stops covering a boundary at a T-junction, while a contour running along the
+      boundary still covers it.
+    - PCA tangents of straight and staircase chains are correct.
+    - The disk offsets equal dist_to's reach.
+    - Label-free smoke run on one image: v1 rebuilt equals its bundle's region hash. One bundle per arm passes the
+      gate checks, with only the created stamp differing in meta, which the gate allows (as Phase 6's did).
+  - Registered grid, outputs and bundle gate: METRICS.md. No selection is made. Bundles go to
+    `edge_pipeline/outputs/phase8a/bundles/<config>/`, never to outputs/bundles/.

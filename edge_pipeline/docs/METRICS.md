@@ -666,3 +666,43 @@ loader and n the bundle isd; Grader("train") and Grader("val"); τ 0.10; image-b
 - **Smoke test** (branch A only): tools/unet_smoke.py at the pick (--arm, --lam, --q; flips only; 200 steps) and
   tools/grade_smoke.py, as in Phase 7b Part E. Per Phase 7c ruling 2 the U-Net uses the amended loss, in its
   stop-gradient form: S + λ_m M_7b + δ Q + η mean(a²), with δ 1e-4 and η 1e-6. The min over c is the Phase 7b anchor.
+
+## Phase 8a (parallel): Part A, region builder v2 (registered 2026-11-28, before any Part A run)
+
+Owner-approved parallel scope, branch prep-8a, CPU only. Train + val only (split100; the test split is refused). Phase 7d
+outputs are never read. Nothing is selected or adopted: the loss-level selection comes after Phase 7d.
+
+- **Coverage rule (v2; the only change from spec v1):**
+  - A pixel p of Γ_uv is covered iff some node with p_mat ≥ 0.5 (final pass-1 graph) lies within r_b = 2 px of p
+    (Euclidean; the disk that dist_to ≤ 2 reaches), and the angle between that node's material-contour orientation and
+    Γ_uv's local tangent at p is ≤ θ_tol.
+  - Node orientation: export_fields mat.fine_theta is the fine pass's winning edge-normal angle t, in (x = col,
+    y = row). The contour runs at t + 90°. Angles are between lines, folded to [0°, 90°]. t is quantised to 8
+    orientations (22.5° apart), so a node's orientation error is up to 11.25°.
+  - Γ_uv's local tangent at p: the principal axis (PCA) of the Γ_uv pixels of the same pair (u, v) within ± 3 px
+    (Chebyshev) of p. Where it is undefined (fewer than 2 pixels, or an isotropic spread), the v1 rule applies at p.
+  - Everything else is spec v1: S1 units (h 0.5 caches), Γ_uv construction, keep_split (covered ≥ L_min or
+    covered / |Γ_uv| ≥ φ), the S2 merge, the masks.
+- **Grid:** θ_tol ∈ {20°, 30°, 45°} × L_min ∈ {8, 16}, with φ 0.5 and h 0.5: 6 configs, each in 3 arms
+  (working_default, working_default_nolap, illum_only): 18 configs, `edge_pipeline/configs/phase8a/`.
+- **Population:** v1.1 i / b / m pairs with the Phase 4b descriptors (outputs/phase4b/labels.json); the 42 and the 38
+  reported separately.
+- **Reported per config, regions v1 (h 0.5, L_min 8, φ 0.5) alongside:**
+  - False merges (spec v1 gate definitions): m + b, m, b, and m and b each by Study 1 class (lightness-like /
+    chromatic / unclassified).
+  - i splits, with the Phase 5 causes (a)–(d) (METRICS.md "Phase 5 additions": segment crossings, first applicable
+    cause, a > b > c > d). These are not the Phase 7d merge_log causes.
+  - Regions per image (median, q10, q90, range), the largest region's share, keep_split and merge-log counts.
+  - Coverage (an end's centre pixel in the band, small, sky mask, or any).
+  - Label-free: Γ pixels covered under v2 as a share of those covered under the v1 rule.
+  - |s(4)|-weighted (primary) and unweighted ratio-of-sums, 95% image-bootstrap CIs (harness.boot_index). Paired
+    Δ (v2 − v1) with paired CIs, descriptive only.
+- **Bundle gate (18 configs × 80 images; new folder outputs/phase8a/bundles/<config>/):**
+  - round trip through bundle_reader (content hash; env_hash = env.lock);
+  - determinism: a second process pool writes identical content hashes;
+  - every non-region array (all npz keys except group_ids and region/*) byte-identical to the same arm's v1 bundle,
+    and region/s1_units identical too;
+  - every meta field equal except content_hash, created, groups, region and provenance. Within provenance, only the
+    config name, hash and payload and the regions.builder component may differ;
+  - the region content hash equals the evaluation run's for the same config and image, and is the same across the three
+    arms; the 18 config hashes are distinct and differ from every v1 hash.
