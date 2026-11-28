@@ -6917,3 +6917,78 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     of the train stems.
   - **Reach:** a b1 split counts as reached if any falsely merged m pair inside R1 or R2 is flagged. b1 splits whose
     false merge involves only b pairs count as not reached; their share is reported as the ceiling.
+
+## 2026-11-28: Phase 8c (parallel): results, colour-blind cues for lightness edges (sizing only; branch prep-8c; stopped after the combination)
+
+- **Code and runs:**
+  - Code 75e9bdc, registered in ece999d.
+  - One features run (80 images, label-free, 24 workers) and one evaluation run; no tool was edited after its run.
+  - CPU only. No Phase 7d output was read.
+- **Population:** targets (lightness-like m) / controls (i): 1013 / 1900 on the 42, 358 / 939 on the 38.
+- **Separation** (`edge_pipeline/outputs/phase8c/eval.md`; AUC unweighted [95% image-bootstrap CI], with the registered
+  score signs; recall at control FPR 0.10):
+
+  | cue | the 42 | the 38 | coverage, targets / controls (the 42) |
+  |---|---|---|---|
+  | R_raw K1 / K3 / K5 | 0.367 / 0.446 / 0.466 | 0.423 / 0.348 / 0.350 | 1 / 1 |
+  | R_norm K1 / K3 / K5 | 0.369 / 0.452 / 0.483 | 0.417 / 0.304 / 0.326 | 1 / 1 |
+  | R3 flag K1 (targets / controls flagged) | 0.070 / 0.013 | 0.084 / 0.004 | 1 / 1 |
+  | P: s(8)/s(2) | 0.589 [0.532, 0.651]; recall 0.115 | 0.773 [0.700, 0.837]; recall 0.445 | 0.70 / 0.94 |
+  | P: s(4)/s(2) | 0.603 [0.534, 0.673]; 0.118 | 0.785 [0.723, 0.841]; 0.498 | 0.70 / 0.94 |
+  | P: peak σ | 0.602 [0.551, 0.653] | 0.748 [0.687, 0.802] | 0.70 / 0.94 |
+  | X (covered pairs) | 0.526 [0.300, 0.705] | 0.707 [0.439, 0.870] | **0.03 / 0.10** |
+  | combination (out of fold / held out) | 0.713 [0.659, 0.769]; recall 0.314 | 0.735 [0.681, 0.788]; 0.377 | 1 / 1 |
+
+  - **Combination:** train out-of-fold 0.720 [0.673, 0.774], recall 0.239 / 0.324 at FPR 0.05 / 0.10; val
+    0.734 [0.666, 0.789], recall 0.132 / 0.287.
+  - Weighted AUCs run 0.00–0.05 lower for P and the combination.
+- **R (shadow-ratio consistency) separates in the wrong direction on both sets**, at every K. Under the registered sign
+  (a larger deviation from the mode = material), the AUC is 0.30–0.48.
+  - **Diagnostic, added post hoc:** the image modes are built from node-level σ-4 steps on step contours, median
+    −1.52 / −1.35 log units (the 42 / the 38).
+    - The targets' patch steps (median s∥ −1.31 / −1.60) lie closer to them than the controls' (−2.91 / −3.25).
+    - The annotated shadows are deeper than the typical step contour, and the σ-4 node step and the patch-median step
+      are not on the same scale.
+    - So |s∥ − mode| measures "deep shadow" more than "not a shadow".
+  - **[flag, mine]** Read with the sign reversed, R reaches about 0.63–0.70 AUC. That is post hoc and partly that scale
+    effect, so R as registered is negative evidence for a mode-based ratio test.
+  - Orientation groups (K 3, 5) help on the 42 below 5° (0.54–0.58) and hurt on the 38.
+- **R3 (the brightness bound) is high-precision, low-recall:**
+  - flags 7.0% of targets at 1.3% of controls (the 42), and 8.4% at 0.4% (the 38), at K = 1;
+  - K = 3 flags 11.3% / 3.9% (the 42).
+  - It is the only cue whose false-positive rate on shadows stays near 1%.
+- **P (profile width)** is the strongest single cue, much stronger on the 38 (AUC 0.75–0.79) than on the 42
+  (0.59–0.60).
+  - It covers 70% of targets and 94% of controls: a lightness-like m edge often has no raw step pixel within 3 px.
+  - p_peak's discrete values give recall 0 at both FPR points; its threshold lands on the controls' mode, σ = 2.
+- **X (X-junctions) is not usable at this coverage:** 3% of targets and 10% of controls on the 42, 3% / 9% on the 38.
+  The CIs span 0.3–0.9.
+- **[flag, mine] The combination leans on the missing-P indicator.** Its largest weight is miss_P, +1.72: "no step
+  pixel near the edge" predicts material. That is a detector-coverage effect, not a colour-blind cue, and those edges
+  are not relaxed by the step detector anyway.
+  - **Diagnostic, added post hoc:** on pairs where P exists, the combination's AUC is 0.654 (train, out of fold) and
+    0.705 (val).
+  - A refit without the three missing indicators gives 0.656 / 0.683 on those pairs.
+  - So the colour-blind part of the combination is worth about 0.65–0.70 AUC, mostly P plus R3.
+- **By per-pair ISD angle from grey:**
+  - The combination: < 5° 0.672, 5–10° 0.724, ≥ 10° 0.832 (the 42); 0.749 / 0.723 / 0.766 (the 38).
+  - P is steady across the bins.
+  - Few pairs lie beyond 10°: 97 / 214 (the 42).
+- **Glossy vs non-glossy (the 42; the 38 has no glossy image):** combination 0.722 / 0.706; P 0.60 / 0.58–0.61. R_raw K1
+  is worst on glossy (0.268).
+- **Reference pairs:** chromatic m scores like the targets under the combination (AUC vs i 0.80 / 0.82; half flagged at
+  FPR 0.10), as expected for material edges. b pairs score like controls (0.55 / 0.43).
+- **Potential reach** (at control FPR 0.10; weighted):
+  - **Lightness-like region false merges flagged:** the combination 0.188 / 0.336 (the 42 / the 38); P s(4)/s(2)
+    0.066 / 0.351; R3 0.045 / 0.110.
+  - **Part T's b1 splits with a flagged defining m pair:** the combination 0.794 / 0.896, against a ceiling of 0.899 /
+    1.000 (b1 splits that have a defining m pair at all).
+  - **[flag, mine]** The b1 reach is lenient: a b1 region often holds several falsely merged m pairs, and one flag
+    suffices. Reaching a split also needs the flagged edge to become a cannot-link at the right place, which this
+    sizing does not test.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8c/, not in git):
+  - `eval.json`: `ed4dcd17d410bfb6fcef9d2ddef5bc64d4798457e2f93e9fd6166ea56e28f6ae`
+  - `eval.md`: `3342b9f0238699a779a1ebcb15c3bda7f7f9d35adca83ed6e353e81ab3a0f87b`
+  - `features/<stem>.json` (80 per-pair feature files, 3.9 MB): SHA-256 of the sorted "file:sha256" lines
+    `1fdcea5cfc5376e738afc54f48f4568813004cbaf08c63f6a7c5a8ccd2c04495`
+- Stopped after the combination. These entries merge after both phases stop.
