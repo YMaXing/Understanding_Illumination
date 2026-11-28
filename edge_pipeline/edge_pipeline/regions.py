@@ -21,6 +21,14 @@ pixels); level = per-channel median of log-RGB over the core; ISD = unit(per-com
 the core); covariance and mean noise variance of the core (additive sufficient statistics).
 Masks (material loss only): band = pixels within band_px of an S2 boundary crack; small = regions below A_min_frac of the
 image; sky = geometry sky_mask, nearest-upsampled; saturated = any channel >= sat_threshold.
+
+Region builder v2 (Phase 8a Part A, DECISIONS.md "Phase 8a (parallel)"; source region_builder_v2): only the coverage rule
+changes. A Γ_uv pixel p is covered iff some node with p_mat >= tau_mat lies within r_b of p (Euclidean, the v1 disk) AND
+the angle between that node's material-contour orientation (export_fields mat.fine_theta, the fine pass's winning edge
+NORMAL angle t in (x = col, y = row); contour = t + 90°) and Γ_uv's local tangent at p is <= theta_tol_deg. The tangent
+is the principal axis (PCA) of the Γ_uv pixels within ± tangent_half_px (Chebyshev) of p, the same (u, v) pair only, so a
+junction's other boundaries never enter it. Where it is undefined (< 2 pixels, or an isotropic spread) the v1 rule applies
+at p. Everything else (S1, Γ_uv, keep_split, merge, masks) is spec v1; with theta_tol_deg = 90 v2 equals v1 exactly.
 """
 
 from __future__ import annotations
@@ -38,6 +46,8 @@ from .hashing import array_sha256, file_sha256, obj_hash, to_plain
 from .policy import RegionBuilderParams, dist_to
 
 SOURCE = "region_builder_v1"
+SOURCE_V2 = "region_builder_v2"
+SOURCES = (SOURCE, SOURCE_V2)
 S1_ROOT = SRC.OUT / "regions"
 OUTCOME = {"merge": 0, "cannot_link": 1, "appearance_veto": 2}
 
@@ -219,6 +229,116 @@ class RegionOutput:
                              s1_key_units=self.s1_key.get("units_npz_sha256")))
 
 
+# ---------------------------------------------------------------- v2 coverage (Phase 8a Part A)
+def region_params(prm: RegionBuilderParams) -> dict:
+    """The builder params written into the region output: v1 builds omit the v2 fields, so v1 hashes are unchanged."""
+    from .policy import V2_FIELDS
+    d = to_plain(prm)
+    if prm.coverage == "v1":
+        for k in V2_FIELDS:
+            d.pop(k)
+    return d
+
+
+def gamma_triples(units: np.ndarray) -> np.ndarray:
+    """Unique (u, v, pixel) rows, u < v: the Γ_uv pixels (lower-id side, 4-adjacency), exactly as `rag` builds them."""
+    W = units.shape[1]
+    trip = []
+    rr, cc = np.nonzero(units[:, :-1] != units[:, 1:])
+    la, lb = units[rr, cc], units[rr, cc + 1]
+    pa, pb = rr * W + cc, rr * W + cc + 1
+    trip.append(np.c_[np.minimum(la, lb), np.maximum(la, lb), np.where(la < lb, pa, pb)])
+    rr, cc = np.nonzero(units[:-1, :] != units[1:, :])
+    la, lb = units[rr, cc], units[rr + 1, cc]
+    pa, pb = rr * W + cc, (rr + 1) * W + cc
+    trip.append(np.c_[np.minimum(la, lb), np.maximum(la, lb), np.where(la < lb, pa, pb)])
+    return np.unique(np.concatenate(trip).astype(np.int64), axis=0)
+
+
+def disk_offsets(r: float) -> list[tuple[int, int]]:
+    """Integer offsets with Euclidean length <= r (the set dist_to(.) <= r reaches)."""
+    R = int(np.floor(r))
+    return [(dr, dc) for dr in range(-R, R + 1) for dc in range(-R, R + 1) if dr * dr + dc * dc <= r * r + 1e-9]
+
+
+def gamma_tangent(T: np.ndarray, shape, half: int):
+    """Per triple: the Γ_uv tangent angle phi in (x = col, y = row), radians, from the PCA of the same pair's Γ pixels within
+    ± half (Chebyshev) of the pixel, and whether it is defined (>= 2 pixels and an anisotropic spread)."""
+    H, W = shape
+    _, e = np.unique(T[:, :2], axis=0, return_inverse=True)
+    e = e.ravel().astype(np.int64)
+    pix = T[:, 2]
+    r, c = pix // W, pix % W
+    key = e * (H * W) + pix
+    skey = np.sort(key)
+    n = np.zeros(len(T))
+    sx, sy, sxx, syy, sxy = (np.zeros(len(T)) for _ in range(5))
+    for dr in range(-half, half + 1):
+        for dc in range(-half, half + 1):
+            rr, cc = r + dr, c + dc
+            ok = (rr >= 0) & (rr < H) & (cc >= 0) & (cc < W)
+            k2 = e * (H * W) + rr * W + cc
+            pos = np.minimum(np.searchsorted(skey, k2), len(skey) - 1)
+            h = (ok & (skey[pos] == k2)).astype(np.float64)
+            n += h
+            sx += h * dc
+            sy += h * dr
+            sxx += h * dc * dc
+            syy += h * dr * dr
+            sxy += h * dc * dr
+    mx, my = sx / n, sy / n
+    cxx, cyy, cxy = sxx / n - mx * mx, syy / n - my * my, sxy / n - mx * my
+    phi = 0.5 * np.arctan2(2 * cxy, cxx - cyy)
+    defined = (n >= 2) & (np.hypot(cxx - cyy, 2 * cxy) > 1e-9)
+    return phi, defined
+
+
+def line_angle(phi: np.ndarray, normal: np.ndarray) -> np.ndarray:
+    """Angle in [0, π/2] between a line at phi and the contour whose normal angle is `normal` (contour = normal + π/2)."""
+    return np.abs(np.mod(phi - normal.astype(np.float64), np.pi) - np.pi / 2)
+
+
+def covered_v2(T: np.ndarray, shape, mat: np.ndarray, theta: np.ndarray, prm: RegionBuilderParams,
+               occlusion: np.ndarray | None = None, depth_on: bool = False):
+    """Per triple: covered under the v2 rule, and the v1 rule (any node within r_b) for comparison. Returns (cov_v2,
+    cov_v1, defined)."""
+    H, W = shape
+    pix = T[:, 2]
+    r, c = pix // W, pix % W
+    phi, defined = gamma_tangent(T, shape, prm.tangent_half_px)
+    tol = np.deg2rad(prm.theta_tol_deg)
+    near = np.zeros(len(T), bool)
+    cov = np.zeros(len(T), bool)
+    for dr, dc in disk_offsets(prm.r_b):
+        rr, cc = r + dr, c + dc
+        ok = (rr >= 0) & (rr < H) & (cc >= 0) & (cc < W)
+        rr, cc = np.clip(rr, 0, H - 1), np.clip(cc, 0, W - 1)
+        m = ok & mat[rr, cc]
+        near |= m
+        cov |= m & (line_angle(phi, theta[rr, cc]) <= tol + 1e-12)
+    cov = np.where(defined, cov, near)
+    if depth_on and occlusion is not None:
+        occ = (dist_to(occlusion) <= prm.r_b).ravel()[pix]
+        cov, near = cov | occ, near | occ
+    return cov, near, defined
+
+
+def rag_v2(units: np.ndarray, mat: np.ndarray, theta: np.ndarray, prm: RegionBuilderParams,
+           occlusion: np.ndarray | None = None, depth_on: bool = False):
+    """`rag` with the v2 coverage: (E, 4) rows u, v, |Γ_uv|, covered, plus label-free coverage counts."""
+    T = gamma_triples(units)
+    if not len(T):
+        return np.zeros((0, 4), np.int64), {}
+    cov, near, defined = covered_v2(T, units.shape, mat, theta, prm, occlusion, depth_on)
+    uv, inv = np.unique(T[:, :2], axis=0, return_inverse=True)
+    inv = inv.ravel()
+    gamma = np.bincount(inv, minlength=len(uv))
+    covered = np.bincount(inv, weights=cov.astype(np.int64), minlength=len(uv)).astype(np.int64)
+    info = dict(n_gamma_px=int(len(T)), n_covered_v1_rule=int(near.sum()), n_covered_v2=int(cov.sum()),
+                n_tangent_undefined=int((~defined).sum()), n_undefined_covered=int((~defined & near).sum()))
+    return np.c_[uv, gamma, covered], info
+
+
 def cannot_links(R: np.ndarray, prm: RegionBuilderParams) -> np.ndarray:
     """keep_split per RAG edge."""
     if not len(R):
@@ -317,15 +437,26 @@ def merge(units: np.ndarray, R: np.ndarray, keep: np.ndarray, im: Image, prm: Re
     return rep, np.array(log, np.float64).reshape(-1, 5), counts
 
 
-def prepare(units, mat, occlusion, im: Image, prm: RegionBuilderParams, depth_on: bool) -> dict:
-    """What does not depend on L_min / phi: the RAG with coverage (depends on r_b, tau_mat via mat) and unit statistics."""
-    return dict(R=rag(units, covered_mask(mat, occlusion, prm, depth_on)), base=unit_stats(units, im, prm))
+def prepare(units, mat, occlusion, im: Image, prm: RegionBuilderParams, depth_on: bool, theta: np.ndarray | None = None,
+            base: dict | None = None) -> dict:
+    """What does not depend on L_min / phi: the RAG with coverage (depends on r_b, tau_mat via mat; v2 also on theta_tol
+    and the tangent window) and unit statistics (base, if given, is reused: it depends on S1 and the image only)."""
+    base = base if base is not None else unit_stats(units, im, prm)
+    if prm.coverage == "junction_v2":
+        if theta is None:
+            raise RegionError("coverage junction_v2 needs mat.fine_theta")
+        R, info = rag_v2(units, mat, theta, prm, occlusion, depth_on)
+        return dict(R=R, base=base, coverage_info=info)
+    if prm.coverage != "v1":
+        raise RegionError(f"unknown coverage rule {prm.coverage!r}")
+    return dict(R=rag(units, covered_mask(mat, occlusion, prm, depth_on)), base=base)
 
 
 def build(units: np.ndarray, mat: np.ndarray, occlusion: np.ndarray | None, sky: np.ndarray | None, im: Image,
-          prm: RegionBuilderParams, depth_on: bool, s1_key: dict | None = None, prep: dict | None = None) -> RegionOutput:
+          prm: RegionBuilderParams, depth_on: bool, s1_key: dict | None = None, prep: dict | None = None,
+          theta: np.ndarray | None = None) -> RegionOutput:
     H, W = units.shape
-    prep = prep or prepare(units, mat, occlusion, im, prm, depth_on)
+    prep = prep or prepare(units, mat, occlusion, im, prm, depth_on, theta)
     R = prep["R"]
     keep = cannot_links(R, prm)
     rep, log, counts = merge(units, R, keep, im, prm, prep["base"])
@@ -341,8 +472,10 @@ def build(units: np.ndarray, mat: np.ndarray, occlusion: np.ndarray | None, sky:
                  saturated=_saturated(im, prm))
     stats = dict(n_units=int(units.max()), n_regions=int(len(reps)), n_rag_edges=int(len(R)), n_keep_split=int(keep.sum()),
                  **{f"n_{k}": int(v) for k, v in counts.items()}, region_area=area[1:].tolist())
+    if prm.coverage != "v1":
+        stats["coverage"] = prep.get("coverage_info", {})
     return RegionOutput(units, s2, np.c_[R, keep.astype(np.int64)] if len(R) else np.zeros((0, 5), np.int64), log, masks,
-                        to_plain(prm), s1_key or {}, stats)
+                        region_params(prm), s1_key or {}, stats)
 
 
 def _saturated(im: Image, prm: RegionBuilderParams) -> np.ndarray:

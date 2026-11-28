@@ -113,9 +113,10 @@ def build_regions(cfg: PipelineConfig, setname: str, stem: str, ev, g, prov):
     """Region builder spec v1 on the pass-1 graph (S1 from the cache, checked against this run's input SHA-256s)."""
     from . import regions as RE
     rc = cfg.policy.regions
-    if rc.source != RE.SOURCE:
+    if rc.source not in RE.SOURCES:
         raise ValueError(f"unknown region source {rc.source}")
     prm = rc.builder
     units, key = RE.load_s1(stem, prm, prov["inputs"])
     im, mat, occ, sky = region_inputs(setname, stem, ev, g, prm)
-    return RE.build(units, mat, occ, sky, im, prm, rc.depth_edges_bound_regions, key)
+    theta = ev.get("mat.fine_theta") if prm.coverage != "v1" else None
+    return RE.build(units, mat, occ, sky, im, prm, rc.depth_edges_bound_regions, key, theta=theta)

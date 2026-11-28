@@ -130,6 +130,10 @@ def hash_payload(cfg: PipelineConfig) -> dict:
     # hash exactly as before: the region builder's parameters only with a region source; geometry_term only when false.
     if cfg.policy.regions.source is None:
         pol["regions"].pop("builder")
+    elif cfg.policy.regions.builder.coverage == "v1":                  # Phase 8a: v2 fields only when they act
+        from .policy import V2_FIELDS
+        for k in V2_FIELDS:
+            pol["regions"]["builder"].pop(k)
     if cfg.policy.geometry_term:
         pol.pop("geometry_term")
     if cfg.policy.geometry_source == "geom_v1_1":

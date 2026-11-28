@@ -97,7 +97,10 @@ class GeometryAgreement:
     status: str = "not_implemented"
 
 
-REGION_SOURCES = (None, "region_builder_v1")
+REGION_SOURCES = (None, "region_builder_v1", "region_builder_v2")
+# coverage rule per source (Phase 8a Part A: v2 changes only the coverage rule)
+COVERAGE_OF_SOURCE = {"region_builder_v1": "v1", "region_builder_v2": "junction_v2"}
+V2_FIELDS = ("coverage", "theta_tol_deg", "tangent_half_px")
 GEOMETRY_SOURCES = ("geom_v1_1", "geom_v1_1_nolap")
 
 
@@ -129,6 +132,11 @@ class RegionBuilderParams:
     band_px: float = 2.0
     A_min_frac: float = 0.0005
     sat_threshold: float = 65000.0      # any channel >= this is saturated (common.SAT, material_edges' validity bound)
+    # region builder v2 (Phase 8a Part A, junction-aware coverage; DECISIONS.md "Phase 8a (parallel)"). Hashed, and
+    # written into the region params, only when coverage is not "v1", so every v1 hash is unchanged.
+    coverage: str = "v1"                # "v1" | "junction_v2"
+    theta_tol_deg: float = 30.0         # max angle between a covering node's contour (mat.fine_theta + 90°) and Γ's tangent
+    tangent_half_px: int = 3            # Γ's local tangent: PCA of the Γ_uv pixels within ± this (Chebyshev) of p
 
 
 @dataclass(frozen=True)
@@ -187,6 +195,8 @@ class PolicyConfig:
             raise PolicyError(f"geometry_source must be one of {GEOMETRY_SOURCES}")
         if self.regions.source not in REGION_SOURCES:
             raise PolicyError(f"regions.source must be one of {REGION_SOURCES}")
+        if self.regions.source is not None and COVERAGE_OF_SOURCE[self.regions.source] != self.regions.builder.coverage:
+            raise PolicyError(f"{self.regions.source} needs builder.coverage {COVERAGE_OF_SOURCE[self.regions.source]}")
         if self.regions.depth_edges_bound_regions and self.regions.source is None:
             raise PolicyError("depth_edges_bound_regions needs a region source")
         b = self.regions.builder
