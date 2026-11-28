@@ -41,7 +41,8 @@ def headline(res: dict) -> dict:
     for k in ("split", "leak", "long_range"):
         out[k] = dict(value=h[k]["value"], ci=h[k].get("ci"))
     for k in ("i", "m", "s_random", "d_R"):
-        out[f"ER_{k}"] = dict(value=h["ER"][k]["value"], ci=h["ER"][k].get("ci"))
+        e = h["ER"][k]
+        out[f"ER_{k}"] = dict(value=e.get("rate"), ci=e.get("ci"), k=e.get("k"), n=e.get("n"))
     return out
 
 
