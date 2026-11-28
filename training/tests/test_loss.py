@@ -1,7 +1,9 @@
-"""Phase 7 Part A unit tests (DECISIONS.md 2026-11-27): S = 0 at constant a; the anchor carries no gradient; each mask is
-applied; the vectorised quantile equals a reference loop; a constant shift of a leaves S and M unchanged (exact when n is
-constant over the image; with a spatially varying ISD map it is not an exact null direction, which test_shift_with_real_n
-measures); S equals the existing branch's IlluminationSmoothnessLoss."""
+"""Loss unit tests. Phase 7 Part A: S = 0 at constant a; a constant shift of a leaves S and M unchanged (exact when n is
+constant; with the real ISD map it is not an exact null direction, which test_shift_with_real_n measures); S equals the
+existing branch's IlluminationSmoothnessLoss. Phase 7b (ruling 2), for the exact pinball M: the finite-difference
+gradient of F_r = min_c Σ ρ_q(x − c) equals the stop-gradient pinball gradient; the net push at the anchor is within one
+pixel's weight of 0; the vectorised order-statistic anchor equals a reference loop (and numpy's inverted_cdf); the masks
+are applied identically to the statistic and the loss."""
 
 import subprocess
 import types
@@ -38,33 +40,94 @@ def test_S_zero_at_constant_a():
     assert float(LS.smoothness(torch.zeros_like(lI[:, :1]) * n, w)) == 0.0
 
 
-def test_anchor_has_no_gradient():
-    lI, n, w, reg, el = rand_scene()
-    lR = lI.clone().requires_grad_(True)
-    M, anchors = LS.material(lR, reg, el, 0.95, return_anchor=True)
-    M.backward()
-    uniq, anc = anchors[0]
-    lut = torch.full((int(reg.max()) + 1, 3), float("nan"), dtype=torch.float64)
-    lut[uniq] = anc
-    d = lI[0].permute(1, 2, 0) - lut[reg[0]]               # (H, W, 3)
-    expect = (d / torch.sqrt(d * d + LS.EPS ** 2)) * el[0][..., None] / int(el.sum())
-    assert torch.allclose(lR.grad[0].permute(1, 2, 0), expect, atol=1e-12)
+def F_exact(x, q):
+    """F(x) = min_c Σ ρ_q(x − c), c minimised exactly by brute force over all candidate c (the minimum of a piecewise
+    linear convex function lies at a data point)."""
+    rho = lambda u: np.where(u >= 0, q * u, (q - 1.0) * u)
+    return min(float(rho(x - c).sum()) for c in x)
+
+
+@pytest.mark.parametrize("q", [0.95, 0.5, 0.8])
+def test_fd_gradient_of_F_equals_stopgrad_pinball(q):
+    rng = np.random.default_rng(int(q * 100))
+    for trial in range(6):
+        P = int(rng.integers(5, 60))
+        x = rng.standard_normal((P, 3))
+        lab = np.zeros(P, np.int64)
+        lR = torch.tensor(x.T[None, :, :, None], dtype=torch.float64, requires_grad=True)       # (1, 3, P, 1)
+        reg = torch.zeros(1, P, 1, dtype=torch.int64)
+        el = torch.ones(1, P, 1, dtype=torch.bool)
+        M, anchors = LS.material(lR, reg, el, q, return_anchor=True)
+        (M * P).backward()                                                                     # un-normalised Σ ρ_q
+        g = lR.grad[0, :, :, 0].numpy().T                                                       # (P, 3)
+        anc = anchors[0][1].numpy()[0]
+        h = 1e-6
+        for c in range(3):
+            assert F_exact(x[:, c], q) == pytest.approx(float(np.where(x[:, c] - anc[c] >= 0, q * (x[:, c] - anc[c]), (q - 1) * (x[:, c] - anc[c])).sum()), abs=1e-12)
+            for i in range(P):
+                xp, xm = x[:, c].copy(), x[:, c].copy()
+                xp[i] += h
+                xm[i] -= h
+                fd = (F_exact(xp, q) - F_exact(xm, q)) / (2 * h)
+                if x[i, c] == anc[c]:                    # the anchor pixel: a kink; FD lies in the subgradient interval
+                    assert -(1 - q) - 1e-6 <= fd <= q + 1e-6
+                else:
+                    assert fd == pytest.approx(g[i, c], abs=1e-6), (q, trial, i, c)
+
+
+@pytest.mark.parametrize("q", [0.95, 0.5, 0.9, 0.05])
+def test_net_push_at_anchor_within_one_pixel(q):
+    rng = np.random.default_rng(7)
+    for N in list(range(1, 60)) + [100, 101, 1000]:
+        x = rng.standard_normal(N)
+        k = LS.order_index(torch.tensor([N]), q).item()
+        c = np.sort(x)[k]
+        push = float(np.where(x - c >= 0, q, q - 1.0).sum())                  # Σ_i ∂ρ_q(x_i − c)/∂x_i (this gradient)
+        assert abs(push) <= 1.0 + 1e-12, (q, N, push)                          # one pixel's subgradient width: q + (1 − q)
+
+
+def test_order_statistic_equals_reference_loop():
+    rng = np.random.default_rng(1)
+    for trial in range(30):
+        P, K = int(rng.integers(1, 400)), int(rng.integers(1, 12))
+        v = rng.standard_normal((P, 3))
+        v[rng.random(P) < 0.2] = 0.5                                          # ties
+        lab = rng.integers(0, K, P)                                           # non-connected by construction
+        for q in (0.0, 0.05, 0.5, 0.95, 1.0):
+            got = LS.region_order_stat(torch.tensor(v), torch.tensor(lab), K, q).numpy()
+            for k in range(K):
+                sel = lab == k
+                if not sel.any():
+                    assert np.isnan(got[k]).all()
+                    continue
+                N = int(sel.sum())
+                idx = max(int(np.ceil(round(q * N, 9))) - 1, 0)
+                ref = np.sort(v[sel], axis=0)[idx]
+                assert np.array_equal(got[k], ref), (trial, q, k)
+                if q > 0:
+                    assert np.array_equal(got[k], np.quantile(v[sel], q, axis=0, method="inverted_cdf"))
 
 
 @pytest.mark.parametrize("mask", ["band", "sky", "saturated", "small"])
-def test_each_mask_excluded(mask):
+def test_masks_applied_identically_to_statistic_and_loss(mask):
     lI, n, w, reg, el = rand_scene()
     H, W = lI.shape[2:]
     masks = {k: torch.zeros(1, H, W, dtype=torch.bool) for k in ("band", "sky", "saturated", "small")}
     masks[mask][0, 5:12, 3:20] = True
     elig = ~(masks["band"] | masks["sky"] | masks["saturated"] | masks["small"])
     lR = lI.clone().requires_grad_(True)
-    M0 = LS.material(lR, reg, elig)
+    M0, anc0 = LS.material(lR, reg, elig, return_anchor=True)
     M0.backward()
-    assert float(lR.grad[0, :, 5:12, 3:20].abs().max()) == 0.0          # no loss on masked pixels
+    assert float(lR.grad[0, :, 5:12, 3:20].abs().max()) == 0.0                # the loss ignores masked pixels
+    uniq, anc = anc0[0]
+    for j, r in enumerate(uniq.tolist()):                                       # the statistic uses exactly the same set
+        sel = (reg[0] == r) & elig[0]
+        ref = np.quantile(lI[0][:, sel].T.numpy(), 0.95, axis=0, method="inverted_cdf")
+        assert np.array_equal(anc[j].numpy(), ref)
     lR2 = lI.clone()
-    lR2[0, :, 5:12, 3:20] += 50.0                                         # no effect on the anchor statistic either
-    assert float(LS.material(lR2, reg, elig)) == pytest.approx(float(M0), abs=1e-12)
+    lR2[0, :, 5:12, 3:20] += 50.0
+    M2, anc2 = LS.material(lR2, reg, elig, return_anchor=True)
+    assert float(M2) == float(M0.detach()) and torch.equal(anc2[0][1], anc)
 
 
 def test_loss_inputs_eligible_from_bundle_masks():
@@ -74,28 +137,13 @@ def test_loss_inputs_eligible_from_bundle_masks():
     assert li["n"].dtype == np.float32 and li["regions"].min() >= 1
 
 
-def test_vectorised_quantile_equals_reference_loop():
-    rng = np.random.default_rng(1)
-    for trial in range(20):
-        P, K = int(rng.integers(1, 400)), int(rng.integers(1, 12))
-        v = rng.standard_normal((P, 3))
-        v[rng.random(P) < 0.2] = 0.5                                      # ties
-        lab = rng.integers(0, K, P)                                       # non-connected by construction
-        for q in (0.0, 0.5, 0.95, 1.0):
-            got = LS.region_quantile(torch.tensor(v), torch.tensor(lab), K, q).numpy()
-            for k in range(K):
-                sel = lab == k
-                ref = np.quantile(v[sel], q, axis=0) if sel.any() else np.full(3, np.nan)
-                assert np.allclose(got[k], ref, equal_nan=True, atol=1e-12), (trial, q, k)
-
-
 def test_constant_shift_of_a_leaves_S_and_M_unchanged():
     lI, n, w, reg, el = rand_scene(const_n=True)
     a = torch.randn(1, 1, *lI.shape[2:], dtype=torch.float64)
     t0 = LS.total_loss(lI, a, n, w, reg, el, 0.3)
     t1 = LS.total_loss(lI, a + 2.5, n, w, reg, el, 0.3)
     assert float(t1["S"]) == pytest.approx(float(t0["S"]), abs=1e-12)
-    assert float(t1["M"]) == pytest.approx(float(t0["M"]), abs=1e-9)
+    assert float(t1["M"]) == pytest.approx(float(t0["M"]), abs=1e-9)          # pinball + order statistic: exact
 
 
 def test_shift_with_real_n_is_not_an_exact_null_direction():

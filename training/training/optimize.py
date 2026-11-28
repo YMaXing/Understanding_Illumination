@@ -4,8 +4,7 @@ Start a = 0 (L = 1, R = I). Adam (lr, betas 0.9 / 0.999), fixed seed, determinis
 CUDA has no deterministic kernel). The anchor is recomputed every step (loss.material). Convergence rule (registered in
 METRICS.md before the sweep): stop at the first step t >= window with |L_t − L_{t−window}| / max(|L_{t−window}|, 1e-12)
 < rel_tol (window 50, rel_tol 1e-5), or at max_steps. The converged S, M and total are re-evaluated at the final a
-and recorded; they are the U-Net's target loss values. a is saved as optimised (no offset fix); for display only, the
-offset is removed (zero-median a).
+and recorded; they are the U-Net's target loss values. a is saved and displayed raw (no offset fix; ruling 5).
 """
 
 from __future__ import annotations
@@ -34,7 +33,7 @@ def to_tensors(log_I: np.ndarray, li: dict, device: str):
                 regions=t(li["regions"], torch.int64)[None], eligible=t(li["eligible"], torch.bool)[None])
 
 
-def optimise(T: dict, lam_m: float, q: float = 0.95, lr: float = 0.02, max_steps: int = 3000, window: int = 50,
+def optimise(T: dict, lam_m: float, q: float = 0.95, lr: float = 0.01, max_steps: int = 3000, window: int = 50,
              rel_tol: float = 1e-5, seed: int = 0) -> dict:
     set_deterministic(seed)
     a = torch.zeros((1, 1) + tuple(T["log_I"].shape[2:]), dtype=torch.float32, device=T["log_I"].device, requires_grad=True)
@@ -66,7 +65,3 @@ def optimise(T: dict, lam_m: float, q: float = 0.95, lr: float = 0.02, max_steps
     return dict(a=am, S=float(F["S"]), M=float(F["M"]), total=float(F["total"]), steps=step, converged=converged, seconds=secs,
                 loss_first=hist[0], loss_trace=hist[:: max(1, len(hist) // 50)], a_median=float(np.median(am)))
 
-
-def display_a(a: np.ndarray) -> np.ndarray:
-    """Zero-median a, for display only (the offset is not changed in anything that is graded)."""
-    return a - np.median(a)
