@@ -5453,3 +5453,27 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     - dependencies (e.g. the gate's cost on b edges until step 5 exists; the brightness bound needing linking);
     - an order, with reasons. The owner decides.
   - Stop after Phase 5 and report.
+
+## 2026-11-27: edge_pipeline Phase 5 housekeeping: region bundles rewritten with the edges-env lock record (before the sizing runs)
+
+- **Code:** 6cdce35, committed before the run.
+  - `provenance.s1_env_info` reads the S1 env record: the SHA-256 of edges/uv.lock and its pinned numpy 2.5.4, scipy
+    1.18.1 and scikit-image 0.26.0. It refuses if the lock differs from the one recorded in the S1 cache key.
+  - The writer puts the record in the region provenance (`region.provenance.env`) and mirrors it as
+    `provenance.env_s1`, next to `provenance.env` (edge_pipeline's env.lock).
+  - `tools/phase5_rebundle.py` rewrites and checks.
+- **Result** (`edge_pipeline/outputs/phase5/rebundle.json`), each 80 / 80 for both working_default_regions_v1 and
+  illum_only_regions_v1:
+  - Every npz array (w, both terms, group_ids, policy masks, graph, deltas, the whole region slot) is byte-identical to
+    the Phase 4c bundle. The Phase 4c second run is the reference; its content hashes equal the first run's.
+  - Every meta field except provenance and content_hash is equal; the region meta differs only by its new provenance
+    key, and the provenance only by env_s1.
+  - Both env hashes are listed: edge_pipeline `c2f19940ff92…` and edges `ce57a31f67de5a4885ed13ecff966ecfeb0e2aae2a0393ca4e79ac431fb2e87a`.
+  - The bundles read back through bundle_reader with the env.lock check. A second independent run gives identical
+    content hashes.
+  - All 160 content hashes changed, as expected from the new provenance.
+- **New hashes:** per-image content hashes are in rebundle.json (compare[].new_content_hash). SHA-256 of the sorted
+  "stem:content_hash" lines:
+  - working_default_regions_v1: `b97283980bd20aefb21995b145e4772a93cc395200be54924a5c1d12482ece1b`
+  - illum_only_regions_v1: `417379cc74b2f36b2bfe357bd3024347b74aa40c41a828c9f201a3e90cf132eb`
+  - `edge_pipeline/outputs/phase5/rebundle.json`: `d40ad74a4246abbaf2a206600752b4378dfb3439455fa98891e36613122e5ffc`
