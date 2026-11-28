@@ -226,8 +226,9 @@ def cmd_confirm(a):
     Psel = stack(res, lambda r: r["configs"][sel["name"]]["P"])
     Pn = stack(res, lambda r: r["naive"]["P"])
     Ps1 = stack(res, lambda r: r["s1"][f"{sel['h']:g}"]["P"])
-    d_fm = HA.delta_table(Psel, Pn, idx)["false_merge"]
-    d_is = HA.delta_table(Psel, Ps1, idx)["i_split"]
+    common = lambda A, B: {k: A[k] for k in B}            # baselines have no mask (coverage) forms
+    d_fm = HA.delta_table(common(Psel, Pn), Pn, idx)["false_merge"]
+    d_is = HA.delta_table(common(Psel, Ps1), Ps1, idx)["i_split"]
     ok_fm, ok_is = d_fm["w"]["ci95"][1] < 0, d_is["w"]["ci95"][1] < 0
     det = determinism(jobs, c, res, a.workers)
     regions = dict(selected=agg_regions(res, lambda r: r["configs"][sel["name"]]["regions"]),
