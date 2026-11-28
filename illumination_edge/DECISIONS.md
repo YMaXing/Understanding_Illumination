@@ -6706,3 +6706,56 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
 - **Ruling 4:** a correction note is appended to the Phase 4c results entry: v1's regions per image have median 180
   (q90 333), not 175 (q90 308). The old text is not edited.
 - **Ruling 5:** the input symlinks go into .git/info/exclude.
+
+## 2026-11-28: Phase 8b (parallel): housekeeping done, ruling 1 implemented, Parts T, S, G and L registered (before any of them runs)
+
+- **Housekeeping (rulings 2, 4, 5):**
+  - Before deleting, every on-disk Phase 8a bundle's meta content hash was checked against outputs/phase8a/bundles.json
+    (its SHA-256 is recorded in the Phase 8a results entry): 2,880 / 2,880 match, and run1 = run2.
+  - Deleted: bundles_run2 and the bundles of the 15 other v2 configs. Kept: the t45_L8 bundles of the 3 arms (80 each,
+    1.8 GB).
+  - Phase 4c correction note appended (80fe21b).
+  - .git/info/exclude now lists /metrics, /image_data and /geometry/dedicated/{baseline_output,
+    baseline_output_batch2, data}.
+  - **[flag, mine]** In a linked worktree that file is the main checkout's own. The other four paths were already
+    ignored there, but /metrics was not. The main checkout's `git status` therefore no longer lists its untracked
+    metrics/. That changes a display, not a file; deleting the /metrics line undoes it.
+- **Ruling 1, D2 (b06f7d3):** P⊥ now applies per pixel to log L itself:
+  - P = Σ_p ρ_ε(P⊥_p log L_p) / (number of pixels), Charbonnier ε = 1e-3, so P = 0 exactly on D1's set for any n.
+  - In the solver, K₃ = P⊥_p B x per pixel, a contraction, so ‖K‖² gains β² rather than 8β².
+  - **The limit test uses a real, varying bundle n:** the working_default_regions_v1 isd of the first train stem,
+    sampled every 32 px over the 8 × 10 window with the largest angular spread (1.8°).
+    - The resize-512 map is so smooth that no 8 × 10 crop varies by even 0.7°; that was the first attempt, and the test
+      refused it by its own spread check.
+    - D2 rises monotonically to D1 over μ ∈ {0, 0.1, 1, 10, 100} (gap ≤ 2e-6 at μ = 100), and log L converges.
+  - All 34 Part D tests pass.
+- **Code for Parts T, S, G and L** (53aa5b1, committed before any run; 127 edge_pipeline tests pass, 7 of them new):
+  - **Label-free work before this entry** (one image, no pairs): timing and smoke runs of the tracer, builder v3, the
+    blind-spot worker, one v3 bundle through the gate checks, and Part L's distances, links and guard.
+  - v1 rebuilt again equals its bundle's region hash.
+  - **Builder v3 has its own policy fields** (merge_rule, beta). They are hashed only when merge_rule ≠ constrained,
+    so v1 and v2 hashes are unchanged; a test checks this.
+- **Registered definitions, grids and the Part L selection rule:** METRICS.md "Phase 8b (parallel)".
+- **Choices (mine):**
+  - **Part T, direct vs inherited.** A blocking cannot-link always lies on the two regions' shared boundary, because
+    keep_split pairs are adjacent units. So "direct" is read as: the crossing's own unit pair is the blocker.
+    "Inherited" is read as: only other member-unit pairs on the R1 | R2 border block, off the crossing.
+  - **Part T, straddle threshold:** ≥ 5 node pixels deeper than r_b inside a unit. Shallower nodes are the ones that
+    cover the unit's own boundary.
+  - **Part T, class priority:** a, b3, b4, b1, b2, c, d (direct before inherited), keeping Phase 5's a > b > c > d.
+  - **Part T, false merge involved:** judged on the final regions R1 and R2.
+  - **Part G:** s_uv is fixed per unit pair (additive contraction sums A and R; appearance is not re-measured on merged
+    regions). Ties go to the smaller region ids.
+    - The rag's keep_split column keeps v1's rule for reference only.
+    - The merge log records merges only, with their net cost.
+  - **Part G, re-classifying v3 splits with T's classes:** the blocking edges are the covered edges (R > 0). c =
+    adjacent with no covered edge; d = not adjacent.
+  - **Part L:**
+    - The texture match passes at D_tg ≤ τ_c.
+    - A unit link must be in one unit group and pass the link test itself (relevant under average linkage).
+    - "A direct covered material boundary" is a keep_split unit edge (v1 rule) between the two regions.
+    - Links are added in order of unit-link count, so the guard keeps the better-supported links.
+    - Pooled false links use unweighted counts (d_L pairs have no |s(4)|).
+    - Recovery uses weights.
+  - **Part S, near grey:** the per-image median angle ≤ 10°. Lightness-like errors are reported as their share in
+    near-grey images and as rates inside each group.

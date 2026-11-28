@@ -762,3 +762,137 @@ no bundle is written. Implementation: `edge_pipeline/edge_pipeline/linking.py`, 
   - If no config is admissible, nothing is selected and the table is reported.
 - **Confirmation:** the same rates with CIs on the 20 val images, for every config, the pick marked. Descriptive (no
   pass / fail bound was set).
+
+## Phase 8b (parallel): Parts T, S, G and L (registered 2026-11-28, before any Phase 8b run)
+
+Branch prep-8b. CPU only. Train + val only (split100; the test split is refused). Phase 7d outputs are never read.
+Nothing is adopted; selection by loss-level Split comes after Phase 7d.
+
+**Common to all parts:**
+- **Pairs:** v1.1 i / b / m with the Phase 4b descriptors (|s(4)| = w4). Parts L and S also use the v1.1 d pairs:
+  d_R / d_L by the grader's kind rule, unweighted.
+- **Classes:** the Study 1 class (labels.angle_classes) for every pair.
+- **Pair end → region:** patch majority (region_eval.end_label).
+- **Rates:** |s(4)|-weighted (primary) and unweighted ratio of sums, with 95% image-bootstrap CIs (harness.boot_index).
+  The 42 and the 38 are reported separately; the 60 train and 20 val images where stated.
+- **Tools:** `tools/phase8b_regions.py` (T, S, G) and `tools/phase8b_linking.py` (L).
+
+### Part T: tracing the i splits of regions v1 (`edge_pipeline/split_trace.py`)
+
+- **Crossings:** per split i pair, the A–B segment is sampled every 0.5 px, as Phase 5. Each S2 label change is a
+  crossing between final regions R1 ≠ R2, with units (u_c, v_c) on either side.
+- **Refusals:** the merge log is replayed (union-find over unit ids). For a crossing, its refusals are the log rows
+  whose two representatives lie in R1 and R2 at the end. For each refusal, the record holds:
+  - the outcome;
+  - the blocking cannot-links: the keep_split unit pairs between the two regions' members at that step, each with its
+    covered length.
+- **Direct:** (u_c, v_c) itself is keep_split. **Inherited:** R1 and R2 are blocked only by keep_split pairs between
+  other member units, off the crossing.
+- **False merge involved:** R1 or R2 contains an annotated m or b pair with both ends in it; also recorded is whether
+  that pair is lightness-like.
+- **Distance:** from the i pair's edge point (A + edge_pos along the segment) to the nearest covered Γ pixel of a
+  blocking pair, in px.
+- **Straddle:** u_c or v_c holds ≥ 5 material-node pixels (p_mat ≥ 0.5) farther than r_b = 2 px from its own boundary
+  crack.
+- **Class of a crossing** (the first that applies):
+  - **a:** Phase 5 (a): (u_c, v_c) keep_split, a node within r_b + 1 of the crossing, and the crossing within 2 + r_b of
+    edge_pos;
+  - **b3:** direct, with a straddling unit;
+  - **b4:** direct, no straddle;
+  - **b1:** inherited, with a false merge involved;
+  - **b2:** inherited, no false merge;
+  - **c:** the final-state D(R1, R2) > the veto threshold;
+  - **d:** none of these.
+  - a + b1–b4 + c + d is Phase 5's a + b + c + d exactly.
+- **Pair class:** the highest-priority crossing, in the order a, b3, b4, b1, b2, c, d. No crossing gives d.
+- **Consistency:** the last refusal's outcome must be cannot-link for a and b1–b4, the veto for c, and none for d.
+  Mismatches are counted.
+- **Reported:** each class's share of all i pairs (weighted, with CIs) and counts; per class, quartiles of the
+  blocking covered length and the contour distance, and the counts of direct, false-merge (lightness-like) and
+  straddle; 3 examples per class (the largest w4: stem, A and B coordinates, the crossing pixel).
+
+### Part S: the lightness blind spot
+
+- **Per-image ISD angle from grey:** the median over pixels of angle(isd_p, (1, 1, 1)/√3), from the
+  working_default_regions_v1 bundle isd. All 80 train + val images.
+- **Near grey:** the median angle ≤ 10°. Reported: the share of images near grey (all 80, the 42, the 38, train, val)
+  and the angle quantiles.
+- **For lightness-like errors**, the share in near-grey images (weight and count), and the lightness-like error rate
+  inside each image group:
+  - region false merges of regions v1 (m and b; the Phase 8a Part A records);
+  - relaxed m pairs under the combined metric (the confusion_long pass / fail cell, wrel_long, on the bundle w), per
+    arm (working_default, working_default_nolap, illum_only, regions v1 bundles);
+  - the Phase 8a linking false links: m and d_L pairs with ends in different units, linked at the unit level, per 8a
+    config (unweighted).
+
+### Part G: builder v3, cost-based S2 merging (`regions.merge_gaec`; S1 unchanged)
+
+- **Edge weights** on the RAG of the S1 units, per adjacent pair (u, v):
+  - A_uv = (|Γ_uv| − covered_uv) · s_uv, with s_uv = max(0, 1 − d_uv / lo), d_uv = regions.region_distance on the
+    units' statistics, and lo = 2.0 (the veto threshold);
+  - R_uv = covered_uv, v1's coverage rule;
+  - net cost c_uv = A_uv − β·R_uv.
+- **Merge:** greedy additive edge contraction. Repeatedly contract the edge with the largest positive c (ties: smaller
+  region ids). A merged region's edges to a common neighbour sum their A and R. Stop when no c > 0.
+  - s is fixed per unit pair: no recomputation on merged regions.
+  - No cannot-links and no appearance veto.
+- **Grid:** β ∈ {0.5, 1, 2, 4, 8}, × 3 arms = 15 configs (`configs/phase8b/`; source region_builder_v3).
+- **Reported per β, on the 42 and the 38, against v1:**
+  - false merges (m + b, m, b, and m and b by class);
+  - i splits re-classified with Part T's classes. For v3, the blocking edges are the unit edges between R1 and R2 with
+    covered > 0 (the repulsion):
+    - a / b3 / b4 / b1 / b2 as in T;
+    - c: adjacent, no covered edge (the attraction is 0);
+    - d: not adjacent;
+  - regions per image;
+  - paired Δ (v3 − v1) with CIs. Descriptive; no selection.
+- **Bundles:** β × 3 arms × 80 in `outputs/phase8b/bundles/<config>/`, gated as Phase 8a Part A:
+  - round trip through bundle_reader, and determinism by a second pool;
+  - every non-region array byte-identical to the arm's v1 bundle, and s1_units identical;
+  - meta and provenance differ only in the allowed fields;
+  - the region hash equals the evaluation run's, and is the same across arms;
+  - 15 distinct config hashes.
+- **Conditional:** if Part T's b3 share exceeds 0.05 of i weight on either set, S1 is also evaluated with a 4 px minimum
+  marker area (h 0.5) under v1's S2 rule.
+  - The new S1 caches go to outputs/phase8b/s1/, written by tools/s1_worker.py in the edges env.
+  - Region-level metrics only (Part A's forms and Part T's classes); no bundles.
+
+### Part L: lighting-safe linking (`linking.lsafe_distance`, `region_links`, `guarded_groups`)
+
+- **Nodes:** the S1 units of regions v1. Each linkable unit (area ≥ A_min, with a core statistic and a texture energy)
+  has:
+  - a robust level (median core log-RGB);
+  - an ISD (median core n);
+  - the 8a texture energy Tg.
+  - For a pair, n̄ = unit(isd_u + isd_w).
+- **Link test** (same light, same material; units at any distance), with Δ = level_u − level_w. All three hold:
+  - |Δ·n̄| ≤ δ∥;
+  - D_mu ≤ τ_c, where D_mu is regions.region_distance, the shared D_mu-form chroma distance;
+  - the 8a texture match passes: D_tg ≤ τ_c, in the same detector units as D_mu (my choice; the 8a form has no
+    separate threshold).
+  - Equivalently, d = max(|Δ·n̄|/δ∥, D_mu/τ_c, D_tg/τ_c) ≤ 1.
+- **Unit groups:** average or complete linkage (never single) on d, cut at 1. Units below A_min are not linked.
+- **Region-level groups:**
+  - A unit link is a linkable pair (u, w) in different S2 regions, in one unit group, with d ≤ 1.
+  - Two S2 regions are linked if at least k distinct unit links connect them.
+  - Groups are the connected components of the region-link graph, built by adding links in order (more unit links
+    first, then region ids).
+  - **Guard:** a link is skipped if its union would put in one group two regions sharing a direct covered material
+    boundary, i.e. a keep_split unit edge (v1 rule) between them.
+- **Grid:** δ∥ ∈ {0.05, 0.1, 0.2} × τ_c ∈ {2 (lo), 1 (lo/2)} × linkage {average, complete} × k ∈ {1, 2}, texture on:
+  24 configs.
+- **Metrics** (region level; pairs whose ends lie in different S2 regions):
+  - recovery: S2-split i pairs whose two regions are in one group (weighted primary, unweighted);
+  - link-induced false links: m pairs (weighted and unweighted) and d_L pairs (count and rate) whose regions are in one
+    group;
+  - the pooled false-link rate on m ∪ d_L (unweighted counts);
+  - d_R recall (unweighted);
+  - lightness-like and chromatic pairs separately throughout (recovery, m, d_L, d_R);
+  - b false links (weighted), for information.
+- **Selection** (the 60 train images, point estimates):
+  - admissible iff the pooled false-link rate ≤ 0.05 and d_L false links ≤ 2 (count);
+  - the highest weighted recovery;
+  - ties go to the higher d_R recall, then the smaller δ∥, the smaller τ_c, complete, and the larger k;
+  - none admissible: nothing is selected.
+- **Confirmation:** the same rates with CIs on the 20 val images, for every config.
+- **Outputs:** groups per config in `outputs/phase8b/linking/<config>/` (unit_group, region_group); no bundles.
