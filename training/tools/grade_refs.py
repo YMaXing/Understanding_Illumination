@@ -32,6 +32,7 @@ def row(G, preds, classes, metal):
 
 
 def main():
+    sys.path.insert(0, str(CM.METRICS))
     from core.retinex import classic_retinex
     classes, metal = GR.m_classes_and_metal(OUT / "m_classes_metal.json")
     G = {sp: GR.grader(sp) for sp in ("train", "val")}
