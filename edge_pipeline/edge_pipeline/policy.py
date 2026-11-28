@@ -97,10 +97,13 @@ class GeometryAgreement:
     status: str = "not_implemented"
 
 
-REGION_SOURCES = (None, "region_builder_v1", "region_builder_v2")
-# coverage rule per source (Phase 8a Part A: v2 changes only the coverage rule)
-COVERAGE_OF_SOURCE = {"region_builder_v1": "v1", "region_builder_v2": "junction_v2"}
+REGION_SOURCES = (None, "region_builder_v1", "region_builder_v2", "region_builder_v3")
+# coverage rule per source (Phase 8a Part A: v2 changes only the coverage rule); merge rule per source (Phase 8b Part G:
+# v3 changes only the S2 merge, to greedy additive edge contraction)
+COVERAGE_OF_SOURCE = {"region_builder_v1": "v1", "region_builder_v2": "junction_v2", "region_builder_v3": "v1"}
+MERGE_OF_SOURCE = {"region_builder_v1": "constrained", "region_builder_v2": "constrained", "region_builder_v3": "gaec"}
 V2_FIELDS = ("coverage", "theta_tol_deg", "tangent_half_px")
+V3_FIELDS = ("merge_rule", "beta")
 GEOMETRY_SOURCES = ("geom_v1_1", "geom_v1_1_nolap")
 
 
@@ -137,6 +140,10 @@ class RegionBuilderParams:
     coverage: str = "v1"                # "v1" | "junction_v2"
     theta_tol_deg: float = 30.0         # max angle between a covering node's contour (mat.fine_theta + 90°) and Γ's tangent
     tangent_half_px: int = 3            # Γ's local tangent: PCA of the Γ_uv pixels within ± this (Chebyshev) of p
+    # region builder v3 (Phase 8b Part G, cost-based S2 merge; DECISIONS.md "Phase 8b (parallel)"). Hashed, and written
+    # into the region params, only when merge_rule is not "constrained", so every v1 / v2 hash is unchanged.
+    merge_rule: str = "constrained"     # "constrained" (spec v1) | "gaec" (greedy additive edge contraction)
+    beta: float = 1.0                   # gaec: net cost c = A − beta·R
 
 
 @dataclass(frozen=True)
@@ -197,6 +204,8 @@ class PolicyConfig:
             raise PolicyError(f"regions.source must be one of {REGION_SOURCES}")
         if self.regions.source is not None and COVERAGE_OF_SOURCE[self.regions.source] != self.regions.builder.coverage:
             raise PolicyError(f"{self.regions.source} needs builder.coverage {COVERAGE_OF_SOURCE[self.regions.source]}")
+        if self.regions.source is not None and MERGE_OF_SOURCE[self.regions.source] != self.regions.builder.merge_rule:
+            raise PolicyError(f"{self.regions.source} needs builder.merge_rule {MERGE_OF_SOURCE[self.regions.source]}")
         if self.regions.depth_edges_bound_regions and self.regions.source is None:
             raise PolicyError("depth_edges_bound_regions needs a region source")
         b = self.regions.builder

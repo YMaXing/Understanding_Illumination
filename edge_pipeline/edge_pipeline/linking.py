@@ -200,3 +200,80 @@ def map_s2(s1: np.ndarray, s2: np.ndarray, core_n: np.ndarray, unit_group: np.nd
     sizes = np.bincount(out[1:])
     return out.astype(np.int32), dict(n_regions=R, n_joined=len(joined), n_tie=n_tie, n_groups=int(nxt),
                                       n_multi_region_groups=int((sizes[1:] > 1).sum()))
+
+
+# ---------------------------------------------------------------- Phase 8b Part L: lighting-safe linking
+def lsafe_distance(N: Nodes, ids: np.ndarray, prm, dpar_max: float, tau_c: float) -> np.ndarray:
+    """Normalised link distance for units at any distance (Phase 8b Part L): with n̄ = unit(isd_u + isd_w) and
+    Δ = level_u − level_w, d = max(|Δ·n̄| / δ∥, D_mu / τ_c, D_tg / τ_c). The link test (same light, same material: all three
+    conditions) is d ≤ 1."""
+    U, L = N.isd[ids], N.level[ids]
+    n = U[:, None, :] + U[None, :, :]
+    n = n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
+    dpar = np.abs((n * (L[:, None, :] - L[None, :, :])).sum(-1))
+    D = np.maximum(np.maximum(dpar / dpar_max, pairwise_dmu(N, ids, prm) / tau_c), pairwise_dtg(N, ids, prm.floor) / tau_c)
+    D = np.maximum(D, D.T)
+    np.fill_diagonal(D, 0.0)
+    return D
+
+
+def region_links(ids: np.ndarray, D: np.ndarray, unit_group: np.ndarray, reg_of: np.ndarray) -> dict:
+    """{(R1, R2): number of distinct unit links} over linkable unit pairs (u, w) in different S2 regions that are in one
+    unit group and pass the link test (d ≤ 1)."""
+    g = unit_group[ids]
+    r = reg_of[ids]
+    iu, ju = np.triu_indices(len(ids), 1)
+    ok = (g[iu] == g[ju]) & (r[iu] != r[ju]) & (D[iu, ju] <= 1.0)
+    a, b = np.minimum(r[iu][ok], r[ju][ok]), np.maximum(r[iu][ok], r[ju][ok])
+    if not len(a):
+        return {}
+    pr, cnt = np.unique(np.c_[a, b], axis=0, return_counts=True)
+    return {(int(x), int(y)): int(c) for (x, y), c in zip(pr, cnt)}
+
+
+def guarded_groups(n_regions: int, links: dict, k: int, cannot: dict) -> tuple[np.ndarray, dict]:
+    """Region-level groups: connected components of the region-link graph (links with ≥ k unit links), with the guard
+    that no group may contain two regions sharing a direct covered material boundary (cannot: region -> set of regions).
+    Links are added in a fixed order (more unit links first, then region ids); a link whose union would put a cannot pair
+    in one group is skipped. Returns ((R + 1,) int32 group per region, counts)."""
+    parent = list(range(n_regions + 1))
+    members = {r: {r} for r in range(1, n_regions + 1)}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    used = skipped = 0
+    for (a, b), c in sorted(links.items(), key=lambda kv: (-kv[1], kv[0])):
+        if c < k:
+            continue
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            continue
+        small, big = (ra, rb) if len(members[ra]) <= len(members[rb]) else (rb, ra)
+        if any(cannot.get(r, set()) & members[big] for r in members[small]):
+            skipped += 1
+            continue
+        parent[small] = big
+        members[big] |= members.pop(small)
+        used += 1
+    out = np.zeros(n_regions + 1, np.int64)
+    key = {}
+    for r in range(1, n_regions + 1):
+        out[r] = key.setdefault(find(r), len(key) + 1)
+    sizes = np.bincount(out[1:])
+    return out.astype(np.int32), dict(links_used=used, links_skipped_guard=skipped, n_groups=len(key),
+                                      n_multi_region_groups=int((sizes[1:] > 1).sum()))
+
+
+def cannot_regions(rag: np.ndarray, reg_of: np.ndarray) -> dict:
+    """Region pairs sharing a direct covered material boundary: a keep_split unit edge (v1 rule) between them."""
+    out = {}
+    for u, v, _, _, ks in rag:
+        a, b = int(reg_of[int(u)]), int(reg_of[int(v)])
+        if ks and a != b:
+            out.setdefault(a, set()).add(b)
+            out.setdefault(b, set()).add(a)
+    return out

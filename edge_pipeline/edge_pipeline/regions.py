@@ -29,6 +29,11 @@ NORMAL angle t in (x = col, y = row); contour = t + 90°) and Γ_uv's local tang
 is the principal axis (PCA) of the Γ_uv pixels within ± tangent_half_px (Chebyshev) of p, the same (u, v) pair only, so a
 junction's other boundaries never enter it. Where it is undefined (< 2 pixels, or an isotropic spread) the v1 rule applies
 at p. Everything else (S1, Γ_uv, keep_split, merge, masks) is spec v1; with theta_tol_deg = 90 v2 equals v1 exactly.
+
+Region builder v3 (Phase 8b Part G; source region_builder_v3): only the S2 merge changes, to greedy additive edge
+contraction on the RAG of the S1 units (`merge_gaec`): attraction A_uv = uncovered |Γ_uv| · max(0, 1 − d_uv / lo), repulsion
+R_uv = covered (v1 rule), net cost A − beta·R; no hard cannot-links and no appearance veto. The rag's keep_split column
+keeps v1's rule for reference only; the merge log holds merges only (outcome 0, with their net cost).
 """
 
 from __future__ import annotations
@@ -47,7 +52,8 @@ from .policy import RegionBuilderParams, dist_to
 
 SOURCE = "region_builder_v1"
 SOURCE_V2 = "region_builder_v2"
-SOURCES = (SOURCE, SOURCE_V2)
+SOURCE_V3 = "region_builder_v3"
+SOURCES = (SOURCE, SOURCE_V2, SOURCE_V3)
 S1_ROOT = SRC.OUT / "regions"
 OUTCOME = {"merge": 0, "cannot_link": 1, "appearance_veto": 2}
 
@@ -232,10 +238,13 @@ class RegionOutput:
 # ---------------------------------------------------------------- v2 coverage (Phase 8a Part A)
 def region_params(prm: RegionBuilderParams) -> dict:
     """The builder params written into the region output: v1 builds omit the v2 fields, so v1 hashes are unchanged."""
-    from .policy import V2_FIELDS
+    from .policy import V2_FIELDS, V3_FIELDS
     d = to_plain(prm)
     if prm.coverage == "v1":
         for k in V2_FIELDS:
+            d.pop(k)
+    if prm.merge_rule == "constrained":
+        for k in V3_FIELDS:
             d.pop(k)
     return d
 
@@ -437,6 +446,71 @@ def merge(units: np.ndarray, R: np.ndarray, keep: np.ndarray, im: Image, prm: Re
     return rep, np.array(log, np.float64).reshape(-1, 5), counts
 
 
+# ---------------------------------------------------------------- v3 merge (Phase 8b Part G)
+def gaec_weights(R: np.ndarray, st: dict, prm: RegionBuilderParams) -> np.ndarray:
+    """Per RAG edge (u, v): A_uv = (|Γ_uv| − covered) · s_uv with s_uv = max(0, 1 − d_uv / lo), d_uv = region_distance on the
+    units' statistics and lo = veto_threshold (the material detector's lo, 2.0); R_uv = covered (v1's coverage rule).
+    Returns (E, 2) float64 [A, R]."""
+    out = np.zeros((len(R), 2))
+    for i, (u, v, g, c) in enumerate(R[:, :4]):
+        d = region_distance(st[int(u)], st[int(v)], prm)
+        s = max(0.0, 1.0 - d / prm.veto_threshold) if np.isfinite(d) else 0.0
+        out[i] = ((g - c) * s, c)
+    return out
+
+
+def merge_gaec(units: np.ndarray, R: np.ndarray, im: Image, prm: RegionBuilderParams, base: dict | None = None):
+    """Greedy additive edge contraction (Phase 8b Part G): repeatedly contract the edge with the largest positive net cost
+    c = A − beta·R (ties: smaller region ids first); a contracted region's edges to a common neighbour sum their A and R.
+    Stop when no edge has c > 0. No cannot-links, no appearance veto: appearance enters only through s_uv (fixed per unit
+    pair). Region ids are their smallest unit id. Returns (unit -> representative, merge log (step, a, b, c, 0), counts)."""
+    K = int(units.max())
+    st = dict(base) if base is not None else unit_stats(units, im, prm)
+    AR = gaec_weights(R, st, prm)
+    adj = {k: {} for k in range(1, K + 1)}
+    for (u, v), (a, r) in zip(R[:, :2], AR):
+        u, v = int(u), int(v)
+        adj[u][v] = [a, r]
+        adj[v][u] = adj[u][v]
+    cost = lambda e: e[0] - prm.beta * e[1]
+    ver = {k: 0 for k in range(1, K + 1)}
+    heap = [(-cost(e), u, v, 0, 0) for u in range(1, K + 1) for v, e in adj[u].items() if u < v and cost(e) > 0]
+    heapq.heapify(heap)
+    rep = np.arange(K + 1)
+    members = {k: [k] for k in range(1, K + 1)}
+    log, step = [], 0
+    while heap:
+        nc, a, b, va, vb = heapq.heappop(heap)
+        if a not in ver or b not in ver or ver[a] != va or ver[b] != vb:
+            continue
+        log.append((step, a, b, -nc, 0))
+        step += 1
+        keep_r, drop_r = min(a, b), max(a, b)
+        del adj[keep_r][drop_r]
+        for x, e in adj.pop(drop_r).items():
+            if x == keep_r:
+                continue
+            del adj[x][drop_r]
+            if x in adj[keep_r]:
+                f = adj[keep_r][x]
+                f[0] += e[0]
+                f[1] += e[1]                                     # shared list: adj[x][keep_r] is the same object
+            else:
+                adj[keep_r][x] = [e[0], e[1]]
+                adj[x][keep_r] = adj[keep_r][x]
+        members[keep_r] += members.pop(drop_r)
+        for m in members[keep_r]:
+            rep[m] = keep_r
+        del ver[drop_r]
+        ver[keep_r] += 1
+        for x in sorted(adj[keep_r]):
+            c = cost(adj[keep_r][x])
+            if c > 0:
+                lo_, hi_ = min(keep_r, x), max(keep_r, x)
+                heapq.heappush(heap, (-c, lo_, hi_, ver[lo_], ver[hi_]))
+    return rep, np.array(log, np.float64).reshape(-1, 5), dict(merge=len(log), cannot_link=0, appearance_veto=0)
+
+
 def prepare(units, mat, occlusion, im: Image, prm: RegionBuilderParams, depth_on: bool, theta: np.ndarray | None = None,
             base: dict | None = None) -> dict:
     """What does not depend on L_min / phi: the RAG with coverage (depends on r_b, tau_mat via mat; v2 also on theta_tol
@@ -458,8 +532,13 @@ def build(units: np.ndarray, mat: np.ndarray, occlusion: np.ndarray | None, sky:
     H, W = units.shape
     prep = prep or prepare(units, mat, occlusion, im, prm, depth_on, theta)
     R = prep["R"]
-    keep = cannot_links(R, prm)
-    rep, log, counts = merge(units, R, keep, im, prm, prep["base"])
+    keep = cannot_links(R, prm)                       # v3: v1's keep_split rule, informational only (no cannot-links)
+    if prm.merge_rule == "gaec":
+        rep, log, counts = merge_gaec(units, R, im, prm, prep["base"])
+    elif prm.merge_rule == "constrained":
+        rep, log, counts = merge(units, R, keep, im, prm, prep["base"])
+    else:
+        raise RegionError(f"unknown merge rule {prm.merge_rule!r}")
     reps = np.unique(rep[1:])
     relabel = np.zeros(rep.max() + 1, np.int32)
     relabel[reps] = np.arange(1, len(reps) + 1, dtype=np.int32)
