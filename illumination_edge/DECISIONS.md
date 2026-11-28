@@ -6529,3 +6529,46 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
       gate checks, with only the created stamp differing in meta, which the gate allows (as Phase 6's did).
   - Registered grid, outputs and bundle gate: METRICS.md. No selection is made. Bundles go to
     `edge_pipeline/outputs/phase8a/bundles/<config>/`, never to outputs/bundles/.
+
+## 2026-11-28: Phase 8a (parallel): Part B registration, linking prototype (recorded before any Part B run)
+
+- **Definitions, grid and selection rule:** METRICS.md "Phase 8a (parallel): Part B". Code: `edge_pipeline/linking.py`,
+  `tools/phase8a_linking.py`, `tests/test_linking.py` (6 pass). They are committed with this entry, before any
+  labelled Part B run.
+- **Label-free work before this entry** (one image, no pairs read):
+  - a timing and smoke run of the nodes, distances, clustering and S2 mapping;
+  - a check of the texture energy against the noise model on 3 images.
+- **OPEN item 1, the texture match (my proposal):** the median in-plane log-gradient energy per unit, compared in the
+  material detector's D_tex form, and combined as hypot(D_mu, D_tg).
+  - P⊥_n removes gradients along the ISD, i.e. shading and shadow edges.
+  - **Revised once, label-free, before this entry.** My first form subtracted the expected noise energy
+    (2·mean var, as the S2 statistics do).
+    - On 3 images the per-pixel noise model's 2·var exceeded the measured gradient energy by about tenfold: median
+      ratio E / 2var ≈ 0.07–0.09 on two images, and 0 / 49 and 0 / 610 units above it.
+    - So Tg was 0 almost everywhere, and the term was inert.
+    - The registered form drops the noise term and uses the median.
+  - **[flag, mine]** Without a noise term, dark units carry more gradient energy from noise. D_tg can therefore
+    separate the lit and shadowed parts of one material, which lowers d_R recall. The texture on / off axis of the grid
+    shows its net effect.
+- **OPEN item 2, how unit groups map onto S2 regions for the loss (my lean, the owner's):**
+  - An S2 region joins a group only if units covering ≥ 50% of its core area belong to that group, and never to two
+    groups; otherwise it stays a singleton.
+  - Added: a group of one unit does not count (it is that unit's own group, so joining it changes nothing).
+  - Ties at exactly 50% / 50% leave the region a singleton.
+  - Consequence: linking never splits an S2 region. Units of one S2 region that link to different groups do not divide
+    it; the region follows its majority group or stays alone.
+- **Choices (mine):**
+  - **Linkable units:** area ≥ A_min, with a core statistic and a texture energy.
+  - **The distance is pure appearance:** no cannot-links. keep_split between adjacent units is not used; the m
+    false-link rate measures what that costs.
+  - **d pairs:** all confidences (the i / b / m population has no confidence filter either). The kind follows the
+    grader's rule.
+  - **Rates are at the unit level** (pairs whose ends lie in different units), because linking acts on units. The
+    i-recovery tie-break is at the S2 level, as the scope says. The S2-level shares are reported alongside.
+  - **Weighting:** d pairs are unweighted (no |s(4)| descriptor). m and i are weighted, as in the region gate; their
+    unweighted rates are reported too.
+  - **Selection** uses point estimates. The tie order after split-i recovery (smaller t, complete, texture on)
+    prefers fewer links.
+- **Label-free observation (one image, for the record):** D_mu is 0 for more than a quarter of that image's unit pairs.
+  Its along-ISD discount, max(0, d⊥ − 0.06|d∥|), makes units that differ mainly along the ISD indistinguishable. This
+  is the expected lightness blind spot; the class split of the false links measures it.

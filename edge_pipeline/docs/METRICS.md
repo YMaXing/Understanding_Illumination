@@ -706,3 +706,59 @@ outputs are never read. Nothing is selected or adopted: the loss-level selection
     config name, hash and payload and the regions.builder component may differ;
   - the region content hash equals the evaluation run's for the same config and image, and is the same across the three
     arms; the 18 config hashes are distinct and differ from every v1 hash.
+
+## Phase 8a (parallel): Part B, linking prototype (registered 2026-11-28, before any Part B run)
+
+Build step 8, phases 3–4. CPU only. The 60 train images select and the 20 val images confirm (split100). The test
+split is refused. Phase 7d outputs are never read. Groups are written per config (outputs/phase8a/linking/<config>/);
+no bundle is written. Implementation: `edge_pipeline/edge_pipeline/linking.py`, `tools/phase8a_linking.py`.
+
+- **Nodes:** the S1 units of regions v1 (h 0.5 caches; equal to the v1 bundles' region/s1_units, checked per image).
+  - A unit is linkable iff its area is ≥ A_min (0.05% of the image) and its core statistic and texture energy exist.
+  - Every other unit is a singleton group.
+- **Link distance** between linkable units:
+  - **D_mu:** the shared ISD-aware level distance, i.e. regions.region_distance (the S2 merge's function) on the units'
+    robust statistics (median core log-RGB, median core ISD, core covariance and noise).
+  - **D_tg (texture on; OPEN item, my proposal):**
+    - Tg_u is the median, over the unit's core pixels with 4 valid neighbours, of ‖P⊥_n ∇ℓ‖². ∇ℓ is the central
+      differences of log-RGB in x and y, and P⊥_n removes the component along the pixel's unit ISD.
+    - D_tg = ½·|ln((Tg_u/4 + f²)/(Tg_v/4 + f²))|, f = 0.03.
+  - **Combined:** d = hypot(D_mu, D_tg) with texture on; d = D_mu with texture off.
+- **Linkage:** hierarchical clustering (scipy), average or complete (never single), cut at d ≤ t.
+- **Grid:** t ∈ {0.5, 0.75, 1.0, 1.5, 2.0} (threshold units; 2.0 is the S2 appearance veto) × linkage {average,
+  complete} × texture {off, on}: 20 configs.
+- **S2 mapping (OPEN item, my lean, the owner's):**
+  - An S2 region of regions v1 joins a unit group g iff the units of g cover ≥ 50% of the region's core area (the
+    units' core pixel counts), g has more than one unit, and no other group reaches 50%.
+  - Otherwise the region stays a singleton. Regions joined to the same g form one S2 group.
+- **Pairs:**
+  - v1.1 i / b / m with the Phase 4b descriptors (w4 = |s(4)|).
+  - v1.1 d pairs, all confidences, kind by the grader's rule (metrics/core/pair_metrics.kind_of): d_R = material same;
+    d_L = material different with illumination same. Other d pairs are dropped. d pairs have no w4, so they are
+    unweighted.
+  - Each end maps to a unit and to an S2 region by patch majority (region_eval.end_label).
+  - Study 1 class (labels.angle_classes) for m, b and d pairs. For a d pair, the ISD is taken at the segment
+    midpoint, as for every pair.
+- **Rates** (unit level unless stated; ratio of sums over images; 95% image-bootstrap CIs, harness.boot_index, per
+  split):
+  - d_R recall: d_R pairs with ends in different units whose two units are in one group. Unweighted.
+  - d_L false-link rate: the same on d_L pairs. Unweighted.
+  - m false-link rate: the same on m pairs, |s(4)|-weighted (unweighted alongside).
+  - Split-i recovery: i pairs split by regions v1 (end regions differ) whose end regions are in one S2 group.
+    |s(4)|-weighted (unweighted alongside).
+  - Also reported:
+    - m and d_L false links and d_R recall by Study 1 class (lightness-like vs chromatic: the ISD-near-grey blind
+      spot);
+    - b false links;
+    - at the S2-group level: the share of d_R / d_L / m pairs in one group, and the share joined by linking among
+      pairs whose end regions differ;
+    - the share of pairs with an end unit below A_min;
+    - group counts.
+- **Selection** (the 60 train images, point estimates):
+  - Admissible iff the m false-link rate (weighted) ≤ 0.05 and the d_L false-link rate ≤ 0.05.
+  - Among admissible configs, the highest d_R recall.
+  - Ties go to the higher split-i recovery (weighted), then the smaller t, then complete over average, then texture
+    on.
+  - If no config is admissible, nothing is selected and the table is reported.
+- **Confirmation:** the same rates with CIs on the 20 val images, for every config, the pick marked. Descriptive (no
+  pass / fail bound was set).
