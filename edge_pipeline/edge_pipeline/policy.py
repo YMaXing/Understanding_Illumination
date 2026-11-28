@@ -97,10 +97,44 @@ class GeometryAgreement:
     status: str = "not_implemented"
 
 
+REGION_SOURCES = (None, "region_builder_v1")
+
+
+@dataclass(frozen=True)
+class RegionBuilderParams:
+    """Region builder spec v1 (DECISIONS.md 2026-11-27). All parameters live in the policy. Hashed only when
+    regions.source is set (config.hash_payload), so a config without regions hashes as before."""
+    version: str = "1.0"
+    # S1 units (cached; tools/s1_worker.py)
+    h: float = 0.5                      # h-minima depth, threshold units of f = max(D_fine / 2, r4 / tau_step)
+    min_marker_area: int = 16           # px; marker plateaus (lakes of depth h) smaller than this are dropped
+    # boundary vote
+    tau_mat: float = 0.5
+    r_b: float = 2.0
+    L_min: int = 16
+    phi: float = 0.5
+    gamma_construction: str = "lower_id_side_4nbr"
+    # S2 merge
+    appearance_veto: bool = True
+    veto_threshold: float = 2.0         # material_edges.detect lo
+    alpha: float = 0.06                 # material_edges D_mu
+    floor: float = 0.03
+    texture_term: str = "inplane_var"   # "inplane_var" (T in the D_mu denominator) | "none"; no D_tex term
+    level_stat: str = "median_core"
+    isd_stat: str = "median_core"
+    core_band_px: float = 2.0           # statistics exclude pixels within this of an S1 unit crack
+    min_core_px: int = 10
+    # material-loss masks
+    band_px: float = 2.0
+    A_min_frac: float = 0.0005
+    sat_threshold: float = 65000.0      # any channel >= this is saturated (common.SAT, material_edges' validity bound)
+
+
 @dataclass(frozen=True)
 class RegionConfig:
     source: Optional[str] = None
     depth_edges_bound_regions: bool = False
+    builder: RegionBuilderParams = field(default_factory=RegionBuilderParams)
 
 
 @dataclass(frozen=True)
@@ -127,6 +161,8 @@ class PolicyConfig:
     regions: RegionConfig = field(default_factory=RegionConfig)
     masks: MasksConfig = field(default_factory=MasksConfig)
     version: str = SCHEMA_VERSIONS["policy"]
+    # false: w = clip(T(R_i), w_min, 1), geometry never relaxes (illum_only configs). Hashed only when false.
+    geometry_term: bool = True
 
     def validate(self) -> None:
         w = self.weight
@@ -143,11 +179,17 @@ class PolicyConfig:
                 raise PolicyError("gamma must be > 0")
         if not (w.evidence_ramp.p_lo < w.evidence_ramp.p_hi):
             raise PolicyError("evidence_ramp needs p_lo < p_hi")
-        if self.regions.source is not None:
-            raise PolicyError("regions.source must be null: no region source exists (ruling 2; a loss-region builder "
-                              "needs its own ruling)")
-        if self.regions.depth_edges_bound_regions:
-            raise PolicyError("depth_edges_bound_regions needs a region source; not available")
+        if self.regions.source not in REGION_SOURCES:
+            raise PolicyError(f"regions.source must be one of {REGION_SOURCES}")
+        if self.regions.depth_edges_bound_regions and self.regions.source is None:
+            raise PolicyError("depth_edges_bound_regions needs a region source")
+        b = self.regions.builder
+        if not (b.h > 0 and b.min_marker_area >= 1 and 0 < b.tau_mat <= 1 and b.r_b >= 0 and b.L_min >= 1
+                and 0 < b.phi <= 1 and b.veto_threshold > 0 and b.A_min_frac >= 0 and b.band_px >= 1 and b.core_band_px >= 1):
+            raise PolicyError("regions.builder: parameter out of range")
+        if b.texture_term not in ("inplane_var", "none") or b.level_stat != "median_core" or b.isd_stat != "median_core" \
+                or b.gamma_construction != "lower_id_side_4nbr":
+            raise PolicyError("regions.builder: unknown statistic / construction")
         if self.masks.glossy_eval_exclusion.enabled and self.masks.glossy_eval_exclusion.source is None:
             raise PolicyError("glossy_eval_exclusion enabled without a source")
         m = self.masks.thin_shadow_deferral
@@ -296,7 +338,7 @@ def evaluate(graph, w_geom: np.ndarray, cfg: PolicyConfig, path: str = "auto") -
         raise PolicyError(f"unknown path {path}")
     g_i, g_g = wc.gammas()
     t_i = transfer(R_i, g_i, wc.w_min)
-    t_g = geom_term(w_geom, g_g, wc.w_min)
+    t_g = geom_term(w_geom, g_g, wc.w_min) if cfg.geometry_term else np.ones(t_i.shape, np.float32)
     w = np.clip(np.minimum(t_i, t_g), float(wc.w_min), 1).astype(np.float32)
     status = {"unresolved": _status(cfg.masks.unresolved), "glossy_eval_exclusion": _status(cfg.masks.glossy_eval_exclusion),
               "thin_shadow_deferral": _status(cfg.masks.thin_shadow_deferral)}

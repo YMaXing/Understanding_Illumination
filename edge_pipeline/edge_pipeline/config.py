@@ -125,8 +125,14 @@ def hash_payload(cfg: PipelineConfig) -> dict:
             continue
         cls = get(e.name)
         p1.append(dict(name=e.name, version=cls.version, params=to_plain(params_from_dict(cls.Params, e.params))))
-    return dict(schema=cfg.schema, name=cfg.name, pass1=p1, linking=None, pass2=[], resegmentation=None,
-                policy=to_plain(cfg.policy))
+    pol = to_plain(cfg.policy)
+    # Fields added after config schema 0.3 (Phase 4c) are hashed only when they act, so configs that do not use them
+    # hash exactly as before: the region builder's parameters only with a region source; geometry_term only when false.
+    if cfg.policy.regions.source is None:
+        pol["regions"].pop("builder")
+    if cfg.policy.geometry_term:
+        pol.pop("geometry_term")
+    return dict(schema=cfg.schema, name=cfg.name, pass1=p1, linking=None, pass2=[], resegmentation=None, policy=pol)
 
 
 def config_hash(cfg: PipelineConfig) -> str:

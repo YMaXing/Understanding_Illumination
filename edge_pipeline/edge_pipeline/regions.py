@@ -1,0 +1,340 @@
+"""Region builder spec v1 (DECISIONS.md 2026-11-27: Phase 3 review ruling 5, Phase 4c): S1 units -> boundary vote ->
+constrained S2 merge -> material-loss masks. A loss input only; never the metrics B2 region source.
+
+S1 units come from the cache tools/s1_worker.py writes (it runs in the ../edges env, which holds the frozen step functions
+and scikit-image); `load_s1` checks the cache key against the current input files. Everything else runs here.
+
+Boundary vote, on the region-adjacency graph of the units (4-adjacency):
+  Gamma_uv  the pixels of the lower-id unit min(u, v) that have a 4-neighbour in the other unit (one pixel per boundary
+            position; one-sided, so |Gamma_uv| measures boundary length in px)
+  covered   a Gamma_uv pixel within r_b of a node with p_mat >= tau_mat (final graph labels, so piece_drop pixels, at
+            p_mat 0, are not boundaries); also within r_b of an occlusion edge when depth_edges_bound_regions is on
+  keep_split(u, v) iff covered >= L_min or covered / |Gamma_uv| >= phi
+S2 merge (constrained agglomerative; deterministic):
+  every keep_split pair is a cannot-link between the regions holding its units. Adjacent regions merge in ascending order
+  of `region_distance` (ties by the regions' smallest unit ids); a merge is refused if it would violate a cannot-link, or
+  (appearance veto) if the distance exceeds the material detector's lo threshold. Every merge and refusal is logged.
+  A refused pair is reconsidered only after one of its regions changes.
+Region statistics (OPEN items, as recorded in DECISIONS.md): core pixels = valid pixels (all channels in (0, sat)) not
+within core_band_px of an S1 unit boundary (fallback: all valid pixels of the region when it has < min_core_px core
+pixels); level = per-channel median of log-RGB over the core; ISD = unit(per-component median of the unit ISD map over
+the core); covariance and mean noise variance of the core (additive sufficient statistics).
+Masks (material loss only): band = pixels within band_px of an S2 boundary crack; small = regions below A_min_frac of the
+image; sky = geometry sky_mask, nearest-upsampled; saturated = any channel >= sat_threshold.
+"""
+
+from __future__ import annotations
+
+import heapq
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+from scipy import ndimage as ndi
+
+from . import sources as SRC
+from .hashing import array_sha256, file_sha256, obj_hash, to_plain
+from .policy import RegionBuilderParams, dist_to
+
+SOURCE = "region_builder_v1"
+S1_ROOT = SRC.OUT / "regions"
+OUTCOME = {"merge": 0, "cannot_link": 1, "appearance_veto": 2}
+
+
+class RegionError(ValueError):
+    pass
+
+
+# ---------------------------------------------------------------- S1 cache
+def s1_dir(h: float, area: int, root: Path = S1_ROOT) -> Path:
+    return Path(root) / "s1" / f"h{h:g}_a{area}"
+
+
+def load_s1(stem: str, prm: RegionBuilderParams, inputs: dict, root: Path = S1_ROOT) -> tuple[np.ndarray, dict]:
+    """(units int32 (H, W), cache key). Refused unless the key's params and input SHA-256s match."""
+    SRC.assert_allowed(stem)
+    d = s1_dir(prm.h, prm.min_marker_area, root)
+    key = json.loads((d / f"{stem}.json").read_text())
+    want = dict(image=inputs["image"], raw=inputs["raw"], export=inputs["export"], geom=inputs["geom"])
+    got = {k: key["inputs"][k] for k in want}
+    if got != want:
+        raise RegionError(f"{stem}: S1 cache inputs differ from the current files")
+    if key["params"]["h"] != prm.h or key["params"]["min_marker_area"] != prm.min_marker_area:
+        raise RegionError(f"{stem}: S1 cache params differ")
+    if file_sha256(d / f"{stem}.npz") != key["units_npz_sha256"]:
+        raise RegionError(f"{stem}: S1 units file differs from its key")
+    with np.load(d / f"{stem}.npz") as z:
+        units = z["units"].astype(np.int32)
+    if units.min() < 1:
+        raise RegionError(f"{stem}: S1 units must cover every pixel")
+    return units, key
+
+
+# ---------------------------------------------------------------- helpers
+def crack_pixels(lab: np.ndarray) -> np.ndarray:
+    """Pixels with a 4-neighbour of another label (both sides of every boundary)."""
+    B = np.zeros(lab.shape, bool)
+    dv = lab[1:, :] != lab[:-1, :]
+    dh = lab[:, 1:] != lab[:, :-1]
+    B[1:, :] |= dv
+    B[:-1, :] |= dv
+    B[:, 1:] |= dh
+    B[:, :-1] |= dh
+    return B
+
+
+def upsample_nearest(m: np.ndarray, shape) -> np.ndarray:
+    H, W = shape
+    h, w = m.shape
+    return m[(np.arange(H) * h // H)][:, (np.arange(W) * w // W)]
+
+
+def rag(units: np.ndarray, covered_px: np.ndarray):
+    """Edges (u < v) with |Gamma_uv| and covered counts; Gamma_uv = lower-id-unit pixels with a 4-neighbour in v."""
+    W = units.shape[1]
+    trip = []
+    # horizontal neighbours (r, c) - (r, c + 1); vertical (r, c) - (r + 1, c)
+    rr, cc = np.nonzero(units[:, :-1] != units[:, 1:])
+    la, lb = units[rr, cc], units[rr, cc + 1]
+    pa, pb = rr * W + cc, rr * W + cc + 1
+    trip.append(np.c_[np.minimum(la, lb), np.maximum(la, lb), np.where(la < lb, pa, pb)])
+    rr, cc = np.nonzero(units[:-1, :] != units[1:, :])
+    la, lb = units[rr, cc], units[rr + 1, cc]
+    pa, pb = rr * W + cc, (rr + 1) * W + cc
+    trip.append(np.c_[np.minimum(la, lb), np.maximum(la, lb), np.where(la < lb, pa, pb)])
+    T = np.unique(np.concatenate(trip).astype(np.int64), axis=0)          # unique (u, v, pixel)
+    if not len(T):
+        return np.zeros((0, 4), np.int64)
+    cov = covered_px.ravel()[T[:, 2]].astype(np.int64)
+    uv, inv = np.unique(T[:, :2], axis=0, return_inverse=True)
+    gamma = np.bincount(inv.ravel(), minlength=len(uv))
+    covered = np.bincount(inv.ravel(), weights=cov, minlength=len(uv)).astype(np.int64)
+    return np.c_[uv, gamma, covered]
+
+
+# ---------------------------------------------------------------- region statistics and distance
+@dataclass
+class Stats:
+    idx: np.ndarray            # core pixel flat indices
+    n: int
+    level: np.ndarray          # (3,) median log-RGB
+    isd: np.ndarray            # (3,) unit
+    cov: np.ndarray            # (3, 3)
+    noise: float               # 2 x mean per-pixel log variance (in-plane expected noise, as material_edges)
+    s1: np.ndarray = field(default=None)       # sum p
+    s2: np.ndarray = field(default=None)       # sum p p^T
+    sv: float = 0.0            # sum var_log
+
+
+class Image:
+    """Per-image arrays the statistics read: log-RGB p, unit ISD u, per-pixel log variance, validity."""
+
+    def __init__(self, img: np.ndarray, isd_unit: np.ndarray, noise_params, sat: float):
+        I = img.astype(np.float64)
+        self.H, self.W = I.shape[:2]
+        self.valid = np.all((I > 0) & (I < sat), -1)
+        self.p = np.log(np.maximum(I, 1.0)).reshape(-1, 3)
+        self.u = isd_unit.astype(np.float64).reshape(-1, 3)
+        var = np.stack([(g * I[..., c] + r2) / np.maximum(I[..., c], 1.0) ** 2 for c, (g, r2) in enumerate(noise_params)], -1).mean(-1)
+        self.var = var.ravel()
+
+
+def stats_of(im: Image, idx: np.ndarray) -> Stats:
+    if len(idx) == 0:
+        nan3 = np.full(3, np.nan)
+        return Stats(idx, 0, nan3, nan3, np.full((3, 3), np.nan), float("nan"), np.zeros(3), np.zeros((3, 3)), 0.0)
+    P = im.p[idx]
+    lv = np.median(P, axis=0)
+    u = np.median(im.u[idx], axis=0)
+    u = u / max(np.linalg.norm(u), 1e-12)
+    s1 = P.sum(0)
+    s2 = P.T @ P
+    sv = float(im.var[idx].sum())
+    return _finish(idx, lv, u, s1, s2, sv)
+
+
+def _finish(idx, lv, u, s1, s2, sv):
+    n = len(idx)
+    m = s1 / n
+    cov = s2 / n - np.outer(m, m)
+    return Stats(idx, n, lv, u, cov, 2.0 * sv / n, s1, s2, sv)
+
+
+def merged_stats(im: Image, a: Stats, b: Stats) -> Stats:
+    idx = np.concatenate([a.idx, b.idx])
+    if len(idx) == 0:
+        return stats_of(im, idx)
+    P = im.p[idx]
+    lv = np.median(P, axis=0)
+    u = np.median(im.u[idx], axis=0)
+    u = u / max(np.linalg.norm(u), 1e-12)
+    return _finish(idx, lv, u, a.s1 + b.s1, a.s2 + b.s2, a.sv + b.sv)
+
+
+def inplane_texture(st: Stats, n: np.ndarray) -> float:
+    """T = tr(S) - n^T S n - expected in-plane noise, clipped at 0 (material_edges' T_s on a region)."""
+    return max(float(np.trace(st.cov) - n @ st.cov @ n) - st.noise, 0.0)
+
+
+def region_distance(a: Stats, b: Stats, prm: RegionBuilderParams) -> float:
+    """ISD-aware level distance between two regions: the material detector's D_mu form on the regions' robust levels,
+    D_mu = max(0, dperp - alpha |dpar|) / sqrt(floor^2 + (T_a + T_b) / 4), with n = unit(isd_a + isd_b), dpar = n . dm,
+    dperp = |dm - dpar n|, dm = level_a - level_b. The shared function linking will reuse. inf if a region has no
+    valid pixel. texture_term "none" drops T (floor only); "inplane_var" (v1) uses each region's in-plane variance."""
+    if a.n == 0 or b.n == 0:
+        return float("inf")
+    n = a.isd + b.isd
+    n = n / max(np.linalg.norm(n), 1e-12)
+    dm = a.level - b.level
+    dpar = float(n @ dm)
+    dperp = float(np.sqrt(max(dm @ dm - dpar * dpar, 0.0)))
+    T = (inplane_texture(a, n) + inplane_texture(b, n)) if prm.texture_term == "inplane_var" else 0.0
+    return max(dperp - prm.alpha * abs(dpar), 0.0) / float(np.sqrt(prm.floor ** 2 + T / 4))
+
+
+# ---------------------------------------------------------------- the builder
+@dataclass
+class RegionOutput:
+    s1: np.ndarray             # int32 (H, W) unit ids 1..K
+    s2: np.ndarray             # int32 (H, W) region ids 1..R
+    rag: np.ndarray            # int64 (E, 5): u, v, |Gamma|, covered, keep_split
+    merge_log: np.ndarray      # float64 (M, 5): step, rep_a, rep_b, distance, outcome (0 merge, 1 cannot_link, 2 veto)
+    masks: dict                # band, small, sky, saturated: bool (H, W)
+    params: dict
+    s1_key: dict
+    stats: dict
+
+    @property
+    def group_ids(self) -> np.ndarray:
+        return self.s2
+
+    def arrays(self) -> dict:
+        a = {"region/s1_units": self.s1, "region/s2": self.s2, "region/rag": self.rag, "region/merge_log": self.merge_log}
+        a |= {f"region/mask/{k}": v for k, v in sorted(self.masks.items())}
+        return a
+
+    def content_hash(self) -> str:
+        return obj_hash(dict(arrays={k: array_sha256(v) for k, v in sorted(self.arrays().items())}, params=self.params,
+                             s1_key_units=self.s1_key.get("units_npz_sha256")))
+
+
+def cannot_links(R: np.ndarray, prm: RegionBuilderParams) -> np.ndarray:
+    """keep_split per RAG edge."""
+    if not len(R):
+        return np.zeros(0, bool)
+    g, c = R[:, 2].astype(np.float64), R[:, 3].astype(np.float64)
+    return (c >= prm.L_min) | (c / np.maximum(g, 1) >= prm.phi)
+
+
+def covered_mask(mat: np.ndarray, occlusion: np.ndarray | None, prm: RegionBuilderParams, depth_on: bool) -> np.ndarray:
+    cov = dist_to(mat) <= prm.r_b
+    if depth_on and occlusion is not None:
+        cov |= dist_to(occlusion) <= prm.r_b
+    return cov
+
+
+def unit_core(units: np.ndarray, im: Image, prm: RegionBuilderParams) -> dict[int, np.ndarray]:
+    """Core flat indices per unit (valid, not within core_band_px of a unit crack); fallback to all valid pixels."""
+    B = crack_pixels(units)
+    core = im.valid & ~(dist_to(B) <= prm.core_band_px - 1) if B.any() else im.valid.copy()
+    lab = units.ravel()
+    K = int(units.max())
+    order = np.argsort(lab, kind="stable")
+    bounds = np.searchsorted(lab[order], np.arange(1, K + 2))
+    cflat, vflat = core.ravel(), im.valid.ravel()
+    out = {}
+    for k in range(1, K + 1):
+        px = order[bounds[k - 1]:bounds[k]]
+        c = px[cflat[px]]
+        out[k] = c if len(c) >= prm.min_core_px else px[vflat[px]]
+    return out
+
+
+def merge(units: np.ndarray, R: np.ndarray, keep: np.ndarray, im: Image, prm: RegionBuilderParams):
+    """Constrained agglomerative merge. Returns (unit -> region representative array, merge log, counts)."""
+    K = int(units.max())
+    core = unit_core(units, im, prm)
+    st = {k: stats_of(im, core[k]) for k in range(1, K + 1)}
+    nb = {k: set() for k in range(1, K + 1)}
+    cl = {k: set() for k in range(1, K + 1)}
+    for (u, v, _, _), ks in zip(R[:, :4], keep):
+        u, v = int(u), int(v)
+        nb[u].add(v)
+        nb[v].add(u)
+        if ks:
+            cl[u].add(v)
+            cl[v].add(u)
+    rep = np.arange(K + 1)
+    ver = {k: 0 for k in range(1, K + 1)}
+    heap = []
+    for u in range(1, K + 1):
+        for v in nb[u]:
+            if u < v:
+                heapq.heappush(heap, (region_distance(st[u], st[v], prm), u, v, 0, 0))
+    log, step = [], 0
+    counts = dict(merge=0, cannot_link=0, appearance_veto=0)
+    members = {k: [k] for k in range(1, K + 1)}
+    while heap:
+        d, a, b, va, vb = heapq.heappop(heap)
+        if a not in ver or b not in ver or ver[a] != va or ver[b] != vb:
+            continue                                         # stale: a region changed since this entry was pushed
+        if b in cl[a]:
+            out = "cannot_link"
+        elif prm.appearance_veto and not (d <= prm.veto_threshold):
+            out = "appearance_veto"
+        else:
+            out = "merge"
+        log.append((step, a, b, d, OUTCOME[out]))
+        step += 1
+        counts[out] += 1
+        if out != "merge":
+            continue
+        keep_r, drop_r = min(a, b), max(a, b)
+        st[keep_r] = merged_stats(im, st[keep_r], st[drop_r])
+        del st[drop_r]
+        members[keep_r] += members.pop(drop_r)
+        for m in members[keep_r]:
+            rep[m] = keep_r
+        nb[keep_r] = (nb[keep_r] | nb.pop(drop_r)) - {keep_r, drop_r}
+        cl[keep_r] = (cl[keep_r] | cl.pop(drop_r)) - {keep_r, drop_r}
+        for x in nb[keep_r]:
+            nb[x].discard(drop_r)
+            nb[x].add(keep_r)
+            if drop_r in cl[x]:
+                cl[x].discard(drop_r)
+                cl[x].add(keep_r)
+        del ver[drop_r]
+        ver[keep_r] += 1
+        for x in sorted(nb[keep_r]):
+            lo_, hi_ = min(keep_r, x), max(keep_r, x)
+            heapq.heappush(heap, (region_distance(st[lo_], st[hi_], prm), lo_, hi_, ver[lo_], ver[hi_]))
+    return rep, np.array(log, np.float64).reshape(-1, 5), counts
+
+
+def build(units: np.ndarray, mat: np.ndarray, occlusion: np.ndarray | None, sky: np.ndarray | None, im: Image,
+          prm: RegionBuilderParams, depth_on: bool, s1_key: dict | None = None) -> RegionOutput:
+    H, W = units.shape
+    covp = covered_mask(mat, occlusion, prm, depth_on)
+    R = rag(units, covp)
+    keep = cannot_links(R, prm)
+    rep, log, counts = merge(units, R, keep, im, prm)
+    reps = np.unique(rep[1:])
+    relabel = np.zeros(rep.max() + 1, np.int32)
+    relabel[reps] = np.arange(1, len(reps) + 1, dtype=np.int32)
+    s2 = relabel[rep[units]].astype(np.int32)
+    B2 = crack_pixels(s2)
+    band = dist_to(B2) <= prm.band_px - 1 if B2.any() else np.zeros((H, W), bool)
+    area = np.bincount(s2.ravel(), minlength=len(reps) + 1)
+    small = (area < prm.A_min_frac * H * W)[s2]
+    masks = dict(band=band, small=small, sky=(sky if sky is not None else np.zeros((H, W), bool)),
+                 saturated=_saturated(im, prm))
+    stats = dict(n_units=int(units.max()), n_regions=int(len(reps)), n_rag_edges=int(len(R)), n_keep_split=int(keep.sum()),
+                 **{f"n_{k}": int(v) for k, v in counts.items()}, region_area=area[1:].tolist())
+    return RegionOutput(units, s2, np.c_[R, keep.astype(np.int64)] if len(R) else np.zeros((0, 5), np.int64), log, masks,
+                        to_plain(prm), s1_key or {}, stats)
+
+
+def _saturated(im: Image, prm: RegionBuilderParams) -> np.ndarray:
+    """any channel >= sat_threshold (log p >= log sat)."""
+    return np.any(im.p >= np.log(prm.sat_threshold), -1).reshape(im.H, im.W)
