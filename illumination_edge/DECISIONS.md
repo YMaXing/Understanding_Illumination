@@ -5659,3 +5659,109 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
       predicted L, R or both); whether Prof. Maxwell's metric 1 (Δr across i pairs) is implemented; what the s and d
       pair types mean; the interface for passing predicted arrays from a training layer.
   - Stop after Phase 6 and report.
+
+## 2026-11-27: edge_pipeline Phase 6 (ISD in bundles, geometry recipe check, geometry-arm A/B): results (branch edge-pipeline)
+
+- **Code** (each committed before its run):
+  - Part B recipe check: 9772bea and 587816f. The second fixed an import path; the first attempt failed at import,
+    before any output.
+  - METRICS Part C registration: dfde5a2.
+  - Part A: b733d0b (schema 0.4, isd field, rebundle tool, tests; 103 pass).
+  - Part C: 5c82d1a.
+- **Part A: bundle schema 0.4 with the isd field** (`edge_pipeline/outputs/phase6/isd_rebundle.json`):
+  - isd = `adapters.isd_field` of the stored ISD tiff as the detector reads it (cv2 IMREAD_UNCHANGED): material_edges.
+    boundary_strength's own normalisation lines (float64 unit, then float32), negated where the unit vector's sum is
+    < 0. float32 (H, W, 3).
+  - Both region configs rewritten. working_default (no regions) is untouched: it stays the schema-0.3 parity artefact,
+    and bundle_reader reads 0.3 and 0.4.
+  - Gate (80 / 80 for both working_default_regions_v1 and illum_only_regions_v1):
+    - Every Phase 5 array is byte-identical; isd is the only new array.
+    - The meta differs only by bundle_schema 0.4, schema_versions.bundle, provenance.components["schema.bundle"],
+      content_hash and the new isd description; the region meta is equal.
+    - isd equals an independent reconstruction of the detector's input: the tiff re-read, the detector's lines, and
+      common.unit's sign.
+    - The tiff is the one export_fields' run_image gate consumed (SHA-256 equal).
+    - Unit norm: max |‖n‖ − 1| 5.1e-8. Positive sum at every pixel: minimum component sum 1.68. No pixel needed a sign
+      flip (the stored maps are already positive).
+    - bundle_reader round-trip with env.lock checked; the second run is deterministic.
+  - **New hashes** (per image in isd_rebundle.json; SHA-256 of the sorted stem:content_hash lines):
+    - working_default_regions_v1: `94142ef464fbc743790745274f559662489c1f1317656c97524beb600476aa99`
+    - illum_only_regions_v1: `d0f4493fefce3b878ef42fabcfb0d52ea21caa8d448a475bf320c6f7a5b89b8a`
+- **Part B: recipe check fails, so the Laplacian-free arm is skipped** (`outputs/phase6/geom_recipe.json`).
+  - The geometry code's recipe (illum_baseline/stage_b.py `_process_one_geometry`, outputs.py `deliverable_w`):
+    - w_net = elementwise min of the channels' w_net in float64 (`geom.channels.combine`, mode min, Laplacian role
+      "channel");
+    - w = to_stored(clip(cv2.resize(w_net float64, upright WxH, INTER_LINEAR), 0.05, 1)) → float16.
+  - The cached w_net reproduces from the cached float16 channels on 80 / 80, since min commutes with rounding.
+  - The stored full-resolution w reproduces on **0 / 80**. 2,059,359 of 65,963,520 pixels (3.1%) differ by one float16
+    step (max 4.9e-4), and 577 pixels flip across 0.5.
+  - Cause: stage B upsamples the float64 network-resolution min, but the cache holds the channels only in float16. The
+    rounding before interpolation changes the result.
+  - The geometry code was not modified.
+  - **What an export-only stage-B option would take** (not done):
+    - Changes: none to the geometry code. Either a new config file with `channels: [depth, fold]` and a new run name,
+      run through the existing `illum_baseline stage-b` on the cached stage-A outputs; or a new export-only script that
+      calls `stage_b.run_geometry` and `outputs.deliverable_w` and writes min(depth, fold) and, as the check, the full
+      min.
+    - Correctness: with the Laplacian in role "channel", the depth and fold channel outputs do not depend on it. The
+      check must reproduce the stored geom_v1_1 w bit for bit; the HELDOUT_PROTOCOL re-run showed stage B is
+      bit-reproducible.
+    - Runtime: stage B measured about 11–12 s per image in Phase 4b (stage A is cached and not rerun), so about 15 min
+      for the 80, single process.
+    - Existing outputs stay byte-identical: only a new folder (stage_b/<new run>/ or outputs/) is written; stage_a and
+      stage_b/geom_v1_1 are only read.
+- **Part C: paired weight-level A/B** (`outputs/phase6/ab.md`). Arms: working_default_regions_v1 (A) and
+  illum_only_regions_v1 (B). Informative only.
+
+  | set | Δrecall p/f | Δconfusion_long p/f | D(0.25) | D(0.5) | λ* (break-even) |
+  |---|---|---|---|---|---|
+  | the 42, merged band | +0.0253 [+0.0132, +0.0383] | +0.1750 [+0.1262, +0.2349] | −0.0185 [−0.0370, −0.0008] | −0.0623 [−0.0938, −0.0353] | 0.144 [0.074, 0.244] |
+  | the 42, contour diagnostic | +0.0253 | +0.0615 [+0.0396, +0.0898] | +0.0099 [−0.0035, +0.0252] | −0.0055 [−0.0238, +0.0128] | 0.411 [0.200, 0.788] |
+  | the 38, merged band | +0.0040 [+0.0000, +0.0113] | +0.3560 [+0.2928, +0.4171] | −0.0851 [−0.1008, −0.0695] | −0.1741 [−0.2049, −0.1434] | 0.011 [0.000, 0.031] |
+  | the 38, contour diagnostic | +0.0040 | +0.1599 [+0.1162, +0.2041] | −0.0360 [−0.0476, −0.0243] | −0.0760 [−0.0979, −0.0544] | 0.025 [0.000, 0.071] |
+
+  - In every row A is better only for λ < λ*: geometry relaxation buys recall at a confusion price.
+  - Confusion change by class (merged band, pass/fail, weighted; parts of all m):
+    - The 42: chromatic +0.106, lightness-like +0.068, unclassified +0.002. Within class: chromatic +0.277,
+      lightness-like +0.111.
+    - The 38: lightness-like +0.212, chromatic +0.144. Within class: +0.311 / +0.454.
+  - Continuous forms and unweighted values agree in sign; full tables in ab.md.
+  - **[flag, mine]** On the 42 under the contour diagnostic the comparison is near even (D(0.25) +0.010, CI spanning
+    0). The merged-band rule, which is the metric, counts geometric bands merged with illumination bands as long.
+- **Read-only checks:**
+  - **Glossy (split100.json glossy_pool):** 21 images; train 13, val 4, test 4 (test stems not listed).
+    - Train: acharya_mrudula_048, acharya_mrudula_072, acharya_mrudula_076, acharya_mrudula_113, adke_neel_037,
+      baskar_akilan_013, baskar_akilan_030, taiwei_cui_089, taiwei_cui_097, taiwei_cui_100, taiwei_cui_105,
+      visaria_keval_025, visaria_keval_094.
+    - Val: baskar_akilan_005, gade_surabhi_013, visaria_keval_036, visaria_keval_069.
+  - **Grader inventory** (metrics/ working copy = metrics-v1 65f8c5c; read-only; a background agent did the audit and I
+    spot-checked it):
+    - **Inputs:** the grader reads predicted log R only. ℓL = ℓI − ℓR (`core/io.py` derive_log_L); an optional log_L
+      is checked against it at 1e-5. Patch statistic: per-channel median over each end's (2r + 1)² patch. Channel-RMS
+      norm.
+    - **Kinds:** i, m, b, s_random / s_targeted (by pool) and d_R / d_L / d_unscored (by the material and illumination
+      labels). E = ‖ΔℓR‖ for i, s and d_R; E = ‖ΔℓL‖ for m and d_L. H = the profile excursion (H_R or H_L).
+    - **Pass rule:** widened, τ 0.10. Exclusions: low_snr, invalid, unsure, low_contrast.
+    - **Headline:** ER_i, ER_m, Split = (ER_i + ER_m)/2, Leak = ER_s_random, Long-range = ER_d_R, with image-cluster
+      bootstrap CIs. Companions: mean / median E and leaked fraction E / ‖ΔℓI‖.
+    - **Other blocks:** a b both_step diagnostic; strata (including glossy pool, i and m only); dense diagnostics D1–D3,
+      CLI only. D4, A1 and A2 are "n/a: no region source".
+    - **Prof. Maxwell's metric 1** is not implemented under that name.
+      - Its quantity, E = ‖ΔℓR‖ per i pair ("R-leak"), is computed. It enters ER_i coupled with H_R, plus the mean /
+        median companions with no CI.
+      - There is no Δr-only i score with a CI, and the selection score is hard-wired to Split.
+      - There is no lightness-like / chromatic split of m, and no metal / glass labels.
+    - **s:** a no-edge pair of one material and one light (pool random or targeted; lighting lit or shadow). Random s
+      gives Leak.
+    - **d:** a distant pair (≥ 150 px). material same → d_R, Long-range; material different with illumination same →
+      d_L, a diagnostic only; anything else is unscored.
+    - **Interface:** `core.api.Grader(split, config=None, *, test=False, images=None)`. `.grade({stem: log_R},
+      log_L=None, log_I_input=None)` takes full-resolution stored-frame (H, W, 3) natural-log arrays in the loader's
+      ℓI units (log max(I, 1)). Test is refused unless test=True. The CLI takes npz key log_R float32.
+    - On metric-pair-annotation and origin/main the grader is older: no core/api.py, and no tie_slack in the widened
+      rule.
+- **Outputs** (SHA-256):
+  - `edge_pipeline/outputs/phase6/geom_recipe.json`: `1602870514d1c738caa1605a63c1a73ce29fe1a73dfbd19c43d2107dbcde71ef`
+  - `edge_pipeline/outputs/phase6/isd_rebundle.json`: `b34a86b9d405ff615ba048af2efc69d3f4be0b08d0f956e5c2f853c3c01f1536`
+  - `edge_pipeline/outputs/phase6/ab.json`: `1886952c4e2c7b11b04a2d5792b8336854502c750e7fc358d19c27bd1076eeb8`
+  - `edge_pipeline/outputs/phase6/ab.md`: `fcbf05897e489b6f3e8ef0a1217d65cb2d6ed78bb3a81900de0cd87b3a8b8eac`

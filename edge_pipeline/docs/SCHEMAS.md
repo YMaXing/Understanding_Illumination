@@ -104,7 +104,7 @@ clip(w_geom, w_min, 1), so w equals the frozen w_union bit for bit.
 
 ## Bundle (`bundle.py`)
 
-`<stem>.npz` holds w, w_illum_term, w_geom_term (float32 (H, W) in [w_min, 1]); group_ids (int32, absent when the
+`<stem>.npz` holds w, w_illum_term, w_geom_term (float32 (H, W) in [w_min, 1]); from schema 0.4, isd (float32 (H, W, 3): the ISD material_edges consumes, i.e. the stored resize-512 ViT map normalised as boundary_strength does, oriented to a positive component sum; n in log L = a·n); group_ids (int32, absent when the
 source is null); mask/<name> (bool); graph/*; and delta/<i>/idx|old|new.
 
 `<stem>.json` holds bundle_schema, schema_versions, stem, shape, w_min, groups {source, status}, masks {name: emitted

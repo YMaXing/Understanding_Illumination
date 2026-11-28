@@ -78,4 +78,10 @@ bundle's `env_hash`, and the installed versions are checked against it.
 - Phase 5 (sizing) is done: `outputs/sizing/partH.md` and `phase5.md`, with the candidate ranking table for build
   steps 5–8, the θ-based p_mat resolver and working_default − piece_drop. The region bundles carry the edges-env lock
   record (`provenance.env_s1`). The build order is the owner's decision.
+- Phase 6 (pre-training) is done:
+  - Bundle schema 0.4 adds the isd field; both region configs are rewritten, and working_default stays the 0.3 parity
+    artefact.
+  - The Laplacian-free arm was not built: the stored w is not reproducible from the cached float16 channels.
+  - The geometry-arm A/B (working_default_regions_v1 vs illum_only_regions_v1) is in `outputs/phase6/ab.md`. Both arms
+    go to the training-side sweep.
 - Schemas: `docs/SCHEMAS.md`. Metric definitions: `docs/METRICS.md`.
