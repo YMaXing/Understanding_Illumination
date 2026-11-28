@@ -538,3 +538,38 @@ Grading as in Phase 7. "The 3 gate images" are acharya_mrudula_048, acharya_mrud
   - The amended loss and solver are run at the chosen δ (else the largest grid δ), η 1e-6, at the three B3 settings.
   - Recovered if, outside the penumbra bands, |a − a_true − m| has median < 0.02 and 99th percentile < 0.1, where m is
     the median of a − a_true. The global shift along n is unidentifiable and is removed.
+
+## Phase 7c, B1 prototype revisions (registered 2026-11-27, after the label-free prototype and before B2)
+
+The prototype used acharya_mrudula_048, working_default_regions_v1, q 0.95, λ_m 0.3, δ 1e-2 (and 1e-1), η 1e-6. It
+looked at the loss, the gap and the iterates only; nothing was graded.
+
+- **What the prototype showed:**
+  - The registered box-form bound G is unattainable. After 1000 iterations G/(N·P) = 5.85: the box terms
+    A·Σ|g| ≈ 4.7e4 (a) and ≈ 4e4 (c), against N·P ≈ 1.0e4. A 1e-4 relative bound would need |g| ≈ 3e-8 per pixel.
+  - The float64 iteration costs 12.3 ms.
+  - After 40,000 iterations the tight relative gap is 7.2e-2 at s = 1 and 6.1e-4 at s = 0.25.
+  - Between the two step settings, sup |Δa| = 1.19 (δ 1e-2) and 0.94 (δ 1e-1). 99% of the variance of Δa is
+    per-region constant: 0.076 of 0.077 is between-region.
+  - Over those iterations P/N moves only in the 6th digit.
+  - This is reported in B1. It was seen on one gate image at the B2 setting, before B2, with no labels.
+- **Revision 1, the certificate.** The stop uses G′ (pd_solver.Problem.gap_tight), on the same box B. It is still an
+  upper bound on the restricted gap.
+  - The dual point is repaired for c: per region and channel, y₂ is shifted inside its box in proportion to slack so
+    that Σ_p y₂ = 0, which makes the c-part of Kᵀy′ vanish where the box allows.
+  - The a-part uses f's strong convexity μ = 2Nη/(HW): −Σ_j min over the box of (g_j d_j + μ/2 d_j²).
+  - The registered box-form G is still computed at the end of every run and reported.
+- **Revision 2, the arithmetic.** The iterations run in float32 through a torch.compile'd step (one fused iteration).
+  The gap, the B1 checks and the saved a and c are float64 evaluations, cast from the float32 iterates.
+  - Compile time (≈ 90 s per image shape) is excluded from the per-image time and reported separately.
+  - The compiled float32 step costs ≈ 1.5 ms on one gate image.
+- **Revision 3, the tolerance and cap.** Stop when G′/(N·P) ≤ 1e-3, or at 40,000 iterations. The cap is the 12 h
+  budget: 24 × 80 × 40,000 × 1.5 ms / 3 workers ≈ 8 h.
+- **Unchanged:** the loss, the step settings (s ∈ {1, 0.25}), the warm start, the box A = 50, and the B2, B3 and B4
+  criteria. Because of the slow region-level modes, B3's agreement criterion, not the gap, decides uniqueness.
+- **Synthetic B1 checks** (24 × 30, 12 regions, random w, n near-constant, 20% ineligible; settings (0.95, 10, δ 1e-2),
+  (0.95, 0.3, δ 1e-2), (0.5, 10, δ 1e-1), float64, box-form gap, tol 1e-7, cap 60,000):
+  - registered relative gap 6e-8 to 2.5e-6;
+  - c violation ≤ 6e-6, with no entry over 1e-3;
+  - P/N vs the stop-gradient form: relative difference ≤ 1.5e-7;
+  - sup |Δa| between the step settings: 9.9e-5, 6.7e-7, 2.0e-3.

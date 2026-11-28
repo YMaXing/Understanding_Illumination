@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Phase 7b Part B, convergence gate, optimisation side (torch env; METRICS.md "Phase 7b"). Reads no labels.
 
-    training/run.sh tools/gate_run.py
+    training/run.sh tools/gate_run.py [--arm ARM] [--out SUBDIR]
+
+Phase 7c A3 reruns it with --arm illum_only_regions_v1 --out phase7c/a3 (defaults: the Phase 7b arm and phase7b).
 
 The 3 drift-test train images (acharya_mrudula_048, acharya_mrudula_072, acharya_mrudula_073), working_default_regions_v1,
 configs (q 0.95, λ_m 10), (q 0.95, λ_m 0.3), (q 0.5, λ_m 10), Adam lr 0.01 and 0.003, each a fixed 5000 steps from a = 0
@@ -11,6 +13,7 @@ reach it is the per-image cost under the registered rule. a at step 5000 is save
 Writes outputs/phase7b/gate/<config>_lr<lr>/<stem>.npz (a5000[, a_rule]) and outputs/phase7b/gate_run.json.
 """
 
+import argparse
 import json
 import sys
 import time
@@ -61,6 +64,14 @@ def run(T, elig, q, lam, lr, steps=5000):
 
 
 def main():
+    global ARM, OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--arm", default=ARM)
+    ap.add_argument("--out", default="phase7b")
+    args = ap.parse_args()
+    ARM, OUT = args.arm, CM.OUT / args.out
+    if ARM not in CM.ARMS:
+        raise SystemExit(f"unknown arm {ARM}")
     R = dict(env=CM.env_record("torch"), stems=STEMS, arm=ARM, runs=[])
     for stem in STEMS:
         li = CM.loss_inputs(ARM, stem)

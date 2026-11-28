@@ -6199,3 +6199,17 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     L = exp(a_true·n) with cast shadows, and perfect w, regions and n), report whether the amended loss and solver
     recover the truth, and then stop.
 - Definitions: METRICS.md, "Phase 7c, Part D".
+
+## 2026-11-27: Phase 7c B1 prototype revisions (recorded after the label-free prototype, before B2)
+
+- The registered duality-gap bound (the box form, A = 50) is unattainable on a real image: its box terms are 4 to 9
+  times N·P after 1000 iterations. As the Phase 7c scope allows ("register a duality-gap tolerance" from a prototype),
+  the stop now uses a tightened certificate that is still valid: a repaired dual point for c, plus f's strong
+  convexity in a. The tolerance is 1e-3 relative and the cap 40,000 iterations, set by the 12 h budget.
+- For speed, the iterations run in float32 through a compiled step; the gap and the checks are in float64. The box
+  form is still reported for every run.
+- The loss, the step settings, the warm start and the B2–B4 criteria are unchanged.
+- Disclosed: the prototype ran on one gate image at the B2 setting. With no labels, it showed that the two step
+  settings disagree by sup |Δa| ≈ 1 after 40,000 iterations at δ 1e-2 and 1e-1, almost entirely as per-region constant
+  offsets. B2 is run as registered regardless.
+- Definitions and numbers: METRICS.md, "Phase 7c, B1 prototype revisions".
