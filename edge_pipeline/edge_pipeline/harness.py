@@ -271,6 +271,14 @@ def alone_allowed(module: str, tag: str) -> bool:
     return not get(module).change_requires.get(tag)
 
 
+def arm_valid(kept: set[tuple[str, str]]) -> bool:
+    """An attribution arm (the set of (module, tag) changes kept) can exist only if every kept change's prerequisites
+    are kept too. A comparison that uses an arm that cannot exist is void (Phase 4 review ruling 2): for H35-SB the
+    "piece_drop only" arm, hence release leave-one-out, piece_drop alone and the interaction."""
+    from .registry import get
+    return all((m, r) in kept for m, t in kept for r in get(m).change_requires.get(t, ()))
+
+
 def changed_cells(cA: list[dict], cB: list[dict]) -> dict:
     """Pairs whose pass/fail cell differs between two arms: recall (i + b, wrel) and confusion_long (m, wrel_long)."""
     n = {"recall_pf": {"i": 0, "b": 0, "gain": 0, "loss": 0}, "conf_long_pf": {"m": 0, "up": 0, "down": 0}}

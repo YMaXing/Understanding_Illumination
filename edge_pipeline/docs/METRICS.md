@@ -152,6 +152,10 @@ question.
   dependencies (`change_requires`; H35-SB: piece_drop requires release). A dependent change gets no "alone" and no
   interaction row; it is priced by leave-one-out only. Its prerequisite's "alone" is the resolver minus the dependent
   change (release alone = H35-SB minus piece_drop).
+  - General rule (`harness.arm_valid`): an arm in which a kept change lacks a prerequisite cannot exist, and every
+    form that uses such an arm is void. For H35-SB the "piece_drop only" arm is impossible, so release leave-one-out
+    (all − piece_drop only), piece_drop alone and the interaction are void. The valid prices are H35-SB
+    leave-one-out, release alone and piece_drop leave-one-out.
 - **Interaction:** leave-one-out − alone, only when both changes can exist independently. With one resolver it is 0
   by construction. For two independent tags it would be M(all) − M(X only) − M(Y only) + M(off). For H35-SB it is
   void (piece_drop requires release).
