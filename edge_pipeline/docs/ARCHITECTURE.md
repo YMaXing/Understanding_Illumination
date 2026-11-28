@@ -67,6 +67,9 @@ bundle's `env_hash`, and the installed versions are checked against it.
 - Phase 4 is done: `writer.py` (bundles and attribution arms), `labels.py` (frozen and v1.1 pairs with descriptors)
   and `harness.py` (legacy_illum_only, combined, bootstrap, attribution forms). Harness parity holds on the 42, and
   the end correction is c = 0, with the length-rule flag in DECISIONS.md 2026-11-27.
-- Next, each on its own go-ahead: Phase 4b (fresh caches for the 38), Phase 4c (region builder spec v1), then Phase 5
-  (sizing).
+- Phase 4b is done. Fresh caches for the 38 draw54 train / val images are in `outputs/fresh38/` (the `draw54` set in
+  `sources.py`), and bundles now exist for all 80 train + val images (60 train). The v1.1 tables use fresh descriptors
+  (`labels.fresh_desc`) for every pair.
+- Next, on its own go-ahead: Phase 4c (region builder spec v1), then Phase 5 (sizing). A queued candidate config,
+  "working_default − piece_drop", is ranked with build steps 5–8 after Phase 5.
 - Schemas: `docs/SCHEMAS.md`. Metric definitions: `docs/METRICS.md`.

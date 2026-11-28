@@ -5059,3 +5059,82 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     - The interaction row is marked void.
     - `tools/phase4_rerender.py` re-renders the Phase 4 attribution tables from harness.json with those cells marked;
       nothing is recomputed.
+
+## 2026-11-27: edge_pipeline Phase 4b (fresh caches and bundles for the 38): gate, sanity, baseline (branch edge-pipeline)
+
+- **Code:**
+  - 3fcceb6 and e50b4b9, both committed before the stages they cover ran: the draw54 set, the export_fields `paths`
+    mode, fresh descriptors, change dependencies, the 4b tools, and 3 new unit tests (95 pass).
+  - Every stage ran once; no tool was edited after its run.
+- **Ruling 2, as implemented:** `harness.arm_valid` voids every form that uses an arm in which a change lacks its
+  prerequisite. For H35-SB the "piece_drop only" arm is impossible.
+  - That voids piece_drop alone and the interaction, and also release leave-one-out (all − piece_drop only).
+  - The valid prices are the ruling's: H35-SB leave-one-out, release alone (H35-SB minus piece_drop), piece_drop
+    leave-one-out. METRICS.md records the general rule.
+  - **[flag, mine]** The ruling names release alone and piece_drop leave-one-out as the valid prices. Release
+    leave-one-out is not in its list, but voiding it is my inference from the impossible arm.
+  - Re-rendered table: `edge_pipeline/outputs/phase4/attribution_rerendered.md`, with values from harness.json and no
+    recomputation.
+- **Gate** (`edge_pipeline/outputs/phase4b/report.md`):
+
+  | check | result |
+  |---|---|
+  | export_fields final illum and material = run_image | 38 / 38; also = the frozen runner's h29_h35sb files, 38 / 38 |
+  | geom_v1_1 keys, dtypes, ndim, shape pattern = the 42's (all 42 identical) | 38 / 38 |
+  | step probe kept = step_raw | 38 / 38 |
+  | descriptor path on the 42: fresh w2 / w4 / w8 / edge_pos = desc_*.json, every shared pair | 4211 / 4211 (i 1900, b 326, m 1985) |
+  | the 42's fresh tables = the Phase 4 tables; the 42 rescored = the Phase 4 baseline (values and CIs) | 4213 / 4213; equal |
+  | bundles read back by bundle_reader (content hash, env_hash = env.lock) | 38 / 38 |
+  | determinism: bundle content hashes in a second run; metric hash in a second scoring run | 38 / 38; identical (`9d21083a681a…`) |
+  | bundles for the 60 train images (32 of the 42 + 28 of the 38) | 60 / 60 read back; 80 bundles in the folder |
+
+- **Caches** (`edge_pipeline/outputs/fresh38/`; per-image inventory in `outputs/phase4b/caches.md`): 17 files per image,
+  none missing.
+  - The geometry sidecars record stage A v2 / stage B v1, run geom_v1_1. geometry/dedicated is unchanged since
+    8703f93.
+  - log_chromaticity, image_data and geometry have no working-tree changes. check_frozen OK.
+  - The ISD log has no mixed-sign warnings.
+- **Wall-clock per stage, the 38** (s; per image in brackets): staging 8.7 (0.2); ISD 101.6 (2.7); raw step and
+  step − material 52.6 (1.4); step probe 31.1 (0.8); geom_v1_1 456.4 (12.0); frozen runner 72.6 (1.9); export_fields
+  168.9 (4.4); bundles 41 for two runs.
+- **Sanity vs the 42:**
+
+  | quantity | the 42 | the 38 |
+  |---|---|---|
+  | release nodes: total; median [min, max]; images with 0 | 8,564; 80 [0, 1,664]; 3 | 2,585; 26 [0, 915]; 10 |
+  | piece_drop nodes: total; median [min, max]; images with 0 | 4,375; 59 [0, 532]; 4 | 1,854; 29 [0, 451]; 12 |
+  | unresolved share of step nodes: pooled; median [min, max] | 0.264; 0.250 [0.033, 0.694 adke_neel_037] | 0.269; 0.255 [0.000 adke_neel_028, 0.517 visaria_keval_037] |
+
+  - adke_neel_028 has no H29 pixel within 2 px of a raw step pixel (0 H35-SB candidates), so nothing is suppressed.
+  - Fewer H35-SB changes per image on the 38 is consistent with a non-glossy draw (the 42 include 17 glossy images).
+- **Baseline: working_default on annotations-v1.1, the 38 (the 38's A/B reference; kept separate from the 42):**
+  - 1156 i + b and 622 m pairs; s 546 and d 397 excluded by name.
+  - Values are value [95% image-bootstrap CI over the 38]. Combined and legacy levels are not comparable (ruling 1).
+
+  | form | combined, weighted | combined, unweighted | legacy, weighted | legacy, unweighted |
+  |---|---|---|---|---|
+  | recall p/f | 0.9822 [0.9693, 0.9910] | 0.9542 [0.9200, 0.9802] | 0.9783 [0.9624, 0.9893] | 0.9507 [0.9156, 0.9769] |
+  | confusion_long p/f | 0.7680 [0.6988, 0.8252] | 0.6543 [0.5857, 0.7154] | 0.3097 [0.2238, 0.3949] | 0.2347 [0.1746, 0.2915] |
+  | recall continuous | 0.9082 [0.8923, 0.9202] | 0.8676 [0.8303, 0.8978] | 0.9023 [0.8842, 0.9161] | 0.8618 [0.8248, 0.8923] |
+  | confusion_long continuous | 0.6603 [0.5918, 0.7212] | 0.5576 [0.4936, 0.6144] | 0.2613 [0.1873, 0.3370] | 0.1940 [0.1428, 0.2453] |
+
+  - Legacy harm p/f: 0.1477 / 0.1399.
+  - Ruling-1 diagnostic (contour rule on the combined relaxed set; never for adoption), confusion_long p/f weighted /
+    unweighted: the 38 0.4696 / 0.3714; the 42 0.4499 / 0.3345.
+- **[flag, mine]** On the 38, combined confusion_long (0.768) is higher than on the 42 (0.653), while legacy
+  confusion_long is lower (0.310 vs 0.388).
+  - The gap between the two levels is wider on the 38. That points to geometric relaxation: combined has no geometry
+    exemption, and legacy harm differs (0.148 vs 0.333).
+  - The 38 and the 42 are separate references. I did not compare them further.
+- **Outputs** (SHA-256):
+  - `edge_pipeline/outputs/phase4b/caches.json`: `17f48d50a68ddbccda92fec8db899c46c996d5729ddacc3effee86306252734b`
+  - `edge_pipeline/outputs/phase4b/caches.md`: `afd317e7cad57b6450096aaf586d2023d7497daa787b007b8a469db9d7d9323a`
+  - `edge_pipeline/outputs/phase4b/labels.json`: `4d9610cd07c6f73a1fe61f2b9695f8fe56e4e497e7bb6005428dee2c9712719e`
+  - `edge_pipeline/outputs/phase4b/bundles.json`: `4632db5b22a298a4526b8166de08a582eef5c380698f37ba58ffa68c36692983`
+  - `edge_pipeline/outputs/phase4b/report.json`: `098e9347cdfea29ac02803d65b3cce6e20536fdd3a7fbbf761ea67cf1253bf3a`
+  - `edge_pipeline/outputs/phase4b/report.md`: `96b735303608f43564771f1d296c7617859e84f91d0c602f09fd311a7ca0986b`
+  - `edge_pipeline/outputs/phase4/attribution_rerendered.md`: `31aef7f44ba177a2d04310a72429960e9ddc13160472e183e5878627228ed2f2`
+  - `edge_pipeline/outputs/fresh38/export_fields/run_log.json`: `a3c43107e89d82ad82a18f233c00c2872328250c52ccfd147f567dceb160900e`
+  - `edge_pipeline/outputs/fresh38/det/run.json`: `12bdebd6974e1fff3d26190aeb22128f21466624ab76feac54ef698715ffcfc8`
+  - `edge_pipeline/outputs/fresh38/frozen_runner/run_log.json`: `806ac13a17ee365ed673e511445993e6c4681ae94e03618a88ff6e5d40fa20bd`
+  - Per-file SHA-256s for every cache of the 38 are in caches.json; per-image bundle content hashes are in bundles.json.
