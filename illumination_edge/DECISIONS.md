@@ -6374,3 +6374,69 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     `081238a7b810d38c8fc4d393fc59a7ebac4e6459e294dd27101cfc79097cdd98`
   - η = 0 run record: `c78c424f31f8e8867ebc160fb0952fc21c1595ef060d7f7e0a6001b2fcd130c5`. Repeat run record:
     `501e0e0f5888fa10d64cb1c6248a79bf8616c3fed044615772a057d7ad6217d1`.
+
+## 2026-11-28: Phase 7c review rulings and Phase 7d scope (owner-approved; recorded before any Phase 7d run)
+
+- **Ruling 1, findings accepted.**
+  - The oracle passes: the loss and solver are sound, and the real-image failures come from the inputs (regions and
+    w).
+  - n variation is ruled out. The smoothed-n candidates are dropped, and the bundle n stays.
+  - The a·n floor (at least 16–20% of i pairs unfixable by any a) is noted for the parameterisation decision.
+  - Region-level offsets do not converge within the cap, but Split is insensitive to them.
+- **Ruling 2, convergence criterion** (amends Phase 7c ruling 1). Agreement is judged on the loss value and on Split,
+  not on a.
+  - Two step settings agree if their final loss values agree to a relative 1e-3 and their Splits agree within 0.005.
+  - a's disagreement (the sup, the 99th percentile, and the share explained by per-region offsets) is reported for
+    information only.
+- **Ruling 3, loss and solver for the sweep.**
+  - The loss: the amended loss with δ = 1e-4 and η = 1e-6.
+  - The solver: the Phase 7c primal–dual solver as used there (the tighter valid gap bound, tolerance 1e-3, a
+    40,000-iteration cap, float32 compiled steps with float64 checks, deterministic mode off).
+  - Optional: a coarse step that re-optimises one offset per region on the region-adjacency graph. It is allowed only
+    if, on the 3 gate images, it reaches the same loss value (relative 1e-3) and Split (within 0.005) as the plain
+    solver.
+- **Ruling 4, process.** The disclosed Phase 7c changes are accepted. The heredoc append to METRICS.md is noted, with no
+  rework; the edit tool only from now on.
+- **Ruling 5, plan note** (nothing to build in this phase):
+  1. this sweep, then a branch on its outcome;
+  2. the parameterisation decision;
+  3. region builder v2 (junction-aware coverage), with parameters selected by loss-level Split;
+  4. linking, with the per-image optimum as its baseline and the v1.1 d pairs for precision;
+  5. the pass-2 resolvers: brightness bound, θ, linking residual;
+  6. the first U-Net run, once a configuration passes the beats-trivial gate.
+  - The b-edge policy, the continuation override and working_default − piece_drop are unchanged.
+- **Phase 7d, loss-level sweep** (all 80 train+val images; definitions in METRICS.md "Phase 7d"):
+  - **Grid:**
+    - Stage 1: the 3 arms × λ_m ∈ {0.03, 0.1, 0.3, 1, 3, 10} at q 0.95. The stage-1 arm has the lowest train Split
+      among these 18.
+    - Stage 2: q 0.5 at the stage-1 arm × the same 6 λ_m.
+  - **Agreement check (ruling 2):** a second step setting on the 3 gate images for every config, and on all 80 for the
+    final pick. Every failure is reported. If more than 2 configs fail, stop and report.
+  - **Selection:** the lowest train Split over all 24 configs. Ties go to the smaller λ_m, then to q 0.95.
+  - **Beats-trivial gate:**
+    - the pick's train Split has a 95% image-bootstrap CI upper bound below 0.50;
+    - the paired val difference (pick − trivial) has a 95% CI entirely below 0;
+    - for every config, whether its train CI upper bound is below 0.50 is also reported.
+  - **Val confirmation:** the pick's val Split is not significantly worse than the best config's val Split. The paired
+    95% CI of the difference includes 0, or favours the pick.
+  - **Branch:** A if the pick passes the beats-trivial gate and the confirmation; B otherwise.
+  - **Report:**
+    - the full grid, train and val: Split, ER_i, ER_m, Leak and Long-range with CIs, plus the continuous errors;
+    - secondaries at the pick and per arm at the stage-1 λ_m: Δr-only on i pairs, ER_m chromatic vs lightness-like,
+      glossy / non-glossy, and metal/glass pairs;
+    - the trivial and Retinex reference rows;
+    - the rank agreement between weight-level D(0.25) and Split (merged-band and contour forms);
+    - the q comparison;
+    - the visual set (L and R maps per arm at the stage-1 λ_m, and for the pick);
+    - convergence: the share of runs reaching the gap tolerance, the iterations used, the agreement results and timing.
+  - **Region-error attribution** (all 80; at the pick and per arm at the stage-1 λ_m; counts and CIs):
+    - ER_i on split vs unsplit i pairs, and on split pairs by cause: (a) a material false positive on the i edge, (b) a
+      cannot-link from a nearby distinct material edge, (c) the appearance veto, (d) no merge path;
+    - ER_m on m pairs with both ends in one region vs in different regions, and on merged pairs by lightness-like vs
+      chromatic.
+  - **Representability decomposition** (train+val; the 42 and the 38; glossy and non-glossy separately):
+    - the floor of i pairs under a·n, under a·n + grey, and under a free 3-channel L (0);
+    - for the a·n-unfixable pairs, the split of the residual into its grey part and its chroma part.
+  - **Smoke test** (branch A only): the 200-step U-Net smoke test at the pick (Phase 7b Part E, flips only), with one
+    end-to-end grader call. Skipped in branch B.
+  - Stop after Phase 7d and report the branch. Do not start the first run.

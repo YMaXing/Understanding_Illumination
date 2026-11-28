@@ -233,8 +233,113 @@ class Problem:
                     dual_c_max=float(gc.abs().max()) if self.R else 0.0)
 
 
+
+# ---- the same iteration as a free function of tensors (compiled once per process, dynamic shapes; Phase 7d) ----
+def _prox_charb_conj(v, al, sigma, iters=12):
+    z0 = v / sigma
+    r0 = torch.sqrt(z0.pow(2).sum(0))
+    t = al / sigma
+    r = torch.maximum(r0 - t, r0 / (1 + t / EPS))
+    for _ in range(iters):
+        s = torch.sqrt(r * r + EPS ** 2)
+        phi = r - r0 + t * r / s
+        dphi = 1 + t * EPS ** 2 / s ** 3
+        r = torch.minimum(torch.maximum(r - phi / dphi, r), r0)
+    scale = torch.where(r0 > 0, r / r0.clamp_min(1e-30), torch.zeros_like(r0))
+    return v - sigma * z0 * scale[None]
+
+
+REP = 64
+
+
+def _step_free(a, ct, yx, yy, y2, n, ne, idx, lab, isq, b, ax, ay, wx, wy, sc, labk=None):
+    """sc = [kq, ke, tau, sigma, lo, hi] (a tensor, so new values do not recompile). labk (optional): lab·REP + a
+    replica index, to spread the per-region atomic adds over REP rows per region (summed afterwards)."""
+    kq, ke, tau, sigma, lo, hi = sc[0], sc[1], sc[2], sc[3], sc[4], sc[5]
+    H, W = a.shape
+
+    def K1(x):
+        an = x[None] * n
+        return an[:, :, 1:] - an[:, :, :-1], an[:, 1:, :] - an[:, :-1, :]
+
+    def K1T(zx, zy):
+        g = torch.zeros_like(n)
+        g[:, :, 1:] += zx
+        g[:, :, :-1] -= zx
+        g[:, 1:, :] += zy
+        g[:, :-1, :] -= zy
+        return (g * n).sum(0)
+
+    ga2 = torch.zeros(H * W + 1, dtype=a.dtype, device=a.device).index_copy_(0, idx, (y2 * ne).sum(1))[:H * W].reshape(H, W)
+    if labk is None:
+        gc = torch.zeros_like(ct).index_add_(0, lab, y2) * isq[:, None]
+    else:
+        R_, C_ = ct.shape
+        gc = torch.zeros((R_ * REP, C_), dtype=ct.dtype, device=ct.device).index_add_(0, labk, y2).view(R_, REP, C_).sum(1) * isq[:, None]
+    zx, zy = K1(a)
+    fg = kq * K1T(wx * zx, wy * zy) + ke * a
+    a_new = a - tau * (fg + K1T(yx, yy) + ga2)
+    ct_new = ct - tau * gc
+    ab, cb = 2 * a_new - a, 2 * ct_new - ct
+    zx, zy = K1(ab)
+    yx = _prox_charb_conj(yx + sigma * zx, ax, sigma)
+    yy = _prox_charb_conj(yy + sigma * zy, ay, sigma)
+    v = torch.cat([ab.reshape(-1), ab.new_zeros(1)])[idx][:, None] * ne + (cb * isq[:, None])[lab]
+    y2 = torch.minimum(torch.maximum(y2 + sigma * v - sigma * b, lo), hi)
+    return a_new, ct_new, yx, yy, y2
+
+
+_STEP_COMPILED = None
+
+
+def compiled_step():
+    global _STEP_COMPILED
+    if _STEP_COMPILED is None:
+        _STEP_COMPILED = torch.compile(_step_free, fullgraph=True, dynamic=False)
+    return _STEP_COMPILED
+
+
+R_PAD = 384
+
+
+def padded_data(P, tau, sigma, lo, hi, mult=64):
+    """P's iteration data padded to a canonical shape (H, W up to a multiple of 64; eligible entries to Hp·Wp; regions
+    to R_PAD), so that one static compile serves every image of that shape. Padding is inert: n = 0 and link weights 0
+    outside the image; padded entries point at a sink slot (index Hp·Wp) with ne = 0, b = 0, and a sink region with
+    isq = 0, so they keep y₂ = 0 and contribute nothing. Returns (data, pad, crop)."""
+    H, W, N, R, C = P.H, P.W, P.N, P.R, P.C
+    Hp, Wp = -(-H // mult) * mult, -(-W // mult) * mult
+    Np = Hp * Wp
+    if R >= R_PAD:
+        raise ValueError(f"{R} regions >= R_PAD {R_PAD}")
+    dev, dt = P.n.device, P.dt
+    n = torch.zeros((C, Hp, Wp), dtype=dt, device=dev); n[:, :H, :W] = P.n
+    pad2 = lambda x, h, w: torch.nn.functional.pad(x, (0, w - x.shape[-1], 0, h - x.shape[-2]))
+    ax, ay = pad2(P.ax, Hp, Wp - 1), pad2(P.ay, Hp - 1, Wp)
+    wx, wy = pad2(P.wx, Hp, Wp - 1), pad2(P.wy, Hp - 1, Wp)
+    r, c = P.idx // W, P.idx % W
+    idx = torch.full((Np,), Np, dtype=P.idx.dtype, device=dev); idx[:N] = r * Wp + c
+    ne = torch.zeros((Np, C), dtype=dt, device=dev); ne[:N] = P.ne
+    b = torch.zeros((Np, C), dtype=dt, device=dev); b[:N] = P.b
+    lab = torch.full((Np,), R_PAD - 1, dtype=P.lab.dtype, device=dev); lab[:N] = P.lab
+    isq = torch.zeros(R_PAD, dtype=dt, device=dev); isq[:R] = P.isq
+    sc = torch.tensor([P.kq, P.ke, tau, sigma, lo, hi], dtype=dt, device=dev)
+    labk = lab * REP + torch.arange(Np, device=dev) % REP
+    data = (n, ne, idx, lab, isq, b, ax, ay, wx, wy, sc, labk)
+
+    def pad(a, ct, yx, yy, y2):
+        a_p = torch.zeros((Hp, Wp), dtype=dt, device=dev); a_p[:H, :W] = a
+        ct_p = torch.zeros((R_PAD, C), dtype=dt, device=dev); ct_p[:R] = ct
+        y2_p = torch.zeros((Np, C), dtype=dt, device=dev); y2_p[:N] = y2
+        return a_p, ct_p, pad2(yx, Hp, Wp - 1), pad2(yy, Hp - 1, Wp), y2_p
+
+    def crop(a, ct, yx, yy, y2):
+        return a[:H, :W], ct[:R], yx[:, :H, :W - 1], yy[:, :H - 1, :W], y2[:N]
+    return data, pad, crop
+
 def solve(P: Problem, s: float = 1.0, tol: float = 1e-4, cap: int = 20000, check_every: int = 100, a0=None, ct0=None,
-          log=None, min_iters: int = 0, Pg: Problem | None = None, gap_kind: str = "box", compile_step: bool = False):
+          log=None, min_iters: int = 0, Pg: Problem | None = None, gap_kind: str = "box", compile_step: bool = False,
+          shared_compile: bool = False):
     """Condat–Vũ from a = 0, c = the warm start, y = 0. Iterates in P's dtype; the gap is evaluated on Pg (the same
     problem in float64; default P) with the iterates cast to float64. gap_kind "box" (the registered form) or "tight"
     (gap_tight). Returns a dict with a, c, gap record, iterations, seconds."""
@@ -261,11 +366,23 @@ def solve(P: Problem, s: float = 1.0, tol: float = 1e-4, cap: int = 20000, check
         torch.cuda.synchronize()
         compile_s = time.time() - tc
         t0 = time.time()
+    crop = None
+    if shared_compile:                         # one static compile per canonical padded shape, reused across images and configs
+        f = compiled_step()
+        data, pad, crop = padded_data(P, tau, sigma, lo, hi)
+        a, ct, yx, yy, y2 = pad(a, ct, yx, yy, y2)
+        tc = time.time()
+        f(a.clone(), ct.clone(), yx.clone(), yy.clone(), y2.clone(), *data)
+        torch.cuda.synchronize()
+        compile_s = time.time() - tc
+        t0 = time.time()
+        step = lambda a, ct, yx, yy, y2, *_: f(a, ct, yx, yy, y2, *data)
+    view = (lambda *z: crop(*z)) if crop else (lambda *z: z)
     while it < cap:
         a, ct, yx, yy, y2 = step(a, ct, yx, yy, y2, tau, sigma, lo, hi)
         it += 1
         if it % check_every == 0 or it == cap:
-            G = gapf(*d64(a, ct, yx, yy, y2))
+            G = gapf(*d64(*view(a, ct, yx, yy, y2)))
             G.update(it=it, seconds=time.time() - t0)
             hist.append(G)
             if log:
@@ -273,6 +390,7 @@ def solve(P: Problem, s: float = 1.0, tol: float = 1e-4, cap: int = 20000, check
             if it >= min_iters and G["rel"] <= tol:
                 break
     torch.cuda.synchronize()
+    a, ct, yx, yy, y2 = view(a, ct, yx, yy, y2)
     a, ct = d64(a, ct)
     return dict(a=a, ct=ct, c=Pg.c_from_ct(ct), y=(yx, yy, y2), it=it, seconds=time.time() - t0, compile_seconds=compile_s, gap=G, hist=hist,
                 converged=bool(G is not None and G["rel"] <= tol), sigma=sigma, tau=tau, s=s,

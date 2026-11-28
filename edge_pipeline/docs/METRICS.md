@@ -577,3 +577,92 @@ looked at the loss, the gap and the iterates only; nothing was graded.
   - c violation ≤ 6e-6, with no entry over 1e-3;
   - P/N vs the stop-gradient form: relative difference ≤ 1.5e-7;
   - sup |Δa| between the step settings: 9.9e-5, 6.7e-7, 2.0e-3.
+
+## Phase 7d, loss-level sweep (registered 2026-11-28, before any Phase 7d run; Phase 7c review rulings)
+
+Images: all 80 train+val (split100; never test). Grading as in Phase 7: log R = ℓI − a·n, with ℓI from the grader's
+loader and n the bundle isd; Grader("train") and Grader("val"); τ 0.10; image-bootstrap CIs (2000, rng 0).
+
+- **Loss:** the amended loss (METRICS.md "Phase 7c") with δ = 1e-4 and η = 1e-6.
+- **Solver:** training/pd_solver.py as in Phase 7c (the tight gap G′, tolerance 1e-3, cap 40,000, float32 steps,
+  float64 gap and checks, deterministic mode off), with two speed changes to the same iteration.
+  - **Padding.** Each image's data is padded to a canonical shape: H and W up to a multiple of 64, eligible entries to
+    Hp·Wp, regions to 384. Padded entries are inert (n = 0, link weights 0, a sink slot and a sink region with
+    isq = 0). So one static compile per shape serves every image and config.
+  - **Spread atomics.** The per-region sums use 64 replica rows per region and are summed afterwards. The atomic
+    contention was 62% of the step.
+  - Check, label-free, on the 3 gate images at the B2 setting (q 0.95, λ_m 0.3, δ 1e-4, s = 1, 40,000 iterations):
+    - P/N equals the Phase 7c B2 runs to 6 digits;
+    - a differs by ≤ 0.064, region offsets (ruling 2);
+    - 0.55–0.61 ms per iteration, against 0.84–1.2 ms in B2.
+  - One worker: concurrent workers on the one GPU measured slower in total (3 workers: 2.8–5.5 ms per iteration each).
+  - The optional coarse region-offset step (ruling 3) is not used.
+- **Step settings:** the sweep runs at s = 0.25. In Phase 7c B2 it gave the lower final loss on all 3 images at every δ
+  and was the only setting to meet the tolerance. The agreement check uses s = 1. Warm start as in Phase 7c.
+- **Grid:**
+  - Stage 1: arms working_default_regions_v1, working_default_nolap_regions_v1, illum_only_regions_v1 × λ_m ∈ {0.03,
+    0.1, 0.3, 1, 3, 10} at q 0.95.
+  - The stage-1 arm has the lowest train Split among the 18. Ties go to the smaller λ_m, then to the arm order above.
+  - Stage 2: q 0.5 at the stage-1 arm × the same 6 λ_m.
+- **Agreement (ruling 2):**
+  - For every config, on the 3 gate images, s = 1 against the sweep's s = 0.25.
+    - Pass: for each of the 3 images |P₁ − P₂| / |P₂| ≤ 1e-3 (P = the final N·P, original units), and
+      |Split₁ − Split₂| ≤ 0.005, with Split pooled over the 3 images.
+    - Informational: a's sup and 99th percentile of |Δa|, and the share of var(Δa) explained by per-region means.
+  - For the final pick, on all 80: per-image loss as above for every image, and Split within 0.005 for train (60) and
+    val (20) separately.
+  - A config fails if any part fails. If more than 2 of the 24 configs fail (each config counted once; the pick's 80-image
+    check counts toward the pick), stop and report.
+- **Selection:** the pick is the lowest train Split over all 24. Ties go to the smaller λ_m, then to q 0.95, then to
+  the arm order.
+- **Beats-trivial gate:**
+  - (i) the pick's train Split has a 95% CI upper bound below 0.50 (the grader's headline CI);
+  - (ii) the paired val difference Split(pick) − Split(trivial) has a 95% CI entirely below 0 (paired image bootstrap
+    over the 20 val images, on the same eligible pairs);
+  - for every config: whether its train CI upper bound is below 0.50.
+- **Val confirmation:** the paired val 95% CI of Split(pick) − Split(best val config) has its lower bound ≤ 0, or the
+  pick is the best val config. The best val config is the lowest val Split, with the same tie rule.
+- **Branch:** A if gate (i) and (ii) pass and the confirmation passes; B otherwise.
+- **Report:**
+  - The full grid, train and val: Split, ER_i, ER_m, Leak (s_random) and Long-range (d_R) with CIs. Also the median
+    and mean E on i pairs and on m pairs.
+  - Secondaries (training/grade.py secondaries) at the pick and per arm at the stage-1 λ_m: Δr-only ER on i pairs, ER_m
+    chromatic and lightness-like, glossy and non-glossy, and metal/glass by kind.
+  - The trivial, classic Retinex and colour Retinex rows from training/outputs/phase7/refs.json
+    (`c831499ecb8dfe572fe8c1dac37e60cac4c55c1801bf880d0b2a114364d37cb5`).
+  - Rank agreement, as in tools/sweep_grade.py: Kendall τ over the 3 arms between the weight-level order by D_pf_0.25
+    (weighted; edge_pipeline/outputs/phase7/ab.json, `5800a9114d50d992eaabac694d4309b7bebb2485217da01fa20e529e3c405f23`;
+    merged and contour; the 42 and the 38) and the Split order (train and val). At the stage-1 λ_m and per λ_m.
+  - The q comparison: per λ_m, Split at q 0.95 vs q 0.5 at the stage-1 arm, with paired CIs (train and val).
+  - The visual set (the 7 recorded stems): a, L and R maps per arm at the stage-1 λ_m, and for the pick.
+  - Convergence: the share of runs meeting the gap tolerance, iterations (median, p90), the agreement results and the
+    seconds per run.
+- **Region-error attribution** (all 80; at the pick and per arm at the stage-1 λ_m; k / n with image-bootstrap CIs):
+  - **End regions.** Each pair end's region is the majority S2 label over its (2r + 1)² patch
+    (edge_pipeline/edge_pipeline/region_eval.end_label; r = the annotated half-size). The region maps are identical
+    across the arms, by meta.region.content_hash. A pair is **split** if its two end regions differ. This differs from
+    Phase 7c D3, which used the centre pixel.
+  - **Causes for a split i pair with end regions A ≠ B.** From the bundle's region/merge_log and region/rag: each
+    region's log id is its smallest S1 unit id. Take the last merge_log row for the pair (min, max) of the two ids.
+    - **(a) a material false positive on the i edge:** the outcome is cannot-link, and a unit boundary between A and
+      B crossed by the pair's straight segment (sampled at 0.5 px, nearest pixel) is a rag row with keep_split = 1.
+    - **(b) a cannot-link from a nearby, distinct material edge:** the outcome is cannot-link, but no A|B boundary
+      crossed by the segment carries keep_split = 1. The cannot-link comes from elsewhere on the A|B border.
+    - **(c) the appearance veto:** the outcome is appearance_veto.
+    - **(d) no merge path:** no merge_log row for the pair, so A and B are not adjacent in the final map.
+  - **Reported:** ER_i on split vs unsplit i pairs and on split pairs by cause (each cause's share of split pairs).
+    ER_m on m pairs with both ends in one region vs in different regions, and on the one-region (merged) m pairs by
+    m class (lightness-like vs chromatic; the Phase 7 m_classes_metal cache).
+- **Representability decomposition** (eligible i pairs; train+val; reported for all, for the 42 and the 38 (set ≠
+  draw54 / = draw54), and for glossy and non-glossy):
+  - Δ = PB_I − PA_I (the grader's patch medians).
+  - n = normalise(n_A/‖n_A‖ + n_B/‖n_B‖), with n_A and n_B the patch medians of the bundle isd over the grader's patch
+    pixels (as in Phase 7c D2).
+  - r₁ = Δ − (Δ·n)n. g = (1, 1, 1)/√3, g′ = normalise(g − (g·n)n), r₂ = r₁ − (Δ·g′)g′.
+  - The grader's norm ‖·‖ (the RMS over channels) and plain τ = 0.10 (also reported at each pair's widened tolerance).
+  - Floors: the share with ‖r₁‖ > τ (a·n), with ‖r₂‖ > τ (a·n + grey), and 0 (a free 3-channel L), with CIs.
+  - For the a·n-unfixable pairs (‖r₁‖ > τ): the grey part ‖(Δ·g′)g′‖ and the chroma part ‖r₂‖ (median, p90), and the
+    share of them fixable by grey (‖r₂‖ ≤ τ).
+- **Smoke test** (branch A only): tools/unet_smoke.py at the pick (--arm, --lam, --q; flips only; 200 steps) and
+  tools/grade_smoke.py, as in Phase 7b Part E. Per Phase 7c ruling 2 the U-Net uses the amended loss, in its
+  stop-gradient form: S + λ_m M_7b + δ Q + η mean(a²), with δ 1e-4 and η 1e-6. The min over c is the Phase 7b anchor.
