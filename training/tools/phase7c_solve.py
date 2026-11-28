@@ -22,7 +22,6 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from training import common as CM  # noqa: E402
 from training import ncand as NC  # noqa: E402
-from training import optimize as OP  # noqa: E402
 from training import pd_solver as PD  # noqa: E402
 
 GATE_STEMS = ["acharya_mrudula_048", "acharya_mrudula_072", "acharya_mrudula_073"]
@@ -47,10 +46,10 @@ def main():
     ap.add_argument("--cap", type=int, default=PD.CAP)
     ap.add_argument("--check-every", type=int, default=1000)
     a = ap.parse_args()
-    OP.set_deterministic(0)
+    torch.manual_seed(0)       # deterministic algorithms are not requested: index_add_ (atomics) runs 10x slower under them
     out_dir = CM.OUT / "phase7c" / "solve" / a.tag / run_name(a)
     out_dir.mkdir(parents=True, exist_ok=True)
-    R = dict(env=CM.env_record("torch"), args=vars(a), gap_kind=PD.GAP_KIND, runs=[])
+    R = dict(env=CM.env_record("torch"), args=vars(a), gap_kind=PD.GAP_KIND, deterministic_algorithms=False, runs=[])
     for stem in a.stems:
         CM.assert_allowed(stem)
         li = CM.loss_inputs(a.arm, stem)

@@ -58,7 +58,13 @@ class Problem:
         lab = t(regions, torch.int64).reshape(-1)[self.idx]
         self.uniq, self.lab = torch.unique(lab, return_inverse=True)
         self.R = int(self.uniq.numel())
-        self.Nr = torch.bincount(self.lab, minlength=self.R).to(dtype)
+        self.Nr_long = torch.bincount(self.lab, minlength=self.R)
+        self.Nr = self.Nr_long.to(dtype)
+        self.order = torch.argsort(self.lab, stable=True)
+        ends = torch.cumsum(self.Nr_long, 0)
+        self.seg_end = ends - 1                                                   # last sorted index of each region
+        self.seg_prev = torch.clamp(ends - self.Nr_long - 1, min=0)
+        self.seg_has_prev = (ends - self.Nr_long) > 0
         self.isq = 1.0 / torch.sqrt(self.Nr)
         self.b = t(log_I).reshape(self.C, -1)[:, self.idx].T.contiguous()          # (N, C)
         self.ne = self.n.reshape(self.C, -1)[:, self.idx].T.contiguous()           # (N, C)
@@ -89,10 +95,10 @@ class Problem:
         return a.reshape(-1)[self.idx][:, None] * self.ne + (ct * self.isq[:, None])[self.lab]
 
     def K2T(self, v):
-        ga = torch.zeros(self.H * self.W, dtype=v.dtype, device=v.device)
-        ga.index_add_(0, self.idx, (v * self.ne).sum(1))
-        gc = torch.zeros((self.R, self.C), dtype=v.dtype, device=v.device)
-        gc.index_add_(0, self.lab, v)
+        """idx is unique (index_copy_, deterministic); the per-region sums use index_add_ (float atomics: run-to-run
+        differences at rounding level; deterministic alternatives cost 3-50x per iteration, measured in Phase 7c)."""
+        ga = torch.zeros(self.H * self.W, dtype=v.dtype, device=v.device).index_copy_(0, self.idx, (v * self.ne).sum(1))
+        gc = torch.zeros((self.R, self.C), dtype=v.dtype, device=v.device).index_add_(0, self.lab, v)
         return ga.reshape(self.H, self.W), gc * self.isq[:, None]
 
     # ---- smooth part ----

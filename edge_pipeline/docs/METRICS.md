@@ -562,7 +562,11 @@ looked at the loss, the gap and the iterates only; nothing was graded.
 - **Revision 2, the arithmetic.** The iterations run in float32 through a torch.compile'd step (one fused iteration).
   The gap, the B1 checks and the saved a and c are float64 evaluations, cast from the float32 iterates.
   - Compile time (≈ 90 s per image shape) is excluded from the per-image time and reported separately.
-  - The compiled float32 step costs ≈ 1.5 ms on one gate image.
+  - The compiled float32 step costs ≈ 1.5 ms on one gate image (1.65 ms re-measured).
+  - Deterministic algorithms are not requested for the solver. Under them, index_add_ runs 10× slower (5.9 vs
+    0.59 ms), and the deterministic substitutes cost 4.8 ms (segment_reduce) or 70 ms (cumsum) per iteration.
+  - The unique-index scatter uses index_copy_. The per-region sums use index_add_, whose float atomics give
+    run-to-run differences at rounding level. One repeat run measures that spread and is reported in B2.
 - **Revision 3, the tolerance and cap.** Stop when G′/(N·P) ≤ 1e-3, or at 40,000 iterations. The cap is the 12 h
   budget: 24 × 80 × 40,000 × 1.5 ms / 3 workers ≈ 8 h.
 - **Unchanged:** the loss, the step settings (s ∈ {1, 0.25}), the warm start, the box A = 50, and the B2, B3 and B4
