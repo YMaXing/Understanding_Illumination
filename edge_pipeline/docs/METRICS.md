@@ -385,3 +385,54 @@ The grader (`metrics/`, untouched) is the evaluation authority (Phase 6 review r
   placeholder, working_default_regions_v1 at λ_m 0.1 (the grid midpoint). It is not a selection.
 - **Join check** (read-only): grader per-pair records (image, id) vs the harness's v1.1 pair cells (stem,
   "t=" + t), for the i / b / m pairs of the 42 and the 38.
+
+## Phase 7b (registered 2026-11-27, before any Phase 7b run; Phase 7 review rulings)
+
+These replace the Phase 7 material term and add the gate and the two-stage sweep. The Phase 7 grading protocol,
+headline and secondaries are unchanged.
+- **Material term M (ruling 1):** per pixel and channel, u = log R_c − a_r,c and ρ_q(u) = q·u if u ≥ 0, else
+  (1 − q)·(−u), with no smoothing. M = Σ over anchored pixels of Σ_c ρ_q(u), divided by the number of anchored pixels.
+  - a_r,c is the stop-gradient inverted-CDF q-quantile over region r's eligible pixels: the ⌈q·N⌉-th smallest value
+    (1-based; index ⌈q·N⌉ − 1, floored at 0), recomputed every step, vectorised.
+  - The anchor statistic and the loss use the same eligible set (not in the band, sky, saturated or small-region
+    masks).
+  - S is unchanged.
+- **Augmentation:** horizontal flips only (ruling 4).
+- **Display:** raw a, with no zero-median normalisation (ruling 5).
+  - Maps are rendered for display only: L = exp(a·n) and R = exp(ℓI − a·n), each tonemapped by its own 99.5th
+    percentile and gamma 1/2.2; a in false colour with its own min / max printed.
+- **Reference bar:** the trivial row (train Split 0.4996, val Split 0.5000); the Retinex rows are context (ruling 6).
+- **Part B, convergence gate** (3 train images acharya_mrudula_048, acharya_mrudula_072, acharya_mrudula_073;
+  working_default_regions_v1; configs (q 0.95, λ_m 10), (q 0.95, λ_m 0.3), (q 0.5, λ_m 10); Adam lr 0.01 and 0.003):
+  - Each run is a fixed 5,000 steps, with no early stop.
+  - Criteria, all required:
+    - |median a over anchored pixels at step 5000 − at step 4000| < 0.01, per run;
+    - the Split of the 3 images (Grader("train", images = the 3)) at lr 0.01 and at lr 0.003 within 0.005, per config;
+      the max per-pixel |Δa| is reported;
+    - a plateau: the total loss at step 5000 ≤ at step 1000, and |L_5000 − L_4000| / L_4000 < 1e-3, per run.
+  - Also reported, at lr 0.01, where the registered Phase 7 stop rule (|L_t − L_{t−50}| / |L_{t−50}| < 1e-5, cap 3000)
+    would have stopped: the step, the max |Δa| against step 5000, and the Split there.
+  - Timing: seconds per image per config under the registered rule. Projection for Parts C and D: 24 configs × 80
+    images × the mean time, with the planned number of concurrent GPU workers. Stop if > 12 h.
+- **Part C / D sweep:**
+  - Stage 1: arms working_default_regions_v1, working_default_nolap_regions_v1, illum_only_regions_v1 × λ_m ∈ {0.03,
+    0.1, 0.3, 1, 3, 10}, at q 0.95.
+  - Stage 2: q 0.5 at the stage-1 arm × the same λ_m.
+  - Every config runs on all 80 train + val images with the registered rule (Adam lr 0.01 from a = 0, |L_t − L_{t−50}|
+    / |L_{t−50}| < 1e-5, cap 3000).
+  - Per run: steps, converged flag, S, M, total, seconds.
+  - Stage-1 arm: the lowest train Split among the 18 stage-1 configs, ties by the smaller λ_m. Final pick: the lowest
+    train Split over all 24, ties by the smaller λ_m, then q 0.95.
+  - Confirmation: the paired image-bootstrap (val images, 2000 draws, default_rng(0)) 95% CI of Split(pick) −
+    Split(best val config) must include 0 or lie below it.
+    - Split per draw = (ER_i + ER_m)/2 from the resampled eligible i and m counts (the layer's own ER, which equals the
+      grader's).
+    - If the pick is itself the best on val, the confirmation passes trivially.
+- **Rank agreement:**
+  - The arms' weight-level order comes from the Phase 7 three-arm A/B: by D(0.25) pass/fail weighted, on the 42 and on
+    the 38 separately, under the merged-band rule and under the contour form. Arm X ranks above Y if D(0.25) of X − Y
+    > 0.
+  - The decomposition order is by train Split (lower better), and also by val Split.
+  - Agreement = Kendall τ over the 3 arms, at the stage-1 λ_m and at each λ_m.
+- **q comparison:** at the stage-1 arm, per λ_m, Split(q 0.95) − Split(q 0.5) on train and on val, with the paired
+  image-bootstrap CI.

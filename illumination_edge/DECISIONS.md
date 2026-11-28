@@ -6003,3 +6003,69 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `training/outputs/phase7/join_check.json`: `9166801ffb169fd1a0cb2b11356f84ee5b67cfa91fd7b9c9697a97b8daf1928c`
   - `training/outputs/phase7/visual_set.json`: `aae98cdeac6261e38072da555b6f30b988e9952307c868c98181a5e0ed0c0d16`
   - `training/outputs/phase7/m_classes_metal.json`: `07b5cea63b51eeeef2880bee7a117748bbe5e6ce94686312b3b25ebf6ead413f`
+
+## 2026-11-27: Phase 7 review rulings and Phase 7b scope (owner-approved; recorded before any Phase 7b run)
+
+- **Ruling 1, material anchor: exact pinball replaces the symmetric near-L1 form.**
+  - Per pixel and per channel, with u = log R − a_r: penalty = q·u if u ≥ 0, and (1 − q)·(−u) if u < 0. The kink is not
+    smoothed.
+  - a_r is the stop-gradient per-channel q-quantile of predicted log R over region r's eligible pixels, defined as the
+    ⌈q·N⌉-th smallest value (inverted-CDF quantile). That order statistic minimises the pinball sum exactly;
+    interpolated quantiles do not. It is recomputed every step.
+  - The anchor statistic and the loss use exactly the same pixel set (same masks), or the cancellation breaks.
+  - Rationale:
+    - By the envelope theorem, this gradient is the exact gradient of F_r(x) = min_c Σ ρ_q(x − c), which is convex in
+      log R and therefore in a. S is convex in a.
+    - So each per-image problem is convex, and its optimum does not depend on the learning rate or the stop rule.
+    - The symmetric form at q ≠ 0.5 has a net per-region push of (2q − 1) per pixel, is not the gradient of any
+      objective, and drifts.
+  - If smoothing is ever wanted, the anchor must then be the minimiser of the smoothed loss.
+- **Ruling 2, unit tests for the new M:**
+  - the finite-difference gradient of F_r (with c minimised exactly) equals the stop-gradient pinball gradient, on random
+    data;
+  - at the anchor, the net push over a region's eligible pixels is within one pixel's weight of 0;
+  - the vectorised order-statistic anchor equals a reference loop;
+  - masks are applied identically to the statistic and to the loss.
+- **Ruling 3, the offset of a:** the corrected tests are accepted (constant n for exact invariance, plus one real-n
+  test measuring the effect). The global shift of a is only weakly constrained, through ∇n and the variation of n
+  within regions.
+- **Ruling 4, augmentation:** the exposure shift is dropped (a no-op under the mean-subtracted input and the
+  shift-invariant loss). Horizontal flips stay.
+- **Ruling 5, display:** raw a, with no zero-median normalisation.
+- **Ruling 6, reference bar:** the trivial row (train Split 0.4996, val Split 0.5000). The Retinex rows stay as
+  context in every report.
+- **Phase 7b scope: anchor fix, gate, two-stage loss-level sweep, smoke test.**
+  - **Part A:** implement ruling 1 and pass the ruling-2 tests.
+  - **Part B, convergence gate** (before any sweep run):
+    - The 3 train images of the drift test, working_default_regions_v1; q 0.95 at λ_m 10 and 0.3, and q 0.5 at λ_m 10.
+    - Pass, all required:
+      - the median a over anchored pixels changes by < 0.01 over the last 1,000 steps;
+      - learning rates 0.01 and 0.003 give the same Split within 0.005, with their max per-pixel |Δa| reported;
+      - the loss decreases to a plateau.
+    - Report the time per image per config and the projected total for Parts C and D. If any criterion fails or the
+      projection exceeds 12 h: stop and report.
+  - **Part C, sweep stage 1:** 3 arms (working_default, nolap, illum_only region configs) × λ_m ∈ {0.03, 0.1, 0.3, 1,
+    3, 10} at q 0.95, on all 80 train + val images. It uses the registered Phase 7 convergence rule, with per-run
+    convergence statistics. The stage-1 arm is the lowest train Split among these 18.
+  - **Part D, sweep stage 2:** q 0.5 at the stage-1 arm × the same 6 λ_m, on all 80.
+  - **Selection and confirmation** (registered before Part C):
+    - The final pick is the lowest train Split over all 24 configs; ties go to the smaller λ_m, then to q 0.95.
+    - Confirmation on the 20 val images: the pick's val Split must not be significantly worse than the best config's
+      val Split (the paired image-bootstrap 95% CI of the difference includes 0, or favours the pick). If it fails:
+      report and stop.
+  - **Report:**
+    - the full grid, train and val: Split, ER_i, ER_m, Leak, Long-range, with CIs;
+    - secondaries at the pick and per arm at the stage-1 λ_m: Δr-only on i, ER_m chromatic / lightness-like, glossy /
+      non-glossy, metal / glass;
+    - the trivial and Retinex reference rows;
+    - rank agreement between the arms' weight-level D(0.25) and their Split, at the stage-1 λ_m and per λ_m, for the
+      merged-band and the contour forms;
+    - the q comparison (stage 1 vs stage 2 at the stage-1 arm, per λ_m);
+    - the recorded visual set (visaria_keval_037, amir_adnan_071, acharya_mrudula_073, gade_surabhi_008,
+      visaria_keval_094, taiwei_cui_097, visaria_keval_036): L and R maps for each arm at the stage-1 λ_m and for the
+      pick;
+    - convergence statistics and timing.
+  - **Part E, smoke test re-run:** 200 U-Net steps with the fixed loss at the pick (arm, λ_m, q), flips only. Report
+    step time, peak memory, the loss trend, no NaNs, the median-a trajectory (first vs last 10 steps), and one end-to-end
+    grader call on a val image.
+  - Stop after Phase 7b and report. The first run starts on a separate go-ahead, with its evaluation registered there.
