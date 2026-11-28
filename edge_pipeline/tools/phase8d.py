@@ -575,7 +575,7 @@ def cmd_r3(a):
                 b["coverage"] = dict(targets=len(Pn), controls=len(Nn))
                 return b
             e = block()
-            e["by_angle"] = {nm: block(lambda r, lo=lo, hi=hi: lo <= r["isd_grey_deg"] < hi) for nm, lo, hi in ANGLE_BINS}
+            e["by_angle"] = {nm: block(lambda r, lo=lo, hi=hi: bool(r.get("valid")) and lo <= r["isd_grey_deg"] < hi) for nm, lo, hi in ANGLE_BINS}
             # accuracy (reading of the truncated item): rho-hat against the annotated shadows' along-n steps (i pairs)
             err = np.array([r["s_par"] - r[f"rho_K{K}"] for X in R for r in X["pairs"] if ctl(r) and r.get("valid") and np.isfinite(r.get(f"rho_K{K}", np.nan))])
             e["accuracy_vs_i"] = dict(n=int(len(err)), median_signed=float(np.median(err)) if len(err) else float("nan"),
