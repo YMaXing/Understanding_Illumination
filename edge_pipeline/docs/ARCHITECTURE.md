@@ -70,6 +70,11 @@ bundle's `env_hash`, and the installed versions are checked against it.
 - Phase 4b is done. Fresh caches for the 38 draw54 train / val images are in `outputs/fresh38/` (the `draw54` set in
   `sources.py`), and bundles now exist for all 80 train + val images (60 train). The v1.1 tables use fresh descriptors
   (`labels.fresh_desc`) for every pair.
-- Next, on its own go-ahead: Phase 4c (region builder spec v1), then Phase 5 (sizing). A queued candidate config,
-  "working_default − piece_drop", is ranked with build steps 5–8 after Phase 5.
+- Phase 4c is done: the region builder spec v1 (`regions.py`; S1 units from `tools/s1_worker.py` in the edges env,
+  cached under `outputs/regions/`), selected on the 42 (h 0.5, L_min 8, φ 0.5) and confirmed on the 38. Training
+  bundles for all 80 train + val images are in `outputs/bundles/working_default_regions_v1/` and
+  `outputs/bundles/illum_only_regions_v1/` (w = clip(T(R_i), 0.05, 1)); they carry group_ids and the region slot.
+  working_default is unchanged.
+- Next, on its own go-ahead: Phase 5 (sizing). A queued candidate config, "working_default − piece_drop", is ranked
+  with build steps 5–8 after Phase 5.
 - Schemas: `docs/SCHEMAS.md`. Metric definitions: `docs/METRICS.md`.

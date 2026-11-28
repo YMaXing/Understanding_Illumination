@@ -5283,3 +5283,105 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - working_default and its bundles are not touched.
   - After the selection, `configs/working_default_regions_v1.yaml` is working_default plus region_builder_v1 at the
     selected h / L_min / φ. `illum_only_regions_v1.yaml` is the same with geometry_term false.
+
+## 2026-11-27: edge_pipeline Phase 4c (region builder): selection, confirmation, training bundles, loss-code check (branch edge-pipeline)
+
+- **Code:**
+  - 07f9766 and 03f61ad, committed before the first labelled run.
+  - 04785aa: one fix after the selection and before any confirmation output. The confirm step crashed (KeyError)
+    building the paired Δ, because the baselines carry no coverage forms; the Δ now uses the forms both arms share.
+    Nothing else changed.
+  - b8bd5fd: the two configs, written after the passing confirmation.
+- **Selection on the 42** (`edge_pipeline/outputs/phase4c/select.md`; full 27-config table there):
+  - Minimum weighted false-merge rate 0.3635 (h0.5_L8_φ0.3). Within 0.01: h0.5_L8_φ{0.3, 0.5, 0.7}, h1_L8_φ{0.5, 0.7}.
+  - Lowest weighted i-split among those: **h 0.5, L_min 8, φ 0.5**: false merge 0.3660 [0.2848, 0.4401], i split
+    0.3572 [0.2996, 0.4273].
+  - Baselines: naive false merge 0.8795 [0.8375, 0.9198], i split 0.0161. S1 units at h 0.5: false merge 0.0859,
+    i split 0.9413.
+  - Angle check against the frozen isd_angle_folded: 1985 / 1985 shared m pairs equal, classes equal.
+  - Determinism: the selected config's region hashes are identical in a second pool, 42 / 42.
+  - **[flag, mine]** Inside the 0.01 band the i-split rates differ by at most 0.017, far inside their CIs (about ±0.06).
+    The registered rule picks h0.5_L8_φ0.5 over h0.5_L8_φ0.3 by 0.0004. Any of the five would be defensible on these
+    numbers.
+- **Confirmation on the 38** (`outputs/phase4c/confirm.md`): **passes.**
+  - Weighted false merge, selected − naive: −0.5656 [−0.6599, −0.4780]; unweighted −0.5602.
+  - Weighted i split, selected − S1: −0.7264 [−0.8243, −0.6120]; unweighted −0.7220.
+  - Selected on the 38: false merge 0.2981 [0.2155, 0.3879], i split 0.2653 [0.1678, 0.3799].
+  - Determinism: 38 / 38.
+- **False merges by m class** (Study 1 classification; weighted):
+  - The 42: lightness-like 0.4576 [0.3483, 0.5472] (1013 pairs), chromatic 0.1283 [0.0900, 0.1700] (968), b 0.4773.
+  - The 38: lightness-like 0.2668, chromatic 0.0791, b 0.4597.
+  - **[flag, mine]** The level distance is the in-plane D_mu, so it cannot see a lightness-only material boundary.
+    Such boundaries stay split only where H29 material nodes cannot-link them.
+  - A merged lightness-like m pair shares one material anchor in the loss. The material term would then pull R
+    together across a real lightness change.
+- **Coverage, the selected config** (weighted share of pairs with an end centre in a mask): band 0.112 / 0.089;
+  small regions 0.023 / 0.013; sky 0.000 / 0.009; any 0.127 / 0.104 (the 42 / the 38).
+- **Regions per image** (selected config):
+  - The 42: median 175 [q10 68, q90 308; range 22–445]. The largest region's share of the image has median 0.219
+    [q10 0.137, q90 0.524]. Median region area 0.00088 of the image; mean area share below A_min 0.017.
+  - The 38: median 149 [32, 367; 11–509]; largest-region share median 0.351.
+- **Merge log** (selected config; refusals are events, unique region pairs in brackets):
+  - The 42: 27,954 merges; cannot-link refusals 71,308 (19,751); appearance-veto refusals 3,436 (3,436); 36,104 units
+    → 8,150 regions.
+  - The 38: 28,215 merges; cannot-link 125,374 (17,731); veto 2,859 (2,859); 35,358 units → 7,143 regions.
+- **Training bundles** (`outputs/phase4c/bundles.json`):
+
+  | check | working_default_regions_v1 | illum_only_regions_v1 |
+  |---|---|---|
+  | bundles (60 train + 20 val) | 80 | 80 |
+  | config hash | `158f9816d6aa…` | `a515f4b52c3b…` |
+  | bundle_reader round-trip (content hash, env_hash = env.lock), region slot present | 80 / 80 | 80 / 80 |
+  | determinism: bundle and region hashes in a second run | 80 / 80, 80 / 80 | 80 / 80, 80 / 80 |
+  | w check | = the working_default bundle w, 80 / 80 | = clip(T(R_i), 0.05, 1) = working_default's T(R_i), 80 / 80 |
+
+  - The regions are identical across the two configs, 80 / 80.
+  - working_default's config hash is unchanged (`40050dcbe36b…`).
+  - Test-split guard: all 20 split100 test stems are refused by `sources.assert_allowed`, `adapters.image_inputs` and
+    `regions.load_s1`, with no file opened.
+  - The two folders are 90 MB and 45 MB.
+- **Loss-code check** (read-only; a background agent did the audit and I spot-checked it with git show; nothing
+  edited, nothing trained):
+  - **Location:** remote-only branch `origin/illumination-pipeline`, commit
+    `19a1abd0fb970400fc5339c1c2686eb102382e67` (Sanvidha Haribhakta, 2026-11-13), files `pipeline/losses.py`,
+    `pipeline/train_illum.py` and others. It is not merged into edge-pipeline; `codebase/loss/` holds only
+    `unified_weight.py`.
+    - It does not read bundles. It reads its own `.npy` weights (label-based release, dilated and blurred) and
+      k-means regions.
+    - methods_facts.md:475 and metrics/DESIGN.md:201, :208 ("no loss / network code") are stale with respect to this
+      branch.
+  - **Smoothness:** Charbonnier √(Σ_c d² + ε²) − ε with ε = 1e-3, joint over the 3 channels, on log L.
+    - Forward 4-neighbour differences, inside the image only.
+    - Link weight = the minimum of the two pixels' w.
+    - The sum of w·ρ is divided by Σw, pooled over the batch.
+  - **Material:**
+    - The anchor is the live per-channel region **mean** of r = log I − l, with no stop-gradient. There is no
+      percentile anchor (metrics/SPEC_v1 assumes q 0.90 / 0.95).
+    - Charbonnier ε = 1e-3, joint over channels.
+    - Pooled per pixel, not per region. Ids may be non-connected (index_add by id; 0 is ignored). The only mask is
+      id 0: no band, small-region, sky or saturation masks.
+    - Extra terms: MaterialBoundaryLoss and PairConsistencyLoss, all λ = 1.
+  - **Parameterisation:** the network predicts log L only (ResNet18 U-Net; default log L = a·ISD), and r = log I − l,
+    so I = R·L is exact.
+  - **Metrics:** the trainer has its own patch-point evaluation, which does not use i / b / m / s / d. The metrics
+    grader (`metrics/`) reads predicted log R and is not wired to the trainer.
+  - **Training:** 384 px crops. It does not read split100.json, so the test split is not excluded.
+  - **Per-image optimisation utility:** none. metrics' Retinex baseline does not use w.
+  - **Standalone evaluation on taiwei_cui_070** (train), w from the working_default bundle:
+    - Smoothness at L = constant: 0 (exact by construction). For scale, the same loss on log I gives 0.139.
+    - Material: no region source exists in working_default. With a single all-pixels region as a stand-in, the value
+      is 2.191; that is not a real region source.
+- **[flag, mine] Other choices to confirm:**
+  - The marker construction (lakes of HMIN_h rather than skimage's h_minima pixels).
+  - S1 runs in the edges env.
+  - Schemas stay 0.3, with the region slot additive and the new policy fields hashed only when used.
+  - The i-split rate is 0.357 on the 42. My unverified hypothesis: suppressed shadow edges near H29 material nodes
+    become cannot-links, so a third of i pairs keep their two sides in different regions.
+- **Outputs** (SHA-256):
+  - `edge_pipeline/outputs/phase4c/select.json`: `b72b63144f9ea349a2f11b23cf2dc5b3b53873f24d2b192f1be1916d219c6837`
+  - `edge_pipeline/outputs/phase4c/select.md`: `0b3e5803c693858318fb321f6356e3daee7be9815e7e965ec58b1bfd65347023`
+  - `edge_pipeline/outputs/phase4c/confirm.json`: `212bc35ef9357613337fdcfe2bb172546f1aa7cfcc62df532e4fdb8ef9a0146f`
+  - `edge_pipeline/outputs/phase4c/confirm.md`: `84d1d528deffc954999f4c77adc0bd982ad5617e2586a608110e0eef9034e97d`
+  - `edge_pipeline/outputs/phase4c/bundles.json`: `77d1566e9b3791b0c9765bdeb4acab81296f3a8b8d11a787ed0597ba58abdc07`
+  - `edge_pipeline/outputs/regions/s1_run.json` (S1 caches; per-file SHA-256s in each cache key):
+    `b6838c085adf22e8ba0dffbc6e1065772cf7900cfd299a768248da5690958297`
