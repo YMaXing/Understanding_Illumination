@@ -5,8 +5,8 @@ Registered checks (DECISIONS.md "Phase 8a (parallel)"):
      equal to rounding) and reaches the same optimum, which also equals the Phase 7c stop-gradient objective;
   2. S and the masks behave as for a·n: the U-Net loss of D1 at b = 0 equals loss.amended_total_loss term for term; for
      every kind S = Q = 0 at a constant log L, the eligible set is the same, and nothing at an ineligible pixel enters M;
-  3. D2 approaches D1 as μ grows (constant n): D2's optimum rises monotonically to D1's (gap ≈ 1/μ, the Charbonnier
-     penalty being smooth at 0) and its log L converges to D1's;
+  3. D2 approaches D1 as μ grows (Phase 8b ruling 1: P⊥ on log L itself; the real, varying bundle n): D2's optimum rises
+     monotonically to D1's (gap ≈ 1/μ, the Charbonnier penalty being smooth at 0) and its log L converges to D1's;
   4. finite-difference gradients: the U-Net loss for each kind (gradcheck; M away from the pinball kinks), the solver's
      smooth part, and the adjoints of K₁, K₂, K₃.
 """
@@ -27,9 +27,33 @@ torch.set_num_threads(min(torch.get_num_threads(), 8))
 ARGS = dict(q=0.95, lam=0.3, delta=1e-2, eta=1e-6)
 
 
-def data(seed=0, H=12, W=15, const_n=False):
+def real_n(H, W, stem=None, stride=32):
+    """An H × W sample of a real train bundle's isd (working_default_regions_v1, read through bundle_reader), taken every
+    `stride` px (the resize-512 map is smooth: no 8 × 10 crop of it varies by even 1°), at the window with the largest
+    angular spread on a 40-px grid. Skips the test if the bundle is not present."""
+    from training import common as CM
+    stem = stem or CM.stems("train")[0]
+    try:
+        n = CM.read_bundle("working_default_regions_v1", stem)["isd"].astype(np.float64)
+    except FileNotFoundError:
+        pytest.skip("bundle not present")
+    best, arg = -1.0, None
+    for r in range(0, n.shape[0] - H * stride, 40):
+        for c in range(0, n.shape[1] - W * stride, 40):
+            w = n[r:r + H * stride:stride, c:c + W * stride:stride].reshape(-1, 3)
+            m = w.mean(0) / np.linalg.norm(w.mean(0))
+            spread = float(np.degrees(np.arccos(np.clip(w @ m, -1, 1))).max())
+            if spread > best:
+                best, arg = spread, (r, c)
+    r, c = arg
+    return n[r:r + H * stride:stride, c:c + W * stride:stride].copy(), best
+
+
+def data(seed=0, H=12, W=15, const_n=False, n_real=None):
     rng = np.random.default_rng(seed)
-    if const_n:
+    if n_real is not None:
+        n = n_real.copy()
+    elif const_n:
         n = np.broadcast_to(np.array([0.66, 0.58, 0.47]), (H, W, 3)).copy()
     else:
         n = rng.normal([0.6, 0.58, 0.52], 0.05, (H, W, 3))
@@ -134,8 +158,6 @@ def test_S_Q_zero_at_constant_log_L(kind):
     out = PM.amended_total_loss_param(lI, coef, n, w, reg, el, 0.3, kind=kind, mu=(1.0 if kind == "free" else 0.0))
     assert float(out["S"]) == pytest.approx(0.0, abs=1e-12)
     assert float(out["Q"]) == pytest.approx(0.0, abs=1e-24)
-    if kind == "free":                    # a constant log L is not in span{n, g} in general, but its gradient is 0
-        assert float(out["P"]) == pytest.approx(0.0, abs=1e-12)
 
 
 @pytest.mark.parametrize("kind", ["an", "an_bg", "free"])
@@ -163,7 +185,9 @@ def test_solver_eligible_set_and_regions_do_not_depend_on_kind(kind):
 
 # ------------------------------------------------------------------ 3. D2 approaches D1 as μ grows
 def test_d2_approaches_d1_as_mu_grows():
-    d = data(2, H=8, W=10, const_n=True)
+    nr, spread = real_n(8, 10)
+    assert spread > 1.0                                                 # a genuinely varying n (degrees)
+    d = data(2, H=8, W=10, n_real=nr)
     kw = dict(q=0.95, lam=0.3, delta=1e-2, eta=1e-3, eta_on="logL")
     r1 = PP.solve(PP.ParamProblem(*d, **kw, kind="an_bg"), tol=1e-7, cap=80000, check_every=500)
     assert r1["converged"]
@@ -178,7 +202,7 @@ def test_d2_approaches_d1_as_mu_grows():
         vals.append(o["total"])
         pen.append(o["P"])
         dist.append(float((r2["log_L"] - r1["log_L"]).abs().max()))
-        # D1's optimum is feasible for D2 with P = 0 (constant n), so D2's optimum is never above it
+        # D1's optimum is feasible for D2 with P = 0 (any n), so D2's optimum is never above it
         assert o["total"] <= f1 * (1 + 1e-6) + 1e-9
     assert all(b >= a - 3e-7 * abs(a) for a, b in zip(vals, vals[1:]))      # non-decreasing in μ (to solver tolerance)
     gaps = [(f1 - v) / abs(f1) for v in vals]
@@ -188,9 +212,8 @@ def test_d2_approaches_d1_as_mu_grows():
     assert all(b < a for a, b in zip(pen, pen[1:])) and pen[-1] <= 1e-8
 
 
-def test_perp_zero_on_span_with_constant_n():
-    lI, n, w, reg, el = scene(const_n=False)
-    n = n[:, :, :1, :1].expand_as(n).contiguous()                 # constant n (not grey)
+def test_perp_zero_on_span_with_varying_n():
+    lI, n, w, reg, el = scene(const_n=False)                        # a random, varying n
     ab = torch.randn(1, 2, *n.shape[2:], dtype=torch.float64)
     assert float(PM.perp_penalty(PM.log_L(ab, n, "an_bg"), n)) == pytest.approx(0.0, abs=1e-12)
     f = torch.randn(1, 3, *n.shape[2:], dtype=torch.float64)
@@ -275,8 +298,8 @@ def test_adjoints(kind):
     gx, gc = P.K2T(v)
     assert float((P.K2(x, ct) * v).sum()) == pytest.approx(float((x * gx).sum() + (ct * gc).sum()), rel=1e-12)
     if kind == "free":
-        ux, uy = P.K3(x)
-        assert float((ux * yx).sum() + (uy * yy).sum()) == pytest.approx(float((x * P.K3T(yx, yy)).sum()), rel=1e-12)
+        u = torch.randn(3, 6, 7, dtype=torch.float64)
+        assert float((P.K3(x) * u).sum()) == pytest.approx(float((x * P.K3T(u)).sum()), rel=1e-12)
 
 
 def test_operator_norm_bound_holds():
@@ -288,7 +311,7 @@ def test_operator_norm_bound_holds():
         for _ in range(60):                                    # power iteration on KᵀK
             zx, zy = P.K1(x)
             gx, gc = P.K2T(P.K2(x, ct))
-            gx = gx + P.K1T(zx, zy) + (P.K3T(*P.K3(x)) if mu else 0)
+            gx = gx + P.K1T(zx, zy) + (P.K3T(P.K3(x)) if mu else 0)
             nrm = math.sqrt(float((gx ** 2).sum() + (gc ** 2).sum()))
             x, ct = gx / nrm, gc / nrm
         assert nrm <= P.normK2

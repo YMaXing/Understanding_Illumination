@@ -5,12 +5,13 @@ runs the same iteration, operation for operation (tests/test_param.py checks the
 Primal x = (coefficients (k, H, W), c̃ (R, C)), log L = B x with B per pixel: [n] (an), [n, g] (an_bg, D1), I (free, D2).
     P(x, c) = S(Bx) + λ_m M(Bx, c) + δ Q(Bx) + η E(x) + μ P⊥(Bx)        (original units; the solver works on N·P)
     E = mean Σ_k x_k² (eta_on "coef", default) or mean ‖Bx‖² (eta_on "logL");  P⊥ = param.perp_penalty (free only).
-Condat–Vũ as pd_solver: f = N(δQ + ηE) through its gradient; h(Kx) = Σ α ρ_ε(K₁x) + λ Σ ρ_q(b − K₂x) [+ β Σ ‖K₃x‖₂]
-with K₁ = link differences of Bx, K₂ = Bx at eligible pixels + c̃_r/√N_r, K₃ = P⊥_link K₁ and h₃ = β ρ_ε per link
-(β = N μ / number of links; the same Charbonnier and conjugate prox as K₁'s term), and g(x) = the indicator of the
-fixed coefficients (fix=(False, True) holds b at 0 in D1: then the iteration is the "an" iteration).
-Step sizes: ‖K‖² ≤ max(10, 8β² + 2β² [+ 8]) with β² = max_p ‖B_p‖² over the active (unfixed) columns (for "an" that is
-pd_solver's bound), σ = s/√‖K‖², τ = 0.99 / (L_f/2 + ‖K‖² σ).
+Condat–Vũ as pd_solver: f = N(δQ + ηE) through its gradient; h(Kx) = Σ α ρ_ε(K₁x) + λ Σ ρ_q(b − K₂x) [+ β Σ ρ_ε(K₃x)]
+with K₁ = link differences of Bx, K₂ = Bx at eligible pixels + c̃_r/√N_r, K₃ = P⊥_p (Bx)_p per pixel (Phase 8b ruling
+1: P⊥ on log L itself) and h₃ = β ρ_ε per pixel (β = N μ / (H·W); the same Charbonnier and conjugate prox as K₁'s term),
+and g(x) = the indicator of the fixed coefficients (fix=(False, True) holds b at 0 in D1: then the iteration is the "an"
+iteration).
+Step sizes: ‖K‖² ≤ max(10, 8β² + 2β² [+ β²]) with β² = max_p ‖B_p‖² over the active (unfixed) columns (for "an" that is
+pd_solver's bound; P⊥ is a contraction), σ = s/√‖K‖², τ = 0.99 / (L_f/2 + ‖K‖² σ).
 Stop: the tightened certificate of pd_solver.gap_tight, extended by the K₃ term and the fixed set (a fixed coefficient
 cannot move: its box term is 0); with eta_on "logL" the strong-convexity credit is ke·λ_min(B_pᵀB_p) per pixel.
 Uncompiled and device-agnostic (CPU here); the compiled, padded GPU step of pd_solver is not extended in Phase 8a.
@@ -68,18 +69,16 @@ class ParamProblem:
         self.ne = self.n.reshape(self.C, -1)[:, self.idx].T.contiguous()
         self.ax = self.N * self.wx / self.Wsum
         self.ay = self.N * self.wy / self.Wsum
-        self.n_links = self.wx.numel() + self.wy.numel()
-        self.beta = self.N * self.mu / max(self.n_links, 1)
+        self.n_px = self.H * self.W
+        self.beta = self.N * self.mu / self.n_px
         if self.kind == "free":
-            kx, ky = PM.link_complement(self.n[None])
-            self.kx, self.ky = kx[0], ky[0]
-            self.bx = torch.full_like(self.wx, self.beta)
-            self.by = torch.full_like(self.wy, self.beta)
+            self.kp = PM.pixel_complement(self.n[None])[0]
+            self.bp = torch.full((self.H, self.W), self.beta, dtype=dtype, device=self.n.device)
         self.kq = 2.0 * self.N * self.delta / self.Wsum
         self.ke = 2.0 * self.N * self.eta / (self.H * self.W)
         wmax = float(torch.maximum(self.wx.max(), self.wy.max()).item()) if self.wx.numel() else 0.0
         b2 = self.basis_norm2()
-        self.normK2 = max(NORM_K2, 8 * b2 + 2 * b2 + (8 * b2 if self.mu else 0.0))
+        self.normK2 = max(NORM_K2, 8 * b2 + 2 * b2 + (b2 if self.mu else 0.0))
         self.L_f = self.kq * wmax * 8 * b2 + self.ke * (1.0 if eta_on == "coef" else max(b2, 1.0))
 
     # ---- the basis ----
@@ -152,15 +151,15 @@ class ParamProblem:
         gc = torch.zeros((self.R, self.C), dtype=v.dtype, device=v.device).index_add_(0, self.lab, v)
         return gx, gc * self.isq[:, None]
 
-    def P3(self, zx, zy):
-        """P⊥ per link (self-adjoint)."""
-        return PM.perp(zx[None], self.kx[None])[0], PM.perp(zy[None], self.ky[None])[0]
+    def P3(self, l):
+        """P⊥_p per pixel on (3, H, W) (self-adjoint)."""
+        return PM.perp(l[None], self.kp[None])[0]
 
     def K3(self, x):
-        return self.P3(*self.K1(x))
+        return self.P3(self.Lmap(x))
 
-    def K3T(self, ux, uy):
-        return self.K1T(*self.P3(ux, uy))
+    def K3T(self, u):
+        return self.LT(self.P3(u))
 
     # ---- smooth part ----
     def E(self, x):
@@ -185,15 +184,14 @@ class ParamProblem:
         return LS.pinball(self.b - v, self.q).sum()
 
     @staticmethod
-    def perp_sum(ux, uy):
-        r = lambda z: torch.sqrt(z.pow(2).sum(0) + EPS ** 2) - EPS
-        return r(ux).sum() + r(uy).sum()
+    def perp_sum(u):
+        return (torch.sqrt(u.pow(2).sum(0) + EPS ** 2) - EPS).sum()
 
     def h_val(self, x, ct):
         zx, zy = self.K1(x)
         h = self.charb(zx, zy) + self.lam * self.pinball_sum(self.K2(x, ct))
         if self.mu:
-            h = h + self.beta * self.perp_sum(*self.P3(zx, zy))
+            h = h + self.beta * self.perp_sum(self.K3(x))
         return h
 
     @staticmethod
@@ -205,7 +203,7 @@ class ParamProblem:
     def hstar_val(self, yx, yy, y2, y3=None):
         h = self.c1(yx, self.ax) + self.c1(yy, self.ay) + (self.b * y2).sum()
         if self.mu and y3 is not None:
-            h = h + self.c1(y3[0], self.bx) + self.c1(y3[1], self.by)
+            h = h + self.c1(y3, self.bp)
         return h
 
     # ---- one Condat–Vũ iteration ----
@@ -213,7 +211,7 @@ class ParamProblem:
         gx2, gc = self.K2T(y2)
         gx = self.f_grad(x) + self.K1T(yx, yy) + gx2
         if self.mu:
-            gx = gx + self.K3T(*y3)
+            gx = gx + self.K3T(y3)
         x_new = (x - tau * gx) * self.free_mask
         ct_new = ct - tau * gc
         xb, cb = 2 * x_new - x, 2 * ct_new - ct
@@ -222,8 +220,7 @@ class ParamProblem:
         yy = _prox_charb_conj(yy + sigma * zy, self.ay, sigma)
         y2 = torch.clamp(y2 + sigma * self.K2(xb, cb) - sigma * self.b, lo, hi)
         if self.mu:
-            ux, uy = self.P3(zx, zy)
-            y3 = (_prox_charb_conj(y3[0] + sigma * ux, self.bx, sigma), _prox_charb_conj(y3[1] + sigma * uy, self.by, sigma))
+            y3 = _prox_charb_conj(y3 + sigma * self.K3(xb), self.bp, sigma)
         return x_new, ct_new, yx, yy, y2, y3
 
     # ---- warm start, objective, certificate ----
@@ -238,8 +235,8 @@ class ParamProblem:
         fv, Q = self.f_val(x)
         Sn = self.charb(zx, zy)
         Mn = self.pinball_sum(self.K2(x, ct))
-        Pn = float(self.perp_sum(*self.P3(zx, zy))) / max(self.n_links, 1) if self.kind == "free" else 0.0
-        NP = fv + Sn + self.lam * Mn + (self.beta * Pn * max(self.n_links, 1) if self.mu else 0.0)
+        Pn = float(self.perp_sum(self.K3(x))) / self.n_px if self.kind == "free" else 0.0
+        NP = fv + Sn + self.lam * Mn + (self.beta * Pn * self.n_px if self.mu else 0.0)
         return dict(NP=float(NP), total=float(NP) / self.N, S=float(Sn) / self.N, M=float(Mn) / self.N, Q=float(Q),
                     E=float(self.E(x)), P=float(Pn))
 
@@ -263,9 +260,8 @@ class ParamProblem:
         gx2, gc = self.K2T(y2r)
         gx = self.f_grad(x) + self.K1T(yx, yy) + gx2
         if self.mu:
-            ux, uy = self.P3(zx, zy)
-            inner = inner + (ux * y3[0]).sum() + (uy * y3[1]).sum()
-            gx = gx + self.K3T(*y3)
+            inner = inner + (self.K3(x) * y3).sum()
+            gx = gx + self.K3T(y3)
         fy = float(hv + self.hstar_val(yx, yy, y2r, y3) - inner)
         gx = gx * self.free_mask
         mu_ = self.ke if self.eta_on == "coef" else self.ke * self.gram_min()
@@ -291,7 +287,7 @@ def init_state(P: ParamProblem, x0=None, ct0=None):
     yx = torch.zeros((P.C, P.H, P.W - 1), dtype=P.dt, device=dev)
     yy = torch.zeros((P.C, P.H - 1, P.W), dtype=P.dt, device=dev)
     y2 = torch.zeros((P.N, P.C), dtype=P.dt, device=dev)
-    y3 = (torch.zeros_like(yx), torch.zeros_like(yy))
+    y3 = torch.zeros((P.C, P.H, P.W), dtype=P.dt, device=dev)
     return x, ct, yx, yy, y2, y3
 
 
