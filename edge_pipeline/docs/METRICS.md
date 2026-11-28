@@ -309,3 +309,28 @@ chromatic, or unclassified.
       - Weight: −(piece_drop leave-one-out), from the attribution arms, on final w and T(R_i).
       - Region: regions v1 rebuilt on the release-only graph (piece_drop removed), with the paired Δ in false merges and
         i splits.
+
+## Phase 6 Part C: paired weight-level A/B of the geometry arms (registered 2026-11-27, before the run)
+
+Informative only: no arm is eliminated at weight level; every built and validated arm goes to the training-side sweep
+(Phase 5 review ruling 1).
+
+- **Arms:** the bundles of working_default_regions_v1 (w = clip(min(T(R_i), T(R_g)), 0.05, 1)) and
+  illum_only_regions_v1 (w = clip(T(R_i), 0.05, 1)). The third arm, working_default_nolap_regions_v1, enters only if
+  Part B builds it. Every pair of arms is compared, as A − B with A the arm with more geometric relaxation.
+- **Population:** v1.1 i / b / m pairs (fresh descriptors, `outputs/phase4b/labels.json`), the 42 and the 38
+  separately. Study 1 classes from `labels.angle_classes`.
+- **Per comparison and set:** Δrecall and Δconfusion_long on the combined metric (merged-band rule, c = 0), with
+  D(0.25) and D(0.5) = Δrecall − λ·Δconfusion_long.
+  - Pass/fail primary, continuous secondary; |s(4)|-weighted and unweighted.
+  - 95% paired image-bootstrap CIs (2000 draws, default_rng(0), one index matrix per set).
+  - The contour diagnostic (confusion_long with the contour rule on each arm's own relaxed set) alongside, never for
+    adoption.
+- **Break-even λ:** λ* = Δrecall / Δconfusion_long, the λ at which D(λ) = 0.
+  - Point value from the pass/fail weighted Δs, with a bootstrap 95% interval over the draws where Δconfusion_long
+    ≠ 0.
+  - Interpretation: A beats B for λ < λ* when both Δs are positive. When the signs differ, D has one sign for every
+    λ ≥ 0, which is reported as "dominates" / "dominated".
+- **Confusion change by class:** Δconfusion_long split into the chromatic and the lightness-like m parts (numerator
+  restricted to the class, denominator all m, so the parts sum to the total, unclassified listed if nonzero), and also
+  as within-class rate changes; pass/fail and continuous, weighted and unweighted, with CIs.
