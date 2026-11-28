@@ -896,3 +896,112 @@ Nothing is adopted; selection by loss-level Split comes after Phase 7d.
   - none admissible: nothing is selected.
 - **Confirmation:** the same rates with CIs on the 20 val images, for every config.
 - **Outputs:** groups per config in `outputs/phase8b/linking/<config>/` (unit_group, region_group); no bundles.
+
+## Phase 8c (parallel): colour-blind cues for lightness edges (registered 2026-11-28, before the first labelled computation)
+
+Sizing only. No resolver is built, and nothing is selected for adoption. Branch prep-8c. CPU only. Train + val only
+(split100; the test split is refused). The 42 and the 38 are reported separately. Phase 7d outputs are never read.
+
+Code: `edge_pipeline/edge_pipeline/cues.py` and `tools/phase8c_cues.py`. Every feature is label-free, computed from:
+- the export_fields caches: step.raw, step.abs_s2 / s4 / s8, step.dlogrgb4, mat.edges_h29;
+- geom_v1_1: n_hat, normal_valid;
+- the working_default_regions_v1 bundle: isd, and region/s2 for the reach only;
+- the image (the frozen common.load_rgb / log_rgb / valid_mask).
+
+Labels decide only the pair positions (the pair geometry, as in every earlier phase) and the evaluation.
+
+**Pairs:**
+- Targets: lightness-like m pairs (Study 1 class, labels.angle_classes). Controls: i pairs. For reference: b pairs and
+  chromatic m pairs.
+- v1.1 pairs with the Phase 4b descriptors (outputs/phase4b/labels.json: geometry, edge_pos, w4).
+- **Per pair:**
+  - the patch medians of log-RGB (annotate_pairs.patch_stats, as the pair code);
+  - the dark side is the end with the lower mean patch log-RGB;
+  - Δ = dark − bright;
+  - n̄ = unit(n_A/‖n_A‖ + n_B/‖n_B‖), with n_A and n_B the patch medians of the bundle isd (as Phase 7d's
+    representability);
+  - s∥ = Δ·n̄;
+  - the per-pair ISD angle from grey = angle(n̄, (1, 1, 1)/√3).
+- A pair whose patches have no valid pixel is invalid (no feature).
+
+**Step contours (R, X):**
+- 8-connected components of step.raw with ≥ 16 px.
+- Pixel along-n step: s∥_p = −step.dlogrgb4_p · isd_p. dlogrgb4 is the σ-4 log-RGB step, bright minus dark, so
+  s∥_p < 0 is a darkening step along n.
+- A contour's value is the median of s∥_p over its pixels, with its pixel count as its weight.
+
+**Cue R, shadow-ratio consistency:**
+- **R1, the image's shadow mode:** over the darkening contours (median s∥ < 0), the argmax of a Gaussian KDE.
+  - Bandwidth 0.05 log units, on a 0.002 grid, weighted by contour length.
+  - Robust spread = 1.4826 × the weighted median |x − mode|.
+  - Undefined with fewer than 3 contours.
+- **R2, orientation groups:** the DA3 normals (geom n_hat where normal_valid, network resolution) are clustered by a
+  deterministic spherical k-means, K ∈ {1, 3, 5}.
+  - Initialisation: the normalised mean, then repeatedly the point least similar to the current centres. 30
+    assign / update rounds.
+  - The group map is nearest-upsampled to full resolution.
+  - A contour's group is the majority group at its pixels' dark-side points: 8 px (2σ at σ 4) down the gradient of
+    L₄ = importance.smooth(importance.lum(img), 4).
+  - Each group has its own mode, as R1, over its contours.
+  - A pair's group is the majority valid group over its dark patch. It takes that group's mode, or the image mode if
+    the group's mode is undefined or the patch has no valid normal.
+- **Feature:** |s∥ − mode|, raw (R_raw_K), and divided by the robust spread floored at 0.05 (R_norm_K).
+  - The floor equals the KDE bandwidth. It was set label-free: a 3-contour group gave a spread of 0.003.
+- **R3, the brightness bound:**
+  - anchor = the 99.5th percentile of log-RGB·n̄ over the image's valid pixels (all channels in (0, 65000));
+  - flag = (dark patch median · n̄ + |mode|) > anchor;
+  - primary at K = 1 (the image mode); also reported at K = 3 and 5 with the pair's group mode;
+  - reported as flag rates on targets and controls (the binary score's recall and false-positive rate).
+
+**Cue P, profile width:**
+- The edge point is A + edge_pos along the A–B segment.
+- Taken over the step.raw pixels within 3 px (Euclidean) of it:
+  - p_r82 = median(|s(8)| / |s(2)|) and p_r42 = median(|s(4)| / |s(2)|), with |s(2)| floored at 1e-6;
+  - p_peak = the σ ∈ {2, 4, 8} with the largest median |s(σ)|.
+- No such pixel: missing.
+
+**Cue X, X-junction ratio preservation:**
+- **A crossing** of a step contour: an 8-connected run of ≤ 8 of its pixels lying within 1 px of an H29 material pixel
+  (mat.edges_h29 dilated by 3 × 3).
+- **Its two sides:**
+  - the 4-connected components of the non-material pixels within ± 10 px of the run's centroid;
+  - the side pixels are the contour's own non-material pixels 3–8 px (Euclidean) from the centroid;
+  - the two components holding the most side pixels, each with ≥ 2, are sides A and B.
+- **Crossing value:** |median s∥ over side A − median s∥ over side B|.
+- **Contour value:** the median over its valid crossings.
+- **A pair** takes the value of the step contour that holds the majority of its P pixels. "Not covered" if it has
+  none.
+
+**Score signs** (registered before any evaluation; a higher score means "target"):
+- R (raw, norm, R3) and X: + (a larger deviation from the shadow mode, or a ratio not preserved, means material);
+- P (p_r82, p_r42, p_peak): − (a material edge is sharper than a penumbra).
+
+**Evaluation:**
+- **AUC** = P(target score > control score) + ½ P(tie), over the pairs where the feature exists.
+  - Unweighted is primary; the |s(4)|-weighted version (products of w4) is reported alongside.
+  - 95% image-bootstrap CIs: harness.boot_index, 2000 draws over the set's images.
+- **Coverage:** the share of targets and of controls with the feature.
+- **Recall at control FPR f ∈ {0.05, 0.10}:**
+  - threshold = the (1 − f) quantile of the control scores; recall = the share of targets scoring above it;
+  - the realised FPR is reported. For binary scores it can differ from f.
+- **Splits:** by per-pair ISD angle from grey (< 5°, 5–10°, ≥ 10°) and by glossy_pool (split100) vs non-glossy.
+- **b and chromatic m:** AUC against the controls, and the share above the target thresholds.
+- **Potential reach,** at each threshold:
+  - the |s(4)|-weighted share of lightness-like region false merges (lightness-like m pairs with both ends in one
+    regions-v1 region) that the cue flags;
+  - the |s(4)|-weighted share of Part T's b1 splits (the 8b trace records) whose defining m pair is flagged. A
+    defining m pair is any m pair, of either class, falsely merged inside R1 or R2. A b1 split whose false merge
+    involves only b pairs counts as not reached.
+  - The share of b1 splits that have a defining m pair at all is the ceiling.
+
+**Combination:**
+- **Features:** the 11 signed scores above (R_raw and R_norm at K 1, 3, 5; R3 at K 1; p_r82, p_r42, p_peak; X). Each is
+  standardised by its training mean and SD over non-missing values, with 0 where missing. Three missing indicators
+  are added: R (no image mode), P and X.
+- **Fit:** logistic regression with L2 on the weights, C = 1: minimise Σ log-loss + ‖w‖²/(2C), intercept unpenalised,
+  scipy L-BFGS. Unweighted, on targets (y = 1) and controls (y = 0).
+- **Folds:** 5-fold cross-validation by image on the 60 train images. Folds come from a rng(0) permutation of the
+  sorted train stems, fold = position mod 5; standardisation is refit inside each fold.
+- **Out-of-fold scores** give the train report. The model refit on all 60 scores the 20 val images.
+- **Reported:** train (out of fold), val, and the 42 and the 38 (mixed out-of-fold and held-out scores, labelled as
+  such); the same metrics as each cue; the final weights.

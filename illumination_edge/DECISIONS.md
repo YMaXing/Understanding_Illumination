@@ -6884,3 +6884,36 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `linking/link.md`: `88f568d1ee672ce89605a48b568d23d4c60c52c54fa8c2f4376041ddf3dd2335`
   - `linking/records.json`: `6b4afcc1d7f8d900d796ecc102828265cd5a1b6ab21875e9b8202e1074f06862`
 - Stopped after Part L. These entries merge after both phases stop.
+
+## 2026-11-28: Phase 8c (parallel): scope and registration, colour-blind cues for lightness edges (before the first labelled computation)
+
+- **Scope:** owner-approved, CPU-only sizing of how well each cue separates lightness-like material edges (targets)
+  from shadow edges (controls).
+  - No resolver is built, and nothing is selected for adoption.
+  - Branch prep-8c from prep-8b HEAD (bd6e5ed), in the same worktree; the 8a / 8b isolation rules stand.
+  - No Phase 7d output is read.
+  - Stop after the combination.
+- **Code:** 75e9bdc, committed before any labelled computation. 129 edge_pipeline tests pass, 2 of them new: AUC, KDE
+  mode, logistic fit, and X-crossing preservation.
+- **Definitions, parameters, score signs and evaluation choices:** METRICS.md "Phase 8c (parallel)".
+- **Label-free work before this entry:** one smoke image with two fake pair positions (no annotation read): timing
+  (4 s per image) and the feature path.
+  - It showed that a K = 5 group mode built from 3 near-identical contours had a spread of 0.003, so the normalised R
+    feature blew up (78).
+  - The spread floor was therefore raised from 0.01 to the KDE bandwidth (0.05) before registration.
+- **Choices (mine):**
+  - **Step contours** are components of the raw step set (graph nodes) with ≥ 16 px, the region builder's length
+    convention. The node-level σ-4 Δ is export_fields step.dlogrgb4.
+  - **Mode:** a length-weighted Gaussian KDE, bandwidth 0.05, over the darkening contours only.
+  - **R2:** spherical k-means with a deterministic farthest-point initialisation. A contour's dark side is 8 px down
+    the L₄ gradient. A pair's group is the majority over its dark patch. An undefined group mode falls back to the image
+    mode.
+  - **R3:** the anchor is per pair (along its own n̄). K = 1 is primary.
+  - **P:** a 3 px disc around the edge point. The peak σ is taken from the medians.
+  - **X:** runs ≤ 8 px within 1 px of H29, sides as 4-connected non-material components in a ± 10 px window, the
+    3–8 px annulus. Longer runs are coincident stretches, not crossings.
+  - **Score signs fixed in advance:** R and X up, P down.
+  - **Combination:** standardised features, missing set to 0 with indicators, L2 C = 1, folds by a rng(0) permutation
+    of the train stems.
+  - **Reach:** a b1 split counts as reached if any falsely merged m pair inside R1 or R2 is flagged. b1 splits whose
+    false merge involves only b pairs count as not reached; their share is reported as the ceiling.
