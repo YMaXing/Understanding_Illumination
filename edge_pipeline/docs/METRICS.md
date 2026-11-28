@@ -498,3 +498,43 @@ Grading as in Phase 7. "The 3 gate images" are acharya_mrudula_048, acharya_mrud
     4), renormalised per pixel and oriented to a positive sum.
   - Each candidate replaces n in log L = a·n, in S, Q, M and the grading prediction. For each: A2 (all 80) and B4 (the
     chosen δ; both arms).
+
+## Phase 7c, Part D (registered 2026-11-27, before any Phase 7c run; owner addendum)
+
+- **D1, continuous errors:** for every row reported in A and B, the median and mean of the grader's per-pair E over
+  the eligible pairs (headline not None at τ 0.10), pooled over the row's images, separately for i pairs
+  (E = ‖ΔℓR‖) and m pairs (E = ‖ΔℓL‖). ‖·‖ is the grader's channel norm (the RMS over channels).
+- **D2, representability ceiling** (all annotated i pairs of train and val; the ceiling is on the eligible ones, which
+  is what ER_i counts; i eligibility does not depend on the prediction):
+  - ΔℓI = PB_I − PA_I, the grader's patch medians.
+  - n_A and n_B are the per-channel medians of n over the same patch pixels. They are obtained by grading the n map
+    itself as a prediction and reading PA_R and PB_R.
+  - n̂ = normalise(n_A/‖n_A‖ + n_B/‖n_B‖).
+  - The residual is ρ = ‖ΔℓI − (ΔℓI·n̂) n̂‖, in the channel norm.
+  - The ceiling is k/n over eligible i pairs with ρ > tolE_wide (the pair's own widened E tolerance; also reported at
+    plain τ), with the image-bootstrap CI.
+  - Exact two-end variant: the residual of ΔℓI from span{n_A, n_B} (a free at each end).
+  - Free 3-channel L: every ΔℓI is representable, so ρ = 0 and the ceiling is 0 by construction (reported as such).
+  - This is an E-only bound. It omits the profile condition H_R and the patch-median nonlinearity, so it is a lower
+    bound on the ER_i that any a·n prediction can reach.
+  - Computed for the bundle n and for both Part C candidates. For candidate (i), n_A = n_B.
+- **D3, failure attribution by region status** (B4's runs):
+  - Each pair's ends are its centre pixels (ax, ay) and (bx, by).
+  - The region label is the arm's bundle group_ids (S2) at each end.
+  - ER_m is reported on eligible m pairs with both ends in one region vs in different regions; ER_i on eligible i
+    pairs that are split (different regions) vs unsplit (one region).
+  - Each as k/n with the image-bootstrap CI.
+- **Oracle synthetic test** (only if a Part B or C stop condition fires; no labels, no real image content except one n):
+  - A 384 × 384 image with 16 material regions (a seeded Voronoi partition), each a constant log R drawn in
+    [−2, −0.2]³ (rng 0).
+  - n is constant: the per-image ISD (candidate i) of acharya_mrudula_048.
+  - a_true = 0.15·(x/W − 0.5) (a mild gradient), minus 1.5 inside two cast-shadow polygons that cross region
+    boundaries, with a 4 px linear penumbra.
+  - log I = log R + a_true·n.
+  - Perfect inputs:
+    - w = 0 on links that touch a penumbra pixel, 1 elsewhere;
+    - regions = the true partition;
+    - eligible = all pixels.
+  - The amended loss and solver are run at the chosen δ (else the largest grid δ), η 1e-6, at the three B3 settings.
+  - Recovered if, outside the penumbra bands, |a − a_true − m| has median < 0.02 and 99th percentile < 0.1, where m is
+    the median of a − a_true. The global shift along n is unidentifiable and is removed.

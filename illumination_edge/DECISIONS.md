@@ -6182,3 +6182,20 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - **Report:** A1–A4, B1–B4 and C as specified, plus a mapping of each finding to three mechanisms: floating levels
     at relaxed m edges (A3, A4), n variation (A2, C) and the flat set (A4, B3).
   - Stop after Phase 7c and report. The sweep and the smoke re-run are not run.
+
+## 2026-11-27: Phase 7c addendum, Part D: alignment and representability (owner-approved; recorded before any Phase 7c run)
+
+- **Context:** the owner added Part D to the Phase 7c scope after the scope entry above was committed (5a78bd6), and
+  before any Phase 7c run. It is cheap and uses existing outputs or the grader's per-pair output only.
+- **Part D:**
+  - D1: next to every Split, ER_i and ER_m reported in Parts A and B, the continuous per-pair errors: the median and
+    mean of E on i pairs and on m pairs, from the grader's per-pair output.
+  - D2, the representability ceiling under log L = a·n: for each annotated i pair (train and val), project the
+    patch-median Δlog I onto n and count the pairs whose perpendicular residual exceeds τ. Report that ceiling on
+    ER_i, and the same for a free 3-channel L, for the original n and for both Part C candidates.
+  - D3, failure attribution by region status, for B4's runs: ER_m on m pairs with both ends in one region vs in
+    different regions; ER_i on split vs unsplit i pairs.
+  - If a Part B or Part C stop condition fires: build the oracle synthetic test (a known piecewise-constant R,
+    L = exp(a_true·n) with cast shadows, and perfect w, regions and n), report whether the amended loss and solver
+    recover the truth, and then stop.
+- Definitions: METRICS.md, "Phase 7c, Part D".
