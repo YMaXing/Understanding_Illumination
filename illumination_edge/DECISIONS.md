@@ -5765,3 +5765,101 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `edge_pipeline/outputs/phase6/isd_rebundle.json`: `b34a86b9d405ff615ba048af2efc69d3f4be0b08d0f956e5c2f853c3c01f1536`
   - `edge_pipeline/outputs/phase6/ab.json`: `1886952c4e2c7b11b04a2d5792b8336854502c750e7fc358d19c27bd1076eeb8`
   - `edge_pipeline/outputs/phase6/ab.md`: `fcbf05897e489b6f3e8ef0a1217d65cb2d6ed78bb3a81900de0cd87b3a8b8eac`
+
+## 2026-11-27: Phase 6 review rulings and Phase 7 scope (owner-approved; recorded before any Phase 7 run)
+
+- **Ruling 1, the third geometry arm:** build working_default_nolap_regions_v1 through the export-only route: a script
+  that calls the geometry code's own run_geometry and deliverable_w, with no geometry code changes and output to a new
+  folder only.
+  - Gate first: the same script with all three channels must reproduce the stored full-resolution w bit for bit on all
+    80.
+  - Then build w_geom from the depth and fold channels only, and write schema-0.4 bundles for all 80 (same regions, isd
+    and masks; its own config hash).
+  - Add the arm to the paired weight-level A/B: all pairs of arms, with the same registered outputs as Phase 6.
+  - If the gate fails, skip the arm and report.
+- **Ruling 2, sweep arms:** every built and validated arm goes to the sweep; no arm is eliminated at weight level.
+  - Recorded: illum_only already passes the weight-level adoption criterion at λ = 0.25 on both sets. It is robust on
+    the 38 and depends on the length rule on the 42 (contour diagnostic near even).
+- **Ruling 3, selection score** (amends Phase 5 ruling 4): the grader's Split, an error rate, so lower is better.
+  - Secondaries are computed in the training layer from the grader's per-pair output, without modifying the grader:
+    - Prof. Maxwell's Δr-only on i pairs, with an image-bootstrap CI;
+    - ER_m split into chromatic and lightness-like m (Study 1 class);
+    - glossy / non-glossy, and metal / glass pairs, each with CIs;
+    - Leak and Long-range.
+- **Ruling 4, grader interface:** metrics/ stays untouched as the evaluation authority.
+  - log I comes from the grader's own loader: full resolution, stored frame, natural log of max(I, 1).
+  - Predictions are passed as {stem: log I − a·n}.
+  - test=True is never passed.
+- **Ruling 5:** Retinex is used in evaluation only, never in training (Part D).
+- **Phase 7 scope: training layer, loss-level sweep, smoke test.**
+  - **Setup:**
+    - A new package training/ at the repo root, on a new branch training created from edge-pipeline HEAD.
+    - It reads loss inputs only through bundle_reader and log I only through the grader's loader. It uses the split
+      guard, and test images are refused everywhere.
+    - Environment: an existing env that already has torch with CUDA (e.g. geometry's), with its lock hash in every run's
+      provenance. Grade in-process if the grader's dependencies are present there, otherwise through the grader CLI with
+      npz files in the metrics env.
+    - Install or download nothing; if something is missing, list it and stop.
+  - **Part A, the loss** (unit-tested before any sweep run):
+    - log L = a·n, with n the bundle's isd and a one scalar per pixel; log R = log I − log L.
+    - Smoothness S (the existing branch's form): Charbonnier with ε = 1e-3, joint over channels, on log L; forward
+      4-neighbour differences; each link weighted by the min of its two pixels' w; normalised by Σw over the batch;
+      γ = 1 (0.5 and 2 are a later sweep axis).
+    - Material M:
+      - per pixel and per channel, near-L1 (Charbonnier, ε = 1e-3) toward a_r;
+      - a_r is the stop-gradient 0.95 quantile of predicted log R over region r, per channel, computed over the region's
+        eligible pixels;
+      - region ids come from the bundle;
+      - the boundary band, sky and saturated pixels are excluded from both the statistic and the loss, and regions below
+        A_min get no anchor;
+      - averaged over anchored pixels;
+      - the quantile is vectorised (sort / scatter), with no Python loop over regions;
+      - non-connected labels are supported (group ids, for linking later).
+    - Total = S + λ_m·M. The two extra terms of the existing branch are not used.
+    - Unit tests: S = 0 at a = constant; the anchor carries no gradient; each mask is applied; the vectorised quantile
+      equals a reference loop on random data; a constant shift of a leaves S and M unchanged.
+  - **Part B, per-image optimisation utility:**
+    - a(x) is optimised directly (no network), from a = 0 (L = 1, R = I), with Adam, a fixed seed and deterministic ops
+      where possible.
+    - The anchor is recomputed every step. It stops on a registered convergence rule (e.g. relative loss change < 1e-5
+      over 50 steps, with a step cap).
+    - The converged S, M and total per image are recorded; they are the U-Net's target loss values.
+    - The global offset of a is a null direction for the loss and for every grader score. It is fixed only for display
+      (zero-median a).
+  - **Part C, loss-level sweep** (registered in METRICS.md before the run):
+    - Grid: every built arm × λ_m ∈ {0.01, 0.03, 0.1, 0.3, 1}, at q = 0.95 and γ = 1, on all 80 train + val images.
+    - Selection: the lowest Split on the 60 train images; exact ties go to the smaller λ_m.
+    - Confirmation on the 20 val images: the selected config's val Split must not be significantly worse than the best
+      config's val Split (the paired image-bootstrap 95% CI of the difference includes 0, or favours the selected
+      config). If it fails, report and stop.
+    - Visual set: 6–8 stems (crease-heavy and glossy, train + val), chosen by a label-free rule recorded before the run.
+      For each arm at the selected λ_m, L and R maps for these stems.
+  - **Part D, Retinex reference rows (evaluation only):**
+    - Search all branches for an existing Retinex implementation and report it. If none exists, implement colour
+      Retinex as in the MIT intrinsic-images benchmark: a log-I gradient goes to R if its intensity or chromaticity
+      gradient exceeds a threshold, else to L, and log R is reconstructed with a Poisson solve.
+    - Thresholds tuned on a small grid registered before the run, by Split on the 60 train images; reported on train
+      and val.
+    - A trivial row: L = constant (log R = log I).
+    - Both rows are graded on train and val alongside the sweep.
+  - **Part E, U-Net smoke test** (with the selected arm and λ_m):
+    - U-Net: 5 downsamplings, base 32, channels capped at 512, GroupNorm. Mixed precision, Adam with a cosine schedule,
+      full images at batch 1.
+    - Input: log I minus its per-image mean (network input only). Output: one channel, a, through a zero-initialised
+      final layer, so a = 0 and log R = log I at step 0.
+    - log R = log I − a·n, with log I from the grader's loader (not the mean-subtracted input). This is the residual
+      step: the network never outputs log R directly.
+    - Augmentation: horizontal flips, and global exposure shifts (a constant added to log I).
+    - 200 steps with a fixed seed.
+    - Report: step time and peak memory; the loss trend, with no NaNs; one grader call end to end on one val image;
+      determinism (two runs give the same first-step loss).
+  - **Report:**
+    - The full grid, train and val: Split, ER_i, ER_m, Leak and Long-range, with CIs.
+    - The ruling-3 secondaries at the selected λ_m, per arm.
+    - The Part D reference rows.
+    - Rank agreement between the arms' weight-level D(0.25) and their decomposition-level Split, at the selected λ_m
+      and across λ_m.
+    - The visual set, convergence statistics and timing.
+  - **Read-only check** (for the first-run attribution): confirm that the grader's per-pair output joins the harness's
+    per-pair cells by pair id; report key alignment and counts on the 42 and the 38.
+  - Stop after Phase 7 and report. The first run starts on a separate go-ahead, with its evaluation registered there.
