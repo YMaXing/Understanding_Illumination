@@ -97,13 +97,15 @@ class GeometryAgreement:
     status: str = "not_implemented"
 
 
-REGION_SOURCES = (None, "region_builder_v1", "region_builder_v2", "region_builder_v3")
+REGION_SOURCES = (None, "region_builder_v1", "region_builder_v2", "region_builder_v3", "region_builder_v4")
 # coverage rule per source (Phase 8a Part A: v2 changes only the coverage rule); merge rule per source (Phase 8b Part G:
 # v3 changes only the S2 merge, to greedy additive edge contraction)
-COVERAGE_OF_SOURCE = {"region_builder_v1": "v1", "region_builder_v2": "junction_v2", "region_builder_v3": "v1"}
-MERGE_OF_SOURCE = {"region_builder_v1": "constrained", "region_builder_v2": "constrained", "region_builder_v3": "gaec"}
+COVERAGE_OF_SOURCE = {"region_builder_v1": "v1", "region_builder_v2": "junction_v2", "region_builder_v3": "v1", "region_builder_v4": "v1"}
+MERGE_OF_SOURCE = {"region_builder_v1": "constrained", "region_builder_v2": "constrained", "region_builder_v3": "gaec",
+                   "region_builder_v4": "two_phase"}
 V2_FIELDS = ("coverage", "theta_tol_deg", "tangent_half_px")
 V3_FIELDS = ("merge_rule", "beta")
+V4_FIELDS = ("w_step", "w_weak", "w_none", "dpar_max", "conflict_split", "repair_cap")
 GEOMETRY_SOURCES = ("geom_v1_1", "geom_v1_1_nolap")
 
 
@@ -144,6 +146,14 @@ class RegionBuilderParams:
     # into the region params, only when merge_rule is not "constrained", so every v1 / v2 hash is unchanged.
     merge_rule: str = "constrained"     # "constrained" (spec v1) | "gaec" (greedy additive edge contraction)
     beta: float = 1.0                   # gaec: net cost c = A − beta·R
+    # region builder v4 (Phase 8d Part B: evidence-typed support, two-phase merge, conflict-driven repair; regions_v4.py).
+    # Hashed, and written into the region params, only when merge_rule is "two_phase".
+    w_step: float = 1.0
+    w_weak: float = 0.3
+    w_none: float = 1.0
+    dpar_max: float = 0.1               # phase 1: |Δ·n̄| bound (log units)
+    conflict_split: bool = False
+    repair_cap: int = 200                # safety bound (uncapped smoke runs ended at 111 and 138)
 
 
 @dataclass(frozen=True)

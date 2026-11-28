@@ -144,3 +144,51 @@ def test_cues_crossing_preserved_vs_changed():
     assert CU.crossing_values(lab, [1], mat, sp)[1][0] == pytest.approx(0.0)
     sp[:, 21:] = -0.2
     assert CU.crossing_values(lab, [1], mat, sp)[1][0] == pytest.approx(0.3)
+
+
+# ---------------------------------------------------------------- Phase 8d: builder v4
+def v4_scene(seed=0):
+    rng = np.random.default_rng(seed)
+    units = (np.arange(48)[:, None] // 8 * 6 + np.arange(48)[None] // 8 + 1).astype(np.int32)   # 6 x 6 blocks
+    lv = {k: np.array([5.0, 5.0, 5.0]) + rng.normal(0, 0.02, 3) + (0.6 if (k - 1) % 6 >= 3 else 0.0) * np.array([0, 1, -1])
+          for k in range(1, 37)}
+    im = flat_image(lv, units)
+    mat = np.zeros(units.shape, bool)
+    mat[:, 24] = True                                             # a material contour between block columns 2 and 3
+    mat[20:28, 8] = True
+    relaxed = np.zeros(units.shape, bool)
+    relaxed[16, :] = True
+    f = rng.uniform(0, 1.2, units.shape).astype(np.float32)
+    return units, im, mat, dict(relaxed=relaxed, nodes=mat | relaxed, f=f)
+
+
+@pytest.mark.parametrize("cs", [False, True])
+def test_v4_respects_cannot_links_and_is_deterministic(cs):
+    units, im, mat, extra = v4_scene()
+    prm = dataclasses.replace(PO.RegionBuilderParams(), version="4.0", merge_rule="two_phase", L_min=8, phi=0.5, conflict_split=cs)
+    o1 = RE.build(units, mat, None, None, im, prm, False, extra=extra)
+    o2 = RE.build(units, mat, None, None, im, prm, False, extra=extra)
+    assert np.array_equal(o1.s2, o2.s2) and np.array_equal(o1.merge_log, o2.merge_log)
+    reg = {int(u): int(o1.s2[units == u][0]) for u in np.unique(units)}
+    for u, v, _, _, ks in o1.rag:
+        if ks:
+            assert reg[int(u)] != reg[int(v)]
+    assert o1.s2[0, 0] != o1.s2[0, 40]                            # across the material contour
+    assert len(o1.v4_info["repairs"]) <= prm.repair_cap
+
+
+def test_v4_support_classes():
+    from edge_pipeline import regions_v4 as R4
+    units, im, mat, extra = v4_scene()
+    prm = dataclasses.replace(PO.RegionBuilderParams(), merge_rule="two_phase")
+    uv, w, cnt = R4.support_classes(units, mat, extra["relaxed"], extra["nodes"], extra["f"], prm)
+    tot = sum(int(c.sum()) for c in cnt.values())
+    assert tot == len(RE.gamma_triples(units))
+    k = {tuple(e): i for i, e in enumerate(uv)}
+    e = k[(3, 4)]                                                 # boundary at x = 23 | 24, on the contour: covered
+    assert cnt["covered"][e] == 8 and w[e] == 0
+
+
+def test_v3_hash_unchanged_by_v4_fields():
+    assert CF.config_hash(CF.load(ROOT / "configs" / "phase8b" / "illum_only_regions_v3_b2.yaml")) == \
+        "1772390cfdfa011eb4c938356872258d1f984204adfc5c5cbf8a20741e408bb9"

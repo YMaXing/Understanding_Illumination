@@ -238,3 +238,93 @@ def fit_logistic(X: np.ndarray, y: np.ndarray, C: float = 1.0):
         return ll.sum() + 0.5 * (w @ w) / C, np.concatenate([g, [(p - y).sum()]])
     r = minimize(f, np.zeros(d + 1), jac=True, method="L-BFGS-B", options=dict(maxiter=2000, gtol=1e-9))
     return r.x[:d], r.x[d]
+
+
+# ---------------------------------------------------------------- Phase 8d Part E: ρ̂ at pair scale
+E_SPACING = 8.0               # px between sample points on a step contour
+E_OFFSET = 12.0               # px from the contour to each patch centre, along the L4 gradient (3σ at σ 4)
+E_HALF = 4                    # patch half-size (the v1.1 pair code's usual 9 × 9 patch)
+GMM_MIN_N = 10
+GMM_MIN_WEIGHT = 0.1
+GMM_VAR_FLOOR = 1e-4
+
+
+def sample_points(lab, ids, spacing=E_SPACING):
+    """Per contour, a greedy raster-order subsample with every pair of kept points ≥ spacing apart. Returns (rows, cols)."""
+    slices = ndi.find_objects(lab)
+    R, C = [], []
+    for cid in ids:
+        sl = slices[int(cid) - 1]
+        rr, cc = np.nonzero(lab[sl] == cid)
+        rr, cc = rr + sl[0].start, cc + sl[1].start
+        kr, kc = [], []
+        for r, c in zip(rr, cc):
+            if not kr or np.min((np.array(kr) - r) ** 2 + (np.array(kc) - c) ** 2) >= spacing ** 2:
+                kr.append(r)
+                kc.append(c)
+        R += kr
+        C += kc
+    return np.array(R, int), np.array(C, int)
+
+
+def patch_median(a, valid, r, c, h=E_HALF):
+    H, W = valid.shape
+    r0, r1, c0, c1 = max(r - h, 0), min(r + h + 1, H), max(c - h, 0), min(c + h + 1, W)
+    v = valid[r0:r1, c0:c1]
+    return np.median(a[r0:r1, c0:c1][v], axis=0) if v.any() else None
+
+
+def point_steps(rr, cc, p, isd, valid, L4):
+    """Per sample point: (s∥ = (dark − bright) · n̄ from 9 × 9 patch medians at ± 12 px along the L4 gradient, dark patch
+    centre row, col); None where a patch has no valid pixel."""
+    gy, gx = np.gradient(L4.astype(np.float64))
+    H, W = valid.shape
+    out = []
+    for r, c in zip(rr, cc):
+        ny, nx = gy[r, c], gx[r, c]
+        nn = np.hypot(nx, ny)
+        if nn < 1e-12:
+            out.append(None)
+            continue
+        ny, nx = ny / nn, nx / nn
+        pts = [(int(np.clip(round(r + s * E_OFFSET * ny), 0, H - 1)), int(np.clip(round(c + s * E_OFFSET * nx), 0, W - 1))) for s in (1, -1)]
+        m = [patch_median(p, valid, *q) for q in pts]
+        n = [patch_median(isd, valid, *q) for q in pts]
+        if any(x is None for x in m + n):
+            out.append(None)
+            continue
+        nb = n[0] / np.linalg.norm(n[0]) + n[1] / np.linalg.norm(n[1])
+        nb /= np.linalg.norm(nb)
+        dark = 0 if m[0].mean() <= m[1].mean() else 1
+        out.append((float((m[dark] - m[1 - dark]) @ nb), pts[dark]))
+    return out
+
+
+def gmm2_deeper(x: np.ndarray):
+    """(ρ̂, kind): the deeper (more negative) component mean of a 2-component 1-D Gaussian mixture fit by EM (means
+    initialised at the 25th / 75th percentiles, variances at var/2, weights ½; 500 iterations or a 1e-10 log-likelihood
+    change; variance floor 1e-4). Fallback "single": the median, if n < 10 or the smaller weight < 0.1. (nan, "none") if
+    n < 3."""
+    x = np.asarray(x, float)
+    if len(x) < 3:
+        return float("nan"), "none"
+    if len(x) < GMM_MIN_N:
+        return float(np.median(x)), "single"
+    mu = np.percentile(x, [25, 75]).astype(float)
+    var = np.full(2, max(x.var() / 2, GMM_VAR_FLOOR))
+    w = np.array([0.5, 0.5])
+    prev = -np.inf
+    for _ in range(500):
+        d = np.stack([w[k] * np.exp(-0.5 * (x - mu[k]) ** 2 / var[k]) / np.sqrt(2 * np.pi * var[k]) for k in range(2)], 1) + 1e-300
+        ll = float(np.log(d.sum(1)).sum())
+        g = d / d.sum(1, keepdims=True)
+        nk = g.sum(0)
+        w = nk / len(x)
+        mu = (g * x[:, None]).sum(0) / np.maximum(nk, 1e-12)
+        var = np.maximum((g * (x[:, None] - mu) ** 2).sum(0) / np.maximum(nk, 1e-12), GMM_VAR_FLOOR)
+        if abs(ll - prev) < 1e-10:
+            break
+        prev = ll
+    if w.min() < GMM_MIN_WEIGHT:
+        return float(np.median(x)), "single"
+    return float(mu[int(np.argmin(mu))]), "gmm"

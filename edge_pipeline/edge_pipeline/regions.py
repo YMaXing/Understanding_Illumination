@@ -53,7 +53,8 @@ from .policy import RegionBuilderParams, dist_to
 SOURCE = "region_builder_v1"
 SOURCE_V2 = "region_builder_v2"
 SOURCE_V3 = "region_builder_v3"
-SOURCES = (SOURCE, SOURCE_V2, SOURCE_V3)
+SOURCE_V4 = "region_builder_v4"
+SOURCES = (SOURCE, SOURCE_V2, SOURCE_V3, SOURCE_V4)
 S1_ROOT = SRC.OUT / "regions"
 OUTCOME = {"merge": 0, "cannot_link": 1, "appearance_veto": 2}
 
@@ -88,6 +89,16 @@ def load_s1(stem: str, prm: RegionBuilderParams, inputs: dict, root: Path = S1_R
 
 
 # ---------------------------------------------------------------- helpers
+def load_surface(stem: str, key: dict, root: Path = S1_ROOT) -> np.ndarray:
+    """The S1 surface f (float32) the units were built on, checked against the S1 cache key (Phase 8d, builder v4)."""
+    SRC.assert_allowed(stem)
+    p = Path(root) / "surface" / f"{stem}.npz"
+    if file_sha256(p) != key["surface_npz_sha256"]:
+        raise RegionError(f"{stem}: S1 surface file differs from its key")
+    with np.load(p) as z:
+        return z["f"].astype(np.float32)
+
+
 def crack_pixels(lab: np.ndarray) -> np.ndarray:
     """Pixels with a 4-neighbour of another label (both sides of every boundary)."""
     B = np.zeros(lab.shape, bool)
@@ -220,6 +231,7 @@ class RegionOutput:
     params: dict
     s1_key: dict
     stats: dict
+    v4_info: dict = field(default=None, repr=False)   # Phase 8d: v4 repairs etc. (evaluation only; not hashed, not written)
 
     @property
     def group_ids(self) -> np.ndarray:
@@ -238,13 +250,18 @@ class RegionOutput:
 # ---------------------------------------------------------------- v2 coverage (Phase 8a Part A)
 def region_params(prm: RegionBuilderParams) -> dict:
     """The builder params written into the region output: v1 builds omit the v2 fields, so v1 hashes are unchanged."""
-    from .policy import V2_FIELDS, V3_FIELDS
+    from .policy import V2_FIELDS, V3_FIELDS, V4_FIELDS
     d = to_plain(prm)
     if prm.coverage == "v1":
         for k in V2_FIELDS:
             d.pop(k)
     if prm.merge_rule == "constrained":
         for k in V3_FIELDS:
+            d.pop(k)
+    elif prm.merge_rule == "two_phase":
+        d.pop("beta")
+    if prm.merge_rule != "two_phase":
+        for k in V4_FIELDS:
             d.pop(k)
     return d
 
@@ -528,13 +545,19 @@ def prepare(units, mat, occlusion, im: Image, prm: RegionBuilderParams, depth_on
 
 def build(units: np.ndarray, mat: np.ndarray, occlusion: np.ndarray | None, sky: np.ndarray | None, im: Image,
           prm: RegionBuilderParams, depth_on: bool, s1_key: dict | None = None, prep: dict | None = None,
-          theta: np.ndarray | None = None) -> RegionOutput:
+          theta: np.ndarray | None = None, extra: dict | None = None) -> RegionOutput:
     H, W = units.shape
     prep = prep or prepare(units, mat, occlusion, im, prm, depth_on, theta)
     R = prep["R"]
     keep = cannot_links(R, prm)                       # v3: v1's keep_split rule, informational only (no cannot-links)
+    info = None
     if prm.merge_rule == "gaec":
         rep, log, counts = merge_gaec(units, R, im, prm, prep["base"])
+    elif prm.merge_rule == "two_phase":
+        from .regions_v4 import build_v4
+        rep, log, cnt, info = build_v4(units, R, keep, im, prm, prep["base"], dict(extra, mat=mat))
+        counts = dict(merge=cnt["merge_phase1"] + cnt["merge_phase2"], cannot_link=cnt["cannot_link"],
+                      appearance_veto=cnt["appearance_veto"])
     elif prm.merge_rule == "constrained":
         rep, log, counts = merge(units, R, keep, im, prm, prep["base"])
     else:
@@ -553,8 +576,10 @@ def build(units: np.ndarray, mat: np.ndarray, occlusion: np.ndarray | None, sky:
                  **{f"n_{k}": int(v) for k, v in counts.items()}, region_area=area[1:].tolist())
     if prm.coverage != "v1":
         stats["coverage"] = prep.get("coverage_info", {})
+    if info is not None:
+        stats["v4"] = dict(counts=info["counts"], median_phase2_support=info["median_phase2_support"], class_px=info["class_px"])
     return RegionOutput(units, s2, np.c_[R, keep.astype(np.int64)] if len(R) else np.zeros((0, 5), np.int64), log, masks,
-                        region_params(prm), s1_key or {}, stats)
+                        region_params(prm), s1_key or {}, stats, info)
 
 
 def _saturated(im: Image, prm: RegionBuilderParams) -> np.ndarray:
