@@ -115,3 +115,32 @@ def test_lsafe_distance_conditions():
     D = LK.lsafe_distance(N, np.arange(1, 4), PO.RegionBuilderParams(), 0.1, 2.0)
     assert LK.pairwise_dmu(N, np.arange(1, 4), PO.RegionBuilderParams())[0, 1] == 0.0
     assert D[0, 1] == pytest.approx(5.0) and D[0, 2] <= 1.0
+
+
+# ---------------------------------------------------------------- Phase 8c: cue helpers
+def test_cues_auc_mode_and_logistic():
+    from edge_pipeline import cues as CU
+    assert CU.auc([2, 3], [1, 1]) == 1.0 and CU.auc([1], [1]) == 0.5 and CU.auc([0], [1, 2]) == 0.0
+    assert CU.auc([2, 0], [1], [3, 1], [1]) == pytest.approx(0.75)
+    x = np.r_[np.full(10, -0.7), np.full(3, -2.0)]
+    m, s = CU.kde_mode(x, np.ones(len(x)))
+    assert abs(m + 0.7) <= 0.002 and s < 0.01
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(400, 2))
+    y = (X[:, 0] + 0.1 * rng.normal(size=400) > 0).astype(float)
+    w, b = CU.fit_logistic(X, y, 1.0)
+    assert w[0] > 2 and abs(w[1]) < 0.5
+
+
+def test_cues_crossing_preserved_vs_changed():
+    """A horizontal step contour crossing a vertical material line: equal along-n steps on both sides give 0; different
+    steps give their difference."""
+    from edge_pipeline import cues as CU
+    lab = np.zeros((40, 40), np.int64)
+    lab[20, 5:35] = 1
+    mat = np.zeros((40, 40), bool)
+    mat[:, 20] = True
+    sp = np.full((40, 40), -0.5)
+    assert CU.crossing_values(lab, [1], mat, sp)[1][0] == pytest.approx(0.0)
+    sp[:, 21:] = -0.2
+    assert CU.crossing_values(lab, [1], mat, sp)[1][0] == pytest.approx(0.3)
