@@ -6069,3 +6069,62 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     step time, peak memory, the loss trend, no NaNs, the median-a trajectory (first vs last 10 steps), and one end-to-end
     grader call on a val image.
   - Stop after Phase 7b and report. The first run starts on a separate go-ahead, with its evaluation registered there.
+
+## 2026-11-27: Phase 7b results: Part A done, Part B convergence gate FAILS, stopped before any sweep run (branch training)
+
+- **Part A** (93b28e2): exact pinball M with the stop-gradient inverted-CDF order-statistic anchor (⌈q·N⌉-th smallest;
+  same eligible set for the statistic and the loss).
+  - The ruling-2 tests pass (17 tests in all):
+    - the finite-difference gradient of F_r (c minimised by brute force) equals the stop-gradient pinball gradient
+      (q 0.95, 0.5, 0.8; the anchor pixel's FD lies in its subgradient interval);
+    - the net push at the anchor satisfies |Σ| ≤ 1, one pixel's subgradient width q + (1 − q), for N 1–1000 and q 0.05,
+      0.5, 0.9, 0.95;
+    - the vectorised order statistic equals a reference loop and numpy's inverted_cdf;
+    - the masks are applied identically to the statistic and the loss.
+  - The S tests and the constant-n shift test pass as before.
+  - Check: ℓI loaded in the torch env is byte-identical to the grader env's (4 images).
+- **Part B, convergence gate** (`training/outputs/phase7b/gate.json`; tools gate_run.py and gate_grade.py, committed
+  before running).
+  - Setup: the 3 drift-test train images, working_default_regions_v1; (q 0.95, λ_m 10), (q 0.95, λ_m 0.3), (q 0.5,
+    λ_m 10); Adam lr 0.01 and 0.003; a fixed 5000 steps.
+  - **The drift is gone.** The median a over anchored pixels moves by at most 0.043 over steps 4000–5000, against about
+    10 per 1000 steps before.
+  - **But three of the four criteria fail:**
+    - **a stable (< 0.01 over the last 1,000 steps):** 10 / 18 runs pass. Failures range 0.014–0.043 (λ_m 0.3 worst;
+      also q 0.95 λ_m 10 on 048 and 073, and q 0.5 λ_m 10 on 073).
+    - **lr invariance (Split within 0.005):** only q 0.95 λ_m 10 passes (Δ 0.0036).
+      - q 0.95 λ_m 0.3: 0.7031 vs 0.7442 (Δ 0.041). q 0.5 λ_m 10: 0.6286 vs 0.6394 (Δ 0.011).
+      - Max per-pixel |Δa| between the two lrs: 26 / 33 / 35 (λ_m 0.3 / q 0.95 λ_m 10 / q 0.5 λ_m 10).
+      - 15–59% of pixels differ by more than 0.1, and 82–95% of those are eligible (anchored) pixels.
+    - **Plateau** (L_5000 ≤ L_1000 and |L_5000 − L_4000| / L_4000 < 1e-3): 9 / 18 pass. At λ_m 0.3 the loss still falls
+      3–9% over the last 1,000 steps.
+    - **Projection:** passes, 2.3 h for Parts C + D with 3 GPU workers (6.9 h single). The registered rule's mean cost
+      is 12.9 s per image per config.
+  - **The registered stop rule:** at lr 0.01 it hits the 3000-step cap in 5 of the 9 runs. a at its stop differs from
+    a at step 5000 by up to 37 per pixel. The Split at the rule's stop differs from step 5000 by 0.057 (q 0.95 λ_m 0.3:
+    0.760 vs 0.703), 0.018 (q 0.5 λ_m 10) and 0.004 (q 0.95 λ_m 10).
+  - **Context:** the Split of these 3 images at every gate config (0.63–0.74) is worse than the trivial row on the same
+    images (0.50).
+  - Per the ruling, the sweep (Parts C and D), the selection and confirmation, the report items and the smoke re-run
+    (Part E needs the pick) are **not run**.
+- **[flag, mine] Diagnosis:** the problem is convex but badly conditioned, with nearly flat directions.
+  - Shifting a uniformly within one region moves its order-statistic anchor with it. So each region's offset is a
+    near-null direction of M (exact when n is constant within the region), held only by S at the region's boundary
+    links, whose weights are low (w down to 0.05 at relaxed edges).
+  - Both terms are piecewise linear or near-L1 (pinball, and Charbonnier with ε = 1e-3), so the optimum set can be flat
+    or wide.
+  - Adam at a constant lr, with a 3000-step cap, ends at lr-dependent points of that set. The scores depend on which
+    point.
+- **Options (for the owner; none taken):**
+  1. A convergent solver for this non-smooth convex problem: e.g. a primal–dual (Chambolle–Pock) or ADMM solver for
+     weighted-TV-type S + pinball M on the GPU, with a duality-gap stop. Its optimum is learning-rate-free by
+     construction.
+  2. Adam with a decaying schedule (e.g. cosine to 0 over a fixed budget), gated on two budgets instead of two lrs.
+  3. A small strictly convex term to make the optimum unique (e.g. a tiny L2 on ∇a, or a larger Charbonnier ε). This
+     changes the loss.
+  4. Judge the gate on the loss value rather than on a or Split: the loss is lr-invariant, but the scores are not.
+  - My lean: 1. It answers "what does this loss want" exactly. A U-Net trained with SGD would then be compared against a
+    well-defined per-image optimum.
+- **Outputs** (SHA-256):
+  - `training/outputs/phase7b/gate_run.json`: `389b76c07c19ba6f4bd7ca822e5a52cd5a0c680b5f9650da7a310b8c42388e2a`
+  - `training/outputs/phase7b/gate.json`: `502d31736f6e7dc35053e45d5e5d32ba45d75725b2d3d54c0cb03efe370df967`

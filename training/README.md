@@ -19,6 +19,7 @@ METRICS.md, "Phase 7".
 - `./grade.sh` runs in the grader's own pinned env (metrics/).
 - Nothing is installed.
 - Tests: `./run.sh -m pytest -q tests`.
-- Status (Phase 7): the loss, the optimiser, the U-Net smoke test, the grading layer and the reference rows are built.
-  The loss-level sweep is not run, because the registered material term drifts (see the Phase 7 entry in DECISIONS.md
-  and `tools/drift_diag.py`). It awaits the owner's ruling.
+- Status (Phase 7b): the material term is the exact pinball with the inverted-CDF order-statistic anchor; the drift is
+  gone. The Part B convergence gate fails (`tools/gate_run.py`, `tools/gate_grade.py`): the per-image problem is convex
+  but badly conditioned, and Adam at a constant lr ends at lr-dependent points. The sweep is not run and awaits the
+  owner's ruling (DECISIONS.md, Phase 7b results).
