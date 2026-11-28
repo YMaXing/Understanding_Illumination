@@ -20,8 +20,9 @@ from pathlib import Path
 
 import numpy as np
 
-from illum_baseline.io_tiff import to_upright
-from illum_baseline.outputs import deliverable_w
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "geometry" / "dedicated"))   # illum_baseline is not installed
+from illum_baseline.io_tiff import to_upright  # noqa: E402
+from illum_baseline.outputs import deliverable_w  # noqa: E402
 
 W_CLIP = 0.05
 
