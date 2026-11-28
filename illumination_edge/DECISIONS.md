@@ -6759,3 +6759,128 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     - Recovery uses weights.
   - **Part S, near grey:** the per-image median angle ≤ 10°. Lightness-like errors are reported as their share in
     near-grey images and as rates inside each group.
+
+## 2026-11-28: Phase 8b (parallel): results, Parts T, S, G and L (branch prep-8b; nothing adopted; stopped after Part L)
+
+- **Code and runs:**
+  - Code: 53aa5b1, registered in 2a0de4e; the Part G conditional's code 4b6cd0f, committed after Part T triggered it and
+    before its run.
+  - One run each; no tool was edited after its run.
+  - CPU only: at most 28 threads at once (bundles 20 + conditional 6; bundles 20 + Part L 8).
+  - The edges env (scikit-image, for S1) is linked read-only from the main checkout and called directly.
+  - No Phase 7d output was read.
+  - v1 rebuilt equals the v1 bundles' region hash on 80 / 80, in both T and G.
+- **Part T, the i splits of regions v1** (`edge_pipeline/outputs/phase8b/trace/trace.md`; share of all i weight [95%
+  CI]):
+
+  | class | the 42 | the 38 |
+  |---|---|---|
+  | a (Phase 5 (a)) | 0.052 [0.021, 0.089] | 0.034 [0.007, 0.069] |
+  | b3 direct, straddling unit (sliver) | 0.060 [0.040, 0.085] | 0.045 [0.015, 0.084] |
+  | b4 direct, no straddle | 0.011 [0.005, 0.017] | 0.015 [0.001, 0.034] |
+  | b1 inherited, false merge involved | **0.103** [0.075, 0.132] | **0.114** [0.065, 0.170] |
+  | b2 inherited, no false merge | 0.074 [0.049, 0.101] | 0.040 [0.017, 0.069] |
+  | c appearance veto | 0.056 [0.036, 0.076] | 0.017 [0.004, 0.033] |
+  | d no merge path | 0.001 | 0.000 |
+  | total (= Phase 5 exactly) | 0.357 | 0.265 |
+
+  - Every traced crossing's last refusal agrees with its class (merge-log replay): 658 / 658 on the 42, 249 / 249 on
+    the 38. The 2 d pairs have no crossing.
+  - **b1 is the largest class.** The false merge involved is lightness-like in 170 / 185 b1 pairs (the 42) and
+    104 / 106 (the 38).
+    - So a third of the i splits come from a region that already merged across a lightness-like material boundary and
+      inherited a cannot-link from elsewhere on its border.
+    - Their blocking contour lies far from the shadow edge: median 53 px (the 42), 40 px (the 38).
+  - b3 slivers: the blocking contour is 12 px (the 42) or 11 px (the 38) from the shadow edge, at the median.
+    Class a: 1.1 / 1.3 px.
+  - 3 examples per class (stem and coordinates) are in trace.md.
+  - **Part G's conditional fired:** b3 = 0.060 > 0.05 on the 42 (0.045 on the 38).
+- **Part S, the lightness blind spot** (`outputs/phase8b/blindspot/blindspot.md`):
+  - **The ISD is near grey almost everywhere.** The per-image median angle from grey ranges 1.0–12.9°, with median
+    6.1° and q90 9.3°.
+    - 75 / 80 images lie within 10°: the 42 39 / 42, the 38 36 / 38, train 56 / 60, val 19 / 20.
+    - The 5 beyond: taiwei_cui_083, adke_neel_037, taiwei_cui_105, amir_adnan_037, taiwei_cui_102 (10.6–12.9°).
+  - The shares of lightness-like errors in near-grey images therefore mostly track the image share (0.94):
+    - region false merges (v1): m 0.950, b 0.797 (weighted);
+    - relaxed m (combined, pass/fail long): 0.961 / 0.962 / 0.965 (working_default / nolap / illum_only);
+    - 8a linking false links: 0.79–0.93 over the 20 configs.
+  - **Rates inside each group:**
+    - Region false merges are the same near and beyond: lightness-like m 0.400 vs 0.403, b 0.485 vs 0.500.
+    - Relaxed lightness-like m is higher near grey: 0.782 vs 0.612 (working_default), 0.704 vs 0.530 (nolap),
+      0.612 vs 0.423 (illum_only).
+    - 8a linking false links are lower near grey under complete linkage (e.g. t1_complete_texoff 0.039 vs 0.149).
+  - **[flag, mine] The 10° split does not isolate the blind spot.** With 75 / 80 images inside it, the blind spot is
+    the operating condition of this data set, not a subset. The per-pair angle between the level difference and n̄
+    (the 8a d_L diagnostic) is the quantity that separates it, not the per-image ISD angle.
+- **Part G, builder v3, greedy additive edge contraction** (`outputs/phase8b/gaec/gaec.md`; weighted; Δ = v3 − v1 with
+  paired CIs; descriptive, no selection):
+
+  | β | the 42: Δ false merge | Δ i split | the 38: Δ false merge | Δ i split |
+  |---|---|---|---|---|
+  | 0.5 | +0.151 [0.113, 0.187] | −0.226 [−0.255, −0.194] | +0.210 [0.147, 0.270] | −0.187 [−0.257, −0.122] |
+  | 1 | +0.114 | −0.199 | +0.184 | −0.174 |
+  | 2 | +0.093 | −0.160 | +0.164 | −0.156 |
+  | 4 | +0.065 [0.024, 0.103] | −0.129 [−0.160, −0.097] | +0.122 [0.066, 0.175] | −0.129 [−0.196, −0.073] |
+  | 8 | +0.036 [0.003, 0.066] | −0.078 [−0.109, −0.046] | +0.108 [0.049, 0.166] | −0.082 [−0.151, −0.020] |
+
+  - **Where the i-split drop comes from:** inherited splits (b1 + b2: 0.177 → 0.026–0.073 on the 42) and the veto (c:
+    0.056 → 0.005–0.008).
+    - Direct splits rise with β: b3 0.060 → 0.042–0.103; a 0.052 → 0.043–0.061.
+    - So the hard cannot-link's inheritance is what v3 removes, as intended.
+  - **The cost:** false merges, mostly b and lightness-like m.
+    - The 42: b +0.07 to +0.23; lightness-like m +0.04 to +0.18; chromatic m ≤ +0.005 at β ≥ 4.
+    - The 38: b +0.25 to +0.36.
+    - Regions per image (the 42, median): 132 (β 0.5) to 265 (β 8), against 180 for v1.
+  - **[flag, mine] No β is free on both sets.**
+    - β 8 is the mildest: the 42 +0.036 false merges for −0.078 i splits.
+    - On the 38 the false-merge cost is about 1.3× the i-split gain even at β 8.
+    - The loss-level check after Phase 7d decides.
+  - **Bundles** (`outputs/phase8b/bundles.json`): **the gate passes.** 15 configs × 80, each 80 / 80 on:
+    - round trip, env_hash, determinism;
+    - all non-region arrays byte-identical to the arm's v1 bundle, and s1_units identical;
+    - meta and provenance as registered;
+    - region hash equal to the evaluation run's.
+    - Regions are identical across arms, 400 / 400. The 15 config hashes are distinct and new.
+    - 8.8 GB, plus 8.8 GB in bundles_run2, which exists for the determinism check only.
+  - **Conditional, S1 at a 4 px minimum marker area under v1's S2** (`outputs/phase8b/s1a4.md`; new S1 caches in
+    outputs/phase8b/s1/, 80 / 80 probe checks pass; region level only):
+    - Units per image rise from 784 to 2226 (median, the 42), and regions from 180 to 602.
+    - The 42: false merges −0.037 [−0.061, −0.014], i splits −0.018 [−0.045, 0.012], b3 −0.038 [−0.058, −0.021].
+    - The 38: false merges +0.038 [0.003, 0.068], i splits +0.043 [−0.009, 0.093], b3 −0.012.
+    - Chromatic m false merges halve on both sets (0.128 → 0.066; 0.079 → 0.054).
+    - **[flag, mine]** The sliver gain is real on the 42 but does not carry to the 38. The 3× region count would also
+      put many more pixels in the small-region and band masks of the loss.
+- **Part L, lighting-safe linking** (`outputs/phase8b/linking/link.md`):
+  - **Selection (train, as registered): pick dp0.2_tc2_average_k1.** 21 of the 24 configs are admissible: pooled false
+    links on m ∪ d_L 0.010–0.024, and 2 d_L false links each.
+  - **Recovery is very small.** Weighted recovery of S2-split i pairs is at most 0.040 [0.014, 0.077] on train, at the
+    pick. On val (the 20) it is 0.003 [0.000, 0.010] at the pick, with pooled false links 0.023, 0 / 7 d_L, and d_R
+    recall 0.119.
+  - The 2 train d_L false links at the pick: acharya_mrudula_073 (lightness-like) and amir_adnan_027 (chromatic).
+  - d_R recall on train: 0.04–0.20.
+  - **Diagnostic, added post hoc:** recovery at the pick by Part T class (train, S2-split i pairs):
+    - c (veto) splits: 34 / 116 recovered (0.269 of their weight);
+    - a, b1–b4 (0.86 of the split weight): 2 / 614.
+  - **[flag, mine] The guard blocks recovery of every cannot-link split by construction.** A Part T class a or b split
+    exists because R1 and R2 share a keep_split edge, and that is exactly the "direct covered material boundary" the
+    guard forbids in one group. So no chain of unit links can rejoin those regions while the guard holds. Recovery is
+    limited to the veto class, 0.056 / 0.017 of i weight.
+    - The lit–shadow bridge mechanism needs the guard narrowed: e.g. only boundaries the trace calls direct, or
+      cannot-links excluding inherited ones. That is an owner decision.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8b/, not in git):
+  - `trace/trace.json`: `793366d72108a40082032b417c04102f89c1048c3b74db4c18aab9cd1412106f`
+  - `trace/trace.md`: `837cd647991fad6c721ff7b30d85e09080a086572dd2361d88638d4932ab5164`
+  - `trace/records.json`: `7130d33c1952ff2f3df1a1cf0ceeb7b4e1b1aa8414a7c484dc4217e3e85352d9`
+  - `blindspot/blindspot.json`: `9505c28cbdd977a2b1208c19f7d722b37fa1e229393faa25b85d0503bae4e869`
+  - `blindspot/blindspot.md`: `e06da5a59758e13f8c172ba0bd05ed97bc6eafaee0396267ae26f9cf860a316b`
+  - `gaec/gaec.json`: `2ef045cc00e5c8e96dfea9058e5e2087df46ec4d0f07c59d2d225a5ca1e1c592`
+  - `gaec/gaec.md`: `7b48c7b6233c9a682cfabca2bcdff4147766a50ee297607addeee29163121260`
+  - `gaec/records.json`: `4c85513105a924bf25e4b634127164cf270c18ab1c916fdcbde93581b32ee41d`
+  - `bundles.json` (per-image content hashes of both runs): `1152a2829c8324c3c2050ced3883fe58da657ea56b19cc38ec2a115cf9247706`
+  - `s1a4.json`: `6adc35bbd7eb84b0bd2bfc73b3b00f8329347045e0de363fc18aa026345615f2`
+  - `s1a4.md`: `662280ea4e806f7034dc0fe7cc7eaada402096722b540404d6a4a22ca0179b33`
+  - `s1/s1_worker_result.json`: `dd986e7a7c86ec6481ad9092322623cbcd25830ec248eb2c2651fb6054f1e954`
+  - `linking/link.json`: `c42562b1dc2f7e3ae10a97ce2287e0b444d3e607386e6f8e7fb5c14600b5e362`
+  - `linking/link.md`: `88f568d1ee672ce89605a48b568d23d4c60c52c54fa8c2f4376041ddf3dd2335`
+  - `linking/records.json`: `6b4afcc1d7f8d900d796ecc102828265cd5a1b6ab21875e9b8202e1074f06862`
+- Stopped after Part L. These entries merge after both phases stop.
