@@ -75,6 +75,7 @@ bundle's `env_hash`, and the installed versions are checked against it.
   bundles for all 80 train + val images are in `outputs/bundles/working_default_regions_v1/` and
   `outputs/bundles/illum_only_regions_v1/` (w = clip(T(R_i), 0.05, 1)); they carry group_ids and the region slot.
   working_default is unchanged.
-- Next, on its own go-ahead: Phase 5 (sizing). A queued candidate config, "working_default − piece_drop", is ranked
-  with build steps 5–8 after Phase 5.
+- Phase 5 (sizing) is done: `outputs/sizing/partH.md` and `phase5.md`, with the candidate ranking table for build
+  steps 5–8, the θ-based p_mat resolver and working_default − piece_drop. The region bundles carry the edges-env lock
+  record (`provenance.env_s1`). The build order is the owner's decision.
 - Schemas: `docs/SCHEMAS.md`. Metric definitions: `docs/METRICS.md`.

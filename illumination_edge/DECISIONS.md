@@ -5477,3 +5477,125 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - working_default_regions_v1: `b97283980bd20aefb21995b145e4772a93cc395200be54924a5c1d12482ece1b`
   - illum_only_regions_v1: `417379cc74b2f36b2bfe357bd3024347b74aa40c41a828c9f201a3e90cf132eb`
   - `edge_pipeline/outputs/phase5/rebundle.json`: `d40ad74a4246abbaf2a206600752b4378dfb3439455fa98891e36613122e5ffc`
+
+## 2026-11-27: edge_pipeline Phase 5 (sizing; diagnostic, sizing only): results, read-only checks, proposed order (branch edge-pipeline)
+
+- **Code:** 75d9e49 (`tools/phase5_sizing.py`, `tools/phase5_render.py`), committed before the run, after the METRICS
+  registrations (d570daf). One run; no tool was edited after it.
+- **Checks:**
+  - The combined baseline recomputed from the sizing records equals the Phase 4b baseline exactly, on the 42 and on
+    the 38.
+  - Fresh θ equals `dperp/pairs.csv` on 4212 / 4213 shared pairs. The one difference (0.039 rad) is the pair whose B
+    end was moved in v1.1.
+- **Read-only checks:**
+  - **region_quantile:** absent from every local and remote branch (13 refs) and from the untracked folders. The only
+    hit is this DECISIONS file's own Phase 5 entry.
+  - **Quantile-based anchors:** no loss anywhere uses one. The only quantile anchor is in the metrics grader: dense
+    diagnostics A1 / A2 at anchor_q [0.90, 0.95] (`metrics/config.yaml`; `metrics/core/dense.py`, the loop
+    `for q in D["anchor_q"]`). It returns "n/a: no region source" and computes nothing.
+    - It exists in the untracked working copy, on metric-pair-annotation and origin/metric-pair-annotation (3974a10;
+      last change 20b273b, "Publish the pair-annotation tool from metrics-v1"), on metrics-v1 (65f8c5c) and on
+      origin/main (332305a).
+    - It is absent from main (2f5a4ef), yx_dev, origin/yx_dev, study1, the proposal branches, origin/annotations/
+      sanvidha and origin/illumination-pipeline.
+    - Every other quantile / percentile hit is a detector bound, a bootstrap CI or a geometry calibration.
+  - **Parameterisation, 19a1abd:**
+    - `train_illum.to_log_illum(out, isd)` returns `out * isd`. In `--illum isd` mode (the default) the network has
+      one output channel, so log L = a(x)·n(x): one scalar per pixel times the per-pixel unit ISD. There is no grey or
+      brightness component and no offset.
+    - `--illum free` instead predicts 3 free channels. R follows as r = log I − l.
+    - **ISD per pixel:**
+      - The ISD is the native-resolution ViT map (`run_isd_vit.predict_isd`; ver3, padded to a multiple of 16, RGB
+        in [0, 1]), normalised per pixel, with no sign orientation. edge_pipeline uses resize-512 maps oriented to a
+        positive sum instead.
+      - The trainer reloads `isd_npy/<stem>.npy`, renormalises it per pixel and stores it as float16. It indexes the
+        map with the same crop slice and horizontal flip as the image, per pixel, with no interpolation. At full-image
+        prediction it multiplies the full map.
+- **partH** (`edge_pipeline/outputs/sizing/partH.md`; weighted, the 42 / the 38):
+  - (a) b pairs subtracted by step − material: 0.098 / 0.028. Where geometry relaxes some zone pixel: 0.192 / 0.065;
+    where it does not: 0.064 / 0.020. Lightness-like b: 0.094 / 0.027; chromatic: 0.137 (43 pairs) / 0.125 (5).
+  - (b)(i) m pairs relaxed only through geometry: 0.149 / 0.326 of all m (lightness-like 0.093 / 0.285, chromatic
+    0.242 / 0.418). (ii) i pairs: 0.018 / 0.002; b pairs: 0.065 / 0.011.
+  - (b)(iii) The component-level gate simulation changes almost nothing: Δrecall −0.0002 / 0.0000, Δconfusion_long
+    −0.0011 / −0.0029.
+  - (c) Glossy (the 42 only):
+    - The 17 glossy images hold 0.531 of the pair weight, 0.454 (T(R_i)) / 0.434 (combined) of the confusion_long
+      numerator, and 0.670 / 0.684 of the recall failures.
+    - 168 bare-metal or glass pairs (strata 140, precision review 28; 145 of them m) hold 0.119 of the confusion and
+      0.028 of the recall failures. Their m confusion_long rate is 0.725.
+- **Phase 4b registrations** (`outputs/sizing/phase5.md`):
+  - **Source decomposition of confusion_long** (merged band; illumination only / geometry only / both):
+    0.256 / 0.149 / 0.248 on the 42 and 0.113 / 0.326 / 0.329 on the 38.
+    - Under the contour diagnostic: 0.203 / 0.062 / 0.185 and 0.078 / 0.160 / 0.232.
+    - Recall: illumination only 0.757 / 0.871, geometry only 0.025 / 0.004, both 0.187 / 0.107.
+  - **Gate evidence** for the pairs geometry alone relaxes:
+    - At component level almost all have a post-subtraction relaxed node: m 0.148 of 0.149 / 0.323 of 0.327.
+    - Locally (3 px) none has one, by construction. A relaxed node within about 3.1 px would make T(R_i) < 0.5 there.
+      Raw step only: m 0.092 / 0.265; none: 0.057 / 0.062.
+  - **Channels** (network resolution; diagnostic): mostly the Laplacian channel. m 0.112 of 0.149 / 0.240 of 0.327;
+    occlusion 0.010 / 0.048; fold 0.023 / 0.027.
+  - **Unresolved nodes:** 281,204 / 206,323. Crossed by any annotated pair: 2,085 / 1,087 (i 245 / 78, b 179 / 212,
+    m 1,661 / 797).
+    - adke_neel_037: 8,354 nodes (0.694 of its step nodes), of which 73 are crossed (72 by m).
+    - Pairs whose zone (dilated 3 px) holds one: i 0.070 / 0.049, b 0.207 / 0.108, m 0.435 / 0.510.
+  - **Attribution (valid forms):**
+    - The 42 as Phase 4.
+    - On the 38, H35-SB leave-one-out is Δrecall +0.0008, Δconfusion_long +0.0068 [0.0000, 0.0202], D(0.25) −0.0009.
+      release alone is +0.0008 / 0.0000; piece_drop leave-one-out is 0.0000 / +0.0068, D(0.25) −0.0017.
+- **New registrations:**
+  - **i-split causes** (the 42 / the 38): total 0.357 / 0.265.
+    - (a) keep_split on the i edge 0.052 / 0.034.
+    - (b) a nearby distinct material edge 0.249 / 0.215.
+    - (c) appearance veto 0.056 / 0.017.
+    - (d) no merge path 0.001 / 0.000.
+  - **Lightness-like share:** of m false merges 0.847 / 0.879; of b false merges 0.954 / 1.000; of the combined
+    confusion_long numerator 0.711 / 0.719.
+  - **θ:**
+    - T has 1,137 / 511 pairs. i-pair θ q0.95 = 0.214 / 0.112 rad.
+    - Reach at q 0.90 / 0.95 / 0.99: 0.184 / 0.043 / 0.000 on the 42 and 0.340 / 0.230 / 0.075 on the 38.
+    - AUC T vs i: 0.696 [0.622, 0.776] / 0.748 [0.655, 0.833]. Lightness-like m vs i: 0.778 / 0.876. Chromatic m vs
+      i: 0.953 / 0.970.
+- **Candidate ceilings** (weighted, the 42 / the 38; full table with CIs in phase5.md):
+
+  | candidate | weight-level ceiling | region-level ceiling | dependencies |
+  |---|---|---|---|
+  | Step 5, b-edge policy | recall 0.008 / 0.004 (T(R_i) 0.018 / 0.006) | b false merges 0.116 / 0.165 of m + b | needed before the gate, which costs b 0.065 / 0.011 of b weight |
+  | Step 6, gate + depth option | component gate: confusion 0.001 / 0.003 at recall cost 0.000. Local gate under the ruled evidence: up to the geometry-only confusion 0.149 / 0.326 at recall cost 0.025 / 0.004 | depth option: false merges 0.010 / 0.035; i-split cost 0.007 / 0.001 | b cost until step 5 |
+  | Step 7, continuation override | recall ≤ 0.020 / 0.007 (T(R_i) 0.038 / 0.011); confusion risk ≤ 0.226 / 0.131 | none | upper bound from unresolved nodes; not re-tested |
+  | Step 8, linking, pass-2, anchor | the step-7 sets (overlap) | i splits 0.357 / 0.265; lightness-like m false merges 0.212 / 0.117 of m + b | the brightness bound needs linking |
+  | θ-based p_mat resolver | confusion at θ > i q0.95: 0.024 / 0.218, recall cost 0.029 / 0.027; bound (all lightness-like): 0.464 / 0.552 | false merges 0.007 / 0.024 (bound 0.322 / 0.282) | none for weight; regions need cannot-links from p_mat |
+  | working_default − piece_drop | measured: Δrecall −0.0008 / 0.000, Δconfusion −0.0022 / −0.0068 | Δ false merge −0.0005 / −0.0043; Δ i split −0.0065 / +0.0034 | its own A/B under the adoption rule |
+
+- **[flag, mine] Under the ruled evidence source, the step-6 gate is either inert or the same as "geometry never relaxes
+  alone".** Where geometry alone relaxes, T(R_i) ≥ 0.5, so no post-subtraction relaxed node lies within about 3.1 px.
+  - A local gate (evidence near the pixel) therefore finds support only from b-adjudicated nodes. Until step 5 that is
+    the illum_only config, whose bundles already exist (illum_only_regions_v1).
+  - A component-level gate finds a relaxed node somewhere on nearly every geometric band and removes about 0.1–0.3% of
+    the confusion.
+  - So a useful gate needs an evidence rule between the two: e.g. local step-like evidence at the geometric band, or
+    b adjudication. The rejected raw-step source is the one with local reach (0.092 / 0.265 of m).
+- **[flag, mine]** H35-SB does not help on the 38 (D(0.25) −0.0009). Its gain on the 42 is mostly glossy-set, as Phase
+  3 showed.
+- **[flag, mine]** The 38 carry twice the 42's geometry-only confusion (0.326 vs 0.149), mostly the Laplacian channel.
+- **Proposed order (mine; the owner decides):**
+  1. **Step 6 (gate), with its evidence rule revisited first** (flag above). It addresses the largest weight-level
+     block, the geometry-only confusion (0.149 / 0.326), at a small recall cost (0.025 / 0.004).
+     - The training-side sweep (ruling 4) already compares working_default and illum_only, i.e. the two ends of this
+       gate.
+  2. **Step 5 (b-edge policy).** It is the gate's dependency (b cost 0.065 / 0.011 of b), and it supplies the
+     b-adjudicated evidence the ruled gate needs. Its own weight ceiling is small (recall 0.008 / 0.004); its region
+     ceiling is b false merges (0.116 / 0.165 share).
+  3. **Step 8 (linking, then pass-2 and the global anchor).** It addresses the largest region-level errors: i splits
+     0.357 / 0.265, three quarters from nearby material edges, and lightness-like false merges (0.85–1.0 of all false
+     merges). It is the heaviest build, and the brightness bound depends on it.
+  4. **θ-based p_mat resolver.** Separation is moderate (AUC 0.70 / 0.75) and reach at q0.95 is small on the 42
+     (0.043). It is better as a pass-2 resolver after linking than as a pass-1 module.
+  5. **Step 7 (continuation override).** Its recall ceiling is small (≤ 0.020 / 0.007) against a large confusion-risk
+     bound (≤ 0.226 / 0.131). It stays parked, not re-tested.
+  6. **working_default − piece_drop.** The effects are within noise on the 42 and slightly favourable on the 38
+     (D(0.25) +0.0017). It needs its own A/B; low priority.
+- **Outputs** (SHA-256):
+  - `edge_pipeline/outputs/sizing/sizing.json`: `248093d327c4c0142f47b22cab53c78c2ea6f3efd157d0b646f4be06e0fe7b95`
+  - `edge_pipeline/outputs/sizing/records.json` (per-pair indicators): `739cbcba231a1882790c278f1801400138e0183c86ddf3f5605d9213c58aed0e`
+  - `edge_pipeline/outputs/sizing/partH.md`: `a1d87be1c7bcbf7a86e4129f1f5264b7e55faa77a7e391e6aa0bfb8a69da3879`
+  - `edge_pipeline/outputs/sizing/phase5.md`: `82540820e1db71703424096abe450143edf3168dc6c804eca18f81bf4bb8d800`
