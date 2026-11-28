@@ -161,7 +161,7 @@ def main():
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--out", default=str(OUT), help="output folder (Phase 6: outputs/phase6; Phase 7 three-arm run: outputs/phase7)")
     a = ap.parse_args()
-    out = Path(a.out)
+    out = Path(a.out).resolve()
     arms = arms_present()
     if "working_default_regions_v1" not in arms or "illum_only_regions_v1" not in arms:
         raise SystemExit(f"arms missing: {arms}")
