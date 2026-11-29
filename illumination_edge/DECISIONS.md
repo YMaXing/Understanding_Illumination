@@ -6802,3 +6802,70 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `training/outputs/phase7f/stage1.json` (`f4e36341a5a4590de1c517578adf9eab572e67fcd5f9199e6e09175ae0fdd33e`)
   - `training/outputs/phase7f/stage2_partial.json` (`85eab8859df508faa08036bc7c5a8aed72152e142339f160d649da4c340393db`)
   - Runs, snapshots and sample caches: `training/outputs/phase7f/`.
+
+## 2026-11-29: Phase 7f stage-1 rulings and Phase 7g scope (owner-approved; recorded before any Phase 7g run)
+
+- **Coordination:**
+  - A CPU session may run in the prep worktree; it is not touched. CPU threads are capped at 4.
+  - Owner-approved on 2026-11-29: the 80 Phase 8f B fpr0.1 bundles there are read in place, read-only, for variant
+    V-b's score marks. Nothing is written or run there.
+- **Ruling 1:** the material side behaves as predicted. Material pairs fail almost only where their edge is relaxed: 72
+  of 96 relaxed fail, against 5 of 108 that are not.
+- **Ruling 2:** the shadow side fails because the continuity is too local. About 90% of each shadow's step moves into
+  lighting, but the rest of the transition lies outside the ±4 px patches and the relaxation band, and stays in
+  reflectance.
+- **Ruling 3:** the dead-zone anchor hurts and is dropped for now. Same-material consistency across regions returns
+  later, through linking.
+- **Ruling 4:** this phase tests a revised loss; it does not sweep it.
+- **Phase 7g: testing the revised loss** (definitions in METRICS.md "Phase 7g"):
+  - **Part A, bundle variants** (edge_pipeline's policy code; the usual gate):
+    - A scale-adaptive relaxation band. Each relaxed step contour's transition width σ* comes from the scale at which
+      its step response peaks (σ ∈ {2, 4, 8, 16}). The full-relax radius is max(2, 1.5·σ*), capped at 16; the cut-off
+      is that radius + 2 px.
+    - illum_only bundles (regions v1) for all 80, in two variants:
+      - V-a: the adaptive band;
+      - V-b: the adaptive band plus the Phase 8f score relax rule at 10%.
+    - The existing illum_only bundles are the reference.
+  - **Part B, the revised loss:**
+    - Smoothness unchanged.
+    - **Deep strip continuity**, replacing the ±4 px patches:
+      - sample points every 4 px along relaxed step contours of ≥ 16 px;
+      - on each side, a strip 8 px wide along the contour, from just outside the relaxation band to D px along the
+        normal;
+      - each strip is clipped to the region of its first pixels, and excludes other relaxed bands, material
+        evidence, sky and saturated pixels; it is truncated where it would cross material evidence;
+      - same start region: the Charbonnier (ε 1e-3) of the norm of the per-channel difference of the two strips'
+        mean log R;
+      - different start regions: fall back to the Phase 7f ±4 px patches;
+      - weight: relaxation strength × (1 − material evidence) × the smaller strip's normalised pixel count,
+        normalised by the total.
+    - Total = smoothness + 3·continuity. No anchor. Model a·n + grey; the primal–dual solver; cap 30,000; graded at
+      10k, 20k and 30k.
+  - **Part C, synthetic test** (must pass before any real image):
+    - The scene: textured regions; one region with a gradual albedo ramp; two cast shadows with wide penumbrae
+      (σ 6–10 px) crossing regions; one lightness-only material edge. Correct relaxation and regions, with the
+      lightness edge not relaxed.
+    - Pass:
+      - shadow plateaus recovered in lighting within 0.05 log units;
+      - texture energy in lighting below 10% of its energy in the image;
+      - the ramp and the lightness edge stay in reflectance.
+    - Also run with the lightness edge wrongly relaxed, and report what happens.
+    - If the correct-input case fails, stop and report.
+  - **Part D, the 6 diagnostic images:**
+    - Bundle {reference, V-a, V-b} × strip depth D ∈ {16, 32}: 6 configurations, 36 runs.
+    - **Owner addendum (registered before Part D runs):** a "truncation only" strip variant, for V-a and V-b at D = 32
+      (12 more runs). Its strips are not clipped to regions: they extend D px from the band, stopping only at material
+      evidence, other relaxed bands, sky or saturated pixels. The ±4 px fallback is not used.
+    - **Report per configuration**, against trivial, the Phase 7f stage-1 best, and the old material term at λ_m 3
+      and 10:
+      - Split, the shadow- and material-pair error rates, Leak and Long-range;
+      - shadow pairs:
+        - the reflectance difference at the pair ends (trivial vs now);
+        - failures split into fallback, unrelaxed, and residual above the tolerance;
+        - (addendum) the share of shadow pairs whose continuity fell back to local patches;
+      - material pairs: the relaxed × pass/fail table and the failure shapes;
+      - strata: glossy vs non-glossy, metal/glass, no-step pairs.
+  - **Positive-signal rule (registered):** if the best configuration reaches Split < 0.50 on the 6 images, run only
+    that configuration on all 80 (train and val separately, 95% image-bootstrap CIs, against trivial). Otherwise stop
+    after Part D.
+  - Stop after Part D (or the 80-image confirmation). Report in plain language.

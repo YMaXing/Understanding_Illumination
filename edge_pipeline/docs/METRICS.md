@@ -954,3 +954,104 @@ read-only) and the Part D b-edge bundles. Never the test split.
 - **Reported:** the count of samples using the fallback, and the angle between the cached and fitted normals (median,
   p90, share > 45°).
 - Everything else in "Phase 7f" stands.
+
+## Phase 7g: testing the revised loss (registered 2026-11-29, before any Phase 7g run; includes the owner's addendum)
+
+Resources: at most 4 CPU threads; the GPU. The prep worktree is read only for the Phase 8f B fpr0.1 bundles
+(owner-approved, read-only).
+
+- **Part A, the bundle variants** (edge_pipeline/edge_pipeline/adaptive_band.py, a new module that calls
+  policy.suppressed, evidence_ramp, kernel, transfer and dist_to; tool edge_pipeline/tools/phase7g_bundles.py):
+  - **Relaxed nodes:** as policy.evaluate: a = evidence_ramp(p_illum, with the suppressed nodes set to 0), binary here.
+  - **σ\* per relaxed step contour** (graph step_contour_id): the median of the exported step.scale (per-pixel peak
+    scale ∈ {2, 4, 8, 16}; export_fields) over the contour's relaxed node pixels with scale > 0. It is 2 if none.
+  - **The band:** ρ = clip(1.5·σ\*, 2, 16) (σ\* 2 → 3, 4 → 6, 8 → 12, 16 → 16) and cut-off ρ + 2.
+    - The kernel is policy.kernel with r0 = ρ and sigma = 2/3 (so r0 + 3·sigma = ρ + 2).
+    - R_i(x) = the max over the four ρ classes of kernel(distance to that class's relaxed nodes).
+    - Then w_illum_term = transfer(R_i) and w = clip(w_illum_term, 0.05, 1): illum_only has no geometry term.
+  - **Flagged:** the formula gives ρ = 3, cut-off 5, for the sharpest edges, slightly wider than the current band
+    (2, cut-off 5); it is followed as written.
+  - **The variants** (bundle written with edge_pipeline.bundle.Bundle; only w and w_illum_term change, and the
+    provenance records the base bundle's content hash and the band parameters):
+    - V-a, illum_only_regions_v1_adaptive: base = outputs/bundles/illum_only_regions_v1;
+    - V-b, illum_only_regions_v1_scorerelax_fpr0.1_adaptive: base = the Phase 8f B fpr0.1 bundles (prep, read-only);
+    - outputs: edge_pipeline/outputs/phase7g/bundles/<name>/.
+  - **Gate,** per image (all 80, both variants; all must pass):
+    - the bundle reads back through bundle_reader with the env.lock hash;
+    - every array except w and w_illum_term is byte-identical to the base;
+    - with every ρ = 2 and sigma = 1, the recomputed w_illum_term equals the base exactly (validates the recompute);
+    - w ≤ base w everywhere;
+    - a second computation is byte-identical.
+- **Part B, the revised loss** (training/training/pd_mat.py layer 1, generalised to arbitrary pixel sets per side):
+  - P = S + 3·C + δQ + ηE, with δ 1e-4 and η 1e-6 kept as in Phase 7f; λ_a = 0, so no anchor.
+  - Model a·n + grey; s 0.25; tolerance 1e-3; cap 30,000; snapshots at 10k, 20k and 30k.
+  - **Samples:**
+    - every 4th point along the ordered branches of the step-source nodes (Phase 7f), kept where w < 1;
+    - and only on step contours (graph step_contour_id) with step_contour_len ≥ 16;
+    - normal: the fitted contour normal (Phase 7f revision).
+  - **Strips** (per sample, per side ±):
+    - Pixels at (normal offset s, tangential offset u), s ∈ {s0, …, s0 + D − 1} and u ∈ {−3.5, …, 3.5}
+      (8 columns), rounded to pixels and deduplicated.
+    - s0 = the band cut-off at the sample point (ρ + 2 of that contour's class; 5 in the reference bundle) + 1.
+    - **Evidence masks:** "material evidence" = m(x) ≥ 0.5, where m is the max rasterised p_mat within 2 px; "other
+      relaxed bands" = w < 1.
+    - **Excluded and truncated:** sky, saturated, material evidence and other relaxed bands are excluded. Each column
+      is truncated at its first material-evidence pixel; that pixel and everything beyond it are dropped.
+    - **Region clip** (the main variant): the strip keeps only pixels in the region (S2) of its start (the majority
+      label of its first row, s = s0).
+    - **Fallback:** if the two strips' start regions differ, or either strip has < 8 pixels, the sample uses the Phase
+      7f ±4 px 5×5 patches.
+    - **Truncation only** (addendum): no region clip and no fallback. A sample with a strip of < 8 pixels is dropped.
+  - **Weight:** ω = r·(1 − m)·k.
+    - r = clip((1 − w(p))/0.95, 0, 1); m = the max p_mat within 2 px at p.
+    - k = min(n⁺, n⁻)/(8·D) for strips; min(n⁺, n⁻)/25 for the patch fallback.
+    - C = Σ ω ρ_ε(‖mean⁺ log R − mean⁻ log R‖) / Σ ω.
+- **Part C, the synthetic test** (tests/test_phase7g_synthetic.py; must pass before any real image):
+  - **The scene** (320×320, rng 0):
+    - 6 Voronoi regions, each textured: two sinusoids of amplitude 0.1 per channel, plus noise σ 0.03.
+    - One region has a gradual albedo ramp: 0.5 log units across it, horizontal.
+    - Two cast shadows, depth a = −1.0, crossing region boundaries. Their penumbrae are Gaussian-blurred edges, σ 6
+      and 10 px.
+    - One lightness-only material edge: a straight line splitting one region, with log R +0.4 on one side in all
+      channels, away from the shadows.
+    - n constant (as Phase 7f).
+  - **Inputs:**
+    - regions = the true partition, with the lightness edge as a region boundary;
+    - relaxation: the adaptive band on the shadow boundaries with σ\* = the penumbra σ rounded up to a multiple of
+      2 (8 and 16 → ρ 12 and 16);
+    - p_mat = 1 on the lightness edge and on region boundaries; the lightness edge is not relaxed;
+    - D = 32, λ_c 3, cap 30,000.
+  - **Pass criteria:**
+    1. **Shadow plateaus:** for each shadow, | median log L over its umbra (> 3σ inside) − median log L over a ring 3σ–3σ + 10
+       px outside, minus the true step (a·n) | ≤ 0.05 in the channel norm.
+    2. **Texture:** the high-pass (image minus a Gaussian blur, σ 3 px) energy of log L, over pixels > 3σ + 2 px from
+       any shadow boundary and > 4 px from region boundaries, is < 10% of that of log I.
+    3. **The ramp stays in reflectance:** over the ramp region away from the shadows, the least-squares slope of the
+       recovered log R along the ramp is ≥ 0.9 × the true slope.
+    4. **The lightness edge stays in reflectance:** the step of the recovered log R across it (5×5 means at ±6 px,
+       median over the edge) is ≥ 0.9 × 0.4.
+  - The wrongly relaxed case (the lightness edge relaxed with ρ 3 and sampled) is run and reported, with no pass
+    criteria.
+  - If the correct case fails any criterion: stop and report.
+- **Part D** (the 6 Phase 7e images):
+  - Configs:
+    - {reference, V-a, V-b} × D ∈ {16, 32}, region-clipped with the fallback (36 runs);
+    - plus truncation only for {V-a, V-b} at D 32 (12 runs).
+  - Graded like Phase 7f.
+  - Comparisons: trivial; the Phase 7f stage-1 best (fpr0.1, λ_c 3, continuity alone); the old term at λ_m 3 and 10
+    (Phase 7e a·n + grey).
+  - **Shadow pairs (eligible i):**
+    - E at the pair ends (median, mean; trivial vs now).
+    - Each failure goes in exactly one class:
+      - **fallback:** the pair's ends are in different S2 regions;
+      - **unrelaxed:** otherwise, if min w along the segment ≥ 0.5;
+      - **residual:** otherwise.
+    - (Addendum) the share of eligible shadow pairs whose nearest sample within 3 px of their segment used the patch
+      fallback, and the share with no sample within 3 px.
+  - **Material pairs:** the relaxed (min w on the segment < 0.5) × pass/fail table with phi, and the failure shapes
+    (Phase 7e rule).
+  - **Strata:** glossy / non-glossy; metal/glass by kind; no-step pairs (no step node within 3 px of the segment).
+  - **Positive-signal rule:** if the best configuration has a pooled 6-image Split < 0.50, that configuration alone runs
+    on all 80 (train and val separately, CIs, the paired val difference from trivial). Otherwise stop after Part D.
+    The best configuration is the lowest Split; ties go to V-a over V-b over reference, then smaller D, then clipped
+    over truncation-only.
