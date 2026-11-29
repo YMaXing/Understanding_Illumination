@@ -42,17 +42,19 @@ class ScoreLightness(Resolver):
     may_modify = {"p_mat": "up", "p_illum": "down"}
     Params = ScoreLightnessParams
     affects_regions = False
+    cache = None                      # None = the module's CACHE (read at run time); subclasses set another cache (same format)
 
     def run(self, graph, evidence, ctx):
         SRC.assert_allowed(ctx.stem)
-        th_path = CACHE / "thresholds.json"
+        cdir = self.cache if self.cache is not None else globals()["CACHE"]
+        th_path = cdir / "thresholds.json"
         if file_sha256(th_path) != self.params.cache_sha256:
             raise ValueError("score_lightness: the contour-score cache differs from the one the config pins")
         TH = json.loads(th_path.read_text())
         t = TH["thresholds"][f"{self.params.fpr:g}"]
-        if file_sha256(CACHE / f"{ctx.stem}.npz") != TH["npz_sha256"][ctx.stem]:
+        if file_sha256(cdir / f"{ctx.stem}.npz") != TH["npz_sha256"][ctx.stem]:
             raise ValueError(f"{ctx.stem}: contour-score file differs from the cache manifest")
-        with np.load(CACHE / f"{ctx.stem}.npz") as z:
+        with np.load(cdir / f"{ctx.stem}.npz") as z:
             ids, logit = z["ids"], z["logit"]
         lab, _ = CU.contours(evidence.get("step.raw"))
         hot = set(int(i) for i, s in zip(ids, logit) if s >= t)
@@ -65,3 +67,12 @@ class ScoreLightness(Resolver):
         log = tuple(ContourLog(self.name, "step", int(c), int(np.isin(ch, np.flatnonzero(node_c == c)).sum()),
                                dict(score=float(logit[list(ids).index(c)]), threshold=float(t))) for c in sorted(hot))
         return ResolverResult(deltas, log, sel.astype(np.int64))
+
+
+@register
+class ScoreLightnessSeg(ScoreLightness):
+    """Phase 8j: the same rule with the adopted base-plus deployable score's contour cache (outputs/phase8j/cscores,
+    tools/phase8j.py part6; a train image's scores are out of fold). Not adopted."""
+    name = "score_lightness_seg"
+    version = "1.0.0-phase8j"
+    cache = SRC.OUT / "phase8j" / "cscores"

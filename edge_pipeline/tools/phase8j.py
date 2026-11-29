@@ -944,15 +944,107 @@ def cmd_part7(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- Part 8: pre-stage Part 4 (no w)
+PRE = OUT / "prestage"
+
+
+def pre_configs():
+    """Band-agnostic variant configs (the relaxing node set does not depend on the band)."""
+    from edge_pipeline.resolvers.h35sb_glossy import cache_dir
+    hs = {}
+    for name, f in (("B1", 0.01), ("B2", 0.05)):
+        sha = file_sha256(CS8J / "thresholds.json")
+        res = ["  - name: score_lightness_seg   # Phase 8j B1/B2: the adopted base-plus deployable score in the relax rule", "    enabled: true",
+               "    params:", f"      fpr: {f}", f"      cache_sha256: \"{sha}\"", ""]
+        hs[name] = make_config(f"illum_only_regions_v1_{name}", f"illum_only_regions_v1 plus variant {name} (Phase 8j Part 8 pre-stage; band-agnostic).",
+                               band=False, resolvers=res)
+    hs["B3"] = make_config("illum_only_regions_v1_B3", "illum_only_regions_v1 plus occlusion as material evidence (Phase 8j Part 8 pre-stage).",
+                           band=False, policy_lines=["extra_material: occlusion             # Phase 8j B3"])
+    hs["B4"] = make_config("illum_only_regions_v1_B4", "illum_only_regions_v1, no relaxation for step contours < 16 px (Phase 8j Part 8 pre-stage).",
+                           band=False, policy_lines=["min_relax_len: 16                    # Phase 8j B4"])
+    hs["B5"] = make_config("illum_only_regions_v1_B5", "illum_only_regions_v1, switch-off radius 4 px (Phase 8j Part 8 pre-stage).",
+                           band=False, replace={"r_sub:": "r_sub: 4.0                              # Phase 8j B5"})
+    sha = file_sha256(cache_dir(8.0, 2.5) / "manifest.json")
+    res = ["  - name: h35sb_glossy          # Phase 8j B6: glossy-only loosened release (radius 8, tau 2.5)", "    enabled: true", "    params:",
+           "      radius: 8.0", "      tau: 2.5", f"      cache_sha256: \"{sha}\"", ""]
+    hs["B6"] = make_config("illum_only_regions_v1_B6", "illum_only_regions_v1 plus the loosened glossy release (Phase 8j Part 8 pre-stage).",
+                           band=False, resolvers=res)
+    return hs
+
+
+def pass1(cfg, setname, stem):
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import registry as RG
+    from edge_pipeline.resolver import RunContext
+    ev, g, prov = AD.load(setname, stem, w_min=cfg.policy.weight.w_min)
+    plan = RG.build_plan(cfg)
+    ctx = RunContext(stem, prov["inputs"]["image"], g.shape)
+    deltas = []
+    for r in plan.pass1:
+        g, res = r.apply(g, ev, ctx)
+        deltas += list(res.deltas)
+    return ev, g, deltas
+
+
+def _pre_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline import config as CF
+    from edge_pipeline import policy as PO
+    from edge_pipeline.aux_inputs import policy_aux
+    setname, stem = job
+    base_cfg = CF.load(SRC.ROOT / "configs" / f"{BASE}.yaml")
+    ev, g0, _ = pass1(base_cfg, setname, stem)
+    a0, sup0 = PO.illum_a(g0, base_cfg.policy)
+    out = dict(stem=stem, set=setname, n_relax_base=int((a0 == 1).sum()))
+    for v in B_NAMES:
+        cfg = CF.load(CFG_DIR / f"illum_only_regions_v1_{v}.yaml")
+        _, g, deltas = pass1(cfg, setname, stem)
+        aux = policy_aux(cfg.policy, setname, stem, g, ev)
+        a, sup = PO.illum_a(g, cfg.policy, aux)
+        own = [d for d in deltas if d.module in ("score_lightness_seg", "h35sb_glossy")]
+        changed = np.unique(np.concatenate([d.idx for d in own])) if own else np.zeros(0, np.int64)
+        d = PRE / v
+        d.mkdir(parents=True, exist_ok=True)
+        extra = {} if aux is None or "extra_material" not in aux else dict(extra_material=np.packbits(aux["extra_material"]))
+        np.savez_compressed(d / f"{stem}.npz", relaxing=(a == 1), p_mat=g.labels["p_mat"], changed_nodes=changed.astype(np.int64), **extra)
+        out[v] = dict(sha=file_sha256(d / f"{stem}.npz"), n_changed=int(len(changed)), relax_off=int(((a0 == 1) & (a != 1)).sum()),
+                      relax_on=int(((a == 1) & (a0 != 1)).sum()), suppressed_new=int((sup & ~sup0).sum()))
+    return out
+
+
+def cmd_part8(a):
+    hs = pre_configs()
+    res = pool(_pre_one, SRC.jobs_42() + SRC.jobs_38(), a.workers)
+    S = dict(config_hash=hs, per_set={}, manifests={})
+    for v in B_NAMES:
+        man = dict(variant=v, config_hash=hs[v], npz_sha256={r["stem"]: r[v]["sha"] for r in sorted(res, key=lambda r: r["stem"])})
+        (PRE / v / "manifest.json").write_text(json.dumps(man, indent=1))
+        S["manifests"][v] = file_sha256(PRE / v / "manifest.json")
+    for k, R in sets_of(res).items():
+        S["per_set"][k] = dict(n_relax_base=int(sum(r["n_relax_base"] for r in R)),
+                               **{v: {q: int(sum(r[v][q] for r in R)) for q in ("n_changed", "relax_off", "relax_on", "suppressed_new")} for v in B_NAMES})
+    (OUT / "part8.json").write_text(json.dumps(S, indent=1))
+    L = ["# Phase 8j Part 8: Part 4 pre-staged (node level; no w)", "", "Relaxing node pixels switched off / on against illum_only_regions_v1, nodes changed by the variant's resolver, newly suppressed nodes.", ""]
+    for k, E in S["per_set"].items():
+        L += [f"## The {k}", "", f"Relaxing node pixels in the base: {E['n_relax_base']}.", "", "| variant | relaxing off | relaxing on | changed by its resolver | newly suppressed |", "|---|---|---|---|---|"]
+        for v in B_NAMES:
+            e = E[v]
+            L.append(f"| {v} | {e['relax_off']} ({e['relax_off'] / max(E['n_relax_base'], 1):.3f}) | {e['relax_on']} | {e['n_changed']} | {e['suppressed_new']} |")
+        L.append("")
+    (OUT / "part8.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g", "part6", "part7"):
+    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g", "part6", "part7", "part8"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8)[a.cmd](a)
 
 
 if __name__ == "__main__":
