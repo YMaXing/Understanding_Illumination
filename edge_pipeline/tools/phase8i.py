@@ -463,14 +463,141 @@ def cmd_bundlesA(a):
     print(json.dumps(S, indent=1))
 
 
+# ---------------------------------------------------------------- Part B
+F8F = SRC.OUT / "phase8f" / "score" / "features"
+R8G = SRC.OUT / "phase8g" / "records"
+CUES_FIXED = {"margin": 1, "match": 1, "xjunction": 1, "combined": 1}
+CUES_TRAIN = ("r42", "r82", "peak", "normal_change", "theta")
+
+
+def _b_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import bundle as BU
+    from edge_pipeline import cues as CU
+    from edge_pipeline import labels as LB
+    setname, stem, pairs = job
+    ev, _, _ = AD.load(setname, stem)
+    isd = BU.read(V1B / BASE, stem).isd.astype(np.float64)
+    raw, mat = ev.get("step.raw").astype(bool), ev.get("mat.edges_h29").astype(bool)
+    lab, ids = CU.contours(raw)
+    xv = CU.crossing_values(lab, ids, mat, CU.s_par_map(ev.get("step.dlogrgb4"), isd))
+    ang = LB.angle_classes(setname, stem, pairs)
+    g8 = {r["t"]: r for r in json.loads((R8G / f"{stem}.json").read_text())["pairs"]}
+    return dict(stem=stem, theta={p["t"]: ang[p["t"]][0] for p in pairs},
+                xj={p["t"]: (xv[g8[p["t"]]["cid"]][0] if g8[p["t"]]["cid"] in xv else None) for p in pairs})
+
+
+def cue_table():
+    """Per pair (stem, t): every Part B cue, plus type, weight, split, set, hard flag."""
+    import phase8f as P8F
+    from edge_pipeline import shadow_score as SS
+    T = labels()
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    F = {st: json.loads((F8F / f"{st}.json").read_text()) for _, st in jobs}
+    _, sc = P8F.cv(F, "gbt", SS.FEATURES)
+    ext = {r["stem"]: r for r in pool(_b_one, [(s, t, T[(s, t)]) for s, t in jobs], 24)}
+    rows = []
+    for s, st in jobs:
+        h8 = {r["t"]: r.get("p4", {}).get("cls") for r in json.loads((R8H / f"{st}.json").read_text())["pairs"]}
+        for r in F[st]["pairs"]:
+            f = r.get("f", {}) if r.get("valid") else {}
+            th = ext[st]["theta"][r["t"]]
+            rows.append(dict(stem=st, set="38" if s == SRC.FRESH_SET else "42", split=F[st]["split"], t=r["t"], type=r["type"], w4=r["w4"],
+                             hard=h8.get(r["t"]) == "A", cls=r["cls"],
+                             cue=dict(margin=f.get("margin"), match=f.get("match"), r42=f.get("r42"), r82=f.get("r82"), peak=f.get("peak"),
+                                      normal_change=f.get("normal_change"), theta=th if th is not None and np.isfinite(th) else None,
+                                      xjunction=ext[st]["xj"][r["t"]], combined=sc.get((st, r["t"])))))
+    return rows
+
+
+def fin(v):
+    return v is not None and np.isfinite(v)
+
+
+def cmd_partB(a):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import phase8e as P8E
+    from edge_pipeline import cues as CU
+    rows = cue_table()
+    cues = list(CUES_FIXED) + list(CUES_TRAIN)
+    tr = [r for r in rows if r["split"] == "train"]
+    direction = dict(CUES_FIXED)
+    for c in CUES_TRAIN:
+        pos = [r["cue"][c] for r in tr if r["hard"] and fin(r["cue"][c])]
+        neg = [r["cue"][c] for r in tr if r["type"] == "i" and fin(r["cue"][c])]
+        direction[c] = 1 if CU.auc(pos, neg) >= 0.5 else -1
+    val_i = [r for r in rows if r["split"] == "val" and r["type"] == "i"]
+    thr = {}
+    for c in cues:
+        v = np.array([direction[c] * r["cue"][c] for r in val_i if fin(r["cue"][c])])
+        thr[c] = {f"{f:g}": float(np.quantile(v, 1 - f)) for f in (0.01, 0.05)}
+    caught = lambda r, c, f: fin(r["cue"][c]) and direction[c] * r["cue"][c] > thr[c][f"{f:g}"]
+    S = dict(direction=direction, thresholds=thr, per_set={})
+    L = ["# Phase 8i Part B: built-but-unused cues on the hard material edges", "",
+         "Hard material edges (Phase 8h class A) vs all shadow pairs. AUC in the material direction [95% image-bootstrap CI]; recall on the hard edges at "
+         "thresholds whose shadow false-positive rate on the val shadow pairs is 1% / 5%. Missing = not caught.", "",
+         "Directions (+1 = higher is material): " + ", ".join(f"{c} {d:+d}" for c, d in direction.items()) + "."]
+    for k in ("42", "38"):
+        R = [r for r in rows if r["set"] == k]
+        stems = sorted({r["stem"] for r in R})
+        si = {s: i for i, s in enumerate(stems)}
+        H = [r for r in R if r["hard"]]
+        E = {}
+        for c in cues:
+            pos = [(si[r["stem"]], direction[c] * r["cue"][c]) for r in H if fin(r["cue"][c])]
+            neg = [(si[r["stem"]], direction[c] * r["cue"][c]) for r in R if r["type"] == "i" and fin(r["cue"][c])]
+            E[c] = dict(auc=P8E._auc_ci(pos, neg, len(stems)), coverage=len(pos) / max(len(H), 1),
+                        recall={f"{f:g}": dict(n=sum(1 for r in H if caught(r, c, f)), w=float(sum(r["w4"] for r in H if caught(r, c, f)))) for f in (0.01, 0.05)})
+        comb = {(r["stem"], r["t"]) for r in H if caught(r, "combined", 0.05)}
+        ov = {}
+        for c in cues:
+            if c == "combined":
+                continue
+            only = [r for r in H if caught(r, c, 0.05) and (r["stem"], r["t"]) not in comb]
+            ov[c] = dict(n=len(only), w=float(sum(r["w4"] for r in only)))
+        un = [r for r in H if any(caught(r, c, 0.05) for c in cues if c != "combined")]
+        uo = [r for r in un if (r["stem"], r["t"]) not in comb]
+        Ish = [r for r in R if r["type"] == "i"]
+        anyc = lambda r: any(caught(r, c, 0.05) for c in cues if c != "combined")
+        E["_union_fpr"] = dict(shadows_this_set=sum(1 for r in Ish if anyc(r)) / max(len(Ish), 1),
+                               val_shadows=sum(1 for r in val_i if anyc(r)) / max(len(val_i), 1),
+                               combined_or_any_this_set=sum(1 for r in Ish if anyc(r) or caught(r, "combined", 0.05)) / max(len(Ish), 1))
+        E["_overlap"] = dict(only_cue=ov, union_single=dict(n=len(un), w=float(sum(r["w4"] for r in un))),
+                             union_not_combined=dict(n=len(uo), w=float(sum(r["w4"] for r in uo))),
+                             combined=dict(n=len(comb), w=float(sum(r["w4"] for r in H if (r["stem"], r["t"]) in comb))))
+        S["per_set"][k] = dict(n_hard=len(H), w_hard=float(sum(r["w4"] for r in H)), n_i=sum(1 for r in R if r["type"] == "i"), cues=E)
+        L += ["", f"## The {k}", "", f"Hard material edges: {len(H)} (weight {S['per_set'][k]['w_hard']:.1f}); shadow pairs: {S['per_set'][k]['n_i']}.", "",
+              "| cue | AUC [CI] | coverage | recall @1% (count / weight) | recall @5% (count / weight) | caught at 5% and not by the combined score |", "|---|---|---|---|---|---|"]
+        for c in cues:
+            e = E[c]
+            L.append(f"| {c} | {e['auc']['value']:.3f} [{e['auc']['ci95'][0]:.3f}, {e['auc']['ci95'][1]:.3f}] | {e['coverage']:.2f} | "
+                     f"{e['recall']['0.01']['n']} / {e['recall']['0.01']['w']:.1f} | {e['recall']['0.05']['n']} / {e['recall']['0.05']['w']:.1f} | "
+                     + (f"{E['_overlap']['only_cue'][c]['n']} / {E['_overlap']['only_cue'][c]['w']:.1f}" if c != "combined" else "—") + " |")
+        o = E["_overlap"]
+        L += ["", f"At 5%: the combined score catches {o['combined']['n']} (weight {o['combined']['w']:.1f}); the single cues together {o['union_single']['n']} "
+              f"({o['union_single']['w']:.1f}), of which {o['union_not_combined']['n']} ({o['union_not_combined']['w']:.1f}) the combined score misses.",
+              f"Shadow false-positive rate of \"any single cue at 5%\" (descriptive, not registered): this set's shadow pairs {E['_union_fpr']['shadows_this_set']:.3f}, "
+              f"val shadow pairs {E['_union_fpr']['val_shadows']:.3f}; with the combined score added {E['_union_fpr']['combined_or_any_this_set']:.3f}."]
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "partB.json").write_text(txt)
+    L.insert(1, "")
+    L.insert(2, f"partB.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.")
+    (OUT / "partB.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for n, wk in (("h35g", 20), ("gridA", 24), ("evalA", 24), ("bundlesA", 20)):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=wk)
+    for n in ("partB",):
+        sub.add_parser(n)
     a = ap.parse_args()
-    dict(h35g=cmd_h35g, gridA=cmd_gridA, evalA=cmd_evalA, bundlesA=cmd_bundlesA)[a.cmd](a)
+    dict(h35g=cmd_h35g, gridA=cmd_gridA, evalA=cmd_evalA, bundlesA=cmd_bundlesA, partB=cmd_partB)[a.cmd](a)
 
 
 if __name__ == "__main__":
