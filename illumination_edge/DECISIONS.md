@@ -6440,3 +6440,120 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - **Smoke test** (branch A only): the 200-step U-Net smoke test at the pick (Phase 7b Part E, flips only), with one
     end-to-end grader call. Skipped in branch B.
   - Stop after Phase 7d and report the branch. Do not start the first run.
+
+## 2026-11-28: Phase 7d results: the agreement stop fires after stage 1 (13 of 18 configs fail); stopped, no pick and no branch (branch training)
+
+- **Summary:**
+  - Stage 1 ran in full: 18 configs × 80 images, s = 0.25, 1,440 runs, 8.1 GPU-hours.
+  - The registered agreement check (ruling 2) fails for 13 of the 18 configs, against the limit of 2. Per the
+    registration, I stopped and report.
+  - Not run or computed:
+    - the stage-2 decision (amendment) and stage 2;
+    - the final pick, the beats-trivial gate, the val confirmation and the branch;
+    - the pick's 80-image agreement check, and the secondaries and region-error attribution, which are defined at the
+      pick or with it;
+    - the visual set, the rank agreement and the smoke test.
+  - Computed from existing outputs:
+    - the stage-1 grid;
+    - the representability decomposition (independent of the sweep);
+    - the addendum R1–R3, registered to be computed before the report.
+- **Registrations during the run** (all before any result was viewed by the owner, and before any sweep result was
+  graded):
+  - the Phase 7d addendum (6a341e7);
+  - the amendment making stage 2 conditional (1d5d8fa).
+  - The running sweep was never stopped or modified.
+- **Code:** 3a8f436, fc183c0, bb3832c, 4f14f54.
+- **The agreement failures are the s = 1 check runs not converging within the cap:**
+  - All 13 fail on the loss criterion. Per-image relative loss differences on the failing images are 1.0e-3 to
+    4.2e-3; 17 of 54 image checks exceed 1e-3, and the median over all 54 is 5.5e-4.
+  - Only 2 configs also fail on Split: nolap λ 1 (Δ 0.0068) and illum_only λ 3 (Δ 0.0099). The other 16 agree within
+    0.0036.
+  - The s = 1 runs met the gap tolerance in 0 of 54. The s = 0.25 runs met it in 16 of 54 on these images.
+  - s = 1 ends at the higher loss on 47 of 54 images.
+  - The 5 passing configs: illum_only λ 0.03 / 0.1 / 0.3, nolap λ 0.3, working_default λ 0.3.
+  - Informational: sup |Δa| is 0.95–7.4. Per-region offsets explain 42–96% of var(Δa).
+- **Stage-1 convergence** (s = 0.25):
+  - 43.1% of runs met the gap tolerance (21–53% per config, rising with λ_m). The median iterations is 40,000 (the cap).
+  - 20.3 s per run on average.
+  - Checks: no box hit; P/N vs the stop-gradient form ≤ 4.7e-5 relative. 947 region-channel c entries over 1e-3 from
+    the exact minimiser set in total, on unconverged runs.
+- **Stage-1 grid** (q 0.95; train Split [95% CI] / val Split; train ER_i, ER_m; train E median / mean on i and m):
+
+  | arm | λ_m | train Split | val Split | ER_i | ER_m | E_i | E_m |
+  |---|---|---|---|---|---|---|---|
+  | working_default | 0.03 | 0.625 [0.595, 0.657] | 0.640 | 0.971 | 0.278 | 0.46 / 0.74 | 0.008 / 0.21 |
+  | working_default | 0.1 | 0.678 [0.644, 0.714] | 0.692 | 0.910 | 0.445 | 0.19 / 0.41 | 0.055 / 0.33 |
+  | working_default | 0.3 | 0.712 [0.674, 0.750] | 0.752 | 0.824 | 0.599 | 0.12 / 0.27 | 0.16 / 0.43 |
+  | working_default | 1 | 0.731 [0.699, 0.763] | 0.726 | 0.706 | 0.756 | 0.09 / 0.21 | 0.28 / 0.51 |
+  | working_default | 3 | 0.685 [0.656, 0.715] | 0.672 | 0.507 | 0.863 | 0.08 / 0.20 | 0.34 / 0.56 |
+  | working_default | 10 | 0.666 [0.637, 0.695] | 0.662 | 0.413 | 0.918 | 0.07 / 0.23 | 0.38 / 0.62 |
+  | nolap | 0.03 | 0.616 [0.584, 0.651] | 0.624 | 0.967 | 0.264 | 0.42 / 0.72 | 0.007 / 0.21 |
+  | nolap | 0.1 | 0.664 [0.630, 0.700] | 0.677 | 0.912 | 0.416 | 0.18 / 0.41 | 0.043 / 0.32 |
+  | nolap | 0.3 | 0.706 [0.668, 0.744] | 0.732 | 0.823 | 0.589 | 0.12 / 0.27 | 0.15 / 0.42 |
+  | nolap | 1 | 0.724 [0.693, 0.756] | 0.725 | 0.706 | 0.742 | 0.09 / 0.21 | 0.26 / 0.50 |
+  | nolap | 3 | 0.675 [0.649, 0.704] | 0.671 | 0.494 | 0.857 | 0.08 / 0.19 | 0.32 / 0.56 |
+  | nolap | 10 | 0.663 [0.634, 0.692] | 0.664 | 0.410 | 0.915 | 0.07 / 0.22 | 0.37 / 0.61 |
+  | illum_only | 0.03 | 0.600 [0.569, 0.635] | 0.613 | 0.967 | 0.233 | 0.46 / 0.77 | 0.006 / 0.20 |
+  | illum_only | 0.1 | 0.653 [0.620, 0.690] | 0.666 | 0.916 | 0.390 | 0.19 / 0.43 | 0.028 / 0.31 |
+  | illum_only | 0.3 | 0.703 [0.669, 0.738] | 0.710 | 0.834 | 0.571 | 0.12 / 0.28 | 0.13 / 0.41 |
+  | illum_only | 1 | 0.722 [0.692, 0.753] | 0.694 | 0.705 | 0.740 | 0.09 / 0.22 | 0.24 / 0.49 |
+  | illum_only | 3 | 0.673 [0.647, 0.700] | 0.666 | 0.491 | 0.854 | 0.07 / 0.19 | 0.33 / 0.55 |
+  | illum_only | 10 | 0.661 [0.632, 0.691] | 0.655 | 0.409 | 0.913 | 0.06 / 0.20 | 0.36 / 0.60 |
+
+  - Reference rows: trivial train 0.4996 / val 0.5000; classic Retinex the same; colour Retinex 0.507 / 0.519.
+  - **No config's train CI upper bound is below 0.50.** The lowest train Split is 0.600 (illum_only λ 0.03), and every
+    config is worse than trivial.
+  - The arm order is the same at every λ_m (illum_only ≤ nolap ≤ working_default on train). The stage-1 arm is
+    illum_only, at λ 0.03 (stage1.json).
+  - λ_m trades ER_i for ER_m monotonically.
+  - Leak falls from 0.48 (λ 0.03) to 0.12 (λ 10). Long-range falls from 0.77 to 0.51.
+- **Addendum, R1, region-correct Split** (unsplit i pairs and unmerged m pairs; train):
+  - The best is illum_only λ 10: 0.541 [0.516, 0.567] (val 0.534). Then nolap λ 10 0.543 and working_default λ 10
+    0.548. The worst is working_default λ 1: 0.652.
+  - The reference rows on the same subset: trivial 0.4994 [0.4982, 0.5000], classic Retinex the same, colour Retinex
+    0.504 [0.493, 0.515].
+  - **No config beats trivial even on the region-correct subset.**
+  - At λ 10 the region-correct ER_i is 0.21, but ER_m is 0.88: the unmerged m pairs still fail. L absorbs material
+    edges even where regions v1 separates them correctly.
+- **Addendum, R2, excess failure per region error** (train):
+  - ER_i(split) − ER_i(unsplit) grows with λ_m: from 0.03 [0.02, 0.05] at λ 0.03 to 0.63 [0.56, 0.69] at λ 10
+    (illum_only; 611 / 730 split vs 319 / 1543 unsplit).
+  - ER_m(merged) − ER_m(unmerged) is 0.10–0.27 at every λ_m. At illum_only λ 10 it is 0.11 [0.09, 0.14]
+    (619 / 626 vs 1095 / 1252).
+- **Addendum, R3, provisional λ_m** (reported only, not a selection): λ 10 for all three arms.
+  - Informational: the stage-2 condition (λ_R1 = 10 at the stage-1 arm) would have run stage 2. It was not evaluated
+    or acted on, because the agreement stop came first.
+- **Representability decomposition** (2836 eligible i pairs; τ 0.10):
+  - The floor:
+
+    | n | a·n | a·n + grey | free 3-channel L |
+    |---|---|---|---|
+    | all | 0.187 [0.133, 0.251] | 0.041 [0.011, 0.086] | 0 |
+    | the 42 | 0.223 | 0.048 | 0 |
+    | the 38 | 0.115 | 0.026 | 0 |
+    | glossy | 0.231 | 0.016 | 0 |
+    | non-glossy | 0.164 | 0.053 | 0 |
+
+  - The a·n-unfixable pairs: grey part median 0.144 (p90 0.27), chroma part median 0.041 (p90 0.17). 78% are fixable
+    by grey; 93% in the glossy images.
+- **[flag, mine] Reading:**
+  - The stop is a convergence-budget issue at s = 1, not Split instability. Under ruling 2 the Splits agree in 16 of
+    18 configs, and the loss differences are at most 4.2e-3.
+  - But even taking the s = 0.25 grid at face value, no config beats trivial on the full set or on the region-correct
+    subset.
+  - The registered pick would be conditional on regions v1, and is not a training configuration.
+- **Options (for the owner; none taken):**
+  1. Accept the stage-1 grid under a looser loss tolerance (for example 5e-3), or judge agreement on Split alone. Then
+     run the stage-2 decision and stage 2 as amended.
+  2. Re-run only the 54 agreement-check runs at s = 1 with a higher cap, to confirm that the loss gap closes. That is
+     about 1 h.
+  3. Treat the grid as diagnostic and go to the parameterisation decision (a·n + grey), and to regions v2. R1 shows
+     that the loss fails m pairs even on correct regions, and the representability floor favours a·n + grey.
+- **Outputs** (SHA-256; outputs/ is git-ignored, not added):
+  - `training/outputs/phase7d/stage1.json`: `68fe75298651bb975a02fe4eaab968321e9723cf2679e77ae2ccb2098d4f52f1`
+  - `training/outputs/phase7d/agree.json`: `0bd33b3608bd9490bcc26224457e9f650a4208482bdcb8998c5705341e12fcfa`
+  - `training/outputs/phase7d/addendum.json`: `171f4ca35f0d120ba61ad011e30656736a54560e4aa61ae29bc105600e027eab`
+  - `training/outputs/phase7d/ref_rows.json`: `0b9817050a2258710b9728e801ec7b83c615f3a25374752e9a748407dbf8d645`
+  - `training/outputs/phase7d/region_status.json`: `faaf658e3849aa946ac952f96bbb3c50295fb940e859008bc890167449b3e344`
+  - `training/outputs/phase7d/representability.json`: `078e3631298a2cf60560f07b2cda53d9d93b33e8dbf2e59daae7a1eabd0b346a`
+  - Per-config grades: `training/outputs/phase7d/grades/*.json`; runs: `training/outputs/phase7d/runs/`.
