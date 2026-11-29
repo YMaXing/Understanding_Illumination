@@ -780,6 +780,161 @@ def cmd_partC(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- Part D
+SAM = OUT / "sam"
+
+
+def _png_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    SRC.ie_path()
+    import common as C
+    from edge_pipeline import adapters as AD
+    setname, stem = job
+    img = C.load_rgb(AD.image_inputs(setname, stem)["image"]).astype(np.float64)
+    valid = C.valid_mask(img)
+    s = np.percentile(img[valid].max(-1), 99.5) if valid.any() else img.max()
+    v = np.clip(img / max(s, 1e-9), 0, 1) ** (1 / 2.2)
+    (SAM / "png").mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(SAM / "png" / f"{stem}.png"), (v[..., ::-1] * 255 + 0.5).astype(np.uint8))
+    return stem
+
+
+def cmd_samprep(a):
+    res = pool(_png_one, SRC.jobs_42() + SRC.jobs_38(), a.workers)
+    (SAM / "masks").mkdir(parents=True, exist_ok=True)
+    jobs = [dict(stem=st, png=str(SAM / "png" / f"{st}.png"), out=str(SAM / "masks" / f"{st}.npz")) for st in res]
+    (SAM / "jobs.json").write_text(json.dumps(jobs, indent=1))
+    print(len(jobs))
+
+
+def _d_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import cues as CU
+    from edge_pipeline import regions_v4 as R4
+    from edge_pipeline.policy import dist_to
+    setname, stem, pairs = job
+    ev, _, _ = AD.load(setname, stem)
+    raw = ev.get("step.raw").astype(bool)
+    H, W = raw.shape
+    with np.load(SAM / "masks" / f"{stem}.npz") as z:
+        lab = z["label"]
+    if lab.shape != (H, W):
+        raise ValueError(f"{stem}: mask label map {lab.shape} differs from {(H, W)}")
+    bnd = np.zeros((H, W), bool)
+    bnd[:, 1:] |= lab[:, 1:] != lab[:, :-1]
+    bnd[:, :-1] |= lab[:, 1:] != lab[:, :-1]
+    bnd[1:] |= lab[1:] != lab[:-1]
+    bnd[:-1] |= lab[1:] != lab[:-1]
+    near = dist_to(bnd) <= 2.0 if bnd.any() else np.zeros((H, W), bool)
+    clab, ids = CU.contours(raw)
+    flat = clab.ravel()
+    bshare = {int(k): float(v) for k, v in zip(ids, np.bincount(flat, weights=near.ravel().astype(float), minlength=flat.max() + 1)[ids]
+                                               / np.maximum(np.bincount(flat, minlength=flat.max() + 1)[ids], 1))}
+    P = R4.load_rho(stem)["pts"]
+    qd = {}
+    for r0, c0, cid, dr, dc in zip(P["pr"], P["pc"], P["contour"], P["dark_r"], P["dark_c"]):
+        br, bc = int(np.clip(2 * r0 - dr, 0, H - 1)), int(np.clip(2 * c0 - dc, 0, W - 1))
+        la, lb = lab[int(dr), int(dc)], lab[br, bc]
+        if la and lb:
+            qd.setdefault(int(cid), []).append(la != lb)
+    qdiff = {k: float(np.mean(v)) for k, v in qd.items()}
+    g8 = {r["t"]: r["cid"] for r in json.loads((R8G / f"{stem}.json").read_text())["pairs"]}
+    out = {}
+    for p in pairs:
+        q = p["q"]
+        a = lab[int(round(float(q["a_row"]))), int(round(float(q["a_col"])))]
+        b = lab[int(round(float(q["b_row"]))), int(round(float(q["b_col"])))]
+        cid = g8[p["t"]]
+        out[p["t"]] = dict(sam_bshare=bshare.get(cid, float("nan")) if cid else float("nan"),
+                           sam_qdiff=qdiff.get(cid, float("nan")) if cid else float("nan"),
+                           sam_ends=float(a != b) if (a and b) else float("nan"))
+    info = json.loads((SAM / "masks" / f"{stem}.npz.json").read_text())
+    return dict(stem=stem, pairs=out, n_masks=int(lab.max()), unlabelled=float((lab == 0).mean()), seconds=info["seconds"])
+
+
+def cmd_partD(a):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import phase8e as P8E
+    import phase8f as P8F
+    from edge_pipeline import shadow_score as SS
+    T = labels()
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    D = {r["stem"]: r for r in pool(_d_one, [(s, t, T[(s, t)]) for s, t in jobs], a.workers)}
+    F = {st: json.loads((F8F / f"{st}.json").read_text()) for _, st in jobs}
+    for st, x in F.items():
+        for r in x["pairs"]:
+            if r.get("valid"):
+                r["f"] = dict(r["f"], **D[st]["pairs"][r["t"]])
+    names_d = SS.FEATURES + ("sam_bshare", "sam_qdiff", "sam_ends")
+    S = dict(model=json.loads((SRC.ROOT.parent / "segmodel" / "model_record.json").read_text()),
+             masks=dict(n_masks_median=float(np.median([r["n_masks"] for r in D.values()])), unlabelled_median=float(np.median([r["unlabelled"] for r in D.values()])),
+                        seconds_median=float(np.median([r["seconds"] for r in D.values()]))), per_set={}, refit={})
+    # cues on the hard edges vs shadows (Part B procedure)
+    h8 = {}
+    for _, st in jobs:
+        for r in json.loads((R8H / f"{st}.json").read_text())["pairs"]:
+            h8[(st, r["t"])] = r.get("p4", {}).get("cls") == "A"
+    rows = [dict(stem=st, set="38" if s == SRC.FRESH_SET else "42", split=F[st]["split"], t=r["t"], type=r["type"], cls=r["cls"], w4=r["w4"],
+                 hard=h8[(st, r["t"])], **D[st]["pairs"][r["t"]]) for s, st in jobs for r in F[st]["pairs"]]
+    val_i = [r for r in rows if r["split"] == "val" and r["type"] == "i"]
+    thr = {f"{f:g}": float(np.quantile([r["sam_bshare"] for r in val_i if fin(r["sam_bshare"])], 1 - f)) for f in (0.01, 0.05)}
+    S["thresholds_bshare"] = thr
+    L = ["# Phase 8i Part D: a class-agnostic segmentation model (SAM 2.1 hiera-small, CPU)", "",
+         f"Model {S['model']['repo']} @ {S['model']['revision'][:12]}, licence {S['model']['license']}, weights SHA-256 `{S['model']['files']['model.safetensors'][:16]}…`. "
+         f"Median masks per image {S['masks']['n_masks_median']:.0f}; median unlabelled share {S['masks']['unlabelled_median']:.3f}; median {S['masks']['seconds_median']:.0f} s per image on CPU."]
+    for k in ("42", "38"):
+        R = [r for r in rows if r["set"] == k]
+        stems = sorted({r["stem"] for r in R})
+        si = {s: i for i, s in enumerate(stems)}
+        H_ = [r for r in R if r["hard"]]
+        pos = [(si[r["stem"]], r["sam_bshare"]) for r in H_ if fin(r["sam_bshare"])]
+        neg = [(si[r["stem"]], r["sam_bshare"]) for r in R if r["type"] == "i" and fin(r["sam_bshare"])]
+        rec = {f: dict(n=sum(1 for r in H_ if fin(r["sam_bshare"]) and r["sam_bshare"] > t), w=float(sum(r["w4"] for r in H_ if fin(r["sam_bshare"]) and r["sam_bshare"] > t))) for f, t in thr.items()}
+        ends = {}
+        for grp, sel in (("shadow pairs", lambda r: r["type"] == "i"), ("chromatic m", lambda r: r["type"] == "m" and r["cls"] == "chromatic"),
+                         ("lightness-like m", lambda r: r["type"] == "m" and r["cls"] == "lightness"), ("b pairs", lambda r: r["type"] == "b"),
+                         ("hard material edges", lambda r: r["hard"])):
+            X = [r for r in R if sel(r) and fin(r["sam_ends"])]
+            n_all = sum(1 for r in R if sel(r))
+            ends[grp] = dict(n=len(X), n_all=n_all, share=sum(r["sam_ends"] for r in X) / max(len(X), 1),
+                             share_w=sum(r["w4"] * r["sam_ends"] for r in X) / max(sum(r["w4"] for r in X), 1e-12))
+        S["per_set"][k] = dict(auc_bshare=P8E._auc_ci(pos, neg, len(stems)), coverage=len(pos) / max(len(H_), 1), recall=rec, ends=ends,
+                               n_hard=len(H_), w_hard=float(sum(r["w4"] for r in H_)))
+        e = S["per_set"][k]
+        L += ["", f"## The {k}", "",
+              f"Boundary share of the crossing contour, hard material edges ({len(H_)}) vs shadow pairs: AUC {e['auc_bshare']['value']:.3f} "
+              f"[{e['auc_bshare']['ci95'][0]:.3f}, {e['auc_bshare']['ci95'][1]:.3f}] (coverage {e['coverage']:.2f}); recall at validated shadow FPR 1% / 5%: "
+              f"{rec['0.01']['n']} ({rec['0.01']['w']:.1f}) / {rec['0.05']['n']} ({rec['0.05']['w']:.1f}) of weight {e['w_hard']:.1f}.", "",
+              "| pairs | ends in different masks (count share) | weighted | pairs with both ends labelled |", "|---|---|---|---|"]
+        for grp, x in ends.items():
+            L.append(f"| {grp} | {x['share']:.3f} | {x['share_w']:.3f} | {x['n']} of {x['n_all']} |")
+    # refit
+    for kind in ("gbt", "lr"):
+        for ver, names in (("v1", SS.FEATURES), ("v1+seg", names_d)):
+            m, sc = P8F.cv(F, kind, names)
+            tr, _ = P8F.folds_of(F)
+            va = sorted(s for s, x in F.items() if x["split"] == "val")
+            S["refit"][f"{ver}_{kind}"] = dict(train_oof=P8F.report(F, sc, tr, m["thresholds"]), val=P8F.report(F, sc, va, m["thresholds"]),
+                                               importances=SS.importances(m["full"]))
+    L += ["", "## Score refit (5-fold by image on train; val by the full model). Lightness-like m vs shadow pairs.", "",
+          "| model | train out-of-fold AUC [CI] | val AUC [CI] | val recall @1 / 5 / 10% |", "|---|---|---|---|"]
+    for key, e in S["refit"].items():
+        L.append(f"| {key} | {e['train_oof']['auc']['value']:.3f} [{e['train_oof']['auc']['ci95'][0]:.3f}, {e['train_oof']['auc']['ci95'][1]:.3f}] | "
+                 f"{e['val']['auc']['value']:.3f} [{e['val']['auc']['ci95'][0]:.3f}, {e['val']['auc']['ci95'][1]:.3f}] | "
+                 + " / ".join(f"{e['val']['recall'][f]:.3f}" for f in ("0.01", "0.05", "0.1")) + " |")
+    imp = S["refit"]["v1+seg_gbt"]["importances"]
+    L += ["", "Trees importances with the segmentation features: " + ", ".join(f"{n} {v:.3f}" for n, v in sorted(imp.items(), key=lambda kv: -kv[1]))]
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "partD.json").write_text(txt)
+    L.insert(1, "")
+    L.insert(2, f"partD.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.")
+    (OUT / "partD.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -788,10 +943,11 @@ def main():
         p.add_argument("--workers", type=int, default=wk)
     for n in ("partB",):
         sub.add_parser(n)
-    p = sub.add_parser("partC")
-    p.add_argument("--workers", type=int, default=24)
+    for n in ("partC", "samprep", "partD"):
+        p = sub.add_parser(n)
+        p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
-    dict(h35g=cmd_h35g, gridA=cmd_gridA, evalA=cmd_evalA, bundlesA=cmd_bundlesA, partB=cmd_partB, partC=cmd_partC)[a.cmd](a)
+    dict(h35g=cmd_h35g, gridA=cmd_gridA, evalA=cmd_evalA, bundlesA=cmd_bundlesA, partB=cmd_partB, partC=cmd_partC, samprep=cmd_samprep, partD=cmd_partD)[a.cmd](a)
 
 
 if __name__ == "__main__":
