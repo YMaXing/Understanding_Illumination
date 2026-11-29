@@ -182,3 +182,40 @@ def test_v1_v3_hashes_unchanged_by_v4_fields():
     assert CF.config_hash(CF.load(ROOT / "configs" / "phase8b" / "illum_only_regions_v3_b2.yaml")) == \
         "1772390cfdfa011eb4c938356872258d1f984204adfc5c5cbf8a20741e408bb9"
     assert not {"s1_tau_g", "tier1_dpar", "v3_delta_rho"} & set(RE.region_params(PO.RegionBuilderParams()))
+
+
+# ---------------------------------------------------------------- Phase 8e
+def test_gbt_and_lr_fit_separable_data():
+    from edge_pipeline import shadow_score as SS
+    rng = np.random.default_rng(0)
+    V = rng.normal(size=(600, len(SS.FEATURES)))
+    y = (V[:, 0] - 0.5 * V[:, 2] > 0).astype(float)
+    V[rng.uniform(size=V.shape) < 0.05] = np.nan
+    for kind in ("lr", "gbt"):
+        m = SS.fit(kind, V, y)
+        from edge_pipeline import cues as CU
+        s = SS.score(m, V)
+        assert CU.auc(s[y == 1], s[y == 0]) > 0.9, kind
+        imp = SS.importances(m)
+        assert max(imp, key=imp.get) == "match"
+
+
+def test_tiered_v1_order_without_repair_equals_v1():
+    units, im, mat, extra = tiered_scene(1)
+    p1 = dataclasses.replace(PO.RegionBuilderParams(), L_min=8, phi=0.5)
+    pt = dataclasses.replace(p1, version="4.0", merge_rule="tiered", order="v1", repair=False)
+    assert np.array_equal(RE.build(units, mat, None, None, im, p1, False).s2, RE.build(units, mat, None, None, im, pt, False, extra=extra).s2)
+
+
+def test_sun_directions_and_a_cast_shadow():
+    from edge_pipeline import sun as SU
+    S, el, az = SU.directions()
+    assert (S @ SU.UP >= -1e-12).all() and np.allclose(np.linalg.norm(S, axis=1), 1)
+    # a floor at depth rising with the row, a box in front of it; sun from the upper left behind the camera
+    h, w = 60, 80
+    D = np.full((h, w), 5.0)
+    D[20:30, 30:40] = 3.0
+    s = np.array([0.0, -0.6, -0.8])
+    s /= np.linalg.norm(s)
+    m = SU.shadow_mask(D, np.zeros((h, w), bool), s, 60.0, w / 2, h / 2)
+    assert not m[20:30, 30:40].any() and m.any()

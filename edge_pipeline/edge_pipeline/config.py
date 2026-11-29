@@ -146,6 +146,10 @@ def hash_payload(cfg: PipelineConfig) -> dict:
                 b.pop(k)
         if cfg.policy.regions.builder.s1_tau_g is None:
             b.pop("s1_tau_g")
+        from .policy import V5_DEFAULTS
+        for k, v in V5_DEFAULTS.items():                               # Phase 8e: only when not the default
+            if b.get(k) == v:
+                b.pop(k)
     if cfg.policy.geometry_term:
         pol.pop("geometry_term")
     if cfg.policy.geometry_source == "geom_v1_1":

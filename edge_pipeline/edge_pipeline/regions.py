@@ -227,15 +227,18 @@ class RegionOutput:
     stats: dict
     v4_info: dict = field(default=None, repr=False)   # Phase 8d: repairs etc. (evaluation only; not hashed, not written)
     cannot_added: np.ndarray = field(default=None, repr=False)   # Phase 8d tiered: cannot-links added per rag row (V2 / V3)
+    groups: np.ndarray = field(default=None, repr=False)         # Phase 8e Part D: group ids (H, W) from linking
 
     @property
     def group_ids(self) -> np.ndarray:
-        return self.s2
+        return self.s2 if self.groups is None else self.groups
 
     def arrays(self) -> dict:
         a = {"region/s1_units": self.s1, "region/s2": self.s2, "region/rag": self.rag, "region/merge_log": self.merge_log}
         if self.cannot_added is not None:
             a["region/cannot_added"] = self.cannot_added
+        if self.groups is not None:
+            a["region/groups"] = self.groups
         a |= {f"region/mask/{k}": v for k, v in sorted(self.masks.items())}
         return a
 
@@ -262,6 +265,10 @@ def region_params(prm: RegionBuilderParams) -> dict:
             d.pop(k)
     if prm.s1_tau_g is None:
         d.pop("s1_tau_g")
+    from .policy import V5_DEFAULTS
+    for k, v in V5_DEFAULTS.items():
+        if d.get(k) == v:
+            d.pop(k)
     return d
 
 
@@ -555,11 +562,17 @@ def build(units: np.ndarray, mat: np.ndarray, occlusion: np.ndarray | None, sky:
     R = prep["R"]
     keep = cannot_links(R, prm)                       # v3: v1's keep_split rule, informational only (no cannot-links)
     info = added = None
+    v5 = {}
+    if prm.extra_keep != "none":                      # Phase 8e Parts A / C: added direct keep-splits before the merge
+        from .regions_v5 import extra_keep
+        added, v5["extra_keep"] = extra_keep(units, R, prep["base"], prm, extra)
+        keep = keep | added
     if prm.merge_rule == "gaec":
         rep, log, counts = merge_gaec(units, R, im, prm, prep["base"])
     elif prm.merge_rule == "tiered":
         from .regions_v4 import build_tiered
-        rep, log, counts, info, added = build_tiered(units, R, keep, im, prm, prep["base"], dict(extra, mat=mat))
+        rep, log, counts, info, added_t = build_tiered(units, R, keep, im, prm, prep["base"], dict(extra, mat=mat))
+        added = added_t if added is None else (added | added_t)
     elif prm.merge_rule == "constrained":
         rep, log, counts = merge(units, R, keep, im, prm, prep["base"])
     else:
@@ -580,8 +593,15 @@ def build(units: np.ndarray, mat: np.ndarray, occlusion: np.ndarray | None, sky:
         stats["coverage"] = prep.get("coverage_info", {})
     if info is not None:
         stats["v4"] = {k: v for k, v in info.items() if k != "repairs"}
-    return RegionOutput(units, s2, np.c_[R, keep.astype(np.int64)] if len(R) else np.zeros((0, 5), np.int64), log, masks,
-                        region_params(prm), s1_key or {}, stats, info, added)
+    rag5 = np.c_[R, cannot_links(R, prm).astype(np.int64)] if len(R) else np.zeros((0, 5), np.int64)   # v1 keep_split column
+    groups = None
+    if prm.link:                                      # Phase 8e Part D
+        from .regions_v5 import ratio_link
+        rg, v5["link"] = ratio_link(units, s2, rag5, im, prm, prep["base"], extra["rho"]["rho"])
+        groups = rg[s2].astype(np.int32)
+    if v5:
+        stats["v5"] = v5
+    return RegionOutput(units, s2, rag5, log, masks, region_params(prm), s1_key or {}, stats, info, added, groups)
 
 
 def _saturated(im: Image, prm: RegionBuilderParams) -> np.ndarray:

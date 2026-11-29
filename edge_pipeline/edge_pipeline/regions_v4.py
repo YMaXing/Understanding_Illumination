@@ -201,6 +201,8 @@ class Tiered:
         cov = sum(self.F[i]["covered"] for i in rows)
         stp = sum(self.F[i]["step"] for i in rows)
         dp, _ = self.dpar(a, b)
+        if self.prm.order == "v1":                                   # Phase 8e Part B: v1's order (ascending D_mu)
+            return 1, RE.region_distance(self.st[a], self.st[b], self.prm), rows
         if cov == 0 and stp == 0 and dp <= self.prm.tier1_dpar:
             return 1, dp, rows
         if cov == 0 and g and stp / g >= self.prm.tier2_step_cov:
@@ -318,6 +320,27 @@ class Tiered:
                 info.append(dict(e=(min(p, q), max(p, q)), row=i, depth=d, contour=c, p2=self.F[i]["p2"], jump=self.F[i]["jump"],
                                  support=self.tree[p][q]))
             others = info + [dict(e=None, depth=cand_depth[0], contour=cand_depth[1])]
+            if self.prm.repair_mode == "p2_only":                    # Phase 8e Part B: one P2 boundary with evidence, once
+                ok = [k for k in info if k["p2"] and (self.F[k["row"]]["step"] > 0 or self.F[k["row"]]["covered"] > 0)]
+                if not ok or undone:
+                    self.counts["repair_failed_protected"] += 1 if not ok and not undone else 0
+                    self.counts["repair_no_p2"] = self.counts.get("repair_no_p2", 0) + (not ok and not undone)
+                    break
+                ok.sort(key=lambda k: (-(abs(k["depth"] - self.rho) if (k["depth"] is not None and np.isfinite(self.rho)) else k["jump"]),
+                                       k["support"], k["e"]))
+                cands = [(0, 0, 0, ok[0]["e"], ok[0])]
+                why = "P2"
+                p, q = ok[0]["e"]
+                changed.discard(self.reg[p])
+                changed.update(self.split(p, q))
+                self.cl.add(ok[0]["row"])
+                self.added.add(ok[0]["row"])
+                self.counts["undone"] += 1
+                self.counts["decided_P2"] += 1
+                self.log.append((self.step, p, q, DECIDE[why], 3))
+                self.step += 1
+                undone.append(dict(e=[p, q], why=why, depth=ok[0]["depth"], p2=True))
+                continue
             cands = []
             for k in info:
                 prot = k["depth"] is not None and any(o is not k and o["contour"] is not None and o["contour"] == k["contour"]

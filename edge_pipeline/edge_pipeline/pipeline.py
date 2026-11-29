@@ -120,7 +120,7 @@ def build_regions(cfg: PipelineConfig, setname: str, stem: str, ev, g, prov, out
     im, mat, occ, sky = region_inputs(setname, stem, ev, g, prm)
     theta = ev.get("mat.fine_theta") if prm.coverage != "v1" else None
     extra = None
-    if prm.merge_rule == "tiered":                          # builder v4 V2 / V3 (Phase 8d): relaxed nodes, H29, Q2's rho
+    if prm.merge_rule == "tiered" or prm.extra_keep != "none" or prm.link:   # Phase 8d / 8e: relaxed nodes, H29, Q2's rho
         from .regions_v4 import load_rho
-        extra = dict(relaxed=out.relaxed, h29=ev.get("mat.edges_h29"), rho=load_rho(stem))
+        extra = dict(relaxed=out.relaxed, h29=ev.get("mat.edges_h29"), rho=load_rho(stem), ev=ev, stem=stem)
     return RE.build(units, mat, occ, sky, im, prm, rc.depth_edges_bound_regions, key, theta=theta, extra=extra)

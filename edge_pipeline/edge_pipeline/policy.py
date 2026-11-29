@@ -106,6 +106,10 @@ MERGE_OF_SOURCE = {"region_builder_v1": ("constrained",), "region_builder_v2": (
 V2_FIELDS = ("coverage", "theta_tol_deg", "tangent_half_px")
 V3_FIELDS = ("merge_rule", "beta")
 V4_FIELDS = ("tier1_dpar", "tier2_step_cov", "step_px", "point_px", "p1_depth_tol", "p2_dist", "p2_angle", "repair", "v3_delta_rho")
+# Phase 8e fields: hashed, and written into the region params, only when they differ from these defaults
+V5_DEFAULTS = dict(extra_keep="none", depth_keep_delta=1.0, depth_keep_bound=False, score_model="", score_fpr=0.05,
+                   order="tiers", repair_mode="cycle", link=False, link_delta=0.5, link_tau_c=2.0, link_method="average",
+                   link_dpar_same=0.1)
 GEOMETRY_SOURCES = ("geom_v1_1", "geom_v1_1_nolap")
 
 
@@ -158,6 +162,19 @@ class RegionBuilderParams:
     p2_angle: float = 20.0
     repair: bool = True
     v3_delta_rho: Optional[float] = None   # V3 (None = V2)
+    # Phase 8e (regions_v5.py, regions_v4.py): extra keep-split rules, the restricted repair, ratio-gated linking.
+    extra_keep: str = "none"            # "none" | "depth" (Part A) | "score" (Part C)
+    depth_keep_delta: float = 1.0
+    depth_keep_bound: bool = False
+    score_model: str = ""               # "lr" | "gbt" (outputs/phase8e/score/model_<name>.json)
+    score_fpr: float = 0.05
+    order: str = "tiers"                # tiered merge: "tiers" (8d V2) | "v1" (v1's ascending D_mu; Part B)
+    repair_mode: str = "cycle"          # "cycle" (8d V2) | "p2_only" (Part B)
+    link: bool = False                  # Part D
+    link_delta: float = 0.5
+    link_tau_c: float = 2.0
+    link_method: str = "average"
+    link_dpar_same: float = 0.1
 
 
 @dataclass(frozen=True)
