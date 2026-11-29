@@ -7481,3 +7481,79 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
 - Kept: v3 β 4 (3 sets), phase8e/bundles/C, all of phase8f/bundles, phase8g/bundles/illum_only_b_v1, the ρ cache
   phase8d_rev/rho, every result file. outputs/regions (v1 S1 caches) and outputs/bundles (v1 bundles) are symlinks
   into the main checkout and are not touched.
+
+## 2026-11-29: Phase 8g (parallel): results, Parts 0, H, 1–4 (branch prep-8g; nothing adopted; stopped after Part 4)
+
+- **Outputs** (edge_pipeline/outputs/phase8g/, not committed; SHA-256): bundles0.json `f15e93f9…`, report0.json
+  `d85731b7…`, cleanup.json `007cd29e…`, part1.json `2358dd84…`, part2.json `730fad9d…`, part3.json `19d414a8…`,
+  part4.json `3476736f…`; per-image records in records/ (12 MB). Code at 00d1d0a (Part 0), 31f6faa (report0,
+  cleanup), c8b24f3 (Parts 1–4).
+- **Part 0, coinciding edges relax** (illum_only_b_v1 vs illum_only_regions_v1; merged-band rule; weighted Δ [paired
+  95% CI]). The bundles were released before the labelled report (READY; gate in the registration entry).
+  - Suppressed step nodes adjudicated b: the 42 25.6%, the 38 17.9%. Relaxing node pixels +9.2% (the 42) and +6.6%
+    (the 38).
+  - **b pairs relaxed:** already high before. The 42 0.882 → 0.909 (+0.027 [+0.005, +0.063]); the 38 0.971 → 0.981
+    (+0.011 [0.000, +0.030]).
+  - **Confusion on m:** the 42 0.478 → 0.555 (+0.077 [+0.048, +0.117]); lightness-like m +0.057, chromatic m +0.106.
+    The 38 0.412 → 0.509 (+0.097 [+0.054, +0.143]); lightness-like +0.115, chromatic +0.057. Under the contour rule
+    the rises are +0.029 (the 42) and +0.032 (the 38).
+  - **Shadow recall:** the 42 0.955 → 0.977 (+0.021 [+0.005, +0.043]); the 38 0.980 → 0.981 (+0.001).
+  - **Reading:** lifting the subtraction on shadow-like contours relaxes some missed shadows and a few b pairs, but it
+    also relaxes far more material weight. On the merged-band rule, confusion rises 3.5× (the 42) to ~30× (the 38) the
+    gain in b + shadow recall.
+- **Part H:** 18 directories deleted, 43.3 GB freed (55.1 → 11.8 GB in outputs/phase8a, 8b, 8d_rev, 8e, 8f, 8g; disk
+  264 → 224 GB used). Every manifest checked against this file first; afterwards one image of each of three kept sets (8e
+  hard rule, v3 β 4, illum_only_b_v1) read back through bundle_reader, and READY is still present.
+- **Part 1, occlusion test: FAIL** (the registered rule needs both sets).
+  - Crossing pairs: the 42 200 (weight 156.5), the 38 117 (132.1).
+  - Type mix by weight: the 42, lightness-like m 0.189, chromatic m 0.352, b 0.212, shadow 0.246; the 38, 0.624, 0.313,
+    0.037, 0.027. No other pair type exists in the v1.1 pairs.
+  - m + b share of the crossing weight: the 42 0.754 [0.610, 0.885] (fails 90%); the 38 0.973 [0.940, 1.000] (passes).
+  - Already covered by detected material evidence: m + b crossings 0.754 (the 42) and 0.557 (the 38), so occlusion
+    does add coverage (25% and 44% uncovered).
+  - Shadow pairs that cross an occlusion edge: 1.5% of shadow weight (the 42) and 0.3% (the 38). Material pairs: 6.2%
+    and 23.4%.
+  - **Reading:** occlusion edges are mostly material, but on the 42 a quarter of the crossing weight is shadows,
+    consistent with cast shadows that start at depth edges.
+- **Part 2, edge-level thresholds.**
+  - Classifier (pair edges vs all edges, train) AUC 0.873. Train shadow pairs with a crossing edge: 2,050 of 2,275.
+    Effective sample size of the weights 497 (clip 30.4).
+  - Thresholds (log-odds) at 1 / 5 / 10% edge-level shadow FPR: 3.540 / 2.613 / 1.864. The same edge scores
+    unweighted: 2.931 / 1.444 / 0.548. The 8e pair-level ones: 2.356 / 1.320 / 0.530.
+  - Edges flagged at the new thresholds: the 42 1.7 / 6.4 / 17.5%; the 38 1.7 / 7.9 / 18.3%. Unweighted: 3.9–4.7 /
+    26–27 / 45–46%.
+  - **Val check:** the weighted shadow FPR at the train thresholds is 3.0 / 8.6 / 16.3%, two to three times the
+    nominal rates. The reweighting is optimistic out of sample.
+  - **Reading:** weighting the shadow pairs toward the edge population raises the thresholds a lot, because the
+    shadow pairs whose edges resemble the typical (unannotated) edge score higher than the rest. The flagged share
+    falls from about a quarter of all edges to 6–8% at 5%. Even so, by the val check the realised false-positive rate
+    is above the nominal one.
+- **Part 3, diffuse edges.**
+  - No step response within 3 px: shadow pairs 2.5% of weight in both sets (count 5.7% and 7.2%); material pairs 21%
+    (count ~40%).
+  - Relaxed: no-step shadow pairs 0.306 (the 42) and 0.482 (the 38), vs 0.972 and 0.993 with a step. No-step
+    material pairs 0.164 / 0.163, vs 0.643 / 0.539 with a step.
+  - Shading fit: R² median 0.370 (the 42; 4,933 regions) and 0.330 (the 38; 4,078); quartiles 0.20–0.58 and
+    0.18–0.52; area-weighted median 0.27 / 0.24.
+  - No-step shadow pairs inside one region with a prediction: 77 (the 42) and 45 (the 38). Correlation of predicted
+    with observed darkening: Pearson −0.076 [−0.502, 0.400] and 0.304 [−0.013, 0.537]; Spearman −0.164 and 0.322. Both
+    CIs include 0.
+  - **Reading:** diffuse shadow edges are rare by weight. Normal-based shading explains about a third of the
+    within-region variance, but it does not predict the darkening at no-step shadow pairs.
+- **Part 4, reflections** (the 42 only: the 38 has no glossy image and no metal/glass mark).
+  - Glossy images (17 of 42) hold 45.4% of the confusion weight (50.6% of the m weight), and **77.5% of the
+    missed-shadow weight** (52.9% of the shadow weight). Missed-shadow rate: glossy 0.065 [0.029, 0.103] vs
+    non-glossy 0.021 [0.012, 0.031].
+  - Metal/glass pairs (145 m, 22 shadow): 13.9% of the confusion weight (10.7% of the m weight), 5.8% of the
+    missed-shadow weight (1.1% of the shadow weight).
+  - Separation of metal/glass m pairs (118) from other m pairs (950) within the glossy images, AUC [95% CI]: neutral
+    0.404 [0.319, 0.515]; bright vs anchor 0.406 [0.254, 0.665]; grazing 0.408 [0.254, 0.582]; additive vs
+    multiplicative 0.374 [0.164, 0.548] (coverage 39% / 18%). Every CI includes 0.5.
+  - **Reading:** the glossy images' problem is mainly missed shadows, not confusion. None of the four reflection cues
+    separates metal/glass pairs reliably.
+- **Flags, mine:**
+  - Part 0's confusion rise is large; the GPU test will show whether relaxing these nodes is worth it at the loss level.
+  - Part 2's reweighting assumes the score distribution of shadow edges given their features is the same for annotated
+    and unannotated edges. The val check shows it under-states the FPR.
+  - Part 3's reference correlation over all shadow pairs inside one region was not registered; it is descriptive only.
+  - Part 4's metal/glass marks cover only the 42 (the glossy strata and the dev precision review).
