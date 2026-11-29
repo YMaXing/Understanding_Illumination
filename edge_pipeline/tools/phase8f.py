@@ -381,6 +381,8 @@ def cmd_evalB(a):
 
 # ---------------------------------------------------------------- Part C (region level)
 def c_fields(name):
+    if name.startswith("v3_b"):                       # supplementary γ = 0 reference
+        return dict(merge_rule="gaec", beta=float(name[4:]))
     if name == "e8_hard_fpr0.05":
         return dict(extra_keep="score", score_model="gbt", score_fpr=0.05)
     _, b, g = name.split("_")
@@ -451,6 +453,41 @@ def cmd_evalC(a):
     print("ok", S["e8_reproduced"])
 
 
+def cmd_evalCsame(a):
+    """Supplementary (not registered): each soft config against v3 at its own β (γ = 0), paired; v3 β 2 rebuilt here."""
+    from phase8a_regions_v2 import paired
+    T = labels()
+    d = OUT / "evalC"
+    res = pool(_c_one, [(s, st, T[(s, st)], ["v3_b2"], {}) for s, st in SRC.jobs_42() + SRC.jobs_38()], a.workers)
+    E = json.loads((d / "evalC.json").read_text())["per_image_hash"]
+    same = sum(r["summ"]["v1"]["hash"] == E[r["stem"]]["v1"] and r["summ"]["v3_b4"]["hash"] == E[r["stem"]]["v3_b4"] for r in res)
+    rec = {R["stem"]: {x["t"]: x for x in R["recs"]} for R in json.loads((d / "records.json").read_text())}
+    for r in res:
+        for x in r["recs"]:
+            rec[r["stem"]][x["t"]]["cfg"]["v3_b2"] = x["cfg"]["v3_b2"]
+    R = [dict(set=r["set"], stem=r["stem"], recs=list(rec[r["stem"]].values())) for r in res]
+    S = dict(v1_v3b4_hashes_equal=int(same), per_set={})
+    for k, RR in sets_of(R).items():
+        S["per_set"][k] = {nm: {q: paired(RR, sel, lambda x, key=key, b=f"v3_b{nm.split('_')[1][1:]}": x["cfg"][b][key], lambda x, key=key, nm=nm: x["cfg"][nm][key])
+                                for q, sel, key in (("false_merge", lambda x: x["type"] in ("m", "b"), "fm"), ("i_split", lambda x: x["type"] == "i", "isplit"),
+                                                    ("m_lightness", lambda x: x["type"] == "m" and x["cls"] == "lightness", "fm"),
+                                                    ("m_chromatic", lambda x: x["type"] == "m" and x["cls"] == "chromatic", "fm"),
+                                                    ("b", lambda x: x["type"] == "b", "fm"))} for nm in c_names()}
+        S["per_set"][k]["v3_b2_vs_v1"] = {q: paired(RR, sel, lambda x, key=key: x["cfg"]["v1"][key], lambda x, key=key: x["cfg"]["v3_b2"][key])
+                                          for q, sel, key in (("false_merge", lambda x: x["type"] in ("m", "b"), "fm"), ("i_split", lambda x: x["type"] == "i", "isplit"))}
+    txt = json.dumps(S, indent=1, default=float)
+    (d / "same_beta.json").write_text(txt)
+    L = ["# Phase 8f Part C, supplementary: soft score vs the cost-based merger at the same β (γ = 0); paired Δ = soft − v3 [95% CI], weighted", "",
+         f"same_beta.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`. v1 and v3 β 4 rebuilt here equal the evalC hashes on {same} / 80.", ""]
+    for k, P in S["per_set"].items():
+        L += [f"## The {k}", "", "| config | Δ false merge m+b | Δ shadow split | Δ m lightness | Δ m chromatic | Δ b |", "|---|---|---|---|---|---|"]
+        for nm in c_names():
+            L.append(f"| {nm} | " + " | ".join(P8E.f3(P[nm][q]["w"]) for q in ("false_merge", "i_split", "m_lightness", "m_chromatic", "b")) + " |")
+        L += ["", f"v3 β 2 vs v1: Δ false merge {P8E.f3(P['v3_b2_vs_v1']['false_merge']['w'])}, Δ shadow split {P8E.f3(P['v3_b2_vs_v1']['i_split']['w'])}.", ""]
+    (d / "same_beta.md").write_text("\n".join(L) + "\n")
+    print("ok", same)
+
+
 # ---------------------------------------------------------------- bundles (illum_only)
 def _bundle_one(job):
     import cv2
@@ -515,14 +552,14 @@ def cmd_bundles(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("train", "cscores", "evalB", "evalC"):
+    for n in ("train", "cscores", "evalB", "evalC", "evalCsame"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     p = sub.add_parser("bundles")
     p.add_argument("--part", required=True, choices=["B", "C"])
     p.add_argument("--workers", type=int, default=20)
     a = ap.parse_args()
-    dict(train=cmd_train, cscores=cmd_cscores, evalB=cmd_evalB, evalC=cmd_evalC, bundles=cmd_bundles)[a.cmd](a)
+    dict(train=cmd_train, cscores=cmd_cscores, evalB=cmd_evalB, evalC=cmd_evalC, evalCsame=cmd_evalCsame, bundles=cmd_bundles)[a.cmd](a)
 
 
 if __name__ == "__main__":
