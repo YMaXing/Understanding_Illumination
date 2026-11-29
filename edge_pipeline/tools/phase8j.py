@@ -705,15 +705,112 @@ def cmd_check7g(a):
     print(json.dumps(S, indent=1, default=str))
 
 
+# ---------------------------------------------------------------- Part 6: contour scores with the adopted score
+CS8J = OUT / "cscores"
+ADOPTED = OUT / "score" / "bplus" / "model_8e+seg_gbt.json"
+
+
+def _cs_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    SRC.ie_path()
+    import annotate_pairs as AP
+    import common as C
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import bundle as BU
+    from edge_pipeline import cues as CU
+    from edge_pipeline import regions_v4 as R4
+    from edge_pipeline import shadow_score as SS
+    setname, stem = job
+    M = json.loads(ADOPTED.read_text())
+    m = M["fold_models"][M["folds"][stem]] if stem in M["folds"] else M["full"]
+    ev, _, _ = AD.load(setname, stem)
+    img = C.load_rgb(AD.image_inputs(setname, stem)["image"])
+    p, valid = C.log_rgb(img), C.valid_mask(img)
+    isd = BU.read(V1B / BASE, stem).isd.astype(np.float64)
+    rho = R4.load_rho(stem)
+    ctx = SS.Context(ev, rho)
+    P_ = rho["pts"]
+    bad = np.zeros(valid.shape, bool)
+    H, W = valid.shape
+    pl = {}
+    for r0, c0, s, cid, dr, dc in zip(P_["pr"], P_["pc"], P_["depth"], P_["contour"], P_["dark_r"], P_["dark_c"]):
+        if not s < 0:
+            continue
+        br, bc = int(np.clip(2 * r0 - dr, 0, H - 1)), int(np.clip(2 * c0 - dc, 0, W - 1))
+        md, nd = AP.patch_stats(p, valid, bad, int(dr), int(dc), CU.Q_HALF)[0], AP.patch_stats(isd, valid, bad, int(dr), int(dc), CU.Q_HALF)[0]
+        nbr_ = AP.patch_stats(isd, valid, bad, br, bc, CU.Q_HALF)[0]
+        if not all(np.all(np.isfinite(x)) for x in (md, nd, nbr_)):
+            continue
+        nb = nd / np.linalg.norm(nd) + nbr_ / np.linalg.norm(nbr_)
+        pl.setdefault(int(cid), []).append((md, nb / np.linalg.norm(nb), float(s)))
+    feats = SS.contour_features(ctx, None, pl)
+    seg = json.loads((OUT / "seg" / "bplus" / f"{stem}.json").read_text())["contours"]
+    for cid, f in feats.items():
+        f.update(seg.get(str(cid), dict(seg_bshare=float("nan"), seg_sides=float("nan"))))
+    ids = np.array(sorted(feats), int)
+    names = tuple(M["names"])
+    logit = SS.score(m, SS.raw_matrix([feats[i] for i in ids], names)) if len(ids) else np.zeros(0)
+    CS8J.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(CS8J / f"{stem}.npz", ids=ids, logit=logit.astype(np.float64))
+    return dict(stem=stem, sha=file_sha256(CS8J / f"{stem}.npz"), n=int(len(ids)), fold=M["folds"].get(stem, "full"))
+
+
+def cmd_part6(a):
+    T = labels()
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    res = pool(_cs_one, jobs, a.workers)
+    M = json.loads(ADOPTED.read_text())
+    th = {k: M["thresholds"][k] for k in ("0.01", "0.05", "0.1")}
+    (CS8J / "thresholds.json").write_text(json.dumps(dict(model_file=str(ADOPTED.relative_to(SRC.OUT)), model_sha256=file_sha256(ADOPTED), thresholds=th,
+                                                       npz_sha256={r["stem"]: r["sha"] for r in sorted(res, key=lambda r: r["stem"])}), indent=1))
+    P2 = json.loads((OUT / "part2.json").read_text())["variants"]["bplus"]["models"]["8e+seg_gbt"]["val"]
+    S = dict(thresholds=th, thresholds_sha256=file_sha256(CS8J / "thresholds.json"), n_contours=int(sum(r["n"] for r in res)),
+             val_pair_level_fpr={k: P2["fpr_at_train_thresholds"][k] for k in ("0.01", "0.05")},
+             val_pair_level_recall={k: P2["recall_at_train_thresholds"][k] for k in ("0.01", "0.05")}, per_set={})
+    lg = {}
+    for _, st in jobs:
+        with np.load(CS8J / f"{st}.npz") as z:
+            lg[st] = dict(zip(z["ids"].tolist(), z["logit"].tolist()))
+    for k in ("42", "38"):
+        js = [(s, st) for s, st in jobs if (s == SRC.FRESH_SET) == (k == "38")]
+        allv = np.array([v for _, st in js for v in lg[st].values()])
+        S["per_set"][k] = dict(n=int(len(allv)), flagged={f: float((allv >= t).mean()) for f, t in th.items() if f in ("0.01", "0.05")})
+    vi = []
+    for s, st in jobs:
+        if SRC.split_of(st) != "val":
+            continue
+        g8 = {r["t"]: r["cid"] for r in json.loads((R8G / f"{st}.json").read_text())["pairs"]}
+        for p in T[(s, st)]:
+            if p["type"] == "i":
+                c = g8.get(p["t"])
+                vi.append(lg[st].get(c) if c else None)
+    v = np.array([x for x in vi if x is not None])
+    S["val_contour_level"] = dict(n_shadow_pairs=len(vi), n_with_contour=int(len(v)),
+                                  fpr={f: float((v >= t).mean()) for f, t in th.items() if f in ("0.01", "0.05")})
+    txt = json.dumps(S, indent=1)
+    (OUT / "part6.json").write_text(txt)
+    L = ["# Phase 8j Part 6: contour scores with the adopted score (base-plus deployable)", "", f"part6.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.", "",
+         f"Thresholds (log-odds; out of fold on train, pair level): 1% {th['0.01']:.3f}, 5% {th['0.05']:.3f}. Cache thresholds.json SHA-256 `{S['thresholds_sha256'][:16]}…`.",
+         f"Realised val shadow false-positive rate at 1% / 5%: pair level {S['val_pair_level_fpr']['0.01']:.3f} / {S['val_pair_level_fpr']['0.05']:.3f}; "
+         f"contour level (the val shadow pairs' crossing contours, {S['val_contour_level']['n_with_contour']} of {S['val_contour_level']['n_shadow_pairs']}) "
+         f"{S['val_contour_level']['fpr']['0.01']:.3f} / {S['val_contour_level']['fpr']['0.05']:.3f}.", "",
+         "| set | contours | flagged at 1% | flagged at 5% |", "|---|---|---|---|"]
+    for k, e in S["per_set"].items():
+        L.append(f"| {k} | {e['n']} | {e['flagged']['0.01']:.3f} | {e['flagged']['0.05']:.3f} |")
+    (OUT / "part6.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g"):
+    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g", "part6"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6)[a.cmd](a)
 
 
 if __name__ == "__main__":
