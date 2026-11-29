@@ -6869,3 +6869,57 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     that configuration on all 80 (train and val separately, 95% image-bootstrap CIs, against trivial). Otherwise stop
     after Part D.
   - Stop after Part D (or the 80-image confirmation). Report in plain language.
+
+## 2026-11-29: Phase 7g: band rebuild under the pinned definition; the synthetic test fails, so stopped before Part D (branch training)
+
+- **Owner instructions during the phase:**
+  - The pinned definition of the scale-adaptive band supersedes Part A's description. It is registered verbatim in
+    METRICS.md.
+  - Its item-5 amendment: the fall-off uses σ 2/3 at every scale, k = exp(−(d − r)²/(2·(2/3)²)) on r < d ≤ r + 2.
+  - s(16) is recomputed here in float32. The exact call is in METRICS.md.
+  - The Phase 8i band2-4 bundles are read read-only for the gate.
+  - V-a and V-b had already been built with the superseded band (ρ = 1.5σ*), so they were rebuilt before Part D.
+- **The rebuild** (edge_pipeline/tools/phase7g_bundles.py; edge_pipeline/edge_pipeline/adaptive_band.py; 80 images ×
+  2 variants):
+  - Gate results (`edge_pipeline/outputs/phase7g/bundles.json`,
+    `8b596361988e4c41e6554a4cd72407a5ab4b48a9ff2ddcc0d1de1e917d44ab4f`):
+    - **V-a** (illum_only_regions_v1_adaptive): 80 / 80 on every gate. That covers read-back with the env.lock hash,
+      all other arrays identical to the base, base recompute equal, and deterministic.
+    - **The item-6 gate:** with σ* forced to 2, w and w_illum_term equal the Phase 8i band2-4 bundles bit for bit,
+      80 / 80 (max abs diff 0.0).
+    - **V-b** (illum_only_regions_v1_scorerelax_fpr0.1_adaptive): 80 / 80 on every gate. Item 6 does not apply.
+  - Source bundles (each manifest is the SHA-256 over the sorted `stem:npz-sha256` lines of the 80):
+    - V-a base: `edge_pipeline/outputs/bundles/illum_only_regions_v1`, manifest
+      `05b49bf8dd5c21df20ddf1054a84704e9de9985c4fd7e62f99a5efcb08ff7f40`.
+    - V-b base (prep, read-only): `../codebase-prep-8a/edge_pipeline/outputs/phase8f/bundles/B/
+      illum_only_regions_v1_scorerelax_fpr0.1`, manifest
+      `decde6cdb2221a67da79f83f33049ef1710302cae3673801a9ba5c33a8390edc`.
+    - Item-6 reference (prep, read-only): `../codebase-prep-8a/edge_pipeline/outputs/phase8i/bundles/
+      illum_only_regions_v1_band2-4`, manifest `c8af52021b7bc8a8e1a1bc8e5c28dd246d3639efce73ec52215f928ca1048fe5`.
+    - Per-image source hashes are in bundles.json.
+  - The superseded first build's gate summary is kept as `edge_pipeline/outputs/phase7g/bundles_superseded_first_build.json`
+    (`50aeb4820f2481254fd1ad13c25d60bac24970a14a86cf5662b443d5729fb64d`).
+  - Contour σ* over the 80 (V-a): 2 / 4 / 8 / 16 px on 49,009 / 21,360 / 21,445 / 30,671 contours. The share of pixels
+    with w < 1 rises from 24.1% (reference) to 35.6% (V-a); V-b goes from 20.5% to 32.6%.
+  - Per-contour σ* sidecars, for the strips' band cut-off: `edge_pipeline/outputs/phase7g/sigma/`.
+- **Part C, the synthetic test** (training/tests/test_phase7g_synthetic.py; the band by the pinned rule from the scene's
+  own image: r = 8 for the σ 6 penumbra and 16 for the σ 10 one; D 32, λ_c 3, 30,000 iterations):
+  - **The correct-input case fails** two of its four registered criteria:
+
+    | criterion | result | required |
+    |---|---|---|
+    | shadow plateau error (σ 6 / σ 10 shadow) | 0.002 / 0.084 | ≤ 0.05 |
+    | texture energy in lighting | 4.3% | < 10% |
+    | ramp kept in reflectance | 0.50 of its slope | ≥ 0.9 |
+    | lightness edge kept in reflectance | 0.96 of its step | ≥ 0.9 |
+
+  - The gap tolerance was not met. 228 sample points were used, 86 of them on the patch fallback.
+  - **The wrongly relaxed case**, as expected: the lightness edge keeps only 0.33 of its step in reflectance. The other
+    numbers are unchanged.
+  - **[flag, mine] Likely mechanism of the ramp failure:** the deep strips' centres are about 2·(r + 3 + D/2) px apart
+    (54 px at r = 8). Continuity forces the ramp's albedo difference over that distance into lighting, and smoothness
+    then spreads it. The σ 10 shadow's 0.084 residual is consistent with the same effect where it crosses the ramp
+    region.
+- **Per the registered rule** ("If the correct-input case fails, stop and report"), Part D and the positive-signal run
+  are not run. The Part D runner and grader are written and committed, but unused.
+- **Code:** see the commit that records this entry.

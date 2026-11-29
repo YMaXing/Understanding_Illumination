@@ -1055,3 +1055,74 @@ Resources: at most 4 CPU threads; the GPU. The prep worktree is read only for th
     on all 80 (train and val separately, CIs, the paired val difference from trivial). Otherwise stop after Part D.
     The best configuration is the lowest Split; ties go to V-a over V-b over reference, then smaller D, then clipped
     over truncation-only.
+
+## PINNED DEFINITION: SCALE-ADAPTIVE RELAXATION BAND (owner, 2026-11-29; supersedes Phase 7g Part A's band; verbatim)
+
+PINNED DEFINITION: SCALE-ADAPTIVE RELAXATION BAND
+(supersedes the description in Phase 7g Part A. Register it verbatim in
+METRICS.md. Both the GPU and CPU sessions use exactly this.)
+
+1. Scales σ ∈ {2, 4, 8, 16} px:
+   - s(2), s(4) and s(8) per node come from export_fields;
+   - s(16) is the step detector's own σ = 16 two-sided response, recomputed
+     in float32 with its functions if the cached copy is float16.
+2. Per node: σ*_node = the smallest σ at which |s(σ)| ≥ 0.9 × the maximum
+   of |s(σ)| over the four scales. (This handles responses that plateau.)
+   If a scale is unavailable, e.g. near the image border, use the scales
+   that are available.
+3. Per contour: σ* = the median of σ*_node over the contour's relaxed nodes.
+   Ties go to the smaller σ.
+4. The band per contour: full-relax radius r = σ* px (so 2, 4, 8 or 16), and
+   cut-off r + 2 px. Sharp edges (σ* = 2) therefore get exactly the narrow
+   2/4 px band from Phase 8i.
+5. Relaxation at a pixel x = the maximum over relaxed nodes c of k_c(d),
+   where d is the distance from x to c and k_c uses c's contour band:
+   - k = 1 for d ≤ r;
+   - k = exp(−(d − r)² / 2) for r < d ≤ r + 2;
+   - k = 0 beyond.
+   Then apply the usual weight function T and the 0.05 floor. Use the
+   general (dilation) path.
+6. Gate: with every contour forced to σ* = 2, the result must equal Phase
+   8i's narrower-band bundles bit for bit.
+
+### Amendment to item 5 (owner, 2026-11-29)
+
+- The fall-off uses σ = 2/3 at every scale, not only at σ* = 2:
+  - k = exp(−(d − r)² / (2·(2/3)²)) for r < d ≤ r + 2;
+  - k = 1 for d ≤ r; k = 0 beyond.
+- This is policy.kernel(d, r0 = r, sigma = 2/3), whose support r0 + 3·sigma equals r + 2. It matches Phase 8i's
+  illum_only_regions_v1_band2-4 (r0 2, sigma 2/3).
+- The formula as first written (exp(−(d − r)²/2)) is superseded.
+
+### Implementation and the owner's choices (2026-11-29)
+
+- **s(16), the exact call** (no cached copy is used, so s(16) is recomputed in float32; owner choice). It uses
+  illumination_edge/importance.py, the functions export_fields.step_fields used for abs_s2, abs_s4 and abs_s8:
+  - img = the image's RGB TIFF exactly as export_fields loads it (edge_pipeline adapters.image_inputs → the image
+    path; read with the same loader);
+  - L = importance.lum(img), i.e. log(max(img as float64, 1)).mean(−1), cast to float32;
+  - Ls = importance.smooth(L, 16.0), i.e. cv2.GaussianBlur(float32, ksize (0, 0), sigmaX 16, BORDER_REFLECT);
+  - s16 = importance.pixel_s(Ls, rows, cols, 16.0), with rows and cols the graph node pixels. That is the |L_σ|
+    difference at ±2σ along the L_σ gradient (np.gradient), by ndi.map_coordinates order 1, mode "nearest", as
+    float32.
+- **s(2), s(4), s(8):** export_fields step.abs_s2, step.abs_s4 and step.abs_s8 (float32) at the node pixels.
+- **"Unavailable" (item 2):** scale σ is unavailable at a node if the node lies within 2σ px of the image border
+  (Chebyshev), where pixel_s's samples at ±2σ would be clamped. If no scale is available, σ*_node = 2.
+- **Item 2:** |s| ≥ 0.9·max is compared in float32. Item 3's median over an even count takes the lower middle value
+  (ties to the smaller σ). A contour with no relaxed node is not banded.
+- **Relaxed nodes:** a, exactly as policy.evaluate computes it (binary in these arms). The contour is the graph's
+  contour_id["step"].
+- **Item 5, the general path:** R_i = the max over r ∈ {2, 4, 8, 16} of
+  policy.illum_relaxation_dilation(a restricted to that class's contours, r, 2/3). Then w_illum_term = policy.transfer,
+  and w = clip(·, 0.05, 1) (illum_only has no geometry term).
+- **Item 6 gate** (V-a only; V-b's base graph carries the score rule, so it has no Phase 8i counterpart): forced σ* = 2
+  on the reference graph must equal the Phase 8i bundles bit for bit, in w and w_illum_term. Those bundles are
+  ../codebase-prep-8a/edge_pipeline/outputs/phase8i/bundles/illum_only_regions_v1_band2-4, read-only (owner-approved).
+- **The other gates stand:** read-back with the env.lock hash; every other array identical to the base; a second
+  computation identical. The "w ≤ base w" check is dropped, since the pinned band can be narrower than the reference
+  (cut-off 4 vs 5 at σ* = 2).
+- **Strips and the synthetic test:** s0 = the contour's cut-off (r + 2) + 1; 5 + 1 in the reference bundle. In the
+  synthetic scene the band is computed by the same rule from the scene's own image (img = exp(log I + 8); s(σ) by the
+  calls above at the shadow-boundary nodes).
+- **Rebuild:** V-a and V-b were first built with the superseded band (ρ = 1.5σ*). They are rebuilt with this definition
+  before Part D, and the rebuild is recorded in DECISIONS.md.

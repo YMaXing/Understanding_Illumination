@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Phase 7g Part D grading (grader env; METRICS.md "Phase 7g").
+
+    taskset -c 0-3 training/grade.sh tools/phase7g_grade.py six       # the 8 configurations on the 6 images; positive signal
+    taskset -c 0-3 training/grade.sh tools/phase7g_grade.py all80     # the confirmation run (if it ran)
+
+Per configuration (Phase 7f items, plus): shadow-pair failures split into fallback (ends in different S2 regions) /
+unrelaxed (min w on the segment ≥ 0.5) / residual; the share of shadow pairs whose nearest used sample within 3 px used the
+patch fallback, and the share with none within 3 px. Against trivial, the Phase 7f stage-1 best and the old term.
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from training import common as CM  # noqa: E402
+from training import grade as GR  # noqa: E402
+import phase7d_grade as PG  # noqa: E402
+import phase7f_grade as FG  # noqa: E402
+
+OUT = CM.OUT / "phase7g"
+SIX = FG.SIX
+ORDER = ["Va", "Vb", "illum_only"]
+
+
+def shadow_breakdown(rule, X, stems, G, st, run_dir):
+    from scipy.spatial import cKDTree
+    imgs = {s: FG.Img(rule, s, G.log_I[s]) for s in stems}
+    res = G.grade({s: G.log_I[s] - imgs[s].logL(X[s]) for s in stems})
+    rows = [r for r in PG.compact(res) if r["eligible"] and r["kind"] == "i"]
+    cls = {"fallback": 0, "unrelaxed": 0, "residual": 0}
+    near = {"fallback": 0, "strip": 0, "none": 0}
+    for s in stems:
+        z = np.load(run_dir / f"{s}_samples.npz")
+        used = z["omega"] > 0
+        tree = cKDTree(np.c_[z["cy"][used], z["cx"][used]]) if used.any() else None
+        kinds = z["kind"][used]
+        for r in [r for r in rows if r["image"] == s]:
+            px, py, xs, ys = imgs[s].seg(r)
+            if r["fail"]:
+                if not st[(r["image"], r["id"])]:
+                    cls["fallback"] += 1
+                elif imgs[s].w[ys, xs].min() >= 0.5:
+                    cls["unrelaxed"] += 1
+                else:
+                    cls["residual"] += 1
+            if tree is None:
+                near["none"] += 1
+                continue
+            dd, ii = tree.query(np.c_[ys, xs])
+            j = int(np.argmin(dd))
+            if dd[j] > 3.0:
+                near["none"] += 1
+            else:
+                near["fallback" if kinds[ii[j]] == "fallback" else "strip"] += 1
+    n = max(len(rows), 1)
+    nf = max(sum(cls.values()), 1)
+    return dict(failures=cls, failure_shares={k: v / nf for k, v in cls.items()}, n_pairs=len(rows),
+                nearest_sample=near, share_fell_back=near["fallback"] / n, share_no_sample=near["none"] / n)
+
+
+def name_key(nm, split):
+    rule, D, mode = nm.split("__")
+    return (split, ORDER.index(rule), int(D[1:]), 0 if mode == "clip" else 1)
+
+
+def cmd_six(a):
+    st = PG.region_status()
+    classes, metal = GR.m_classes_and_metal(CM.OUT / "phase7" / "m_classes_metal.json")
+    G = FG.grader(SIX)
+    triv = G.grade({s: G.log_I[s] for s in SIX})
+    S1 = json.loads((CM.OUT / "phase7f" / "stage1.json").read_text())
+    E7 = json.loads((CM.OUT / "phase7e" / "grade.json").read_text())["runs"]
+    out = dict(trivial=dict(headline=GR.headline(triv), E=PG.d1(PG.compact(triv))),
+               phase7f_best=dict(name=S1["top3"][0], headline=S1["configs"][S1["top3"][0]]["headline"], E=S1["configs"][S1["top3"][0]]["E"]),
+               old_term={f"lam{l}": dict(headline=E7[f"an_bg__lam{l}__i"]["headline"]) for l in (3, 10)}, configs={})
+    for d in sorted((OUT / "runs").glob("*")):
+        if not d.is_dir() or not all((d / f"{s}.json").exists() for s in SIX):
+            continue
+        rule = d.name.split("__")[0]
+        X, recs = FG.load_run(d, SIX)
+        ev = FG.evaluate(rule, X, SIX, {"six": (G, SIX)}, st, classes, metal)["six"]
+        ev["shadow"] = shadow_breakdown(rule, X, SIX, G, st, d)
+        ev["convergence"] = dict(FG.conv({s: dict(r, samples=dict(used=r["samples"]["used"], fallback=r["samples"]["fallback"],
+                                                                  points=r["samples"]["total"]), normal_angle_cached_vs_fitted=dict(share_gt45=None))
+                                          for s, r in recs.items()}), samples={k: int(sum(r["samples"][k] for r in recs.values()))
+                                                                                for k in ("total", "used", "strip", "fallback", "dropped")})
+        ev["trajectory"] = FG.trajectory(d, rule, SIX, G, recs)
+        out["configs"][d.name] = ev
+        h = ev["headline"]
+        print(d.name, "Split %.3f ER_i %.3f ER_m %.3f leak %.3f | E_i med %.3f | fail split %s | fell back %.2f none %.2f | tol %d/6" % (
+            h["split"]["value"], h["ER_i"]["value"], h["ER_m"]["value"], h["leak"]["value"], ev["E"]["E_i"]["median"],
+            ev["shadow"]["failures"], ev["shadow"]["share_fell_back"], ev["shadow"]["share_no_sample"], ev["convergence"]["tol_met"]), flush=True)
+    best = min(out["configs"], key=lambda k: name_key(k, out["configs"][k]["headline"]["split"]["value"]))
+    out["best"] = best
+    out["positive_signal"] = bool(out["configs"][best]["headline"]["split"]["value"] < 0.50)
+    (OUT / "six.json").write_text(json.dumps(out, indent=1, default=float))
+    print("best", best, out["configs"][best]["headline"]["split"]["value"], "positive signal", out["positive_signal"],
+          "| trivial", out["trivial"]["headline"]["split"]["value"], "| 7f best", out["phase7f_best"]["headline"]["split"]["value"])
+
+
+def cmd_all80(a):
+    six = json.loads((OUT / "six.json").read_text())
+    FG.OUT = OUT                                                    # stage2_eval reads runs from OUT / "runs"
+    out = FG.stage2_eval([six["best"]], "phase7g-80")
+    (OUT / "all80.json").write_text(json.dumps(out, indent=1, default=float))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["six", "all80"])
+    a = ap.parse_args()
+    {"six": cmd_six, "all80": cmd_all80}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

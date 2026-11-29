@@ -144,27 +144,31 @@ class MatProblem:
         self.ay = self.Nsc * self.wy / self.Wsum
         self.kq = 2.0 * self.Nsc * self.delta / self.Wsum
         self.ke = 2.0 * self.Nsc * self.eta / self.npix
-        # layer 1: sample patches
-        cy, cx = np.asarray(samples["cy"], float), np.asarray(samples["cx"], float)
-        ny, nx = np.asarray(samples["ny"], float), np.asarray(samples["nx"], float)
+        # layer 1: per-sample pixel sets (Phase 7g strips) given directly, or the Phase 7f ±4 px 5×5 patches
         om = np.asarray(samples["omega"], float)
         keep = om > 0
-        cy, cx, ny, nx, om = cy[keep], cx[keep], ny[keep], nx[keep], om[keep]
+        om = om[keep]
         self.S = len(om)
         self.omega_sum = float(om.sum())
-        ipl, wpl = [], []
-        for sgn in (1.0, -1.0):
-            py = np.rint(cy + sgn * OFFSET_PX * ny).astype(int)
-            px = np.rint(cx + sgn * OFFSET_PX * nx).astype(int)
-            d = np.arange(PATCH) - PATCH // 2
-            yy_ = py[:, None, None] + d[None, :, None]
-            xx_ = px[:, None, None] + d[None, None, :]
-            ok = (yy_ >= 0) & (yy_ < self.H) & (xx_ >= 0) & (xx_ < self.W)
-            idx = np.where(ok, yy_ * self.W + xx_, self.npix).reshape(len(om), PATCH * PATCH)
-            cnt = np.maximum(ok.reshape(len(om), PATCH * PATCH).sum(1), 1)
-            wt = ok.reshape(len(om), PATCH * PATCH) / cnt[:, None]
-            ipl.append(idx)
-            wpl.append(wt)
+        if "ip" in samples:
+            ipl = [np.asarray(samples["ip"])[keep], np.asarray(samples["im"])[keep]]
+            wpl = [np.asarray(samples["wp"])[keep], np.asarray(samples["wm"])[keep]]
+        else:
+            cy, cx = np.asarray(samples["cy"], float)[keep], np.asarray(samples["cx"], float)[keep]
+            ny, nx = np.asarray(samples["ny"], float)[keep], np.asarray(samples["nx"], float)[keep]
+            ipl, wpl = [], []
+            for sgn in (1.0, -1.0):
+                py = np.rint(cy + sgn * OFFSET_PX * ny).astype(int)
+                px = np.rint(cx + sgn * OFFSET_PX * nx).astype(int)
+                d = np.arange(PATCH) - PATCH // 2
+                yy_ = py[:, None, None] + d[None, :, None]
+                xx_ = px[:, None, None] + d[None, None, :]
+                ok = (yy_ >= 0) & (yy_ < self.H) & (xx_ >= 0) & (xx_ < self.W)
+                idx = np.where(ok, yy_ * self.W + xx_, self.npix).reshape(len(om), PATCH * PATCH)
+                cnt = np.maximum(ok.reshape(len(om), PATCH * PATCH).sum(1), 1)
+                wt = ok.reshape(len(om), PATCH * PATCH) / cnt[:, None]
+                ipl.append(idx)
+                wpl.append(wt)
         self.ip, self.im = t(ipl[0], torch.int64), t(ipl[1], torch.int64)
         self.wp, self.wm = t(wpl[0]), t(wpl[1])
         lIf = flatz(lI)
@@ -331,9 +335,10 @@ def padded(P: MatProblem, Pf_dtype=torch.float32, mult=64, sb=8192, kb=8192, rb=
     def remap(idx):
         y, x = idx // W, idx % W
         return torch.where(idx >= P.npix, torch.full_like(idx, npp), y * Wp + x)
-    ip = torch.full((Sp, PATCH * PATCH), npp, dtype=torch.int64, device=dev); ip[:P.S] = remap(P.ip)
+    M = int(P.ip.shape[1]) if P.ip.dim() == 2 else PATCH * PATCH
+    ip = torch.full((Sp, M), npp, dtype=torch.int64, device=dev); ip[:P.S] = remap(P.ip)
     im = torch.full_like(ip, npp); im[:P.S] = remap(P.im)
-    wp = torch.zeros((Sp, PATCH * PATCH), dtype=dt, device=dev); wp[:P.S] = f(P.wp)
+    wp = torch.zeros((Sp, M), dtype=dt, device=dev); wp[:P.S] = f(P.wp)
     wm = torch.zeros_like(wp); wm[:P.S] = f(P.wm)
     dI = torch.zeros((Sp, 3), dtype=dt, device=dev); dI[:P.S] = f(P.dI)
     alc = torch.zeros(Sp, dtype=dt, device=dev); alc[:P.S] = f(P.alc)

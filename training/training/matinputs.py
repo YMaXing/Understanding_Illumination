@@ -25,6 +25,8 @@ RULES = {
     "fpr0.05": PREP / "phase8f" / "bundles" / "B" / "illum_only_regions_v1_scorerelax_fpr0.05",
     "fpr0.1": PREP / "phase8f" / "bundles" / "B" / "illum_only_regions_v1_scorerelax_fpr0.1",
     "b_v1": PREP / "phase8g" / "bundles" / "illum_only_b_v1",
+    "Va": CM.EDGE / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_adaptive",
+    "Vb": CM.EDGE / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_scorerelax_fpr0.1_adaptive",
 }
 SPACING = 4
 M_RADIUS = 2.0
@@ -38,7 +40,7 @@ def read(rule: str, stem: str) -> dict:
     r = b["region"]
     band, sky, sat, small = (r[f"mask/{k}"].astype(bool) for k in ("band", "sky", "saturated", "small"))
     return dict(w=b["w"], n=b["isd"], regions=b["group_ids"].astype(np.int64), eligible=~(band | sky | sat | small), graph=b["graph"],
-                s2=r["s2"], content_hash=b["content_hash"], config_hash=b["meta"]["provenance"]["config_hash"])
+                s2=r["s2"], sky=sky, sat=sat, content_hash=b["content_hash"], config_hash=b["meta"]["provenance"]["config_hash"])
 
 
 def theta(stem: str, shape) -> np.ndarray:
