@@ -1940,3 +1940,24 @@ a research-use note; checkpoint SHA-256 `21b5a975…`; record in ~/.cache/phase8
   normalisation; the fused sigmoid output; full resolution (0.6 s per image on CPU). Run in the existing segmentation
   environment, which needs no new package (nothing installed).
 - Feature: ext_pidinet_mean = the mean boundary probability over the contour's pixels.
+
+**Model 2, shadow detector: not run (blocked).**
+- No SBU- or ISTD-trained shadow detector is on the model hub. On GitHub, BDRAR, MTMT and Unveiling-Deep-Shadows declare
+  no licence, and DSC-PyTorch's weights need a university OneDrive login.
+- SynShadow (MIT; github.com/naoto0804/SynShadow @ 11f24c5f) offers DSDNet++ fine-tuned SynShadow → ISTD on a public
+  Google Drive link. It was downloaded (zip SHA-256 `a1e62f8d…`, ~/.cache/phase8j_models/synshadow).
+- Its network constructor also loads a separate ImageNet ResNeXt-101 backbone file. Running it needed a local patch of
+  the downloaded code to skip that load, since the fine-tuned checkpoint holds those weights. The session's permission
+  system refused that step. The downloaded code is unmodified and nothing was evaluated. Owner decision pending.
+
+**Model 3, general semantic segmentation: SegFormer-B0 on ADE20K** (nvidia/segformer-b0-finetuned-ade-512-512 @
+489d5cd8; NVIDIA Source Code License for SegFormer, research or evaluation use; model.safetensors SHA-256 `6ae39add…`;
+record in ~/.cache/phase8j_models/segformer/model_record.json):
+- Settings: the model's own image processor (resize to 512 × 512, ImageNet normalisation); logits upsampled bilinearly
+  to full resolution; argmax label per pixel (150 classes); 0.4 s per image on CPU. Run in the existing segmentation
+  environment, nothing installed.
+- Features (label-map features, shared with models 4 and 5):
+  - ext_<m>_bshare: the share of the contour's pixels within 2 px of a class boundary (a pixel whose 4-neighbour has
+    another class);
+  - ext_<m>_sides: the share of the contour's Q2 sample points whose dark and mirrored bright centres carry different
+    classes (the Part 1 sides feature, on class labels).

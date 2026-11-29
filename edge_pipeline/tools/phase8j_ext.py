@@ -41,7 +41,26 @@ class PiDiNet:
         return dict(prob=out[-1][0, 0].numpy().astype(np.float16))
 
 
-HANDLERS = dict(pidinet=PiDiNet)
+class SegFormer:
+    """SegFormer-B0 on ADE20K (transformers): the model's own processor (resize to 512 × 512, ImageNet normalisation);
+    logits upsampled bilinearly to the image size; argmax class per pixel (uint8, ADE20K ids 0–149)."""
+
+    def __init__(self):
+        from transformers import SegformerForSemanticSegmentation, SegformerImageProcessor
+        rec = json.loads((MODELS / "segformer" / "model_record.json").read_text())
+        self.proc = SegformerImageProcessor.from_pretrained(rec["path"])
+        self.m = SegformerForSemanticSegmentation.from_pretrained(rec["path"]).eval()
+
+    def __call__(self, img):
+        W, H = img.size
+        x = self.proc(images=img, return_tensors="pt")
+        with torch.no_grad():
+            lg = self.m(**x).logits
+        up = torch.nn.functional.interpolate(lg, size=(H, W), mode="bilinear", align_corners=False)
+        return dict(label=up.argmax(1)[0].numpy().astype(np.uint8))
+
+
+HANDLERS = dict(pidinet=PiDiNet, segformer=SegFormer)
 
 
 def main():

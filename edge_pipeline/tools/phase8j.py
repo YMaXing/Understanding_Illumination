@@ -1311,7 +1311,50 @@ def _ext_pidinet(stem, lab, ids, ctx):
     return {int(c): dict(ext_pidinet_mean=float(s[c] / max(n[c], 1))) for c in ids}
 
 
-EXT_MODELS = {"pidinet": (("ext_pidinet_mean",), _ext_pidinet)}
+def label_features(prefix, lab_map, stem, lab, ids, marking=None):
+    """Label-map features per contour: ext_<p>_bshare (share of its pixels within 2 px of a class boundary), ext_<p>_sides
+    (share of its Q2 points whose dark and mirrored bright centres carry different classes), and with marking (a set of
+    class ids) ext_<p>_marking (share of its Q2 points with either side in a marking class)."""
+    from edge_pipeline import regions_v4 as R4
+    from edge_pipeline.policy import dist_to
+    H, W = lab.shape
+    L_ = lab_map
+    bnd = np.zeros((H, W), bool)
+    dh, dv = L_[:, 1:] != L_[:, :-1], L_[1:] != L_[:-1]
+    bnd[:, 1:] |= dh
+    bnd[:, :-1] |= dh
+    bnd[1:] |= dv
+    bnd[:-1] |= dv
+    near = dist_to(bnd) <= 2.0 if bnd.any() else np.zeros((H, W), bool)
+    flat = lab.ravel()
+    cnt = np.bincount(flat, minlength=flat.max() + 1)
+    nb = np.bincount(flat, weights=near.ravel().astype(float), minlength=flat.max() + 1)
+    P = R4.load_rho(stem)["pts"]
+    sd, mk = {}, {}
+    for r0, c0, cid, dr, dc in zip(P["pr"], P["pc"], P["contour"], P["dark_r"], P["dark_c"]):
+        br, bc = int(np.clip(2 * r0 - dr, 0, H - 1)), int(np.clip(2 * c0 - dc, 0, W - 1))
+        la, lb = L_[int(dr), int(dc)], L_[br, bc]
+        sd.setdefault(int(cid), []).append(la != lb)
+        if marking is not None:
+            mk.setdefault(int(cid), []).append(int(la) in marking or int(lb) in marking)
+    out = {}
+    for c in ids:
+        c = int(c)
+        f = {f"ext_{prefix}_bshare": float(nb[c] / max(cnt[c], 1)), f"ext_{prefix}_sides": float(np.mean(sd[c])) if c in sd else float("nan")}
+        if marking is not None:
+            f[f"ext_{prefix}_marking"] = float(np.mean(mk[c])) if c in mk else float("nan")
+        out[c] = f
+    return out
+
+
+def _ext_segformer(stem, lab, ids, ctx):
+    with np.load(EXT / "segformer" / f"{stem}.npz") as z:
+        L_ = z["label"]
+    return label_features("segformer", L_, stem, lab, ids)
+
+
+EXT_MODELS = {"pidinet": (("ext_pidinet_mean",), _ext_pidinet),
+              "segformer": (("ext_segformer_bshare", "ext_segformer_sides"), _ext_segformer)}
 
 
 def _ext_one(job):
