@@ -238,6 +238,8 @@ def records():
 
 
 def share(R, den, num, weighted=True):
+    if not R:
+        return dict(value=float("nan"), ci95=[float("nan")] * 2, num=0.0, den=0.0, n_num=0, n_den=0)
     A = np.array([[sum((r["w4"] if weighted else 1.0) * bool(num(r)) for r in x["pairs"] if den(r)),
                    sum((r["w4"] if weighted else 1.0) for r in x["pairs"] if den(r))] for x in R], float)
     idx = HA.boot_index(len(R))
