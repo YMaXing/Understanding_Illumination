@@ -1221,3 +1221,29 @@ term forces that difference into lighting.
   - the share of used samples on the patch fallback.
 - **Note:** the Part C rerun under addendum 2, already running when this was registered, uses the previous strip rule.
   In the synthetic scene every relaxed band belongs to a long contour, so the change matters on real images.
+
+## Addendum 4 to Phase 7g (owner-approved 2026-11-29; registered before running)
+
+- **The synthetic gate is treated as passed** (owner override; reasons in DECISIONS.md). It is not based on any real image.
+- **The cap-16 bundles:**
+  - The same penumbra-fitted band with r = min(max(2, 3·σ_b − 2), 16) and cut-off r + 2.
+  - Variants V-a16 (illum_only_regions_v1_adaptive_cap16, base the reference bundles) and V-b16
+    (illum_only_regions_v1_scorerelax_fpr0.1_adaptive_cap16, base the Phase 8f fpr0.1 bundles, read-only).
+  - Built by tools/phase7g_bundles.py with the same σ_b fit and the same gates: read-back; other arrays identical; base
+    recompute; deterministic; and for V-a16, forced r = 2 equal to Phase 8i bit for bit.
+  - The cap-30 bundles are the ones built under addendum 2.
+- **Part D configurations** (D 32, addendum 3's stop rule, edge-extrapolated reflectance, λ_c 3, no anchor, a·n + grey,
+  cap 30,000, snapshots 10k/20k/30k): band {cap 30, cap 16} × relax {V-a, V-b} × strips {region-clipped,
+  truncation-only}. That is 8 configurations × the 6 Phase 7e images = 48 runs.
+  - The best configuration is the lowest pooled 6-image Split. Ties go to cap 16 over cap 30, then V-a over V-b, then
+    clipped over truncation-only.
+- **Report, per configuration:**
+  - every Part D item (Phase 7g and its addenda), against trivial, the Phase 7f stage-1 best and the old term at
+    λ_m 3 and 10;
+  - the relaxed-area share (w < 1) against the reference bundles;
+  - the band-width (r) distribution over the relaxed contours of the 6 images;
+  - the strip reach (mean depth, share reaching D) and the fallback share;
+  - **the collateral:** eligible material pairs whose crossing lies within distance ≤ r + 2 of a relaxed node of a
+    contour with r ≥ 16, counted and with their failure rate.
+- **The positive-signal rule (unchanged):** if the best configuration's 6-image Split is < 0.50, it alone runs on all 80
+  (train and val separately, CIs, the paired val difference from trivial). Otherwise stop and report.

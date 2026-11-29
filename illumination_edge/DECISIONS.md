@@ -7022,3 +7022,24 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
 - **Code:** edge_pipeline penumbra.py and adaptive_band (penumbra band), tools/phase7g_bundles.py,
   tools/phase7g_penumbra_pairs.py; training strips.py (addendum 3 stop rule, reach), the synthetic test, and the Part D
   runner and grader (unused).
+
+## 2026-11-29: Phase 7g addendum 4 (owner-approved; recorded before running)
+
+- **Owner override:** the synthetic gate is treated as passed. This is not based on any real-image result. The owner's
+  reasons:
+  - the wider-shadow check missed by 0.0012 (0.0512 against 0.05);
+  - the cause is known: σ_b was estimated as 8 against a true 10;
+  - the curved-ramp variant passes the same check (0.048).
+- **Part D** at strip depth 32, with addendum 3's stopping rule:
+  - Bands: the fitted band capped at 30 px (as built), and the same band capped at 16 px. The cap-16 bundles are rebuilt
+    with the same gate.
+  - Relax rules: none (V-a) and the 10% score rule (V-b).
+  - Strips: region-clipped, and truncation-only.
+  - That is 8 configurations × 6 images = 48 runs.
+- **Report,** per configuration, everything Part D specifies, including:
+  - the relaxed-area share and the band-width distribution;
+  - the strip reach and fallback share;
+  - material pairs inside bands of ≥ 16 px (collateral), with their failure rate.
+- **The positive-signal rule as registered:** if the best configuration reaches Split < 0.50 on the 6 images, it alone
+  runs on all 80, with train and val separately and CIs. Otherwise stop and report.
+- Definitions: METRICS.md "Addendum 4 to Phase 7g".
