@@ -23,21 +23,24 @@ def scene():
     return g
 
 
-def test_adaptive_band_uses_each_nodes_radius():
+def test_pinned_adaptive_band():
     g = scene()
-    r = np.where(g.rr == 10, 3.0, 12.0).astype(np.float32)
+    one = np.ones(g.shape, np.float32)
     cfg = dataclasses.replace(PO.PolicyConfig(), band="adaptive", band_cache_sha256="x")
-    w = PO.evaluate(g, np.ones(g.shape, np.float32), cfg, aux=dict(node_radius=r)).w
-    assert w[10 + 3, 30] < 0.5 and w[10 + 6, 30] == 1.0             # radius 3: relaxed at 3 px, nothing by 6 (> 3 + 2)
-    assert w[40 - 12, 30] < 0.5 and w[40 - 15, 30] == 1.0           # radius 12: relaxed at 12 px, nothing beyond 14
-    fixed = PO.evaluate(g, np.ones(g.shape, np.float32), PO.PolicyConfig()).w
-    r2 = np.full(g.n, 2.0, np.float32)
-    cfg2 = dataclasses.replace(cfg, weight=dataclasses.replace(cfg.weight, sigma=2.0 / 3.0))
-    assert np.array_equal(PO.evaluate(g, np.ones(g.shape, np.float32), cfg, aux=dict(node_radius=r2)).w,
-                          PO.evaluate(g, np.ones(g.shape, np.float32), dataclasses.replace(cfg2, band="fixed")).w)
-    assert not np.array_equal(fixed, PO.evaluate(g, np.ones(g.shape, np.float32), cfg, aux=dict(node_radius=r2)).w)
+    ns = np.where(g.rr == 10, 2.0, 16.0).astype(np.float32)
+    ns[(g.rr == 40) & (g.cc < 12)] = 4.0                          # contour 2: 7 nodes at 4, 43 at 16 -> median 16
+    w = PO.evaluate(g, one, cfg, aux=dict(node_sigma=ns)).w
+    assert w[12, 30] < 0.5 and w[13, 30] > 0.5 and w[10 + 5, 30] == 1.0   # σ* 2: the 8i band (2 full, nothing beyond 4)
+    assert w[40 - 16, 30] < 0.5 and w[40 - 19, 30] == 1.0         # σ* 16: full relax to 16, nothing beyond 18
+    k = PO.adaptive_kernel(np.array([0, 2, 3, 4, 4.01], np.float32), 2.0, 1.0)
+    assert np.allclose(k, [1, 1, np.exp(-0.5), np.exp(-2), 0])
+    k = PO.adaptive_kernel(np.array([3.0], np.float32), 2.0)
+    assert np.allclose(k, np.exp(-1 / (2 * (2 / 3) ** 2)))
+    ns2 = ns.copy()
+    ns2[g.rr == 40] = np.nan                                      # no σ*_node on a contour -> 2
+    assert PO.contour_sigma(g, np.ones(g.n, np.float32), ns2)[g.rr == 40].max() == 2
     with pytest.raises(PO.PolicyError):
-        PO.evaluate(g, np.ones(g.shape, np.float32), cfg)
+        PO.evaluate(g, one, cfg)
 
 
 def test_extra_material_suppresses_and_fields_hash_only_when_set():

@@ -223,8 +223,9 @@ class PolicyConfig:
     # Phase 8i A2: step nodes on a step contour (the graph's 8-connected step.raw component) shorter than this many
     # pixels get a = 0 (do not relax). 0 = off. Hashed only when set.
     min_relax_len: int = 0
-    # Phase 8j: "adaptive" = per-node relaxation radius (full relax to r_node, cut-off r_node + 2, i.e. σ = 2/3), r_node from
-    # the per-image band cache pinned by band_cache_sha256 (aux_inputs.policy_aux). Hashed only when not "fixed".
+    # Phase 8j: "adaptive" = the pinned scale-adaptive band (METRICS.md "Phase 8j" Part 3): per node σ*_node from the band
+    # cache pinned by band_cache_sha256 (aux_inputs.policy_aux); per contour σ* = median over its relaxed nodes; full
+    # relax to σ*, cut-off σ* + 2, dilation path. Hashed only when not "fixed".
     band: str = "fixed"
     band_cache_sha256: str = ""
     # Phase 8j B3: "occlusion" = the DA3 occlusion mask (nearest-upsampled) is added to the material evidence of the
@@ -377,29 +378,70 @@ def illum_relaxation_edt(a_map: np.ndarray, r0: float, sigma: float) -> np.ndarr
     return kernel(dist_to(m), r0, sigma)
 
 
-ADAPTIVE_SIGMA = 2.0 / 3.0                  # cut-off = r_node + 2 = r_node + 3σ
+ADAPTIVE_SIGMAS = (2.0, 4.0, 8.0, 16.0)
 
 
-def illum_relaxation_adaptive(graph, a: np.ndarray, node_radius: np.ndarray) -> np.ndarray:
-    """Binary a, per-node radius: R_i(x) = max over radius classes r of k_r(d_r(x)), d_r the distance to the a = 1 nodes of
-    radius r, k_r the kernel with r0 = r and σ = 2/3."""
+ADAPTIVE_KSIGMA = 2.0 / 3.0       # Phase 8j reading of the pinned band (see adaptive_kernel); 1.0 = the literal "/ 2"
+
+
+def adaptive_kernel(d, r: float, ksigma: float = ADAPTIVE_KSIGMA) -> np.ndarray:
+    """The pinned scale-adaptive band (METRICS.md "Phase 8j", Part 3): k = 1 for d ≤ r, exp(−(d − r)² / (2 ksigma²)) for
+    r < d ≤ r + 2, 0 beyond; float32. The pinned text writes the exponent as −(d − r)²/2 (ksigma = 1), but its own gate
+    (σ* = 2 everywhere equals the Phase 8i narrow-band bundles bit for bit) holds only with ksigma = 2/3, the 8i kernel
+    (r0 = 2, cut-off 4 = r0 + 3σ); ksigma = 2/3 is used, the literal form is kept for the check against 7g."""
+    d = np.asarray(d, np.float32)
+    r, ksigma = float(r), float(ksigma)
+    return np.where(d <= r + 2, np.exp(-np.maximum(d - r, 0) ** 2 / (2 * ksigma ** 2)), 0).astype(np.float32)
+
+
+def contour_sigma(graph, a: np.ndarray, node_sigma: np.ndarray) -> np.ndarray:
+    """Per node: its step contour's σ* = the median of σ*_node over the contour's relaxed nodes (a = 1), ties (even
+    counts) to the smaller σ; a contour whose relaxed nodes carry no σ*_node gets 2. 0 where the node does not relax."""
+    on = (a == 1) & graph.src["step"]
+    cid = graph.contour_id["step"]
+    out = np.zeros(graph.n, np.float32)
+    idx = np.flatnonzero(on)
+    if not len(idx):
+        return out
+    order = idx[np.argsort(cid[idx], kind="stable")]
+    c_sorted = cid[order]
+    starts = np.flatnonzero(np.r_[True, c_sorted[1:] != c_sorted[:-1]])
+    ends = np.r_[starts[1:], len(order)]
+    for s0, e0 in zip(starts, ends):
+        nodes = order[s0:e0]
+        v = np.sort(node_sigma[nodes][np.isfinite(node_sigma[nodes])])
+        out[nodes] = v[(len(v) - 1) // 2] if len(v) else 2.0
+    return out
+
+
+def illum_relaxation_adaptive(graph, a: np.ndarray, node_sigma: np.ndarray, ksigma: float = ADAPTIVE_KSIGMA) -> np.ndarray:
+    """General (dilation) path of the pinned band: R(x) = max over relaxed nodes c of k_c(|x − c|), k_c with r = c's
+    contour σ*."""
+    if node_sigma is None or node_sigma.shape != a.shape:
+        raise PolicyError("the adaptive band needs one σ*_node per node")
     if not np.all((a == 0) | (a == 1)):
         raise PolicyError("the adaptive band needs binary a")
-    if node_radius is None or node_radius.shape != a.shape:
-        raise PolicyError("the adaptive band needs one radius per node")
-    on = a == 1
-    R = np.zeros(graph.shape, np.float32)
-    for r in np.unique(node_radius[on]):
-        m = graph.raster(on & (node_radius == r), False, bool)
-        R = np.maximum(R, kernel(dist_to(m), float(r), ADAPTIVE_SIGMA))
-    return R
+    rs = contour_sigma(graph, a, node_sigma)
+    H, W = graph.shape
+    out = np.zeros((H, W), np.float32)
+    for r in np.unique(rs[a == 1]):
+        a_map = graph.raster(((a == 1) & (rs == r)).astype(np.float32))
+        Rr = int(np.floor(float(r) + 2))
+        pad = np.pad(a_map, Rr)
+        for dy in range(-Rr, Rr + 1):
+            for dx in range(-Rr, Rr + 1):
+                kv = adaptive_kernel(np.float32(np.hypot(dy, dx)), r, ksigma)
+                if kv == 0:
+                    continue
+                np.maximum(out, kv * pad[Rr + dy:Rr + dy + H, Rr + dx:Rr + dx + W], out=out)
+    return out
 
 
 def illum_R(graph, a: np.ndarray, cfg, aux: dict | None = None, path: str = "edt") -> np.ndarray:
     """R_i for the policy's band: the frozen fixed band (EDT or dilation path) or the adaptive one."""
     wc = cfg.weight
     if cfg.band == "adaptive":
-        return illum_relaxation_adaptive(graph, a, (aux or {}).get("node_radius"))
+        return illum_relaxation_adaptive(graph, a, (aux or {}).get("node_sigma"))
     a_map = graph.raster(a)
     if path == "edt":
         return illum_relaxation_edt(a_map, wc.r0, wc.sigma)

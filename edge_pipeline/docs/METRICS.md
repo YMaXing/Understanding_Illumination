@@ -1687,15 +1687,48 @@ Code: `policy.py` (band, extra_material), `aux_inputs.py`, `tools/phase8j.py`. O
 
 ### Part 3: the adaptive band
 
-- **Per node:** r = min(16, max(2, 1.5 σ\*)) px full relaxation, cut-off r + 2 (the frozen kernel with r0 = r, σ = 2/3).
-- **σ\*:** for each step contour (the graph's 8-connected step.raw component), the σ ∈ {2, 4, 8, 16} with the largest
-  median |s(σ)| over its pixels (ties: the smaller σ).
-  - s(2), s(4), s(8) are the exported maps; s(16) is computed with the same function (importance.pixel_s on the σ-16
-    smoothed log luma).
-  - Check: the same computation reproduces the exported s(8) exactly.
-- **Combination:** R_i(x) = the maximum over radius classes r of k_r(distance to the relaxing nodes of radius r).
-  Then w = T(R_i) as before. The relaxing node set is unchanged.
-- **Cache:** outputs/phase8j/band (per-node radius), pinned in the config by its manifest's SHA-256.
+The owner's pinned definition, registered verbatim (it supersedes an earlier reading of mine, never run on labels):
+
+> PINNED DEFINITION: SCALE-ADAPTIVE RELAXATION BAND
+> (supersedes the description in Phase 7g Part A. Register it verbatim in METRICS.md. Both the GPU and CPU sessions use
+> exactly this.)
+>
+> 1. Scales σ ∈ {2, 4, 8, 16} px:
+>    - s(2), s(4) and s(8) per node come from export_fields;
+>    - s(16) is the step detector's own σ = 16 two-sided response, recomputed in float32 with its functions if the
+>      cached copy is float16.
+> 2. Per node: σ\*_node = the smallest σ at which |s(σ)| ≥ 0.9 × the maximum of |s(σ)| over the four scales. (This
+>    handles responses that plateau.) If a scale is unavailable, e.g. near the image border, use the scales that are
+>    available.
+> 3. Per contour: σ\* = the median of σ\*_node over the contour's relaxed nodes. Ties go to the smaller σ.
+> 4. The band per contour: full-relax radius r = σ\* px (so 2, 4, 8 or 16), and cut-off r + 2 px. Sharp edges (σ\* = 2)
+>    therefore get exactly the narrow 2/4 px band from Phase 8i.
+> 5. Relaxation at a pixel x = the maximum over relaxed nodes c of k_c(d), where d is the distance from x to c and k_c
+>    uses c's contour band:
+>    - k = 1 for d ≤ r;
+>    - k = exp(−(d − r)² / 2) for r < d ≤ r + 2;
+>    - k = 0 beyond.
+>
+>    Then apply the usual weight function T and the 0.05 floor. Use the general (dilation) path.
+> 6. Gate: with every contour forced to σ\* = 2, the result must equal Phase 8i's narrower-band bundles bit for bit.
+
+**Implementation and reading:**
+- **s(16):** no cached copy exists here. It is computed in float32 with the step detector's functions
+  (edges/step_edges: preprocess to log luma; direction from smooth_and_gradient at σ = 16; |S_a(x + d n) − S_a(x − d n)|
+  with a = 16, d = 3a = 48), in the detector's environment (tools/phase8j_s16.py).
+  - **Availability:** a scale is unavailable at a node when either of its two sample points falls outside the image.
+  - s(2), s(4), s(8) are recomputed with export_fields' function, so their sample points are known; the values equal
+    the export bit for bit (checked on all 80).
+- **Contour:** the graph's step contour (8-connected step.raw component). "Its relaxed nodes" are the nodes with a = 1
+  under the policy in use. The median of an even count takes the smaller middle value. A contour with no σ\*_node
+  among its relaxed nodes gets 2.
+- **Kernel width:** items 5 and 6 conflict. Literally, exp(−(d − r)²/2) with σ* = 2 differs from the Phase 8i bundles
+  on all 80 images: 2.06 M pixels change pass/fail, max |Δw| 0.28. The 8i band is the frozen kernel with r0 = 2 and
+  σ = 2/3, whose cut-off r0 + 3σ = 4 = r + 2.
+  - Read as exp(−(d − r)² / (2 · (2/3)²)) on r < d ≤ r + 2, the gate passes bit for bit on all 80, on both the
+    dilation and the EDT paths. This reading is used.
+  - The literal form is kept in the code for the check against 7g.
+- **Cache:** outputs/phase8j/band, σ\*_node per node, pinned in the config by its manifest's SHA-256.
 - **Check against 7g:** when 7g's adaptive-band bundles exist, w is compared bit for bit on all 80. On any
   difference, the difference is reported and 7g's version is used.
 
@@ -1705,7 +1738,7 @@ Code: `policy.py` (band, extra_material), `aux_inputs.py`, `tools/phase8j.py`. O
   4 px spacing.
 - **Geometry:** the normal at each point is the minor PCA axis of the component's pixels within 5 px. Each point has
   two strips, one per side, 8 px wide (8 lines parallel to the normal, 1 px apart, centred on the point) and D = 32 px
-  deep. They start at d0 = r + 3 (just outside the cut-off r + 2, r = the point's node radius).
+  deep. They start at d0 = r + 3 (just outside the cut-off r + 2, r = the point's contour σ\*).
 - **Region-clipping fallback:** the two strips' start centres (point ± d0·n) lie in different v1 regions, or one lies
   outside the image or in region 0.
   - Reported: the share of sample points.

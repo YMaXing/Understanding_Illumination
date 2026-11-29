@@ -1,4 +1,4 @@
-# illum_only_regions_v1_adaptive: illum_only_regions_v1 with the adaptive relaxation band (Phase 8j Part 3, parallel). Not adopted.
+# illum_only_regions_v1_adaptive: illum_only_regions_v1 with the pinned scale-adaptive relaxation band (Phase 8j Part 3, parallel). Not adopted.
 schema: "0.3"
 name: illum_only_regions_v1_adaptive
 
@@ -28,7 +28,7 @@ policy:
   relax_rule: step_and_not_material       # relax iff step evidence AND NOT material within r_sub (the set difference)
   r_sub: 2.0                              # subtraction tolerance (px): illum = raw & ~(dist_to(material) <= 2)
   band: adaptive                          # Phase 8j: adaptive relaxation band
-  band_cache_sha256: "51b58165f0b683cdaee878a36fb3afaf3b0996c06d3d31962aa163a15151d2ad"
+  band_cache_sha256: "a02f18aac58e326bd5d12595cdc8a3f9635ca06854482a5538cf04375634e300"
   weight:
     w_min: 0.05
     r0: 2.0
