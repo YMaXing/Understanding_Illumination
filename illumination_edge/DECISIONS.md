@@ -6696,3 +6696,62 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
 - **Outputs:** `training/outputs/phase7e/grade.json`
   (`7d5d2048e8be3b82b8debae404f117c70a33a1a0972deafc5b8801c7e5ce25e1`); runs and snapshots in
   `training/outputs/phase7e/runs/`.
+
+## 2026-11-29: Phase 7e review rulings and Phase 7f scope (owner-approved; recorded before any Phase 7f run)
+
+- **Coordination:**
+  - A CPU session (Phase 8g) runs in the prep worktree (../codebase-prep-8a); it is not touched. Only the Part D b-edge
+    bundles are read from it.
+  - Added by the owner on 2026-11-29: the Phase 8f "score stops relaxation" bundles (5% and 10%), which exist only in
+    the prep worktree, may also be read in place, read-only. Nothing is written or run there.
+  - CPU threads are capped at 4.
+- **Ruling 1:** non-convergence is ruled out. The exact region-level solve and 200,000 iterations changed no failure
+  into a pass, and Split settles within 10,000–20,000 iterations. Block alternation is not needed.
+- **Ruling 2, the cause:** the current material term flattens reflectance inside each region. That pushes real variation
+  inside regions (ramps 55%, texture 40%) into the lighting. This is a property of the term, not of the regions or the
+  solver.
+- **Ruling 3:** the illumination model stays a·n + grey, and the working arm stays illum_only.
+- **Ruling 4:** the current material term is replaced by a three-layer design (below). Future oracle tests must include
+  texture and gradual albedo.
+- **Phase 7f, testing the new material loss** (definitions in METRICS.md "Phase 7f"):
+  - **The loss:** smoothness unchanged (w from the bundle), plus two new layers.
+    - **Layer 1, reflectance continuity across illumination edges:**
+      - sample points every 4 px along step contours wherever the bundle relaxes them;
+      - the mean log R over a 5×5 patch on each side, 4 px from the edge along the contour normal (from the cached
+        orientation);
+      - Charbonnier (ε 1e-3) of the per-channel difference norm;
+      - weight r·(1 − m), with r the relaxation strength (1 − w rescaled to [0, 1]) and m the material evidence (max
+        p_mat within 2 px); normalised by the total weight.
+    - **Layer 2, a coarse dead-zone anchor:**
+      - the mean log R per channel in 8×8 blocks of each region's core pixels;
+      - penalty q·max(u − ε, 0) + (1 − q)·max(−u − ε, 0) on u = block mean − c_r, with q 0.95;
+      - c_r is an explicit variable per region and channel, solved jointly with a; no stop-gradient.
+    - Total = S + λ_c·(layer 1) + λ_a·(layer 2). The old region-flattening term is not used.
+  - **Solver:** the primal–dual solver extended to the new terms, cap 30,000. Gap tolerance met is recorded. Graded at
+    10k, 20k and 30k.
+  - **Unit tests:**
+    - on a synthetic scene with texture and gradual albedo inside regions plus cast shadows, layer 1 alone removes
+      the shadows and leaves the texture in reflectance;
+    - layer 2 ignores deviations within ±ε;
+    - convexity checks.
+  - **Stage 1:** the 6 Phase 7e images.
+    - λ_c ∈ {1, 3, 10}; λ_a ∈ {0, 0.1, 1}, with ε ∈ {0.3, 0.5} when λ_a > 0.
+    - Relax rules: illum_only with no resolver, and the Phase 8f score-stops-relaxation bundles at 5% and 10%.
+    - The 3 configurations with the lowest Split go to stage 2.
+  - **Stage 2:** those 3 configurations on all 80 train+val images.
+    - Train and val are reported separately, with 95% image-bootstrap CIs.
+    - Beats-trivial gate: the train Split CI upper bound is below 0.50, and the paired val difference from trivial is
+      entirely below 0.
+  - **Part D, b-edge variant** (dependent): at the stage-1 best configuration, on the 6 images then all 80. It uses
+    ../codebase-prep-8a/edge_pipeline/outputs/phase8g/bundles/illum_only_b_v1/, only if its READY file exists when
+    stage 2 finishes; otherwise it is skipped and reported.
+  - **Report (every configuration):**
+    - Split, the shadow- and material-pair error rates and the continuous errors, against the trivial row and against
+      the old material term at λ_m 3 and 10;
+    - the 2×2 table of edge label (relaxed or not) against pair outcome, for shadow and material pairs, with the
+      correlation;
+    - strata: glossy vs non-glossy, metal/glass pairs, pairs with no step response within ±3 px of the edge, and
+      coinciding (boundary) pairs;
+    - the failure shapes of failing material pairs;
+    - convergence (gap tolerance, iterations, trajectory, timing).
+  - Stop after stage 2 (and Part D, if it ran). Report in plain language.

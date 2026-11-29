@@ -848,3 +848,96 @@ Registered 2026-11-28, before any Part C run. Only the label-free oracle-scene s
     instead: at a 200,000 cap, both certified intervals overlap and both recover the truth.
   - This is a weaker check, flagged in the report.
 - Part C runs as registered.
+
+## Phase 7f: the three-layer material loss (registered 2026-11-29, before any Phase 7f run)
+
+Resources: at most 4 CPU threads; the GPU. The prep worktree is read only for the Phase 8f B bundles (owner-approved,
+read-only) and the Part D b-edge bundles. Never the test split.
+
+- **Model and loss** (training/training/pd_mat.py; original units; log L = a·n + b·g, log R = ℓI − log L):
+  - P = S + λ_c·C + λ_a·A + δ·Q + η·E.
+  - S is the unchanged smoothness (bundle w, min-of-pair links, Charbonnier ε 1e-3, normalised by Σw).
+  - **Kept, flagged:** δ Q + η E with δ 1e-4 and η 1e-6, the Phase 7c strict-convexity terms. Without them, at
+    λ_a = 0 the overall level of log L has no unique value.
+- **Layer 1, C, reflectance continuity:**
+  - **Contours:** the step contours are the bundle's step-source graph nodes (graph/src_step), thinned and split into
+    ordered branches by illumination_edge/contours.branches.
+  - **Sample points:** every 4th point along each branch (indices 0, 4, 8, …), kept where w < 1 at the point.
+  - **Normal:** ν = (cos θ, sin θ) in (col, row), with θ the cached orientation mat.fine_theta at the sample pixel.
+    That is the material detector's edge-normal field (8 directions), the only cached orientation; no step-edge
+    orientation is cached.
+    - The sign of ν does not matter (the penalty is symmetric).
+    - Reported: the angle between ν and the normal of the branch's local direction (points ±2 along the branch), median
+      and p90.
+  - **Patches:** the 5×5 patch centred at round(p ± 4ν); all its pixels inside the image, unmasked; the mean of log R
+    per channel. d_s = m⁺ − m⁻, and the penalty is ρ_ε(‖d_s‖) (joint Charbonnier).
+  - **Weight:** ω_s = r_s·(1 − m_s).
+    - r_s = clip((1 − w(p)) / 0.95, 0, 1), since w ≥ 0.05.
+    - m_s = the max of the rasterised graph/p_mat over pixels within Euclidean distance ≤ 2 of p.
+  - C = Σ ω_s ρ_ε(‖d_s‖) / Σ ω_s. Samples with ω_s = 0 are dropped.
+- **Layer 2, A, the dead-zone anchor:**
+  - **Blocks:** 8×8 image tiles ∩ S2 region ∩ core pixels (the eligible mask: not band, sky, saturated or small); kept
+    if ≥ 16 pixels. ū_k = the block mean of log R per channel.
+  - u = ū_k − c_r(k), and ρ_dz(u) = q·max(u − ε_dz, 0) + (1 − q)·max(−u − ε_dz, 0), with q 0.95.
+  - A = Σ_k Σ_ch ρ_dz / (number of blocks).
+  - c: one variable per region (with ≥ 1 block) and channel, solved jointly; no stop-gradient.
+  - Warm start: c = the per-region, per-channel inverted-CDF 0.95-quantile of the blocks' ℓI means.
+- **Solver** (pd_mat.solve): Condat–Vũ on (H·W)·P.
+  - The dual of each new term is handled through its conjugate:
+    - layer 1 is the Charbonnier prox shifted by the ℓI difference;
+    - layer 2 is a soft threshold by σ·ε_dz, then a clip to [−βq, β(1 − q)].
+  - Step setting s = 0.25; ‖K‖² is bounded by b²(8 + the Schur bound of layer 1) + b²/16 + 1.
+  - The tight gap certificate (Fenchel–Young of every term; the anchor duals repaired so each region's sum vanishes; η's
+    strong convexity), tolerance 1e-3, cap 30,000. Iterations run in float32 through a padded, compiled step; the gap
+    is float64.
+  - Snapshots at 10k, 20k and 30k (or the stop) are graded; the settling iteration is defined as in Phase 7e.
+- **Unit tests:**
+  - **Synthetic scene:**
+    - 256×256 with 8 Voronoi regions (rng 0).
+    - In each region: a constant albedo, plus a gradual albedo ramp (0.4 log units across the region, random
+      direction), plus texture (two sinusoids of amplitude 0.1 and white noise σ 0.03, per channel).
+    - Two cast shadows (a = −1.0, a 3 px penumbra); n constant, the per-image ISD of acharya_mrudula_048.
+    - w = 0.05 within 2 px of the shadow boundary, 1 elsewhere.
+    - Samples every 4 px on the shadow boundary, with the true normal and m = 0.
+    - λ_c 3, λ_a 0.
+    - Pass: (a) the shadow is removed: the median ‖m⁺ − m⁻‖ of the recovered log R over the samples is < 0.1 × that
+      of log I; and (b) texture is kept: outside 6 px of the shadow boundary, the Pearson correlation between
+      recovered and true log R (the channel mean, demeaned per region) is ≥ 0.9.
+  - **Dead zone:**
+    - ρ_dz = 0 and its subgradient contains 0 on [−ε, ε];
+    - the anchor prox equals a brute-force minimisation;
+    - with layer 2 alone and every block mean within ε of its warm anchor, the solution keeps log L = 0.
+  - **Convexity:** midpoint convexity of P on 20 random (x, c) pairs, and the padded compiled step equals the eager
+    step.
+- **Stage 1** (the 6 Phase 7e images):
+  - Configs: relax rule ∈ {illum_only_regions_v1; Phase 8f B illum_only_regions_v1_scorerelax_fpr0.05 and _fpr0.1 (prep
+    worktree, read-only)} × λ_c ∈ {1, 3, 10} × (λ_a, ε) ∈ {(0, –), (0.1, 0.3), (0.1, 0.5), (1, 0.3), (1, 0.5)}. That
+    is 45 configs.
+  - The relax rule supplies w and p_mat (and so the sample weights). Regions, masks and n come from the same bundle
+    (regions v1 in all three).
+  - **Selection:** the lowest Split pooled over the 6 images, at the final solution. Ties go to the smaller λ_c, then the
+    smaller λ_a, then the smaller ε, then the relax-rule order above. The top 3 go to stage 2.
+- **Stage 2:** the 3 configs on all 80 (60 train, 20 val).
+  - Train and val graded separately: Split, ER_i, ER_m, Leak, Long-range with the grader's CIs.
+  - **Beats-trivial gate**, per config: the train Split CI upper bound < 0.50, and the paired val difference
+    (config − trivial; image bootstrap 2000, rng 0, the same eligible pairs) has its 95% CI entirely < 0.
+- **Part D:** if `READY` exists in ../codebase-prep-8a/edge_pipeline/outputs/phase8g/bundles/illum_only_b_v1/ when
+  stage 2 finishes, the stage-1 best config runs on those bundles (6 images, then 80) and is graded as stage 2. Else it
+  is skipped and reported.
+- **Report, per configuration:**
+  - Split, ER_i, ER_m, and the continuous errors (median / mean E on i and m pairs).
+  - Against the trivial row, and against the old material term at λ_m 3 and 10. On the 6 images that is Phase 7e
+    a·n + grey, variant (i). On the 80 it is Phase 7d stage-1 illum_only, a·n (a different model, noted).
+  - **Edge label vs outcome:** for eligible i and m pairs, relaxed = min w over the pair's segment (0.5 px sampling) <
+    0.5. The 2×2 table of relaxed × pass/fail, and the phi coefficient.
+  - **Strata:**
+    - glossy vs non-glossy images (Split, ER_i, ER_m);
+    - metal/glass pairs (the Phase 7 cache), ER by kind;
+    - **no step response:** i and m pairs with no step-source graph node within 3 px (Euclidean) of any point of their
+      segment, with their ER;
+    - **coinciding (boundary) b pairs:** the grader's both-step rate over b pairs that are neither invalid nor low-SNR.
+  - **Failure shapes:** for failing m pairs, the 1/3/10 px log L profile and the Phase 7e rule (texture-like / step /
+    ramp).
+    - The edge point is the first S2 label change along the segment if any; otherwise the segment point of minimum w.
+  - **Convergence:** the gap tolerance met, iterations, the 10k/20k/30k trajectory with its settling iteration, and
+    seconds.
