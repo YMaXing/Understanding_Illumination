@@ -1126,3 +1126,30 @@ METRICS.md. Both the GPU and CPU sessions use exactly this.)
   calls above at the shadow-boundary nodes).
 - **Rebuild:** V-a and V-b were first built with the superseded band (ρ = 1.5σ*). They are rebuilt with this definition
   before Part D, and the rebuild is recorded in DECISIONS.md.
+
+## Addendum to Phase 7g: edge-extrapolated reflectance (owner-approved 2026-11-29; registered before running)
+
+The synthetic failure is attributed to comparing strip means: a gradual albedo ramp makes far-apart means differ, and the
+term forces that difference into lighting.
+
+- **The change:** at each sample point, on each side, log R (per channel) is fitted by least squares as a linear
+  function of signed distance from the edge, over that side's strip. The fit is evaluated at distance 0.
+  - The strip is the same as before: band exclusion, material truncation, region clip (or truncation only), and the
+    fallback rule.
+  - The penalty is the Charbonnier (ε 1e-3) of the norm of the per-channel difference between the two extrapolated
+    values. The weights ω and the ±4 px patch fallback (patch means) are unchanged.
+- **Implementation (linear in log R, so the term stays convex):**
+  - For strip pixels j with distance s_j = |(x_j − p)·ν|, the projection on the sample's normal, the extrapolated value
+    is Σ_j c_j R_j, with c_j = 1/n − s̄ (s_j − s̄) / Σ_k (s_k − s̄)².
+  - If the strip's depth extent (max s_j − min s_j) is < 8 px after truncation, its mean is used (c_j = 1/n, slope 0).
+  - The solver's ‖K‖² bound uses the absolute weights in the Schur test, since c_j can be negative.
+- **Part C rerun:** D ∈ {16, 32}, under the registered criteria (unchanged), for the correct-input case.
+  - Reported, not gated: the wrongly relaxed lightness edge, and a curved albedo ramp. In the curved version the ramp
+    region carries 0.5·((x − x_min)/width)² instead of the linear ramp; same criteria, "ramp kept" measured by the
+    least-squares fit of log R on that quadratic profile, slope ratio.
+- **Decision rule:** if the correct-input case passes at either depth, Part D runs as written, including the
+  truncation-only variant, at the depth that passed (the deeper if both pass). Its 6 + 2 runs per depth become:
+  reference, V-a and V-b clipped at that D, plus V-a and V-b truncation-only at that D. Otherwise stop and report.
+- **Part D, an additional item:** the share of eligible material pairs whose crossing (the Part D edge point) lies
+  inside a 16 px band. That is, within distance ≤ 18 px (r + 2) of a relaxed node of a contour with σ* = 16 (from the
+  σ* sidecar; 0 for the reference band). It is reported per configuration, with those pairs' failure rate.
