@@ -808,3 +808,20 @@ worktree is not touched. No test image is used.
     rate of correctly separated m pairs under (ii) is < 0.30, while ER_i (all eligible i pairs on the 6 images) under
     (ii) is ≤ its variant-(i) value at the same setting.
   - Otherwise the mechanism shares are reported, and no conclusion is drawn automatically.
+
+## Addendum to Phase 7e (registered before any Phase 7e results are viewed)
+
+Registered 2026-11-28, before any Part C run. Only the label-free oracle-scene solver check had run.
+
+- **Snapshots.** For the 200,000-iteration runs (variant iii) and the block-alternation runs (variant ii), the solution
+  is saved at iterations 10k, 20k, 40k, 80k, 120k, 160k and 200k, as far as the run's cap reaches (alternation:
+  10k, 20k, 40k). When an image's run stops earlier (gap tolerance met), its final solution is saved at the stop, and
+  it stands for every later snapshot iteration.
+  - The coefficients and c are saved, the solution after any offset solve at that iteration included.
+- **Graded at each snapshot:** Split, ER_i and ER_m, overall and region-correct (as in Part D), pooled over the 6
+  images.
+- **Reported per run** (model, λ_m, variant):
+  - the trajectory of Split and of the material-pair error rates (overall ER_m, and on correctly separated m pairs);
+  - the settling iteration: the smallest snapshot iteration k such that |Split(j) − Split(k)| < 0.005 for every later
+    snapshot j. Equivalently, the iteration after which Split changes by less than 0.005. It is "none" if the final
+    snapshot is the only one qualifying.
