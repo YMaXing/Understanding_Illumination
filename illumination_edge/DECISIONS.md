@@ -7046,3 +7046,98 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - **V3:** the R3′ test for a boundary uses Q2's per-image anchor along the median ISD (one anchor per image), and the
     image ρ (K 1). A converted pair gets cannot-links on every unit edge between the regions.
   - **Determinism:** each bundle's region hash is compared with the evaluation run's (an independent process pool).
+
+## 2026-11-28: Phase 8d (parallel): results, Q1, Q2, V1–V3, bundles (revised scope; branch prep-8d; nothing adopted; stopped after the bundles)
+
+- **Code and runs:**
+  - Code 631c393, registered in 5e43814.
+  - One run each, in the registered order: Q1, Q2 (the label-free ρ cache, then its evaluation), the V1 S1 caches,
+    the evaluation, the bundles. No tool was edited after its run.
+  - CPU only: at most 24 workers. No Phase 7d output was read.
+  - The first attempt at the registration edit was refused by the edit tool (the files had changed with the branch
+    switch). Nothing was committed or run until it went in.
+- **Q1, S1-level share of the false merges on regions v1** (`outputs/phase8d_rev/q1.md`; weighted [CI]):
+
+  | group | the 42 | the 38 |
+  |---|---|---|
+  | all (m + b) | 0.234 [0.175, 0.299] | 0.120 [0.068, 0.196] |
+  | m lightness-like | 0.198 | 0.184 |
+  | m chromatic | 0.791 [0.684, 0.867] | 0.560 [0.278, 0.789] |
+  | b | 0.111 | 0.033 |
+
+  - Lightness-like false merges are mostly S2-level (undoable by an S2 rule). Chromatic ones are mostly inside one S1
+    unit, where no S2 rule can act.
+- **Q2, ρ at pair scale and R3′** (`outputs/phase8d_rev/q2.md`; targets lightness-like m vs controls i):
+  - **ρ sources:** a mixture on almost every image (K = 1: 4208 / 4208 pairs on the 42; 1692 / 1778 on the 38, the rest
+    by the p90 fallback).
+  - **R3′ margin, K = 1:**
+    - AUC 0.588 [0.517, 0.657] (the 42) and 0.609 [0.542, 0.675] (the 38).
+    - Recall at control FPR 1 / 2 / 5%: 0.117 / 0.145 / 0.192 and 0.240 / 0.293 / 0.324.
+    - Flag rates (targets / controls / b / chromatic m): 0.227 / 0.073 / 0.104 / 0.338 and 0.257 / 0.015 / 0.000 /
+      0.333.
+  - **Depth match |s∥ − ρ|, K = 1:**
+    - AUC 0.765 [0.715, 0.815] (the 42) and 0.696 [0.614, 0.769] (the 38).
+    - Recall 0.062 / 0.115 / 0.239 and 0.182 / 0.221 / 0.341.
+    - Chromatic m vs i: 0.857 / 0.837. b vs i: 0.571 / 0.576.
+  - K = 3 is no better on the 38 (match 0.649) and about equal on the 42 (0.772).
+  - **[flag, mine]** The depth match is the strongest colour-blind cue measured so far. It is above 8c's P (0.60 / 0.79
+    there) on the 42, and at full coverage, not P's 70%. Its low-FPR recall stays modest.
+- **The variants** (`outputs/phase8d_rev/eval.md`; weighted; Δ vs v1 with paired CIs):
+  - **V1 (S1 sensitivity; v1's S2):** small and mixed.
+    - τ_g 0.05: the 42 Δ false merges +0.028, Δ i splits +0.018 (CIs include 0), regions 180 → 144; the 38 +0.065 /
+      −0.010.
+    - τ_g 0.10: the 42 −0.016 / +0.029; the 38 +0.076 / +0.034.
+    - Units change little (median 753 / 787 vs 784 on the 42), but S2 merges more.
+    - Of the Phase 8b traced splits, 0.30–0.45 are restored, b1 0.44–0.60. New splits replace them, so the i-split rate
+      barely moves.
+  - **V2 and V3 over-fragment.**
+    - The 42: false merges fall to 0.214 (V2₀) and 0.16–0.22 (V3), Δ −0.12 to −0.21. i splits rise to 0.56–0.79, Δ +0.21
+      to +0.43, all CIs away from 0.
+    - The 38: false merges −0.08 to −0.21; i splits +0.31 to +0.53.
+    - Regions per image rise to 376–450 (the 42) and 513–548 (the 38), against 180 / 150. The largest regions shrink:
+      q99 area share 0.019–0.025 vs 0.080.
+    - The new splits are direct (b3 0.18–0.30, b4 0.18–0.38 on the 42), because undone boundaries and V3 conversions
+      become cannot-links on the shadow edges themselves.
+    - b1, the target class, does fall to 0.008–0.029 (the 42) and 0.004–0.020 (the 38).
+  - **Repairs (V2 and V3; summed over images):**
+    - On the 42: 33–50k attempted, 18–22k completed, 8.6–22k failed (a fully protected cycle), 33–40k boundaries undone
+      (about 800–950 per image).
+    - Deciding class: "only" (a single unprotected boundary) 53–57%, P3 42–46%, P2 1.3–1.7%, P4 almost never.
+    - **Undone boundaries are cut almost at random.** Crossed by an m or b pair: 0.017–0.022 (the 42), 0.009–0.012 (the
+      38). Crossed by an i pair: 0.013–0.019 and 0.010–0.012. That is no better than chance, with most cut boundaries
+      crossed by no annotated pair at all.
+    - V3 converts 5–10k tier-2 boundaries.
+  - **[flag, mine] V2's repair rule does not find the false merge.**
+    - It undoes about 1.9 boundaries per completed repair, chosen by P3 or as the only unprotected one. That is 800–950
+      per image on the 42, more than v1's whole merge count there (about 670 per image: 27,954 merges over 42 images).
+    - Only 3–4% of the undone boundaries are crossed by any annotated pair.
+    - Those cuts land on correct merges as often as on false ones. The result is the inverse of v3: false merges halve,
+      i splits double.
+    - Part T's b1 class falls, but the b3 / b4 splits the cuts create replace it many times over.
+    - Narrowing repair to cycles with P2 evidence, or capping undone boundaries per repair, would be the next registered
+      test. That is an owner decision.
+  - **v3 at β 4, for reference:** Δ false merges +0.065 (the 42) / +0.122 (the 38), Δ i splits −0.129 / −0.129. It
+    restores 0.48 / 0.59 of the traced splits, b1 0.80 / 0.84.
+  - **Q1 per variant:** the S1-level share of the false merges rises under V2 / V3 (0.38–0.60 on the 42). The S2-level
+    false merges are the ones the cuts remove; S1-level merges are untouched by construction.
+- **Bundles** (`outputs/phase8d_rev/bundles.json`): **the gate passes.** 33 configs × 80, each 80 / 80 on:
+  - round trip and env_hash;
+  - all non-region arrays byte-identical to the arm's v1 bundle;
+  - meta and provenance as registered, with V1's S1 inputs allowed;
+  - determinism: the region hash equals the independent evaluation run's.
+  - Regions are identical across the three arms, 880 / 880. The 33 config hashes are distinct.
+  - No second bundle set was written. 20 GB, plus the V1 S1 caches (2 × 0.45 GB).
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8d_rev/, not in git):
+  - `q1.json`: `9428623afa849a66b7cbdc0915c4199c7d8f2738d29cb6c5f996a861b3173a20`
+  - `q1.md`: `000345745a2506e8dd99ba2defdb90002e4dd50b426a1a29dad8e7683f1d7af2`
+  - `q2.json`: `5e103a9a5b016a3268f1282ea4321cabd6760f626fc42ff0b8409790c0c7d904`
+  - `q2.md`: `55b7a1b840ee639458c933eb304a9fef3e3bcc5f1e8a4695669a6a4f8e655407`
+  - `q2_pairs.json`: `b6bffd4eecf47919df854733457eef8446431ba769391d60d58cf2adf9cb29aa`
+  - `rho/` (160 files): SHA-256 of the sorted "file:sha256" lines `89e3dfe1df05676dde1901af95a40b5eab4507af0820e44a55e975c06b6b0a00`
+  - `s1_tg0.05/s1_worker_result.json`: `a3dc3dda77069a1954f01be17b07962b96dfecd490404efea2f723d950520ceb`
+  - `s1_tg0.1/s1_worker_result.json`: `3a9ef872c30bd4234f2ab9b1539a848be4cf1ef4868308e75ddbb04ea7d26320`
+  - `eval.json`: `3434f1dbd148feb8330ec875f9e7e1bc5a745254c41891001c850bf56ca78dce`
+  - `eval.md`: `f3f42b10d2476c30b233b54a658c59061c988c7adf87904002f3cc0da13b4419`
+  - `eval_records.json`: `9398983480085c2a59f761860c2098c5dead9cfc311b07a654ce24885aca465b`
+  - `bundles.json`: `b354d8b644fa6bc6d6dc9c433b14f60d1931d489b621bf91de70afcc9788e56d`
+- Stopped after the bundles. These entries merge after both phases stop.
