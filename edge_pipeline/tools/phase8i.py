@@ -588,6 +588,198 @@ def cmd_partB(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- Part C
+def up(a, H, W):
+    h, w = a.shape[:2]
+    return a[(np.arange(H) * h // H)][:, (np.arange(W) * w // W)]
+
+
+def sh9(n):
+    x, y, z = n[..., 0], n[..., 1], n[..., 2]
+    return np.stack([np.ones_like(x), x, y, z, x * y, y * z, x * z, x * x - y * y, 3 * z * z - 1], -1)
+
+
+def segments(M):
+    from scipy import ndimage as ndi
+    lab, _ = ndi.label(M, structure=np.ones((3, 3), bool))
+    h, w = M.shape
+    cell = (np.arange(h)[:, None] // 16) * ((w + 15) // 16) + (np.arange(w)[None, :] // 16)
+    key = np.where(M, lab.astype(np.int64) * (cell.max() + 1) + cell, -1)
+    u, inv = np.unique(key[M], return_inverse=True)
+    seg = np.full(M.shape, -1, np.int64)
+    seg[M] = inv
+    return seg, len(u)
+
+
+def _c_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from scipy import ndimage as ndi
+    from scipy.spatial import cKDTree
+    SRC.ie_path()
+    import annotate_pairs as AP
+    import common as C
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import bundle as BU
+    from edge_pipeline import regions_v4 as R4
+    from edge_pipeline.policy import dist_to
+    setname, stem = job
+    ev, _, _ = AD.load(setname, stem)
+    img = C.load_rgb(AD.image_inputs(setname, stem)["image"])
+    p, valid = C.log_rgb(img), C.valid_mask(img)
+    H, W = valid.shape
+    b = BU.read(V1B / BASE, stem)
+    isd, s2 = b.isd.astype(np.float64), b.region["arrays"]["s2"]
+    rho = R4.load_rho(stem)["rho"]
+    n_med = np.array(json.loads((R4.RHO_DIR / f"{stem}.json").read_text())["n_med"], float)
+    n_med /= np.linalg.norm(n_med)
+    fits = json.loads((R8G / f"{stem}.json").read_text())["fits"]
+    D = ev.get("geom.D").astype(np.float64)
+    nh = ev.get("geom.n_hat").astype(np.float64)
+    nv = ev.get("geom.normal_valid").astype(bool)
+    nn = nh / np.maximum(np.linalg.norm(nh, axis=-1, keepdims=True), 1e-12)
+    h, w = D.shape
+    bad = np.zeros(valid.shape, bool)
+    ch = dict(occlusion=ev.get("geom.depth_edge_mask").astype(bool), fold=ev.get("geom.fold_w_net") < 0.5)
+    typed, info = {}, {}
+    full = lambda y, x: (int(np.clip((y + 0.5) * H / h, 0, H - 1)), int(np.clip((x + 0.5) * W / w, 0, W - 1)))
+    for name, M in ch.items():
+        seg, nseg = segments(M)
+        tmap = np.zeros(M.shape, np.int8)                   # 1 = material, 2 = shadow / shading
+        n_bad_pred = n_pred = 0
+        ys_all, xs_all = np.nonzero(M)
+        segv = seg[ys_all, xs_all]
+        order = np.argsort(segv, kind="stable")
+        bnd = np.searchsorted(segv[order], np.arange(nseg + 1))
+        for k in range(nseg):
+            idx = order[bnd[k]:bnd[k + 1]]
+            ys, xs = ys_all[idx], xs_all[idx]
+            pts = np.c_[ys, xs].astype(float)
+            tree = cKDTree(pts)
+            vals = []
+            for j in range(len(ys)):
+                nb = tree.query_ball_point(pts[j], 3.0)
+                if len(nb) < 3:
+                    continue
+                Q = pts[nb] - pts[nb].mean(0)
+                _, V_ = np.linalg.eigh(Q.T @ Q)
+                nrm = V_[:, 0]
+                s1 = (pts[j] + 3 * nrm).round().astype(int)
+                s2_ = (pts[j] - 3 * nrm).round().astype(int)
+                if not (0 <= s1[0] < h and 0 <= s1[1] < w and 0 <= s2_[0] < h and 0 <= s2_[1] < w):
+                    continue
+                f1, f2 = full(*s1), full(*s2_)
+                m1, m2 = AP.patch_stats(p, valid, bad, *f1, 4)[0], AP.patch_stats(p, valid, bad, *f2, 4)[0]
+                i1, i2 = AP.patch_stats(isd, valid, bad, *f1, 4)[0], AP.patch_stats(isd, valid, bad, *f2, 4)[0]
+                if not all(np.all(np.isfinite(x)) for x in (m1, m2, i1, i2)):
+                    continue
+                if name == "occlusion":
+                    far1 = D[tuple(s1)] >= D[tuple(s2_)]
+                    far, near, fi, ni = (m1, m2, i1, i2) if far1 else (m2, m1, i2, i1)
+                    nb_ = fi / np.linalg.norm(fi) + ni / np.linalg.norm(ni)
+                    vals.append(float((far - near) @ (nb_ / np.linalg.norm(nb_))))
+                else:
+                    r1, r2 = str(int(s2[f1])), str(int(s2[f2]))
+                    cand = [r for r in (r1, r2) if r in fits]
+                    if not cand or not (nv[tuple(s1)] and nv[tuple(s2_)]):
+                        vals.append((float((m1 - m2) @ n_med), None))
+                        continue
+                    r = max(cand, key=lambda r_: fits[r_]["area"])
+                    beta = np.array(fits[r]["beta"])
+                    vals.append((float((m1 - m2) @ n_med), float(sh9(nn[tuple(s1)]) @ beta - sh9(nn[tuple(s2_)]) @ beta)))
+            if name == "occlusion":
+                dl = float(np.median(vals)) if vals else float("nan")
+                shadow = bool(np.isfinite(dl) and np.isfinite(rho) and dl < 0 and abs(dl - rho) <= 0.5)
+            else:
+                pv = [v for v in vals if v[1] is not None]
+                shadow = False
+                if pv:
+                    obs, pred = float(np.median([v[0] for v in pv])), float(np.median([v[1] for v in pv]))
+                    n_pred += 1
+                    n_bad_pred += abs(pred) > 2.0
+                    shadow = abs(obs - pred) <= 0.3
+            tmap[ys, xs] = 2 if shadow else 1
+        typed[name] = tmap
+        info[name] = dict(n_segments=int(nseg), n_shadow=int(sum(1 for k in range(nseg) if tmap[ys_all[order[bnd[k]]], xs_all[order[bnd[k]]]] == 2)) if nseg else 0,
+                          n_pred=int(n_pred), n_implausible_pred=int(n_bad_pred))
+    # per pair
+    R8 = json.loads((R8H / f"{stem}.json").read_text())
+    pre = {}
+    for name in ch:
+        T_ = up(typed[name], H, W)
+        dm = {tv: (dist_to(T_ == tv) if (T_ == tv).any() else None) for tv in (1, 2)}
+        if (T_ > 0).any():
+            d, (ir, ic) = ndi.distance_transform_edt(~(T_ > 0), return_indices=True)
+        else:
+            d, ir, ic = None, None, None
+        pre[name] = (T_, dm, d, ir, ic)
+    out = []
+    for r in R8["pairs"]:
+        e = (int(np.clip(round(r["e"][0]), 0, H - 1)), int(np.clip(round(r["e"][1]), 0, W - 1)))
+        rec = dict(t=r["t"], type=r["type"], w4=r["w4"], cls=r["cls"], wrel=r["wrel"], wrel_long=r["wrel_long"], mat_near3=r["mat_near3"],
+                   hard=r.get("p4", {}).get("cls") == "A")
+        for name in ch:
+            T_, dm, d, ir, ic = pre[name]
+            rec[f"{name}_material"] = bool(dm[1] is not None and dm[1][e] <= 3.0)
+            rec[f"{name}_shadow"] = bool(dm[2] is not None and dm[2][e] <= 3.0)
+            rec[f"{name}_near"] = int(T_[ir[e], ic[e]]) if d is not None and d[e] <= 3.0 else 0
+        out.append(rec)
+    return dict(set=setname, stem=stem, info=info, pairs=out)
+
+
+def cmd_partC(a):
+    res = pool(_c_one, SRC.jobs_42() + SRC.jobs_38(), a.workers)
+    P5 = json.loads((SRC.OUT / "phase8h" / "part5.json").read_text())["per_set"]
+    S, L = dict(per_set={}), ["# Phase 8i Part C: typed geometric evidence", "",
+                              "Coincidence within 3 px of the edge point. Untyped = Phase 8h Part 5 (the whole channel)."]
+    for k, R in sets_of(res).items():
+        P = [r for x in R for r in x["pairs"]]
+        tot = lambda f: (sum(1 for r in P if f(r)), float(sum(r["w4"] for r in P if f(r))))
+        und_m = lambda r: r["type"] == "m" and not r["mat_near3"]
+        E = dict(info={ch: {kk: int(sum(x["info"][ch][kk] for x in R)) for kk in ("n_segments", "n_shadow", "n_pred", "n_implausible_pred")} for ch in ("occlusion", "fold")})
+        for ch in ("occlusion", "fold"):
+            E[f"{ch}_material_as_evidence"] = dict(added=tot(lambda r, ch=ch: und_m(r) and r[f"{ch}_material"]),
+                                                   shadows_marked=tot(lambda r, ch=ch: r["type"] == "i" and r[f"{ch}_material"]),
+                                                   relaxed_shadows_lost=tot(lambda r, ch=ch: r["type"] == "i" and r["wrel"] and r[f"{ch}_material"]))
+        E["fold_shading_as_illumination"] = dict(added=tot(lambda r: r["type"] == "i" and not r["wrel"] and r["fold_shadow"]),
+                                                 m_newly_relaxed=tot(lambda r: r["type"] == "m" and not r["wrel_long"] and r["fold_shadow"]))
+        E["occlusion_shadow_as_illumination"] = dict(added=tot(lambda r: r["type"] == "i" and not r["wrel"] and r["occlusion_shadow"]),
+                                                     m_newly_relaxed=tot(lambda r: r["type"] == "m" and not r["wrel_long"] and r["occlusion_shadow"]))
+        acc = {}
+        for ch in ("occlusion", "fold"):
+            for grp, sel in (("shadow pairs", lambda r: r["type"] == "i"), ("m pairs", lambda r: r["type"] == "m"), ("hard material edges", lambda r: r["hard"])):
+                X = [r for r in P if sel(r) and r[f"{ch}_near"] > 0]
+                ok = [r for r in X if (r[f"{ch}_near"] == 2) == (r["type"] == "i")]
+                acc[f"{ch}|{grp}"] = dict(n=len(X), w=float(sum(r["w4"] for r in X)), n_correct=len(ok), w_correct=float(sum(r["w4"] for r in ok)))
+        E["accuracy"] = acc
+        S["per_set"][k] = E
+        u = P5[k]
+        L += ["", f"## The {k}", "", "Segments: " + "; ".join(f"{ch} {E['info'][ch]['n_segments']} ({E['info'][ch]['n_shadow']} typed shadow/shading)" for ch in ("occlusion", "fold"))
+              + f". Fold segments with a shading prediction: {E['info']['fold']['n_pred']}, of which |predicted| > 2 log units: {E['info']['fold']['n_implausible_pred']}.", "",
+              "| evidence | added (count / weight) | harm (count / weight) | untyped (Phase 8h): added / harm (weights) |", "|---|---|---|---|"]
+        for ch in ("occlusion", "fold"):
+            e = E[f"{ch}_material_as_evidence"]
+            uu = u[ch]["as_material"]
+            L.append(f"| {ch} typed material, as material evidence | {e['added'][0]} / {e['added'][1]:.1f} | shadows marked {e['shadows_marked'][0]} / {e['shadows_marked'][1]:.1f} "
+                     f"(now relaxed, lost {e['relaxed_shadows_lost'][0]} / {e['relaxed_shadows_lost'][1]:.1f}) | {uu['added']['w']:.1f} / {uu['shadows_marked']['w']:.1f} |")
+        for ch, key in (("fold", "fold_shading_as_illumination"), ("occlusion", "occlusion_shadow_as_illumination")):
+            e = E[key]
+            uu = u[ch]["as_illumination"]
+            L.append(f"| {ch} typed shading/shadow, as an illumination candidate | missed shadows {e['added'][0]} / {e['added'][1]:.1f} | m newly relaxed {e['m_newly_relaxed'][0]} / "
+                     f"{e['m_newly_relaxed'][1]:.1f} | {uu['added']['w']:.1f} / {uu['m_newly_relaxed']['w']:.1f} |")
+        L += ["", "Typing accuracy on annotated crossings (the nearest channel pixel within 3 px; shadow pairs correct if typed shadow/shading, m pairs if typed material):", "",
+              "| channel | group | pairs (count / weight) | correct (count / weight) | accuracy (weighted) |", "|---|---|---|---|---|"]
+        for key, e in acc.items():
+            ch, grp = key.split("|")
+            L.append(f"| {ch} | {grp} | {e['n']} / {e['w']:.1f} | {e['n_correct']} / {e['w_correct']:.1f} | {e['w_correct'] / max(e['w'], 1e-12):.3f} |")
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "partC.json").write_text(txt)
+    L.insert(1, "")
+    L.insert(2, f"partC.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.")
+    (OUT / "partC.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -596,8 +788,10 @@ def main():
         p.add_argument("--workers", type=int, default=wk)
     for n in ("partB",):
         sub.add_parser(n)
+    p = sub.add_parser("partC")
+    p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
-    dict(h35g=cmd_h35g, gridA=cmd_gridA, evalA=cmd_evalA, bundlesA=cmd_bundlesA, partB=cmd_partB)[a.cmd](a)
+    dict(h35g=cmd_h35g, gridA=cmd_gridA, evalA=cmd_evalA, bundlesA=cmd_bundlesA, partB=cmd_partB, partC=cmd_partC)[a.cmd](a)
 
 
 if __name__ == "__main__":
