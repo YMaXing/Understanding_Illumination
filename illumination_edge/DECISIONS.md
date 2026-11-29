@@ -7293,3 +7293,20 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `bundles_A.json`: `2585b1ca375930f73419e6ed79db464914fa69fb052a92ef8263d6726425da81`
   - `bundles_C.json`: `55b832aad20daba3e0e63a39066d84f7710ebea63e6d042adcdad8f735c271aa`
 - Stopped after Part E. These entries merge after both phases stop.
+
+## 2026-11-28: Phase 8f (parallel): rulings on Phase 8e (owner-approved; recorded before anything runs)
+
+- **Scope:** CPU-only. Part A, score v2 (new label-free features, same protocol); Part B, the score in the relax rule;
+  Part C, the score as a soft cost in the cost-based merger.
+  - Branch prep-8f from prep-8e HEAD (945f59c).
+  - A GPU session (Phase 7e) runs in the main training worktree. It is not touched, and no Phase 7d or 7e output is
+    read.
+  - **The working arm is illum_only.** Bundles are written for that arm only.
+  - Nothing adopted. Labels only for training the score (out of fold) and for evaluation.
+  - Stop after Part C.
+- **Ruling 1, not adopted:** the depth keep-split rule (it trades errors roughly one for one) and ratio-gated linking (no
+  setting passed).
+- **Ruling 2:** repair is dropped for good. The sun-direction route is parked (no-go).
+- **Ruling 3:** the score is kept. It will be used softly, not as a hard threshold.
+- **Ruling 4:** prep-8d-first is tagged phase8d-first-record so that run's record survives. No merge.
+- **Ruling 5:** all existing variant bundles are kept until the reduced loss-level sweep has selected its configs.
