@@ -8017,3 +8017,26 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
 - **Read-only inputs** besides the bundles: 7g's per-contour band sidecar (outputs/phase7g/sigma/<set>/<stem>.json, keys
   r and sigma_b by graph step-contour id), for the band-width distribution and the "inside a band ≥ 16 px" test.
 - Part 10 so far: only the availability survey (model hub API; no download).
+
+## 2026-11-29: Phase 8j (parallel): Part 11 results, cap 30 (read-only; 16 px pending when this was written)
+
+- **Output:** part11_cap30.json `159d986c…` (part11_cap30.md). Code: tools/phase8j.py part11. A first run counted
+  non-m pairs in the "none" class column; it was fixed (only m pairs) and re-run before this entry. The same fix is in
+  the held Part 4 evaluation.
+- **7g's band at cap 30, against the current illum_only bundles** (weighted Δ, merged band [paired 95% CI]):
+  - **The 42:** recall +0.046 [+0.030, +0.064]; confusion +0.365 [+0.291, +0.446], from 0.478 to 0.843. Lightness-like
+    m +0.260, chromatic +0.523. Contour rule +0.124.
+  - **The 38:** recall +0.021 [+0.010, +0.036]; confusion +0.469 [+0.395, +0.542], from 0.412 to 0.881.
+  - With the 10% score rule: the 42 recall +0.021, confusion +0.323; the 38 recall −0.000, confusion +0.431.
+  - Against Phase 8i's band 2–4 the rises are larger still (confusion +0.410 on the 42, +0.512 on the 38).
+- **Relaxed area:** pixels with w < 0.5 go from 0.169 to 0.554 (the 42) and from 0.138 to 0.486 (the 38). With w < 1:
+  0.262 → 0.573 and 0.218 → 0.503.
+- **Where the extra confusion comes from:** the Phase 8h classes barely move (own edge A 350.4 → 350.4; collateral C
+  231.8 → 229.6 on the 42). The rise is m pairs not relaxed before: 505.4 weight on the 42 and 248.7 on the 38, about
+  37% and 47% of all m weight. The wide bands sweep over material edges that no step contour touches.
+- **Inside a band ≥ 16 px:** 1,429 of 1,985 m pairs (1,083.8 of 1,376.8 weight, 79%) on the 42; 446 of 622 (432.1 of
+  529.3, 82%) on the 38.
+- **Band widths (relaxing contours, the 42):** r = 2: 19,428 contours; 3–8: 6,360; 9–15: 5,548; 16–29: 11,141; 30:
+  22,575. The median contour r is 16. By relaxing pixels, r = 2 holds 306k and r ≥ 16 holds 312k.
+- **Reading:** under the fitted band, half of the image relaxes. The fitted σ_b runs at the top of its range on many
+  contours, so a third of the contours get the 30 px cap. Confusion on material roughly doubles.

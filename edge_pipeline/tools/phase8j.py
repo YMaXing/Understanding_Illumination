@@ -581,7 +581,7 @@ def _b_eval_one(job):
         cm = HA.combined_cells(w, pairs)
         out["arms"][nm] = dict(merged=P6.decorate(cm, cls), contour=P6.decorate(HA.combined_cells(w, pairs, long_rule=HA.contour_long_on(w < 0.5, a0)), cls),
                                w_sha256=array_sha256(w), regions_equal=run.regions.content_hash() == reg0, relaxed_share=float((w < 0.5).mean()),
-                               by_class={c: float(sum(p["w4"] for p in pairs if c8.get(p["t"], "none") == c and cm[p["t"]]["wrel_long"])) for c in ("A", "B", "C", "D", "E", "none")},
+                               by_class={c: float(sum(p["w4"] for p in pairs if p["type"] == "m" and c8.get(p["t"], "none") == c and cm[p["t"]]["wrel_long"])) for c in ("A", "B", "C", "D", "E", "none")},
                                glossy_missed=float(sum(p["w4"] for p in pairs if p["type"] == "i" and not cm[p["t"]]["wrel"])) if glossy else 0.0)
     return out
 
@@ -1205,7 +1205,7 @@ def _p11_one(job):
         cm = HA.combined_cells(w, pairs)
         out["arms"][nm] = dict(merged=P6.decorate(cm, cls), contour=P6.decorate(HA.combined_cells(w, pairs, long_rule=HA.contour_long_on(w < 0.5, a0)), cls),
                                lt05=float((w < 0.5).mean()), lt1=float((w < 1).mean()),
-                               by_class={c: float(sum(p["w4"] for p in pairs if c8.get(p["t"], "none") == c and cm[p["t"]]["wrel_long"])) for c in ("A", "B", "C", "D", "E", "none")})
+                               by_class={c: float(sum(p["w4"] for p in pairs if p["type"] == "m" and c8.get(p["t"], "none") == c and cm[p["t"]]["wrel_long"])) for c in ("A", "B", "C", "D", "E", "none")})
     for nm, d in sets.items():
         sc = json.loads((G7R / "sigma" / d / f"{stem}.json").read_text())
         rc = {int(k): float(v) for k, v in sc["r"].items()}
