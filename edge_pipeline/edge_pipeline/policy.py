@@ -220,6 +220,9 @@ class PolicyConfig:
     # Phase 8g Part 0: the name of a resolver whose examined p_illum nodes are exempt from the subtraction (they relax
     # although material evidence lies within r_sub; their p_mat is unchanged). Hashed only when not empty.
     lift_subtraction: str = ""
+    # Phase 8i A2: step nodes on a step contour (the graph's 8-connected step.raw component) shorter than this many
+    # pixels get a = 0 (do not relax). 0 = off. Hashed only when set.
+    min_relax_len: int = 0
 
     def validate(self) -> None:
         w = self.weight
@@ -307,6 +310,17 @@ def lifted(graph, module: str) -> np.ndarray:
 def effective_suppressed(graph, cfg) -> np.ndarray:
     """The subtraction as the policy applies it: suppressed(), minus the nodes lifted by cfg.lift_subtraction."""
     return suppressed(graph, cfg.r_sub) & ~lifted(graph, cfg.lift_subtraction)
+
+
+def illum_a(graph, cfg) -> tuple[np.ndarray, np.ndarray]:
+    """(a, sup): the evidence ramp per node after the subtraction (with any lift) and, with cfg.min_relax_len, zero on
+    step nodes whose step contour is shorter than it. Shared by evaluate and the harness."""
+    sup = effective_suppressed(graph, cfg)
+    a = evidence_ramp(np.where(sup, np.float32(0), graph.labels["p_illum"]).astype(np.float32), cfg.weight.evidence_ramp)
+    if cfg.min_relax_len:
+        short = graph.src["step"] & (graph.node_len("step") < int(cfg.min_relax_len))
+        a = np.where(short, np.float32(0), a).astype(np.float32)
+    return a, sup
 
 
 def unresolved_nodes(graph, r_sub: float) -> np.ndarray:
@@ -405,8 +419,7 @@ def evaluate(graph, w_geom: np.ndarray, cfg: PolicyConfig, path: str = "auto") -
     wc = cfg.weight
     if tuple(w_geom.shape) != tuple(graph.shape):
         raise PolicyError("w_geom shape differs from the graph")
-    sup = effective_suppressed(graph, cfg)
-    a = evidence_ramp(np.where(sup, np.float32(0), graph.labels["p_illum"]).astype(np.float32), wc.evidence_ramp)
+    a, sup = illum_a(graph, cfg)
     a_map = graph.raster(a)
     binary = bool(np.all((a == 0) | (a == 1)))
     use = ("edt" if binary else "dilation") if path == "auto" else path

@@ -1575,3 +1575,107 @@ Diagnostics only: nothing adopted, no bundles. Code: `tools/phase8h.py`. Outputs
   crossing).
 - **Contact sheet:** one crop per pair (96 × 96 px around e; the image tone-mapped by log and a 1–99% stretch; the
   segment, e and the occlusion mask overlaid), labelled with the stem and coordinates.
+
+## Phase 8i (parallel): structural levers, built-but-unused cues, typed geometric evidence, a segmentation cue (registered 2026-11-29, before the first labelled computation)
+
+Branch prep-8i. CPU only (Part D may use the GPU only while no Phase 7f process runs). Train + val only; the 42 and
+the 38 separately; counts and weights. Working configuration: illum_only_regions_v1. Nothing adopted.
+Code: `policy.py` (min_relax_len), `resolvers/h35sb_glossy.py`, `tools/phase8i.py`. Outputs: `edge_pipeline/outputs/phase8i/`.
+Names as in Phase 8h: **hard material edges** = Phase 8h class A (relaxed m pairs whose own edge the step detector
+fires on, with no material evidence within 6 px); **collateral** = class C.
+
+### Part A: structural levers (weight level; regions v1 unchanged in every setting)
+
+- **A1, relaxation band:** the illumination kernel k(d) = 1 for d ≤ r0, exp(−(d − r0)² / 2σ²) up to the cut-off
+  r0 + 3σ, 0 beyond. Current r0 = 2, cut-off 5 (σ = 1). Grid: r0 ∈ {1, 2} × cut-off ∈ {3, 4, 5}, σ = (cut-off − r0)/3.
+- **A2, long contours only:** step nodes on a step contour (8-connected step.raw component, the graph's step contour
+  length) shorter than L px get a = 0. L ∈ {8, 16, 32}. New policy field min_relax_len (hashed only when set).
+- **A3, switch-off radius:** r_sub ∈ {3, 4, 6} (current 2).
+- **A4, glossy-only H35-SB loosening** (glossy_pool images only; elsewhere unchanged):
+  - the half-disk statistics radius used to estimate the offset S (major_edges.me_stats; current 4 px) ∈ {6, 8};
+  - the fit tolerance τ (release needs D(S) < τ; current 2) ∈ {2.5, 3};
+  - the surface bound, the 40-value grid and the cosine check (≥ 0.5) unchanged;
+  - released = the frozen release ∪ the loosened release; the < 10 px piece drop re-applied to what remains;
+  - applied by resolver h35sb_glossy after h35sb, lowering p_mat only, marked as not affecting regions, so regions v1
+    are unchanged. Its per-image sets are cached (outputs/phase8i/h35g/) and pinned by SHA-256 in the config.
+- **Evaluation** (each setting against illum_only_regions_v1): the combined metric's recall (i + b) and confusion on
+  m, pass/fail and continuous, weighted and unweighted, with paired 95% image-bootstrap CIs; the merged-band rule
+  (primary) and the contour rule alongside (the base's illumination node set); confusion on lightness-like and
+  chromatic m.
+  - Confusion by Phase 8h class: per class, the weight of the base's relaxed m pairs of that class still relaxed, plus
+    m pairs newly relaxed.
+  - Missed-shadow weight in glossy images (all settings; the A4 target).
+- **Best value per lever and best combination (one rule):** the largest summed drop in weighted pass/fail confusion
+  (merged band) over the 42 and the 38, with weighted pass/fail recall falling by ≤ 0.01 on each set (point
+  estimates). Ties: the setting closer to the current one. If no setting qualifies, the current value stands and that
+  lever gets no bundle.
+  - Combinations: A1 (6) × A2 (off, 8, 16, 32) × A3 (2, 3, 4, 6) × A4 (off, or the A4 single best if one qualifies).
+- **Bundles:** illum_only for each lever's best value and for the best combination, in outputs/phase8i/bundles/.
+  - Gate: region arrays, group ids, isd and w_geom_term byte-identical to illum_only_regions_v1; round trip through
+    bundle_reader with the env-hash check; the bundle's w equals the w computed in the evaluation (SHA-256).
+
+### Part B: built-but-unused cues on the hard material edges
+
+- **Positives:** the hard material edges. **Negatives:** all shadow pairs.
+- **Cues** (pair level):
+  - corrected brightness bound: margin = dark · n̄ + |ρ| − anchor (8e);
+  - shadow-depth match: |s − ρ| (8e);
+  - edge softness: r42, r82 and peak, each on its own (8e);
+  - normal change across the edge: the crossing contour's median DA3 normal change (8f v2);
+  - θ: the folded angle between the step and the ISD (the angle classes' own number);
+  - X-junction preservation: the crossing contour's median |s∥ change| across H29 crossings (cues.crossing_values;
+    only contours that cross material);
+  - the combined score: the 8e trees model, out of fold on train images, the full model on val.
+- **Direction:** higher = material for margin, match, X-junction and the combined score; for softness, normal change
+  and θ, the direction with train AUC ≥ 0.5 (hard edges vs shadows, train images).
+- **Reported per cue and set:** AUC (95% image-bootstrap CI; missing values excluded, coverage reported).
+- **Recall on the hard edges** at validated shadow FPR 1% and 5%: threshold = the (1 − f) quantile, in the material
+  direction, of the val shadow pairs' values (ruling 3 of Phase 8h). Missing = not caught.
+- **Overlap at 5%:** hard edges a cue catches that the combined score does not (count, weight), and the union of the
+  single cues.
+
+### Part C: typed geometric evidence
+
+- **Segments:** a channel's network-resolution mask (occlusion = depth_edge_mask; fold = fold_w_net < 0.5), split by
+  8-connected component and by a 16 × 16 network-pixel grid.
+- **Sides:** at each segment pixel, the local edge normal (PCA of the segment's pixels within 3 network px; ≥ 3
+  pixels); side points at ±3 network px along it, mapped to full resolution; log-RGB and isd patch medians (half-size
+  4). Per segment, the medians over its pixels.
+- **Occlusion typing:** far side = the side with the larger DA3 depth D. Shadow at a contact line iff the far side is
+  darker, Δ = (far − near) · n̄ < 0 with n̄ = unit(isd_far + isd_near), and |Δ − ρ| ≤ 0.5 (ρ: the image's Q2 shadow
+  depth). Otherwise material, including when ρ is undefined.
+- **Fold typing:** observed = (side 1 − side 2) · n_med; predicted = Y(n₁)·β − Y(n₂)·β, with Y the nine SH functions
+  of the DA3 normals at the side points and β the Phase 8g shading fit of the larger of the two sides' v1 regions that
+  has a fit. Shading iff |observed − predicted| ≤ 0.3 log units (registered tolerance). Otherwise a material seam,
+  including when neither side has a fit.
+- **Typed value** (as Phase 8h Part 5: coincidence within 3 px of e):
+  - occlusion-material and fold-material as material evidence: m pairs with no material within 3 px added vs shadow
+    pairs marked;
+  - fold-shading as an illumination candidate: missed shadow pairs added vs m pairs not now relaxed that would relax;
+  - the untyped Phase 8h numbers alongside.
+- **Typing accuracy:** pairs coinciding with a channel get the type of the nearest channel pixel to e. Shadow pairs
+  are correct if typed shadow or shading, m pairs if typed material; b pairs are not scored. Per set, counts and
+  weights, and on the hard material edges alone.
+
+### Part D: a class-agnostic segmentation model
+
+- **Model:** SAM 2.1 (Meta, Apache-2.0), via an isolated environment in the worktree; the source, version, licence and
+  SHA-256 are recorded. hiera-large on the GPU (only when no Phase 7f process runs), hiera-small if it must run on the
+  CPU.
+- **Automatic mask generation** at full resolution: 32 × 32 point grid, predicted-IoU threshold 0.8, stability
+  threshold 0.92, no crops, minimum region area 100 px. The masks are cached per image.
+- **Label map:** masks painted from largest to smallest area, so each pixel carries the smallest mask covering it; 0 =
+  none. Mask boundary = a pixel whose 4-neighbour has a different label.
+- **Cues:**
+  - per step contour (≥ 16 px), the share of its pixels within 2 px of a mask boundary;
+  - per step contour, the share of its Q2 points whose dark and mirrored bright centres carry different non-zero
+    labels;
+  - per pair, its ends (patch centres) in different masks (different labels, neither 0). The pair-level boundary
+    share is that of its crossing contour.
+- **Reported:**
+  - hard edges vs shadow pairs: AUC with CI for the boundary share; recall at validated shadow FPR 1% and 5% (Part B's
+    procedure);
+  - how often the ends of shadow pairs, chromatic m pairs and b pairs fall in different masks;
+  - **refit:** the 8e trees and logistic models with the two contour-level segmentation features and the pair ends
+    flag added to the v1 features (5-fold by image on train, the 8e folds and hyperparameters, reported on val with
+    CIs), against v1 refit identically.

@@ -1,0 +1,474 @@
+#!/usr/bin/env python3
+"""Phase 8i (parallel; CPU only, Part D may use the GPU when free; train + val only). Definitions: METRICS.md "Phase 8i
+(parallel)". Outputs under outputs/phase8i/.
+
+    edge_pipeline/run_cpu.sh tools/phase8i.py h35g    [--workers 20]   # A4 loosened-release cache (label-free; glossy images)
+    edge_pipeline/run_cpu.sh tools/phase8i.py gridA   [--workers 24]   # A: every single setting and combination, merged-band sums
+    edge_pipeline/run_cpu.sh tools/phase8i.py evalA   [--workers 24]   # A: full tables for the singles and the best combination
+    edge_pipeline/run_cpu.sh tools/phase8i.py bundlesA [--workers 20]
+"""
+
+import argparse
+import dataclasses
+import hashlib
+import json
+import sys
+from itertools import product
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from phase8b_regions import labels, pool, sets_of  # noqa: E402
+from edge_pipeline import harness as HA  # noqa: E402
+from edge_pipeline import sources as SRC  # noqa: E402
+from edge_pipeline.hashing import file_sha256  # noqa: E402
+
+OUT = SRC.OUT / "phase8i"
+V1B = SRC.OUT / "bundles"
+BASE = "illum_only_regions_v1"
+CFG_DIR = SRC.ROOT / "configs" / "phase8i"
+R8H = SRC.OUT / "phase8h" / "records"
+CREATED = "2026-11-29T00:00:00"
+A1 = [(1.0, 3.0), (1.0, 4.0), (1.0, 5.0), (2.0, 3.0), (2.0, 4.0), (2.0, 5.0)]      # (r0, cut-off); current (2, 5)
+A2 = [0, 8, 16, 32]
+A3 = [2.0, 3.0, 4.0, 6.0]
+A4 = [None, (6.0, 2.5), (6.0, 3.0), (8.0, 2.5), (8.0, 3.0)]                     # (radius, tau); None = frozen
+CUR = dict(a1=(2.0, 5.0), a2=0, a3=2.0, a4=None)
+
+
+def glossy(stem):
+    return bool(SRC.split_table()[stem].get("glossy_pool"))
+
+
+def name_of(s):
+    parts = []
+    if s["a1"] != CUR["a1"]:
+        parts.append(f"band{s['a1'][0]:g}-{s['a1'][1]:g}")
+    if s["a2"] != CUR["a2"]:
+        parts.append(f"minlen{s['a2']}")
+    if s["a3"] != CUR["a3"]:
+        parts.append(f"rsub{s['a3']:g}")
+    if s["a4"] is not None:
+        parts.append(f"gloss_r{s['a4'][0]:g}_t{s['a4'][1]:g}")
+    return "_".join(parts) or "current"
+
+
+def singles():
+    out = [dict(CUR)]
+    out += [dict(CUR, a1=v) for v in A1 if v != CUR["a1"]]
+    out += [dict(CUR, a2=v) for v in A2 if v != CUR["a2"]]
+    out += [dict(CUR, a3=v) for v in A3 if v != CUR["a3"]]
+    out += [dict(CUR, a4=v) for v in A4 if v is not None]
+    return out
+
+
+# ---------------------------------------------------------------- A4 cache (label-free)
+def release_tau(P, surf, tau):
+    """glossy_h35sb.release_sb with the fit tolerance τ as a parameter (bound, grid and cosine check unchanged)."""
+    import glossy_h35sb as GS
+    import walkthrough_h35 as WH
+    rel = np.zeros(len(surf), bool)
+    for s_ in np.unique(surf):
+        idx = np.flatnonzero(surf == s_)
+        smax = np.percentile(P["pmax"][idx].min(1), GS.PARAMS["bound_pct"])
+        Sk = np.maximum(smax, 0) * np.arange(WH.NS) / WH.NS
+        Sv = np.broadcast_to(np.repeat(Sk[:, None], 3, 1)[None], (len(idx), WH.NS, 3))
+        D = WH.D_of(P, idx, Sv)
+        k = int(np.argmin(np.minimum(D, WH.CLIP).mean(0)))
+        Svec, Dk = np.full(3, Sk[k]), D[:, k]
+        ok = (Svec.max() > 0) & (Dk < tau)
+        if Svec.max() > 0:
+            ok &= WH._cos_rows(P, idx, np.broadcast_to(Svec, (len(idx), 3))) >= WH.COS
+        rel[idx] = ok
+    return rel
+
+
+def _h35g_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    SRC.ie_path()
+    import common as C
+    import glossy_h35sb as GS
+    import major_edges as MJ
+    import make_benchmark as MB
+    import walkthrough_h35 as WH
+    from edge_pipeline import adapters as AD
+    setname, stem, settings = job
+    paths = AD.image_inputs(setname, stem)
+    ev, _, _ = AD.load(setname, stem)
+    img = C.load_rgb(paths["image"])
+    isd = cv2.imread(str(paths["isd"]), cv2.IMREAD_UNCHANGED)
+    raw = np.load(paths["raw"])["illum"].astype(bool)
+    gw = np.load(paths["geom"])["w"].astype(np.float32)
+    mat29 = ev.get("mat.edges_h29").astype(bool)
+    rel_f = ev.get("h35.released").astype(bool)
+    final_f = ev.get("h35.material_final").astype(bool)
+    regions = MB.geom_regions(gw)
+    cand = mat29 & (C.dist_to(raw) <= GS.PARAMS["candidates_px"])
+    out = dict(stem=stem)
+    for radius, tau in settings:
+        rr, cc, rec = MJ.me_stats(img, isd, cand, radius=radius)
+        P = WH.prep(rec)
+        surf, _ = WH.surfaces(P, regions, rr, cc)
+        rel = release_tau(P, surf, tau)
+        rl = np.zeros(mat29.shape, bool)
+        rl[rr[rel], cc[rel]] = True
+        if (radius, tau) == (4.0, 2.0):
+            out["frozen_check"] = bool(np.array_equal(rl, rel_f)) and bool(np.array_equal(WH.released_material(mat29, rr, cc, rel), final_f))
+            continue
+        union = rel_f | rl
+        ys, xs = np.nonzero(union)
+        fin = WH.released_material(mat29, ys, xs, np.ones(len(ys), bool))
+        if (fin & ~final_f).any():
+            raise ValueError(f"{stem}: loosened final material not a subset of the frozen one")
+        d = OUT / "h35g" / f"r{radius:g}_t{tau:g}"
+        d.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(d / f"{stem}.npz", material_final=fin, released_union=union)
+        out[f"r{radius:g}_t{tau:g}"] = dict(n_released_extra=int((union & ~rel_f).sum()), n_material_removed=int((final_f & ~fin).sum()),
+                                            sha=file_sha256(d / f"{stem}.npz"))
+    return out
+
+
+def cmd_h35g(a):
+    jobs = [(s, t) for s, t in SRC.jobs_42() + SRC.jobs_38() if glossy(t)]
+    settings = [(4.0, 2.0)] + [v for v in A4 if v is not None]
+    res = pool(_h35g_one, [(s, t, settings) for s, t in jobs], a.workers)
+    S = dict(n_glossy=len(jobs), frozen_check=int(sum(r["frozen_check"] for r in res)))
+    for v in A4[1:]:
+        k = f"r{v[0]:g}_t{v[1]:g}"
+        man = dict(radius=v[0], tau=v[1], npz_sha256={r["stem"]: r[k]["sha"] for r in sorted(res, key=lambda r: r["stem"])})
+        (OUT / "h35g" / k / "manifest.json").write_text(json.dumps(man, indent=1))
+        S[k] = dict(manifest_sha256=file_sha256(OUT / "h35g" / k / "manifest.json"), extra_released=int(sum(r[k]["n_released_extra"] for r in res)),
+                    material_removed=int(sum(r[k]["n_material_removed"] for r in res)))
+    (OUT / "h35g.json").write_text(json.dumps(dict(summary=S, per_image=res), indent=1))
+    print(json.dumps(S, indent=1))
+    if S["frozen_check"] != len(jobs):
+        raise SystemExit("the unloosened setting does not reproduce the exported release on every glossy image")
+
+
+# ---------------------------------------------------------------- per-image weight-level variants
+def variant_w(b, g0, base_cfg, s, final_cache):
+    """w of setting s on the base bundle's graph: A4 lowers p_mat where the loosened final material drops a node."""
+    from edge_pipeline import policy as PO
+    g = g0
+    if s["a4"] is not None and final_cache.get(s["a4"]) is not None:
+        fin = final_cache[s["a4"]]
+        cur = g0.raster(g0.labels["p_mat"] >= 0.5, False, bool)
+        drop = (cur & ~fin)[g0.rr, g0.cc]
+        g = g0.copy()
+        g.labels["p_mat"] = np.where(drop, np.float32(0), g0.labels["p_mat"]).astype(np.float32)
+    r0, cut = s["a1"]
+    cfg = dataclasses.replace(base_cfg, r_sub=float(s["a3"]), min_relax_len=int(s["a2"]),
+                              weight=dataclasses.replace(base_cfg.weight, r0=float(r0), sigma=float((cut - r0) / 3.0)))
+    out = PO.evaluate(g, b.w_geom_term, cfg)
+    return out.w, out.relaxed
+
+
+def load_image(setname, stem):
+    from edge_pipeline import bundle as BU
+    b = BU.read(V1B / BASE, stem)
+    cfg = HA.policy_config(b)
+    fc = {}
+    if glossy(stem):
+        for v in A4[1:]:
+            with np.load(OUT / "h35g" / f"r{v[0]:g}_t{v[1]:g}" / f"{stem}.npz") as z:
+                fc[v] = z["material_final"].astype(bool)
+    return b, cfg, fc
+
+
+def all_combos(a4_best):
+    return [dict(a1=x, a2=y, a3=z, a4=w) for x, y, z, w in product(A1, A2, A3, [None] + ([a4_best] if a4_best else []))]
+
+
+def _grid_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    setname, stem, pairs, combos = job
+    b, cfg, fc = load_image(setname, stem)
+    w0, _ = variant_w(b, b.graph, cfg, CUR, fc)
+    if not np.array_equal(w0, b.w):
+        raise ValueError(f"{stem}: the current setting does not reproduce the bundle's w")
+    out = {}
+    for s in combos:
+        if s["a4"] is not None and not fc:
+            continue                                               # non-glossy: A4 changes nothing (copied in aggregation)
+        w, _ = variant_w(b, b.graph, cfg, s, fc)
+        c = HA.combined_cells(w, pairs)
+        v = lambda sel, key, wt: float(sum((p["w4"] if wt else 1.0) * c[p["t"]][key] for p in pairs if sel(p)))
+        m, ib = (lambda p: p["type"] == "m"), (lambda p: p["type"] in ("i", "b"))
+        out[name_of(s)] = [v(m, "wrel_long", True), v(m, "wrel_long", False), v(ib, "wrel", True), v(ib, "wrel", False)]
+    den = [float(sum(p["w4"] for p in pairs if p["type"] == "m")), float(sum(1 for p in pairs if p["type"] == "m")),
+           float(sum(p["w4"] for p in pairs if p["type"] in ("i", "b"))), float(sum(1 for p in pairs if p["type"] in ("i", "b")))]
+    return dict(set=setname, stem=stem, glossy=bool(fc), sums=out, den=den)
+
+
+def strip_a4(nm):
+    if "gloss" not in nm:
+        return nm
+    head = nm.split("_gloss")[0]
+    return head if head and not head.startswith("gloss") else "current"
+
+
+def select(res, names):
+    base = rates_named(res, "current")
+    best, best_key = None, None
+    rows = {}
+    for nm, dist in names:
+        r = rates_named(res, nm)
+        dc = sum(base[k]["conf_w"] - r[k]["conf_w"] for k in r)
+        ok = all(base[k]["recall_w"] - r[k]["recall_w"] <= 0.01 for k in r)
+        rows[nm] = dict(rates=r, conf_drop_sum=dc, recall_ok=ok)
+        key = (dc, -dist)
+        if ok and nm != "current" and dc > 0 and (best_key is None or key > best_key):
+            best, best_key = nm, key
+    return best, rows
+
+
+def rates_named(res, nm):
+    out = {}
+    for k, R in sets_of(res).items():
+        num, den = np.zeros(4), np.zeros(4)
+        for r in R:
+            key = nm if nm in r["sums"] else strip_a4(nm)
+            num += np.array(r["sums"][key])
+            den += np.array(r["den"])
+        out[k] = dict(conf_w=float(num[0] / den[0]), conf_u=float(num[1] / den[1]), recall_w=float(num[2] / den[2]), recall_u=float(num[3] / den[3]))
+    return out
+
+
+def dist_cur(s):
+    return (A1.index(s["a1"]) != A1.index(CUR["a1"])) + (s["a2"] != 0) + (s["a3"] != 2.0) + (s["a4"] is not None)
+
+
+def cmd_gridA(a):
+    T = labels()
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    S1 = singles()
+    res1 = pool(_grid_one, [(s, t, T[(s, t)], S1) for s, t in jobs], a.workers)
+    pick = {}
+    for lever, vals in (("a1", A1), ("a2", A2), ("a3", A3), ("a4", A4)):
+        cands = [dict(CUR, **{lever: v}) for v in vals]
+        nm, _ = select(res1, [(name_of(s), abs(vals.index(s[lever]) - vals.index(CUR[lever]))) for s in cands])
+        pick[lever] = nm
+    a4b = next((v for v in A4[1:] if name_of(dict(CUR, a4=v)) == pick["a4"]), None)
+    combos = all_combos(a4b)
+    res2 = pool(_grid_one, [(s, t, T[(s, t)], combos) for s, t in jobs], a.workers)
+    best, rows = select(res2, [(name_of(s), dist_cur(s)) for s in combos])
+    _, rows1 = select(res1, [(name_of(s), 0) for s in S1])
+    S = dict(singles=rows1, pick_single=pick, a4_best=a4b, combos=rows, best_combination=best,
+             rule="largest summed drop in weighted pass/fail confusion (merged band) over the 42 and the 38, weighted pass/fail recall falling ≤ 0.01 on each set")
+    OUT.mkdir(parents=True, exist_ok=True)
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "gridA.json").write_text(txt)
+    L = ["# Phase 8i Part A: grid (merged band, pass/fail, pooled ratios)", "", f"gridA.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.", "",
+         "| setting | confusion 42 / 38 (weighted) | recall 42 / 38 (weighted) | summed confusion drop | recall within 0.01 |", "|---|---|---|---|---|"]
+    for nm, e in rows1.items():
+        r = e["rates"]
+        L.append(f"| {nm} | {r['42']['conf_w']:.3f} / {r['38']['conf_w']:.3f} | {r['42']['recall_w']:.3f} / {r['38']['recall_w']:.3f} | {e['conf_drop_sum']:+.4f} | {e['recall_ok']} |")
+    L += ["", f"Best single value per lever: {pick}.", f"Best combination ({len(combos)} searched): **{best}**."]
+    if best:
+        r = rows[best]["rates"]
+        L.append(f"  confusion 42 / 38 {r['42']['conf_w']:.3f} / {r['38']['conf_w']:.3f}; recall {r['42']['recall_w']:.3f} / {r['38']['recall_w']:.3f}; summed drop {rows[best]['conf_drop_sum']:+.4f}.")
+    top = sorted(((e["conf_drop_sum"], nm) for nm, e in rows.items() if e["recall_ok"]), reverse=True)[:10]
+    L += ["", "Top 10 admissible combinations: " + "; ".join(f"{nm} ({d:+.4f})" for d, nm in top)]
+    (OUT / "gridA.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
+# ---------------------------------------------------------------- full tables for the chosen settings
+def parse(nm):
+    s = dict(CUR)
+    if nm == "current":
+        return s
+    head, _, gl = nm.partition("gloss_")
+    for tok in [t for t in head.split("_") if t]:
+        if tok.startswith("band"):
+            x, y = tok[4:].split("-")
+            s["a1"] = (float(x), float(y))
+        elif tok.startswith("minlen"):
+            s["a2"] = int(tok[6:])
+        elif tok.startswith("rsub"):
+            s["a3"] = float(tok[4:])
+    if gl:
+        r_, t_ = gl.split("_")
+        s["a4"] = (float(r_[1:]), float(t_[1:]))
+    return s
+
+
+def chosen():
+    G = json.loads((OUT / "gridA.json").read_text())
+    names = sorted({n for n in list(G["pick_single"].values()) + [G["best_combination"]] if n})
+    return names, G
+
+
+def _eval_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    import phase6_ab as P6
+    from edge_pipeline import labels as LB
+    from edge_pipeline.hashing import array_sha256
+    setname, stem, pairs, names = job
+    ang = LB.angle_classes(setname, stem, pairs)
+    cls = {p["t"]: ang[p["t"]][1] for p in pairs if p["type"] == "m"}
+    R8 = json.loads((R8H / f"{stem}.json").read_text())
+    c8 = {r["t"]: r["p4"]["cls"] for r in R8["pairs"] if "p4" in r}
+    b, cfg, fc = load_image(setname, stem)
+    a0 = HA.illum_node_set(b)
+    arms = {}
+    for nm in ["current"] + names:
+        w, _ = variant_w(b, b.graph, cfg, parse(nm), fc)
+        cm = HA.combined_cells(w, pairs)
+        arms[nm] = dict(merged=P6.decorate(cm, cls), contour=P6.decorate(HA.combined_cells(w, pairs, long_rule=HA.contour_long_on(w < 0.5, a0)), cls),
+                        w_sha256=array_sha256(w),
+                        by_class={c: [float(sum(p["w4"] for p in pairs if c8.get(p["t"]) == c and cm[p["t"]]["wrel_long"])),
+                                      float(sum(p["w4"] for p in pairs if c8.get(p["t"]) == c))] for c in "ABCDE"},
+                        new_relaxed=float(sum(p["w4"] for p in pairs if p["type"] == "m" and p["t"] not in c8 and cm[p["t"]]["wrel_long"])),
+                        glossy_missed=float(sum(p["w4"] for p in pairs if p["type"] == "i" and not cm[p["t"]]["wrel"])) if fc else 0.0)
+    return dict(set=setname, stem=stem, glossy=bool(fc), arms=arms)
+
+
+def cmd_evalA(a):
+    import phase6_ab as P6
+    T = labels()
+    names, G = chosen()
+    singles_all = [name_of(s) for s in singles() if name_of(s) != "current"]
+    names = sorted(set(names) | set(singles_all))
+    res = pool(_eval_one, [(s, t, T[(s, t)], names) for s, t in SRC.jobs_42() + SRC.jobs_38()], a.workers)
+    forms = P6.forms()
+    S = dict(names=names, chosen=G["pick_single"], best_combination=G["best_combination"], per_set={},
+             w_sha256={r["stem"]: {nm: r["arms"][nm]["w_sha256"] for nm in names} for r in res})
+    for k, R in sets_of(res).items():
+        idx = HA.boot_index(len(R))
+        E = {}
+        for nm in names:
+            e = {}
+            for rule in ("merged", "contour"):
+                Pb = HA.per_image([r["arms"]["current"][rule] for r in R], forms)
+                Pn = HA.per_image([r["arms"][nm][rule] for r in R], forms)
+                e[rule] = dict(rates=HA.rate_table(Pn, idx), delta=HA.delta_table(Pn, Pb, idx))
+            e["by_class"] = {c: [sum(r["arms"][nm]["by_class"][c][0] for r in R), sum(r["arms"]["current"]["by_class"][c][0] for r in R)] for c in "ABCDE"}
+            e["new_relaxed_w"] = float(sum(r["arms"][nm]["new_relaxed"] for r in R))
+            e["glossy_missed_w"] = [float(sum(r["arms"][nm]["glossy_missed"] for r in R)), float(sum(r["arms"]["current"]["glossy_missed"] for r in R))]
+            E[nm] = e
+        E["current"] = dict(rates={rule: HA.rate_table(HA.per_image([r["arms"]["current"][rule] for r in R], forms), idx) for rule in ("merged", "contour")})
+        S["per_set"][k] = E
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "evalA.json").write_text(txt)
+    rows = (("recall_pf", "recall"), ("conf_long_pf", "confusion"), ("recall_cont", "recall (cont.)"), ("conf_long_cont", "confusion (cont.)"),
+            ("conf_long_pf_within_lightness", "conf. lightness m"), ("conf_long_pf_within_chromatic", "conf. chromatic m"))
+    L = ["# Phase 8i Part A: structural levers (weight level; against illum_only_regions_v1)", "", f"evalA.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.", "",
+         f"Best value per lever (registered rule): {G['pick_single']}; best combination: **{G['best_combination']}**.",
+         "Δ = setting − current, weighted [paired 95% CI] (unweighted in brackets after). Merged-band rule; the contour rule's confusion Δ in the last column.", ""]
+    for k, E in S["per_set"].items():
+        cur = E["current"]["rates"]["merged"]
+        L += [f"## The {k}", "", f"Current: recall {cur['recall_pf']['w']['value']:.3f}, confusion {cur['conf_long_pf']['w']['value']:.3f}.", "",
+              "| setting | " + " | ".join(lab for _, lab in rows) + " | confusion, contour rule |", "|" + "---|" * (len(rows) + 2)]
+        for nm in names:
+            d = E[nm]["merged"]["delta"]
+            dc = E[nm]["contour"]["delta"]["conf_long_pf"]["w"]
+            L.append(f"| {nm} | " + " | ".join(f"{d[key]['w']['value']:+.4f} [{d[key]['w']['ci95'][0]:+.4f}, {d[key]['w']['ci95'][1]:+.4f}] ({d[key]['u']['value']:+.4f})" for key, _ in rows)
+                     + f" | {dc['value']:+.4f} [{dc['ci95'][0]:+.4f}, {dc['ci95'][1]:+.4f}] |")
+        L += ["", "Relaxed m weight by Phase 8h class (setting / current), and m weight newly relaxed:", "",
+              "| setting | A hard | B release | C collateral | D offset | E other | new | glossy missed-shadow weight (setting / current) |", "|---|---|---|---|---|---|---|---|"]
+        for nm in names:
+            e = E[nm]
+            L.append(f"| {nm} | " + " | ".join(f"{e['by_class'][c][0]:.1f} / {e['by_class'][c][1]:.1f}" for c in "ABCDE")
+                     + f" | {e['new_relaxed_w']:.1f} | {e['glossy_missed_w'][0]:.1f} / {e['glossy_missed_w'][1]:.1f} |")
+        L.append("")
+    (OUT / "evalA.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
+# ---------------------------------------------------------------- bundles
+def config_for(nm):
+    from edge_pipeline import config as CF
+    s = parse(nm)
+    src = (SRC.ROOT / "configs" / f"{BASE}.yaml").read_text().splitlines()
+    k = 0
+    while k < len(src) and src[k].startswith("#"):
+        k += 1
+    cname = f"illum_only_regions_v1_{nm}"
+    out = [f"# {cname}: {BASE} with Phase 8i Part A setting {nm} (parallel; weight level; regions v1 unchanged). Not adopted."]
+    for ln in src[k:]:
+        st = ln.strip()
+        if st.startswith("name:") and not ln.startswith(" "):
+            ln = f"name: {cname}"
+        elif st.startswith("r_sub:") and ln.startswith("  r_sub"):
+            ln = f"  r_sub: {s['a3']}"
+        elif st.startswith("r0:") and ln.startswith("    r0"):
+            ln = f"    r0: {s['a1'][0]}"
+        elif st.startswith("sigma:") and ln.startswith("    sigma"):
+            ln = f"    sigma: {(s['a1'][1] - s['a1'][0]) / 3.0!r}"
+        if ln.startswith("# reserved slots") and s["a4"] is not None:
+            from edge_pipeline.resolvers.h35sb_glossy import cache_dir
+            sha = file_sha256(cache_dir(*s["a4"]) / "manifest.json")
+            out += ["  - name: h35sb_glossy          # Phase 8i A4: glossy-only loosened release (weight only)", "    enabled: true", "    params:",
+                    f"      radius: {s['a4'][0]}", f"      tau: {s['a4'][1]}", f"      cache_sha256: \"{sha}\"", ""]
+        out.append(ln)
+        if st.startswith("r_sub:") and ln.startswith("  r_sub") and s["a2"]:
+            out.append(f"  min_relax_len: {s['a2']}                    # Phase 8i A2")
+    CFG_DIR.mkdir(parents=True, exist_ok=True)
+    (CFG_DIR / f"{cname}.yaml").write_text("\n".join(out) + "\n")
+    cfg = CF.load(CFG_DIR / f"{cname}.yaml")
+    assert cfg.policy.r_sub == s["a3"] and cfg.policy.min_relax_len == s["a2"] and cfg.policy.weight.r0 == s["a1"][0]
+    return cname, CF.config_hash(cfg)
+
+
+def _bundle_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline import bundle_reader as BR
+    from edge_pipeline import config as CF
+    from edge_pipeline import pipeline as PL
+    from edge_pipeline import writer as WR
+    from edge_pipeline.hashing import array_sha256
+    from edge_pipeline.provenance import LOCK
+    cname, setname, stem, out_dir = job
+    cfg = CF.load(CFG_DIR / f"{cname}.yaml")
+    run = PL.run(cfg, setname, stem)
+    b = WR.bundle_from_run(run, cfg, created=CREATED)
+    b.write(out_dir)
+    lock = file_sha256(LOCK)
+    r = BR.read_bundle(out_dir, stem, expect_env_hash=lock)
+    with np.load(Path(out_dir) / f"{stem}.npz") as z:
+        na = {k: z[k] for k in z.files}
+    with np.load(V1B / BASE / f"{stem}.npz") as z:
+        oa = {k: z[k] for k in z.files}
+    keys = sorted(k for k in oa if k.startswith("region/")) + ["group_ids", "isd", "w_geom_term"]
+    same = all(k in na and na[k].dtype == oa[k].dtype and na[k].shape == oa[k].shape and na[k].tobytes() == oa[k].tobytes() for k in keys)
+    return dict(config=cname, stem=stem, content_hash=b.content_hash(), w_sha256=array_sha256(b.w), reader_ok=r["content_hash"] == b.content_hash(),
+                env_hash_is_lock=b.provenance["env"]["env_hash"] == lock, base_arrays_identical=bool(same))
+
+
+def cmd_bundlesA(a):
+    names, G = chosen()
+    E = json.loads((OUT / "evalA.json").read_text())["w_sha256"]
+    hs = dict(config_for(nm) for nm in names)
+    cmap = {f"illum_only_regions_v1_{nm}": nm for nm in names}
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    r1 = pool(_bundle_one, [(c, s, t, str(OUT / "bundles" / c)) for c in hs for s, t in jobs], a.workers)
+    keys = ("reader_ok", "env_hash_is_lock", "base_arrays_identical", "w_equals_eval")
+    for r in r1:
+        r["w_equals_eval"] = E[r["stem"]][cmap[r["config"]]] == r["w_sha256"]
+    S = {c: dict(n=sum(1 for r in r1 if r["config"] == c), config_hash=hs[c], **{k: sum(r[k] for r in r1 if r["config"] == c) for k in keys},
+                 sha256_sorted_content_hashes=hashlib.sha256("\n".join(sorted(f"{r['stem']}:{r['content_hash']}" for r in r1 if r["config"] == c)).encode()).hexdigest())
+         for c in hs}
+    S["pass"] = all(S[c][k] == len(jobs) for c in hs for k in keys)
+    (OUT / "bundlesA.json").write_text(json.dumps(dict(summary=S, run1=r1), indent=1))
+    print(json.dumps(S, indent=1))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for n, wk in (("h35g", 20), ("gridA", 24), ("evalA", 24), ("bundlesA", 20)):
+        p = sub.add_parser(n)
+        p.add_argument("--workers", type=int, default=wk)
+    a = ap.parse_args()
+    dict(h35g=cmd_h35g, gridA=cmd_gridA, evalA=cmd_evalA, bundlesA=cmd_bundlesA)[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

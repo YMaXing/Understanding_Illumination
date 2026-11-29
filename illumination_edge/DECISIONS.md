@@ -7678,3 +7678,39 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - Part 2's class order makes "wide penumbra" absorb offset pairs. The post-hoc breakdown above is descriptive.
   - Part 4's material-boundary orientation is the normal to the pair segment. For pairs drawn obliquely across the
     edge, θ is overstated, which moves pairs from A/D to C.
+
+## 2026-11-29: Phase 8i (parallel): scope and registration (before the first labelled computation)
+
+- **Scope (owner-approved):** Part A, cheap structural levers (weight level, then bundles); Part B, built-but-unused
+  cues on the hard material edges; Part C, typed geometric evidence; Part D, a class-agnostic segmentation model.
+  Order A, B, C, D; stop after D (or after C if D cannot run). Nothing adopted.
+  - Branch prep-8i from prep-8h HEAD (0b9eb54). CPU only. Part D may use the GPU only while no Phase 7f process runs.
+    At the start a Phase 7f run (phase7f_runs.py, stage 1) held the GPU. Its worktree and outputs are not touched.
+- **Definitions, grids, rules and thresholds:** METRICS.md "Phase 8i (parallel)".
+- **Code (Part A):** policy field min_relax_len (A2; hashed only when set; one shared function now computes the
+  evidence ramp for the policy and the harness), resolver h35sb_glossy (A4), tools/phase8i.py. 141 tests pass, 1 new.
+- **Label-free work before this entry:** the A4 cache.
+  - With the frozen radius and tolerance, the re-run reproduces the exported release and final material bit for bit
+    on all 17 glossy images.
+  - The loosened settings remove 4,056 / 4,749 / 5,791 / 6,489 more material pixels (radius 6 / 6 / 8 / 8, τ 2.5 / 3 /
+    2.5 / 3; h35g.json).
+- **Choices (mine):**
+  - **A1:** "fades out by 5 px" is the kernel's cut-off r0 + 3σ, so σ = (cut-off − r0)/3.
+  - **A2:** "step contours" are the graph's step contours (8-connected step.raw components), measured in pixels.
+  - **A4:**
+    - "The window used to estimate the offset" is the half-disk statistics radius. "The offset-fit tolerance" is τ.
+      The grid is {6, 8} px × τ {2.5, 3}.
+    - The loosened release is added to the frozen one (union), so it only ever releases more.
+    - It acts on the weight only. Regions stay those of the frozen release, so every Part A bundle keeps regions v1.
+  - **Selection rule:** confusion and recall are the combined metric's weighted pass/fail rates on the merged band,
+    pooled per set. "Largest drop" is summed over the two sets. A lever whose best does not improve keeps its
+    current value and gets no bundle.
+  - **Part B:**
+    - "Validated" thresholds come from the val shadow pairs, at pair level.
+    - The softness, normal-change and θ directions are fixed on train.
+  - **Part C:**
+    - Segments are cut by connected component and a 16 × 16 network-pixel grid.
+    - The fold tolerance is 0.3 log units.
+    - Untypable segments (no ρ, or no fit) count as material.
+  - **Part D:** the model runs in a separate environment in the worktree, so no environment the GPU session uses is
+    modified.

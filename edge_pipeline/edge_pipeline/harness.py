@@ -58,8 +58,7 @@ def illum_node_set(bundle) -> np.ndarray:
     and the EDT path on that set reproduces the bundle's w_illum_term bit for bit."""
     cfg = policy_config(bundle)
     g, wc = bundle.graph, cfg.weight
-    sup = PO.effective_suppressed(g, cfg)
-    a = PO.evidence_ramp(np.where(sup, np.float32(0), g.labels["p_illum"]).astype(np.float32), wc.evidence_ramp)
+    a, _ = PO.illum_a(g, cfg)
     if not np.all((a == 0) | (a == 1)):
         raise HarnessError(f"{bundle.stem}: a is not binary; legacy_illum_only is undefined")
     m = g.raster(a == 1, False, bool)
