@@ -1353,7 +1353,14 @@ def _ext_segformer(stem, lab, ids, ctx):
     return label_features("segformer", L_, stem, lab, ids)
 
 
+def _ext_vistas(stem, lab, ids, ctx):
+    with np.load(EXT / "maskformer_vistas" / f"{stem}.npz") as z:
+        L_ = z["label"]
+    return label_features("vistas", L_, stem, lab, ids, marking={23, 24})
+
+
 EXT_MODELS = {"pidinet": (("ext_pidinet_mean",), _ext_pidinet),
+              "maskformer_vistas": (("ext_vistas_bshare", "ext_vistas_sides", "ext_vistas_marking"), _ext_vistas),
               "segformer": (("ext_segformer_bshare", "ext_segformer_sides"), _ext_segformer)}
 
 

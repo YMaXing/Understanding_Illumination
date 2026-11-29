@@ -60,7 +60,26 @@ class SegFormer:
         return dict(label=up.argmax(1)[0].numpy().astype(np.uint8))
 
 
-HANDLERS = dict(pidinet=PiDiNet, segformer=SegFormer)
+class MaskFormerVistas:
+    """MaskFormer (ResNet-50) on Mapillary Vistas (transformers): the model's own processor; the semantic map from
+    post_process_semantic_segmentation at the image size (uint8 class ids 0–64)."""
+
+    def __init__(self):
+        from transformers import MaskFormerForInstanceSegmentation, MaskFormerImageProcessor
+        rec = json.loads((MODELS / "maskformer_vistas" / "model_record.json").read_text())
+        self.proc = MaskFormerImageProcessor.from_pretrained(rec["path"])
+        self.m = MaskFormerForInstanceSegmentation.from_pretrained(rec["path"]).eval()
+
+    def __call__(self, img):
+        W, H = img.size
+        x = self.proc(images=img, return_tensors="pt")
+        with torch.no_grad():
+            out = self.m(**x)
+        sem = self.proc.post_process_semantic_segmentation(out, target_sizes=[(H, W)])[0]
+        return dict(label=sem.numpy().astype(np.uint8))
+
+
+HANDLERS = dict(pidinet=PiDiNet, segformer=SegFormer, maskformer_vistas=MaskFormerVistas)
 
 
 def main():

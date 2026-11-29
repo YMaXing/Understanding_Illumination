@@ -1961,3 +1961,14 @@ record in ~/.cache/phase8j_models/segformer/model_record.json):
     another class);
   - ext_<m>_sides: the share of the contour's Q2 sample points whose dark and mirrored bright centres carry different
     classes (the Part 1 sides feature, on class labels).
+
+**Model 4, street-scene segmentation with marking classes: MaskFormer ResNet-50 on Mapillary Vistas**
+(facebook/maskformer-resnet50-vistas @ ae4b8c25, the smallest backbone found; Mask2Former Swin-L is the only
+alternative):
+- Licence: the model card states none; the source repository facebookresearch/MaskFormer is CC BY-NC 4.0
+  (non-commercial, research permitted).
+- Weights pytorch_model.bin SHA-256 `ec3e4f6b…`; record in ~/.cache/phase8j_models/maskformer_vistas/model_record.json.
+- Settings: the model's own processor; the semantic map from post_process_semantic_segmentation at the image size (65
+  classes); 1.2 s per image on CPU. Run in the existing segmentation environment, nothing installed.
+- Features: ext_vistas_bshare and ext_vistas_sides (as model 3); ext_vistas_marking = the share of the contour's Q2
+  points with either side in a marking class: 23 "Lane Marking - Crosswalk", 24 "Lane Marking - General".
