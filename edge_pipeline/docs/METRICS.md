@@ -1477,3 +1477,101 @@ stated), weighted by w4 and unweighted, with paired 95% image-bootstrap CIs.
     Otherwise missing.
 - **Separation:** within the glossy images, metal/glass m pairs (positive) vs other m pairs: AUC per cue with 95%
   image-bootstrap CIs; missing values excluded, coverage reported.
+
+## Phase 8h (parallel): relaxed material edges, detector misses, geometry as a complement (registered 2026-11-29, before the first labelled computation)
+
+Branch prep-8h. CPU only. Train + val only; the 42 and the 38 separately; counts and w4 weights throughout.
+Diagnostics only: nothing adopted, no bundles. Code: `tools/phase8h.py`. Outputs: `edge_pipeline/outputs/phase8h/`.
+
+**Common definitions** (all on the illum_only_regions_v1 bundles):
+- **Edge point e:** a + edge_pos · u, u the unit a→b direction. **Zone:** the combined metric's band (within 1 px of
+  the segment, within ±2 px of edge_pos along it).
+- **Relaxing nodes:** the illumination node set {a = 1} (harness.illum_node_set). **Material evidence:** final =
+  p_mat ≥ 0.5 nodes of the bundle graph; H29 = mat.edges_h29 (before H35-SB); released / dropped = h35.released /
+  h35.dropped_short (illum_only starts from H29, so the exported sets apply).
+- **Relaxed m pair:** counted in the pass/fail confusion, merged-band rule (some zone pixel with w < 0.5 on the long
+  map). **Missed shadow pair:** an i pair with no zone pixel w < 0.5 (pass/fail recall miss, merged band).
+- **No step response:** no step.raw pixel within 3 px of e.
+- **Glossy:** the split's glossy_pool flag. **m class:** lightness-like / chromatic (angle classes).
+- Shares carry 95% image-bootstrap CIs where stated; class tables give counts and weights.
+
+### Part 4: what are the relaxed material edges
+
+- **p\*** = the relaxing node nearest e; d\* = its distance (px).
+- **Orientation:** the PCA major axis of the relaxing-node pixels within 5 px of p\* on p\*'s 8-connected relaxing
+  piece (≥ 3 px, else undefined); θ = the angle between it and the material boundary at the crossing, taken as the
+  normal to u, folded to 0–90°.
+- **Classes, first match in this order:**
+  - **B, H35-SB release:** an H29 pixel within r_sub (2 px) of p\* and no final material pixel within 2 px of p\*: the
+    evidence that would have suppressed p\* was removed. Sub-tag release or piece drop: the removal set of the
+    nearest removed H29 pixel.
+  - **A, misclassified own edge:** d\* ≤ 2, θ ≤ 30°, and no material evidence (final) within 6 px of p\*.
+  - **D, offset:** d\* ≤ 2, θ ≤ 30°, and final material evidence 2–6 px from p\* (beyond r_sub).
+  - **C, collateral:** θ > 30° with d\* ≤ 5, or 2 < d\* ≤ 5 (a nearby shadow or a texture band, not the material edge
+    itself).
+  - **E, other:** d\* > 5, or the orientation undefined with d\* ≤ 2.
+  - "Lies 3–5 px away" is read as 2 < d\* ≤ 5, so no gap is left between A/D and C.
+- **Splits:** every class by lightness-like vs chromatic and glossy vs non-glossy; counts and weights.
+- **Class A and the score:** the contour score (the 8f contour-score cache, log-odds; out of fold on train) of p\*'s
+  step contour (step.raw ≥ 16 px, cues numbering; none if p\* is on a shorter contour). Reported: quantiles, and the
+  share of A pairs at or above t_val5. t_val5 is the threshold whose validated edge-level shadow FPR is 5%: the
+  weighted 95th percentile of the val shadow pairs' edge scores, with the Phase 8g Part 2 train classifier's weights
+  (clipped as there). Ruling 3.
+
+### Part 5: geometry as a complement to the other detectors
+
+- **Channels** (network resolution, nearest-upsampled): occlusion = geom depth_edge_mask; fold = geom fold_w_net <
+  0.5; Laplacian = geom laplacian_w_net < 0.5 (each channel's own weight below 0.5, the cut of the attribution
+  diagnostic).
+- **Coincidence:** a channel pixel within 3 px of e (registered radius). Crossing (Phase 8g's definition, for
+  comparison): the segment within 2 px of the channel.
+- **Misses coinciding with each channel** (share of the group, counts and weights): (a) m pairs with no final material
+  pixel within 3 px of e; (b) missed shadow pairs; (c) no-step shadow pairs and no-step m pairs; (d) the relaxed m
+  pairs by Part 4 class.
+- **Pair types** coinciding with and crossing each channel: lightness-like m, chromatic m, b, i, others.
+- **Candidate value:**
+  - **as material evidence:** added = group (a) pairs that coincide; harm = i pairs that coincide, and among them those
+    now relaxed (pass/fail), which would be lost;
+  - **as an illumination candidate:** added = missed shadow pairs that coincide; harm = m pairs not now relaxed
+    (pass/fail confusion) that coincide, which would newly relax.
+
+### Part 3: why shadows are missed (glossy vs non-glossy)
+
+- Each missed shadow pair, first match in this order:
+  - **no step response;**
+  - **switched off by material evidence:** every step.raw pixel within 3 px of e is a suppressed step node and none is
+    relaxing. The suppressing material = final-material pixels within 2 px of those step pixels. Per pair, the reason
+    held by most suppressing pixels:
+    - not an H35-SB candidate, on a material piece with no released pixel (untouched);
+    - not a candidate, on a piece where some pixels were released (the remainder survived the piece drop, ≥ 10 px);
+    - a candidate not released: surface fit failed (S ≤ 0 or undefined), else D(S) ≥ 2, else cos < 0.5 (the first
+      failing test in that order).
+  - **relaxed, below the pass threshold:** some zone pixel with w < 1 (all ≥ 0.5);
+  - **other.**
+
+### Part 2: what no-step shadow pairs look like
+
+- For each shadow pair with no step response, report:
+  - **darkening along n:** (dark − bright) · n̄ from the patch medians, n̄ = unit(isd_a + isd_b);
+  - **step response at σ 8, 16, 32:** the step detector's own step test (edges/step_edges: preprocess to log luma,
+    smooth_and_gradient at σ for the direction, smoothing at a = max(σ, 4), contrast |S_a(x + d n) − S_a(x − d n)|
+    with d = 3a); the maximum over the pixels within 3 px of e;
+  - **distance** from e to the nearest step.raw pixel;
+  - **concavity:** κ = −∇²D / D, D the DA3 depth smoothed with σ = 1 network px; the maximum over the 3 × 3 network
+    pixels around e.
+- **Classes, first match:**
+  - **wide penumbra:** the response at σ 16 or 32 ≥ ln 1.4 (the detector's own step ratio);
+  - **shallow:** |darkening| < ln 1.4;
+  - **offset:** the nearest step.raw pixel 3–8 px from e;
+  - **concavity:** κ ≥ the image's 90th percentile of κ over valid, non-sky network pixels;
+  - **other.**
+- Every flag is also reported on its own (the classes overlap).
+
+### Part 1: shadow pairs crossing occlusion edges
+
+- For each shadow pair crossing the occlusion mask (Phase 8g: segment within 2 px): the distance along the segment
+  from the crossing to edge_pos, using the crossing position nearest edge_pos.
+- **Classes:** at the edge (≤ 3 px: a mask offset or a genuine depth step), or elsewhere on the segment (an unrelated
+  crossing).
+- **Contact sheet:** one crop per pair (96 × 96 px around e; the image tone-mapped by log and a 1–99% stretch; the
+  segment, e and the occlusion mask overlaid), labelled with the stem and coordinates.

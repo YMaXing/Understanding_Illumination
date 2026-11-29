@@ -7572,3 +7572,28 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
 - **Ruling 3:** score thresholds will be chosen by their validated false-positive rate, not the nominal one.
 - **Ruling 4:** dropped: the normal-based shading prior, and reflection detection from cheap cues.
 - **Ruling 5:** missed shadows in glossy images get diagnosed (Part 3).
+
+## 2026-11-29: Phase 8h (parallel): registration (before the first labelled computation)
+
+- **Rules:** METRICS.md "Phase 8h (parallel)". Code: tools/phase8h.py, plus tools/phase8h_step.py, which runs in the step
+  detector's environment (edges/.venv: scikit-image is not in the metrics env) with the same CPU and thread caps.
+- **Label-free / smoke work before this entry:** 2 images, to check the records build (one read of their pairs; no
+  tables computed).
+- **Choices (mine):**
+  - **Relaxed m pair** = counted in the pass/fail confusion (merged band, long map), the metric that reports it;
+    **missed shadow** = the pass/fail recall miss.
+  - **Part 4:**
+    - The relaxing node "nearest its crossing" is the one nearest the edge point. The material boundary's
+      orientation at the crossing is the normal to the pair's segment, since pairs are drawn across the edge.
+    - Class order B, A/D, C, E. A requires no final material within 6 px, and D material at 2–6 px. A relaxing node
+      with final material within 2 px is suppressed, so "no material within r_sub" holds for every relaxing node
+      not in B.
+    - "3–5 px away" is read as 2 < d\* ≤ 5, so no distance falls between A/D and C.
+  - **Score threshold (ruling 3):** the validated 5% threshold is the weighted 95th percentile of the val shadow pairs'
+    edge scores, under Phase 8g's reweighting. It is chosen on val by construction.
+  - **Part 5:** the fold and Laplacian channels are each channel's own weight below 0.5 (the geometry exporter's
+    attribution cut). "Material evidence near the crossing" uses the registered 3 px radius.
+  - **Part 3:** "piece drop" as a reason for no release is read as a material piece that kept ≥ 10 px after its
+    candidates were released.
+  - **Part 2:** the step response is the detector's two-sided step test without its Canny stage, at σ 8, 16, 32; σ 32
+    is beyond the detector's own scales (2–16). Concavity is relative to each image's own 90th percentile.
