@@ -8040,3 +8040,52 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   22,575. The median contour r is 16. By relaxing pixels, r = 2 holds 306k and r ≥ 16 holds 312k.
 - **Reading:** under the fitted band, half of the image relaxes. The fitted σ_b runs at the top of its range on many
   contours, so a third of the contours get the 30 px cap. Confusion on material roughly doubles.
+
+## 2026-11-29: Phase 8j (parallel): Part 11 results, cap 16, and Part 10 results (models 1–5, combined)
+
+- **Part 11, cap 16** (part11_cap16_cap30.json `95b88055…`, all four 7g sets in one run; the cap-30 rows equal the
+  earlier run). Against the current illum_only bundles (weighted Δ, merged band [CI]):
+  - **No relax rule:**
+    - the 42: recall +0.037 [+0.022, +0.054]; confusion +0.282 [+0.215, +0.350], from 0.478 to 0.760;
+    - the 38: recall +0.018 [+0.009, +0.030]; confusion +0.368 [+0.295, +0.436], from 0.412 to 0.780.
+  - **With the 10% score rule:**
+    - the 42: recall −0.003 [−0.040, +0.028]; confusion +0.224 [+0.166, +0.288], to 0.702;
+    - the 38: recall −0.022 [−0.078, +0.014]; confusion +0.296 [+0.216, +0.375], to 0.708.
+  - **Relaxed area (w < 0.5):** 0.430 (the 42) and 0.369 (the 38), against 0.554 and 0.486 at cap 30.
+  - **m newly relaxed** (no 8h class): 390.6 weight on the 42 and 196.7 on the 38. The 8h classes are again unchanged.
+  - **m pairs inside a band ≥ 16 px:** 887.7 of 1,376.8 weight (the 42) and 347.8 of 529.3 (the 38).
+  - **Band widths:** the cap moves every contour above 16 to 16. On the 42, 33,716 contours sit at 16, 59% of the
+    relaxing contours with a band; 2 px: 19,428.
+  - **Reading:** capping at 16 roughly halves the excess relaxed area against cap 30. Confusion still rises by about 0.3
+    for a 0.02–0.04 recall gain. The 10% score rule removes the recall gain and only part of the confusion.
+- **Part 10, external models** (CPU; each model's report in outputs/phase8j/ext/<model>/report.md):
+
+  | model | val recall @ OOF 5% (adopted 0.347) | gain | val AUC change | single features (hard edges vs shadows, AUC 42 / 38) |
+  |---|---|---|---|---|
+  | 1. PiDiNet tiny-l (boundaries) | 0.446, FPR 0.053 | **+0.099** | +0.018 | mean boundary prob. 0.61 / 0.40 (direction: lower on material) |
+  | 2. Shadow detector | — | — | — | not run (see below) |
+  | 3. SegFormer-B0 ADE20K | 0.347, FPR 0.037 | +0.000 | −0.001 | boundary share 0.56 / 0.35; sides 0.46 / 0.66 |
+  | 4. MaskFormer R50 Mapillary Vistas | 0.314, FPR 0.037 | −0.033 | −0.011 | boundary 0.46 / 0.64; sides 0.48 / 0.68; marking 0.52 / 0.54 |
+  | 5. Apple DMS46 (materials) | 0.307, FPR 0.050 | −0.040 | +0.003 | boundary 0.52 / 0.62; sides 0.55 / 0.67 |
+
+  - Reports SHA-256: pidinet `b8b1575f…`, segformer `b382a4ca…`, maskformer_vistas `ccda1a3b…`, dms46 `8c635718…`,
+    combined `4b072ec3…`.
+  - **Combined refit** (registered rule: models gaining ≥ +0.02): PiDiNet only. Val AUC 0.853 [0.779, 0.929] against
+    0.835; val recall at the out-of-fold 5% threshold 0.446 against 0.347; realised val FPR 0.053.
+  - **Model 2 (shadow detector) was not run:**
+    - No licensed, ungated SBU / ISTD model on the model hub.
+    - BDRAR, MTMT and Unveiling-Deep-Shadows declare no licence. DSC's weights need a university OneDrive login.
+    - SynShadow (MIT) offers DSDNet++ fine-tuned on ISTD, and was downloaded. Its constructor also loads a separate
+      ResNeXt-101 backbone file. The fine-tuned checkpoint holds those weights, but running it needs a local patch of
+      the downloaded code. The session's permission system refused that step. The code is unmodified and nothing was
+      evaluated. Owner decision pending.
+  - **Environments:** all four models ran in the existing segmentation environment with no new package (torch 2.14.1,
+    torchvision 0.29.1, transformers 5.5.4). Model files and records are in ~/.cache/phase8j_models/<model>/
+    (model_record.json each: source, version, licence, SHA-256). Inputs are the Phase 8i 8-bit tone-mapped PNGs; DMS46
+    and SegFormer resize internally as their authors specify.
+  - **Timing (CPU, per image):** PiDiNet 0.6 s, SegFormer 0.4 s, MaskFormer 1.2 s, DMS46 1 s. No downscale was needed.
+  - **[flag, mine]**
+    - PiDiNet's gain is large for a feature that is weak and inconsistent on its own (AUC below 0.5 on the 38). Val is
+      only 20 images, so it should be confirmed on more data before it is relied on.
+    - The semantic, street-scene and material models' sides features are better on the 38 than on the 42, but add
+      nothing to the score.

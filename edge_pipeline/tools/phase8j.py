@@ -1499,6 +1499,30 @@ def render_ext(S, title):
     return L
 
 
+def cmd_extcombined(a):
+    """The registered combined refit: the adopted score plus every model whose single refit gained ≥ +0.02 val recall at 5%."""
+    gains = {}
+    for mdl in EXT_MODELS:
+        f = EXT / mdl / "report.json"
+        if f.exists():
+            gains[mdl] = json.loads(f.read_text())["gain"]["d_val_recall5"]
+    inc = sorted(m for m, g in gains.items() if g >= 0.02)
+    S = dict(single_gains=gains, included=inc)
+    if inc:
+        S |= ext_eval(None, a.workers, extra_models=inc)
+    txt = json.dumps(S, indent=1, default=float)
+    (EXT / "combined").mkdir(parents=True, exist_ok=True)
+    (EXT / "combined" / "report.json").write_text(txt)
+    L = ["# Phase 8j Part 10: combined refit", "", f"report.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.", "",
+         "Single-model gains in val recall at the out-of-fold 5% threshold: " + ", ".join(f"{m} {g:+.3f}" for m, g in gains.items()) + ".",
+         f"Included (gain ≥ +0.02): {inc or 'none'}.", ""]
+    if inc:
+        S["single"] = {}
+        L += render_ext(S, "Combined: adopted score + " + ", ".join(inc))[2:]
+    (EXT / "combined" / "report.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def cmd_ext(a):
     S = ext_eval(a.model, a.workers)
     S["model_record"] = json.loads((Path.home() / ".cache" / "phase8j_models" / a.model / "model_record.json").read_text()) if (Path.home() / ".cache" / "phase8j_models" / a.model / "model_record.json").exists() else None
@@ -1517,12 +1541,14 @@ def main():
     for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g", "part6", "part7", "part8", "part9", "part11"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
+    p = sub.add_parser("extcombined")
+    p.add_argument("--workers", type=int, default=24)
     p = sub.add_parser("ext")
     p.add_argument("--model", required=True)
     p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext, extcombined=cmd_extcombined)[a.cmd](a)
 
 
 if __name__ == "__main__":
