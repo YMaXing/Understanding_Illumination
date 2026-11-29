@@ -6755,3 +6755,50 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     - the failure shapes of failing material pairs;
     - convergence (gap tolerance, iterations, trajectory, timing).
   - Stop after stage 2 (and Part D, if it ran). Report in plain language.
+
+## 2026-11-29: Phase 7f stopped by the owner after stage 1 (branch training)
+
+"Phase 7f stopped by the owner after stage 1; the loss design is being revised before any further loss-level runs."
+
+- **The stop:**
+  - Stage 2 was stopped at the owner's instruction (12:17 local). Every completed run is kept; the run in flight was
+    cut off and has no record.
+  - Part D (the b-edge variant) is skipped. Its READY file had already appeared.
+  - Nothing else is started.
+- **Registrations and code:**
+  - 36521df: the Phase 7f scope and definitions.
+  - The layer-1 normal revision, an owner decision before any run: the fitted contour normal replaces the cached
+    material-detector orientation, which was more than 45° off at 32–53% of sample points. It is in d33e555, with
+    the loss, the solver, the sample builder and the tests.
+  - Reading the Phase 8f B bundles read-only in the prep worktree was owner-approved.
+  - Graders: 56df3fc and cbbf823.
+  - Unit tests:
+    - all pass;
+    - synthetic scene: the shadow step in reflectance falls from 0.580 to 0.055, under the 0.058 threshold;
+    - texture correlation ≥ 0.994;
+    - the solver does not meet the gap tolerance within 30,000 iterations on that scene.
+- **Stage 1** (45 configurations × the 6 Phase 7e images; trivial Split 0.500):
+  - Every configuration is worse than trivial (Split 0.675–0.761), and worse than the old material term on the same
+    images (0.602 at λ_m 3, 0.609 at λ_m 10).
+  - No run met the gap tolerance within 30,000 iterations; Split settles within 10,000–20,000 in most.
+  - **The best:** the Phase 8f 10% relax rule with continuity alone (λ_a 0). Split 0.675 at λ_c 3 and 10, 0.677 at
+    λ_c 1. The anchor (λ_a > 0) made things worse at every setting.
+  - **Shadow pairs:** 91–98% fail.
+    - Layer 1 does make reflectance continuous at its sample points: the median cross-edge difference falls from
+      0.51–0.77 in log I to 0.01–0.04 in log R.
+    - 82% of shadow pairs have a sample within 3 px.
+    - But the pair-level residual stays above τ: the median E on shadow pairs is 0.21–0.25, against 1.96 for trivial.
+      The residual lies beyond the ±4 px patches (soft penumbrae, shading).
+  - **Material pairs:** 38–61% fail.
+    - The edge label predicts the outcome (best configuration): relaxed material edges fail 72 / 96, against 5 / 108
+      for edges not relaxed; phi 0.72.
+    - Failing material pairs are texture-like 49%, ramp 31% and step 19%.
+- **Partial stage 2** (the top 3, on the 21 train images finished for all three; no val image was reached):
+  - Train Split 0.706 [0.657, 0.745] (λ_c 3 and 10) and 0.707 (λ_c 1), against trivial 0.500 on the same images.
+  - Shadow-pair error 0.985–0.987, material-pair error 0.427. No run met the gap tolerance.
+  - The beats-trivial gate is not met; the val half was not reached.
+  - Phase 7d's old term (a·n) on all 60 train images, for reference: 0.672 (λ_m 3), 0.661 (λ_m 10).
+- **Outputs:**
+  - `training/outputs/phase7f/stage1.json` (`f4e36341a5a4590de1c517578adf9eab572e67fcd5f9199e6e09175ae0fdd33e`)
+  - `training/outputs/phase7f/stage2_partial.json` (`85eab8859df508faa08036bc7c5a8aed72152e142339f160d649da4c340393db`)
+  - Runs, snapshots and sample caches: `training/outputs/phase7f/`.
