@@ -1749,18 +1749,22 @@ The owner's pinned definition, registered verbatim (it supersedes an earlier rea
 - **Geometry:** the normal at each point is the minor PCA axis of the component's pixels within 5 px. Each point has
   two strips, one per side, 8 px wide (8 lines parallel to the normal, 1 px apart, centred on the point) and D = 32 px
   deep. They start at d0 = r + 3 (just outside the cut-off r + 2, r = the point's contour σ\*).
-- **Region-clipping fallback:** the two strips' start centres (point ± d0·n) lie in different v1 regions, or one lies
-  outside the image or in region 0.
+- **Region-clipping fallback:** a strip's start region is the majority non-zero v1 label of its first row (the 8
+  pixels at depth 0), as in Phase 7g's registered strips. A point falls back when its two strips' start regions
+  differ, or either has none (outside the image or region 0).
   - Reported: the share of sample points.
   - Reported, for shadow pairs: the share whose nearest sample point within 8 px of the edge point falls back. Pairs
     with no sample point within 8 px are counted separately.
 - **Truncation-only alternative:** each strip advances step by step (depth 1 … 32). It stops before the first depth
-  at which any of its 8 pixels is final material evidence (p_mat ≥ 0.5), inside a relaxation band (w < 1), sky,
-  invalid or saturated, or outside the image.
+  at which any of its 8 pixels is: material evidence (a p_mat ≥ 0.5 node within 2 px, Phase 7g's "m(x) ≥ 0.5"), inside
+  a relaxation band (w < 1), sky, invalid or saturated, or outside the image.
   - Reported: the mean reachable depth; the share reaching 32.
   - Region crossing: the strip's centre line changes v1 region within its reachable depth. Reported: the share of
-    strips that cross, and among those the share with final material evidence within 2 px of the first changed pixel
-    (the boundary marked).
+    strips that cross. Strips stop at material evidence, so no crossing they reach has material within 2 px by
+    construction. Reported instead: the share of crossings with final material within 4 px of the first changed
+    pixel (weakly marked); the rest are unmarked.
+  - (Amended before the first labelled computation of Part 5, to match Phase 7g's registered strip definitions: the
+    2 px material evidence and the first-row majority start region.)
   - **Risk:** lightness-like m pairs with no final material within 3 px of the edge point, whose edge point lies within
     1 px of a reachable truncation-only strip pixel. Reported as a share of those pairs and of all m pairs.
 

@@ -216,7 +216,7 @@ def _p5_one(job):
     sky = sky[(np.arange(H) * h // H)][:, (np.arange(W) * wn // W)]
     mat = g.raster(g.labels["p_mat"] >= 0.5, False, bool)
     matd = dist_to(mat) if mat.any() else np.full((H, W), np.inf)
-    stop = mat | (w < 1) | sky | ~valid
+    stop = (matd <= 2.0) | (w < 1) | sky | ~valid
     rel = out.relaxed
     rmap = g.raster(csig, 0.0, np.float32)
     lab, n = ndi.label(rel, structure=np.ones((3, 3), bool))
@@ -243,18 +243,18 @@ def _p5_one(job):
         d0 = r + 3.0
         starts, fb = [], False
         for sgn in (1.0, -1.0):
-            y0, x0 = r0 + sgn * d0 * nrm[0], c0 + sgn * d0 * nrm[1]
-            yi, xi = int(round(y0)), int(round(x0))
-            if not (0 <= yi < H and 0 <= xi < W) or s2[yi, xi] == 0:
-                fb = True
-                starts.append(None)
-            else:
-                starts.append(int(s2[yi, xi]))
-            # truncation-only strip
             cy = r0 + sgn * (d0 + t)[:, None] * nrm[0] + lat[None, :] * tan[0]
             cx = c0 + sgn * (d0 + t)[:, None] * nrm[1] + lat[None, :] * tan[1]
             iy, ix = np.round(cy).astype(int), np.round(cx).astype(int)
             inside = (iy >= 0) & (iy < H) & (ix >= 0) & (ix < W)
+            row0 = s2[iy[0][inside[0]], ix[0][inside[0]]]
+            row0 = row0[row0 > 0]
+            if not len(row0):
+                fb = True
+                starts.append(None)
+            else:
+                u_, c_ = np.unique(row0, return_counts=True)
+                starts.append(int(u_[np.argmax(c_)]))
             bad = ~inside
             bad[inside] = stop[iy[inside], ix[inside]]
             rowbad = bad.any(1)
@@ -268,7 +268,7 @@ def _p5_one(job):
                 ch = np.flatnonzero(labs != labs[0])
                 if len(ch):
                     crosses += 1
-                    marked += bool(matd[ly[ch[0]], lx[ch[0]]] <= 2.0)
+                    marked += bool(matd[ly[ch[0]], lx[ch[0]]] <= 4.0)
         if starts[0] is not None and starts[1] is not None and starts[0] != starts[1]:
             fb = True
         pts.append((r0, c0, fb))
@@ -323,7 +323,7 @@ def cmd_part5(a):
               f"of these, falling back to local patches: {s_['fallback']} ({s_['fallback_w']:.1f}) = {s_['fallback'] / max(s_['near'], 1):.3f} by count, "
               f"{s_['fallback_w'] / max(s_['near_w'], 1e-12):.3f} by weight.",
               f"- Truncation only ({n_st} strips): mean reachable depth {E['mean_depth']:.1f} px; reaching 32 px {E['reach32_share']:.3f}; crossing a v1 region boundary "
-              f"{E['cross_share']:.3f}, of which material evidence within 2 px marks the boundary {E['marked_share_of_crossings']:.3f}.",
+              f"{E['cross_share']:.3f}, of which material within 4 px of the boundary (weakly marked; none within 2 px by construction) {E['marked_share_of_crossings']:.3f}.",
               f"- Risk: lightness-like m pairs with no material evidence within 3 px: {rk['n']} (weight {rk['w']:.1f}); a truncation-only strip runs across "
               f"{rk['crossed']} ({rk['crossed_w']:.1f}) = {rk['crossed'] / max(rk['n'], 1):.3f} by count, {rk['crossed_w'] / max(rk['w'], 1e-12):.3f} by weight; "
               f"as a share of all m pairs: {rk['crossed'] / max(rk['all_m_n'], 1):.3f} ({rk['crossed_w'] / max(rk['all_m_w'], 1e-12):.3f} by weight)."]
