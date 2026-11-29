@@ -4,9 +4,14 @@ outputs/phase8g/.
 
     edge_pipeline/run_cpu.sh tools/phase8g.py bundles0 [--workers 20]   # Part 0: illum_only_b_v1 bundles, gate, READY
     edge_pipeline/run_cpu.sh tools/phase8g.py report0  [--workers 24]   # Part 0: shares (labelled)
+    edge_pipeline/run_cpu.sh tools/phase8g.py cleanup  [--dry-run]       # Part H
+    edge_pipeline/run_cpu.sh tools/phase8g.py collect  [--workers 24]   # per-image records for Parts 1-4
+    edge_pipeline/run_cpu.sh tools/phase8g.py part1 | part2 | part3 | part4
 """
 
 import argparse
+import shutil
+import subprocess
 import hashlib
 import json
 import sys
@@ -118,13 +123,140 @@ def cmd_bundles0(a):
     print(json.dumps(S, indent=1))
 
 
+def _r0_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    import phase6_ab as P6
+    from edge_pipeline import bundle as BU
+    from edge_pipeline import labels as LB
+    setname, stem, pairs = job
+    ang = LB.angle_classes(setname, stem, pairs)
+    cls = {p["t"]: ang[p["t"]][1] for p in pairs if p["type"] == "m"}
+    b0 = BU.read(V1B / BASE, stem)
+    b1 = BU.read(OUT / "bundles" / B0, stem)
+    a0, a1 = HA.illum_node_set(b0), HA.illum_node_set(b1)
+    out = dict(set=setname, stem=stem, n_nodes_base=int(a0.sum()), n_nodes_b=int(a1.sum()), arms={})
+    for nm, b in (("base", b0), ("b", b1)):
+        out["arms"][nm] = dict(merged=P6.decorate(HA.combined_cells(b.w, pairs), cls),
+                               contour=P6.decorate(HA.combined_cells(b.w, pairs, long_rule=HA.contour_long_on(b.w < 0.5, a0)), cls))
+    return out
+
+
+def forms0():
+    import phase6_ab as P6
+    f = P6.forms()
+    f |= {"b_relaxed_pf": (("b",), "wrel"), "b_relaxed_cont": (("b",), "relax"), "i_recall_pf": (("i",), "wrel"), "i_recall_cont": (("i",), "relax")}
+    return f
+
+
+def cmd_report0(a):
+    T = labels()
+    res = pool(_r0_one, [(s, st, T[(s, st)]) for s, st in SRC.jobs_42() + SRC.jobs_38()], a.workers)
+    forms = forms0()
+    S = dict(per_set={})
+    for k, R in sets_of(res).items():
+        idx = HA.boot_index(len(R))
+        E = dict(nodes=dict(base=int(sum(r["n_nodes_base"] for r in R)), b=int(sum(r["n_nodes_b"] for r in R))))
+        for rule in ("merged", "contour"):
+            Pb = HA.per_image([r["arms"]["base"][rule] for r in R], forms)
+            Pn = HA.per_image([r["arms"]["b"][rule] for r in R], forms)
+            E[rule] = dict(base=HA.rate_table(Pb, idx), b=HA.rate_table(Pn, idx), delta=HA.delta_table(Pn, Pb, idx))
+        S["per_set"][k] = E
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "report0.json").write_text(txt)
+    rows = (("b_relaxed_pf", "b pairs relaxed (pass/fail)"), ("b_relaxed_cont", "b pairs relaxed (continuous)"),
+            ("conf_long_pf", "confusion on m (pass/fail)"), ("conf_long_cont", "confusion on m (continuous)"),
+            ("conf_long_pf_within_lightness", "confusion on lightness-like m (pass/fail)"), ("conf_long_pf_within_chromatic", "confusion on chromatic m (pass/fail)"),
+            ("i_recall_pf", "shadow recall (pass/fail)"), ("i_recall_cont", "shadow recall (continuous)"), ("recall_pf", "recall i + b (pass/fail)"))
+    L = ["# Phase 8g Part 0: coinciding (b) edges relax (illum_only_b_v1 vs illum_only_regions_v1)", "", f"report0.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.", ""]
+    for k, E in S["per_set"].items():
+        L += [f"## The {k}", "", f"Relaxing node pixels: base {E['nodes']['base']}, with b {E['nodes']['b']}.", ""]
+        for rule in ("merged", "contour"):
+            L += [f"### {rule} rule", "", "| quantity | base (w / unw) | with b (w / unw) | Δ weighted [CI] | Δ unweighted [CI] |", "|---|---|---|---|---|"]
+            for key, lab in rows:
+                b0, b1, d = E[rule]["base"][key], E[rule]["b"][key], E[rule]["delta"][key]
+                L.append(f"| {lab} | {b0['w']['value']:.3f} / {b0['u']['value']:.3f} | {b1['w']['value']:.3f} / {b1['u']['value']:.3f} | "
+                         f"{d['w']['value']:+.4f} [{d['w']['ci95'][0]:+.4f}, {d['w']['ci95'][1]:+.4f}] | {d['u']['value']:+.4f} [{d['u']['ci95'][0]:+.4f}, {d['u']['ci95'][1]:+.4f}] |")
+            L.append("")
+    (OUT / "report0.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
+# ---------------------------------------------------------------- Part H
+P8 = SRC.OUT
+DELETE = ([P8 / "phase8d_rev" / "bundles", P8 / "phase8d_rev" / "s1_tg0.05", P8 / "phase8d_rev" / "s1_tg0.1", P8 / "phase8b" / "s1",
+           P8 / "phase8e" / "bundles" / "A", P8 / "phase8a" / "bundles"]
+          + [P8 / "phase8b" / "bundles" / f"{arm}_regions_v3_b{b}" for arm in ("illum_only", "working_default", "working_default_nolap")
+             for b in ("0.5", "1", "2", "8")])
+MANIFESTS = {"phase8d_rev/bundles": (P8 / "phase8d_rev" / "bundles.json", "b354d8b6"), "phase8e/bundles/A": (P8 / "phase8e" / "bundles_A.json", "2585b1ca"),
+             "phase8a/bundles": (P8 / "phase8a" / "bundles.json", "5a84978d"), "phase8b/bundles": (P8 / "phase8b" / "bundles.json", "1152a282"),
+             "phase8b/s1": (P8 / "phase8b" / "s1a4.json", "6adc35bb")}
+KEEP = [P8 / "phase8b" / "bundles" / f"{arm}_regions_v3_b4" for arm in ("illum_only", "working_default", "working_default_nolap")] + \
+       [P8 / "phase8e" / "bundles" / "C", P8 / "phase8f" / "bundles", OUT / "bundles" / B0, P8 / "phase8d_rev" / "rho"]
+
+
+def tree_manifest(d):
+    lines = sorted(f"{p.relative_to(d)}:{file_sha256(p)}" for p in Path(d).rglob("*") if p.is_file())
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest(), len(lines)
+
+
+def du(path):
+    return int(subprocess.run(["du", "-sb", str(path)], capture_output=True, text=True, check=True).stdout.split()[0])
+
+
+def cmd_cleanup(a):
+    dec = (SRC.CODEBASE / "illumination_edge" / "DECISIONS.md").read_text()
+    for d in DELETE + KEEP:
+        if d.is_symlink() or any(par.is_symlink() for par in d.parents if SRC.ROOT in par.parents or par == SRC.ROOT):
+            raise SystemExit(f"{d}: under a symlink (main checkout): refused")
+    for name, (mf, pre) in MANIFESTS.items():
+        sha = file_sha256(mf)
+        if not sha.startswith(pre) or sha not in dec:
+            raise SystemExit(f"{name}: manifest {mf.name} SHA-256 {sha[:8]} not recorded in DECISIONS.md")
+    missing = [str(d) for d in DELETE if not d.exists()]
+    rec = dict(delete=[], keep={}, missing=missing)
+    tot = 0
+    for d in DELETE:
+        if not d.exists():
+            continue
+        n = du(d)
+        tot += n
+        e = dict(path=str(d.relative_to(SRC.ROOT)), bytes=n)
+        if "s1" in d.name:
+            e["tree_sha256"], e["n_files"] = tree_manifest(d)
+        rec["delete"].append(e)
+    for d in KEEP:
+        if not d.exists():
+            raise SystemExit(f"{d}: a set to keep is missing")
+        rec["keep"][str(d.relative_to(SRC.ROOT))] = du(d)
+    rec["bytes_to_free"] = tot
+    rec["outputs_bytes_before"] = sum(du(P8 / x) for x in ("phase8a", "phase8b", "phase8d_rev", "phase8e", "phase8f", "phase8g"))
+    if a.dry_run:
+        print(json.dumps(rec, indent=1))
+        return
+    for d in DELETE:
+        if d.exists():
+            shutil.rmtree(d)
+    rec["outputs_bytes_after"] = sum(du(P8 / x) for x in ("phase8a", "phase8b", "phase8d_rev", "phase8e", "phase8f", "phase8g"))
+    rec["freed_bytes"] = rec["outputs_bytes_before"] - rec["outputs_bytes_after"]
+    (OUT / "cleanup.json").write_text(json.dumps(rec, indent=1))
+    print(json.dumps({k: v for k, v in rec.items() if k != "delete"} | dict(n_deleted=len(rec["delete"])), indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("bundles0")
     p.add_argument("--workers", type=int, default=20)
+    for n in ("report0", "collect"):
+        p = sub.add_parser(n)
+        p.add_argument("--workers", type=int, default=24)
+    p = sub.add_parser("cleanup")
+    p.add_argument("--dry-run", action="store_true")
+    for n in ("part1", "part2", "part3", "part4"):
+        sub.add_parser(n)
     a = ap.parse_args()
-    dict(bundles0=cmd_bundles0)[a.cmd](a)
+    dict(bundles0=cmd_bundles0, report0=cmd_report0, cleanup=cmd_cleanup)[a.cmd](a)
 
 
 if __name__ == "__main__":

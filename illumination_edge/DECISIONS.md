@@ -7461,3 +7461,23 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     resolution.
   - **Part 4:** the additive-vs-multiplicative test uses the crossing contour's Q2 points, split by the v1 region of
     their dark centre. Grazing angle uses |n · r̂|, so it does not depend on the normals' sign convention.
+
+## 2026-11-28: Phase 8g (parallel): Part H, regeneration record of the sets deleted (written before deletion)
+
+Each set can be regenerated from the commit and configs below. Its per-image content hashes stay in the kept
+manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before anything is removed).
+
+| set (edge_pipeline/outputs/…) | size | manifest (kept) | generating commit | configs |
+|---|---|---|---|---|
+| phase8d_rev/bundles (33 sets) | 21.1 GB | phase8d_rev/bundles.json `b354d8b6…` | 631c393 | configs/phase8d (33) |
+| phase8d_rev/s1_tg0.05 (S1 cache, τ_g 0.05) | 0.47 GB | tree SHA-256 `8874c4091040cd0a52a3549d9bd89cebe7ba06bfd8c9275afe7c6f9754cb6319` (322 files) | 631c393 | its s1_jobs.json (marker area 16, τ_g 0.05) |
+| phase8d_rev/s1_tg0.1 (S1 cache, τ_g 0.1) | 0.47 GB | tree SHA-256 `25202af9c455ddebf392ca9a39a3a860313bb08d6f2e5d5274cfcb7674fe4a2c` (322 files) | 631c393 | its s1_jobs.json (marker area 16, τ_g 0.1) |
+| phase8b/s1 (S1 cache, marker area 4) | 0.47 GB | tree SHA-256 `174f03b85e57345f01b74ce847b95186cbbbd4a28b79c1fbfc07e1a14cd97875` (322 files); s1a4.json `6adc35bb…` | 4b6cd0f | its s1_jobs.json (marker area 4) |
+| phase8e/bundles/A (depth keep-split, 18 sets) | 11.4 GB | phase8e/bundles_A.json `2585b1ca…` | ac81462 | configs/phase8e/A (18; committed a0b6cd8) |
+| phase8a/bundles (v2 t45_L8, 3 sets) | 1.9 GB | phase8a/bundles.json `5a84978d…` | c97aaa7 | configs/phase8a (t45_L8) |
+| phase8b/bundles v3 β 0.5, 1, 2, 8 (12 sets) | 7.4 GB | phase8b/bundles.json `1152a282…` | 53aa5b1 | configs/phase8b |
+
+- The tree SHA-256 is over the sorted "relative path:file SHA-256" lines.
+- Kept: v3 β 4 (3 sets), phase8e/bundles/C, all of phase8f/bundles, phase8g/bundles/illum_only_b_v1, the ρ cache
+  phase8d_rev/rho, every result file. outputs/regions (v1 S1 caches) and outputs/bundles (v1 bundles) are symlinks
+  into the main checkout and are not touched.
