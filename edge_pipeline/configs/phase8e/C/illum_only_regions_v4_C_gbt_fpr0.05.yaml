@@ -1,0 +1,71 @@
+# illum_only_regions_v4_C_gbt_fpr0.05: illum_only_regions_v1 with Phase 8e variant C_gbt_fpr0.05 (parallel). Not adopted.
+schema: "0.3"
+name: illum_only_regions_v4_C_gbt_fpr0.05
+
+pass1:
+  - name: h35sb                 # the only pass-1 resolver; params = frozen/h29_h35sb/params.json
+    enabled: true
+    params:
+      bound_pct: 5.0
+      shared_s: true
+      neutral: true
+      tau: 2.0
+      cos: 0.5
+      chroma_r: 0.05
+      n_grid: 40
+      clip: 8.0
+      candidates_px: 2.0
+      min_len: 10
+      remove_px: 2.0
+      regions_min_area_frac: 0.005
+
+# reserved slots (typed; not built): material regions -> linking -> pass 2 -> one re-segmentation
+linking: null
+pass2: []
+resegmentation: null
+
+policy:
+  relax_rule: step_and_not_material       # relax iff step evidence AND NOT material within r_sub (the set difference)
+  r_sub: 2.0                              # subtraction tolerance (px): illum = raw & ~(dist_to(material) <= 2)
+  weight:
+    w_min: 0.05
+    r0: 2.0
+    sigma: 1.0
+    gamma: 1.0
+    gamma_illum: null
+    gamma_geom: null
+    evidence_ramp: {p_lo: 0.0, p_hi: 1.0}
+  geometry_term: false                    # w = clip(T(R_i), w_min, 1): geometry never relaxes
+  geometry_relaxes_alone: true            # false = branch (B), build step 6
+  geometry_agreement: {source: raw_step_abs_s4_in_geometry_band, threshold: null, status: not_implemented}
+  regions:
+    source: region_builder_v4             # Phase 8e variant; a loss input only
+    depth_edges_bound_regions: false
+    builder:                              # selected on the 42, confirmed on the 38 (outputs/phase4c/select.md, confirm.md)
+      version: "4.0"
+      h: 0.5
+      min_marker_area: 16
+      tau_mat: 0.5
+      r_b: 2.0
+      L_min: 8
+      phi: 0.5
+      gamma_construction: lower_id_side_4nbr
+      appearance_veto: true
+      veto_threshold: 2.0
+      alpha: 0.06
+      floor: 0.03
+      texture_term: inplane_var
+      level_stat: median_core
+      isd_stat: median_core
+      core_band_px: 2.0
+      min_core_px: 10
+      band_px: 2.0
+      A_min_frac: 0.0005
+      sat_threshold: 65000.0
+      extra_keep: "score"
+      score_model: "gbt"
+      score_fpr: 0.05
+  masks:
+    unresolved: {enabled: true, source: graph.adjudicated.p_illum, tau: null}   # suppressed, p_illum not adjudicated (emitted only)
+    glossy_eval_exclusion: {enabled: false, source: null, tau: null}
+    thin_shadow_deferral: {enabled: false, source: "step.abs_s2,step.abs_s8", tau: 0.4}
