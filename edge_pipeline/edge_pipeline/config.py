@@ -154,6 +154,8 @@ def hash_payload(cfg: PipelineConfig) -> dict:
         pol.pop("geometry_term")
     if cfg.policy.geometry_source == "geom_v1_1":
         pol.pop("geometry_source")
+    if not cfg.policy.lift_subtraction:                                 # Phase 8g: only when set
+        pol.pop("lift_subtraction")
     return dict(schema=cfg.schema, name=cfg.name, pass1=p1, linking=None, pass2=[], resegmentation=None, policy=pol)
 
 

@@ -217,6 +217,9 @@ class PolicyConfig:
     # which stored geometry weight feeds T(R_g): geom_v1_1 (the stored w) or geom_v1_1_nolap (depth + fold only, the
     # export-only recomputation in outputs/geom_nolap; Phase 7 ruling 1). Hashed only when not the default.
     geometry_source: str = "geom_v1_1"
+    # Phase 8g Part 0: the name of a resolver whose examined p_illum nodes are exempt from the subtraction (they relax
+    # although material evidence lies within r_sub; their p_mat is unchanged). Hashed only when not empty.
+    lift_subtraction: str = ""
 
     def validate(self) -> None:
         w = self.weight
@@ -291,6 +294,19 @@ def suppressed(graph, r_sub: float) -> np.ndarray:
     mat = graph.raster(graph.labels["p_mat"] >= 0.5, False, bool)
     d = dist_to(mat)[graph.rr, graph.cc]
     return (graph.labels["p_illum"] >= 0.5) & (d <= r_sub)
+
+
+def lifted(graph, module: str) -> np.ndarray:
+    """bool (N,): nodes whose p_illum adjudication was last recorded by `module` (any version), as examined."""
+    if not module:
+        return np.zeros(graph.n, bool)
+    tags = [i for i, t in enumerate(graph.prov_table) if t.startswith(f"{module}@") and t.endswith(":examined")]
+    return np.isin(graph.adjudicated["p_illum"], tags) if tags else np.zeros(graph.n, bool)
+
+
+def effective_suppressed(graph, cfg) -> np.ndarray:
+    """The subtraction as the policy applies it: suppressed(), minus the nodes lifted by cfg.lift_subtraction."""
+    return suppressed(graph, cfg.r_sub) & ~lifted(graph, cfg.lift_subtraction)
 
 
 def unresolved_nodes(graph, r_sub: float) -> np.ndarray:
@@ -389,7 +405,7 @@ def evaluate(graph, w_geom: np.ndarray, cfg: PolicyConfig, path: str = "auto") -
     wc = cfg.weight
     if tuple(w_geom.shape) != tuple(graph.shape):
         raise PolicyError("w_geom shape differs from the graph")
-    sup = suppressed(graph, cfg.r_sub)
+    sup = effective_suppressed(graph, cfg)
     a = evidence_ramp(np.where(sup, np.float32(0), graph.labels["p_illum"]).astype(np.float32), wc.evidence_ramp)
     a_map = graph.raster(a)
     binary = bool(np.all((a == 0) | (a == 1)))
