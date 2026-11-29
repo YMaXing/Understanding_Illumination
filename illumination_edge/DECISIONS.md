@@ -7141,3 +7141,19 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `eval_records.json`: `9398983480085c2a59f761860c2098c5dead9cfc311b07a654ce24885aca465b`
   - `bundles.json`: `b354d8b644fa6bc6d6dc9c433b14f60d1931d489b621bf91de70afcc9788e56d`
 - Stopped after the bundles. These entries merge after both phases stop.
+
+## 2026-11-28: Phase 8e (parallel): rulings on the revised Phase 8d (owner-approved; recorded before anything runs)
+
+- **Scope:** CPU-only. Part A, a depth-based keep-split rule; Part B, one restricted repair retry; Part C, a combined
+  shadow-vs-material score and a score-based keep-split rule; Part D, ratio-gated linking; Part E, sun-direction
+  feasibility.
+  - Branch prep-8e from prep-8d HEAD (0758ed6); isolation as before.
+  - Nothing adopted; labels only for evaluation, except the Part C models.
+  - Stop after Part E.
+- **Ruling 1:** the S1 gradient-term variants (V1) are not adopted. Lightness false merges happen mostly at the merge
+  stage, not inside S1 units.
+- **Ruling 2:** conflict-driven repair is not adopted as built; it cut boundaries almost at random. One restricted retry
+  follows in Part B.
+- **Ruling 3:** orientation groups for the shadow depth are dropped. One ρ per image is used.
+- **Ruling 4:** every existing variant bundle is kept until the loss-level selection after Phase 7d. The outputs of the
+  first, truncated Phase 8d run (outputs/phase8d/, 15 GB) are deleted, after confirming DECISIONS.md records that run.
