@@ -2,6 +2,7 @@
 """Phase 7d grading, selection, gates, agreement, attribution and representability (grader env; METRICS.md "Phase 7d").
 
     training/grade.sh tools/phase7d_grade.py stage1          # grade the 18 stage-1 configs; the stage-1 arm
+    training/grade.sh tools/phase7d_grade.py stage2_decision # amendment: run stage 2 only if λ_m = 10 wins (Split or R1)
     training/grade.sh tools/phase7d_grade.py agree           # the gate-image agreement for every config with s = 1 runs
     training/grade.sh tools/phase7d_grade.py final           # stage 2, pick, gates, branch, report items, maps
     training/grade.sh tools/phase7d_grade.py pick_agree      # the pick's 80-image agreement (after its s = 1 runs)
@@ -199,10 +200,29 @@ def convergence(cfgs):
                             for k in cfgs})
 
 
+def cmd_stage2_decision(a):
+    """Amendment (registered before stage 2): run stage 2 only if, at the stage-1 arm (q 0.95), the lowest train Split
+    or the lowest train R1 Split occurs at λ_m = 10 (ties: the smaller λ_m)."""
+    S1 = json.loads((OUT / "stage1.json").read_text())
+    arm1 = S1["stage1_arm"]
+    st = region_status()
+    rows = []
+    for lam in LAMS:
+        g = grade_config(arm1, 0.95, lam)
+        rows.append(dict(lam=lam, train_split=split_v(g, "train"), train_R1_split=r1(g["train"]["rows"], G("train").stems, st)["split"]["value"]))
+    lam_split = min(rows, key=lambda r: (r["train_split"], r["lam"]))["lam"]
+    lam_r1 = min(rows, key=lambda r: (r["train_R1_split"], r["lam"]))["lam"]
+    D = dict(stage1_arm=arm1, rows=rows, lam_split=lam_split, lam_R1=lam_r1, run_stage2=bool(lam_split == 10.0 or lam_r1 == 10.0))
+    (OUT / "stage2_decision.json").write_text(json.dumps(D, indent=1, default=float))
+    print(json.dumps(D, indent=1, default=float))
+
+
 def cmd_final(a):
     S1 = json.loads((OUT / "stage1.json").read_text())
     arm1, lam1 = S1["stage1_arm"], S1["stage1_lam"]
-    grid = {k: grade_config(*k) for k in all_cfgs(arm1)}
+    D = json.loads((OUT / "stage2_decision.json").read_text())
+    run2 = D["run_stage2"]
+    grid = {k: grade_config(*k) for k in (all_cfgs(arm1) if run2 else stage1_cfgs())}
     keys = list(grid)
     pick = min(keys, key=lambda k: tie_key(k, "train", grid))
     best_val = min(keys, key=lambda k: tie_key(k, "val", grid))
@@ -228,7 +248,7 @@ def cmd_final(a):
         return sorted(CM.ARMS, key=lambda arm: (split_v(grid[(arm, 0.95, lam)], sp), CM.ARMS.index(arm)))
     rank = {f"lam{lam:g}": {f"{k} vs {sp} Split": SG.kendall(v, dec_order(lam, sp)) for k, v in wo.items() for sp in ("train", "val")}
             | {f"order_{sp}": dec_order(lam, sp) for sp in ("train", "val")} for lam in LAMS}
-    qcmp = {f"lam{lam:g}": {sp: dict(q095=split_v(grid[(arm1, 0.95, lam)], sp), q05=split_v(grid[(arm1, 0.5, lam)], sp),
+    qcmp = "q deferred to the post-fix sweep" if not run2 else {f"lam{lam:g}": {sp: dict(q095=split_v(grid[(arm1, 0.95, lam)], sp), q05=split_v(grid[(arm1, 0.5, lam)], sp),
                                      diff=SG.paired_split_diff(grid[(arm1, 0.95, lam)][sp]["rows"], grid[(arm1, 0.5, lam)][sp]["rows"], G(sp).stems))
                             for sp in ("train", "val")} for lam in LAMS}
     vis = {}
@@ -239,7 +259,7 @@ def cmd_final(a):
             sp = CM.split_table()[s]["split"]
             vis[nm][s] = SG.render(nm, s, np.load(run_dir(*k) / f"{s}.npz")["a"], n_of(k[0], s), G(sp).log_I[s], OUT / "visual" / nm)
     every = {cfg_name(*k): dict(train_ci_upper_below_050=ci_hi(v, "train") < 0.50, train_ci=v["train"]["headline"]["split"]["ci"]) for k, v in grid.items()}
-    F = dict(stage1=S1, pick=dict(arm=pick[0], q=pick[1], lam=pick[2], name=cfg_name(*pick)), best_val=cfg_name(*best_val), gate=gate,
+    F = dict(stage1=S1, stage2_decision=D, pick=dict(arm=pick[0], q=pick[1], lam=pick[2], name=cfg_name(*pick)), best_val=cfg_name(*best_val), gate=gate,
              confirmation=confirm, branch=branch, every_config_train_ci_upper_below_050=every,
              grid={cfg_name(*k): dict(arm=k[0], q=k[1], lam=k[2], **{sp: dict(headline=v[sp]["headline"], E_i=v[sp]["E_i"], E_m=v[sp]["E_m"])
                                                                    for sp in ("train", "val")}) for k, v in grid.items()},
@@ -494,10 +514,10 @@ def cmd_addendum(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["stage1", "agree", "final", "pick_agree", "attribution", "representability", "addendum"])
+    ap.add_argument("cmd", choices=["stage1", "stage2_decision", "agree", "final", "pick_agree", "attribution", "representability", "addendum"])
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    {"stage1": cmd_stage1, "agree": cmd_agree, "final": cmd_final, "pick_agree": cmd_pick_agree, "attribution": cmd_attribution,
+    {"stage1": cmd_stage1, "stage2_decision": cmd_stage2_decision, "agree": cmd_agree, "final": cmd_final, "pick_agree": cmd_pick_agree, "attribution": cmd_attribution,
      "representability": cmd_representability, "addendum": cmd_addendum}[a.cmd](a)
 
 
