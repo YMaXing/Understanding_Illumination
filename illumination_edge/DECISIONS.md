@@ -6614,3 +6614,85 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
       while shadow-pair errors stay at or below the variant-(i) level, record mechanism 1 as the main cause.
     - Otherwise, report the mechanism shares; no conclusion is drawn automatically.
   - Stop after Part D and report in plain language, avoiding internal codes.
+
+## 2026-11-28: Phase 7e results: correctly separated material pairs fail because within-region variation is pushed into L, not because region levels are unconverged (branch training)
+
+- **Registrations, all before any Part C run:**
+  - 9d400b3: the scope and definitions.
+  - 1e864da: the snapshot addendum.
+  - 06e0dfc: the Part B unit-test revision.
+- **Code:**
+  - f5c4f2a and 0a9c422: the cherry-picked prep-8b commits.
+  - 06e0dfc: the GPU path for a·n + grey, the exact offset solve and alternation, the runner and the grader.
+  - d9afb8a: a grader fix for a run that stops exactly at a snapshot iteration. The data were unaffected.
+  - Tests: 74 pass.
+  - CPU capped at 4 threads throughout; the prep-8e worktree was not touched.
+- **Part A:**
+  - The illumination-model code was cherry-picked cleanly.
+  - The a·n reproduction check passes on acharya_mrudula_048 (illum_only, λ_m 0.3), against its Phase 7d record:
+    - the same iterations (16,000) and convergence flag;
+    - the final loss within 4.6e-9 relative;
+    - per-pair pass/fail identical on all 235 eligible pairs;
+    - max |Δa| 2.0e-4 (run-to-run atomics).
+  - The a·n + grey GPU step equals the cherry-picked solver's iterates (to 1e-10, in tests).
+- **Part B:**
+  - The exact offset solve passes its optimality test: no single-region offset improves the loss by more than 2.1e-8
+    relative, over 6 seeded starts × 2 models.
+  - One unseeded draw failed the 1e-7 check once. The test is now seeded, and offset-solve step-cap hits are
+    reported per run.
+  - **The registered oracle unit test failed as specified,** and was revised before Part C (METRICS.md "Phase 7e,
+    Part B unit-test revision"). With 40,000-iteration caps neither solver converges on the oracle scene at δ 1e-4.
+  - Revised test:
+    - At λ_m 0.3 both reach the tolerance and agree to 7.6e-5. Alternation is 3.5× faster.
+    - At λ_m 10 neither converges within 1,000,000 iterations. The certified intervals overlap, but alternation ends
+      higher.
+    - So "same optimum" is certified at λ_m 0.3 only.
+- **Part C** (84 runs; 6 images: acharya_mrudula_048, 072, 073, plus taiwei_cui_075, taiwei_cui_080 and
+  visaria_keval_037 drawn with seed 7):
+  - Variant (i) met the gap tolerance in 1–5 of 6 images per setting.
+  - Variant (iii) (200,000 cap) met it in 6 of 6 at λ_m 10, for both models.
+  - Alternation changed the final loss by < 1e-4 relative in every setting. It raised the share meeting the tolerance
+    only at a·n λ_m 0.3 and a·n + grey λ_m 0.3 (by one or two images).
+  - The offset solves hit their step cap 5 times, all at a·n + grey λ_m 10.
+  - a·n + grey reaches lower losses than a·n at every λ_m (e.g. 0.166 vs 0.242 at λ_m 10).
+- **Part D, the error rates** (6 images; trivial: Split 0.50, shadow-pair error 1.00, material-pair error 0.00):
+
+  | model | λ_m | Split | shadow-pair error (all / region-correct) | material-pair error (all / correctly separated) |
+  |---|---|---|---|---|
+  | a·n | 0.3 | 0.616 | 0.673 / 0.556 | 0.559 / 0.529 |
+  | a·n | 3 | 0.638 | 0.409 / 0.183 | 0.868 / 0.832 |
+  | a·n | 10 | 0.639 | 0.386 / 0.144 | 0.892 / 0.865 |
+  | a·n + grey | 0.3 | 0.616 | 0.668 / 0.556 | 0.564 / 0.529 |
+  | a·n + grey | 3 | 0.602 | 0.345 / 0.124 | 0.858 / 0.819 |
+  | a·n + grey | 10 | 0.609 | 0.286 / 0.046 | 0.931 / 0.916 |
+
+  - These are variant (i). Variants (ii) and (iii) give the same values to within 0.004 in Split, and the same
+    correctly-separated material failures, pair for pair.
+  - a·n + grey fixes shadow pairs better (region-correct shadow error 0.046 at λ_m 10, against 0.144), but fails
+    material pairs more.
+  - **Trajectories (addendum):** Split settles (later changes < 0.005) by 10,000 iterations in 6 of 8 tracked runs,
+    and by 20,000 in the other 2. The correctly-separated material failure rate moves by at most 0.006 between
+    10,000 and 200,000 iterations.
+- **Part D, the mechanisms** (failures of correctly separated material pairs under the plain 40,000 solver; 155 such
+  pairs):
+  1. **Unconverged region levels: 0%** at every setting. No failure disappears with alternation or the 200,000 cap.
+     Only 4–6% of failures are steps at the boundary.
+  2. **Variation inside a region pushed into L: 94–96%** of failures are smooth ramps (51–60%) or texture-like
+     (35–43%).
+     - The failure rate grows with λ_m: 0.53 (0.3), 0.82–0.83 (3), 0.86–0.92 (10).
+     - At λ_m 0.3 it grows with region spread: 0.32 in the lowest spread tercile, against 0.65 and 0.60. At λ_m 3 and
+       10 it is uniformly high (0.78–0.93).
+  3. **Relaxed material edges:** some concentration at λ_m 0.3 (46% of failures at w < 0.5, against 30% of all such
+     pairs, ratio 1.5); little at λ_m 3 and 10 (ratio 1.07–1.17).
+  4. **Patch overlap with the boundary band:** none (ratio 0.89–0.98).
+  - **Registered reading:** mechanism 1 is not the main cause (no setting qualifies). The shares are reported; no
+    automatic conclusion.
+- **[flag, mine] Reading:**
+  - The material term, at the region quantile, flattens log R within each region. Real within-region variation
+    (shading, texture, smooth albedo change) is therefore pushed into L, as ramps and texture.
+  - Near the region boundary this makes the L difference across the material edge exceed τ, even when the regions are
+    right and the levels are converged.
+  - This is a property of the loss's material term, not of the solver or the regions.
+- **Outputs:** `training/outputs/phase7e/grade.json`
+  (`7d5d2048e8be3b82b8debae404f117c70a33a1a0972deafc5b8801c7e5ce25e1`); runs and snapshots in
+  `training/outputs/phase7e/runs/`.
