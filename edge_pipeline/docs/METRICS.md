@@ -1712,22 +1712,32 @@ The owner's pinned definition, registered verbatim (it supersedes an earlier rea
 >    Then apply the usual weight function T and the 0.05 floor. Use the general (dilation) path.
 > 6. Gate: with every contour forced to σ\* = 2, the result must equal Phase 8i's narrower-band bundles bit for bit.
 
+**Owner amendments (2026-11-29, both mid-session, before any labelled computation):**
+- **To item 5:** "the fall-off uses σ = 2/3 at every scale, k = exp(−(d − r)² / (2·(2/3)²)) for r < d ≤ r + 2,
+  matching Phase 8i's narrower band." Nothing had been built with σ = 1. The literal "/2" form only ever ran as the
+  diagnostic arm of the gate check below.
+- **To item 1:** "compute s(16) in float32 with importance.pixel_s on smooth(L, 16), the same functions export_fields
+  uses for s(2), s(4) and s(8), recomputed from the images. Don't use any cached float16 copy. Match the exact call
+  recorded in the GPU session's METRICS.md entry."
+  - That entry (main checkout, edge_pipeline/docs/METRICS.md, Phase 7g, read-only) records no s(16) call; it predates
+    the pinned definition.
+  - So the call is export_fields' own, `IM.pixel_s(IM.smooth(L, 16.0), rows, cols, 16.0)` with L = IM.lum(img), as
+    its line for σ ∈ (2.0, 4.0, 8.0).
+  - The band cache was rebuilt this way. A first build used the step detector's two-sided test for s(16), before this
+    amendment, and was discarded unused.
+
 **Implementation and reading:**
-- **s(16):** no cached copy exists here. It is computed in float32 with the step detector's functions
-  (edges/step_edges: preprocess to log luma; direction from smooth_and_gradient at σ = 16; |S_a(x + d n) − S_a(x − d n)|
-  with a = 16, d = 3a = 48), in the detector's environment (tools/phase8j_s16.py).
-  - **Availability:** a scale is unavailable at a node when either of its two sample points falls outside the image.
-  - s(2), s(4), s(8) are recomputed with export_fields' function, so their sample points are known; the values equal
-    the export bit for bit (checked on all 80).
+- **s(σ), σ ∈ {2, 4, 8, 16}:** recomputed from the image with the call above, float32, at the step nodes. s(2), s(4),
+  s(8) equal the export bit for bit on all 80.
+  - **Availability:** a scale is unavailable at a node when either of its ±2σ sample points (along the L_σ gradient,
+    as in pixel_s) falls outside the image.
 - **Contour:** the graph's step contour (8-connected step.raw component). "Its relaxed nodes" are the nodes with a = 1
   under the policy in use. The median of an even count takes the smaller middle value. A contour with no σ\*_node
   among its relaxed nodes gets 2.
-- **Kernel width:** items 5 and 6 conflict. Literally, exp(−(d − r)²/2) with σ* = 2 differs from the Phase 8i bundles
-  on all 80 images: 2.06 M pixels change pass/fail, max |Δw| 0.28. The 8i band is the frozen kernel with r0 = 2 and
-  σ = 2/3, whose cut-off r0 + 3σ = 4 = r + 2.
-  - Read as exp(−(d − r)² / (2 · (2/3)²)) on r < d ≤ r + 2, the gate passes bit for bit on all 80, on both the
-    dilation and the EDT paths. This reading is used.
-  - The literal form is kept in the code for the check against 7g.
+- **Kernel width:** σ = 2/3, as amended. Before the amendment, items 5 and 6 conflicted. The original exp(−(d − r)²/2)
+  with σ\* = 2 differs from the Phase 8i bundles on all 80 images (2.06 M pixels change pass/fail; max |Δw| 0.28).
+  - With σ = 2/3 the gate passes bit for bit on all 80, on both the dilation and the EDT paths (gate6.json).
+  - The σ = 1 form remains only as a diagnostic arm of that gate check.
 - **Cache:** outputs/phase8j/band, σ\*_node per node, pinned in the config by its manifest's SHA-256.
 - **Check against 7g:** when 7g's adaptive-band bundles exist, w is compared bit for bit on all 80. On any
   difference, the difference is reported and 7g's version is used.

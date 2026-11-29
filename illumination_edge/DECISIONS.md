@@ -7822,23 +7822,27 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - 143 tests pass, 2 new. Every earlier config hash is unchanged.
 - **Part 3, the pinned definition** (owner, mid-session; registered verbatim in METRICS.md; it replaces my first
   reading, which was built label-free and never evaluated):
-  - Band cache: band.json, manifest SHA-256 `a02f18aa…`. The recomputed s(2), s(4), s(8) equal the export bit for bit
-    on all 80 images.
-  - σ\*_node over the step pixels: 2 → 690,428; 4 → 274,389; 8 → 321,129; 16 → 535,681. 9,936 nodes have no
-    available scale. s(16) is available at 88.6% of nodes on average.
-  - **[flag, owner decision needed] Items 5 and 6 conflict.** The literal kernel exp(−(d − r)²/2) fails the gate on all
-    80 images (2.06 M pixels change pass/fail; max |Δw| 0.28). The 8i kernel width, exp(−(d − r)²/(2·(2/3)²)) on r < d
-    ≤ r + 2, passes it bit for bit on all 80, on both the dilation and the EDT paths (gate6.json).
-    - I use the 8i width, since the definition twice says sharp edges get exactly the 8i band.
-    - The literal form stays in the code. If 7g's bundles use it, 7g's version is used, as ruled.
-  - On two smoke images the relaxed share (w < 0.5) goes from 0.05 to 0.18 and from 0.22 to 0.42 (fixed band →
-    adaptive).
+  - **Items 5 and 6 conflicted.** The kernel exp(−(d − r)²/2) failed the gate on all 80 images (2.06 M pixels change
+    pass/fail; max |Δw| 0.28). σ = 2/3 passes it bit for bit on all 80, on both the dilation and the EDT paths
+    (gate6.json). I flagged this; the owner then amended item 5 to σ = 2/3. Nothing was built with σ = 1.
+  - **The owner amended item 1:** s(16) uses export_fields' own call, pixel_s on smooth(L, 16), recomputed from the
+    images. The GPU session's METRICS.md (read-only, that one entry) records no s(16) call yet. Its Phase 7g entry
+    predates the pin and still describes ρ = 1.5σ\* from step.scale. So the call follows export_fields' own line
+    verbatim. The bit-for-bit check against 7g's bundles will show any mismatch.
+  - A first cache built s(16) with the step detector's two-sided test, before that amendment. It was discarded unused.
+  - **Band cache:** band.json, manifest SHA-256 `dbd4bb82…`.
+    - The recomputed s(2), s(4), s(8) equal the export bit for bit on all 80. s(16) is available at 92.9% of nodes on
+      average.
+    - σ\*_node over the step pixels: 2 → 742,635; 4 → 300,792; 8 → 340,105; 16 → 439,282. 8,749 nodes have no
+      available scale.
+  - On two smoke images (first cache) the relaxed share (w < 0.5) went from 0.05 to 0.18 and from 0.22 to 0.42 (fixed
+    band → adaptive).
   - 7g's adaptive-band bundles do not exist yet, so the bit-for-bit check is pending.
 - **Choices (mine):**
   - **Part 3:**
     - The contour is the graph's step contour.
-    - s(16) is the detector's own two-sided test (a = 16, d = 48), computed in the detector's environment.
-    - A scale is unavailable where a sample point falls outside the image. A contour with no σ\*_node gets 2.
+    - A scale is unavailable where one of its ±2σ sample points falls outside the image. A contour with no σ\*_node
+      gets 2.
   - **Part 5:**
     - "Just outside the relaxation band" = r + 3. "Different regions" includes a start outside the image or in
       region 0.

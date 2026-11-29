@@ -32,8 +32,9 @@ CREATED = "2026-11-29T00:00:00"
 
 # ---------------------------------------------------------------- Part 3: the pinned adaptive band (label-free cache)
 def _band_pre(job):
-    """s(2), s(4), s(8) at the step nodes with importance.pixel_s (checked equal to the export) and their availability
-    (both ±2σ sample points inside the image); the node coordinates for the σ-16 helper."""
+    """s(σ), σ ∈ {2, 4, 8, 16}, at the step nodes with export_fields' own call, IM.pixel_s(IM.smooth(L, σ), rows, cols, σ)
+    with L = IM.lum(img), in float32 (owner amendment: s(16) the same way, recomputed from the image); s(2), s(4), s(8)
+    checked equal to the export. Available where both ±2σ sample points lie inside the image."""
     import cv2
     cv2.setNumThreads(1)
     from scipy import ndimage as ndi
@@ -49,10 +50,11 @@ def _band_pre(job):
     H, W = img.shape[:2]
     L = IM.lum(img)
     S, A, ok = {}, {}, True
-    for sg in (2, 4, 8):
+    for sg in (2, 4, 8, 16):
         Ls = IM.smooth(L, float(sg))
         v = IM.pixel_s(Ls, rr, cc, float(sg))
-        ok &= bool(np.array_equal(v, ev.get(f"step.abs_s{sg}")[rr, cc]))
+        if sg != 16:
+            ok &= bool(np.array_equal(v, ev.get(f"step.abs_s{sg}")[rr, cc]))
         gy, gx = np.gradient(Ls)
         nx, ny = gx[rr, cc], gy[rr, cc]
         nn = np.maximum(np.hypot(nx, ny), 1e-12)
@@ -63,8 +65,7 @@ def _band_pre(job):
         S[sg], A[sg] = v.astype(np.float32), inside(r1, c1) & inside(r2, c2)
     tmp = BAND / "tmp"
     tmp.mkdir(parents=True, exist_ok=True)
-    np.savez(tmp / f"{stem}_pts.npz", rr=rr, cc=cc)
-    np.savez(tmp / f"{stem}_s248.npz", **{f"s{k}": S[k] for k in S}, **{f"a{k}": A[k] for k in A})
+    np.savez(tmp / f"{stem}_s.npz", **{f"s{k}": S[k] for k in S}, **{f"a{k}": A[k] for k in A})
     return dict(stem=stem, image=str(AD.image_inputs(setname, stem)["image"]), export_equal=ok, n_step=int(st.sum()))
 
 
@@ -73,11 +74,9 @@ def _band_post(job):
     setname, stem = job
     _, g, _ = AD.load(setname, stem)
     tmp = BAND / "tmp"
-    with np.load(tmp / f"{stem}_s248.npz") as z:
-        S = {k: z[f"s{k}"].astype(np.float32) for k in (2, 4, 8)}
-        A = {k: z[f"a{k}"] for k in (2, 4, 8)}
-    with np.load(tmp / f"{stem}_s16.npz") as z:
-        S[16], A[16] = z["s16"].astype(np.float32), z["avail"]
+    with np.load(tmp / f"{stem}_s.npz") as z:
+        S = {k: z[f"s{k}"].astype(np.float32) for k in SIGMAS}
+        A = {k: z[f"a{k}"] for k in SIGMAS}
     sig = np.array(SIGMAS, np.float32)
     M = np.stack([np.where(A[k], np.abs(S[k]), np.nan) for k in SIGMAS], 1)          # (n_step, 4)
     mx = np.nanmax(np.where(np.isfinite(M), M, -np.inf), 1)
@@ -93,16 +92,8 @@ def _band_post(job):
 
 
 def cmd_band(a):
-    import os
-    import subprocess
     jobs = SRC.jobs_42() + SRC.jobs_38()
     pre = pool(_band_pre, jobs, a.workers)
-    hj = [dict(stem=r["stem"], image=r["image"], pts=str(BAND / "tmp" / f"{r['stem']}_pts.npz"), out=str(BAND / "tmp" / f"{r['stem']}_s16.npz")) for r in pre]
-    (BAND / "tmp" / "s16_jobs.json").write_text(json.dumps(hj))
-    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "VIRTUAL_ENV")} | dict(
-        CUDA_VISIBLE_DEVICES="", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
-    subprocess.run([str(SRC.CODEBASE / "edges" / ".venv" / "bin" / "python"), str(Path(__file__).resolve().parent / "phase8j_s16.py"),
-                    str(BAND / "tmp" / "s16_jobs.json"), str(min(a.workers, 20))], check=True, env=env)
     post = pool(_band_post, jobs, a.workers)
     man = dict(definition="pinned scale-adaptive band (METRICS.md Phase 8j Part 3): node_sigma = σ*_node, the smallest σ in {2,4,8,16} with "
                           "|s(σ)| ≥ 0.9 × the maximum over the available scales; NaN off the step source or with no available scale",
@@ -184,14 +175,174 @@ def make_config(name, header, band=True, resolvers=(), policy_lines=(), replace=
 ADAPT = "illum_only_regions_v1_adaptive"
 
 
+# ---------------------------------------------------------------- Part 5: region clipping under the adaptive band
+R8H = SRC.OUT / "phase8h" / "records"
+
+
+def adaptive_state(setname, stem):
+    """(base bundle, adaptive policy, aux, PolicyOutput, a, per-node contour σ*) on the illum_only_regions_v1 graph."""
+    from edge_pipeline import bundle as BU
+    from edge_pipeline import config as CF
+    from edge_pipeline import policy as PO
+    from edge_pipeline.aux_inputs import policy_aux
+    b = BU.read(V1B / BASE, stem)
+    cfg = CF.load(CFG_DIR / f"{ADAPT}.yaml").policy
+    aux = policy_aux(cfg, setname, stem, b.graph)
+    out = PO.evaluate(b.graph, b.w_geom_term, cfg, aux=aux)
+    a, _ = PO.illum_a(b.graph, cfg, aux)
+    return b, cfg, aux, out, a, PO.contour_sigma(b.graph, a, aux["node_sigma"])
+
+
+def _p5_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from scipy import ndimage as ndi
+    SRC.ie_path()
+    import common as C
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import cues as CU
+    from edge_pipeline.policy import dist_to
+    setname, stem = job
+    b, cfg, aux, out, a, csig = adaptive_state(setname, stem)
+    g = b.graph
+    H, W = g.shape
+    w = out.w
+    s2 = b.region["arrays"]["s2"]
+    ev, _, _ = AD.load(setname, stem)
+    img = C.load_rgb(AD.image_inputs(setname, stem)["image"])
+    valid = C.valid_mask(img)
+    sky = ev.get("geom.sky_mask").astype(bool)
+    h, wn = sky.shape
+    sky = sky[(np.arange(H) * h // H)][:, (np.arange(W) * wn // W)]
+    mat = g.raster(g.labels["p_mat"] >= 0.5, False, bool)
+    matd = dist_to(mat) if mat.any() else np.full((H, W), np.inf)
+    stop = mat | (w < 1) | sky | ~valid
+    rel = out.relaxed
+    rmap = g.raster(csig, 0.0, np.float32)
+    lab, n = ndi.label(rel, structure=np.ones((3, 3), bool))
+    size = np.bincount(lab.ravel())
+    ids = np.flatnonzero(size >= 16)
+    ids = ids[ids > 0]
+    pr, pc, pk = CU.sample_points(lab, ids, 4.0)
+    cover = np.zeros((H, W), bool)
+    pts, depths, reach32, crosses, marked = [], [], 0, 0, 0
+    t = np.arange(32, dtype=float)
+    lat = np.arange(8, dtype=float) - 3.5
+    for r0, c0, k in zip(pr, pc, pk):
+        R0, R1, C0, C1 = max(r0 - 5, 0), min(r0 + 6, H), max(c0 - 5, 0), min(c0 + 6, W)
+        yy, xx = np.nonzero(lab[R0:R1, C0:C1] == k)
+        yy, xx = yy + R0, xx + C0
+        sel = (yy - r0) ** 2 + (xx - c0) ** 2 <= 25
+        X = np.c_[yy[sel], xx[sel]].astype(float)
+        if len(X) < 3:
+            continue
+        X -= X.mean(0)
+        _, V_ = np.linalg.eigh(X.T @ X)
+        nrm, tan = V_[:, 0], V_[:, 1]
+        r = float(rmap[r0, c0]) or 2.0
+        d0 = r + 3.0
+        starts, fb = [], False
+        for sgn in (1.0, -1.0):
+            y0, x0 = r0 + sgn * d0 * nrm[0], c0 + sgn * d0 * nrm[1]
+            yi, xi = int(round(y0)), int(round(x0))
+            if not (0 <= yi < H and 0 <= xi < W) or s2[yi, xi] == 0:
+                fb = True
+                starts.append(None)
+            else:
+                starts.append(int(s2[yi, xi]))
+            # truncation-only strip
+            cy = r0 + sgn * (d0 + t)[:, None] * nrm[0] + lat[None, :] * tan[0]
+            cx = c0 + sgn * (d0 + t)[:, None] * nrm[1] + lat[None, :] * tan[1]
+            iy, ix = np.round(cy).astype(int), np.round(cx).astype(int)
+            inside = (iy >= 0) & (iy < H) & (ix >= 0) & (ix < W)
+            bad = ~inside
+            bad[inside] = stop[iy[inside], ix[inside]]
+            rowbad = bad.any(1)
+            dep = int(np.argmax(rowbad)) if rowbad.any() else 32
+            depths.append(dep)
+            reach32 += dep == 32
+            if dep:
+                cover[iy[:dep][inside[:dep]], ix[:dep][inside[:dep]]] = True
+                ly, lx = np.round(r0 + sgn * (d0 + t[:dep]) * nrm[0]).astype(int), np.round(c0 + sgn * (d0 + t[:dep]) * nrm[1]).astype(int)
+                labs = s2[ly, lx]
+                ch = np.flatnonzero(labs != labs[0])
+                if len(ch):
+                    crosses += 1
+                    marked += bool(matd[ly[ch[0]], lx[ch[0]]] <= 2.0)
+        if starts[0] is not None and starts[1] is not None and starts[0] != starts[1]:
+            fb = True
+        pts.append((r0, c0, fb))
+    P = np.array([(p[0], p[1]) for p in pts], float) if pts else np.zeros((0, 2))
+    fbv = np.array([p[2] for p in pts], bool)
+    from scipy.spatial import cKDTree
+    tree = cKDTree(P) if len(P) else None
+    coverd = ndi.binary_dilation(cover, structure=np.ones((3, 3), bool))
+    R8 = json.loads((R8H / f"{stem}.json").read_text())
+    prs = []
+    for x in R8["pairs"]:
+        e = (int(np.clip(round(x["e"][0]), 0, H - 1)), int(np.clip(round(x["e"][1]), 0, W - 1)))
+        rec = dict(t=x["t"], type=x["type"], cls=x["cls"], w4=x["w4"], mat_near3=x["mat_near3"], crossed=bool(coverd[e]))
+        if tree is not None:
+            dd, j = tree.query([e[0], e[1]])
+            rec["near"] = bool(dd <= 8.0)
+            rec["fallback"] = bool(fbv[j]) if dd <= 8.0 else None
+        else:
+            rec["near"], rec["fallback"] = False, None
+        prs.append(rec)
+    return dict(set=setname, stem=stem, n_points=int(len(pts)), n_fallback=int(fbv.sum()), n_strips=len(depths), depth_sum=float(sum(depths)),
+                reach32=int(reach32), crosses=int(crosses), marked=int(marked), pairs=prs, relaxed_share=float((w < 0.5).mean()))
+
+
+def cmd_part5(a):
+    res = pool(_p5_one, SRC.jobs_42() + SRC.jobs_38(), a.workers)
+    S, L = dict(per_set={}), ["# Phase 8j Part 5: what region clipping costs the new loss (adaptive band)", "",
+                              "Sample points every 4 px on relaxed contours ≥ 16 px; two strips per point, 8 px wide, 32 px deep, starting at σ* + 3 px."]
+    for k, R in sets_of(res).items():
+        P = [p for r in R for p in r["pairs"]]
+        n_pt, n_fb = sum(r["n_points"] for r in R), sum(r["n_fallback"] for r in R)
+        n_st = sum(r["n_strips"] for r in R)
+        Ish = [p for p in P if p["type"] == "i"]
+        Inear = [p for p in Ish if p["near"]]
+        Ifb = [p for p in Inear if p["fallback"]]
+        LM = [p for p in P if p["type"] == "m" and p["cls"] == "lightness" and not p["mat_near3"]]
+        LMc = [p for p in LM if p["crossed"]]
+        M = [p for p in P if p["type"] == "m"]
+        W_ = lambda X: float(sum(p["w4"] for p in X))
+        E = dict(points=n_pt, fallback_share=n_fb / max(n_pt, 1), shadow=dict(n=len(Ish), w=W_(Ish), near=len(Inear), near_w=W_(Inear), fallback=len(Ifb), fallback_w=W_(Ifb)),
+                 strips=n_st, mean_depth=sum(r["depth_sum"] for r in R) / max(n_st, 1), reach32_share=sum(r["reach32"] for r in R) / max(n_st, 1),
+                 cross_share=sum(r["crosses"] for r in R) / max(n_st, 1), marked_share_of_crossings=sum(r["marked"] for r in R) / max(sum(r["crosses"] for r in R), 1),
+                 risk=dict(n=len(LM), w=W_(LM), crossed=len(LMc), crossed_w=W_(LMc), all_m_n=len(M), all_m_w=W_(M)),
+                 relaxed_share_median=float(np.median([r["relaxed_share"] for r in R])))
+        S["per_set"][k] = E
+        s_ = E["shadow"]
+        rk = E["risk"]
+        L += ["", f"## The {k}", "",
+              f"- Relaxed share of pixels (w < 0.5, adaptive band), median per image: {E['relaxed_share_median']:.3f}.",
+              f"- Sample points: {n_pt}; whose two strips start in different v1 regions (or outside / in no region): {E['fallback_share']:.3f}.",
+              f"- Shadow pairs: {s_['n']} (weight {s_['w']:.1f}); with a sample point within 8 px: {s_['near']} ({s_['near_w']:.1f}); "
+              f"of these, falling back to local patches: {s_['fallback']} ({s_['fallback_w']:.1f}) = {s_['fallback'] / max(s_['near'], 1):.3f} by count, "
+              f"{s_['fallback_w'] / max(s_['near_w'], 1e-12):.3f} by weight.",
+              f"- Truncation only ({n_st} strips): mean reachable depth {E['mean_depth']:.1f} px; reaching 32 px {E['reach32_share']:.3f}; crossing a v1 region boundary "
+              f"{E['cross_share']:.3f}, of which material evidence within 2 px marks the boundary {E['marked_share_of_crossings']:.3f}.",
+              f"- Risk: lightness-like m pairs with no material evidence within 3 px: {rk['n']} (weight {rk['w']:.1f}); a truncation-only strip runs across "
+              f"{rk['crossed']} ({rk['crossed_w']:.1f}) = {rk['crossed'] / max(rk['n'], 1):.3f} by count, {rk['crossed_w'] / max(rk['w'], 1e-12):.3f} by weight; "
+              f"as a share of all m pairs: {rk['crossed'] / max(rk['all_m_n'], 1):.3f} ({rk['crossed_w'] / max(rk['all_m_w'], 1e-12):.3f} by weight)."]
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "part5.json").write_text(txt)
+    L.insert(1, "")
+    L.insert(2, f"part5.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.")
+    (OUT / "part5.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("band", "gate6"):
+    for n in ("band", "gate6", "part5"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
-    dict(band=cmd_band, gate6=cmd_gate6)[a.cmd](a)
+    dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5)[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -28,7 +28,7 @@ policy:
   relax_rule: step_and_not_material       # relax iff step evidence AND NOT material within r_sub (the set difference)
   r_sub: 2.0                              # subtraction tolerance (px): illum = raw & ~(dist_to(material) <= 2)
   band: adaptive                          # Phase 8j: adaptive relaxation band
-  band_cache_sha256: "a02f18aac58e326bd5d12595cdc8a3f9635ca06854482a5538cf04375634e300"
+  band_cache_sha256: "dbd4bb82b74b0e58e400116c0244e3bbd481cbdd0ef3b5c5be835265bc12198c"
   weight:
     w_min: 0.05
     r0: 2.0
