@@ -7557,3 +7557,18 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
     and unannotated edges. The val check shows it under-states the FPR.
   - Part 3's reference correlation over all shadow pairs inside one region was not registered; it is descriptive only.
   - Part 4's metal/glass marks cover only the 42 (the glossy strata and the dev precision review).
+
+## 2026-11-29: Phase 8h (parallel): rulings on Phase 8g (owner-approved; recorded before anything runs)
+
+- **Scope:** CPU-only diagnostics. What the relaxed material edges are (Part 4), geometry as a complement to the
+  detectors (Part 5), why shadows are missed in glossy images (Part 3), what no-step shadow pairs look like (Part 2),
+  shadow pairs crossing occlusion edges (Part 1). Order 4, 5, 3, 2, 1; stop after Part 1.
+  - Branch prep-8h from prep-8g HEAD (8cf9bf1). The GPU session (Phase 7f), if still running, is not touched and its
+    outputs are not read.
+  - Diagnostics only: nothing adopted, no bundles written. The working configuration is illum_only with regions v1
+    (the illum_only_regions_v1 bundles).
+- **Ruling 1:** the coinciding-edge (b) policy is pending the GPU test; its weight-level trade looks unfavourable.
+- **Ruling 2:** the occlusion rule failed as registered. The occlusion variant stays as one loss-level test.
+- **Ruling 3:** score thresholds will be chosen by their validated false-positive rate, not the nominal one.
+- **Ruling 4:** dropped: the normal-based shading prior, and reflection detection from cheap cues.
+- **Ruling 5:** missed shadows in glossy images get diagnosed (Part 3).
