@@ -239,7 +239,10 @@ def rates_named(res, nm):
 
 
 def dist_cur(s):
-    return (A1.index(s["a1"]) != A1.index(CUR["a1"])) + (s["a2"] != 0) + (s["a3"] != 2.0) + (s["a4"] is not None)
+    """Closeness to the current setting (the registered tie-break): the sum over levers of the grid-index distance,
+    the same measure the per-lever pick uses."""
+    return (abs(A1.index(s["a1"]) - A1.index(CUR["a1"])) + abs(A2.index(s["a2"]) - A2.index(CUR["a2"]))
+            + abs(A3.index(s["a3"]) - A3.index(CUR["a3"])) + (s["a4"] is not None))
 
 
 def cmd_gridA(a):
@@ -257,7 +260,7 @@ def cmd_gridA(a):
     res2 = pool(_grid_one, [(s, t, T[(s, t)], combos) for s, t in jobs], a.workers)
     best, rows = select(res2, [(name_of(s), dist_cur(s)) for s in combos])
     _, rows1 = select(res1, [(name_of(s), 0) for s in S1])
-    S = dict(singles=rows1, pick_single=pick, a4_best=a4b, combos=rows, best_combination=best,
+    S = dict(singles=rows1, pick_single=pick, a4_best=a4b, combos=rows, best_combination=best, per_image=dict(singles=res1, combos=res2),
              rule="largest summed drop in weighted pass/fail confusion (merged band) over the 42 and the 38, weighted pass/fail recall falling ≤ 0.01 on each set")
     OUT.mkdir(parents=True, exist_ok=True)
     txt = json.dumps(S, indent=1, default=float)
