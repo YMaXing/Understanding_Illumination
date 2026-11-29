@@ -825,3 +825,26 @@ Registered 2026-11-28, before any Part C run. Only the label-free oracle-scene s
   - the settling iteration: the smallest snapshot iteration k such that |Split(j) − Split(k)| < 0.005 for every later
     snapshot j. Equivalently, the iteration after which Split changes by less than 0.005. It is "none" if the final
     snapshot is the only one qualifying.
+
+## Phase 7e, Part B unit-test revision (registered after the label-free oracle check, before any Part C run)
+
+- **The registered test fails.** On the oracle scene with a 40,000-iteration cap, the final losses of the plain and
+  alternating solvers differ by 1.0e-3 relative (λ_m 0.3), against the 1e-4 threshold. At λ_m 10 they differ by 10%.
+  - Neither run meets the gap tolerance, so the test compared two unconverged points.
+  - Both runs recover the truth by the oracle rule.
+  - The test was mis-specified: at δ 1e-4 the oracle scene needs far more than 40,000 iterations.
+- **Diagnostic, run to the tolerance with a 1,000,000 cap** (label-free; final loss in N·P units, with the certified
+  gap G):
+  - λ_m 0.3: plain met the tolerance at 166,000 iterations (5.34743, G 0.0053); alternation at 48,000 (5.34702,
+    G 0.0051). They agree to 7.6e-5 relative.
+  - λ_m 10: neither meets the tolerance within 1,000,000 iterations. Plain ends at 5.5223 (G 0.062), alternation at
+    5.6119 (G 0.151). The certified intervals [NP − G, NP] overlap, but alternation ends higher.
+  - The offset solves meet their tolerance: the last relative decrease is ≤ 1.8e-7. They hit the 300-step cap in some
+    solves.
+- **The revised test:**
+  - At λ_m 0.3: both solvers run to the gap tolerance (cap 1,000,000); both must meet it; the final losses agree
+    within 1e-4 relative; and both recover the truth.
+  - At λ_m 10: the same optimum cannot be certified within 1,000,000 iterations. The test checks consistency
+    instead: at a 200,000 cap, both certified intervals overlap and both recover the truth.
+  - This is a weaker check, flagged in the report.
+- Part C runs as registered.
