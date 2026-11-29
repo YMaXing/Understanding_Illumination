@@ -7809,3 +7809,43 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
 - **Ruling 3:** geometry as typed evidence is closed. The occlusion variant remains as one bundle variant.
 - **Ruling 4:** the segmentation model becomes an evidence source for the score, with edge-level features only. Its
   masks are never used as regions, because it splits shadows into their own masks.
+
+## 2026-11-29: Phase 8j (parallel): registration (before the first labelled computation)
+
+- **Prompt:** the first copy arrived truncated (Part 2 cut off; Part 4, the order and the stop point missing). Only
+  the rulings were recorded until the owner re-sent it in full. Order 3, 5, 1, 2, 4; stop after Part 4.
+- **Definitions, rules, grids:** METRICS.md "Phase 8j (parallel)".
+- **Code:**
+  - policy fields band / band_cache_sha256 (the adaptive band) and extra_material (B3), each hashed only when set;
+  - aux_inputs.py: one loader of the per-image inputs, used by the pipeline and the harness;
+  - tools/phase8j.py.
+  - 143 tests pass, 2 new. Every earlier config hash is unchanged.
+- **Part 3, label-free:**
+  - The band cache (band.json; manifest SHA-256 `51b58165…`) reproduces the exported s(8) exactly on all 80
+    images.
+  - σ\* over the 144,622 step contours: 2 → 45,232; 4 → 24,239; 8 → 25,089; 16 → 50,062.
+  - Step pixels by radius: 3 px 546,098; 6 px 329,031; 12 px 345,395; 16 px 611,039.
+  - On one smoke image the relaxed share (w < 0.5) goes from 0.22 (fixed band) to 0.49.
+  - **[flag, mine]** Under this reading the band is wide on a third of the step pixels: s(σ) samples ±2σ, so coarse
+    scales see broad brightness differences and win the argmax. The narrowest band is 3 px, since 1.5 × 2 > 2.
+  - 7g's adaptive-band bundles do not exist yet, so the bit-for-bit check is pending. If 7g's reading differs, its
+    version replaces mine, as ruled.
+- **Choices (mine):**
+  - **Part 3:**
+    - "The contour's step response" is the median |s(σ)| over the graph step contour's pixels.
+    - σ 16 comes from the exporter's own function, since only σ 2–8 were exported here.
+    - Overlapping bands combine by the maximum relaxation.
+  - **Part 5:**
+    - "Just outside the relaxation band" = r + 3. "Different regions" includes a start outside the image or in
+      region 0.
+    - Truncation stops at any w < 1 (any band, own included).
+  - **Part 1:** "whether the contour's two sides fall in different masks" is measured as the share of the contour's
+    Q2 sample points whose two sides do (a contour-level number, not a single flag).
+  - **Part 2:** the log tone map's black and white points pool all channels.
+  - **Part 4:**
+    - **[flag, mine]** B3 adds the occlusion mask to the material evidence of the subtraction, not as graph nodes.
+      The graph requires every node to come from the step or material detector. Adding a third source changes the
+      graph schema the shared bundle reader validates. The effect on w is the same as nodes with p_mat = 1 at those
+      pixels, but provenance is recorded in the config, not per node.
+    - Regions stay v1 in all six variants (weight-level changes only).
+    - B6 takes radius 8, τ 2.5. τ 3 recovered the same glossy weight (75.9), so the smaller loosening is taken.

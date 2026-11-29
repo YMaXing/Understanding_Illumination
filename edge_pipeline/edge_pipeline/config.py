@@ -158,6 +158,11 @@ def hash_payload(cfg: PipelineConfig) -> dict:
         pol.pop("lift_subtraction")
     if not cfg.policy.min_relax_len:                                    # Phase 8i: only when set
         pol.pop("min_relax_len")
+    if cfg.policy.band == "fixed":                                      # Phase 8j: only when set
+        pol.pop("band")
+        pol.pop("band_cache_sha256")
+    if not cfg.policy.extra_material:
+        pol.pop("extra_material")
     return dict(schema=cfg.schema, name=cfg.name, pass1=p1, linking=None, pass2=[], resegmentation=None, policy=pol)
 
 

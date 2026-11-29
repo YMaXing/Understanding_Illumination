@@ -223,6 +223,13 @@ class PolicyConfig:
     # Phase 8i A2: step nodes on a step contour (the graph's 8-connected step.raw component) shorter than this many
     # pixels get a = 0 (do not relax). 0 = off. Hashed only when set.
     min_relax_len: int = 0
+    # Phase 8j: "adaptive" = per-node relaxation radius (full relax to r_node, cut-off r_node + 2, i.e. σ = 2/3), r_node from
+    # the per-image band cache pinned by band_cache_sha256 (aux_inputs.policy_aux). Hashed only when not "fixed".
+    band: str = "fixed"
+    band_cache_sha256: str = ""
+    # Phase 8j B3: "occlusion" = the DA3 occlusion mask (nearest-upsampled) is added to the material evidence of the
+    # subtraction (weight level; not graph nodes, regions unchanged). Hashed only when set.
+    extra_material: str = ""
 
     def validate(self) -> None:
         w = self.weight
@@ -239,6 +246,10 @@ class PolicyConfig:
                 raise PolicyError("gamma must be > 0")
         if not (w.evidence_ramp.p_lo < w.evidence_ramp.p_hi):
             raise PolicyError("evidence_ramp needs p_lo < p_hi")
+        if self.band not in ("fixed", "adaptive") or (self.band == "adaptive" and not self.band_cache_sha256):
+            raise PolicyError("band must be 'fixed' or 'adaptive' (adaptive needs band_cache_sha256)")
+        if self.extra_material not in ("", "occlusion"):
+            raise PolicyError("extra_material must be '' or 'occlusion'")
         if self.geometry_source not in GEOMETRY_SOURCES:
             raise PolicyError(f"geometry_source must be one of {GEOMETRY_SOURCES}")
         if self.regions.source not in REGION_SOURCES:
@@ -292,9 +303,12 @@ def geom_relaxation(w_geom: np.ndarray, w_min: float = 0.05) -> np.ndarray:
     return np.clip((np.float32(1) - w) / np.float32(1 - w_min), 0, 1).astype(np.float32)
 
 
-def suppressed(graph, r_sub: float) -> np.ndarray:
-    """bool (N,): step nodes (p_illum >= 0.5) with a node of p_mat >= 0.5 within r_sub (the subtraction)."""
+def suppressed(graph, r_sub: float, extra: np.ndarray | None = None) -> np.ndarray:
+    """bool (N,): step nodes (p_illum >= 0.5) with a node of p_mat >= 0.5 (or, with extra, a pixel of that raster) within
+    r_sub (the subtraction)."""
     mat = graph.raster(graph.labels["p_mat"] >= 0.5, False, bool)
+    if extra is not None:
+        mat = mat | extra
     d = dist_to(mat)[graph.rr, graph.cc]
     return (graph.labels["p_illum"] >= 0.5) & (d <= r_sub)
 
@@ -307,15 +321,21 @@ def lifted(graph, module: str) -> np.ndarray:
     return np.isin(graph.adjudicated["p_illum"], tags) if tags else np.zeros(graph.n, bool)
 
 
-def effective_suppressed(graph, cfg) -> np.ndarray:
-    """The subtraction as the policy applies it: suppressed(), minus the nodes lifted by cfg.lift_subtraction."""
-    return suppressed(graph, cfg.r_sub) & ~lifted(graph, cfg.lift_subtraction)
+def effective_suppressed(graph, cfg, aux: dict | None = None) -> np.ndarray:
+    """The subtraction as the policy applies it: suppressed() (with cfg.extra_material's raster from aux), minus the nodes
+    lifted by cfg.lift_subtraction."""
+    extra = None
+    if cfg.extra_material:
+        if not aux or aux.get("extra_material") is None:
+            raise PolicyError("extra_material needs aux['extra_material'] (aux_inputs.policy_aux)")
+        extra = aux["extra_material"]
+    return suppressed(graph, cfg.r_sub, extra) & ~lifted(graph, cfg.lift_subtraction)
 
 
-def illum_a(graph, cfg) -> tuple[np.ndarray, np.ndarray]:
+def illum_a(graph, cfg, aux: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
     """(a, sup): the evidence ramp per node after the subtraction (with any lift) and, with cfg.min_relax_len, zero on
     step nodes whose step contour is shorter than it. Shared by evaluate and the harness."""
-    sup = effective_suppressed(graph, cfg)
+    sup = effective_suppressed(graph, cfg, aux)
     a = evidence_ramp(np.where(sup, np.float32(0), graph.labels["p_illum"]).astype(np.float32), cfg.weight.evidence_ramp)
     if cfg.min_relax_len:
         short = graph.src["step"] & (graph.node_len("step") < int(cfg.min_relax_len))
@@ -355,6 +375,37 @@ def illum_relaxation_edt(a_map: np.ndarray, r0: float, sigma: float) -> np.ndarr
     if not m.any():
         return np.zeros(a_map.shape, np.float32)
     return kernel(dist_to(m), r0, sigma)
+
+
+ADAPTIVE_SIGMA = 2.0 / 3.0                  # cut-off = r_node + 2 = r_node + 3σ
+
+
+def illum_relaxation_adaptive(graph, a: np.ndarray, node_radius: np.ndarray) -> np.ndarray:
+    """Binary a, per-node radius: R_i(x) = max over radius classes r of k_r(d_r(x)), d_r the distance to the a = 1 nodes of
+    radius r, k_r the kernel with r0 = r and σ = 2/3."""
+    if not np.all((a == 0) | (a == 1)):
+        raise PolicyError("the adaptive band needs binary a")
+    if node_radius is None or node_radius.shape != a.shape:
+        raise PolicyError("the adaptive band needs one radius per node")
+    on = a == 1
+    R = np.zeros(graph.shape, np.float32)
+    for r in np.unique(node_radius[on]):
+        m = graph.raster(on & (node_radius == r), False, bool)
+        R = np.maximum(R, kernel(dist_to(m), float(r), ADAPTIVE_SIGMA))
+    return R
+
+
+def illum_R(graph, a: np.ndarray, cfg, aux: dict | None = None, path: str = "edt") -> np.ndarray:
+    """R_i for the policy's band: the frozen fixed band (EDT or dilation path) or the adaptive one."""
+    wc = cfg.weight
+    if cfg.band == "adaptive":
+        return illum_relaxation_adaptive(graph, a, (aux or {}).get("node_radius"))
+    a_map = graph.raster(a)
+    if path == "edt":
+        return illum_relaxation_edt(a_map, wc.r0, wc.sigma)
+    if path == "dilation":
+        return illum_relaxation_dilation(a_map, wc.r0, wc.sigma)
+    raise PolicyError(f"unknown path {path}")
 
 
 def illum_relaxation_dilation(a_map: np.ndarray, r0: float, sigma: float) -> np.ndarray:
@@ -412,23 +463,19 @@ def _status(m: MaskSpec) -> str:
     return "emitted" if m.enabled else (NO_MASK_SOURCE if m.source is None else "disabled")
 
 
-def evaluate(graph, w_geom: np.ndarray, cfg: PolicyConfig, path: str = "auto") -> PolicyOutput:
+def evaluate(graph, w_geom: np.ndarray, cfg: PolicyConfig, path: str = "auto", aux: dict | None = None) -> PolicyOutput:
     """The graph and the stored geometry weight -> w, its two terms and the masks. path: "auto" (EDT when a is binary,
-    else dilation), "edt" or "dilation"."""
+    else dilation), "edt" or "dilation". aux: per-image inputs for the adaptive band / extra material (aux_inputs)."""
     cfg.check_runnable()
     wc = cfg.weight
     if tuple(w_geom.shape) != tuple(graph.shape):
         raise PolicyError("w_geom shape differs from the graph")
-    a, sup = illum_a(graph, cfg)
-    a_map = graph.raster(a)
+    a, sup = illum_a(graph, cfg, aux)
     binary = bool(np.all((a == 0) | (a == 1)))
     use = ("edt" if binary else "dilation") if path == "auto" else path
-    if use == "edt":
-        R_i = illum_relaxation_edt(a_map, wc.r0, wc.sigma)
-    elif use == "dilation":
-        R_i = illum_relaxation_dilation(a_map, wc.r0, wc.sigma)
-    else:
+    if use not in ("edt", "dilation"):
         raise PolicyError(f"unknown path {path}")
+    R_i = illum_R(graph, a, cfg, aux, use)
     g_i, g_g = wc.gammas()
     t_i = transfer(R_i, g_i, wc.w_min)
     t_g = geom_term(w_geom, g_g, wc.w_min) if cfg.geometry_term else np.ones(t_i.shape, np.float32)

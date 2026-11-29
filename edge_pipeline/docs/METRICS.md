@@ -1679,3 +1679,93 @@ fires on, with no material evidence within 6 px); **collateral** = class C.
   - **refit:** the 8e trees and logistic models with the two contour-level segmentation features and the pair ends
     flag added to the v1 features (5-fold by image on train, the 8e folds and hyperparameters, reported on val with
     CIs), against v1 refit identically.
+
+## Phase 8j (parallel): adaptive band, region-clipping cost, deployable segmentation score, bundle variants (registered 2026-11-29, before the first labelled computation)
+
+Branch prep-8j. CPU only. Train + val only; the 42 and the 38 separately; counts and weights. Nothing adopted.
+Code: `policy.py` (band, extra_material), `aux_inputs.py`, `tools/phase8j.py`. Outputs: `edge_pipeline/outputs/phase8j/`.
+
+### Part 3: the adaptive band
+
+- **Per node:** r = min(16, max(2, 1.5 σ\*)) px full relaxation, cut-off r + 2 (the frozen kernel with r0 = r, σ = 2/3).
+- **σ\*:** for each step contour (the graph's 8-connected step.raw component), the σ ∈ {2, 4, 8, 16} with the largest
+  median |s(σ)| over its pixels (ties: the smaller σ).
+  - s(2), s(4), s(8) are the exported maps; s(16) is computed with the same function (importance.pixel_s on the σ-16
+    smoothed log luma).
+  - Check: the same computation reproduces the exported s(8) exactly.
+- **Combination:** R_i(x) = the maximum over radius classes r of k_r(distance to the relaxing nodes of radius r).
+  Then w = T(R_i) as before. The relaxing node set is unchanged.
+- **Cache:** outputs/phase8j/band (per-node radius), pinned in the config by its manifest's SHA-256.
+- **Check against 7g:** when 7g's adaptive-band bundles exist, w is compared bit for bit on all 80. On any
+  difference, the difference is reported and 7g's version is used.
+
+### Part 5: what region clipping costs the new loss (under the adaptive band)
+
+- **Contours:** 8-connected components of the relaxing node set with ≥ 16 px. **Sample points:** cues.sample_points at
+  4 px spacing.
+- **Geometry:** the normal at each point is the minor PCA axis of the component's pixels within 5 px. Each point has
+  two strips, one per side, 8 px wide (8 lines parallel to the normal, 1 px apart, centred on the point) and D = 32 px
+  deep. They start at d0 = r + 3 (just outside the cut-off r + 2, r = the point's node radius).
+- **Region-clipping fallback:** the two strips' start centres (point ± d0·n) lie in different v1 regions, or one lies
+  outside the image or in region 0.
+  - Reported: the share of sample points.
+  - Reported, for shadow pairs: the share whose nearest sample point within 8 px of the edge point falls back. Pairs
+    with no sample point within 8 px are counted separately.
+- **Truncation-only alternative:** each strip advances step by step (depth 1 … 32). It stops before the first depth
+  at which any of its 8 pixels is final material evidence (p_mat ≥ 0.5), inside a relaxation band (w < 1), sky,
+  invalid or saturated, or outside the image.
+  - Reported: the mean reachable depth; the share reaching 32.
+  - Region crossing: the strip's centre line changes v1 region within its reachable depth. Reported: the share of
+    strips that cross, and among those the share with final material evidence within 2 px of the first changed pixel
+    (the boundary marked).
+  - **Risk:** lightness-like m pairs with no final material within 3 px of the edge point, whose edge point lies within
+    1 px of a reachable truncation-only strip pixel. Reported as a share of those pairs and of all m pairs.
+
+### Part 1: deployable score refit
+
+- **Features:** the 8e (v1) pair features plus two edge-level segmentation features of the crossing contour (8i masks):
+  - seg_bshare: the share of the contour's pixels within 2 px of a mask boundary;
+  - seg_sides: the share of the contour's Q2 points whose dark and mirrored bright centres carry different non-zero
+    labels ("whether its two sides fall in different masks", as a share along the contour).
+  - No feature uses the annotated patch positions' mask labels.
+- **Protocol:** the 8e trees and logistic models, 5-fold by image on the 60 train images (8e folds); the full model
+  scores val.
+- **Adoption rule (trees):** val recall (lightness-like m) at the out-of-fold train threshold for 5% shadow false
+  positives ≥ 0.42.
+- **Reported:** AUC with CIs; recall at the out-of-fold 1% and 5% thresholds; the actual val shadow FPR at those
+  thresholds; importances.
+
+### Part 2: segmentation variants
+
+- **Log tone map:** per image, b and w are the 0.5th and 99.5th percentiles of log(max(I, 1)) over all channels of the
+  valid pixels; v = clip((log I − b)/(w − b), 0, 1) · 255 per channel. SAM 2.1 small as in 8i; masks cached in
+  outputs/phase8j/sam_log.
+- **Larger model:** SAM 2.1 base-plus on CPU (8i settings).
+  - Timed on 3 images (the first 3 jobs). Run on all 80 only if 80 × the mean per-image time ≤ 60 min; else skipped,
+    with the projection reported. Masks in outputs/phase8j/sam_bplus.
+- Each variant: the two features recomputed and the Part 1 refit.
+- **Registered choice for Part 4:** among the variants meeting the adoption rule (8i masks, log tone map,
+  base-plus), the one with the highest val recall at 5%. If none meets it, Part 4 uses the 8e score.
+
+### Part 4: bundle variants on the adaptive band (illum_only, regions v1 unchanged in every variant)
+
+- **Base:** illum_only_regions_v1 with the adaptive band (Part 3).
+- **Variants:**
+  - **B1:** the chosen score in the relax rule (contours scored at or above the out-of-fold 1% shadow-FPR threshold
+    stop relaxing; Phase 8f's mechanism; contour-level features, out of fold on train).
+  - **B2:** the same at 5%.
+  - **B3:** occlusion as material evidence. The occlusion mask (nearest-upsampled) is added to the material evidence
+    of the subtraction (policy extra_material = occlusion).
+  - **B4:** step contours shorter than 16 px do not relax.
+  - **B5:** switch-off radius 4 px.
+  - **B6:** the loosened glossy release, radius 8, τ 2.5 (Phase 8i; tied with τ 3 on glossy missed-shadow weight;
+    the smaller loosening is taken).
+- **Evaluation** (each against the adaptive-band base):
+  - recall (i + b) and confusion on m, pass/fail and continuous, weighted and unweighted, paired 95% image-bootstrap
+    CIs; the merged-band rule and the contour rule (the base's relaxing node set);
+  - confusion by Phase 8h class (own edge A, collateral C, offset D, release B, other E): the base's relaxed m weight
+    per class still relaxed, plus m newly relaxed;
+  - glossy missed-shadow weight.
+- **Bundles:** the base and all six in outputs/phase8j/bundles.
+  - Gate: region arrays, group ids, isd and w_geom_term byte-identical to illum_only_regions_v1; round trip through
+    bundle_reader with the env-hash check; the bundle's w equals the evaluation's (SHA-256).
