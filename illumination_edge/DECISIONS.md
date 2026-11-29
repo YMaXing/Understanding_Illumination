@@ -7420,3 +7420,44 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     above the 5% threshold), which makes Part B's thresholds act more loosely than their names.
   - Part C's same-β comparison was added after seeing the registered tables, because the registered comparators
     include no β 2 reference. It is descriptive only.
+
+## 2026-11-28: Phase 8g (parallel): Part 0 bundles released; registration (before the first labelled computation)
+
+- **Scope (owner-approved):** Part 0, coinciding-edge bundles for the GPU test; Part H, safe cleanup; Part 1, occlusion
+  test; Part 2, edge-level thresholds for the score; Part 3, diffuse edges; Part 4, reflections. CPU only, branch
+  prep-8g from prep-8f HEAD (fe63286). A GPU session (Phase 7f) runs in the main training worktree: not touched, its
+  outputs not read. Nothing adopted. Stop after Part 4.
+- **Code:** 00d1d0a. 140 edge_pipeline tests pass, 2 new: the resolver lifts only shadow-like suppressed nodes and
+  changes no label, the policy lift relaxes exactly those, a wrong cache is refused; lift_subtraction is hashed only
+  when set (every earlier config hash unchanged).
+- **Part 0 bundles (label-free; released before this entry because the GPU test waits on them):**
+  illum_only_b_v1, config hash `a2289855…`, 80 bundles in outputs/phase8g/bundles/illum_only_b_v1/, READY written.
+  - Gate: 80 / 80 on round trip, env hash, region arrays + group ids + isd + w_geom_term + graph p_mat / p_illum
+    identical to illum_only_regions_v1, w ≤ base, no lift outside the suppressed set, and recomputed content / w /
+    region hashes equal. w changes on 77 images.
+  - bundles0.json `f15e93f9…` (per-image content hashes; sorted manifest `54a2e251…`).
+  - Suppressed step nodes adjudicated b: the 42 25.6% (71,983 of 281,204); the 38 17.9% (36,839 of 206,323).
+- **Label-free work before this entry:** 2 smoke images (the relaxing node set grows by exactly the adjudicated
+  nodes); the Part H inventory below.
+- **Definitions, rules, thresholds:** METRICS.md "Phase 8g (parallel)".
+- **Choices (mine):**
+  - **Part 0:**
+    - "Score below 0.5" is the trees model's probability, i.e. log-odds < 0, read from the 8f contour-score cache. Its
+      model file is identical to the 8e trees model (folds, fold models, full model, thresholds).
+    - "The subtraction is lifted for them" is a policy field, lift_subtraction, naming the resolver whose examined
+      nodes are exempt. The b nodes are recorded as adjudicated for p_illum, with no label changed, so p_mat (material
+      evidence) is intact. The resolver is marked as not affecting regions, so regions v1 and the boundary band the
+      loss excludes are unchanged.
+    - The harness recomputes the relaxing node set with the same lift, so weight-level evaluation of these bundles
+      works.
+  - **Part H:** "S1 caches of the revised 8d variants" = phase8d_rev/s1_tg0.05 and s1_tg0.1. The ρ cache
+    phase8d_rev/rho is kept (the score uses it). v1's S1 caches live in the main checkout (outputs/regions) and are
+    not touched.
+  - **Part 1:** coverage is judged at the crossing pixels, within 2 px of a p_mat ≥ 0.5 node. **[flag, mine]** The
+    "adds coverage" bar (≥ 10% of the m + b crossing weight uncovered) is my threshold.
+  - **Part 2:** the edge population is every step contour ≥ 16 px. The density-ratio weights come from a logistic
+    classifier on the contour features (pair edges vs all edges), clipped at the 99th percentile.
+  - **Part 3:** "log I along n" uses the image's median ISD, as the sun fit did. The fit is per region at network
+    resolution.
+  - **Part 4:** the additive-vs-multiplicative test uses the crossing contour's Q2 points, split by the v1 region of
+    their dark centre. Grazing angle uses |n · r̂|, so it does not depend on the normals' sign convention.

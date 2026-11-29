@@ -1366,3 +1366,114 @@ Code: `edge_pipeline/shadow_score.py` (v2 features), `resolvers/score_lightness.
   the illum_only_regions_v1 bundle, and w ≥ the base w at every pixel.
 - Round trip through bundle_reader (with the env-hash check).
 - Determinism: w (Part B) and the region hashes recomputed in the evaluation run equal the bundles'.
+
+## Phase 8g (parallel): coinciding-edge bundles, occlusion test, edge-level thresholds, diffuse edges, reflections, cleanup (registered 2026-11-28, before the first labelled computation)
+
+Branch prep-8g. CPU only. Train + val only; the 42 and the 38 are reported separately. Phase 7d / 7e / 7f outputs are
+never read. Nothing is adopted. Pair types: shadow (i), material (m: lightness-like / chromatic by the angle classes),
+coinciding (b). The v1.1 pairs carry no other type, so "others" is reported as 0.
+
+Code: `resolvers/coinciding_b.py`, `policy.py` (lift_subtraction), `tools/phase8g.py`. Outputs:
+`edge_pipeline/outputs/phase8g/`.
+
+**Common:** the contour score is the Phase 8e trees model on contour-level features (Phase 8f "Contour scores"; the
+cache outputs/phase8f/cscores, from a model file identical to outputs/phase8e/score/model_gbt.json; out of fold on train
+images). Weight-level cells are the combined metric on the bundle (merged-band rule; the contour rule alongside where
+stated), weighted by w4 and unweighted, with paired 95% image-bootstrap CIs.
+
+### Part 0: coinciding (b) edge bundles for the GPU test
+
+- **Rule** (resolver coinciding_b, last in pass 1): among the suppressed step nodes (p_illum ≥ 0.5 with a p_mat ≥ 0.5
+  node within r_sub = 2), those on a step contour (step.raw, ≥ 16 px) whose score is below 0.5 (log-odds < 0) are
+  adjudicated b: recorded as examined for p_illum, no label changed.
+- **Policy:** lift_subtraction = coinciding_b exempts exactly these nodes from the subtraction, so they relax. p_mat is
+  unchanged; the region builder sees the graph before the resolver, so regions v1 (and their boundary band, which the
+  loss's material term excludes) are unchanged.
+- **Bundles:** illum_only_b_v1 (illum_only, regions v1), all 80, in outputs/phase8g/bundles/illum_only_b_v1/.
+- **Gate:** round trip through bundle_reader with the env-hash check; region arrays, group ids, isd, w_geom_term,
+  graph p_mat and graph p_illum byte-identical to illum_only_regions_v1; w ≤ the base w at every pixel; no lifted node
+  outside the suppressed set; determinism: content hash, w and region hash recomputed in an independent pool equal.
+  An empty READY file is written only when every check holds on all 80.
+- **Reported:** the share of suppressed step nodes adjudicated b; against illum_only_regions_v1: the share of b pairs
+  relaxed (pass/fail and continuous); the change in confusion on m (lightness-like and chromatic separately); the
+  change in shadow recall (i pairs) alongside.
+
+### Part H: safe cleanup (after Part 0)
+
+- **Delete:** outputs/phase8d_rev/bundles (all 33 revised-8d variant sets: S1 gradient term, tiered order with repair,
+  depth cannot-links) and its S1 caches s1_tg0.05, s1_tg0.1; outputs/phase8b/s1 (the 4 px marker-area S1 cache);
+  outputs/phase8e/bundles/A (depth keep-split); outputs/phase8a/bundles (the v2 t45_L8 sets); in
+  outputs/phase8b/bundles every v3 set except β 4.
+- **Keep:** regions v1 and its S1 caches (outputs/regions, in the main checkout, not touched), v3 β 4, Phase 8e Part C
+  (hard score keep-split), all Phase 8f bundles, Part 0's bundles, the ρ cache phase8d_rev/rho and every small result
+  file; the Phase 7 solver outputs live in the main checkout and are not touched.
+- **Precondition per set:** its manifest's SHA-256 (per-image content hashes inside) is in DECISIONS.md and matches the
+  file on disk; its configs are committed; its generating commit is recorded. For the S1 caches, a SHA-256 over the
+  sorted (path, file SHA-256) list is recorded before deletion.
+- **Reported:** the space freed (du before and after).
+
+### Part 1: occlusion test
+
+- **Occlusion mask:** geom depth_edge_mask (DA3, network resolution) nearest-upsampled to full resolution.
+- **Crossing:** a pair whose segment (the a→b centre line in 0.5 px steps) has a pixel within 2 px of the mask.
+- **Reported, per set:** the pair-type distribution of crossing pairs (counts and w4 weights; m split by class); the
+  share of crossing pairs covered by detected material evidence: some crossing pixel (segment pixel within 2 px of
+  the mask) lies within 2 px of a p_mat ≥ 0.5 node of the illum_only_regions_v1 graph (for all crossing pairs and for
+  m + b ones); the share of shadow pairs that cross (count and weight).
+- **Registered rule (weights, both sets):** occlusion edges qualify as material evidence iff m + b ≥ 90% of the
+  crossing pairs' weight **and** ≥ 10% of the m + b crossing weight is not covered by the detector (my threshold for
+  "adds coverage"). Pass or fail; nothing is adopted.
+
+### Part 2: edge-level thresholds for the score
+
+- **Edges:** every step contour (step.raw, ≥ 16 px) of the 80 images, with its contour-level features (Phase 8f) and
+  its score (the cache's log-odds).
+- **Pair edges:** each annotated pair's crossing contour (the majority contour of the step pixels within 3 px of the
+  edge point, as in the score's features); pairs with none are excluded and counted.
+- **Classifier:** L2 logistic (C = 1; the score's logistic design and missing indicators, v1 features) on the 60
+  train images: class 1 = the pair edges (one row per annotated pair, any type), class 0 = all edges. Applied to every
+  shadow pair's edge: weight = (1 − c) / c, clipped at the 99th percentile of the train shadow-pair weights.
+- **Edge-level shadow FPR at t:** the weighted share of shadow pairs whose edge score is ≥ t. Thresholds: the weighted
+  (1 − f) quantile of the train shadow pairs' edge scores, f ∈ {1, 5, 10}%.
+- **Reported:** the thresholds (and the unweighted ones on the same edge scores, and the 8e pair-level ones), the
+  effective sample size of the weights, the share of all edges flagged at each threshold per set, and on val the
+  weighted shadow FPR at the train thresholds (weights from the train classifier).
+
+### Part 3: diffuse edges
+
+- **No step response:** no step.raw pixel within 3 px of the pair's edge point (the score's "nostep").
+- **Reported, per set:** the share of shadow and of material pairs with no step response (count and weight), and the
+  relaxation status in illum_only_regions_v1 (pass/fail and continuous, combined metric) of pairs with and without.
+- **Shading fit** (network resolution of the DA3 maps): for each v1 region with area ≥ A_min (0.0005 of the image),
+  y = log-RGB (area-downsampled) · n_med (the image's median bundle ISD) over pixels with a valid normal, not sky,
+  unsaturated and > 0; regions mapped by nearest downsampling; at least 30 such pixels.
+  - Model: y = Σ c_k Y_k(n), the nine real second-order spherical-harmonic functions of the unit DA3 normal (1, x, y, z,
+    xy, yz, xz, x² − y², 3z² − 1); robust fit by Huber IRLS (δ = 1.345 · 1.4826 · MAD of the residuals, 20 iterations).
+  - Explained variance: R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)² over the region's pixels.
+  - **Reported:** the distribution of R² over regions (quantiles 10 / 25 / 50 / 75 / 90, plus the area-weighted
+    median), per set.
+- **No-step shadow pairs inside one region:** both patch centres in the same fitted region, valid normals at both:
+  predicted darkening = ŷ(n_dark) − ŷ(n_bright) (normals at the patch centres, network resolution, nearest); observed
+  = (dark − bright) · n_med from the full-resolution patch medians (the darker patch by mean). **Reported:** Pearson
+  and Spearman correlations with 95% image-bootstrap CIs, per set, and the number of qualifying pairs.
+
+### Part 4: reflections (descriptive; no resolver)
+
+- **Shares** (illum_only_regions_v1 cells, merged-band rule; glossy = the split's glossy_pool flag; metal/glass pairs =
+  the Phase 5 marks: the glossy strata bare_metal / glass_side plus precision review metal_glass = yes): the share of
+  confusion weight (m pairs relaxed on a long part) and of missed-shadow weight (i pairs not relaxed) in glossy vs
+  non-glossy images, and on metal/glass pairs, next to their share of the m (resp. i) weight; per set.
+- **Cues per pair** (label-free; patch medians as in the pair code, darker patch by mean):
+  - **neutral:** θ_g − θ_n, the angles (degrees) between Δ = bright − dark (log-RGB) and the grey axis, and between Δ
+    and n̄ = unit(isd_a + isd_b). Negative: the step is closer to grey than to the ISD;
+  - **bright vs anchor:** bright · n_med − anchor_med (the Q2 cache's per-image anchor along n_med);
+  - **grazing:** arccos |n · r̂| (degrees) at the bright patch centre, n the DA3 normal, r̂ the camera ray from
+    sun.intrinsics (network resolution);
+  - **additive vs multiplicative,** where the pair's crossing contour crosses a material boundary: its Q2 points
+    (dark centre, mirrored bright centre) grouped by the v1 region of the dark centre; with ≥ 2 regions of ≥ 2 points,
+    the two with most points, A and B; per region the medians of the dark and bright patch levels D, B (log-RGB);
+    ℓ = mean(B − D), λ = mean(e^B − e^D). Cue = |ℓ_A − ℓ_B| / (|ℓ_A| + |ℓ_B|) − |λ_A − λ_B| / (|λ_A| + |λ_B|):
+    positive when the change is more consistent additively (reflection-like) than multiplicatively (shadow-like).
+    Otherwise missing.
+- **Separation:** within the glossy images, metal/glass m pairs (positive) vs other m pairs: AUC per cue with 95%
+  image-bootstrap CIs; missing values excluded, coverage reported.
