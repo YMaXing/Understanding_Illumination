@@ -7042,3 +7042,93 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - **B5:** i splits are re-classified from the final state; v3 is rebuilt in the same run.
   - **E:** greedy 8 px point spacing, ± 12 px patch centres along the L₄ gradient, a median fallback for a single
     component, and group ρ̂ only with ≥ 10 points.
+
+## 2026-11-28: Phase 8d (parallel): results, Parts A, B and E (branch prep-8d; nothing adopted; stopped after Part E)
+
+- **Code and runs:**
+  - Code 52e7622, registered in 1cb8a13.
+  - **One fix, 55969ca:** the first Part E run crashed in its aggregation, on the angle split of invalid pairs, before
+    writing any output. Only the label-free per-pair feature files existed. The fix touches that filter only, and Part E
+    was rerun once.
+  - Otherwise one run each; no tool was edited after its run.
+  - CPU only: ≤ 26 threads (bundles 20 + Part E 6). No Phase 7d output was read.
+- **Part A** (`edge_pipeline/outputs/phase8d/diag.md`; regions v1):
+  - **A1, cannot-link transfer across shadow lines:**
+    - Transferable: the 42 0.115 of b1 weight (counts 30 / 185); the 38 0.000 (0 / 106).
+    - Of the 42's defining false-merged pairs tested, 31 / 1925 pass the geometry; of the 38's, 0 / 267.
+    - b1 splits whose defining pairs are all S1-level: 17 (the 42) and 13 (the 38).
+    - **[flag, mine]** Carrying a material contour's cannot-link across a step contour would reach about a tenth of
+      the b1 weight on the 42, and none on the 38.
+  - **A2, S1-level share of the false merges** (weighted):
+    - all: 0.234 (the 42), 0.120 (the 38);
+    - lightness-like: 0.166, 0.095;
+    - chromatic: 0.722, 0.560;
+    - behind b1 splits: 0.182, 0.156.
+    - So lightness-like false merges are mostly S2-level and undoable by an S2 rule. Chromatic false merges are mostly
+      already inside one S1 unit, where no S2 rule can act.
+    - The behind-b1 counts include one pair once per b1 split it sits behind (2577 / 367 rows).
+- **Part B, builder v4** (`outputs/phase8d/eval.md`; weighted; Δ vs v1 with paired CIs; descriptive, no selection):
+  - **Conflict split off** (B1 + B2 alone; the four w_weak × δ∥ configs agree within 0.01):
+    - the 42: Δ false merges +0.037 to +0.042, Δ i splits −0.098 to −0.107 (to 0.250–0.259). b1 0.103 → 0.054–0.067;
+      c 0.056 → 0.032–0.038.
+    - the 38: +0.097 to +0.111, and −0.050 to −0.082.
+    - Against v3 at β 8 (the 42: +0.036 / −0.078; the 38: +0.108 / −0.082), v4-off removes more i splits on the 42 for
+      the same false-merge cost, and matches it on the 38.
+    - w_weak hardly matters. δ∥ 0.1 beats 0.2 on the 38's i splits (−0.082 vs −0.050).
+  - **Conflict split on: repairs reverse most of the gain.**
+    - The 42: Δ false merges −0.005 to +0.009, Δ i splits −0.018 to −0.035 (CIs include 0). b1 rises to 0.121–0.136,
+      above v1's 0.103.
+    - The 38: Δ false merges +0.064 to +0.083, Δ i splits +0.001 to +0.019.
+    - Repairs per image: median 50–85, at most 200; 2–6 images at the cap.
+    - **Repair precision is low.** The share of repairs whose cut separates an annotated m or b pair is 0.053–0.064
+      (the 42) and 0.019–0.028 (the 38); among evaluable repairs, 0.10–0.12 and 0.04–0.07.
+    - More repairs separate an i pair: 0.068–0.081 and 0.039–0.044.
+    - **[flag, mine]** Conflict-driven repair, as specified, mostly undoes merges that joined the lit and shadowed parts
+      of one material. The high-support refused merges it acts on are usually blocked by genuine cannot-links, and the
+      cheapest cut it finds is not the false merge.
+  - **A2 share per config:** the S1-level share of false merges falls slightly under v4-off (0.21 vs 0.23 on the 42).
+    The extra false merges are S2-level.
+  - Regions per image (median): v4 180–188 (the 42), 168–174 (the 38), against v1's 180 and 150.
+  - **Bundles** (`outputs/phase8d/bundles.json`): **the gate passes.** 24 configs × 80, each 80 / 80 on:
+    - round trip, env_hash, determinism;
+    - all non-region arrays byte-identical to v1, and s1_units identical;
+    - meta and provenance as registered;
+    - region hash equal to the evaluation run's.
+    - Regions are identical across arms, 640 / 640. The 24 config hashes are distinct.
+    - bundles_run2 was deleted after the gate, as ruled. Its hashes are in bundles.json. 15 GB remain.
+- **Part E, R3 at pair scale** (`outputs/phase8d/r3.md`):
+  - **ρ̂:** a two-component mixture fitted on almost every image (K = 1: 4208 / 4208 pairs on the 42; 1692 / 1778 on the
+    38, the rest by the single-component fallback).
+  - **Flag rates, m = 0, K = 1** (targets / controls / b / chromatic m):
+    - the 42: 0.227 / 0.073 / 0.104 / 0.338;
+    - the 38: 0.254 / 0.015 / 0.000 / 0.333;
+    - m = 0.1 lowers both a little (the 42: 0.202 / 0.061).
+  - **Recall at control FPR 1 / 2 / 5% on the margin, K = 1:**
+    - the 42: 0.117 / 0.145 / 0.192, AUC 0.588 [0.517, 0.657];
+    - the 38: 0.237 / 0.288 / 0.316, AUC 0.610 [0.544, 0.675].
+    - K = 3 is no better: 0.595 and 0.570.
+  - **By per-pair ISD angle** (K = 1): AUC 0.58 / 0.57 / 0.74 (< 5° / 5–10° / ≥ 10°, the 42) and 0.57 / 0.64 / 0.48
+    (the 38). The ≥ 10° bins hold few pairs.
+  - **Accuracy (my reading of the truncated item):** against the annotated shadows' along-n steps (i pairs), the median
+    absolute error of ρ̂ is 0.71 (the 42) and 0.70 (the 38) log units.
+    - Only 18–22% lie within 0.25, and 36–38% within 0.5.
+    - The median signed error is −0.10 (the 42) and −0.45 (the 38): the 38's annotated shadows are shallower than ρ̂.
+  - **[flag, mine] Against Phase 8c's R3:**
+    - 8c's R3 flagged 7.0% of targets at 1.3% of controls (the 42) and 8.4% at 0.4% (the 38).
+    - At a 1% control FPR the pair-scale bound now recalls 11.7% (the 42) and 23.7% (the 38).
+    - So the scale fix roughly doubles the bound's recall at matched precision on the 38, and helps on the 42.
+    - It stays a precision cue: ρ̂ is one depth per image (or per group), and shadow depths vary by about 0.7 log units
+      around it.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8d/, not in git):
+  - `diag.json`: `b9bc613a58fbd4ccd8af25a71bb665d7b44748d48e7c12307786a5feb5b9dba9`
+  - `diag.md`: `df5c7526bb809d90aa906b69d3c77a55100b7d2ee8d9e45742b7ed16781e3591`
+  - `diag_records.json`: `13c23c1395ba2976f26b4cfdff882c0a289fecd9fb1e1ef91ca92b7a903a6025`
+  - `eval.json`: `84656bfc94acaeb8289535bb55d9f168dae5821b033db4d8b3a7cc066f55e06e`
+  - `eval.md`: `a73f97e4ee45791dcc16d1dd5b2ae1b9cb8b0b974965d5bd3c6f068fbd13d2d9`
+  - `eval_records.json`: `8ffac555e6a99fbfdfd6471a5a2592b3989fb85a8e4055cee9ffc3465233ef85`
+  - `bundles.json` (per-image content hashes of both runs): `1e0efdcc3504227c879dba30cdc5787ed135447a2b1067acca3e0781448029ee`
+  - `r3.json`: `d2dc58160ce01fc96bd2140744a57acbe262baebda8a152ae8ec6847f22d3fbf`
+  - `r3.md`: `d5890487c2cb30a1a85f28efe5fa7cdecc3ac6114eef52d0b4b13a1513a4c50e`
+  - `r3_features/<stem>.json` (80 files): SHA-256 of the sorted "file:sha256" lines
+    `b4a761824c66ad8c12bf4fd4d37cac68c120d45eb5053457e023fa266be0ac37`
+- Stopped after Part E (the truncated scope gave no stop line). These entries merge after both phases stop.
