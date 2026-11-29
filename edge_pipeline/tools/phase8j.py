@@ -1169,15 +1169,144 @@ def cmd_part9(a):
     print(json.dumps({k: v for k, v in S.items() if k != "per_image"}, indent=1), list(S["per_image"].items())[:8])
 
 
+# ---------------------------------------------------------------- Part 11: 7g's fitted-band bundles (read-only)
+G7R = SRC.CODEBASE.parent / "codebase" / "edge_pipeline" / "outputs" / "phase7g"
+P8F_10 = SRC.OUT / "phase8f" / "bundles" / "B" / "illum_only_regions_v1_scorerelax_fpr0.1"
+P8I_BAND = SRC.OUT / "phase8i" / "bundles" / "illum_only_regions_v1_band2-4"
+
+
+def g7_sets(cap):
+    suf = "" if cap == 30 else f"_cap{cap}"
+    return {f"7g_cap{cap}": f"illum_only_regions_v1_adaptive{suf}", f"7g_cap{cap}_score10": f"illum_only_regions_v1_scorerelax_fpr0.1_adaptive{suf}"}
+
+
+def _p11_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    import phase6_ab as P6
+    from edge_pipeline import bundle as BU
+    from edge_pipeline import labels as LB
+    from edge_pipeline.policy import dist_to
+    setname, stem, pairs, sets = job
+    ang = LB.angle_classes(setname, stem, pairs)
+    cls = {p["t"]: ang[p["t"]][1] for p in pairs if p["type"] == "m"}
+    c8 = {r["t"]: r["p4"]["cls"] for r in json.loads((R8H / f"{stem}.json").read_text())["pairs"] if "p4" in r}
+    R8 = {r["t"]: r for r in json.loads((R8H / f"{stem}.json").read_text())["pairs"]}
+    b0 = BU.read(V1B / BASE, stem)
+    a0 = HA.illum_node_set(b0)
+    a10 = HA.illum_node_set(BU.read(P8F_10, stem))
+    arms = {"illum_only": b0.w, "band2-4": BU.read(P8I_BAND, stem).w}
+    for nm, d in sets.items():
+        arms[nm] = BU.read(G7R / "bundles" / d, stem).w
+    g = b0.graph
+    cid = g.contour_id["step"]
+    out = dict(set=setname, stem=stem, arms={}, band={})
+    for nm, w in arms.items():
+        cm = HA.combined_cells(w, pairs)
+        out["arms"][nm] = dict(merged=P6.decorate(cm, cls), contour=P6.decorate(HA.combined_cells(w, pairs, long_rule=HA.contour_long_on(w < 0.5, a0)), cls),
+                               lt05=float((w < 0.5).mean()), lt1=float((w < 1).mean()),
+                               by_class={c: float(sum(p["w4"] for p in pairs if c8.get(p["t"], "none") == c and cm[p["t"]]["wrel_long"])) for c in ("A", "B", "C", "D", "E", "none")})
+    for nm, d in sets.items():
+        sc = json.loads((G7R / "sigma" / d / f"{stem}.json").read_text())
+        rc = {int(k): float(v) for k, v in sc["r"].items()}
+        relax = a10 if "score10" in nm else a0
+        on = relax[g.rr, g.cc] & g.src["step"]
+        r_node = np.array([rc.get(int(c), np.nan) if c >= 0 else np.nan for c in cid], float)
+        inside = np.zeros(g.shape, bool)
+        for r in sorted({x for x in r_node[on] if np.isfinite(x) and x >= 16}):
+            m = g.raster(on & (r_node == r), False, bool)
+            inside |= dist_to(m) <= r + 2
+        mp = [p for p in pairs if p["type"] == "m"]
+        ins = [p for p in mp if inside[int(np.clip(round(R8[p["t"]]["e"][0]), 0, g.shape[0] - 1)), int(np.clip(round(R8[p["t"]]["e"][1]), 0, g.shape[1] - 1))]]
+        contours = {int(c): float(rc.get(int(c), np.nan)) for c in np.unique(cid[on])}
+        out["band"][nm] = dict(m_inside=dict(n=len(ins), w=float(sum(p["w4"] for p in ins)), n_all=len(mp), w_all=float(sum(p["w4"] for p in mp)),
+                                             by_class={c: float(sum(p["w4"] for p in ins if c8.get(p["t"], "none") == c)) for c in ("A", "B", "C", "D", "E", "none")},
+                                             lightness_w=float(sum(p["w4"] for p in ins if cls.get(p["t"]) == "lightness"))),
+                               r_contours=[v for v in contours.values() if np.isfinite(v)],
+                               r_pixels={f"{r:g}": int((on & (r_node == r)).sum()) for r in np.unique(r_node[on]) if np.isfinite(r)})
+    return out
+
+
+def cmd_part11(a):
+    import phase6_ab as P6
+    T = labels()
+    sets = {}
+    for cap in (30, 16):
+        for nm, d in g7_sets(cap).items():
+            if len(list((G7R / "bundles" / d).glob("*.npz"))) == 80 and len(list((G7R / "sigma" / d).glob("*.json"))) == 80:
+                sets[nm] = d
+    res = pool(_p11_one, [(s, t, T[(s, t)], sets) for s, t in SRC.jobs_42() + SRC.jobs_38()], a.workers)
+    forms = P6.forms()
+    arms = ["illum_only", "band2-4"] + list(sets)
+    rows = (("recall_pf", "recall"), ("conf_long_pf", "confusion"), ("recall_cont", "recall (cont.)"), ("conf_long_cont", "confusion (cont.)"),
+            ("conf_long_pf_within_lightness", "conf. lightness m"), ("conf_long_pf_within_chromatic", "conf. chromatic m"))
+    S = dict(sets=sets, per_set={})
+    L = ["# Phase 8j Part 11: 7g's fitted-band bundles at weight level (read-only)", "", f"Sets evaluated: {sets}.", ""]
+    for k, R in sets_of(res).items():
+        idx = HA.boot_index(len(R))
+        P = {nm: {rule: HA.per_image([r["arms"][nm][rule] for r in R], forms) for rule in ("merged", "contour")} for nm in arms}
+        E = {nm: dict(rates={rule: HA.rate_table(P[nm][rule], idx) for rule in ("merged", "contour")},
+                      lt05=float(np.mean([r["arms"][nm]["lt05"] for r in R])), lt1=float(np.mean([r["arms"][nm]["lt1"] for r in R])),
+                      by_class={c: float(sum(r["arms"][nm]["by_class"][c] for r in R)) for c in ("A", "B", "C", "D", "E", "none")}) for nm in arms}
+        for nm in sets:
+            E[nm]["delta"] = {bl: {rule: HA.delta_table(P[nm][rule], P[bl][rule], idx) for rule in ("merged", "contour")} for bl in ("illum_only", "band2-4")}
+            mi = [r["band"][nm]["m_inside"] for r in R]
+            E[nm]["m_inside"] = dict(n=sum(x["n"] for x in mi), w=float(sum(x["w"] for x in mi)), n_all=sum(x["n_all"] for x in mi), w_all=float(sum(x["w_all"] for x in mi)),
+                                     lightness_w=float(sum(x["lightness_w"] for x in mi)), by_class={c: float(sum(x["by_class"][c] for x in mi)) for c in ("A", "B", "C", "D", "E", "none")})
+            rv = np.array([v for r in R for v in r["band"][nm]["r_contours"]])
+            px = {}
+            for r in R:
+                for kk, v in r["band"][nm]["r_pixels"].items():
+                    px[kk] = px.get(kk, 0) + v
+            bins = [(2, 2), (3, 8), (9, 15), (16, 29), (30, 30)]
+            E[nm]["band_width"] = dict(contours={f"{lo}-{hi}": int(((rv >= lo) & (rv <= hi)).sum()) for lo, hi in bins},
+                                       pixels={f"{lo}-{hi}": int(sum(v for kk, v in px.items() if lo <= float(kk) <= hi)) for lo, hi in bins},
+                                       median_r_contours=float(np.median(rv)) if len(rv) else float("nan"))
+        S["per_set"][k] = E
+        L += [f"## The {k}", "", "| arm | recall | confusion | conf. lightness m | conf. chromatic m | pixels w < 0.5 | pixels w < 1 |", "|---|---|---|---|---|---|---|"]
+        for nm in arms:
+            m_ = E[nm]["rates"]["merged"]
+            L.append(f"| {nm} | {m_['recall_pf']['w']['value']:.3f} | {m_['conf_long_pf']['w']['value']:.3f} | {m_['conf_long_pf_within_lightness']['w']['value']:.3f} | "
+                     f"{m_['conf_long_pf_within_chromatic']['w']['value']:.3f} | {E[nm]['lt05']:.3f} | {E[nm]['lt1']:.3f} |")
+        for bl in ("illum_only", "band2-4"):
+            L += ["", f"Δ against {bl}, weighted [paired 95% CI] (unweighted); merged band, then the contour rule's confusion:", "",
+                  "| arm | " + " | ".join(lab for _, lab in rows) + " | confusion, contour rule |", "|" + "---|" * (len(rows) + 2)]
+            for nm in sets:
+                d = E[nm]["delta"][bl]["merged"]
+                dc = E[nm]["delta"][bl]["contour"]["conf_long_pf"]["w"]
+                L.append(f"| {nm} | " + " | ".join(f"{d[key]['w']['value']:+.4f} [{d[key]['w']['ci95'][0]:+.4f}, {d[key]['w']['ci95'][1]:+.4f}] ({d[key]['u']['value']:+.4f})" for key, _ in rows)
+                         + f" | {dc['value']:+.4f} [{dc['ci95'][0]:+.4f}, {dc['ci95'][1]:+.4f}] |")
+        L += ["", "Relaxed m weight by Phase 8h class (own edge A, release B, collateral C, offset D, other E, none = not relaxed in the current bundles):", "",
+              "| arm | A | B | C | D | E | none |", "|---|---|---|---|---|---|---|"]
+        for nm in arms:
+            L.append(f"| {nm} | " + " | ".join(f"{E[nm]['by_class'][c]:.1f}" for c in ("A", "B", "C", "D", "E", "none")) + " |")
+        L += ["", "| arm | m pairs inside a band ≥ 16 px (count / weight, of all m) | of which lightness-like (weight) | by class A / C / D / B / none (weight) | band width r, contours: 2 / 3–8 / 9–15 / 16–29 / 30 | relaxing pixels by r (same bins) |",
+              "|---|---|---|---|---|---|"]
+        for nm in sets:
+            e = E[nm]["m_inside"]
+            bw = E[nm]["band_width"]
+            L.append(f"| {nm} | {e['n']} / {e['w']:.1f} (of {e['n_all']} / {e['w_all']:.1f}) | {e['lightness_w']:.1f} | "
+                     + " / ".join(f"{e['by_class'][c]:.1f}" for c in ("A", "C", "D", "B", "none")) + " | "
+                     + " / ".join(str(v) for v in bw["contours"].values()) + " | " + " / ".join(str(v) for v in bw["pixels"].values()) + " |")
+        L.append("")
+    txt = json.dumps(S, indent=1, default=float)
+    tag = "_".join(sorted({nm.split("_")[1] for nm in sets}))
+    (OUT / f"part11_{tag}.json").write_text(txt)
+    L.insert(1, "")
+    L.insert(2, f"part11_{tag}.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.")
+    (OUT / f"part11_{tag}.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g", "part6", "part7", "part8", "part9"):
+    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g", "part6", "part7", "part8", "part9", "part11"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11)[a.cmd](a)
 
 
 if __name__ == "__main__":

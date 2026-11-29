@@ -1886,3 +1886,25 @@ The owner's pinned definition, registered verbatim (it supersedes an earlier rea
 - **Outputs:** one crop per contour (its bounding box padded by 24 px, at least 96 × 96, the tone-mapped image, the
   contour in colour); contact sheets grouped by image; a CSV with stem, contour id, rank, tier, logit, seg_bshare,
   bounding box, crop file and an empty label column (material / shadow / both / unsure).
+
+### Part 11 (addendum 4): 7g's fitted-band bundles at weight level (read-only)
+
+- **Arms:**
+  - illum_only_regions_v1 (the current bundles; baseline 1);
+  - Phase 8i's band 2–4 (baseline 2);
+  - 7g's illum_only_regions_v1_adaptive (cap 30) and illum_only_regions_v1_scorerelax_fpr0.1_adaptive (cap 30, 10%
+    score rule);
+  - the cap-16 counterparts when complete.
+- **Metrics:** the combined metric's recall (i + b) and confusion on m, pass/fail and continuous, weighted and
+  unweighted, with paired 95% image-bootstrap CIs against each baseline.
+  - The merged-band rule, and the contour rule alongside (the long map from the current illum_only bundle's relaxing
+    node set, for every arm).
+  - Confusion on lightness-like and chromatic m.
+- **Confusion by Phase 8h class** (own edge A, release B, collateral C, offset D, other E): the relaxed m weight per
+  class, and m weight relaxed with no 8h class (not relaxed in the current bundles).
+- **m pairs inside a band ≥ 16 px:** the edge point lies within r + 2 of a relaxing node of a contour with r ≥ 16
+  (7g's sidecar r). Relaxing nodes: the current illum_only set for the no-rule arms, the Phase 8f fpr0.1 bundle's set
+  for the score arms. Counts and weights, all m and by class.
+- **Relaxed-area share:** the per-image mean share of pixels with w < 0.5 and with w < 1.
+- **Band-width distribution:** 7g's r over the contours that have relaxing nodes, by contour count and by relaxing
+  node pixels.

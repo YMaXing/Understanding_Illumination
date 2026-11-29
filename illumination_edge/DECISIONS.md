@@ -8006,3 +8006,14 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - Many are texture contours (foliage, branches, glass reflections); the labels "both" and "unsure" are there for
     them.
   - Files: outputs/phase8j/annotation_queue/ (queue.csv, crops/, sheets/, README.md).
+
+## 2026-11-29: Phase 8j (parallel): owner addendum 4: Part 11 (inserted before continuing Part 10)
+
+- **Part 11:** a weight-level evaluation of 7g's fitted-band bundles, read-only from the main worktree.
+  - Sets: band cap 30 px and 16 px, each without a relax rule and with the 10% score rule. The 30 px sets now; the 16
+    px sets when they appear (at the start, only 1 of 80 cap-16 bundles existed and no cap-16 score set).
+  - All 80 train + val images, against the current illum_only bundles and Phase 8i's narrower band.
+  - Nothing is written in the main worktree. A short summary follows Part 11, then Part 10 resumes.
+- **Read-only inputs** besides the bundles: 7g's per-contour band sidecar (outputs/phase7g/sigma/<set>/<stem>.json, keys
+  r and sigma_b by graph step-contour id), for the band-width distribution and the "inside a band ≥ 16 px" test.
+- Part 10 so far: only the availability survey (model hub API; no download).
