@@ -7199,3 +7199,97 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - **Part D:** the guard is v1's material keep_split only, and region links need one unit link.
   - **Part E:** the hemisphere is "up" in the camera frame (no gravity correction); attached shadows count; the score is
     the difference in shadowed patch share; failed-fit images are excluded from the AUC.
+
+## 2026-11-28: Phase 8e (parallel): results, Parts A–E (branch prep-8e; nothing adopted; stopped after Part E)
+
+- **Code and runs:**
+  - Code ac81462, registered in 2376f94.
+  - One run each, in order A, B, C, D, E. The Part A and Part C bundle gates overlapped the next part's runs: at most 26
+    of the 28-thread cap in use.
+  - No tool was edited after its run. No Phase 7d output was read.
+- **Part A, depth keep-split rule on regions v1** (`outputs/phase8e/eval_A/eval.md`; weighted, Δ vs v1 with paired CIs):
+
+  | config | the 42: Δ false merges / Δ shadow splits / Δ lightness m | the 38: Δ false merges / Δ shadow splits |
+  |---|---|---|
+  | δ 0.5 | −0.151 / +0.309 / −0.228 | −0.123 / +0.248 |
+  | δ 0.5 + bound | −0.163 / +0.313 / −0.245 | −0.137 / +0.245 |
+  | δ 0.75 | −0.138 / +0.236 / −0.202 | −0.103 / +0.188 |
+  | δ 0.75 + bound | −0.150 / +0.250 / −0.217 | −0.110 / +0.186 |
+  | δ 1.0 | −0.109 / +0.124 / −0.178 | −0.057 / +0.134 |
+  | δ 1.0 + bound | −0.131 / +0.151 / −0.199 | −0.070 / +0.144 |
+
+  - The rule fires on 44–67% of the 15,028 candidate boundaries on the 42 (6,657 at δ 1.0 to 10,105 at δ 0.5 + bound).
+  - The new splits are direct: b3 + b4 0.20–0.48 on the 42 (v1 0.07).
+  - **[flag, mine]** In plain terms, it removes about one false merge per extra shadow split at δ 1.0, and about one
+    per two at δ 0.5.
+    - Real shadow depths scatter around the image's ρ by about 0.7 log units (Phase 8d), so a depth gap of 0.5–1.0 also
+      flags many genuine shadow edges.
+    - The bound flags add a little on both sides.
+  - **Bundles:** 6 configs × 3 arms × 80; **the gate passes** (480 / 480 consistent across arms; every check 80 / 80).
+- **Part B, restricted repair: the keep criterion FAILS. Repair is recorded as dropped**, and no bundles are written.
+  - Undone boundaries crossed by an annotated pair, all 80 images: material (m) 38 vs shadow (i) 40. The criterion
+    needed m ≥ 2 × i.
+  - The inherited-split drop (0.029) did exceed the new direct splits (0.017).
+  - 1,326 boundaries were undone over the 80; only 621 repairs completed out of 115,665 attempts. Most refusals have no
+    qualifying P2 boundary on the cycle.
+  - Effects are small: the 42 Δ false merges −0.024, Δ shadow splits +0.009; the 38 +0.004 / −0.001.
+- **Part C, combined shadow-vs-material score** (`outputs/phase8e/score/score.md`; lightness-like m vs shadow pairs):
+  - **Trees:** out of fold on train AUC 0.842 [0.791, 0.887], recall 0.103 / 0.300 / 0.530 at shadow FPR 1 / 5 / 10%;
+    val 0.815 [0.743, 0.889], recall 0.083 / 0.360 / 0.578.
+  - **Logistic:** train 0.829, val 0.787.
+  - The 42: 0.818 (trees); the 38: 0.873.
+  - Chromatic m vs shadows: 0.91–0.95 (material is material). b vs shadows: 0.56–0.62.
+  - **Importances:** shadow-depth match first in both models (logistic |w| 0.91; trees gain share 0.31), then the
+    sub-threshold material strength D (0.83 / 0.19), then edge softness (peak σ, r42) and the ISD angle. The
+    no-step indicator is moderate (logistic 0.42, trees 0.03), not dominant as in Phase 8c.
+  - **The rule** used the trees (higher out-of-fold train AUC). Thresholds from the out-of-fold shadow scores: 2.36
+    (FPR 1%) and 1.32 (FPR 5%).
+    - **FPR 1%:** the 42 Δ false merges −0.021 [−0.054, 0.003], Δ shadow splits +0.020 [0.001, 0.042], lightness m
+      −0.043; the 38 +0.005 / +0.002.
+    - **FPR 5%:** the 42 −0.039 [−0.060, −0.019] / +0.027 [0.009, 0.047], lightness m −0.062; the 38 −0.007 / +0.016.
+    - It adds 408–1,690 keep-splits (the 42), against Part A's 6,657–10,105.
+  - **[flag, mine]** The score is the best colour-blind separation so far (val 0.82). As a keep-split rule it is
+    conservative and better balanced than the depth rule (about 1.4 false merges removed per extra shadow split at
+    FPR 5% on the 42), but small. On the 38 it does nothing measurable.
+  - **Bundles:** 2 configs × 3 × 80; **the gate passes** (160 / 160).
+- **Part D, ratio-gated linking: no config is admissible on any base.** Nothing is selected, and no linking bundles are
+  written (`outputs/phase8e/link/link.md`).
+  - **Base v1:**
+    - Recovery of split shadow pairs is only 0.022–0.040 (train).
+    - Pooled false links 0.017–0.031 pass, but every config has 3–4 false links on the 18 train d_L pairs; the limit
+      is 2.
+  - **Bases A δ 0.5 / A δ 1.0:**
+    - Linking does rejoin what the depth rule split: recovery 0.21–0.27 (δ 0.5) and 0.15–0.18 (δ 1.0).
+    - But pooled false links run 0.066–0.085, above 0.05. Lightness-like m false links run 0.09–0.14 (weighted).
+  - **[flag, mine]** As on v1 in Phase 8b, the guard keeps the inherited, false-merge-driven splits apart, and the
+    lit–shadow link test catches lightness-like material edges whose step happens to match ρ.
+- **Part E, sun direction: no-go** (`outputs/phase8e/sun.md`).
+  - The sun fit failed on 16 / 80 images (6 / 42, 10 / 38), under the early-stop threshold of half, so the alignment
+    check ran. Fit quality R²_gain: median 0.125, q10 0.038, q90 0.304.
+  - **Alignment AUC (shadow pairs vs lightness-like material pairs): 0.506 [0.485, 0.531] (the 42), 0.481
+    [0.449, 0.509] (the 38)**, against a go criterion of 0.75 on both. The predicted cast-shadow boundaries do not line
+    up with the annotated shadow edges.
+  - **[flag, mine]** 30 of the 64 fits chose k = 64, the top of the extended grid; the fitted sun is strong relative to
+    the sky.
+    - The masks include attached shadows, and the camera-frame "up" ignores the GeoCalib gravity.
+    - Either could matter, but at an AUC near 0.5 neither is likely to move it to 0.75.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8e/, not in git; bundles 15 GB):
+  - `eval_A/eval.json`: `bd4fdb186d0f04b06c925ac698172dd4a4756d433122dc3b473cf269a03ecd6d`
+  - `eval_A/eval.md`: `bd871f039064d85521fadb62800667ca37cc02a9e9c15212126f65f832e5a123`
+  - `eval_B/eval.json`: `d201c4cbc09b65dcf9e80c3a3a31350cebc0fd1276ac85e0fdcb9a08adb5d648`
+  - `eval_B/eval.md`: `5b0976ae9bd44e2c740bee7c4ecfb42b8fb2141ed0d8a0e1ede1c7740253055c`
+  - `eval_C/eval.json`: `a6f7f54592a393fb7c19f06bf8f06c9b98faeaeaf07617f8ed0b544f25ddfe2f`
+  - `eval_C/eval.md`: `3e5bc6dd7b7f88d1a3d6f89f90eb7d8c02f607c2e301c91f67c663472925b17c`
+  - `score/score.json`: `f94d15129610f1bd70b4ec23ed5bab08cb2e663e482a727e449a81d86072cd67`
+  - `score/score.md`: `a48ad993bcf58d68c3a735bc6d21a43bd4f8a8748cae173e815c6892127056f8`
+  - `score/selection.json`: `79a250ace3435adb4c056e6244421266f91d4758100d8ead239850d1e46339f7`
+  - `score/model_lr.json`: `2481764b5953e7c14d6c5b53efa34ef44ce5402900316c1ffe705adc3609a5f7`
+  - `score/model_gbt.json`: `33f235a7a8fa0d2033e1a45eb96bac672a8965af183788e1b21e80e8f6840328`
+  - `score/features/` (80 files): SHA-256 of the sorted "file:sha256" lines `9731d71c3c810e533ee431a604afba43761a7ee725f0361a753cee09b32deaa4`
+  - `link/link.json`: `2ebb45e3d693689a28f4a3206a387787275f15f72a8ed27e5b46906b5eb0ab31`
+  - `link/link.md`: `e8dc489390b2c700c2ca8c0abb139a28f9516aeeb4c698e5dc3277ab8542a9dc`
+  - `sun.json`: `20912670ad59daf41192e9f184641c20338d4bc90ece33424e496d7583e453dd`
+  - `sun.md`: `920d0b4433fbef782e8ce677e26289403e0aebdbf907105851fa01f28730a280`
+  - `bundles_A.json`: `2585b1ca375930f73419e6ed79db464914fa69fb052a92ef8263d6726425da81`
+  - `bundles_C.json`: `55b832aad20daba3e0e63a39066d84f7710ebea63e6d042adcdad8f735c271aa`
+- Stopped after Part E. These entries merge after both phases stop.
