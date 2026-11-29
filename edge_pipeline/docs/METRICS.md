@@ -1200,3 +1200,24 @@ term forces that difference into lighting.
    - **Otherwise:** stop and report.
 5. **Part D, additionally:** the band-width (r) distribution of the relaxed contours on the 6 images, and the share of
    pixels with w < 1 against the reference bundle.
+
+## Addendum 3 to Phase 7g: where strips stop (owner, 2026-11-29; registered before Part D)
+
+- **The stop rule** (both the region-clipped and the truncation-only variants): each strip column stops at its first
+  pixel that is any of:
+  - material evidence (m ≥ 0.5);
+  - sky or saturated;
+  - inside the relaxation band of a step contour of ≥ 16 px.
+  That pixel and everything beyond it are dropped.
+- **Passed through:** the bands of shorter step contours (< 16 px) no longer stop or exclude pixels. The previous rule
+  excluded every pixel with w < 1.
+- **The long-contour band mask:** pixels within the cut-off (r + 2 from the contour's band; 5 for the reference band) of
+  a relaxed node (p_illum ≥ 0.5, and no p_mat ≥ 0.5 node within 2 px) of a step contour with step_contour_len ≥ 16.
+- **Unchanged:** the region clip (clipped variant), the < 8-pixel fallback or drop rule, the extrapolated reflectance and
+  the weights.
+- **Part D, additionally, per variant:**
+  - the strip reach: the mean depth of the used strips (depth = the deepest kept normal offset − s0 + 1, averaged over
+    both sides) and the share of strips reaching the full D;
+  - the share of used samples on the patch fallback.
+- **Note:** the Part C rerun under addendum 2, already running when this was registered, uses the previous strip rule.
+  In the synthetic scene every relaxed band belongs to a long contour, so the change matters on real images.
