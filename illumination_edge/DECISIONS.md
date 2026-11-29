@@ -7348,3 +7348,75 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
       its Γ pixels' nearest contours within 2 px.
     - T is signed: shadow-like contours (negative log-odds) make a merge more attractive, as the formula implies.
     - The configs pin the score cache by its SHA-256 (score_cache_sha256), so the config hash covers the scores used.
+
+## 2026-11-28: Phase 8f (parallel): results, Parts A–C (branch prep-8f; nothing adopted; stopped after Part C)
+
+- **Outputs** (edge_pipeline/outputs/phase8f/, not committed; SHA-256):
+  - score/score.json `73b71a02…`, score/choice.json `9d9f9d5d…`, score/model_v1_gbt.json `d9760b87…`;
+  - cscores/thresholds.json `bf43db4e…`;
+  - evalB/evalB.json `0ffa6906…`;
+  - evalC/evalC.json `4606738f…`, evalC/same_beta.json `b11d78a9…`;
+  - bundles_B.json `ad44d3ff…`, bundles_C.json `35c36c1c…`.
+  - Code at 754f2bc; the supplementary same-β command and the configs at 3274519.
+- **Part A, score v2: not chosen.**
+  - Trees, out-of-fold train AUC: v1 0.8416 (reproduces 8e exactly), v2 0.8489. The gain, +0.0072, is below the
+    +0.01 bar, so **v1 is used**.
+  - Val (the full model): v1 0.815 [0.743, 0.889], v2 0.803 [0.711, 0.902]. The 42: v1 0.818, v2 0.809. The 38: v1
+    0.873, v2 0.908.
+  - Logistic: v2 is higher out of fold (0.846 vs 0.829) but lower on val (0.751 vs 0.787).
+  - Of the new features, only normal change carries weight (trees gain share 0.156, second after match). The shape and
+    consistency features each have ≤ 0.036; occlusion coincidence 0.006.
+  - v1 trees on val at the out-of-fold train thresholds: recall 0.092 / 0.251 / 0.462 at shadow FPR 0.012 / 0.035 /
+    0.067 (nominal 1 / 5 / 10%).
+- **Contour scores:** 24,945 contours over the 80 images. Thresholds (log-odds) 2.356 / 1.320 / 0.530.
+  - Share of contours at or above t (1 / 5 / 10%): the 42 9.1 / 28.6 / 45.2%; the 38 11.0 / 29.3 / 45.9%.
+  - Most step contours are not annotated shadows, so these shares are not false-positive rates. They do show the
+    contour-level score sits high: at the 5% threshold, more than a quarter of all contours are switched.
+- **Part B, the score in the relax rule** (weight level against illum_only; merged-band rule; weighted Δ [paired 95%
+  CI]):
+  - All gates hold: regions equal to v1 on 80 / 80 for each threshold, w ≥ the base w everywhere, no new relaxing
+    pixels.
+  - Illumination node pixels that stop relaxing: the 42 3.1 / 11.7 / 20.7% (of 782,346); the 38 3.4 / 10.9 / 19.3%
+    (of 561,690).
+  - **The 42** (base recall 0.944, confusion 0.478, confusion on lightness-like m 0.649):
+    - 1%: recall −0.021 [−0.035, −0.008], confusion −0.027 [−0.041, −0.016], lightness-like m −0.026, chromatic m
+      −0.028;
+    - 5%: recall −0.057 [−0.092, −0.030], confusion −0.074 [−0.099, −0.051], lightness-like m −0.087, chromatic m
+      −0.054;
+    - 10%: recall −0.086 [−0.127, −0.052], confusion −0.115 [−0.151, −0.083], lightness-like m −0.143, chromatic m
+      −0.072.
+  - **The 38** (base 0.978, 0.412, 0.497):
+    - 1%: recall −0.004 [−0.011, 0.000], confusion −0.015 [−0.026, −0.006], lightness-like m −0.012;
+    - 5%: recall −0.031 [−0.078, −0.005], confusion −0.057 [−0.080, −0.035], lightness-like m −0.068;
+    - 10%: recall −0.060 [−0.128, −0.018], confusion −0.112 [−0.156, −0.072], lightness-like m −0.134.
+  - Continuous and unweighted rates move the same way. Under the contour rule, the recall changes are the same and the
+    confusion drops are 0.6–0.8 times as large.
+  - **Reading:** each threshold cuts confusion by 1.3× (the 42) to 4× (the 38, at 1%) the recall it costs. The drop
+    falls mostly on lightness-like m, the score's target. Only the 1% setting on the 38 is almost free in recall.
+  - Bundles: 3 × 80, gates pass (80 / 80 on round trip, env hash, base arrays identical, w ≥ base, recomputed w and
+    regions equal).
+- **Part C, the score as a soft merge cost** (weighted; false merges m + b / shadow-pair splits / regions per image):
+  - The 8e hard rule rebuilt here reproduces its 8e region hashes on 80 / 80.
+  - **The 42:** v1 0.366 / 0.357 / 180; cost-based merger β 4 0.431 / 0.228 / 226; 8e hard rule 0.327 / 0.384 / 194.
+    Soft configs: false merges 0.423–0.459, shadow splits 0.162–0.208, 180–232 regions.
+  - **The 38:** v1 0.298 / 0.265 / 150; β 4 0.420 / 0.136 / 204; 8e hard rule 0.291 / 0.282 / 162. Soft configs:
+    false merges 0.436–0.475, shadow splits 0.099–0.125, 175–212 regions.
+  - Against v1, every soft config has many more false merges (+0.06 to +0.18) and many fewer shadow splits (−0.14 to
+    −0.20). Inherited splits almost vanish (0.03–0.04 vs 0.177 on the 42); direct splits stay near v1's.
+  - **Supplementary (not registered): each soft config against the cost-based merger at its own β** (γ = 0; v3 β 2
+    rebuilt for this; Δ = soft − v3):
+    - The 42: shadow splits −0.020 to −0.035 (CIs exclude 0 except at γ 1, where they reach or cross it); false merges −0.009
+      to +0.004, all CIs spanning 0; at γ 1, lightness-like m false merges −0.033 (β 2, [−0.065, −0.002]) and −0.032
+      (β 4, [−0.065, 0.000]).
+    - The 38: shadow splits −0.002 to −0.015; false merges +0.004 to +0.028, with CIs excluding 0 at β 4, γ 0.25 and
+      0.5.
+  - **Reading:** the soft term is a small refinement of the cost-based merger, not a different trade-off. It inherits
+    that merger's +0.07 to +0.16 false merges against v1, and the score's own effect is a few points of shadow splits on
+    the 42 and close to nothing on the 38.
+  - Bundles: 6 × 80, gates pass (80 / 80 on round trip, env hash, non-region arrays identical to illum_only_regions_v1,
+    recomputed region hashes equal).
+- **Flags, mine:**
+  - The model is trained on pairs and applied to contours. The contour scores run high (over a quarter of all contours
+    above the 5% threshold), which makes Part B's thresholds act more loosely than their names.
+  - Part C's same-β comparison was added after seeing the registered tables, because the registered comparators
+    include no β 2 reference. It is descriptive only.
