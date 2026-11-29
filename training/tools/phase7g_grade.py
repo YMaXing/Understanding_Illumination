@@ -64,6 +64,40 @@ def shadow_breakdown(rule, X, stems, G, st, run_dir):
                 nearest_sample=near, share_fell_back=near["fallback"] / n, share_no_sample=near["none"] / n)
 
 
+def band16_collateral(rule, X, stems, G, st):
+    """Addendum: share of eligible m pairs whose crossing (the Part D edge point) lies within 18 px of a relaxed node of a
+    σ* = 16 contour (from the σ sidecar), and those pairs' failure rate. 0 for the reference band."""
+    from scipy.ndimage import distance_transform_edt
+    from training import matinputs as MI
+    SIDE = {"Va": "illum_only_regions_v1_adaptive", "Vb": "illum_only_regions_v1_scorerelax_fpr0.1_adaptive"}
+    imgs = {s: FG.Img(rule, s, G.log_I[s]) for s in stems}
+    res = G.grade({s: G.log_I[s] - imgs[s].logL(X[s]) for s in stems})
+    rows = [r for r in PG.compact(res) if r["eligible"] and r["kind"] == "m"]
+    inside, fail_in = 0, 0
+    for s in stems:
+        if rule not in SIDE:
+            continue
+        sig = json.loads((CM.EDGE / "outputs" / "phase7g" / "sigma" / SIDE[rule] / f"{s}.json").read_text())["sigma_contour"]
+        c16 = {int(k) for k, v in sig.items() if v == 16.0}
+        b = MI.read(rule, s)
+        g = b["graph"]
+        H, W = b["w"].shape
+        pm = np.zeros((H, W), bool)
+        mm = g["p_mat"] >= 0.5
+        pm[g["rr"][mm], g["cc"][mm]] = True
+        dmat = distance_transform_edt(~pm) if pm.any() else np.full((H, W), np.inf)
+        rel = (g["p_illum"] >= 0.5) & ~(dmat[g["rr"], g["cc"]] <= 2.0) & np.isin(g["step_contour_id"], list(c16))
+        mask = np.zeros((H, W), bool)
+        mask[g["rr"][rel], g["cc"][rel]] = True
+        d16 = distance_transform_edt(~mask) if mask.any() else np.full((H, W), np.inf)
+        for r in [r for r in rows if r["image"] == s]:
+            x, y = imgs[s].crossing(r)
+            if d16[int(np.clip(round(y), 0, H - 1)), int(np.clip(round(x), 0, W - 1))] <= 18.0:
+                inside += 1
+                fail_in += int(r["fail"])
+    return dict(n_m=len(rows), inside_16px_band=inside, share=inside / max(len(rows), 1), fail_rate_inside=(fail_in / inside) if inside else None)
+
+
 def name_key(nm, split):
     rule, D, mode = nm.split("__")
     return (split, ORDER.index(rule), int(D[1:]), 0 if mode == "clip" else 1)
@@ -86,6 +120,7 @@ def cmd_six(a):
         X, recs = FG.load_run(d, SIX)
         ev = FG.evaluate(rule, X, SIX, {"six": (G, SIX)}, st, classes, metal)["six"]
         ev["shadow"] = shadow_breakdown(rule, X, SIX, G, st, d)
+        ev["band16_collateral_m"] = band16_collateral(rule, X, SIX, G, st)
         ev["convergence"] = dict(FG.conv({s: dict(r, samples=dict(used=r["samples"]["used"], fallback=r["samples"]["fallback"],
                                                                   points=r["samples"]["total"]), normal_angle_cached_vs_fitted=dict(share_gt45=None))
                                           for s, r in recs.items()}), samples={k: int(sum(r["samples"][k] for r in recs.values()))

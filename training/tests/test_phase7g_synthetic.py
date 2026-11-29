@@ -41,7 +41,7 @@ def band(d, r):
     return np.where(d <= r, 1.0, np.where(d <= r + 2, np.exp(-(d - r) ** 2 / (2 * (2 / 3) ** 2)), 0.0)).astype(np.float32)
 
 
-def scene(seed=0):
+def scene(seed=0, curved=False):
     rng = np.random.default_rng(seed)
     yy, xx = np.mgrid[0:H, 0:W]
     seeds = rng.uniform(0, [W, H], (6, 2))
@@ -53,7 +53,8 @@ def scene(seed=0):
     logR += rng.normal(0, 0.03, logR.shape)
     ramp_r = int(np.bincount(reg.ravel()).argmax())             # the largest region carries the ramp
     m = reg == ramp_r
-    logR[m] += (0.5 * (xx[m] - xx[m].min()) / max(np.ptp(xx[m]), 1))[:, None]
+    t_ = (xx[m] - xx[m].min()) / max(np.ptp(xx[m]), 1)
+    logR[m] += (0.5 * (t_ ** 2 if curved else t_))[:, None]
     # lightness edge: a vertical line splitting the second-largest region, +0.4 on its right
     lr = int(np.argsort(np.bincount(reg.ravel()))[-2])
     ml = reg == lr
@@ -71,7 +72,9 @@ def scene(seed=0):
         a += -1.0 * gaussian_filter(hard.astype(float), s)
         sd.append(distance_transform_edt(hard) - distance_transform_edt(~hard))
     lI = logR + a[..., None] * N
-    return dict(lI=lI, logR=logR, a=a, reg=reg2, sh=sh, sd=sd, ramp=m, ledge=ledge, right=right, ml=ml, xline=xline)
+    prof = np.zeros((H, W))
+    prof[m] = t_ ** 2 if curved else t_
+    return dict(lI=lI, logR=logR, a=a, reg=reg2, sh=sh, sd=sd, ramp=m, ledge=ledge, right=right, ml=ml, xline=xline, prof=prof)
 
 
 def inputs(sc, relax_ledge=False):
@@ -110,8 +113,8 @@ def inputs(sc, relax_ledge=False):
                 contour_map=cmap, contour_len=np.array(lens), cutoff=cutoff)
 
 
-def solve(sc, inp):
-    smp = ST.samples(inp, 32, "clip")
+def solve(sc, inp, D=32):
+    smp = ST.samples(inp, D, "clip", extrapolate=True)                # Phase 7g addendum: edge-extrapolated reflectance
     n = np.broadcast_to(N, sc["lI"].shape)
     P = PM.MatProblem(sc["lI"].transpose(2, 0, 1), n.transpose(2, 0, 1), inp["w"], np.ones((H, W), bool), sc["reg"], smp, 3.0, 0.0)
     r = PM.solve(P, s=0.25, tol=1e-3, cap=30000)
@@ -139,7 +142,8 @@ def criteria(sc, L, R):
     out["texture_ratio"] = float((hp(L)[far] ** 2).sum() / (hp(sc["lI"])[far] ** 2).sum())
     yy, xx = np.mgrid[0:H, 0:W]
     m = sc["ramp"] & far
-    slope = lambda Y: float(np.polyfit(xx[m], Y[m].mean(-1), 1)[0])
+    A_ = np.c_[sc["prof"][m], np.ones(m.sum())]                         # least squares on the ramp's own profile (linear or quadratic)
+    slope = lambda Y: float(np.linalg.lstsq(A_, Y[m].mean(-1), rcond=None)[0][0])
     out["ramp_ratio"] = slope(R) / slope(sc["logR"])
     ys = np.nonzero(sc["ledge"] & far)[0] if (sc["ledge"] & far).any() else np.nonzero(sc["ledge"])[0]
     xl = sc["xline"]
@@ -151,19 +155,26 @@ def criteria(sc, L, R):
     return out
 
 
-def test_correct_inputs_pass(tmp_path):
+@pytest.mark.parametrize("D", [16, 32])
+def test_correct_inputs_pass(D):
     sc = scene()
-    L, R, smp, r = solve(sc, inputs(sc))
+    L, R, smp, r = solve(sc, inputs(sc), D)
     out = criteria(sc, L, R)
-    out.update(samples=int((smp["omega"] > 0).sum()), fallback=int(((smp["kind"] == "fallback") & (smp["omega"] > 0)).sum()), it=r["it"],
+    out.update(D=D, samples=int((smp["omega"] > 0).sum()), fallback=int(((smp["kind"] == "fallback") & (smp["omega"] > 0)).sum()), it=r["it"],
                converged=r["converged"], band_r=sc.get("r"))
     print("CORRECT", json.dumps(out))
     assert out["pass"], out
 
 
-def test_wrongly_relaxed_lightness_edge_reported():
+@pytest.mark.parametrize("D", [16, 32])
+def test_reported_wrong_relax_and_curved(D):
     sc = scene()
-    L, R, smp, r = solve(sc, inputs(sc, relax_ledge=True))
+    L, R, smp, r = solve(sc, inputs(sc, relax_ledge=True), D)
     out = criteria(sc, L, R)
-    out.update(band_r=sc.get("r"))
+    out.update(D=D, band_r=sc.get("r"))
     print("WRONG-RELAX", json.dumps(out))                       # reported; no pass criteria
+    sc = scene(curved=True)
+    L, R, smp, r = solve(sc, inputs(sc), D)
+    out = criteria(sc, L, R)
+    out.update(D=D, band_r=sc.get("r"))
+    print("CURVED", json.dumps(out))                            # reported; no pass criteria

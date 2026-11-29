@@ -78,6 +78,19 @@ class Img:
         px, py, xs, ys = self.seg(r)
         return dict(relaxed=bool(self.w[ys, xs].min() < 0.5), step_response=bool(self.dstep[ys, xs].min() <= 3.0))
 
+    def crossing(self, r):
+        """The Part D edge point (x, y): the first S2 label change leaving A's region along the segment, else the first label
+        change, else the segment point of minimum w."""
+        px, py, xs, ys = self.seg(r)
+        A = self.end_label(self.s2, r["ay"], r["ax"], r["ar"])
+        lab = self.s2[ys, xs]
+        k = next((i for i in range(1, len(lab)) if lab[i] != A and lab[i - 1] == A), None)
+        if k is None:
+            k = next((i for i in range(1, len(lab)) if lab[i] != lab[i - 1]), None)
+        if k is None:
+            k = max(1, int(np.argmin(self.w[ys, xs])))
+        return (px[k - 1] + px[k]) / 2, (py[k - 1] + py[k]) / 2
+
     def profile(self, r, L):
         H, W = self.w.shape
         px, py, xs, ys = self.seg(r)

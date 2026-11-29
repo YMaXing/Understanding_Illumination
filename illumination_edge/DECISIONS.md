@@ -6923,3 +6923,42 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
 - **Per the registered rule** ("If the correct-input case fails, stop and report"), Part D and the positive-signal run
   are not run. The Part D runner and grader are written and committed, but unused.
 - **Code:** see the commit that records this entry.
+
+## 2026-11-29: Phase 7g addendum: edge-extrapolated reflectance; the synthetic test fails at both depths, so stopped before Part D (branch training)
+
+- **Registration:** 6e80879, the METRICS.md "Addendum to Phase 7g: edge-extrapolated reflectance", before running.
+  - Each strip's log R is fitted linearly against distance from the edge and evaluated at 0. The weights are
+    c_j = 1/n − s̄ (s_j − s̄)/Σ(s_k − s̄)², with the mean used if the depth extent is < 8 px.
+  - The solver's ‖K‖² bound now uses absolute weights.
+  - Check: on a linear profile the weights reproduce the edge value exactly (0.700 of 0.700); Σ|c| = 2.5 on a 32 px
+    strip.
+- **Part C rerun** (`training/outputs/phase7g_synthetic_extrap.log`,
+  `4f8b33434bf9e22eada0003256a968d117704ca60062b6c7658d3bb61bcf1714`; band r 8 / 16 for the σ 6 / σ 10 penumbrae; 30,000
+  iterations; the gap tolerance not met):
+
+  | case | D | σ 6 shadow err | σ 10 shadow err | texture | ramp | lightness edge | pass |
+  |---|---|---|---|---|---|---|---|
+  | correct | 16 | 0.089 | 0.140 | 0.1% | 1.13 | 0.95 | no |
+  | correct | 32 | 0.009 | 0.112 | 1.1% | 0.88 | 0.93 | no |
+  | wrongly relaxed (reported) | 16 | 0.087 | 0.142 | 0.1% | 1.12 | 0.29 | – |
+  | wrongly relaxed (reported) | 32 | 0.009 | 0.117 | 1.1% | 0.88 | 0.31 | – |
+  | curved ramp (reported) | 16 | 0.090 | 0.136 | 0.1% | 1.11 | 0.95 | – |
+  | curved ramp (reported) | 32 | 0.010 | 0.109 | 1.2% | 0.91 | 0.94 | – |
+
+  - Thresholds: shadow error ≤ 0.05; texture < 10%; ramp ≥ 0.9; lightness edge ≥ 0.9.
+  - **The correct-input case fails at both depths.** At D 16 both shadow plateaus fail. At D 32 the σ 10 shadow
+    plateau fails (0.112), and the ramp falls just short (0.88).
+  - **Against the strip means (D 32, the first Part C run):**
+    - extrapolation fixes most of the ramp leak (0.50 → 0.88) and keeps texture out of lighting;
+    - but the σ 10 shadow gets worse (0.084 → 0.112).
+  - The wrongly relaxed lightness edge fails as expected (0.29–0.31 of its step left in reflectance).
+- **[flag, mine] Likely mechanism of the shadow failure:**
+  - The σ 10 penumbra extends about 3σ = 30 px, but its band is r = 16, with the cut-off at 18 px.
+  - So each strip begins inside the penumbra's tail, and the linear fit extrapolates the tail's curvature back to the
+    edge.
+  - At D 16 the fit spans only the tail, so the error is largest there. The σ 6 shadow (tail ≈ 18 px, band 8 + 2) shows
+    the same pattern at D 16.
+  - A band whose cut-off covers the penumbra (≈ 3σ), or a fit that models the penumbra's shape, would address it.
+    This is not tested.
+- **Per the registered rule,** Part D (including the truncation-only variant and the 16 px band collateral share) is not
+  run. Its runner and grader are updated for the addendum and committed, but unused.

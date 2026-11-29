@@ -49,8 +49,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--configs", nargs="+", default=None)
     ap.add_argument("--stems", default="six")
+    ap.add_argument("--depth", type=int, default=None, help="Phase 7g addendum: the depth that passed Part C")
     a = ap.parse_args()
     torch.manual_seed(0)
+    if a.configs is None and a.depth is not None:
+        a.configs = [f"illum_only:{a.depth}:clip", f"Va:{a.depth}:clip", f"Vb:{a.depth}:clip", f"Va:{a.depth}:trunc", f"Vb:{a.depth}:trunc"]
     cfgs = DEFAULT if a.configs is None else [(c.split(":")[0], int(c.split(":")[1]), c.split(":")[2]) for c in a.configs]
     stems = SIX if a.stems == "six" else CM.stems("train") + CM.stems("val") if a.stems == "all" else a.stems.split(",")
     env = CM.env_record("torch")
@@ -66,7 +69,7 @@ def main():
             for (_, D, mode) in todo:
                 d = OUT / "runs" / cfg_name(rule, D, mode)
                 (d / "snaps").mkdir(parents=True, exist_ok=True)
-                smp = ST.samples(inp, D, mode)
+                smp = ST.samples(inp, D, mode, extrapolate=True)          # Phase 7g addendum: edge-extrapolated reflectance
                 np.savez_compressed(d / f"{stem}_samples.npz", cy=smp["cy"], cx=smp["cx"], kind=smp["kind"], omega=smp["omega"],
                                     n_plus=smp["n_plus"], n_minus=smp["n_minus"])
                 P = PM.MatProblem(lI, b["n"].transpose(2, 0, 1), b["w"], b["eligible"], b["regions"], smp, 3.0, 0.0)

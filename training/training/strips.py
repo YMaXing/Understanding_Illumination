@@ -69,7 +69,24 @@ def base_points(step_mask, w, contour_map, contour_len, theta=None):
     return dict(cy=a[:, 0], cx=a[:, 1], ny=a[:, 2], nx=a[:, 3], contour=a[:, 4].astype(int))
 
 
-def samples(inp: dict, D: int, mode: str = "clip") -> dict:
+EXTRAP_MIN_EXTENT = 8.0
+
+
+def extrap_weights(idx, W, cy, cx, ny, nx):
+    """Weights c_j (sum 1) giving the least-squares linear fit of a per-pixel quantity against the distance s_j from the
+    edge, evaluated at s = 0 (Phase 7g addendum); the mean when the depth extent is < 8 px."""
+    y, x = idx // W, idx % W
+    sd = np.abs((x - cx) * nx + (y - cy) * ny)
+    n = len(idx)
+    if n == 0:
+        return np.zeros(0)
+    if sd.max() - sd.min() < EXTRAP_MIN_EXTENT:
+        return np.full(n, 1.0 / n)
+    sm = sd.mean()
+    return 1.0 / n - sm * (sd - sm) / ((sd - sm) ** 2).sum()
+
+
+def samples(inp: dict, D: int, mode: str = "clip", extrapolate: bool = False) -> dict:
     w, s2, sky, sat = inp["w"], inp["s2"], inp["sky"], inp["sat"]
     H, W = w.shape
     m = evidence(inp["pmat"])
@@ -119,26 +136,34 @@ def samples(inp: dict, D: int, mode: str = "clip") -> dict:
         idx = yy * W + xx
         return [np.unique(v[o]) for v, o in zip(idx, okp)]
     Pp, Pm = patch(1.0), patch(-1.0)
-    sets_p, sets_m, k = [], [], np.zeros(S)
+    sets_p, sets_m, wts_p, wts_m, k = [], [], [], [], np.zeros(S)
+    mean = lambda x: np.full(len(x), 1.0 / max(len(x), 1))
     for i in range(S):
         if kind[i] == "strip":
             sets_p.append(Lp[i]); sets_m.append(Lm[i]); k[i] = min(np_[i], nm_[i]) / (WIDTH * D)
+            if extrapolate:
+                wts_p.append(extrap_weights(Lp[i], W, cy[i], cx[i], ny[i], nx[i]))
+                wts_m.append(extrap_weights(Lm[i], W, cy[i], cx[i], ny[i], nx[i]))
+            else:
+                wts_p.append(mean(Lp[i])); wts_m.append(mean(Lm[i]))
         elif kind[i] == "fallback":
             sets_p.append(Pp[i]); sets_m.append(Pm[i]); k[i] = min(len(Pp[i]), len(Pm[i])) / 25.0
+            wts_p.append(mean(Pp[i])); wts_m.append(mean(Pm[i]))
         else:
             sets_p.append(np.zeros(0, int)); sets_m.append(np.zeros(0, int)); k[i] = 0.0
+            wts_p.append(np.zeros(0)); wts_m.append(np.zeros(0))
     omega = r_ * (1.0 - m_) * k
     M = max([len(x) for x in sets_p + sets_m] + [1])
-    def dense(sets):
+    def dense(sets, wts):
         ip = np.full((S, M), H * W, np.int64)
         wp = np.zeros((S, M))
-        for i, x in enumerate(sets):
+        for i, (x, c) in enumerate(zip(sets, wts)):
             if len(x):
                 ip[i, :len(x)] = x
-                wp[i, :len(x)] = 1.0 / len(x)
+                wp[i, :len(x)] = c
         return ip, wp
-    ip, wp = dense(sets_p)
-    im, wm = dense(sets_m)
+    ip, wp = dense(sets_p, wts_p)
+    im, wm = dense(sets_m, wts_m)
     return dict(omega=omega, ip=ip, wp=wp, im=im, wm=wm, kind=kind, cy=cy, cx=cx, n_plus=np_, n_minus=nm_)
 
 

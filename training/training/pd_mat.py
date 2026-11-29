@@ -211,10 +211,10 @@ class MatProblem:
         self.b2 = b2
         schur = 0.0
         if self.S:
-            rows = float((self.wp.sum(1) + self.wm.sum(1)).max())
+            rows = float((self.wp.abs().sum(1) + self.wm.abs().sum(1)).max())    # absolute weights: extrapolation weights can be < 0
             col = torch.zeros(self.npix + 1, dtype=dtype, device=device)
-            col.index_add_(0, self.ip.reshape(-1), self.wp.reshape(-1))
-            col.index_add_(0, self.im.reshape(-1), self.wm.reshape(-1))
+            col.index_add_(0, self.ip.reshape(-1), self.wp.abs().reshape(-1))
+            col.index_add_(0, self.im.reshape(-1), self.wm.abs().reshape(-1))
             schur = rows * float(col[:self.npix].max())
         self.normK2 = b2 * (8.0 + schur) + (b2 / MIN_BLOCK_PX + 1.0 if self.K else 0.0)
         wmax = float(torch.maximum(self.wx.max(), self.wy.max()))
