@@ -6557,3 +6557,60 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `training/outputs/phase7d/region_status.json`: `faaf658e3849aa946ac952f96bbb3c50295fb940e859008bc890167449b3e344`
   - `training/outputs/phase7d/representability.json`: `078e3631298a2cf60560f07b2cda53d9d93b33e8dbf2e59daae7a1eabd0b346a`
   - Per-config grades: `training/outputs/phase7d/grades/*.json`; runs: `training/outputs/phase7d/runs/`.
+
+## 2026-11-28: Phase 7d review rulings and Phase 7e scope (owner-approved; recorded before any Phase 7e run)
+
+- **Coordination:**
+  - A parallel CPU session (Phase 8e) runs in the prep-8e worktree. This session does not touch that worktree or its
+    outputs.
+  - This session's CPU threads are capped at 4 (taskset to 4 cores, and every thread-pool variable set to 4). The GPU
+    is this session's.
+- **Ruling 1:** the stage-1 grid is diagnostic only. The agreement rule is not relaxed and the backup runs are not
+  repeated. No pick, no branch.
+- **Ruling 2, illumination model:** a·n + grey is adopted. It cuts the share of shadow pairs that no illumination value
+  can fix from 18.7% to 4.1%.
+- **Ruling 3, arms:** illum_only is the primary arm for diagnostics. All three arms are re-checked later at a single
+  λ_m, under the new solver, illumination model and regions.
+- **Ruling 4, key finding:** on region-correct pairs at λ_m 10, shadow pairs whose ends share a region fail 21%, but
+  material pairs across correctly separated regions fail 88%. Phase 7e finds out why.
+- **Phase 7e: why correctly separated material pairs fail** (definitions in METRICS.md "Phase 7e"):
+  - **Part A, the a·n + grey code:**
+    - Cherry-pick the illumination-model code from prep-8b (d3954df, b06f7d3) into training. That is the a·n + grey
+      and free-colour variants in the loss, the per-image solver and the U-Net head, including the change that applies
+      the colour penalty to log L itself.
+    - All tests must pass, and the a·n path must reproduce Phase 7d results on one image.
+  - **Part B, an exact per-region offset solve:**
+    - Given a current solution, solve for additive offsets per S2 region, with everything else held fixed, minimising
+      the full loss. The offsets are added to a over the region's pixels, and to the grey channel when present.
+    - Solve it exactly to a registered tolerance.
+    - Block alternation: every 2,000 primal–dual iterations, one exact offset solve, then continue. Stop at the gap
+      tolerance or the cap.
+    - Unit test: on the Phase 7c oracle scene, alternation reaches the same optimum as the plain solver.
+  - **Part C, runs:**
+    - Images: the 3 Phase 7b gate images, plus 3 train images drawn with a fixed seed (stems recorded).
+    - Settings: illum_only; λ_m ∈ {0.3, 3, 10}; the illumination models a·n and a·n + grey.
+    - Variants per setting:
+      - (i) the Phase 7d solver with its 40,000-iteration cap;
+      - (ii) the same, with block alternation;
+      - (iii) the Phase 7d solver with a 200,000-iteration cap, at λ_m 10 only.
+    - For every run: whether the gap tolerance was met, the final loss and the iterations used.
+  - **Part D, grading and mechanism breakdown:**
+    - For every run: Split, and the shadow-pair and material-pair error rates (overall and on region-correct pairs),
+      against the trivial row on the same images.
+    - For every failing material pair across correctly separated regions:
+      - the log L difference profile at 1, 3 and 10 px from the edge, classified (by a rule registered before grading)
+        as a step at the boundary, a smooth ramp, or a texture-like difference;
+      - the boundary's w (relaxed below 0.5, or not);
+      - whether either patch overlaps the 2 px boundary band;
+      - each region's internal spread of log I along n over its core pixels.
+    - Failure shares by class, against four candidate mechanisms:
+      1. unconverged region levels: failures that disappear with alternation or the longer cap, appearing as steps at
+         the boundary;
+      2. variation inside a region pushed into L: ramps or texture, growing with λ_m and with region spread;
+      3. relaxed material edges: failures concentrated where w < 0.5;
+      4. patch overlap with the boundary band.
+  - **Registered reading:**
+    - If block alternation brings the failure rate of correctly separated material pairs below 0.30 at λ_m 3 or 10,
+      while shadow-pair errors stay at or below the variant-(i) level, record mechanism 1 as the main cause.
+    - Otherwise, report the mechanism shares; no conclusion is drawn automatically.
+  - Stop after Part D and report in plain language, avoiding internal codes.

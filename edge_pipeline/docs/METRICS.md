@@ -717,3 +717,94 @@ the sweep had been graded. Nothing running is stopped or restarted.
   - The q comparison is not reported.
   - Addendum R3's q 0.5 row is not reported.
 - The decision and both λ values are recorded in outputs/phase7d/stage2_decision.json and in the report.
+
+## Phase 7e: why correctly separated material pairs fail (registered 2026-11-28, before any Phase 7e run)
+
+Resources: at most 4 CPU threads (taskset to 4 cores, and every thread-pool variable set to 4); the GPU. The prep-8e
+worktree is not touched. No test image is used.
+
+- **Part A, the code:**
+  - The prep-8b training commits d3954df and b06f7d3 are cherry-picked: param.py, pd_param.py, the U-Net head's cout,
+    test_param.py and run_cpu.sh.
+  - The illumination models: a·n (log L = a·n) and a·n + grey (log L = a·n + b·g, g = (1, 1, 1)/√3).
+  - The η term is η·mean(a² + b²) (the coefficient form).
+  - Everything else is the Phase 7d amended loss: δ 1e-4, η 1e-6, q 0.95.
+  - **The GPU path.** pd_param.py is uncompiled. Phase 7e runs the Phase 7d padded, compiled float32 step:
+    - for a·n, the Phase 7d step itself (pd_solver);
+    - for a·n + grey, the same iteration generalised to two coefficients per pixel (basis [n, g]), with the step
+      sizes, gap certificate and checks of pd_param.ParamProblem.
+    - Test: on small CPU-sized cases the generalised step equals pd_param's iterates (float64), and for a·n it equals
+      pd_solver's.
+  - **The a·n reproduction check** on one image: acharya_mrudula_048, illum_only_regions_v1, q 0.95, λ_m 0.3, s 0.25,
+    against its Phase 7d stage-1 record.
+    - Pass: the same iteration count and convergence flag, final loss within 1e-6 relative, and identical per-pair
+      pass/fail.
+    - max |Δa| is reported. Run-to-run float atomics can move unconverged region offsets.
+- **Part B, the exact per-region offset solve:**
+  - Variables: one offset per S2 region per illumination coefficient: t_r for a (a·n), or (t_r, u_r) for (a, b)
+    (a·n + grey), added over all of region r's pixels. The region levels c_r (3 per region) are re-optimised jointly:
+    the material term's c is a nuisance minimised inside the loss, as in its stop-gradient form.
+  - Everything else is held fixed: the per-pixel coefficients and the dual variables.
+  - **The objective:** the full amended loss (N·P units) as a function of (t, c). That is the Charbonnier S on all
+    links, δ Q, the λ_m pinball M at the pixel level, and the η term.
+  - **The solver, majorise–minimise (iteratively reweighted least squares):**
+    - At the current point, each Charbonnier term is majorised by |d|²/(2 sqrt(|d̂|² + ε²)).
+    - Each pinball term ρ_q(u) = ½|u| + (q − ½)u is majorised by u²/(4 max(|û|, 1e-9)) + (q − ½)u.
+    - Q and η are exact quadratics.
+    - Each step minimises the quadratic surrogate exactly: dense normal equations over R·(k + 3) variables, Cholesky,
+      float64.
+  - **Tolerance (registered):** stop when the true objective's relative decrease over one step is ≤ 1e-10, or at 300
+    steps. The achieved decrease and the step count are reported.
+  - After the solve: x += the offsets; c̃ is set from the solved c; the duals are kept.
+  - **Block alternation:** after every 2,000 primal–dual iterations (2,000, 4,000, …), one offset solve, then the
+    iteration continues. The gap check runs every 1,000 iterations as before; stop at the gap tolerance (1e-3) or the cap.
+  - **Unit test** (GPU), on the Phase 7c oracle scene at λ_m 10 and 0.3 (q 0.95): the plain solver and the alternating
+    solver, each with a cap of 40,000.
+    - Same optimum: the final losses agree within 1e-4 relative.
+    - Both recover the truth by the Phase 7c oracle rule (outside the penumbra, after removing the median offset:
+      median |a − a_true| < 0.02 and p99 < 0.1).
+- **Part C, runs:**
+  - Images: the 3 gate images (acharya_mrudula_048, 072, 073), plus 3 train stems drawn by
+    numpy.random.default_rng(7).choice over the other train stems (split100 order), sorted. The stems are recorded in
+    the run records.
+  - illum_only_regions_v1, q 0.95, s 0.25; λ_m ∈ {0.3, 3, 10}; models a·n and a·n + grey.
+  - Variants:
+    - (i) plain, cap 40,000;
+    - (ii) block alternation, cap 40,000;
+    - (iii) plain, cap 200,000, λ_m 10 only.
+  - Per run: the gap tolerance met (yes/no), the final loss (P/N), iterations, seconds, and the offset-solve record
+    for (ii).
+- **Part D, grading** (Grader("train", images = the 6); log R = ℓI − log L):
+  - Per run: Split, ER_i, ER_m, and the region-correct versions (unsplit i pairs, unmerged m pairs; end regions as in
+    the Phase 7d addendum), with image-bootstrap CIs. Also the trivial row on the same 6 images.
+  - **The failure set:** eligible m pairs whose ends lie in different S2 regions and that fail.
+  - **The edge point.** Along the straight segment from end A to end B (sampled at 0.5 px, nearest pixel), the first
+    change of S2 label leaving A's region. The edge point is the midpoint of the two samples, and the direction is the
+    segment's unit vector e.
+  - **The profile:**
+    - For d ∈ {1, 3, 10} px, Δ(d) = log L at (edge + d e) − log L at (edge − d e). Nearest pixel, clipped to the image.
+    - D(d) = ‖Δ(d)‖ (the grader's channel norm); E = the pair's ‖ΔℓL‖ (patch medians).
+  - **The classification** (registered before grading; first matching rule):
+    1. **texture-like:** max(D(1), D(3), D(10)) < 0.5·E, or the cosine between Δ(1) and Δ(10) < 0.5. The patch-level
+       difference is not carried by a consistent edge profile.
+    2. **step at the boundary:** D(1) ≥ 0.6·max(D(3), D(10)).
+    3. **smooth ramp:** otherwise.
+  - **The boundary's w:** min(w_p, w_q) of the two pixels at the edge point's two samples. Relaxed if < 0.5.
+  - **Band overlap:** whether any pixel of either end's (2r + 1)² patch is in region/mask/band, the 2 px band around
+    S2 boundaries.
+  - **Region internal spread:** for each of the two regions, 1.4826·MAD of (ℓI · n) over its core pixels (the
+    region's eligible pixels). The pair's spread is the larger of the two.
+- **Mechanism shares** (per model and λ_m; failures counted under variant (i) unless stated):
+  1. **Unconverged region levels:** the share of (i) failures that pass under (ii), or under (iii) at λ_m 10, and that
+     were classed step under (i).
+  2. **Variation pushed into L:** the share classed ramp or texture-like, and its trend with λ_m. The failure rate by
+     region-spread tercile (the terciles of the pair spread over all correctly separated m pairs).
+  3. **Relaxed material edges:** the share of failures at w < 0.5, against the share of all correctly separated m pairs
+     at w < 0.5. Concentration = the ratio.
+  4. **Band overlap:** the share of failures with band overlap, against the same base rate.
+  - The classes are not exclusive. A cross-tabulation is reported.
+- **Registered reading:**
+  - Mechanism 1 is recorded as the main cause if, for some illumination model and some λ_m ∈ {3, 10}, the failure
+    rate of correctly separated m pairs under (ii) is < 0.30, while ER_i (all eligible i pairs on the 6 images) under
+    (ii) is ≤ its variant-(i) value at the same setting.
+  - Otherwise the mechanism shares are reported, and no conclusion is drawn automatically.
