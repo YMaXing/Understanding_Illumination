@@ -7857,3 +7857,31 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
       pixels, but provenance is recorded in the config, not per node.
     - Regions stay v1 in all six variants (weight-level changes only).
     - B6 takes radius 8, τ 2.5. τ 3 recovered the same glossy weight (75.9), so the smaller loosening is taken.
+
+## 2026-11-29: Phase 8j (parallel): owner addendum: Part 3 stopped, Part 4 on hold
+
+- **Addendum (owner-approved):**
+  - In Phase 7g the adaptive band is being replaced: the band will be sized to each contour's measured penumbra width
+    (cut-off about 3·σ_b, from a blurred-step profile fit), not the scale ladder.
+  - **Part 3** stops. It is not finalised against the pinned definition. The code is kept, to be adapted once the new
+    definition is registered.
+  - **Part 4** holds. Nothing is built on the old band. It resumes on the owner's go-ahead, with the definition from
+    7g's "Phase 7g addendum 2" entry in the main worktree's METRICS.md, read-only.
+  - **Parts 1 and 2** continue as written.
+  - **Part 5** continues with the current pinned band. Strip start positions will shift under the new band, so a quick
+    rerun may follow.
+- **State of Part 3 when stopped:**
+  - Gate 6 passes bit for bit on all 80 (σ = 2/3).
+  - Against 7g's pinned-band bundles (outputs/phase7g/bundles/illum_only_regions_v1_adaptive, 80 images, read-only):
+    w differs on all 80 (check7g.json). 673,003 pixels differ; 517,461 change pass/fail; max |Δw| 0.95. Mine is never
+    higher than 7g's: my band is wider on some contours. Median relaxed share: mine 0.319, 7g 0.310.
+  - Diagnosis (label-free, on the bundles alone):
+    - Mine was compared with three alternative readings: no unavailable-scale exclusion, σ\* over all of a contour's
+      step nodes, and contours as relaxed pieces. None reproduces 7g's w; mine is the closest.
+    - On contours where my σ\* is larger, 7g's is smaller even when every node there has the same σ\*_node in my
+      cache. The difference is therefore in the per-node scale. My s(2)–s(8) equal the export bit for bit, so most
+      likely it lies in s(16) or its availability.
+    - Not resolvable without 7g's code or σ cache, which I did not read (isolation rule). Moot now that the definition
+      is being replaced.
+- **Part 4:** nothing was built. The six variant configs exist in configs/phase8j and were smoke-run label-free on one
+  image; no labelled evaluation, no bundles.
