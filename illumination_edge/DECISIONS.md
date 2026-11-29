@@ -7885,3 +7885,48 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
       is being replaced.
 - **Part 4:** nothing was built. The six variant configs exist in configs/phase8j and were smoke-run label-free on one
   image; no labelled evaluation, no bundles.
+
+## 2026-11-29: Phase 8j (parallel): results, Parts 5, 1, 2 (Parts 3 and 4 on hold; nothing adopted)
+
+- **Outputs** (edge_pipeline/outputs/phase8j/, not committed; SHA-256):
+  - band.json `06af1cde…`, gate6.json `ad167352…`, check7g.json `503956a2…`;
+  - part5.json `31689a5c…`, part1.json `37d9ec29…`, part2.json `29a33abc…`, sam_bplus/timing.json `ce85e6f8…`;
+  - masks in sam_log/ and sam_bplus/ (80 each), kept with the 8i masks and the segmentation environment.
+  - Code up to 199ad71.
+- **Part 5, region clipping under the pinned adaptive band** (weights; sample points every 4 px on relaxed contours ≥ 16
+  px):
+  - The band relaxes a median 0.34 (the 42) and 0.27 (the 38) of each image's pixels.
+  - **Fallback:** the two strips start in different v1 regions (or in none) at 0.459 (the 42) and 0.446 (the 38) of
+    the sample points.
+    - Shadow pairs with a sample point within 8 px: the 42 1,694 of 1,900, the 38 847 of 939.
+    - Of those, falling back to local patches: 0.352 of the weight on the 42 (612 pairs) and 0.260 on the 38 (225).
+  - **Truncation only:** mean reachable depth 4.0 px (the 42) and 3.7 px (the 38); only 8.4% of strips reach 32 px.
+    - Other relaxed bands (w < 1) stop most strips: under this band they cover about a third of each image.
+    - Strips crossing a v1 region boundary: 1.7% and 1.5%. Of these, 1.5% and 1.0% have material evidence within 4
+      px; none within 2 px, by construction.
+    - **Risk:** strips run across the edge of 4.9% (the 42) and 7.9% (the 38) of the lightness-like m pairs with no
+      material evidence within 3 px. By weight, 2.6% and 3.8%, or 1.1% and 1.3% of all m weight.
+  - **Note (addendum):** strip start positions depend on the band (σ\* + 3). Under 7g's penumbra-width band they will
+    shift, so a quick rerun may follow.
+- **Part 1, deployable segmentation score** (8e features + contour-level boundary share and sides share, 8i masks;
+  trees):
+  - train out-of-fold AUC 0.842 → 0.872; val 0.815 → 0.851 [0.784, 0.917];
+  - val recall at the out-of-fold 1% / 5% thresholds 0.092 / 0.251 → 0.158 / 0.323;
+  - actual val shadow FPR 0.007 / 0.039.
+  - **Adoption rule: 0.323 < 0.42, not met.**
+  - Importances: the boundary share is third (0.139), after match and D; the sides share 0.047.
+  - The logistic version reaches 0.436 at 5%, but its realised val shadow FPR there is 6.6%. The rule is on the trees
+    model.
+- **Part 2, segmentation variants** (trees; val recall at the out-of-fold 5% threshold, val AUC, realised val FPR):
+  - log tone map, SAM small: 0.330, AUC 0.847, FPR 0.041;
+  - base-plus on CPU: 22 s per image (3-image timing), projected 29.6 min, so it ran on all 80. Recall 0.347, AUC
+    0.835, FPR 0.051. Model facebook/sam2.1-hiera-base-plus @ b7320756, Apache-2.0, model.safetensors SHA-256
+    `2012733a0de5d03efd1bba550a2847c4551be9ef2e0d497c83074df66189f780` (segmodel/model_record_bplus.json).
+  - **No variant meets 0.42. The registered choice for Part 4 is the 8e score** (Part 4 on hold).
+  - The logistic versions reach 0.455 (log) and 0.452 (base-plus) at realised val FPR 7.3% and 8.3%.
+- **Flags, mine:**
+  - Across the three mask sets the segmentation features add 0.07–0.10 val recall at a held 5% rate. That is
+    consistent but below the bar. The 8i figure (0.535) used the annotated patch positions and val-quantile
+    thresholds, so it is not comparable.
+  - Part 5's strip and fallback geometry follows 7g's registered strip definitions, as far as they are recorded.
+    Sample points come from cues.sample_points, not 7g's ordered branches.
