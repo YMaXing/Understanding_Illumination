@@ -7714,3 +7714,81 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
     - Untypable segments (no ρ, or no fit) count as material.
   - **Part D:** the model runs in a separate environment in the worktree, so no environment the GPU session uses is
     modified.
+
+## 2026-11-29: Phase 8i (parallel): results, Parts A–D (branch prep-8i; nothing adopted; stopped after Part D)
+
+- **Outputs** (edge_pipeline/outputs/phase8i/, not committed; SHA-256): h35g.json `c5fddde0…`, gridA.json `ebbf5bef…`,
+  evalA.json `30262da8…`, bundlesA.json `decf96a0…`, partB.json `cc338ed2…`, partC.json `31062c80…`, partD.json
+  `88eddec8…`. Masks: sam/masks/ (104 MB with the inputs). Code: cac92b8 (A), c5f226b (tie-break), then the Part B / C /
+  D commits up to 37a68f0.
+- **Part A, structural levers** (weighted Δ vs illum_only_regions_v1, merged band [paired 95% CI]):
+  - **Selected: a narrower relaxation band, full relax to 2 px with cut-off 4 px.** It is the only lever value that
+    passes the rule, and it is also the best combination: every combination adding another lever loses more than
+    0.01 recall.
+    - The 42: recall −0.0068 [−0.0102, −0.0039], confusion −0.045 [−0.060, −0.031]; contour rule −0.019.
+    - The 38: recall −0.0035 [−0.0072, −0.0010], confusion −0.043 [−0.064, −0.026].
+    - The confusion drop is mostly collateral: relaxed collateral weight 231.8 → 178.0 (the 42) and 86.4 → 66.7 (the
+      38). Hard material edges barely move (350.4 → 348.6).
+    - Glossy missed-shadow weight rises 86.5 → 98.2.
+    - [mine] Cut-offs 1–5, 2–3 and 2–4 give identical pass/fail cells: at integer pixel distances they relax the
+      same pixels (d ≤ √5). The tie went to 2–4, the closest to the current setting, as registered. The combination
+      search first broke it by iteration order (1–5); I fixed that to the registered grid-distance tie-break and
+      re-ran before evaluating (c5f226b).
+  - **Not selected** (recall falls > 0.01 on a set; 42 recall / confusion Δ):
+    - relax only long contours: L 8 −0.015 / −0.040; L 16 −0.034 / −0.064; L 32 −0.075 / −0.109;
+    - switch-off radius: 3 px −0.017 / −0.058; 4 px −0.034 / −0.090; 6 px −0.076 / −0.137.
+    - All of them trade 2–4 confusion points per recall point, against 6.6 for the narrower band. All cut
+      collateral the most.
+  - **Glossy-only release loosening:** it recovers glossy missed shadows (86.5 → 84.6 / 81.1 / 75.9 / 75.9 weight
+    for radius 6 / 6 / 8 / 8, τ 2.5 / 3 / 2.5 / 3). It adds a little confusion (+0.003 to +0.004 on the 42; no glossy
+    image in the 38), so the rule does not select it.
+  - **Bundles:** illum_only_regions_v1_band2-4 (config hash `02aacf89…`), 80 / 80 on every gate.
+- **Part B, cues on the hard material edges** (339 on the 42, 86 on the 38; pair level; thresholds at val shadow
+  FPR):
+  - **AUC, the 42 / the 38:**
+    - combined score 0.724 / 0.806;
+    - depth match 0.729 / 0.676; margin 0.569 / 0.643;
+    - θ 0.689 / 0.825; normal change 0.655 / 0.791;
+    - softness r42 0.585 / 0.796;
+    - X-junction covers 1–2% only, since hard edges by definition have no material nearby.
+  - **Recall at 5%, the 42:** combined 52.0 of 350.4 weight; margin 49.9; match 43.6; θ 19.4. Normal change and peak
+    catch nothing at 1% or 5%: their overlap is in the tails.
+  - **The single cues together catch 82 hard edges (60.2) that the combined score misses** on the 42; 19 (22.7) on the
+    38. But "any single cue at 5%" flags 22.5% of the val shadow pairs (descriptive), so the extra catches are not
+    at a 5% rate.
+- **Part C, typed geometric evidence:**
+  - **Occlusion:** the contact-shadow rule rarely fires (446 of 8,256 segments on the 42). Shadow pairs at occlusion
+    edges are typed shadow in 2 of 18 (the 42) and 0 of 3 (the 38). As material evidence the trade is unchanged:
+    the 42 adds 10.5 material weight against 21.9 shadow weight marked (untyped 10.8 / 24.8); the 38 adds 41.7 against
+    3.5.
+  - **Fold:** typing is near chance, correct on 0.60 / 0.57 of shadow-pair weight and 0.47 / 0.43 of m weight. As
+    material evidence, the typed fold halves both sides (the 42: 86.1 added vs 90.7 marked; untyped 157.6 / 184.9).
+    As an illumination candidate it recovers 4.1 missed-shadow weight for 68.7 m weight newly relaxed.
+  - On hard material edges: occlusion typing is right on 1.00 / 0.90; fold on 0.53 / 0.56.
+  - [mine] The 8g per-region shading fits are poorly conditioned (coefficients in the thousands). 355 of 5,920 fold
+    segments (the 42) get a |prediction| > 2 log units. That limits the fold test but does not explain the result.
+- **Part D, segmentation model** (SAM 2.1 hiera-small; CPU, because the Phase 7f run held the GPU throughout):
+  - **Model:** facebook/sam2.1-hiera-small @ ee5bba1d82bb, Apache-2.0, model.safetensors SHA-256
+    `0a4067b11ce1e23d5229203f11c718a823060d15a4b23fa2372a7d4b77cbbc60` (all file hashes in segmodel/model_record.json).
+  - **Environment:** segmodel/.venv (excluded from git), uv. Requested torch 2.14.1, torchvision 0.29.1, transformers
+    5.5.4, numpy, scipy, pillow; their dependencies are in segmodel/packages.txt (SHA-256 `799d28f5…`).
+  - **Run:** 80 images, median 25 s each, median 44 masks per image, median 23.5% of pixels in no mask.
+  - **Boundary share** of the crossing contour, hard edges vs shadows: AUC 0.724 [0.644, 0.781] (the 42) and 0.718
+    [0.636, 0.801] (the 38). Recall at val shadow FPR 5%: 93.3 of 350.4 weight (the 42), 29.6 of 102.7 (the 38). On the
+    42 that is 1.8 times the combined score's 52.0. At 1% it catches nothing.
+  - **Ends in different masks (weighted):** shadow pairs 0.234 (the 42) / 0.457 (the 38); chromatic m 0.658 / 0.905;
+    lightness-like m 0.745 / 0.808; b 0.427 / 0.626; hard edges 0.771 / 0.736. The model does split a quarter to almost
+    half of the shadows into their own masks.
+  - **Score refit with the three segmentation features** (lightness-like m vs shadows):
+    - trees: train out-of-fold AUC 0.842 → 0.872, val 0.815 → 0.871 [0.810, 0.933]; val recall at 1 / 5 / 10% 0.083
+      / 0.360 / 0.578 → 0.238 / 0.535 / 0.670;
+    - logistic: 0.829 → 0.859 (train), 0.787 → 0.856 (val).
+    - The boundary share ranks third in the trees' importances.
+- **Choices and flags (mine):**
+  - Part D images were tone-mapped to 8 bits for the model: the 99.5th percentile of the per-pixel channel maximum
+    maps to 1, then gamma 1/2.2. SAM's small-region clean-up is replaced by dropping masks under 100 px (no hole
+    filling). The checkpoint is published as the video variant and loads into the image model with all 357 weights
+    (a library warning).
+  - The pair-level segmentation flag (ends in different masks) uses the annotated patch centres, as the other pair
+    features do. A deployed rule would use the contour-level features only.
+  - Part B's union-of-cues result is descriptive: its false-positive rate is not controlled.
