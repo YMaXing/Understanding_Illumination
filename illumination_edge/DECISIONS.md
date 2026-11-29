@@ -6992,3 +6992,57 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `features/<stem>.json` (80 per-pair feature files, 3.9 MB): SHA-256 of the sorted "file:sha256" lines
     `1fdcea5cfc5376e738afc54f48f4568813004cbaf08c63f6a7c5a8ccd2c04495`
 - Stopped after the combination. These entries merge after both phases stop.
+
+## 2026-11-28: Phase 8d (parallel): revised scope, housekeeping, registration (before the first labelled computation)
+
+- **An earlier Phase 8d run exists** and is superseded by this scope.
+  - The owner's first Phase 8d prompt arrived truncated (mid-Part E, no stop line). I ran it as registered there:
+    Part A diagnostics, builder v4 with support-ordered phases and repair, and R3 at pair scale.
+  - Its code and DECISIONS / METRICS entries are on the renamed branch prep-8d-first (52e7622 … 2059f96). Its outputs
+    (15 GB of bundles) are in edge_pipeline/outputs/phase8d/.
+  - Nothing of it is carried over here. This branch starts again from prep-8c HEAD (1123200), as the revised scope
+    says.
+  - Its findings, for the record, all region level:
+    - conflict-driven repair as specified there had 2–6% precision;
+    - support ordering without repair beat v3 β 8 on the 42;
+    - R3 at pair scale recalled 0.12 / 0.24 at 1% control FPR.
+  - The owner decides whether those outputs are kept.
+- **Isolation:** branch prep-8d from 1123200, same worktree, CPU only, no Phase 7d output read. New outputs go to
+  edge_pipeline/outputs/phase8d_rev/, so the earlier run's folder is untouched.
+- **Housekeeping (done):** the v3 bundles_run2 is deleted, after checking its hashes are recorded. 1,200 / 1,200 bundle
+  metas match outputs/phase8b/bundles.json, whose SHA-256 the Phase 8b results entry records, and run1 = run2.
+  - From now on determinism is checked by recomputing region hashes, without a second bundle set.
+- **Code:** 631c393, before any labelled computation. 132 edge_pipeline tests pass, including 3 new ones:
+  - the tiered builder respects every cannot-link (keep_split and added), with and without V3;
+  - it is deterministic;
+  - the v1 and v3 hashes are unchanged.
+  - The new policy fields (s1_tau_g, the tiered fields) are hashed only when they act. The 33 variant configs hash
+    distinctly.
+- **Label-free work before this entry** (one image, outputs in the scratchpad; no annotation read):
+  - A V1 S1 cache at τ_g 0.05: 503 → 429 units, and v1's S2 on it gives 83 regions against 148.
+  - The ρ cache: 2119 darkening points; ρ (K 1) −2.99 from the mixture.
+  - V1 / V2 / V3 builds in 1–4 s, with no cannot-link violated.
+  - **V2's repairs undo about 460 boundaries on that image and leave 266 regions against v1's 148.**
+  - P4 never decided (P3 always separated the top two).
+- **Definitions, grids and evaluation:** METRICS.md "Phase 8d (parallel): Part Q diagnostics and region builder v4
+  variants".
+- **Choices (mine):**
+  - **Q2:** points every 8 px (greedy, raster order); the pair code's 9 × 9 patches 12 px either side along the L₄
+    gradient; group ρ needs ≥ 10 points; the degenerate fallback also applies when the two means coincide.
+  - **V1:** g_L is the Sobel response / 8 of the step detector's own preprocessed log luma at σ = 1.
+  - **V2, "inherited" (my reading).** A keep_split pair is always adjacent, so it always lies on the r₁|r₂ boundary.
+    - I take the candidate boundary to be a single unit edge: the highest-attraction non-cannot-link edge between the
+      two regions (it also becomes the merge's tree edge).
+    - A refusal is inherited when such an edge exists, and direct, with no repair, when every unit edge between the two
+      regions is a cannot-link.
+  - **V2, details:**
+    - Coverage and step coverage are summed over all unit edges between the two regions.
+    - Tier 1 needs exactly 0 covered and 0 step-covered pixels.
+    - Points (pair-scale depths) supply a boundary's depth and contour, because the scope's ρ is at pair scale and
+      node-level steps are not (Phase 8c).
+    - P3 ranks |depth − ρ| and the raw jump on one log scale.
+    - P4 is the attraction summed at merge time. A repair continues until no cannot-link is left between reg(x) and
+      reg(y), or a cycle is fully protected.
+  - **V3:** the R3′ test for a boundary uses Q2's per-image anchor along the median ISD (one anchor per image), and the
+    image ρ (K 1). A converted pair gets cannot-links on every unit edge between the regions.
+  - **Determinism:** each bundle's region hash is compared with the evaluation run's (an independent process pool).

@@ -1005,3 +1005,133 @@ Labels decide only the pair positions (the pair geometry, as in every earlier ph
 - **Out-of-fold scores** give the train report. The model refit on all 60 scores the 20 val images.
 - **Reported:** train (out of fold), val, and the 42 and the 38 (mixed out-of-fold and held-out scores, labelled as
   such); the same metrics as each cue; the final weights.
+
+## Phase 8d (parallel): Part Q diagnostics and region builder v4 variants (registered 2026-11-28, before the first labelled computation)
+
+Revised scope. Branch prep-8d from prep-8c HEAD. CPU only. Train + val only (split100; the test split is refused). The
+42 and the 38 are reported separately. Phase 7d outputs are never read. Nothing is adopted; selection by loss-level
+Split comes after Phase 7d.
+
+Code: `edge_pipeline/regions_v4.py`, `cues.py` (Q2), `tools/phase8d.py`, `tools/s1_worker.py` (V1's optional τ_g).
+Outputs: `edge_pipeline/outputs/phase8d_rev/`.
+
+**Common to all parts:**
+- Pairs: v1.1 i / b / m with the Phase 4b descriptors; Study 1 class per pair. d pairs are not used.
+- Pair end → region and → unit: patch majority.
+- Rates: |s(4)|-weighted (primary) and counts, with 95% image-bootstrap CIs (harness.boot_index).
+
+### Q1, S1-level vs S2-level false merges
+
+- Population: every m or b pair with both ends in one S2 region.
+- **S1-level:** both ends in one S1 unit. **S2-level:** otherwise.
+- Shares (weighted, with counts) by m, b, and m and b each by class; lightness-like and chromatic overall.
+- On regions v1 (the working_default_regions_v1 bundles), and rerun on each variant, V1 included.
+
+### Q2, shadow depth ρ at pair scale and R3′ (label-free features; labels only for the evaluation)
+
+- **Contour points:** step contours are step.raw components with ≥ 16 px. Points are sampled greedily in raster order,
+  every pair of kept points ≥ 8 px apart, and tagged with their contour.
+- **Pair-scale step at a point:**
+  - the pair code's own patch extraction (annotate_pairs.patch_stats, half-size 4: the descriptors' 9 × 9 patch);
+  - patch centres 12 px either side along the L₄ = importance.smooth(importance.lum(img), 4) gradient;
+  - dark = the lower mean; n̄ = unit(n_A/‖n_A‖ + n_B/‖n_B‖) from the bundle isd's patch medians;
+  - s = (dark − bright)·n̄. Darkening points are s < 0.
+- **ρ:** a 2-component 1-D Gaussian mixture by EM on the darkening depths. Means initialised at the 25th / 75th
+  percentiles, variances var/2, weights ½; ≤ 500 iterations, 1e-10 log-likelihood tolerance; variance floor 1e-4.
+  - ρ = the deeper component's mean.
+  - **Degenerate** (n < 10, the deep component's weight < 0.1, or the means within 1e-3): ρ = the 90th percentile of the
+    depth |s|, i.e. the 10th percentile of s. Undefined below 3 points.
+  - **K = 1** is per image. **K = 3** uses the 8c spherical k-means groups of the DA3 normals: a point's group is at its
+    dark patch centre, and a group's ρ needs ≥ 10 points, else the image ρ.
+- **Per pair** (the pair code's patches, as 8c):
+  - R3′ margin = dark·n̄ + |ρ| − anchor, with anchor = the 99.5th percentile of log-RGB·n̄ over valid pixels (all
+    channels in (0, 65000)). Flag iff margin > 0;
+  - depth match = |s∥ − ρ|;
+  - K = 3 uses the group of the pair's dark patch (majority).
+- **Reported** (targets = lightness-like m, controls = i; scores signed "higher = target" for both):
+  - AUC with CIs;
+  - recall at control FPR 0.01 / 0.02 / 0.05;
+  - the R3′ flag rate on targets, controls, b and chromatic m;
+  - AUC of b vs i and of chromatic m vs i.
+- **The cache** (`rho/<stem>.npz / .json`) holds the points, depths, contours, ρ (K 1, K 3) and the anchor along the
+  image's median ISD (`anchor_med`). V2 and V3 read it, SHA-checked.
+
+### V1, S1 sensitivity
+
+- f = max(D_fine/2, r₄/τ_step, g_L/τ_g). g_L is the gradient magnitude of the step detector's preprocessed log luma at
+  σ = 1 (smooth_and_gradient; Sobel response / 8, in log units per px).
+- τ_g ∈ {0.05, 0.10}. h 0.5, marker area 16, ridges as v1. S2 = v1's rule (L_min 8, φ 0.5, constrained merge).
+- New S1 caches: outputs/phase8d_rev/s1_tg<τ_g>/, written by tools/s1_worker.py in the edges env. v1's caches and
+  keys are unchanged: the key gains τ_g only when it is set.
+
+### V2, evidence-tiered order and cycle repair (merge_rule tiered), on v1's S1 (V2₀) and on each V1 S1
+
+- **Per unit edge:**
+  - |Γ|, covered (v1 rule);
+  - step-covered: Γ pixels within 2 px of a relaxed, unsuppressed illumination node, i.e. policy output `relaxed`;
+  - the attraction A = (|Γ| − covered)·max(0, 1 − d/2) (v3's);
+  - its Q2 points: darkening points within 4 px of its Γ;
+  - P2: an H29 endpoint within 5 px of its Γ, with the contour's outward direction (8 px PCA) within 20° of Γ's PCA
+    tangent;
+  - the units' raw jump |Δ_raw·n̄|.
+- **Tiers of a candidate** (adjacent regions), from the sums over its unit edges and the regions' robust levels:
+  - tier 1: covered 0, step-covered 0 and |Δ_raw·n̄| ≤ 0.1; key |Δ_raw·n̄|;
+  - tier 2: step-covered ≥ 0.5 of |Γ| and covered 0; key D_mu;
+  - tier 3: otherwise; key |Δ_raw·n̄|.
+  - Popped in (tier, key, unit ids) order and re-queued when a region changes.
+- **On pop:** refused on a cannot-link (keep_split or added), vetoed if D_mu > 2.0, else merged. The tree edge is the
+  candidate edge: the highest-attraction non-cannot-link unit edge between the regions.
+- **Repair,** on every cannot-link refusal that has a candidate edge (x, y). "Inherited", my reading, is in DECISIONS.md.
+  - Until no cannot-link (u, v) is left between reg(x) and reg(y), taken in unit-id order:
+    - the cycle is the tree path x → u, (u, v), the tree path v → y, and (x, y);
+    - its committed boundaries (the tree edges on the paths) are ranked;
+    - the top one is undone (the region splits into two connected parts) and becomes a cannot-link.
+  - **The ranking:**
+    - **P1 protected:** the boundary's points have the same majority contour as another boundary on the cycle or the
+      candidate edge, with median depths within 0.3. Never undone.
+    - **Then lexicographic:** P2 first; P3 the larger |depth − ρ|, with ρ the image's (K 1) and depth the boundary's
+      median point depth; for a boundary without points, its units' raw jump instead; P4 the smaller merge support (the
+      attraction summed at merge time); then unit ids.
+    - **"Decided by"** = the first criterion separating the top from the runner-up (P2 / P3 / P4), or "only".
+  - If every boundary on a cycle is protected, the repair stops. When no cannot-link remains, the pair merges if
+    D_mu ≤ 2.0.
+  - A refusal whose boundary has no non-cannot-link edge is direct: no repair.
+  - **Termination:** an undone boundary is a cannot-link for good, so it is undone at most once.
+
+### V3, asymmetric merging at ambiguous step boundaries (V2 plus v3_delta_rho), on each V2
+
+- A tier-2 candidate becomes a direct cannot-link (every unit edge between the two regions) if either holds:
+  - its pooled point depth (the median of the points of all its unit edges) has |depth − ρ| > δ_ρ;
+  - R3′ fires for it: dark.level·n̄ + |ρ| − anchor_med > 0, with dark the region of lower mean robust level,
+    n̄ = unit(isd_1 + isd_2), and anchor_med Q2's anchor along the image's median ISD (one anchor per image).
+- δ_ρ ∈ {0.5, 1.0}.
+
+### Variants (11) and evaluation
+
+- **Variants:** V1_tg0.05, V1_tg0.1; V2_s1v1, V2_tg0.05, V2_tg0.1; V3_{s1v1, tg0.05, tg0.1}_dr{0.5, 1}.
+- **Per variant, against v1 and v3 at β 4** (rebuilt in the same run), on the 42 and the 38:
+  - false merges (m + b, m by class, b) with paired Δ vs v1;
+  - i splits by Part T class, final state, with added cannot-links counted as cannot-links;
+  - **the Part T counterfactual:** of the i pairs split and classed in Phase 8b (trace records), the weighted share
+    whose ends share a region under the variant, overall and by class;
+  - Q1 shares;
+  - regions per image (median, q10, q90), units per image, and the median per-image region-area quantiles (q10 / q25 /
+    q50 / q75 / q90 / q99).
+- **Repairs (V2, V3):**
+  - attempted, completed, failed (all protected) and undone, by deciding class;
+  - V3 conversions;
+  - evaluation only: the share of undone boundaries (unit pairs) whose Γ is crossed by an annotated pair's A–B segment
+    (consecutive samples in the two units), by an m or b pair (correct cuts) or by an i pair (wrong cuts), overall and
+    by deciding class.
+
+### Bundles
+
+- Every variant × 3 arms × 80 in `outputs/phase8d_rev/bundles/<config>/` (33 distinct config hashes).
+- **Gate:**
+  - round trip through bundle_reader, with env_hash;
+  - every non-region array byte-identical to the arm's v1 bundle;
+  - meta and provenance equal except the allowed fields. For V1, the S1 cache inputs and the s1_worker component may
+    differ;
+  - regions identical across the three arms;
+  - **determinism:** each bundle's region hash equals the one recomputed in the independent evaluation run. No second
+    bundle set (the owner's rule from this phase on).
