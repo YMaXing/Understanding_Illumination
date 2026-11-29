@@ -941,3 +941,16 @@ read-only) and the Part D b-edge bundles. Never the test split.
     - The edge point is the first S2 label change along the segment if any; otherwise the segment point of minimum w.
   - **Convergence:** the gap tolerance met, iterations, the 10k/20k/30k trajectory with its settling iteration, and
     seconds.
+
+## Phase 7f revision: the layer-1 normal (owner decision, 2026-11-29, before any Phase 7f run)
+
+- **The finding** (label-free; illum_only bundles of 4 stage-1 images): the cached orientation (the material detector's
+  mat.fine_theta) is not the step-contour normal. It is off by more than 45° at 32–53% of the sample points (median
+  22–45°, p90 80–85°), against the normal fitted to the traced step contour.
+- **Owner decision:** use the fitted contour normal.
+  - At each sample point, ν is the unit normal to the principal direction (SVD) of the ordered branch points within ±4
+    indices of the sample, clipped to the branch.
+  - If fewer than 3 points are available, the cached orientation is used as before.
+- **Reported:** the count of samples using the fallback, and the angle between the cached and fitted normals (median,
+  p90, share > 45°).
+- Everything else in "Phase 7f" stands.
