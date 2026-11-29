@@ -86,3 +86,38 @@ def weights(graph, w_geom: np.ndarray, cfg, s_maps: dict, s16_nodes: np.ndarray,
     t_g = PO.geom_term(w_geom, g_g, wc.w_min) if cfg.geometry_term else np.ones(t_i.shape, np.float32)
     w = np.clip(np.minimum(t_i, t_g), float(wc.w_min), 1).astype(np.float32)
     return dict(w=w, w_illum_term=t_i, sigma_contour=sig_c, a=a)
+
+
+# ---- Phase 7g addendum 2: the penumbra-fitted band (METRICS.md "Addendum 2 to Phase 7g") ----
+def relaxation_r(graph, a: np.ndarray, r_contour: dict, force: float | None = None, path: str = "edt") -> np.ndarray:
+    """R_i = max over r classes of policy.kernel(d, r, 2/3). path "edt": d = policy.dist_to(class nodes) (k decreases in
+    d, so this is the max over the class's nodes); "dilation": policy.illum_relaxation_dilation (the check)."""
+    H, W = graph.shape
+    cid = graph.contour_id["step"]
+    rel = a > 0
+    r_node = np.zeros(len(a), np.float32)
+    for c, r in r_contour.items():
+        r_node[rel & (cid == c)] = r if force is None else force
+    r_node[rel & (cid < 0)] = 2.0 if force is None else force
+    R = np.zeros((H, W), np.float32)
+    for r in np.unique(r_node[rel]):
+        sel = rel & (r_node == r)
+        if path == "edt":
+            k = PO.kernel(PO.dist_to(graph.raster(sel, False, bool)), float(r), SIGMA_K)
+        else:
+            k = PO.illum_relaxation_dilation(graph.raster(np.where(sel, a, np.float32(0)).astype(np.float32)), float(r), SIGMA_K)
+        R = np.maximum(R, k)
+    return R
+
+
+def weights_penumbra(graph, w_geom: np.ndarray, cfg, r_contour: dict, force: float | None = None, path: str = "edt") -> dict:
+    wc = cfg.weight
+    a = relaxed_nodes(graph, cfg)
+    if not np.all((a == 0) | (a == 1)):
+        raise ValueError("the band expects a binary relaxation (as in these arms)")
+    R = relaxation_r(graph, a, r_contour, force, path)
+    g_i, g_g = wc.gammas()
+    t_i = PO.transfer(R, g_i, wc.w_min)
+    t_g = PO.geom_term(w_geom, g_g, wc.w_min) if cfg.geometry_term else np.ones(t_i.shape, np.float32)
+    w = np.clip(np.minimum(t_i, t_g), float(wc.w_min), 1).astype(np.float32)
+    return dict(w=w, w_illum_term=t_i, a=a, R=R)

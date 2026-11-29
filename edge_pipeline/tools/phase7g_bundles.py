@@ -65,16 +65,29 @@ def _one(job):
     cfg = CF.load(CFG).policy
     ef = SRC.export_dir(setname) / f"{stem}.npz"
     z = np.load(ef)
-    s_maps = {2.0: z["step.abs_s2"].astype(np.float32), 4.0: z["step.abs_s4"].astype(np.float32), 8.0: z["step.abs_s8"].astype(np.float32)}
-    if s_maps[2.0].shape != b.w.shape:
-        raise ValueError(f"{stem}: export fields {s_maps[2.0].shape} != bundle {b.w.shape}")
+    theta = z["mat.fine_theta"]
+    if theta.shape != b.w.shape:
+        raise ValueError(f"{stem}: export fields {theta.shape} != bundle {b.w.shape}")
     img_p = AD.image_inputs(setname, stem)["image"]
-    img = IC.load_rgb(img_p)
-    s16 = AB.node_s16(img, b.graph.rr.astype(np.int64), b.graph.cc.astype(np.int64))
-    r1 = AB.weights(b.graph, b.w_geom_term, cfg, s_maps, s16)
-    r2 = AB.weights(b.graph, b.w_geom_term, cfg, s_maps, AB.node_s16(img, b.graph.rr.astype(np.int64), b.graph.cc.astype(np.int64)))
-    ev = PO.evaluate(b.graph, b.w_geom_term, cfg)
-    band = dict(definition="METRICS.md PINNED DEFINITION: SCALE-ADAPTIVE RELAXATION BAND (+ item-5 amendment, sigma 2/3)",
+    import importance as IM
+    import contours as CT
+    from edge_pipeline import penumbra as PN
+    L = IM.lum(IC.load_rgb(img_p))
+    g = b.graph
+    a_nodes = AB.relaxed_nodes(g, cfg)
+    cid = g.contour_id["step"]
+    rel_contours = {int(c) for c in np.unique(cid[(a_nodes > 0) & (cid >= 0)])}
+    step = g.raster(g.src["step"], False, bool)
+    cmap = np.full(b.w.shape, -1, np.int64)
+    cmap[g.rr[g.src["step"]], g.cc[g.src["step"]]] = cid[g.src["step"]]
+    branches, _ = CT.branches(step)
+    sig_b = PN.contour_sigma_b(L, branches, cmap, rel_contours, theta)
+    r_c = {c: PN.radius(v) for c, v in sig_b.items()}
+    r1 = AB.weights_penumbra(g, b.w_geom_term, cfg, r_c)
+    r2 = AB.weights_penumbra(g, b.w_geom_term, cfg, {c: PN.radius(v) for c, v in PN.contour_sigma_b(L, branches, cmap, rel_contours, theta).items()})
+    r1["sigma_contour"] = r_c
+    ev = PO.evaluate(g, b.w_geom_term, cfg)
+    band = dict(definition="METRICS.md Addendum 2 to Phase 7g: penumbra-fitted band r = min(max(2, 3 sigma_b - 2), 30), cut-off r + 2, fall-off sigma 2/3",
                 base_dir=str(base_dir), base_json_sha256=file_sha256(base_dir / f"{stem}.json"), base_npz_sha256=file_sha256(base_dir / f"{stem}.npz"),
                 export_fields=str(ef), export_fields_sha256=file_sha256(ef), image=str(img_p), image_sha256=file_sha256(img_p))
     prov = dict(b.provenance)
@@ -89,7 +102,8 @@ def _one(job):
     sd = OUT / "sigma" / name                                    # per-contour σ* sidecar (the strips' band cut-off r + 2)
     sd.mkdir(parents=True, exist_ok=True)
     (sd / f"{stem}.json").write_text(json.dumps(dict(stem=stem, bundle_json_sha256=file_sha256(out_dir / f"{stem}.json"),
-                                                     sigma_contour={str(k): v for k, v in r1["sigma_contour"].items()})))
+                                                     sigma_b={str(k): v for k, v in sig_b.items()}, r={str(k): v for k, v in r_c.items()},
+                                                     sigma_contour={str(k): v - 0.0 for k, v in r_c.items()})))   # "sigma_contour" kept = r (the runner adds 2 for the cut-off)
     import importlib.util
     spec = importlib.util.spec_from_file_location("ep_bundle_reader", ROOT / "edge_pipeline" / "bundle_reader.py")
     BR = importlib.util.module_from_spec(spec)
@@ -105,16 +119,24 @@ def _one(job):
                base_recompute_equal=bool(np.array_equal(ev.w_illum_term, b.w_illum_term)),
                deterministic=bool(np.array_equal(r1["w"], r2["w"]) and np.array_equal(r1["w_illum_term"], r2["w_illum_term"])),
                frac_w_lt1_base=float((b.w < 1).mean()), frac_w_lt1_new=float((r1["w"] < 1).mean()),
-               sigma_star_hist={str(s): int(sum(1 for v in r1["sigma_contour"].values() if v == s)) for s in (2.0, 4.0, 8.0, 16.0)},
+               r_hist={str(int(r)): int(sum(1 for v in r_c.values() if v == r)) for r in sorted(set(r_c.values()))},
                n_contours=len(r1["sigma_contour"]), base_npz_sha256=band["base_npz_sha256"])
     gates = ["reader_ok", "others_identical", "base_recompute_equal", "deterministic"]
     if name == "illum_only_regions_v1_adaptive":                 # item 6: forced σ* = 2 equals Phase 8i band2-4 bit for bit
-        f2 = AB.weights(b.graph, b.w_geom_term, cfg, s_maps, s16, force=2.0)
+        f2 = AB.weights_penumbra(g, b.w_geom_term, cfg, r_c, force=2.0)
+        if stem in ("acharya_mrudula_048", "acharya_mrudula_072", "acharya_mrudula_073"):   # EDT path vs dilation, classes r ≤ 8
+            small = {c: r for c, r in r_c.items() if r <= 8}
+            ra = AB.relaxation_r(g, a_nodes, small, path="edt")
+            rb = AB.relaxation_r(g, a_nodes, small, path="dilation")
+            rec_edt = dict(edt_equals_dilation_r_le8=bool(np.array_equal(ra, rb)), edt_vs_dilation_max_abs=float(np.abs(ra - rb).max()))
+        else:
+            rec_edt = {}
         b8 = BU.read(PREP8I, stem)
         rec["gate8i_w_equal"] = bool(np.array_equal(f2["w"], b8.w))
         rec["gate8i_w_illum_equal"] = bool(np.array_equal(f2["w_illum_term"], b8.w_illum_term))
         rec["gate8i_max_abs_diff"] = float(np.abs(f2["w"].astype(np.float64) - b8.w).max())
         rec["p8i_npz_sha256"] = file_sha256(PREP8I / f"{stem}.npz")
+        rec.update(rec_edt)
         gates += ["gate8i_w_equal", "gate8i_w_illum_equal"]
     rec["pass"] = all(rec[k] for k in gates)
     return rec
@@ -136,7 +158,8 @@ def main():
                      **({"p8i_dir": str(PREP8I), "p8i_manifest_sha256": man("p8i_npz_sha256"),
                          "gate8i_max_abs_diff_max": max(r["gate8i_max_abs_diff"] for r in rs)} if "gate8i_w_equal" in rs[0] else {}),
                      frac_w_lt1_base=float(np.mean([r["frac_w_lt1_base"] for r in rs])), frac_w_lt1_new=float(np.mean([r["frac_w_lt1_new"] for r in rs])),
-                     sigma_star_hist={s: sum(r["sigma_star_hist"][s] for r in rs) for s in ("2.0", "4.0", "8.0", "16.0")})
+                     r_hist={k: sum(r["r_hist"].get(k, 0) for r in rs) for k in sorted({k for r in rs for k in r["r_hist"]}, key=int)},
+                     edt_vs_dilation=[{k: r[k] for k in ("stem", "edt_equals_dilation_r_le8", "edt_vs_dilation_max_abs")} for r in rs if "edt_equals_dilation_r_le8" in r])
     S["pass"] = all(S[nm]["pass"] == S[nm]["n"] == 80 for nm in VARIANTS)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "bundles.json").write_text(json.dumps(dict(summary=S, per_image=recs), indent=1))

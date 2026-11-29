@@ -6962,3 +6962,63 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     This is not tested.
 - **Per the registered rule,** Part D (including the truncation-only variant and the 16 px band collateral share) is not
   run. Its runner and grader are updated for the addendum and committed, but unused.
+
+## 2026-11-29: Phase 7g addenda 2–3: penumbra-fitted band; the synthetic test misses by 0.0012, so stopped before Part D (branch training)
+
+- **Registrations:** d4940fa (addendum 2: the penumbra fit, the band, real penumbra widths, the Part C rerun with its
+  conditional amendment); baec94b (addendum 3: where strips stop, registered before Part D).
+- **The rebuild** with the penumbra-fitted band:
+  - Gate results (`edge_pipeline/outputs/phase7g/bundles.json`,
+    `9a763fac58d6768d15600950bd6791eae4a788c8a9a657b466992fd19a5435c6`):
+    - **V-a:** 80 / 80 on every gate. The kept gate (every contour forced to r = 2 reproduces the Phase 8i narrow-band
+      bundles bit for bit) passes 80 / 80 (max abs diff 0.0).
+    - **V-b:** 80 / 80.
+  - Same source bundles and manifests as the previous rebuild:
+    - V-a base `05b49bf8dd5c21df20ddf1054a84704e9de9985c4fd7e62f99a5efcb08ff7f40`;
+    - V-b base (prep, read-only) `decde6cdb2221a67da79f83f33049ef1710302cae3673801a9ba5c33a8390edc`;
+    - Phase 8i reference (prep, read-only) `c8af52021b7bc8a8e1a1bc8e5c28dd246d3639efce73ec52215f928ca1048fe5`.
+  - **The implementation check:** the per-class distance-transform path equals policy.illum_relaxation_dilation bit for
+    bit for the r ≤ 8 classes on the 3 gate images (max abs diff 0.0).
+  - **Bands:**
+    - Contour radius over the 80 (V-a): r 2 on 37,640 contours and r = 30 (σ_b ≥ 11) on 41,711. The values between
+      run 4,000–7,000 per step.
+    - The share of pixels with w < 1 rises from 24.1% to 54.0% (V-a), and from 20.5% to 52.0% (V-b).
+  - The previous (pinned-band) gate summary is kept as `edge_pipeline/outputs/phase7g/bundles_superseded_pinned.json`
+    (`8b596361988e4c41e6554a4cd72407a5ab4b48a9ff2ddcc0d1de1e917d44ab4f`).
+- **Real penumbra widths** (`edge_pipeline/outputs/phase7g/penumbra_pairs.json`,
+  `f942182ea3ebf2597307716dba27b8ffe1a67b04f377afa183a90c66b8c5a02c`; 2,839 shadow pairs, w4-weighted):
+
+  | σ_b (px) | all: count / weight | the 42 | the 38 |
+  |---|---|---|---|
+  | 1–2 | 1,446 / 0.537 | 1,094 / 0.594 | 352 / 0.421 |
+  | 3–4 | 504 / 0.197 | 318 / 0.183 | 186 / 0.226 |
+  | 5–7 | 375 / 0.131 | 183 / 0.097 | 192 / 0.200 |
+  | 8–12 | 293 / 0.087 | 161 / 0.074 | 132 / 0.112 |
+  | 13–20 | 221 / 0.048 | 144 / 0.052 | 77 / 0.042 |
+
+  - **The share of shadow weight with σ_b ≥ 8:** 0.135 (all), 0.126 (the 42), 0.154 (the 38). By count it is 0.181.
+- **Part C rerun** (D 32, the band from the scene's own fit; `training/outputs/phase7g_synthetic_penumbra.log`,
+  `70abb53e8e07b2365b6a7858041e813423659ad5296b733f6d398d160dc838ac`):
+  - The fit gives σ_b 6 (true 6, r 16) and σ_b 8 (true 10, r 22). Strips use the previous stop rule (see addendum 3's
+    note).
+
+  | case | σ 6 shadow | σ 10 shadow | texture | ramp | lightness edge | pass |
+  |---|---|---|---|---|---|---|
+  | correct | 0.046 | **0.0512** | 7.3% | 0.96 | 0.904 | no |
+  | curved ramp (reported) | 0.048 | 0.048 | 7.3% | 0.98 | 0.899 | – |
+  | wrongly relaxed (reported) | 0.047 | 0.056 | 7.3% | 0.97 | 0.27 | – |
+
+  - **The correct case fails on one criterion:** the σ 10 shadow plateau, 0.0512 against 0.05. Every other criterion
+    passes.
+  - **The conditional amendment does not apply:** the real shadow weight with σ_b ≥ 8 is 13.5%, not under 10%.
+  - So by the registered rule, Part D is not run.
+- **[flag, mine]:**
+  - The miss is small and comes with the fit underestimating the wide penumbra (σ_b 8 for a true σ 10), so its band (cut-off
+    24 px) ends inside the penumbra tail (≈ 30 px).
+  - The penumbra-fitted band roughly doubles the relaxed area on real images (24% → 54% of pixels). 41,711 contours sit
+    at the 30 px cap, many of them presumably shading or texture profiles rather than shadows, and those would
+    relax material edges too.
+  - Neither point is tested further here.
+- **Code:** edge_pipeline penumbra.py and adaptive_band (penumbra band), tools/phase7g_bundles.py,
+  tools/phase7g_penumbra_pairs.py; training strips.py (addendum 3 stop rule, reach), the synthetic test, and the Part D
+  runner and grader (unused).

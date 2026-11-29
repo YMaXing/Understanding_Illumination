@@ -106,16 +106,23 @@ def samples(inp: dict, D: int, mode: str = "clip", extrapolate: bool = False) ->
         xi, yi = np.rint(X).astype(int), np.rint(Y).astype(int)  # (S, 8, D)
         inb = (xi >= 0) & (xi < W) & (yi >= 0) & (yi < H)
         xc, yc = np.clip(xi, 0, W - 1), np.clip(yi, 0, H - 1)
-        mat = (m[yc, xc] >= 0.5) & inb
-        trunc = np.cumsum(mat, axis=2) > 0                       # at and beyond the first material pixel in each column
-        ok = inb & ~blocked[yc, xc] & ~trunc
+        if "long_band" in inp:                                   # addendum 3: stop at material, sky, saturated, long-contour bands
+            stop = (sky | sat | (m >= 0.5) | inp["long_band"])[yc, xc] & inb
+            trunc = np.cumsum(stop, axis=2) > 0
+            ok = inb & ~trunc
+        else:
+            mat = (m[yc, xc] >= 0.5) & inb
+            trunc = np.cumsum(mat, axis=2) > 0                   # at and beyond the first material pixel in each column
+            ok = inb & ~blocked[yc, xc] & ~trunc
         lab = s2[yc, xc]
         first = lab[:, :, 0]                                     # start region: majority of the first row (in-image)
         start = np.array([np.bincount(f[ib]).argmax() if ib.any() else -1 for f, ib in zip(first, inb[:, :, 0])])
         if mode == "clip":
             ok &= lab == start[:, None, None]
         idx = np.where(ok, yc * W + xc, -1).reshape(S, -1)
-        sides.append((idx, start))
+        anyrow = ok.any(axis=1)                                  # (S, D): some column kept at this depth
+        depth = np.where(anyrow.any(1), D - np.argmax(anyrow[:, ::-1], axis=1), 0)
+        sides.append((idx, start, depth))
     # dedupe per strip, counts
     def pack(idx):
         lists = [np.unique(r[r >= 0]) for r in idx]
@@ -164,7 +171,33 @@ def samples(inp: dict, D: int, mode: str = "clip", extrapolate: bool = False) ->
         return ip, wp
     ip, wp = dense(sets_p, wts_p)
     im, wm = dense(sets_m, wts_m)
-    return dict(omega=omega, ip=ip, wp=wp, im=im, wm=wm, kind=kind, cy=cy, cx=cx, n_plus=np_, n_minus=nm_)
+    return dict(omega=omega, ip=ip, wp=wp, im=im, wm=wm, kind=kind, cy=cy, cx=cx, n_plus=np_, n_minus=nm_,
+                depth_plus=sides[0][2], depth_minus=sides[1][2], D=D)
+
+
+def long_band_mask(b: dict, cutoff: dict) -> np.ndarray:
+    """Addendum 3: pixels within the cut-off of a relaxed node (p_illum ≥ 0.5, no p_mat ≥ 0.5 within 2 px) of a step contour
+    with step_contour_len ≥ 16."""
+    import cv2
+    g = b["graph"]
+    H, W = b["w"].shape
+    mat = np.zeros((H, W), np.uint8)
+    mm = g["p_mat"] >= 0.5
+    mat[g["rr"][mm], g["cc"][mm]] = 1
+    dm = cv2.distanceTransform((1 - mat).astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE) if mat.any() else np.full((H, W), np.inf, np.float32)
+    cid = g["step_contour_id"]
+    rel = (g["p_illum"] >= 0.5) & ~(dm[g["rr"], g["cc"]] <= 2.0) & (cid >= 0)
+    long_ = np.zeros(len(cid), bool)
+    long_[rel] = g["step_contour_len"][cid[rel]] >= MIN_CONTOUR
+    out = np.zeros((H, W), bool)
+    co = np.array([cutoff.get(int(c), 5.0) for c in cid])
+    for cv in np.unique(co[long_]):
+        sel = long_ & (co == cv)
+        node = np.zeros((H, W), np.uint8)
+        node[g["rr"][sel], g["cc"][sel]] = 1
+        d = cv2.distanceTransform((1 - node).astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+        out |= d <= cv
+    return out
 
 
 def inputs_from_bundle(b: dict, cutoff: dict, theta=None) -> dict:
@@ -179,7 +212,7 @@ def inputs_from_bundle(b: dict, cutoff: dict, theta=None) -> dict:
     pm = np.zeros((H, W), np.float32)
     np.maximum.at(pm, (g["rr"], g["cc"]), g["p_mat"].astype(np.float32))
     return dict(w=b["w"], s2=b["s2"], sky=b["sky"], sat=b["sat"], pmat=pm, step_mask=step, contour_map=cmap,
-                contour_len=g["step_contour_len"], cutoff=cutoff, theta=theta)
+                contour_len=g["step_contour_len"], cutoff=cutoff, theta=theta, long_band=long_band_mask(b, cutoff))
 
 
 def adaptive_cutoff(b: dict, scale: np.ndarray) -> dict:

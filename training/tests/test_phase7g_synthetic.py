@@ -37,6 +37,24 @@ def pinned_sigma(lI, nodes):
     return float(sig[(len(sig) - 1) // 2])
 
 
+def penumbra_r(lI, bmask, k):
+    """Addendum 2: the band radius of one contour from the penumbra fit on the scene's own log-luminance (importance.lum of
+    img = exp(log I + 8)), every 8th point of its ordered branches, r = min(max(2, 3σ_b − 2), 30)."""
+    import importlib.util
+    import sys
+    from training import common as CM
+    sys.path.insert(0, str(CM.CODEBASE / "illumination_edge"))
+    import importance as IM
+    spec = importlib.util.spec_from_file_location("ep_penumbra", CM.EDGE / "edge_pipeline" / "penumbra.py")
+    PN = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(PN)
+    L = IM.lum(np.exp(lI + 8.0))
+    brs, _ = ST._contours().branches(bmask)
+    cmap = np.where(bmask, k, -1)
+    sb = PN.contour_sigma_b(L, brs, cmap, {k})[k]
+    return PN.radius(sb), sb
+
+
 def band(d, r):
     return np.where(d <= r, 1.0, np.where(d <= r + 2, np.exp(-(d - r) ** 2 / (2 * (2 / 3) ** 2)), 0.0)).astype(np.float32)
 
@@ -88,9 +106,10 @@ def inputs(sc, relax_ledge=False):
         step |= b
         cmap[b] = k
         lens.append(int(b.sum()))
-        r = pinned_sigma(sc["lI"], np.argwhere(b))
+        r, sb = penumbra_r(sc["lI"], b, k)
         cutoff[k] = r + 2
         sc.setdefault("r", {})[k] = r
+        sc.setdefault("sigma_b", {})[k] = sb
         R = np.maximum(R, band(distance_transform_edt(~b), r))
     reg = sc["reg"]
     bnd = np.zeros((H, W), bool)
@@ -102,9 +121,10 @@ def inputs(sc, relax_ledge=False):
         step |= b
         cmap[b] = 2
         lens.append(int(b.sum()))
-        r = pinned_sigma(sc["lI"], np.argwhere(b))
+        r, sb = penumbra_r(sc["lI"], b, 2)
         cutoff[2] = r + 2
         sc.setdefault("r", {})[2] = r
+        sc.setdefault("sigma_b", {})[2] = sb
         R = np.maximum(R, band(distance_transform_edt(~b), r))
         pmat[b] = 0.0
         pmat[np.abs(xx - sc["xline"]) <= 1] = 0.0                # the wrongly relaxed edge carries no material evidence
@@ -155,18 +175,18 @@ def criteria(sc, L, R):
     return out
 
 
-@pytest.mark.parametrize("D", [16, 32])
+@pytest.mark.parametrize("D", [32])
 def test_correct_inputs_pass(D):
     sc = scene()
     L, R, smp, r = solve(sc, inputs(sc), D)
     out = criteria(sc, L, R)
     out.update(D=D, samples=int((smp["omega"] > 0).sum()), fallback=int(((smp["kind"] == "fallback") & (smp["omega"] > 0)).sum()), it=r["it"],
-               converged=r["converged"], band_r=sc.get("r"))
+               converged=r["converged"], band_r=sc.get("r"), sigma_b=sc.get("sigma_b"))
     print("CORRECT", json.dumps(out))
     assert out["pass"], out
 
 
-@pytest.mark.parametrize("D", [16, 32])
+@pytest.mark.parametrize("D", [32])
 def test_reported_wrong_relax_and_curved(D):
     sc = scene()
     L, R, smp, r = solve(sc, inputs(sc, relax_ledge=True), D)
@@ -176,5 +196,5 @@ def test_reported_wrong_relax_and_curved(D):
     sc = scene(curved=True)
     L, R, smp, r = solve(sc, inputs(sc), D)
     out = criteria(sc, L, R)
-    out.update(D=D, band_r=sc.get("r"))
+    out.update(D=D, band_r=sc.get("r"), sigma_b=sc.get("sigma_b"))
     print("CURVED", json.dumps(out))                            # reported; no pass criteria

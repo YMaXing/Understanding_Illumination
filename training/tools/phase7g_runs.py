@@ -41,8 +41,8 @@ def cutoffs(rule, stem, b):
         return {int(c): 5.0 for c in np.unique(b["graph"]["step_contour_id"][b["graph"]["src_step"]])}
     d = json.loads((SIGMA / SIDE[rule] / f"{stem}.json").read_text())
     if d["bundle_json_sha256"] != CM.sha256(MI.RULES[rule] / f"{stem}.json"):
-        raise SystemExit(f"{rule}/{stem}: σ sidecar does not match the bundle")
-    return {int(k): float(v) + 2.0 for k, v in d["sigma_contour"].items()}
+        raise SystemExit(f"{rule}/{stem}: band sidecar does not match the bundle")
+    return {int(k): float(v) + 2.0 for k, v in d["r"].items()}          # addendum 2: cut-off r + 2
 
 
 def main():
@@ -71,7 +71,7 @@ def main():
                 (d / "snaps").mkdir(parents=True, exist_ok=True)
                 smp = ST.samples(inp, D, mode, extrapolate=True)          # Phase 7g addendum: edge-extrapolated reflectance
                 np.savez_compressed(d / f"{stem}_samples.npz", cy=smp["cy"], cx=smp["cx"], kind=smp["kind"], omega=smp["omega"],
-                                    n_plus=smp["n_plus"], n_minus=smp["n_minus"])
+                                    n_plus=smp["n_plus"], n_minus=smp["n_minus"], depth_plus=smp["depth_plus"], depth_minus=smp["depth_minus"])
                 P = PM.MatProblem(lI, b["n"].transpose(2, 0, 1), b["w"], b["eligible"], b["regions"], smp, 3.0, 0.0)
                 snaps = []
 

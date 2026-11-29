@@ -98,6 +98,33 @@ def band16_collateral(rule, X, stems, G, st):
     return dict(n_m=len(rows), inside_16px_band=inside, share=inside / max(len(rows), 1), fail_rate_inside=(fail_in / inside) if inside else None)
 
 
+def reach_and_bands(rule, run_dir, D):
+    """Addendum 3: the strip reach (mean depth, share reaching D) and the fallback share; addendum 2 item 5: the band-width
+    distribution and the share of pixels with w < 1 against the reference, on the 6 images."""
+    from training import matinputs as MI
+    dep, full, used_n, fb = [], [], 0, 0
+    for s in SIX:
+        z = np.load(run_dir / f"{s}_samples.npz")
+        used = z["omega"] > 0
+        st_ = used & (z["kind"] == "strip")
+        used_n += int(used.sum())
+        fb += int((used & (z["kind"] == "fallback")).sum())
+        if "depth_plus" in z.files:
+            dep += list((z["depth_plus"][st_] + z["depth_minus"][st_]) / 2.0)
+            full += list((z["depth_plus"][st_] >= D) & (z["depth_minus"][st_] >= D))
+    rhist, w_new, w_ref = {}, [], []
+    SIDE = {"Va": "illum_only_regions_v1_adaptive", "Vb": "illum_only_regions_v1_scorerelax_fpr0.1_adaptive"}
+    for s in SIX:
+        if rule in SIDE:
+            for v in json.loads((CM.EDGE / "outputs" / "phase7g" / "sigma" / SIDE[rule] / f"{s}.json").read_text())["r"].values():
+                rhist[int(v)] = rhist.get(int(v), 0) + 1
+        w_new.append(float((MI.read(rule, s)["w"] < 1).mean()))
+        w_ref.append(float((MI.read("illum_only", s)["w"] < 1).mean()))
+    return dict(strip_mean_depth=float(np.mean(dep)) if dep else None, strip_share_reaching_D=float(np.mean(full)) if full else None,
+                fallback_share=fb / max(used_n, 1), used_samples=used_n, band_r_hist=dict(sorted(rhist.items())),
+                relaxed_pixel_share=float(np.mean(w_new)), relaxed_pixel_share_reference=float(np.mean(w_ref)))
+
+
 def name_key(nm, split):
     rule, D, mode = nm.split("__")
     return (split, ORDER.index(rule), int(D[1:]), 0 if mode == "clip" else 1)
@@ -121,6 +148,7 @@ def cmd_six(a):
         ev = FG.evaluate(rule, X, SIX, {"six": (G, SIX)}, st, classes, metal)["six"]
         ev["shadow"] = shadow_breakdown(rule, X, SIX, G, st, d)
         ev["band16_collateral_m"] = band16_collateral(rule, X, SIX, G, st)
+        ev["reach_bands"] = reach_and_bands(rule, d, int(d.name.split("__")[1][1:]))
         ev["convergence"] = dict(FG.conv({s: dict(r, samples=dict(used=r["samples"]["used"], fallback=r["samples"]["fallback"],
                                                                   points=r["samples"]["total"]), normal_angle_cached_vs_fitted=dict(share_gt45=None))
                                           for s, r in recs.items()}), samples={k: int(sum(r["samples"][k] for r in recs.values()))
@@ -128,9 +156,10 @@ def cmd_six(a):
         ev["trajectory"] = FG.trajectory(d, rule, SIX, G, recs)
         out["configs"][d.name] = ev
         h = ev["headline"]
-        print(d.name, "Split %.3f ER_i %.3f ER_m %.3f leak %.3f | E_i med %.3f | fail split %s | fell back %.2f none %.2f | tol %d/6" % (
+        print(d.name, "Split %.3f ER_i %.3f ER_m %.3f leak %.3f | E_i med %.3f | fail split %s | fell back %.2f none %.2f | tol %d/6 | reach %s" % (
             h["split"]["value"], h["ER_i"]["value"], h["ER_m"]["value"], h["leak"]["value"], ev["E"]["E_i"]["median"],
-            ev["shadow"]["failures"], ev["shadow"]["share_fell_back"], ev["shadow"]["share_no_sample"], ev["convergence"]["tol_met"]), flush=True)
+            ev["shadow"]["failures"], ev["shadow"]["share_fell_back"], ev["shadow"]["share_no_sample"], ev["convergence"]["tol_met"],
+            {k: (round(v, 3) if isinstance(v, float) else v) for k, v in ev["reach_bands"].items() if k != "band_r_hist"}), flush=True)
     best = min(out["configs"], key=lambda k: name_key(k, out["configs"][k]["headline"]["split"]["value"]))
     out["best"] = best
     out["positive_signal"] = bool(out["configs"][best]["headline"]["split"]["value"] < 0.50)
