@@ -63,6 +63,8 @@ class Resolver(ABC):
     # change (delta tag) dependencies: {tag: (tags it requires)}. A dependent change cannot exist without its
     # prerequisites, so the harness prices it by leave-one-out only (no "alone", no interaction; Phase 4 review ruling 2)
     change_requires: ClassVar[Mapping[str, tuple[str, ...]]] = {}
+    # False: the region builder sees the graph without this resolver's changes (Phase 8f score_lightness)
+    affects_regions: ClassVar[bool] = True
     Params: ClassVar[type] = NoParams
 
     def __init__(self, params=None):

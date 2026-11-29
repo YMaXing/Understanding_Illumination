@@ -475,32 +475,38 @@ def merge(units: np.ndarray, R: np.ndarray, keep: np.ndarray, im: Image, prm: Re
 
 
 # ---------------------------------------------------------------- v3 merge (Phase 8b Part G)
-def gaec_weights(R: np.ndarray, st: dict, prm: RegionBuilderParams) -> np.ndarray:
+def gaec_weights(R: np.ndarray, st: dict, prm: RegionBuilderParams, T: np.ndarray | None = None) -> np.ndarray:
     """Per RAG edge (u, v): A_uv = (|Γ_uv| − covered) · s_uv with s_uv = max(0, 1 − d_uv / lo), d_uv = region_distance on the
     units' statistics and lo = veto_threshold (the material detector's lo, 2.0); R_uv = covered (v1's coverage rule).
-    Returns (E, 2) float64 [A, R]."""
-    out = np.zeros((len(R), 2))
+    Returns (E, 2) float64 [A, R]; with T (Phase 8f: the per-edge soft score term), (E, 3) [A, R, T]."""
+    out = np.zeros((len(R), 2 if T is None else 3))
     for i, (u, v, g, c) in enumerate(R[:, :4]):
         d = region_distance(st[int(u)], st[int(v)], prm)
         s = max(0.0, 1.0 - d / prm.veto_threshold) if np.isfinite(d) else 0.0
-        out[i] = ((g - c) * s, c)
+        out[i, :2] = ((g - c) * s, c)
+    if T is not None:
+        out[:, 2] = T
     return out
 
 
-def merge_gaec(units: np.ndarray, R: np.ndarray, im: Image, prm: RegionBuilderParams, base: dict | None = None):
+def merge_gaec(units: np.ndarray, R: np.ndarray, im: Image, prm: RegionBuilderParams, base: dict | None = None,
+               T: np.ndarray | None = None):
     """Greedy additive edge contraction (Phase 8b Part G): repeatedly contract the edge with the largest positive net cost
     c = A − beta·R (ties: smaller region ids first); a contracted region's edges to a common neighbour sum their A and R.
     Stop when no edge has c > 0. No cannot-links, no appearance veto: appearance enters only through s_uv (fixed per unit
     pair). Region ids are their smallest unit id. Returns (unit -> representative, merge log (step, a, b, c, 0), counts)."""
     K = int(units.max())
     st = dict(base) if base is not None else unit_stats(units, im, prm)
-    AR = gaec_weights(R, st, prm)
+    AR = gaec_weights(R, st, prm, T)
     adj = {k: {} for k in range(1, K + 1)}
-    for (u, v), (a, r) in zip(R[:, :2], AR):
+    for (u, v), row in zip(R[:, :2], AR):
         u, v = int(u), int(v)
-        adj[u][v] = [a, r]
+        adj[u][v] = list(row)
         adj[v][u] = adj[u][v]
-    cost = lambda e: e[0] - prm.beta * e[1]
+    if T is None:
+        cost = lambda e: e[0] - prm.beta * e[1]
+    else:                                                        # Phase 8f Part C: c = A − beta·R − gamma·T
+        cost = lambda e: e[0] - prm.beta * e[1] - prm.score_gamma * e[2]
     ver = {k: 0 for k in range(1, K + 1)}
     heap = [(-cost(e), u, v, 0, 0) for u in range(1, K + 1) for v, e in adj[u].items() if u < v and cost(e) > 0]
     heapq.heapify(heap)
@@ -521,10 +527,10 @@ def merge_gaec(units: np.ndarray, R: np.ndarray, im: Image, prm: RegionBuilderPa
             del adj[x][drop_r]
             if x in adj[keep_r]:
                 f = adj[keep_r][x]
-                f[0] += e[0]
-                f[1] += e[1]                                     # shared list: adj[x][keep_r] is the same object
+                for j in range(len(f)):
+                    f[j] += e[j]                                 # shared list: adj[x][keep_r] is the same object
             else:
-                adj[keep_r][x] = [e[0], e[1]]
+                adj[keep_r][x] = list(e)
                 adj[x][keep_r] = adj[keep_r][x]
         members[keep_r] += members.pop(drop_r)
         for m in members[keep_r]:
@@ -568,7 +574,11 @@ def build(units: np.ndarray, mat: np.ndarray, occlusion: np.ndarray | None, sky:
         added, v5["extra_keep"] = extra_keep(units, R, prep["base"], prm, extra)
         keep = keep | added
     if prm.merge_rule == "gaec":
-        rep, log, counts = merge_gaec(units, R, im, prm, prep["base"])
+        T = None
+        if prm.score_gamma:                           # Phase 8f Part C
+            from .regions_v5 import step_logit_term
+            T, v5["soft_score"] = step_logit_term(units, R, extra, prm.score_cache_sha256)
+        rep, log, counts = merge_gaec(units, R, im, prm, prep["base"], T)
     elif prm.merge_rule == "tiered":
         from .regions_v4 import build_tiered
         rep, log, counts, info, added_t = build_tiered(units, R, keep, im, prm, prep["base"], dict(extra, mat=mat))

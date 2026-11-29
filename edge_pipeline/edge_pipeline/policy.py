@@ -109,7 +109,7 @@ V4_FIELDS = ("tier1_dpar", "tier2_step_cov", "step_px", "point_px", "p1_depth_to
 # Phase 8e fields: hashed, and written into the region params, only when they differ from these defaults
 V5_DEFAULTS = dict(extra_keep="none", depth_keep_delta=1.0, depth_keep_bound=False, score_model="", score_fpr=0.05,
                    order="tiers", repair_mode="cycle", link=False, link_delta=0.5, link_tau_c=2.0, link_method="average",
-                   link_dpar_same=0.1)
+                   link_dpar_same=0.1, score_gamma=0.0, score_cache_sha256="")
 GEOMETRY_SOURCES = ("geom_v1_1", "geom_v1_1_nolap")
 
 
@@ -175,6 +175,10 @@ class RegionBuilderParams:
     link_tau_c: float = 2.0
     link_method: str = "average"
     link_dpar_same: float = 0.1
+    # Phase 8f Part C: the score as a soft cost in the cost-based merger (merge_rule gaec): c = A − beta·R − score_gamma·T,
+    # T_uv = step-evidenced length × the boundary's contour logit (outputs/phase8f/cscores)
+    score_gamma: float = 0.0
+    score_cache_sha256: str = ""        # SHA-256 of outputs/phase8f/cscores/thresholds.json (its manifest pins every per-image file)
 
 
 @dataclass(frozen=True)
@@ -239,6 +243,8 @@ class PolicyConfig:
             raise PolicyError(f"{self.regions.source} needs builder.merge_rule in {MERGE_OF_SOURCE[self.regions.source]}")
         if self.regions.builder.s1_tau_g is not None and self.regions.source != "region_builder_v4":
             raise PolicyError("s1_tau_g needs region_builder_v4")
+        if self.regions.builder.score_gamma and not (self.regions.builder.merge_rule == "gaec" and self.regions.builder.score_cache_sha256):
+            raise PolicyError("score_gamma needs merge_rule gaec and score_cache_sha256")
         if self.regions.depth_edges_bound_regions and self.regions.source is None:
             raise PolicyError("depth_edges_bound_regions needs a region source")
         b = self.regions.builder

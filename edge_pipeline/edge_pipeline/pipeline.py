@@ -63,16 +63,23 @@ def run(cfg: PipelineConfig, setname: str, stem: str, path: str = "auto") -> Pip
     plan = RG.build_plan(cfg)
     ctx = RunContext(stem, prov["inputs"]["image"], g0.shape)
     g, steps = g0, []
+    g_reg, after_nonreg = g0, False             # the graph the region builder sees: before resolvers with affects_regions False
     for r in plan.pass1:
         g, res = r.apply(g, ev, ctx)
         steps.append(Step(r.name, r.version, dict(r.may_modify), res))
+        if getattr(r, "affects_regions", True):
+            if after_nonreg:
+                raise ValueError(f"{r.name}: a resolver that does not affect regions must come last in pass 1")
+            g_reg = g
+        else:
+            after_nonreg = True
     w_geom = ev.get("geom.w")
     if cfg.policy.geometry_source == "geom_v1_1_nolap":
         w_geom, prov = nolap_geometry(stem, prov)
     out = PO.evaluate(g, w_geom, cfg.policy, path)
     reg = None
     if cfg.policy.regions.source is not None:
-        reg = build_regions(cfg, setname, stem, ev, g, prov, out)
+        reg = build_regions(cfg, setname, stem, ev, g_reg, prov, out)
         out.group_ids, out.group_source = reg.group_ids, cfg.policy.regions.source
     return PipelineRun(stem, config_hash(cfg), g0, g, steps, out, prov, w_geom, reg, AD.isd_field(ev.get("isd.map")))
 
@@ -120,7 +127,7 @@ def build_regions(cfg: PipelineConfig, setname: str, stem: str, ev, g, prov, out
     im, mat, occ, sky = region_inputs(setname, stem, ev, g, prm)
     theta = ev.get("mat.fine_theta") if prm.coverage != "v1" else None
     extra = None
-    if prm.merge_rule == "tiered" or prm.extra_keep != "none" or prm.link:   # Phase 8d / 8e: relaxed nodes, H29, Q2's rho
+    if prm.merge_rule == "tiered" or prm.extra_keep != "none" or prm.link or prm.score_gamma:   # Phase 8d-8f inputs
         from .regions_v4 import load_rho
         extra = dict(relaxed=out.relaxed, h29=ev.get("mat.edges_h29"), rho=load_rho(stem), ev=ev, stem=stem)
     return RE.build(units, mat, occ, sky, im, prm, rc.depth_edges_bound_regions, key, theta=theta, extra=extra)

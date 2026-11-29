@@ -131,3 +131,57 @@ def ratio_link(units, s2, rag, im, prm, base, rho):
     links = LK.region_links(ids, d, ug, reg_of)
     rg, info = LK.guarded_groups(R, links, 1, LK.cannot_regions(rag, reg_of))
     return rg, dict(info, n_linkable=int(len(ids)), n_region_links=len(links))
+
+
+# ---------------------------------------------------------------- Phase 8f Part C: the soft score term
+CSCORES = RE.SRC.OUT / "phase8f" / "cscores"
+
+
+def load_cscores(stem, cache_sha256):
+    """{contour id: logit} for one image from the contour-score cache, after checking that thresholds.json is the file the
+    config pins and that the image's file matches the manifest in it. Returns (scores, thresholds dict)."""
+    import json
+    RE.SRC.assert_allowed(stem)
+    th = CSCORES / "thresholds.json"
+    if RE.file_sha256(th) != cache_sha256:
+        raise RE.RegionError("the contour-score cache differs from the one the config pins")
+    T = json.loads(th.read_text())
+    if RE.file_sha256(CSCORES / f"{stem}.npz") != T["npz_sha256"][stem]:
+        raise RE.RegionError(f"{stem}: contour-score file differs from the cache manifest")
+    with np.load(CSCORES / f"{stem}.npz") as z:
+        return dict(zip(z["ids"].tolist(), z["logit"].tolist())), T
+
+
+def step_logit_term(units, R, extra, cache_sha256):
+    """Per RAG row: T = ℓ_s × logit. ℓ_s = the boundary's step-evidenced length (Γ pixels within 2 px of a relaxed,
+    unsuppressed illumination node); logit = the score (log-odds of "material") of the boundary's contour: each Γ pixel
+    within 2 px of a step.raw contour (≥ 16 px; cues numbering) votes for its nearest contour pixel's contour, and the
+    majority wins. No contour or no score: 0."""
+    from scipy import ndimage as ndi
+    from . import cues as CU
+    T, order, bounds, _ = candidates(units, R, extra["relaxed"], None)
+    raw = extra["ev"].get("step.raw")
+    lab, _ = CU.contours(raw)
+    logits, _ = load_cscores(extra["stem"], cache_sha256)
+    step_near = (dist_to(extra["relaxed"]) <= 2.0).ravel() if extra["relaxed"].any() else np.zeros(units.size, bool)
+    if (lab > 0).any():
+        d, (ir, ic) = ndi.distance_transform_edt(lab == 0, return_indices=True)
+        near_c = np.where(d <= 2.0, lab[ir, ic], 0).ravel()
+    else:
+        near_c = np.zeros(units.size, np.int64)
+    out = np.zeros(len(R))
+    n_used = 0
+    for i in range(len(R)):
+        pix = T[order[bounds[i]:bounds[i + 1]], 2]
+        ls = int(step_near[pix].sum())
+        if ls == 0:
+            continue
+        cl = near_c[pix]
+        cl = cl[cl > 0]
+        if not len(cl):
+            continue
+        c = int(np.bincount(cl).argmax())
+        if c in logits:
+            out[i] = ls * logits[c]
+            n_used += 1
+    return out, dict(n_rows_with_term=n_used, n_rows_positive=int((out > 0).sum()), n_rows_negative=int((out < 0).sum()))

@@ -29,6 +29,11 @@ import numpy as np
 from . import cues as CU
 
 FEATURES = ("match", "margin", "r42", "r82", "peak", "angle", "D", "dZ", "length", "nostep")
+# Phase 8f score v2: the crossing contour's darkening consistency, normal change, shape and occlusion coincidence
+V2_NEW = ("mad", "share05", "normal_change", "closedness", "curvature", "tortuosity", "occl")
+FEATURES_V2 = FEATURES + V2_NEW
+GROUPS = dict(miss_match=("match",), miss_soft=("r42", "r82", "peak"), miss_contour=("D", "dZ", "length"),
+              miss_consistency=("mad", "share05"), miss_normal=("normal_change",))
 G3 = np.ones(3) / np.sqrt(3)
 
 
@@ -114,28 +119,33 @@ def boundary_features(ctx: Context, gamma_px, st_u, st_v, tree=None):
 
 
 # ---------------------------------------------------------------- design matrices
-def raw_matrix(feats: list[dict]) -> np.ndarray:
-    return np.array([[f.get(k, np.nan) for k in FEATURES] for f in feats], float)
+def raw_matrix(feats: list[dict], names=FEATURES) -> np.ndarray:
+    return np.array([[f.get(k, np.nan) for k in names] for f in feats], float)
 
 
-def indicators(V):
-    miss = lambda cols: np.isnan(V[:, [FEATURES.index(c) for c in cols]]).any(1).astype(float)
-    return np.c_[miss(("match",)), miss(("r42", "r82", "peak")), miss(("D", "dZ", "length"))]
+def indicator_names(names=FEATURES):
+    return [g for g, cols in GROUPS.items() if all(c in names for c in cols)]
 
 
-def lr_design(V, stats=None):
+def indicators(V, names=FEATURES):
+    names = list(names)
+    cols = [np.isnan(V[:, [names.index(c) for c in GROUPS[g]]]).any(1).astype(float) for g in indicator_names(names)]
+    return np.stack(cols, 1)
+
+
+def lr_design(V, stats=None, names=FEATURES):
     if stats is None:
         mu, sd = np.nanmean(V, 0), np.nanstd(V, 0)
         stats = (np.nan_to_num(mu), np.where(np.nan_to_num(sd) > 0, np.nan_to_num(sd), 1.0))
     Z = np.nan_to_num((V - stats[0]) / stats[1], nan=0.0)
-    return np.c_[Z, indicators(V)], stats
+    return np.c_[Z, indicators(V, names)], stats
 
 
-def gbt_design(V, med=None):
+def gbt_design(V, med=None, names=FEATURES):
     if med is None:
         med = np.nan_to_num(np.nanmedian(V, 0))
     Z = np.where(np.isnan(V), med, V)
-    return np.c_[Z, indicators(V)], med
+    return np.c_[Z, indicators(V, names)], med
 
 
 # ---------------------------------------------------------------- gradient-boosted trees (numpy)
@@ -211,25 +221,27 @@ def predict_gbt(model, X):
 
 
 # ---------------------------------------------------------------- one trained model (either kind)
-def fit(kind, V, y):
+def fit(kind, V, y, names=FEATURES):
+    extra = {} if tuple(names) == FEATURES else dict(names=list(names))    # 8e model files carry no names (v1)
     if kind == "lr":
-        X, st = lr_design(V)
+        X, st = lr_design(V, names=names)
         w, b = CU.fit_logistic(X, y, 1.0)
-        return dict(kind="lr", mu=st[0].tolist(), sd=st[1].tolist(), w=w.tolist(), b=float(b))
-    X, med = gbt_design(V)
-    return dict(kind="gbt", med=med.tolist(), model=fit_gbt(X, y))
+        return dict(kind="lr", mu=st[0].tolist(), sd=st[1].tolist(), w=w.tolist(), b=float(b), **extra)
+    X, med = gbt_design(V, names=names)
+    return dict(kind="gbt", med=med.tolist(), model=fit_gbt(X, y), **extra)
 
 
 def score(m, V):
+    names = tuple(m.get("names", FEATURES))
     if m["kind"] == "lr":
-        X, _ = lr_design(V, (np.array(m["mu"]), np.array(m["sd"])))
+        X, _ = lr_design(V, (np.array(m["mu"]), np.array(m["sd"])), names)
         return X @ np.array(m["w"]) + m["b"]
-    X, _ = gbt_design(V, np.array(m["med"]))
+    X, _ = gbt_design(V, np.array(m["med"]), names)
     return predict_gbt(m["model"], X)
 
 
 def importances(m):
-    names = list(FEATURES) + ["miss_match", "miss_soft", "miss_contour"]
+    names = list(m.get("names", FEATURES)) + indicator_names(tuple(m.get("names", FEATURES)))
     if m["kind"] == "lr":
         return dict(zip(names, np.abs(m["w"]).tolist()))
     g = np.array(m["model"]["gains"])
@@ -238,3 +250,123 @@ def importances(m):
 
 def load_model_file(path):
     return json.loads(open(path).read())
+
+
+# ---------------------------------------------------------------- Phase 8f: score v2 contour features
+class ContourV2:
+    """Per crossing contour (the same step.raw contour numbering as Context and Q2's cache): darkening consistency over
+    its Q2 points (MAD of the darkening depths; share within 0.5 of their median), normal change (median angle between
+    the DA3 normals at each point's dark patch centre and its mirror on the bright side, network resolution, nearest),
+    shape (closedness = the largest endpoint gap / pixel count, 0 for a loop; curvature = mean over every 4th pixel of
+    λ2 / (λ1 + λ2) of the PCA of the contour pixels within 5 px; tortuosity = pixel count / (bounding-box diagonal + 1)),
+    and occlusion coincidence (the share of its pixels within 2 px of geom depth_edge_mask, nearest-upsampled)."""
+
+    def __init__(self, ev, rho, ctx: "Context"):
+        from scipy import ndimage as ndi
+        from scipy.spatial import cKDTree
+        from .policy import dist_to
+        H, W = ctx.H, ctx.W
+        nh = ev.get("geom.n_hat").astype(np.float64)
+        nv = ev.get("geom.normal_valid").astype(bool)
+        h, w = nv.shape
+        dem = ev.get("geom.depth_edge_mask").astype(bool)
+        demf = dem[(np.arange(H) * h // H)][:, (np.arange(W) * w // W)]
+        occ = dist_to(demf) <= 2.0 if demf.any() else np.zeros((H, W), bool)
+        P = rho["pts"]
+        dk = P["depth"] < 0
+        pr, pc, dep, con = P["pr"][dk], P["pc"][dk], P["depth"][dk], P["contour"][dk]
+        drr, dcc = P["dark_r"][dk], P["dark_c"][dk]
+        nb_ok = 3 * 3
+        lab = ctx.lab
+        slices = ndi.find_objects(lab)
+        self.f = {}
+        for cid in ctx.cinfo:
+            sl = slices[cid - 1]
+            rr, cc = np.nonzero(lab[sl] == cid)
+            rr, cc = rr + sl[0].start, cc + sl[1].start
+            n = len(rr)
+            m = np.zeros((sl[0].stop - sl[0].start + 2, sl[1].stop - sl[1].start + 2), np.int32)
+            m[rr - sl[0].start + 1, cc - sl[1].start + 1] = 1
+            nbr = ndi.convolve(m, np.ones((3, 3), np.int32), mode="constant")[rr - sl[0].start + 1, cc - sl[1].start + 1] - 1
+            ends = np.flatnonzero(nbr == 1)
+            if len(ends) < 2:
+                closed = 0.0
+            else:
+                E = np.c_[rr[ends], cc[ends]].astype(float)
+                d = np.sqrt(((E[:, None] - E[None]) ** 2).sum(-1)).max()
+                closed = float(d / n)
+            tree = cKDTree(np.c_[rr, cc].astype(float))
+            curv = []
+            for j in range(0, n, 4):
+                idx = tree.query_ball_point([rr[j], cc[j]], 5.0)
+                if len(idx) >= 3:
+                    Q = np.c_[rr[idx], cc[idx]].astype(float)
+                    ev_ = np.linalg.eigvalsh(np.cov(Q.T))
+                    curv.append(float(ev_[0] / max(ev_.sum(), 1e-12)))
+            diag = float(np.hypot(rr.max() - rr.min(), cc.max() - cc.min()))
+            sel = con == cid
+            f = dict(closedness=closed, curvature=float(np.mean(curv)) if curv else float("nan"), tortuosity=float(n / (diag + 1.0)),
+                     occl=float(occ[rr, cc].mean()))
+            if sel.sum() >= 1:
+                x = dep[sel]
+                med = float(np.median(x))
+                f["mad"] = float(np.median(np.abs(x - med)))
+                f["share05"] = float(np.mean(np.abs(x - med) <= 0.5))
+                ang = []
+                for a, b, r0, c0 in zip(drr[sel], dcc[sel], pr[sel], pc[sel]):
+                    br, bc = int(np.clip(2 * r0 - a, 0, H - 1)), int(np.clip(2 * c0 - b, 0, W - 1))
+                    ra, ca, rb, cb = a * h // H, b * w // W, br * h // H, bc * w // W
+                    if nv[ra, ca] and nv[rb, cb]:
+                        u, v = nh[ra, ca], nh[rb, cb]
+                        ang.append(float(np.degrees(np.arccos(np.clip(u @ v / max(np.linalg.norm(u) * np.linalg.norm(v), 1e-12), -1, 1)))))
+                f["normal_change"] = float(np.median(ang)) if ang else float("nan")
+            else:
+                f |= dict(mad=float("nan"), share05=float("nan"), normal_change=float("nan"))
+            self.f[cid] = f
+
+    def of(self, ctx: "Context", rr, cc):
+        cl = ctx.lab[rr, cc] if len(rr) else np.zeros(0, int)
+        cl = cl[cl > 0]
+        if not len(cl):
+            return {k: float("nan") for k in V2_NEW}
+        return dict(self.f[int(np.bincount(cl).argmax())])
+
+
+def pair_features_v2(ctx: "Context", v2: ContourV2, pr, s_par, dark, nbar):
+    f = pair_features(ctx, pr, s_par, dark, nbar)
+    q = pr["q"]
+    ar, ac, br, bc = (float(q[k]) for k in ("a_row", "a_col", "b_row", "b_col"))
+    L = float(np.hypot(br - ar, bc - ac))
+    u = np.array([br - ar, bc - ac]) / max(L, 1e-9)
+    rr, cc = CU.disc_pixels(ctx.raw, ar + pr["edge_pos"] * u[0], ac + pr["edge_pos"] * u[1], 3.0)
+    return f | v2.of(ctx, rr, cc)
+
+
+def contour_features(ctx: "Context", v2: ContourV2 | None, point_levels: dict):
+    """Per step contour (all of them, annotated or not): the pair features at contour level. match = |median darkening
+    depth − ρ|, margin = median over its darkening Q2 points of dark·n̄ + |ρ| − anchor_med, angle = median ISD angle of
+    those points (point_levels: contour id -> list of (dark (3,), n̄ (3,), s)); softness over all its pixels; D, dZ, length;
+    nostep 0; v2: ContourV2's values."""
+    from scipy import ndimage as ndi
+    slices = ndi.find_objects(ctx.lab)
+    out = {}
+    for cid, (D, dZ, n) in ctx.cinfo.items():
+        sl = slices[cid - 1]
+        rr, cc = np.nonzero(ctx.lab[sl] == cid)
+        rr, cc = rr + sl[0].start, cc + sl[1].start
+        pl = point_levels.get(cid, [])
+        f = dict(D=D, dZ=dZ, length=float(np.log1p(n)), nostep=0.0)
+        soft = CU.profile_features(ctx.a2, ctx.a4, ctx.a8, rr, cc)
+        f |= dict(r42=soft["p_r42"], r82=soft["p_r82"], peak=soft["p_peak"])
+        if pl and np.isfinite(ctx.rho):
+            s = np.array([x[2] for x in pl])
+            f["match"] = abs(float(np.median(s)) - ctx.rho)
+            f["margin"] = float(np.median([float(d @ nb) + abs(ctx.rho) - ctx.anchor for d, nb, _ in pl]))
+            f["angle"] = float(np.median([np.degrees(np.arccos(np.clip(nb @ G3, -1, 1))) for _, nb, _ in pl]))
+        else:
+            f |= dict(match=float("nan"), margin=float("nan"),
+                      angle=float(np.median([np.degrees(np.arccos(np.clip(nb @ G3, -1, 1))) for _, nb, _ in pl])) if pl else float("nan"))
+        if v2 is not None:
+            f |= v2.f[cid]
+        out[cid] = f
+    return out
