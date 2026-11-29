@@ -802,15 +802,157 @@ def cmd_part6(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- Part 7: the new strip stopping rule (pinned band preview)
+def _p7_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from scipy import ndimage as ndi
+    from scipy.spatial import cKDTree
+    SRC.ie_path()
+    import common as C
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import cues as CU
+    from edge_pipeline import policy as PO
+    from edge_pipeline.policy import dist_to
+    setname, stem = job
+    b, cfg, aux, out, a, csig = adaptive_state(setname, stem)
+    g = b.graph
+    H, W = g.shape
+    s2 = b.region["arrays"]["s2"]
+    ev, _, _ = AD.load(setname, stem)
+    img = C.load_rgb(AD.image_inputs(setname, stem)["image"])
+    valid = C.valid_mask(img)
+    sky = ev.get("geom.sky_mask").astype(bool)
+    h, wn = sky.shape
+    sky = sky[(np.arange(H) * h // H)][:, (np.arange(W) * wn // W)]
+    mat = g.raster(g.labels["p_mat"] >= 0.5, False, bool)
+    matd = dist_to(mat) if mat.any() else np.full((H, W), np.inf)
+    a_long = np.where(g.node_len("step") >= 16, a, np.float32(0)).astype(np.float32)
+    band_long = PO.illum_relaxation_adaptive(g, a_long, aux["node_sigma"]) > 0
+    stop = (matd <= 2.0) | sky | ~valid | band_long
+    rel = out.relaxed
+    rmap = g.raster(csig, 0.0, np.float32)
+    lab, n = ndi.label(rel, structure=np.ones((3, 3), bool))
+    size = np.bincount(lab.ravel())
+    ids = np.flatnonzero(size >= 16)
+    ids = ids[ids > 0]
+    pr, pc, pk = CU.sample_points(lab, ids, 4.0)
+    t = np.arange(32, dtype=float)
+    lat = np.arange(8, dtype=float) - 3.5
+    cov = dict(clip=np.zeros((H, W), bool), trunc=np.zeros((H, W), bool))
+    reach = dict(clip=[], trunc=[])
+    pts = []
+    for r0, c0, k in zip(pr, pc, pk):
+        R0, R1, C0, C1 = max(r0 - 5, 0), min(r0 + 6, H), max(c0 - 5, 0), min(c0 + 6, W)
+        yy, xx = np.nonzero(lab[R0:R1, C0:C1] == k)
+        yy, xx = yy + R0, xx + C0
+        sel = (yy - r0) ** 2 + (xx - c0) ** 2 <= 25
+        X = np.c_[yy[sel], xx[sel]].astype(float)
+        if len(X) < 3:
+            continue
+        X -= X.mean(0)
+        _, V_ = np.linalg.eigh(X.T @ X)
+        nrm, tan = V_[:, 0], V_[:, 1]
+        r = float(rmap[r0, c0]) or 2.0
+        d0 = r + 3.0
+        sides = []
+        for sgn in (1.0, -1.0):
+            cy = r0 + sgn * (d0 + t)[:, None] * nrm[0] + lat[None, :] * tan[0]
+            cx = c0 + sgn * (d0 + t)[:, None] * nrm[1] + lat[None, :] * tan[1]
+            iy, ix = np.round(cy).astype(int), np.round(cx).astype(int)
+            inside = (iy >= 0) & (iy < H) & (ix >= 0) & (ix < W)
+            bad = ~inside
+            bad[inside] = stop[iy[inside], ix[inside]]
+            rb = bad.any(1)
+            dep = int(np.argmax(rb)) if rb.any() else 32
+            row0 = s2[iy[0][inside[0]], ix[0][inside[0]]]
+            row0 = row0[row0 > 0]
+            start = int(np.bincount(row0).argmax()) if len(row0) else 0
+            lab_c = np.where(inside[:, 4], s2[np.clip(iy[:, 4], 0, H - 1), np.clip(ix[:, 4], 0, W - 1)], -1)
+            leave = np.flatnonzero(lab_c[:dep] != start) if start else np.array([0])
+            dep_c = int(leave[0]) if len(leave) else dep
+            in_reg = np.zeros_like(inside)
+            in_reg[inside] = s2[iy[inside], ix[inside]] == start
+            keep_c = in_reg[:dep_c] & inside[:dep_c]
+            sides.append(dict(start=start, dep=dep, dep_c=dep_c, n_trunc=int(inside[:dep].sum()), n_clip=int(keep_c.sum()), iy=iy, ix=ix, inside=inside, keep_c=keep_c))
+        fb = (sides[0]["start"] == 0 or sides[1]["start"] == 0 or sides[0]["start"] != sides[1]["start"]
+              or min(s["n_clip"] for s in sides) < 8)
+        dropped = min(s["n_trunc"] for s in sides) < 8
+        for s in sides:
+            reach["clip"].append(s["dep_c"])
+            reach["trunc"].append(s["dep"])
+            if not fb:
+                cov["clip"][s["iy"][:s["dep_c"]][s["keep_c"]], s["ix"][:s["dep_c"]][s["keep_c"]]] = True
+            if not dropped:
+                m_ = s["inside"][:s["dep"]]
+                cov["trunc"][s["iy"][:s["dep"]][m_], s["ix"][:s["dep"]][m_]] = True
+        pts.append((r0, c0, fb, dropped))
+    P = np.array([(p[0], p[1]) for p in pts], float) if pts else np.zeros((0, 2))
+    tree = cKDTree(P) if len(P) else None
+    covd = {k: ndi.binary_dilation(v, structure=np.ones((3, 3), bool)) for k, v in cov.items()}
+    R8 = json.loads((R8H / f"{stem}.json").read_text())
+    prs = []
+    for x in R8["pairs"]:
+        e = (int(np.clip(round(x["e"][0]), 0, H - 1)), int(np.clip(round(x["e"][1]), 0, W - 1)))
+        rec = dict(t=x["t"], type=x["type"], cls=x["cls"], w4=x["w4"], mat_near3=x["mat_near3"], crossed_clip=bool(covd["clip"][e]), crossed_trunc=bool(covd["trunc"][e]))
+        if tree is not None:
+            dd, j = tree.query([e[0], e[1]])
+            rec["near"] = bool(dd <= 8.0)
+            rec["fb_clip"] = bool(pts[j][2]) if dd <= 8.0 else None
+            rec["drop_trunc"] = bool(pts[j][3]) if dd <= 8.0 else None
+        else:
+            rec.update(near=False, fb_clip=None, drop_trunc=None)
+        prs.append(rec)
+    return dict(set=setname, stem=stem, n_points=len(pts), n_strips=len(reach["trunc"]),
+                reach_clip_sum=float(sum(reach["clip"])), reach_trunc_sum=float(sum(reach["trunc"])),
+                full_clip=int(sum(1 for x in reach["clip"] if x == 32)), full_trunc=int(sum(1 for x in reach["trunc"] if x == 32)),
+                n_fb=int(sum(p[2] for p in pts)), n_drop=int(sum(p[3] for p in pts)), pairs=prs)
+
+
+def cmd_part7(a):
+    res = pool(_p7_one, SRC.jobs_42() + SRC.jobs_38(), a.workers)
+    S, L = dict(per_set={}), ["# Phase 8j Part 7: preview of the new strip stopping rule (pinned band; to be rerun under the final band)", "",
+                              "Strips stop only at material evidence (within 2 px), sky, invalid / saturated pixels and the bands of step contours ≥ 16 px."]
+    for k, R in sets_of(res).items():
+        P = [p for r in R for p in r["pairs"]]
+        W_ = lambda X: float(sum(p["w4"] for p in X))
+        ns = sum(r["n_strips"] for r in R)
+        Ish = [p for p in P if p["type"] == "i" and p["near"]]
+        LM = [p for p in P if p["type"] == "m" and p["cls"] == "lightness" and not p["mat_near3"]]
+        M = [p for p in P if p["type"] == "m"]
+        E = dict(points=sum(r["n_points"] for r in R), strips=ns)
+        for mode, rs, fl, key, cov in (("region-clipped", "reach_clip_sum", "full_clip", "fb_clip", "crossed_clip"), ("truncation-only", "reach_trunc_sum", "full_trunc", "drop_trunc", "crossed_trunc")):
+            fbp = [p for p in Ish if p[key]]
+            cr = [p for p in LM if p[cov]]
+            E[mode] = dict(mean_reach=sum(r[rs] for r in R) / max(ns, 1), reach32=sum(r[fl] for r in R) / max(ns, 1),
+                           shadow_fallback=dict(n=len(fbp), w=W_(fbp), share_n=len(fbp) / max(len(Ish), 1), share_w=W_(fbp) / max(W_(Ish), 1e-12)),
+                           risk=dict(n=len(cr), w=W_(cr), share_w_unmarked=W_(cr) / max(W_(LM), 1e-12), share_w_all_m=W_(cr) / max(W_(M), 1e-12)))
+        S["per_set"][k] = E
+        L += ["", f"## The {k}", "", f"Sample points {E['points']}, strips {ns}; shadow pairs with a sample point within 8 px: {len(Ish)} (weight {W_(Ish):.1f}).", "",
+              "| strips | mean reach (px) | reaching 32 px | shadow pairs falling back / dropped (count; weight share) | risk: unmarked lightness-like m crossed (count; share of their weight; of all m weight) |",
+              "|---|---|---|---|---|"]
+        for mode in ("region-clipped", "truncation-only"):
+            e = E[mode]
+            L.append(f"| {mode} | {e['mean_reach']:.1f} | {e['reach32']:.3f} | {e['shadow_fallback']['n']}; {e['shadow_fallback']['share_w']:.3f} | "
+                     f"{e['risk']['n']}; {e['risk']['share_w_unmarked']:.3f}; {e['risk']['share_w_all_m']:.3f} |")
+    L += ["", "This preview uses the pinned (scale-ladder) band; strip start positions and band stops will change under 7g's final band, and it will be rerun then."]
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "part7.json").write_text(txt)
+    L.insert(1, "")
+    L.insert(2, f"part7.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.")
+    (OUT / "part7.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g", "part6"):
+    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g", "part6", "part7"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7)[a.cmd](a)
 
 
 if __name__ == "__main__":
