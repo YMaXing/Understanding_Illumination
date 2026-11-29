@@ -1908,3 +1908,35 @@ The owner's pinned definition, registered verbatim (it supersedes an earlier rea
 - **Relaxed-area share:** the per-image mean share of pixels with w < 0.5 and with w < 1.
 - **Band-width distribution:** 7g's r over the contours that have relaxing nodes, by contour count and by relaxing
   node pixels.
+
+### Part 10 (addendum 3): external segmentation cues, one model at a time
+
+**Common protocol** (registered before model 1's first labelled computation):
+- **Input:** the Phase 8i 8-bit tone-mapped PNG (the segmentation model's input), unless a model requires otherwise
+  (recorded per model). Full resolution unless the 3-image timing projects > 60 min for 80, in which case a
+  registered downscale is used. Outputs cached in outputs/phase8j/ext/<model>/.
+- **Features:** edge-level only, per step contour (step.raw, ≥ 16 px, cues numbering), measured along the contour.
+  A pair gets its crossing contour's values (Phase 8g's cid); never values at annotated patch positions.
+- **Single-feature evaluation** (per feature, per set):
+  - Positives: the hard material edges (Phase 8h class A), and separately all lightness-like m pairs. Negatives: all
+    shadow pairs.
+  - AUC in the material direction with a 95% image-bootstrap CI. The direction is the one with train AUC ≥ 0.5
+    (lightness-like m vs shadows, train images).
+  - Threshold: the (1 − 0.05) quantile of the train shadow pairs' values in that direction. It is fixed on train
+    images only, which is out of fold for val. Recall of the positives at it, per set; the realised val shadow FPR.
+  - Chromatic m and b pairs: the share above the threshold, for reference.
+  - Missing values: excluded from the AUC; not caught for recall.
+- **Gain:** the adopted score's trees model (8e features + seg_bshare + seg_sides, base-plus masks) refit with the
+  model's features added, by the same protocol (5-fold by image on train, 8e folds and hyperparameters; full model on
+  val). Reported: the change in val AUC and in val recall (lightness-like m) at the out-of-fold 5% threshold, against
+  the adopted score refit in the same run; the realised val FPR.
+- **Combined refit (after all models):** the adopted score plus the features of every model whose single refit gained
+  ≥ +0.02 val recall at 5%.
+- **Per-model report:** outputs/phase8j/ext/<model>/report.md, plus a short chat summary.
+
+**Model 1, boundary detector: PiDiNet tiny-l** (the smallest PiDiNet; github.com/hellozhuo/pidinet @ d21aa881, MIT with
+a research-use note; checkpoint SHA-256 `21b5a975…`; record in ~/.cache/phase8j_models/pidinet/model_record.json):
+- Settings: pidinet_tiny, config carv4, no CSAM / CDCM (the "-l" checkpoints; strict load); ImageNet mean / std
+  normalisation; the fused sigmoid output; full resolution (0.6 s per image on CPU). Run in the existing segmentation
+  environment, which needs no new package (nothing installed).
+- Feature: ext_pidinet_mean = the mean boundary probability over the contour's pixels.

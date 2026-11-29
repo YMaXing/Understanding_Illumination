@@ -1298,15 +1298,174 @@ def cmd_part11(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- Part 10: external models (one at a time)
+EXT = OUT / "ext"
+
+
+def _ext_pidinet(stem, lab, ids, ctx):
+    with np.load(EXT / "pidinet" / f"{stem}.npz") as z:
+        pb = z["prob"].astype(np.float32)
+    flat = lab.ravel()
+    s = np.bincount(flat, weights=pb.ravel(), minlength=flat.max() + 1)
+    n = np.bincount(flat, minlength=flat.max() + 1)
+    return {int(c): dict(ext_pidinet_mean=float(s[c] / max(n[c], 1))) for c in ids}
+
+
+EXT_MODELS = {"pidinet": (("ext_pidinet_mean",), _ext_pidinet)}
+
+
+def _ext_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import cues as CU
+    setname, stem, model = job
+    ev, _, _ = AD.load(setname, stem)
+    raw = ev.get("step.raw").astype(bool)
+    lab, ids = CU.contours(raw)
+    names, fn = EXT_MODELS[model]
+    cont = fn(stem, lab, ids, dict(setname=setname, ev=ev))
+    g8 = {r["t"]: r["cid"] for r in json.loads((R8G / f"{stem}.json").read_text())["pairs"]}
+    nanf = {k: float("nan") for k in names}
+    return dict(stem=stem, pairs={t: (cont.get(c, nanf) if c else nanf) for t, c in g8.items()}, contours={str(k): v for k, v in cont.items()})
+
+
+def ext_eval(model, workers, extra_models=None):
+    """Single-feature evaluation and the refit gain for one model (or, with extra_models, the combined refit)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import phase8e as P8E
+    import phase8f as P8F
+    from edge_pipeline import cues as CU
+    from edge_pipeline import shadow_score as SS
+    T = labels()
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    models = extra_models or [model]
+    D = {}
+    for mdl in models:
+        D[mdl] = {r["stem"]: r for r in pool(_ext_one, [(s, t, mdl) for s, t in jobs], workers)}
+        (EXT / mdl / "features.json").write_text(json.dumps({st: dict(pairs=r["pairs"]) for st, r in D[mdl].items()}, default=float))
+    names = tuple(n for mdl in models for n in EXT_MODELS[mdl][0])
+    seg = {st: json.loads((OUT / "seg" / "bplus" / f"{st}.json").read_text())["pairs"] for _, st in jobs}
+    h8 = {}
+    for _, st in jobs:
+        for r in json.loads((R8H / f"{st}.json").read_text())["pairs"]:
+            h8[(st, r["t"])] = r.get("p4", {}).get("cls") == "A"
+    rows = []
+    for s, st in jobs:
+        sp = SRC.split_of(st)
+        for p in T[(s, st)]:
+            f = {}
+            for mdl in models:
+                f.update(D[mdl][st]["pairs"][p["t"]])
+            rows.append(dict(stem=st, set="38" if s == SRC.FRESH_SET else "42", split=sp, t=p["t"], type=p["type"], w4=float(p["w4"]), hard=h8[(st, p["t"])], f=f))
+    ang = {}
+    for s, st in jobs:
+        from edge_pipeline import labels as LB
+        a_ = LB.angle_classes(s, st, T[(s, st)])
+        for t, v in a_.items():
+            ang[(st, t)] = v[1]
+    for r in rows:
+        r["cls"] = ang[(r["stem"], r["t"])]
+    fin_ = lambda v: v is not None and np.isfinite(v)
+    S = dict(models=models, features=list(names), single={}, refit={})
+    if not extra_models:
+        tr = [r for r in rows if r["split"] == "train"]
+        for nm in names:
+            pos = [r["f"][nm] for r in tr if r["type"] == "m" and r["cls"] == "lightness" and fin_(r["f"][nm])]
+            neg = [r["f"][nm] for r in tr if r["type"] == "i" and fin_(r["f"][nm])]
+            d = 1 if CU.auc(pos, neg) >= 0.5 else -1
+            t = float(np.quantile([d * x for x in neg], 0.95))
+            caught = lambda r: fin_(r["f"][nm]) and d * r["f"][nm] > t
+            val_i = [r for r in rows if r["split"] == "val" and r["type"] == "i"]
+            E = dict(direction=d, threshold=t, val_fpr=sum(caught(r) for r in val_i) / max(len(val_i), 1), per_set={})
+            for k in ("42", "38"):
+                R = [r for r in rows if r["set"] == k]
+                stems = sorted({r["stem"] for r in R})
+                si = {x: i for i, x in enumerate(stems)}
+                e = {}
+                for grp, sel in (("hard", lambda r: r["hard"]), ("lightness_m", lambda r: r["type"] == "m" and r["cls"] == "lightness")):
+                    P_ = [r for r in R if sel(r)]
+                    e[grp] = dict(auc=P8E._auc_ci([(si[r["stem"]], d * r["f"][nm]) for r in P_ if fin_(r["f"][nm])],
+                                                  [(si[r["stem"]], d * r["f"][nm]) for r in R if r["type"] == "i" and fin_(r["f"][nm])], len(stems)),
+                                  recall_w=float(sum(r["w4"] for r in P_ if caught(r)) / max(sum(r["w4"] for r in P_), 1e-12)),
+                                  recall_n=sum(1 for r in P_ if caught(r)), n=len(P_), coverage=sum(1 for r in P_ if fin_(r["f"][nm])) / max(len(P_), 1))
+                for grp, sel in (("chromatic_m", lambda r: r["type"] == "m" and r["cls"] == "chromatic"), ("b", lambda r: r["type"] == "b"),
+                                 ("shadow", lambda r: r["type"] == "i")):
+                    P_ = [r for r in R if sel(r)]
+                    e[grp] = dict(above_w=float(sum(r["w4"] for r in P_ if caught(r)) / max(sum(r["w4"] for r in P_), 1e-12)), n=len(P_))
+                E["per_set"][k] = e
+            S["single"][nm] = E
+    # refit gain
+    F = {st: json.loads((F8F / f"{st}.json").read_text()) for _, st in jobs}
+    by = {(r["stem"], r["t"]): r["f"] for r in rows}
+    for st, x in F.items():
+        for r in x["pairs"]:
+            if r.get("valid"):
+                r["f"] = {k: v for k, v in r["f"].items() if k in SS.FEATURES} | seg[st][r["t"]] | by[(st, r["t"])]
+    tr_, _ = P8F.folds_of(F)
+    va = sorted(s for s, x in F.items() if x["split"] == "val")
+    for ver, nm_ in (("adopted", SS.FEATURES + SEG), ("adopted+ext", SS.FEATURES + SEG + names)):
+        m, sc = P8F.cv(F, "gbt", nm_)
+        S["refit"][ver] = dict(train_oof=P8F.report(F, sc, tr_, m["thresholds"]), val=P8F.report(F, sc, va, m["thresholds"]), importances=SS.importances(m["full"]))
+        if ver == "adopted+ext":
+            (EXT / ("combined" if extra_models else model)).mkdir(parents=True, exist_ok=True)
+            (EXT / ("combined" if extra_models else model) / "model_adopted+ext_gbt.json").write_text(json.dumps(m))
+    a0, a1 = S["refit"]["adopted"]["val"], S["refit"]["adopted+ext"]["val"]
+    S["gain"] = dict(d_val_auc=a1["auc"]["value"] - a0["auc"]["value"],
+                     d_val_recall5=a1["recall_at_train_thresholds"]["0.05"] - a0["recall_at_train_thresholds"]["0.05"],
+                     val_recall5=a1["recall_at_train_thresholds"]["0.05"], val_fpr5=a1["fpr_at_train_thresholds"]["0.05"],
+                     base_val_recall5=a0["recall_at_train_thresholds"]["0.05"], base_val_fpr5=a0["fpr_at_train_thresholds"]["0.05"])
+    return S
+
+
+def render_ext(S, title):
+    L = [f"# {title}", ""]
+    for nm, E in S["single"].items():
+        L += [f"## Feature {nm}", "", f"Direction {E['direction']:+d}; threshold (train shadows, 95th percentile) {E['threshold']:.4f}; realised val shadow FPR {E['val_fpr']:.3f}.", "",
+              "| set | hard edges vs shadows: AUC [CI] | recall (weighted) | lightness-like m vs shadows: AUC [CI] | recall (weighted) | chromatic m above | b above | shadows above |",
+              "|---|---|---|---|---|---|---|---|"]
+        for k, e in E["per_set"].items():
+            h, lm = e["hard"], e["lightness_m"]
+            L.append(f"| {k} | {h['auc']['value']:.3f} [{h['auc']['ci95'][0]:.3f}, {h['auc']['ci95'][1]:.3f}] | {h['recall_w']:.3f} ({h['recall_n']}/{h['n']}) | "
+                     f"{lm['auc']['value']:.3f} [{lm['auc']['ci95'][0]:.3f}, {lm['auc']['ci95'][1]:.3f}] | {lm['recall_w']:.3f} | {e['chromatic_m']['above_w']:.3f} | "
+                     f"{e['b']['above_w']:.3f} | {e['shadow']['above_w']:.3f} |")
+        L.append("")
+    g = S["gain"]
+    a0, a1 = S["refit"]["adopted"], S["refit"]["adopted+ext"]
+    L += ["## Gain over the adopted score (trees refit, same protocol)", "",
+          "| model | train OOF AUC | val AUC [CI] | val recall @ OOF 5% | val FPR @ OOF 5% |", "|---|---|---|---|---|"]
+    for nm, e in (("adopted", a0), ("adopted + this model", a1)):
+        L.append(f"| {nm} | {e['train_oof']['auc']['value']:.3f} | {e['val']['auc']['value']:.3f} [{e['val']['auc']['ci95'][0]:.3f}, {e['val']['auc']['ci95'][1]:.3f}] | "
+                 f"{e['val']['recall_at_train_thresholds']['0.05']:.3f} | {e['val']['fpr_at_train_thresholds']['0.05']:.3f} |")
+    L += ["", f"Change: val AUC {g['d_val_auc']:+.3f}; val recall at 5% {g['d_val_recall5']:+.3f}.", "",
+          "Importances (refit): " + ", ".join(f"{n} {v:.3f}" for n, v in sorted(a1["importances"].items(), key=lambda kv: -kv[1]))]
+    return L
+
+
+def cmd_ext(a):
+    S = ext_eval(a.model, a.workers)
+    S["model_record"] = json.loads((Path.home() / ".cache" / "phase8j_models" / a.model / "model_record.json").read_text()) if (Path.home() / ".cache" / "phase8j_models" / a.model / "model_record.json").exists() else None
+    txt = json.dumps(S, indent=1, default=float)
+    (EXT / a.model / "report.json").write_text(txt)
+    L = render_ext(S, f"Phase 8j Part 10: {a.model}")
+    L.insert(1, "")
+    L.insert(2, f"report.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.")
+    (EXT / a.model / "report.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g", "part6", "part7", "part8", "part9", "part11"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
+    p = sub.add_parser("ext")
+    p.add_argument("--model", required=True)
+    p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext)[a.cmd](a)
 
 
 if __name__ == "__main__":
