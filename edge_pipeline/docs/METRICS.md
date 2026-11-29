@@ -1277,3 +1277,92 @@ Code: `edge_pipeline/regions_v5.py`, `regions_v4.py` (Part B), `shadow_score.py`
   - AUC: shadow pairs (positive) vs lightness-like m, on the 42 and the 38, with CIs.
   - Pairs in images whose fit failed are excluded; coverage is reported.
 - **Go criterion:** AUC ≥ 0.75 on both sets.
+
+## Phase 8f (parallel): score v2, the score in the relax rule, the score as a soft merge cost (registered 2026-11-28, before the first labelled computation)
+
+Branch prep-8f. CPU only. Train + val only; the 42 and the 38 are reported separately. Phase 7d / 7e outputs are never
+read. The working arm is illum_only; bundles are written for that arm only. Nothing is adopted.
+
+Code: `edge_pipeline/shadow_score.py` (v2 features), `resolvers/score_lightness.py` (Part B), `regions_v5.py` and
+`regions.py` (Part C), `tools/phase8f.py`. Outputs: `edge_pipeline/outputs/phase8f/`.
+
+### Part A: score v2
+
+- **New features** (label-free), per pair from its crossing step contour (the step.raw contour, ≥ 16 px, holding most
+  step pixels within 3 px of the edge point; the Q2 cache's numbering):
+  - **darkening consistency** (from the contour's Q2 darkening points, the 8-px samples): `mad` = the median absolute
+    deviation of their depths along n; `share05` = the share within 0.5 of their median;
+  - **normal change:** the median angle between the DA3 normals at each point's dark patch centre and at its mirror on
+    the bright side (2·point − dark centre); network resolution, nearest; points with an invalid normal are skipped;
+  - **contour shape:** closedness = the largest gap between the contour's endpoints (pixels with one 8-neighbour) /
+    its pixel count, 0 with fewer than two endpoints (a loop); curvature = the mean over every 4th pixel of λ2 / (λ1 +
+    λ2) of the PCA of the contour pixels within 5 px; tortuosity = pixel count / (bounding-box diagonal + 1);
+  - **occlusion coincidence:** `occl` = the share of the contour's pixels within 2 px of geom depth_edge_mask
+    (nearest-upsampled).
+  - No contour: all seven missing. A contour without darkening points: mad, share05 and normal change missing.
+- **v2 = all eight Phase 8e features + these seven.** Two more missing indicators: consistency (mad, share05) and
+  normal (normal change).
+- **Models, folds and labels as in Phase 8e** (L2 logistic C = 1; trees 100 / depth 3 / 0.1 / 20 / 1 / 32 bins;
+  lightness-like m = 1, i = 0; 5 folds by image on the 60 train images, rng(0) permutation; the full model scores
+  val). v1 is refit here on the same folds (it must reproduce the 8e numbers).
+- **Reported:** AUC (95% image-bootstrap CIs), recall at shadow FPR 1 / 5 / 10%, recall and shadow FPR at the
+  out-of-fold train thresholds, chromatic m and b against i, importances. For train (out of fold), val, the 42 and the
+  38.
+- **Choice rule:** v2 if its trees out-of-fold train AUC ≥ v1's + 0.01, else v1. Parts B and C use the chosen trees
+  model.
+
+### Contour scores (label-free; used by Parts B and C)
+
+- Every step.raw contour (≥ 16 px) of every image gets a score from **contour-level features**:
+  - match = |median depth of its Q2 darkening points − ρ|;
+  - margin = the median over those points of dark·n̄ + |ρ| − anchor_med (dark = the dark patch median, n̄ = unit(isd
+    at the dark centre + isd at its mirror));
+  - angle = the median ISD angle of n̄ over those points;
+  - softness over all its pixels; D, dZ, length as in 8e; nostep = 0;
+  - with v2, the seven contour values above.
+- **Flag:** the model is trained on pair-level features and applied to contour-level ones (the pair features come from
+  the annotated patches; the contour features from the Q2 points). The thresholds are the pair-level ones.
+- A train image is scored by its out-of-fold model, a val image by the full model.
+- Cache: `outputs/phase8f/cscores/<stem>.npz` (contour ids, logits) and `thresholds.json`: the chosen model's
+  out-of-fold train thresholds t at shadow FPR 1 / 5 / 10% (the (1 − f) quantile of the out-of-fold train scores of
+  the shadow pairs), plus a manifest of every per-image file's SHA-256. Configs pin thresholds.json's SHA-256.
+- Logit = the trees' log-odds of "material" (lightness-like m).
+
+### Part B: the score in the relax rule (weight level; regions unchanged)
+
+- **Resolver score_lightness** (last in pass 1): on each step contour with logit ≥ t, the step nodes (p_illum ≥ 0.5)
+  get p_mat = 1 and are recorded as adjudicated (tag "lightness edge"). Through the subtraction rule they stop
+  relaxing. p_illum is not changed.
+- The region builder sees the graph before this resolver, so regions v1 are unchanged.
+- **Thresholds:** t at shadow FPR 1 / 5 / 10%: three configs on illum_only_regions_v1.
+- **Evaluation** against illum_only_regions_v1 (no resolver), the combined metric:
+  - recall and confusion, pass/fail and continuous, weighted and unweighted, paired 95% image-bootstrap CIs;
+  - the merged-band rule (primary) and the contour rule alongside (the contour rule's long map uses the base's
+    illumination node set for every arm, as in Phase 6);
+  - confusion on lightness-like m (and chromatic m) separately;
+  - counts: illumination node pixels that stop relaxing, images changed, region hashes equal to v1.
+- **Bundles:** the three configs × 80 (illum_only).
+
+### Part C: the score as a soft cost in the cost-based merger
+
+- **Builder v3 GAEC with c_uv = A_uv − β·R_uv − γ·T_uv**, T_uv = ℓ_s · logit:
+  - ℓ_s = the boundary's step-evidenced length: its Γ pixels within 2 px of a relaxed, unsuppressed illumination node;
+  - logit = the score of the boundary's contour: each Γ pixel within 2 px of a step.raw contour votes for the contour
+    of its nearest contour pixel; the majority wins;
+  - no step evidence, no contour, or no score: T = 0.
+  - Merged regions sum A, R and T over their edges.
+  - A positive logit (material-like) discourages the merge; a negative one (shadow-like) encourages it.
+- **Grid** (registered before the run): β ∈ {2, 4} × γ ∈ {0.25, 0.5, 1}: six configs.
+- **Comparators:** v1, v3 at β 4 and the 8e hard score keep-split at 5% (trees), all rebuilt in the same run; the 8e
+  rule must reproduce its 8e region hashes.
+- **Evaluation** as in 8e: false merges (m + b; lightness-like vs chromatic m; b) with paired Δ vs v1, shadow splits by
+  cause (the 8b classes), regions per image.
+- **Bundles:** the six configs × 80 (illum_only).
+
+### Gates (every bundle set)
+
+- Part C: every non-region array byte-identical to the illum_only_regions_v1 bundle.
+- Part B: w changes by design, so the region arrays, group ids, isd and the geometry term must be byte-identical to
+  the illum_only_regions_v1 bundle, and w ≥ the base w at every pixel.
+- Round trip through bundle_reader (with the env-hash check).
+- Determinism: w (Part B) and the region hashes recomputed in the evaluation run equal the bundles'.

@@ -7310,3 +7310,41 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
 - **Ruling 3:** the score is kept. It will be used softly, not as a hard threshold.
 - **Ruling 4:** prep-8d-first is tagged phase8d-first-record so that run's record survives. No merge.
 - **Ruling 5:** all existing variant bundles are kept until the reduced loss-level sweep has selected its configs.
+
+## 2026-11-28: Phase 8f (parallel): housekeeping and registration (before the first labelled computation)
+
+- **Housekeeping:**
+  - Tag phase8d-first-record → 2059f96 (prep-8d-first HEAD), local only. No merge.
+  - No bundle set is deleted (ruling 5).
+  - The Phase 8e variant configs (configs/phase8e/A, C) were written during 8e but never committed. Committed now
+    (a0b6cd8), unchanged.
+- **Code:** 754f2bc, before any labelled computation. 138 edge_pipeline tests pass, 3 new:
+  - a v2 model scores by its own feature names, and v1 model files keep the 8e layout;
+  - the resolver raises p_mat only on contours scored at or above t, the raised nodes stop relaxing, and a cache other
+    than the pinned one is refused;
+  - the soft term keeps two units apart when γ·T exceeds A, a negative logit only attracts, and the defaults leave
+    every earlier config hash unchanged.
+- **Label-free work before this entry** (1 image, scratchpad; no annotation read): the v2 contour values exist for all
+  92 contours of the image; normal change is missing on 17% (no valid DA3 normal at the points), and the 8e feature dZ on 83%.
+- **Definitions, grids, gates:** METRICS.md "Phase 8f (parallel)".
+- **Choices (mine):**
+  - **Part A:**
+    - "Darkening along n over its 8-px sample points" is the Q2 cache's per-point depth (the 8-px samples) of the
+      contour's darkening points.
+    - "Normal change" compares the normal at the dark patch centre with the normal at its mirror across the contour
+      point, since the cache stores no bright centre.
+    - Closedness is the endpoint gap over the pixel count (0 for a loop), so lower means more closed.
+  - **Contour scores:** to put the score into the relax rule and the merger, every step contour is scored from
+    contour-level features (from its Q2 points), not from pairs.
+    - **[flag, mine]** The model is trained on pair features (annotated patches) and applied to contour features, and
+      t is the pair-level threshold. The realised false-positive rate on contours can differ from the nominal one; the
+      share of contours above each t is reported.
+  - **Part B:**
+    - "Raise p_mat" sets p_mat = 1 on the hot contour's step nodes. The resolver runs last and is marked as not
+      affecting regions, so the builder sees the earlier graph and regions v1 stay unchanged.
+    - The contour rule uses the base's illumination node set for every arm, as in Phase 6.
+  - **Part C:**
+    - ℓ_s counts Γ pixels within 2 px of a relaxed node (8e's step coverage). A boundary's contour is the majority of
+      its Γ pixels' nearest contours within 2 px.
+    - T is signed: shadow-like contours (negative log-odds) make a merge more attractive, as the formula implies.
+    - The configs pin the score cache by its SHA-256 (score_cache_sha256), so the config hash covers the scores used.
