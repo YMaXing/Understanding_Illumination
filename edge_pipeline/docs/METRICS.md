@@ -1972,3 +1972,14 @@ alternative):
   classes); 1.2 s per image on CPU. Run in the existing segmentation environment, nothing installed.
 - Features: ext_vistas_bshare and ext_vistas_sides (as model 3); ext_vistas_marking = the share of the contour's Q2
   points with either side in a marking class: 23 "Lane Marking - Crosswalk", 24 "Lane Marking - General".
+
+**Model 5, material segmentation: Apple DMS46 v1** (Dense Material Segmentation, 46 material classes; TorchScript):
+- Source: docs-assets.developer.apple.com/ml-research/datasets/dms/dms46_v1.zip (zip SHA-256 `3aa36459…`;
+  DMS46_v1.pt SHA-256 `4261c0d8…`); code and taxonomy from github.com/apple/ml-dms-dataset (main, read 2026-11-29).
+- Licence: Apple's sample-code licence (use and modification permitted); record in
+  ~/.cache/phase8j_models/dms46/model_record.json.
+- Settings, as the authors' inference.py: longer side resized to 512 (Lanczos); ImageNet mean / std on the 0–255
+  scale; the label map model(image)[0][0, 0], nearest-upsampled to full resolution; 1 s per image on CPU. Run in the
+  existing segmentation environment, nothing installed.
+- Features: ext_dms_bshare (a material-class boundary within 2 px, as a share of the contour) and ext_dms_sides (the
+  two sides in different material classes, as a share of its Q2 points).

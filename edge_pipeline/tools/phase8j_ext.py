@@ -79,7 +79,29 @@ class MaskFormerVistas:
         return dict(label=sem.numpy().astype(np.uint8))
 
 
-HANDLERS = dict(pidinet=PiDiNet, segformer=SegFormer, maskformer_vistas=MaskFormerVistas)
+class DMS46:
+    """Apple DMS46 (TorchScript), the authors' inference.py preprocessing: the longer side resized to 512 (Lanczos),
+    ImageNet mean / std on the 0–255 scale; model(image)[0][0, 0] is the label map, nearest-upsampled to the image size."""
+
+    def __init__(self):
+        import math
+        self.math = math
+        self.m = torch.jit.load(str(MODELS / "dms46" / "DMS46_v1.pt"), map_location="cpu").eval()
+
+    def __call__(self, img):
+        W, H = img.size
+        s = min(512.0 / H, 512.0 / W)
+        nh, nw = self.math.ceil(s * H), self.math.ceil(s * W)
+        x = torch.from_numpy(np.asarray(img.resize((nw, nh), Image.LANCZOS), np.float32).transpose(2, 0, 1).copy())
+        mean = torch.tensor([0.485, 0.456, 0.406])[:, None, None] * 255
+        std = torch.tensor([0.229, 0.224, 0.225])[:, None, None] * 255
+        with torch.no_grad():
+            pred = self.m(((x - mean) / std)[None])[0][0, 0].numpy()
+        ys, xs = (np.arange(H) * pred.shape[0] // H), (np.arange(W) * pred.shape[1] // W)
+        return dict(label=pred[ys][:, xs].astype(np.uint8))
+
+
+HANDLERS = dict(pidinet=PiDiNet, segformer=SegFormer, maskformer_vistas=MaskFormerVistas, dms46=DMS46)
 
 
 def main():
