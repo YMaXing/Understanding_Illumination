@@ -7930,3 +7930,34 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
     thresholds, so it is not comparable.
   - Part 5's strip and fallback geometry follows 7g's registered strip definitions, as far as they are recorded.
     Sample points come from cues.sample_points, not 7g's ordered branches.
+
+## 2026-11-29: Phase 8j (parallel): owner addenda 2 and 3 (recorded before their labelled computations)
+
+- **Addendum 2, ruling (score adoption):** the 0.42 bar was anchored to Phase 8i's baseline of 0.36, measured under a
+  different threshold protocol. Under this phase's protocol the baseline is 0.25.
+  - **Amended bar:** at least +0.05 val recall at the out-of-fold 5% threshold over the same-protocol baseline, with
+    realised val false positives within 1.5 points of nominal.
+  - The base-plus deployable score meets it (0.347 vs 0.251, +0.096; realised val FPR 5.1% at nominal 5%) and is
+    **adopted for the relax-rule variants**.
+  - The reason is the protocol mismatch, not the result.
+- **Addendum 2, new parts:**
+  - Part 6, contour scores with the adopted score.
+  - Part 7, a preview of the new strip stopping rule (pinned band; a quick rerun of Part 5).
+  - Part 8, pre-staging of Part 4's graph-level changes, plus, once 7g's final band code exists, a read-only
+    cherry-pick checked bit for bit against 7g's bundles.
+  - Part 9 (optional), an annotation queue of 200 train contours (generated only, never labelled by me).
+  - Order 6, 7, 8, 9. Part 4's build stays on hold until the owner's go-ahead.
+- **Addendum 3, Part 10 (after Part 9):** external segmentation cues, one model at a time, lightest first:
+  1. a boundary detector;
+  2. a shadow detector;
+  3. a general semantic model;
+  4. a street-scene model with marking classes;
+  5. a material model.
+  - **Scope:** no intrinsic-decomposition models; CPU only. Each model's settings, features and thresholds are
+    registered before its first labelled computation. A report follows each model, with no waiting between models.
+  - **Obtaining models:** skip any that is gated, research-restricted, or would take over 60 min for all 80 without a
+    registered downscale. Separate environments where dependencies conflict.
+  - **Edge-level features only.**
+  - **Evaluation per model:** hard material edges and all lightness-like m vs shadows; AUC, recall at the out-of-fold
+    5% threshold, realised val FPR; the gain over the adopted score in a refit.
+  - **Combined refit:** includes each model whose single refit gains ≥ +0.02 val recall at 5%.

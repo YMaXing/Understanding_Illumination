@@ -1816,3 +1816,73 @@ The owner's pinned definition, registered verbatim (it supersedes an earlier rea
 - **Bundles:** the base and all six in outputs/phase8j/bundles.
   - Gate: region arrays, group ids, isd and w_geom_term byte-identical to illum_only_regions_v1; round trip through
     bundle_reader with the env-hash check; the bundle's w equals the evaluation's (SHA-256).
+- **Status (addendum 1):** on hold. Nothing is built on the pinned band. It resumes on the owner's go-ahead, with 7g's
+  band.
+
+### Addendum 2: amended adoption bar (owner ruling)
+
+- The score is adopted if val recall at the out-of-fold 5% threshold is ≥ the same-protocol baseline + 0.05 (the 8e
+  trees: 0.251), with the realised val shadow FPR within 1.5 points of nominal.
+- Adopted: the base-plus deployable score (outputs/phase8j/score/bplus/model_8e+seg_gbt.json; 0.347; realised FPR
+  0.051).
+
+### Part 6: contour scores with the adopted score
+
+- **Every step contour** (step.raw, ≥ 16 px, cues numbering) on all 80 images is scored. Features:
+  - 8f's contour-level v1 features (shadow_score.contour_features, from the Q2 points);
+  - plus the contour's seg_bshare and seg_sides from the base-plus masks (Part 1 definitions).
+  - A train image uses its fold model, a val image the full model.
+- **Thresholds:** the model's out-of-fold train thresholds at 1% and 5% shadow FPR (pair level, as fit).
+- **Reported per set:**
+  - the share of contours flagged (score ≥ t);
+  - the realised val shadow rates: pair level (the refit report), and contour level (the share of val shadow pairs
+    whose crossing contour's contour score is ≥ t).
+- **Cache:** outputs/phase8j/cscores/<stem>.npz (ids, logit) and thresholds.json, holding the thresholds and every
+  per-image file's SHA-256 (the 8f cache format). It feeds resolver score_lightness_seg (Part 8).
+
+### Part 7: preview of the new strip stopping rule (pinned band; to be rerun under the final band)
+
+- As Part 5, except that strips stop only at:
+  - material evidence (p_mat ≥ 0.5 within 2 px);
+  - sky, invalid or saturated pixels;
+  - the relaxation bands (R > 0) of step contours ≥ 16 px. These bands are the pinned band computed from the relaxed
+    nodes on graph step contours of ≥ 16 px alone. Bands of shorter contours are passed through.
+- **Region-clipped strips:** a strip's reach is the depth before the first stop or the first row where its centre
+  pixel leaves the start region (the majority label of its first row).
+  - A point falls back to local patches when its two start regions differ, or either is missing, or either strip
+    keeps < 8 pixels (7g's rule).
+- **Truncation-only strips:** the reach is the depth before the first stop. A point whose strip keeps < 8 pixels is
+  dropped (7g's rule).
+- **Reported for both:**
+  - mean reach; the share of strips reaching 32 px;
+  - for shadow pairs, the share whose nearest sample point within 8 px falls back (region-clipped) or is dropped
+    (truncation-only);
+  - the risk: the m weight of lightness-like m pairs with no material within 3 px whose edge point lies within 1 px of
+    a reached strip pixel (region-clipped: only pixels kept in the start region).
+
+### Part 8: pre-staging Part 4 (no w)
+
+- Per variant and image, the node-level changes are saved without computing w:
+  - B1 / B2: the nodes whose p_mat the score marks raise (resolver score_lightness_seg, the Part 6 cache, at the 1% /
+    5% thresholds);
+  - B3: the occlusion pixels added to the material evidence (weight-level, as registered for Part 4);
+  - B4: the relaxing nodes gated off (step contour < 16 px);
+  - B5: the nodes newly switched off at r_sub 4;
+  - B6: the nodes released by the loosened glossy release (8i radius 8, τ 2.5);
+  - and each variant's relaxing node set.
+- **7g's band:** 7g's band code (edge_pipeline/adaptive_band.py and its dependencies) is copied read-only from the main
+  checkout, with the source commit and file SHA-256s recorded. It is checked to reproduce 7g's
+  illum_only_regions_v1_adaptive bundles bit for bit on all 80. No variant's w is built until the owner's go-ahead.
+
+### Part 9: annotation queue (generated only; never labelled by the session)
+
+- **Candidates:** step contours (≥ 16 px) on the 60 train images.
+- **Order:**
+  - tier 1 = hard-material candidates: the contour relaxes under illum_only_regions_v1 (some relaxing node on it) and
+    its Part 6 score is shadow-like (logit < 0);
+  - within and after tier 1: score uncertainty (|logit| ascending);
+  - ties: disagreement between the segmentation cue and the score, |seg_bshare − σ(logit)| descending.
+  - The top 200.
+- **Outputs:** one crop per contour (its bounding box padded by 24 px, at least 96 × 96, the tone-mapped image, the
+  contour in colour); contact sheets grouped by image; a CSV with stem, contour id, rank, tier, logit, seg_bshare,
+  bounding box, crop file and an empty label column (material / shadow / both / unsure).
