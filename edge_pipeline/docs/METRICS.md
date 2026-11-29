@@ -1135,3 +1135,145 @@ Outputs: `edge_pipeline/outputs/phase8d_rev/`.
   - regions identical across the three arms;
   - **determinism:** each bundle's region hash equals the one recomputed in the independent evaluation run. No second
     bundle set (the owner's rule from this phase on).
+
+## Phase 8e (parallel): conservative regions, split-recovering linking, a combined score, sun feasibility (registered 2026-11-28, before the first labelled computation)
+
+Branch prep-8e. CPU only. Train + val only; the 42 and the 38 are reported separately. Phase 7d outputs are never read.
+Nothing is adopted; selection by loss-level Split comes after Phase 7d.
+
+Code: `edge_pipeline/regions_v5.py`, `regions_v4.py` (Part B), `shadow_score.py` (Part C), `sun.py` (Part E),
+`tools/phase8e.py`. Outputs: `edge_pipeline/outputs/phase8e/`.
+
+**Common to all parts:**
+- Names: shadow pairs = i, material = m, boundary = b, d_R / d_L as before.
+- ρ = Q2's per-image shadow depth (K = 1, the phase8d_rev ρ cache, SHA-checked).
+- **Candidate boundaries** (Parts A and C): unit edges with no material coverage (covered = 0) and step coverage
+  ≥ 0.5 of |Γ| (Γ pixels within 2 px of a relaxed, unsuppressed illumination node).
+- **Region-level evaluation** (Parts A, B, C), against v1 and v3 at β 4 (rebuilt in the same run):
+  - false merges (m + b, m by class, b) with paired Δ vs v1 (also on lightness-like m);
+  - shadow-pair splits by Part T class (final state; added keep-splits count as cannot-links). Inherited = b1 + b2,
+    direct = a + b3 + b4, as shares of all i weight;
+  - the share of the Phase 8b traced splits restored, by class;
+  - regions per image and the area quantiles;
+  - weighted rates with 95% image-bootstrap CIs.
+
+### Part A: depth keep-split rule on regions v1
+
+- **Rule:** a candidate boundary becomes a direct keep-split (an added cannot-link before v1's merge; order unchanged;
+  no repair) if its contour-level depth d_c differs from ρ by more than δ.
+  - The contour is the majority contour id of the Q2 darkening points within 4 px of the boundary's Γ.
+  - d_c is the median depth of all that contour's darkening points.
+  - No point within 4 px: the depth rule does not apply.
+- **With the bound flags:** also if the corrected bound fires at unit level: the darker unit's robust level · n̄ + |ρ|
+  − anchor_med > 0, with n̄ = unit(isd_u + isd_v) and anchor_med Q2's per-image anchor along the median ISD.
+- **Grid:** δ ∈ {0.5, 0.75, 1.0} × bound {off, on}: 6 configs.
+- **Bundles:** each config × 3 arms × 80.
+
+### Part B: one restricted repair retry on regions v1
+
+- **Base:** merge_rule tiered with order "v1": v1's ascending-D_mu order, refusals and veto. A label-free check on 2
+  images, and a unit test, show it reproduces v1's regions exactly when repair is off.
+- **Repair:** on a cannot-link refusal with a candidate edge, the conflict cycle is built as in Phase 8d V2.
+  - Repair only if the cycle holds a boundary that continues an H29 contour (an endpoint within 5 px of its Γ, the
+    contour's outward direction within 20° of Γ's tangent) and has step-covered or covered pixels. "Never undo a
+    boundary with no step and no material evidence" is read that way.
+  - Undo only one such boundary per repair. If several qualify: the largest |depth − ρ| (or the raw jump without
+    points), then the smallest support, then unit ids.
+  - The undone boundary becomes a cannot-link. The candidate merges if no cannot-link remains, else the refusal stays.
+- **Keep criterion** (all 80 images pooled):
+  - among the undone boundaries crossed by an annotated pair's segment, those crossed by material (m) pairs ≥ 2 × those
+    crossed by shadow (i) pairs (and > 0);
+  - the drop in inherited splits (b1 + b2, weighted share of i) exceeds the rise in direct splits (a + b3 + b4).
+  - **Fail:** repair is recorded as dropped, and no bundles are written.
+- **Reported:** Part A's evaluation, plus the repair counts and the crossing counts (m, b, i).
+
+### Part C: combined shadow-vs-material score
+
+- **Features** (label-free; shadow_score.py; for a pair from its patches and its crossing step contour, for a boundary
+  from its Γ and its units):
+  - **match:** |s − ρ|. s is the pair-scale along-n step: the pair's patch medians, or for a boundary the median of the
+    Q2 darkening points within 4 px of Γ;
+  - **margin:** dark·n̄ + |ρ| − anchor_med (the dark patch, or the darker unit's robust level);
+  - **edge softness:** r42, r82 and peak σ, from the step pixels within 3 px of the edge point, or within 2 px of Γ;
+  - **angle:** the ISD angle from grey;
+  - **D:** the median mat.fine_D over the crossing contour (the step.raw contour, ≥ 16 px, holding most of those step
+    pixels);
+  - **dZ:** the median |geom.depth_dZ| (network resolution, nearest-upsampled) over that contour;
+  - **length:** log(1 + the contour's pixel count);
+  - **nostep:** 1 if there is no step pixel within 3 px of the edge point (pairs; always 0 for candidate boundaries).
+- **Labels:** lightness-like m = 1, i = 0. Chromatic m and b are scored for reference (AUC against i).
+- **Models:**
+  - L2 logistic: standardised by training mean / SD over non-missing values, missing → 0, plus three missing
+    indicators (match, softness, contour). C = 1.
+  - Gradient-boosted trees (numpy): 100 trees, depth 3, learning rate 0.1, ≥ 20 per leaf, L2 leaf penalty 1, 32
+    quantile bins. Missing → the training median, plus the same indicators.
+  - No tuning.
+- **Training:** 5-fold cross-validation by image on the 60 train images. Folds: a rng(0) permutation of the sorted
+  train stems, fold = position mod 5. The out-of-fold scores give the train report; the model fit on all 60 scores
+  val.
+- **Reported:** AUC (95% image-bootstrap CIs), recall at shadow FPR 1 / 5 / 10%, and feature importances (the logistic
+  |standardised weight|, the trees' gain share). For train (out of fold), val, the 42 and the 38.
+- **Keep-split rule on regions v1:**
+  - a candidate boundary becomes a direct keep-split if its score exceeds t;
+  - t is the (1 − f) quantile of the out-of-fold train scores of the shadow pairs, f ∈ {0.01, 0.05};
+  - a train image uses its out-of-fold fold model, a val image the full model;
+  - the model is the one with the higher out-of-fold train AUC (ties → logistic).
+  - Two configs; Part A's evaluation; bundles.
+
+### Part D: ratio-gated linking
+
+- **Nodes:** linkable S1 units (area ≥ A_min, statistics, the 8a texture energy). Robust level = median core log-RGB;
+  ISD = median core isd.
+- **Unit link:** d = max(D_mu/τ_c, D_tg/τ_c, min(|Δ·n̄|/0.1, |s − ρ|/δ_link)) ≤ 1, where:
+  - D_mu is the shared ISD-aware chroma distance, and D_tg the 8a texture match;
+  - Δ = level_u − level_w, n̄ = unit(isd_u + isd_w);
+  - s = (darker − brighter)·n̄;
+  - in words: texture and chroma match, and either the same light (|Δ·n̄| ≤ 0.1) or a lit–shadow pair whose step is
+    within δ_link of ρ.
+- **Unit groups:** average or complete linkage cut at 1 (never single).
+- **Region groups:**
+  - two S2 regions are linked when a unit link (one unit group, d ≤ 1) joins them;
+  - groups are the connected components, with links added in order (more unit links first);
+  - guard: no group holds two regions sharing a directly covered material boundary, i.e. a v1 keep_split unit edge
+    between them (equivalently, no group holds two units sharing one). Part A's depth keep-splits are not part of the
+    guard.
+- **Grid:** δ_link ∈ {0.3, 0.5} × τ_c ∈ {2 (lo), 1 (lo/2)} × linkage {average, complete}, on three region bases: v1,
+  Part A δ 0.5 and Part A δ 1.0 (no bound flags).
+- **Metrics** (pairs whose ends lie in different S2 regions of the base):
+  - recovery of split shadow pairs (weighted);
+  - link-induced false links on m (weighted) and d_L (count, rate);
+  - pooled false links on m ∪ d_L (unweighted);
+  - d_R recall;
+  - lightness-like and chromatic separately.
+- **Selection per base** (train, point estimates):
+  - admissible iff pooled false links ≤ 0.05 and d_L false links ≤ 2;
+  - max recovery;
+  - ties: d_R recall, smaller δ_link, smaller τ_c, complete.
+  - Confirmed on val with CIs.
+- **Bundles:** each base's pick × 3 arms × 80. The bundle group ids are the groups.
+- **Determinism:** the region outputs, with groups, are recomputed in an independent pool.
+
+### Part E: sun-direction feasibility (go / no-go)
+
+- **Fit** (sun.py; network resolution of the DA3 maps):
+  - y = log-RGB · n_med, with n_med the image's median bundle ISD and the image area-downsampled;
+  - pixels: valid normal, non-sky and valid, inside v1 regions with ≥ 1% of the image area; at most 20,000 by regular
+    stride;
+  - model y = c_r + log(1 + k·max(0, n·s)), i.e. I ∝ R (E_sky + E_sun max(0, n·s));
+  - grid: s on the upper hemisphere (up = −y; the normals' frame has y down, checked label-free on floors) in 2° steps
+    of elevation and azimuth; k ∈ {0.5, 1, 2, 4, 8, 16, 32, 64}. 32 and 64 were added label-free: both smoke images
+    hit 16.
+  - Fit quality: R²_gain = 1 − SSE / SSE_null (region means alone).
+  - **A fit fails** if R²_gain < 0.05, or with < 2,000 pixels or no large region.
+- **Early stop:** if fits fail on more than half of the 80 images, the verdict is "no-go" and nothing more runs.
+- **Cast shadows:**
+  - back-project D with the stage_a GeoCalib intrinsics (f = (fx s_x + fy s_y)/2, c = corner centre × s), or a 60°
+    horizontal FOV if they are missing or the stored frame was rotated;
+  - march 40 steps along s (t = 0.05–2.0 × the pixel's depth);
+  - shadowed if a step projects inside the image onto a non-sky pixel nearer by more than 0.02 × depth + 0.05.
+  - Surfaces facing away from s (attached shadows) count as shadowed.
+- **Alignment score per pair:** |shadowed share of end A's patch − end B's| (the mask nearest-upsampled to full
+  resolution).
+  - AUC: shadow pairs (positive) vs lightness-like m, on the 42 and the 38, with CIs.
+  - Pairs in images whose fit failed are excluded; coverage is reported.
+- **Go criterion:** AUC ≥ 0.75 on both sets.

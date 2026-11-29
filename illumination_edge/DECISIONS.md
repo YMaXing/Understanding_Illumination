@@ -7157,3 +7157,45 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
 - **Ruling 3:** orientation groups for the shadow depth are dropped. One ρ per image is used.
 - **Ruling 4:** every existing variant bundle is kept until the loss-level selection after Phase 7d. The outputs of the
   first, truncated Phase 8d run (outputs/phase8d/, 15 GB) are deleted, after confirming DECISIONS.md records that run.
+
+## 2026-11-28: Phase 8e (parallel): housekeeping and registration (before the first labelled computation)
+
+- **Housekeeping (ruling 4):** outputs/phase8d/ is deleted, 15 GB.
+  - That run is recorded in DECISIONS.md on branch prep-8d-first: its registration and results entries ("Phase 8d
+    (parallel): Phase 8c findings recorded; …" and "… results, Parts A, B and E"), with output SHA-256s matching the
+    files on disk before deletion (bundles.json `1e0efdcc…`, eval.json `84656bfc…`, r3.json `d2dc5816…`).
+  - This branch's line notes it in the revised Phase 8d entry.
+  - **[flag, mine]** prep-8d-first is not an ancestor of prep-8e. Its entries survive only if that branch is kept or
+    merged.
+- **Code:** ac81462, before any labelled computation. 135 edge_pipeline tests pass, 3 new:
+  - the logistic and tree models fit separable data and rank the right feature first;
+  - the tiered builder in v1 order without repair equals v1;
+  - the sun directions and a synthetic cast shadow.
+  - The new policy fields are hashed only when they differ from their defaults, so every earlier config and region hash
+    is unchanged (the existing pinned tests pass).
+- **Label-free work before this entry** (2 smoke images, outputs in the scratchpad; no annotation read):
+  - **Part B's base:** the tiered builder in v1 order reproduces v1's regions exactly on both images.
+  - **Part A:** δ 0.5 adds 238 / 420 keep-splits (regions 148 → 206, 95 → 174).
+  - **Part B:** only 7–9 repairs complete per image; most refusals have no P2 boundary on the cycle.
+  - **Part D:** 0.1 s per linking config.
+  - **Part E:** 22 s per image. R²_gain 0.07 and 0.22, and both fits chose k = 16, the top of the first grid, so the k
+    grid was extended to 64 before registration. About 40% of pixels are predicted shadowed (attached shadows
+    included).
+- **Definitions, grids, criteria and hyperparameters:** METRICS.md "Phase 8e (parallel)".
+- **Choices (mine):**
+  - **Part A:** "contour-level darkening" is the median depth of the whole crossing contour's Q2 points; the bound is
+    applied at unit level.
+  - **Part B:**
+    - The base is the tiered builder in v1 order, so the forest exists.
+    - A P2 boundary also needs step or material coverage.
+    - Among several qualifying boundaries, P3 then P4 choose.
+    - The criterion is pooled over the 80 images, with m pairs as "material pairs".
+  - **Part C:**
+    - Pairs and boundaries share one feature set at pair scale (the boundary's depth from the Q2 points near it), and
+      the margin uses the per-image anchor for both.
+    - The keep rule uses the model with the higher out-of-fold train AUC.
+    - **[flag, mine]** Pair features (patches) and boundary features (units, Γ) are similar but not identical, so the
+      rule's realised false-positive rate on boundaries can differ from the pair-level t.
+  - **Part D:** the guard is v1's material keep_split only, and region links need one unit link.
+  - **Part E:** the hemisphere is "up" in the camera frame (no gravity correction); attached shadows count; the score is
+    the difference in shadowed patch share; failed-fit images are excluded from the AUC.
