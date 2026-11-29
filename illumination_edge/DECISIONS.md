@@ -7597,3 +7597,84 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
     candidates were released.
   - **Part 2:** the step response is the detector's two-sided step test without its Canny stage, at σ 8, 16, 32; σ 32
     is beyond the detector's own scales (2–16). Concavity is relative to each image's own 90th percentile.
+
+## 2026-11-29: Phase 8h (parallel): results, Parts 4, 5, 3, 2, 1 (branch prep-8h; diagnostics only; stopped after Part 1)
+
+- **Outputs** (edge_pipeline/outputs/phase8h/, not committed; SHA-256): part4.json `2c105d88…`, part5.json `8918c279…`,
+  part3.json `89bce1fd…`, part2.json `4cd52eff…`, part1.json `bb7e0470…`, part1_contact_sheet.png `f4ae45d3…`,
+  step_out.json `8df71abf…`; per-image records in records/ (2.7 MB). Code at f14fc4f, plus 26079ba (an empty-group
+  guard in the share helper, needed because the 38 has no glossy image).
+- **Part 4, what the relaxed material edges are** (weight shares of the relaxed m pairs; illum_only_regions_v1):
+  - Relaxed m pairs: the 42 718 of 1,985; the 38 206 of 622.
+  - **The 42:** A, misclassified own edge, 0.53; B, release 0.01; C, collateral 0.35; D, offset 0.07; E, other 0.03.
+  - **The 38:** A 0.47, B 0.02, C 0.40, D 0.08, E 0.03.
+  - By m class: lightness-like pairs are mostly A (0.63 on the 42, 0.54 on the 38; C 0.28 / 0.33). Chromatic pairs are
+    mostly C (0.72 / 0.73; A 0.07 / 0.12).
+  - Glossy vs non-glossy (the 42): A 0.49 vs 0.56, C 0.36 vs 0.34; no real difference.
+  - C splits about evenly between a crossing contour (> 30°) and a parallel one 2–5 px away (the 42: 106 vs 125 by
+    weight).
+  - **Class A and the score:** the validated 5% threshold is 3.296 (log-odds; 482 val shadow pairs). The train 5%
+    threshold recomputed here equals Phase 8g's 2.613. Median A score: −0.39 (the 42) and −0.31 (the 38). At the
+    threshold, 2 of 339 A pairs (the 42) and 0 of 86 (the 38) are flagged.
+  - **Reading:** half of the relaxed material weight is a material edge that the step detector fires on and the
+    material detector misses entirely (no evidence within 6 px). Another third is collateral relaxation from a nearby
+    or crossing step contour. Releases contribute almost nothing. The score cannot separate the A edges from shadows
+    at a validated false-positive rate.
+- **Part 5, geometry as a complement** (coincidence within 3 px of the edge point; weights):
+  - **Material pairs with no material evidence near the crossing that a channel coincides with:** occlusion 0.017
+    (the 42) / 0.203 (the 38); fold 0.245 / 0.222; Laplacian 0.409 / 0.569.
+  - **As material evidence** (undetected m weight added vs shadow weight marked as material):
+    - occlusion: the 42 10.8 vs 24.8; the 38 44.3 vs 3.5;
+    - fold: 157.6 vs 184.9; 48.5 vs 44.5;
+    - Laplacian: 263.1 vs 549.6; 124.2 vs 119.2.
+    - Nearly all of the marked shadow weight is relaxed now and would be lost.
+  - **As an illumination candidate** (missed shadow weight added vs m weight newly relaxed):
+    - occlusion: 0.5 vs 58.8; 0 vs 41.3;
+    - fold: 5.5 vs 96.8; 3.2 vs 57.4;
+    - Laplacian: 46.5 vs 230.1; 3.7 vs 188.6.
+  - Relaxed class-A pairs coinciding: occlusion 0.02 / 0.26, fold 0.29 / 0.27, Laplacian 0.46 / 0.67.
+  - **Reading:** no channel is a clean complement. As material evidence, only occlusion on the 38 adds clearly more
+    material than shadow. Fold is about even on the 38 and worse on the 42. The Laplacian channel coincides with much
+    of everything, shadows included. As an illumination candidate, every channel relaxes 5× (Laplacian, the 42) to over 100×
+    (occlusion) more material weight than the missed shadow weight it would recover.
+- **Part 3, why shadows are missed** (missed shadow pairs, weights):
+  - The 42: 129 pairs (weight 111.6); missed-shadow rate glossy 0.065, non-glossy 0.021. The 38: 47 (24.7), no glossy
+    image.
+  - **Classes:** every missed shadow is either without a step response or switched off by material evidence; no pair
+    is partly relaxed or other.
+    - The 42 glossy: switched off 0.68, no step 0.32. The 42 non-glossy: no step 0.60, switched off 0.40.
+    - The 38: no step 0.64, switched off 0.36.
+  - **Switched off, why the material stayed:** every suppressing pixel was an H35-SB candidate. This holds by
+    construction: candidates are the H29 pixels within 2 px of a step pixel, which is exactly what suppresses.
+    The release failed because of the surface fit (no positive offset S, or undefined) or D(S) ≥ 2, never the cosine
+    test:
+    - the 42: 0.52 surface fit, 0.48 D(S) ≥ 2 (glossy 0.50 / 0.50);
+    - the 38: 0.82 surface fit, 0.18 D(S) ≥ 2.
+  - **Reading:** glossy images miss shadows mainly because material evidence sits on the shadow edge and H35-SB cannot
+    fit a shadow-explaining offset there. Non-glossy misses are mostly edges without a step response.
+- **Part 2, what no-step shadow pairs look like:**
+  - The 42: 108 pairs (weight 61.9). The 38: 68 (30.6).
+  - **Registered classes:** wide penumbra 0.92 (the 42) and 0.96 (the 38); shallow, offset, concavity and other share
+    the rest (≤ 0.04 each).
+  - They are strong shadows, not shallow ones: median darkening −1.77 / −1.84.
+  - **[flag, mine; post-hoc, descriptive]:** the "wide penumbra" class is inflated by the classes' order. Its test
+    passes at σ 8 too for most pairs (median σ 8 response 0.63 and 0.82, above ln 1.4). It also reaches a step that
+    sits a few pixels away:
+    - 79% (the 42) and 84% (the 38) of the no-step weight has a step pixel 3–8 px from the labelled edge point;
+    - only 18% (the 42) and 9% (the 38) respond at σ 16 / 32 but not at σ 8, the signature of a genuinely wide
+      penumbra.
+    - Most no-step shadow pairs are therefore offset: the detector found the shadow edge, 3–8 px from where it was
+      labelled.
+- **Part 1, shadow pairs crossing occlusion edges:**
+  - The 42: 29 pairs (weight 38.5), 20 at the edge (≤ 3 px), 9 elsewhere on the segment. The 38: 3 pairs, all at the
+    edge.
+  - 31 of the 32 are relaxed now.
+  - 9 of the 20 at-edge pairs on the 42 come from one image (taiwei_cui_084).
+  - Contact sheet: outputs/phase8h/part1_contact_sheet.png.
+  - From the crops (my reading, not scored): most at-edge cases are shadows cast along an object's lip or contact line
+    (a ledge over a pool, a post's base), where the depth edge and the shadow boundary coincide.
+- **Flags, mine:**
+  - Part 3's "was it a candidate" split is uninformative by construction (see above).
+  - Part 2's class order makes "wide penumbra" absorb offset pairs. The post-hoc breakdown above is descriptive.
+  - Part 4's material-boundary orientation is the normal to the pair segment. For pairs drawn obliquely across the
+    edge, θ is overstated, which moves pairs from A/D to C.
