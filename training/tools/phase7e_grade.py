@@ -169,9 +169,12 @@ def trajectories(G, runs, stems, imgs, st):
             for s in stems:
                 f = p / "snaps" / f"{s}_it{k}.npz"
                 if not f.exists():
-                    f = p / "snaps" / f"{s}_stop.npz"                # stopped before k
-                    if not f.exists() or recs[s]["stopped_at"] > k:
+                    stop = recs[s]["stopped_at"]                       # stopped before k: its final solution stands
+                    if stop > k:
                         raise SystemExit(f"{p.name} {s}: no snapshot for {k}")
+                    f = p / "snaps" / (f"{s}_it{stop}.npz" if stop in SNAPS else f"{s}_stop.npz")
+                    if not f.exists():
+                        raise SystemExit(f"{p.name} {s}: no final solution file for stop {stop}")
                 X[s] = np.load(f)["x"].astype(np.float64)
             res = G.grade({s: G.log_I[s] - imgs[s].logL(X[s]) for s in stems})
             rows = PG.compact(res)
