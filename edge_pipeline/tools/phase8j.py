@@ -487,14 +487,203 @@ def cmd_part1(a):
     print("\n".join(L))
 
 
+def cmd_part2(a):
+    """Refits on the variant masks that exist; base-plus timing from its 3-image run; the registered choice for Part 4."""
+    S = dict(variants={})
+    P1 = json.loads((OUT / "part1.json").read_text())
+    S["variants"]["current"] = {k: P1[k] for k in ("adopt", "val_recall5", "model_file", "model_sha256")}
+    L = ["# Phase 8j Part 2: segmentation variants", ""]
+    for v, title in (("log", "log tone map, SAM 2.1 small"), ("bplus", "SAM 2.1 base-plus")):
+        n = len(list(MASKS[v].glob("*.npz")))
+        if n < 80:
+            S["variants"][v] = dict(ran=False, n_masks=n)
+            continue
+        R = refit(v, a.workers)
+        S["variants"][v] = dict(ran=True, **{k: R[k] for k in ("adopt", "val_recall5", "model_file", "model_sha256")}, models=R["models"])
+        L += render_refit(R, f"Variant: {title}") + [""]
+    t = OUT / "sam_bplus" / "timing.json"
+    if t.exists():
+        S["bplus_timing"] = json.loads(t.read_text())
+    meets = {v: e["val_recall5"] for v, e in S["variants"].items() if e.get("adopt")}
+    S["choice"] = max(meets, key=meets.get) if meets else "8e"
+    S["rule"] = "among the variants meeting the adoption rule, the highest val recall at the out-of-fold 5% threshold; none → the 8e score"
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "part2.json").write_text(txt)
+    L = L[:1] + ["", f"part2.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.", ""] + L[1:]
+    if "bplus_timing" in S:
+        bt = S["bplus_timing"]
+        L += [f"Base-plus timing (3 images, CPU): {bt['per_image_s']} s per image; projected 80 × mean = {bt['projected_min']:.1f} min "
+              f"(limit 60): {'run' if bt['projected_min'] <= 60 else 'skipped'}."]
+    L += ["", "| variant | val recall @ OOF 5% (trees + segmentation) | meets 0.42 |", "|---|---|---|"]
+    for v, e in S["variants"].items():
+        L.append(f"| {v} | " + (f"{e['val_recall5']:.3f} | {e['adopt']} |" if "val_recall5" in e else f"not run ({e.get('n_masks', 0)} masks) | — |"))
+    L += ["", f"**Registered choice for Part 4: {S['choice']}.**"]
+    (OUT / "part2.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
+def cmd_bptime(a):
+    """Projection from the 3-image base-plus run's per-image times (run separately with tools/phase8i_sam.py)."""
+    sec = [json.loads((MASKS["bplus"] / f"{j['stem']}.npz.json").read_text())["seconds"] for j in json.loads((OUT / "sam_bplus" / "jobs_timing.json").read_text())]
+    T = dict(per_image_s=[round(x, 1) for x in sec], mean_s=float(np.mean(sec)), projected_min=float(80 * np.mean(sec) / 60))
+    (OUT / "sam_bplus" / "timing.json").write_text(json.dumps(T, indent=1))
+    print(json.dumps(T))
+
+
+# ---------------------------------------------------------------- Part 4: bundle variants on the adaptive band
+B_NAMES = ("B1", "B2", "B3", "B4", "B5", "B6")
+
+
+def b_config(name, choice):
+    """(config name, config hash) of variant name on the adaptive base."""
+    from edge_pipeline.resolvers.h35sb_glossy import cache_dir
+    cname = f"illum_only_regions_v1_adaptive_{name}"
+    head = f"illum_only_regions_v1 with the adaptive band plus variant {name} (Phase 8j Part 4, parallel)."
+    if name in ("B1", "B2"):
+        f = 0.01 if name == "B1" else 0.05
+        if choice != "8e":
+            raise SystemExit("a segmentation score was chosen: its contour-score cache and resolver are needed first")
+        sha = file_sha256(SRC.OUT / "phase8f" / "cscores" / "thresholds.json")
+        res = ["  - name: score_lightness       # Phase 8j B1/B2: the 8e score in the relax rule (out-of-fold threshold)", "    enabled: true",
+               "    params:", f"      fpr: {f}", f"      cache_sha256: \"{sha}\"", ""]
+        return cname, make_config(cname, head + f" Score: 8e trees at the out-of-fold {f:g} shadow-FPR threshold.", resolvers=res)
+    if name == "B3":
+        return cname, make_config(cname, head + " Occlusion as material evidence.", policy_lines=["extra_material: occlusion             # Phase 8j B3"])
+    if name == "B4":
+        return cname, make_config(cname, head + " No relaxation for step contours < 16 px.", policy_lines=["min_relax_len: 16                    # Phase 8j B4"])
+    if name == "B5":
+        return cname, make_config(cname, head + " Switch-off radius 4 px.", replace={"r_sub:": "r_sub: 4.0                              # Phase 8j B5"})
+    sha = file_sha256(cache_dir(8.0, 2.5) / "manifest.json")
+    res = ["  - name: h35sb_glossy          # Phase 8j B6: glossy-only loosened release (radius 8, tau 2.5)", "    enabled: true", "    params:",
+           "      radius: 8.0", "      tau: 2.5", f"      cache_sha256: \"{sha}\"", ""]
+    return cname, make_config(cname, head + " Loosened glossy release (8i radius 8, τ 2.5).", resolvers=res)
+
+
+def _b_eval_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    import phase6_ab as P6
+    from edge_pipeline import config as CF
+    from edge_pipeline import labels as LB
+    from edge_pipeline import pipeline as PL
+    from edge_pipeline.hashing import array_sha256
+    setname, stem, pairs, cnames = job
+    ang = LB.angle_classes(setname, stem, pairs)
+    cls = {p["t"]: ang[p["t"]][1] for p in pairs if p["type"] == "m"}
+    c8 = {r["t"]: r["p4"]["cls"] for r in json.loads((R8H / f"{stem}.json").read_text())["pairs"] if "p4" in r}
+    glossy = bool(SRC.split_table()[stem].get("glossy_pool"))
+    runs = {nm: PL.run(CF.load(CFG_DIR / f"{nm}.yaml"), setname, stem) for nm in [ADAPT] + cnames}
+    a0 = runs[ADAPT].out.relaxed
+    reg0 = runs[ADAPT].regions.content_hash()
+    out = dict(set=setname, stem=stem, glossy=glossy, arms={})
+    for nm, run in runs.items():
+        w = run.out.w
+        cm = HA.combined_cells(w, pairs)
+        out["arms"][nm] = dict(merged=P6.decorate(cm, cls), contour=P6.decorate(HA.combined_cells(w, pairs, long_rule=HA.contour_long_on(w < 0.5, a0)), cls),
+                               w_sha256=array_sha256(w), regions_equal=run.regions.content_hash() == reg0, relaxed_share=float((w < 0.5).mean()),
+                               by_class={c: float(sum(p["w4"] for p in pairs if c8.get(p["t"], "none") == c and cm[p["t"]]["wrel_long"])) for c in ("A", "B", "C", "D", "E", "none")},
+                               glossy_missed=float(sum(p["w4"] for p in pairs if p["type"] == "i" and not cm[p["t"]]["wrel"])) if glossy else 0.0)
+    return out
+
+
+def cmd_part4(a):
+    import phase6_ab as P6
+    T = labels()
+    choice = json.loads((OUT / "part2.json").read_text())["choice"]
+    hs = dict(b_config(n, choice) for n in B_NAMES)
+    cnames = sorted(hs)
+    res = pool(_b_eval_one, [(s, t, T[(s, t)], cnames) for s, t in SRC.jobs_42() + SRC.jobs_38()], a.workers)
+    forms = P6.forms()
+    S = dict(choice=choice, config_hash=hs, per_set={}, w_sha256={r["stem"]: {nm: x["w_sha256"] for nm, x in r["arms"].items()} for r in res},
+             regions_equal={nm: int(sum(r["arms"][nm]["regions_equal"] for r in res)) for nm in cnames})
+    rows = (("recall_pf", "recall"), ("conf_long_pf", "confusion"), ("recall_cont", "recall (cont.)"), ("conf_long_cont", "confusion (cont.)"),
+            ("conf_long_pf_within_lightness", "conf. lightness m"), ("conf_long_pf_within_chromatic", "conf. chromatic m"))
+    L = ["# Phase 8j Part 4: bundle variants on the adaptive band (illum_only, regions v1)", "",
+         f"Score for B1/B2: {choice}. Δ = variant − adaptive base, weighted [paired 95% CI] (unweighted). Merged-band rule; the contour rule's confusion Δ last.", ""]
+    for k, R in sets_of(res).items():
+        idx = HA.boot_index(len(R))
+        Pb = {rule: HA.per_image([r["arms"][ADAPT][rule] for r in R], forms) for rule in ("merged", "contour")}
+        E = dict(base=dict(rates=HA.rate_table(Pb["merged"], idx), by_class={c: float(sum(r["arms"][ADAPT]["by_class"][c] for r in R)) for c in ("A", "B", "C", "D", "E", "none")},
+                           glossy_missed=float(sum(r["arms"][ADAPT]["glossy_missed"] for r in R)), relaxed_share=float(np.median([r["arms"][ADAPT]["relaxed_share"] for r in R]))))
+        for nm in cnames:
+            Pn = {rule: HA.per_image([r["arms"][nm][rule] for r in R], forms) for rule in ("merged", "contour")}
+            E[nm] = dict(delta={rule: HA.delta_table(Pn[rule], Pb[rule], idx) for rule in ("merged", "contour")},
+                         by_class={c: float(sum(r["arms"][nm]["by_class"][c] for r in R)) for c in ("A", "B", "C", "D", "E", "none")},
+                         glossy_missed=float(sum(r["arms"][nm]["glossy_missed"] for r in R)), relaxed_share=float(np.median([r["arms"][nm]["relaxed_share"] for r in R])))
+        S["per_set"][k] = E
+        b = E["base"]["rates"]
+        L += [f"## The {k}", "", f"Adaptive base: recall {b['recall_pf']['w']['value']:.3f}, confusion {b['conf_long_pf']['w']['value']:.3f}; median relaxed share "
+              f"{E['base']['relaxed_share']:.3f}.", "", "| variant | " + " | ".join(lab for _, lab in rows) + " | confusion, contour rule |", "|" + "---|" * (len(rows) + 2)]
+        for nm in cnames:
+            d = E[nm]["delta"]["merged"]
+            dc = E[nm]["delta"]["contour"]["conf_long_pf"]["w"]
+            L.append(f"| {nm.split('_')[-1]} | " + " | ".join(f"{d[key]['w']['value']:+.4f} [{d[key]['w']['ci95'][0]:+.4f}, {d[key]['w']['ci95'][1]:+.4f}] ({d[key]['u']['value']:+.4f})" for key, _ in rows)
+                     + f" | {dc['value']:+.4f} [{dc['ci95'][0]:+.4f}, {dc['ci95'][1]:+.4f}] |")
+        L += ["", "Relaxed m weight by Phase 8h class (own edge A, release B, collateral C, offset D, other E, none = no 8h class), and glossy missed-shadow weight:", "",
+              "| arm | A | B | C | D | E | none | glossy missed |", "|---|---|---|---|---|---|---|---|"]
+        for nm in ["base"] + cnames:
+            e = E[nm]
+            L.append(f"| {'adaptive base' if nm == 'base' else nm.split('_')[-1]} | " + " | ".join(f"{e['by_class'][c]:.1f}" for c in ("A", "B", "C", "D", "E", "none")) + f" | {e['glossy_missed']:.1f} |")
+        L.append("")
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "part4.json").write_text(txt)
+    L.insert(1, "")
+    L.insert(2, f"part4.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.")
+    (OUT / "part4.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
+def _b_bundle_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline import bundle_reader as BR
+    from edge_pipeline import config as CF
+    from edge_pipeline import pipeline as PL
+    from edge_pipeline import writer as WR
+    from edge_pipeline.hashing import array_sha256
+    from edge_pipeline.provenance import LOCK
+    cname, setname, stem, out_dir = job
+    cfg = CF.load(CFG_DIR / f"{cname}.yaml")
+    run = PL.run(cfg, setname, stem)
+    b = WR.bundle_from_run(run, cfg, created=CREATED)
+    b.write(out_dir)
+    lock = file_sha256(LOCK)
+    r = BR.read_bundle(out_dir, stem, expect_env_hash=lock)
+    with np.load(Path(out_dir) / f"{stem}.npz") as z:
+        na = {k: z[k] for k in z.files}
+    with np.load(V1B / BASE / f"{stem}.npz") as z:
+        oa = {k: z[k] for k in z.files}
+    keys = sorted(k for k in oa if k.startswith("region/")) + ["group_ids", "isd", "w_geom_term"]
+    same = all(k in na and na[k].dtype == oa[k].dtype and na[k].shape == oa[k].shape and na[k].tobytes() == oa[k].tobytes() for k in keys)
+    return dict(config=cname, stem=stem, content_hash=b.content_hash(), w_sha256=array_sha256(b.w), reader_ok=r["content_hash"] == b.content_hash(),
+                env_hash_is_lock=b.provenance["env"]["env_hash"] == lock, base_arrays_identical=bool(same))
+
+
+def cmd_bundles4(a):
+    E = json.loads((OUT / "part4.json").read_text())
+    cnames = [ADAPT] + sorted(E["config_hash"])
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    r1 = pool(_b_bundle_one, [(c, s, t, str(OUT / "bundles" / c)) for c in cnames for s, t in jobs], a.workers)
+    keys = ("reader_ok", "env_hash_is_lock", "base_arrays_identical", "w_equals_eval")
+    for r in r1:
+        r["w_equals_eval"] = E["w_sha256"][r["stem"]][r["config"]] == r["w_sha256"]
+    S = {c: dict(n=sum(1 for r in r1 if r["config"] == c), **{k: sum(r[k] for r in r1 if r["config"] == c) for k in keys},
+                 sha256_sorted_content_hashes=hashlib.sha256("\n".join(sorted(f"{r['stem']}:{r['content_hash']}" for r in r1 if r["config"] == c)).encode()).hexdigest())
+         for c in cnames}
+    S["pass"] = all(S[c][k] == len(jobs) for c in cnames for k in keys)
+    (OUT / "bundles4.json").write_text(json.dumps(dict(summary=S, run1=r1), indent=1))
+    print(json.dumps(S, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("band", "gate6", "part5", "samprep", "part1"):
+    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
-    dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1)[a.cmd](a)
+    dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
+         part4=cmd_part4, bundles4=cmd_bundles4)[a.cmd](a)
 
 
 if __name__ == "__main__":
