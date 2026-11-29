@@ -675,15 +675,45 @@ def cmd_bundles4(a):
     print(json.dumps(S, indent=1))
 
 
+# ---------------------------------------------------------------- Part 3 check against 7g (read-only)
+G7 = SRC.CODEBASE.parent / "codebase" / "edge_pipeline" / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_adaptive"
+
+
+def _check7g_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    setname, stem = job
+    _, _, _, out, _, _ = adaptive_state(setname, stem)
+    with np.load(G7 / f"{stem}.npz") as z:
+        w7 = z["w"]
+    w = out.w
+    d = np.abs(w.astype(np.float64) - w7.astype(np.float64))
+    return dict(stem=stem, equal=bool(w.dtype == w7.dtype and np.array_equal(w, w7)), n_diff=int((d > 0).sum()), max_abs=float(d.max()),
+                pass_fail_diff=int(((w < 0.5) != (w7 < 0.5)).sum()), relaxed_mine=float((w < 0.5).mean()), relaxed_7g=float((w7 < 0.5).mean()),
+                mine_lower=int((w < w7).sum()), mine_higher=int((w > w7).sum()))
+
+
+def cmd_check7g(a):
+    res = pool(_check7g_one, SRC.jobs_42() + SRC.jobs_38(), a.workers)
+    meta = json.loads((G7 / f"{res[0]['stem']}.json").read_text())
+    S = dict(n=len(res), equal=int(sum(r["equal"] for r in res)), n_diff_pixels=int(sum(r["n_diff"] for r in res)),
+             pass_fail_diff_pixels=int(sum(r["pass_fail_diff"] for r in res)), max_abs=float(max(r["max_abs"] for r in res)),
+             mine_lower=int(sum(r["mine_lower"] for r in res)), mine_higher=int(sum(r["mine_higher"] for r in res)),
+             relaxed_median_mine=float(np.median([r["relaxed_mine"] for r in res])), relaxed_median_7g=float(np.median([r["relaxed_7g"] for r in res])),
+             g7_dir=str(G7), g7_provenance_band={k: v for k, v in meta.get("provenance", {}).items() if "band" in k.lower() or "adaptive" in k.lower()})
+    (OUT / "check7g.json").write_text(json.dumps(dict(summary=S, per_image=res), indent=1, default=str))
+    print(json.dumps(S, indent=1, default=str))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4"):
+    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g)[a.cmd](a)
 
 
 if __name__ == "__main__":
