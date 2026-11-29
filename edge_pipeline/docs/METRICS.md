@@ -1153,3 +1153,50 @@ term forces that difference into lighting.
 - **Part D, an additional item:** the share of eligible material pairs whose crossing (the Part D edge point) lies
   inside a 16 px band. That is, within distance ≤ 18 px (r + 2) of a relaxed node of a contour with σ* = 16 (from the
   σ* sidecar; 0 for the reference band). It is reported per configuration, with those pairs' failure rate.
+
+## Addendum 2 to Phase 7g: penumbra-fitted band (owner-approved 2026-11-29; registered before running)
+
+1. **The penumbra width per contour** (edge_pipeline/edge_pipeline/penumbra.py):
+   - **Samples:** every 8th point (indices 0, 8, 16, …) along the ordered branches (illumination_edge contours.branches)
+     of each relaxed step contour's step nodes.
+     - The normal is the fitted contour normal (±4 branch points, SVD), with the cached orientation as the fallback
+       for < 3 points (as Phase 7f/7g).
+   - **The profile:** the log-luminance L = importance.lum(img) (the s(16) loader and call), sampled at d = −40, −39, …,
+     +40 px along the normal from the point, by ndi.map_coordinates order 1. Samples falling outside the image are
+     dropped; a profile with < 41 valid samples is skipped.
+   - **The fit:** for each σ_b ∈ {1, 2, …, 20}, least squares of L(d) on [1, d, Φ(d/σ_b)] (Φ the standard normal CDF).
+     σ_b minimises the residual sum of squares, with ties going to the smaller σ_b.
+   - **The contour's σ_b:** the median over its fitted samples (the lower middle on ties); σ_b = 1 if it has none.
+   - The value is saved in the sidecar (outputs/phase7g/sigma/<variant>/<stem>.json, keys sigma_b and r).
+2. **The band** (replaces the scale ladder):
+   - **Radius:** r = min(max(2, 3·σ_b − 2), 30), with cut-off r + 2. So σ_b = 1 → r = 2 (the Phase 8i narrow band),
+     2 → 4, …, 10 → 28, and ≥ 11 → 30.
+   - **Fall-off:** σ 2/3, as before: policy.kernel(d, r, 2/3), support r + 2.
+   - **Max over nodes:** R_i = max over r classes of a·k(d).
+     - Implemented with the distance transform per class: R_class = policy.kernel(policy.dist_to(class nodes), r, 2/3).
+       Since k decreases in d, the max over a class's nodes equals k at the nearest node.
+     - The dilation path is impractical at r up to 30.
+     - Check: the per-class transform path equals policy.illum_relaxation_dilation bit for bit, on 3 images for the
+       classes with r ≤ 8. It is reported.
+   - **Then:** transfer, and the 0.05 floor.
+   - **Strips** start just outside the cut-off (s0 = r + 3).
+   - **The rebuild:** V-a and V-b are rebuilt with this band.
+     - The gate that forcing every contour to r = 2 reproduces the Phase 8i narrow-band bundles bit for bit is kept
+       (V-a).
+     - The other gates stand: read-back with the env.lock hash, other arrays identical, base recompute equal,
+       deterministic.
+3. **Real penumbra widths** (tools/phase7g_penumbra_pairs.py; train + val; the 42 and the 38):
+   - Every annotated shadow pair (labels v1.1, type i; outputs/phase4b/labels.json), with its weight w4.
+   - The edge point is A + edge_pos·u (u the unit A→B direction), and the profile runs along u, by the same fit.
+   - **Reported:** the σ_b distribution as counts and as w4-weighted shares (per σ_b and binned 1–2, 3–4, 5–7, 8–12,
+     13–20), for all, the 42 and the 38; and the share of shadow weight with σ_b ≥ 8.
+4. **Part C rerun** at D 32, with the band by the rule above from the synthetic image's own fit (the σ 6 and σ 10
+   penumbrae). The extrapolated reflectance is kept, and the criteria are unchanged.
+   - Also run: the curved ramp (needed for item 4's amendment) and the wrongly relaxed lightness edge (reported).
+   - **Pass:** continue to Part D at D 32: reference, V-a, V-b clipped, and V-a, V-b truncation-only.
+   - **Fail, but real shadow weight with σ_b ≥ 8 < 10%:** the owner amendment applies and is recorded. The gate becomes
+     the σ 6 shadow (≤ 0.05), texture (< 10%), the lightness edge (≥ 0.9), and the straight and curved ramps
+     (≥ 0.85). Continue to Part D if that passes.
+   - **Otherwise:** stop and report.
+5. **Part D, additionally:** the band-width (r) distribution of the relaxed contours on the 6 images, and the share of
+   pixels with w < 1 against the reference bundle.
