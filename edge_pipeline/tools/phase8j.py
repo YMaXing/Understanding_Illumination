@@ -1036,15 +1036,148 @@ def cmd_part8(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- Part 9: annotation queue (generated only)
+AQ = OUT / "annotation_queue"
+
+
+def _aq_cands(job):
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import bundle as BU
+    from edge_pipeline import cues as CU
+    setname, stem = job
+    ev, _, _ = AD.load(setname, stem)
+    lab, ids = CU.contours(ev.get("step.raw").astype(bool))
+    relax = HA.illum_node_set(BU.read(V1B / BASE, stem))
+    rel_ids = set(np.unique(lab[relax & (lab > 0)]).tolist())
+    with np.load(CS8J / f"{stem}.npz") as z:
+        lg = dict(zip(z["ids"].tolist(), z["logit"].tolist()))
+    seg = json.loads((OUT / "seg" / "bplus" / f"{stem}.json").read_text())["contours"]
+    from scipy import ndimage as ndi
+    sl = ndi.find_objects(lab)
+    out = []
+    for c in ids:
+        c = int(c)
+        if c not in lg:
+            continue
+        s_ = sl[c - 1]
+        x = lg[c]
+        p = 1 / (1 + np.exp(-x))
+        bs = seg.get(str(c), {}).get("seg_bshare", float("nan"))
+        out.append(dict(stem=stem, contour_id=c, relaxes=c in rel_ids, logit=float(x), p_material=float(p), seg_bshare=float(bs),
+                        disagreement=float(abs(bs - p)) if np.isfinite(bs) else 0.0, length_px=int((lab[s_] == c).sum()),
+                        bbox=[int(s_[0].start), int(s_[1].start), int(s_[0].stop), int(s_[1].stop)]))
+    return out
+
+
+def _aq_render(job):
+    import cv2
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import cues as CU
+    setname, stem, items = job
+    img = cv2.imread(str(SRC.OUT / "phase8i" / "sam" / "png" / f"{stem}.png"))
+    ev, _, _ = AD.load(setname, stem)
+    lab, _ = CU.contours(ev.get("step.raw").astype(bool))
+    H, W = lab.shape
+    crops = []
+    for it in items:
+        r0, c0, r1, c1 = it["bbox"]
+        r0, c0, r1, c1 = r0 - 24, c0 - 24, r1 + 24, c1 + 24
+        if r1 - r0 < 96:
+            m = (96 - (r1 - r0) + 1) // 2
+            r0, r1 = r0 - m, r1 + m
+        if c1 - c0 < 96:
+            m = (96 - (c1 - c0) + 1) // 2
+            c0, c1 = c0 - m, c1 + m
+        r0, c0, r1, c1 = max(r0, 0), max(c0, 0), min(r1, H), min(c1, W)
+        plain = img[r0:r1, c0:c1].copy()
+        over = plain.copy()
+        m_ = lab[r0:r1, c0:c1] == it["contour_id"]
+        over[m_] = (0, 0, 255)
+        pair = np.hstack([plain, np.full((plain.shape[0], 4, 3), 255, np.uint8), over])
+        s = 200.0 / max(pair.shape[0], 1)
+        pair = cv2.resize(pair, (max(int(pair.shape[1] * s), 1), 200), interpolation=cv2.INTER_NEAREST)
+        top = np.zeros((18, pair.shape[1], 3), np.uint8)
+        cv2.putText(top, f"#{it['rank']} c{it['contour_id']} p={it['p_material']:.2f}", (2, 13), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (255, 255, 255), 1)
+        crop = np.vstack([top, pair])
+        fn = AQ / "crops" / f"{it['rank']:03d}_{stem}_c{it['contour_id']}.png"
+        cv2.imwrite(str(fn), crop)
+        it["crop_file"] = str(fn.relative_to(AQ))
+        it["crop_box"] = [r0, c0, r1, c1]
+        crops.append(crop)
+    wmax = max(c.shape[1] for c in crops)
+    rows, row, rw = [], [], 0
+    for c in crops:
+        if row and rw + c.shape[1] > max(wmax, 1200):
+            rows.append(row)
+            row, rw = [], 0
+        row.append(c)
+        rw += c.shape[1] + 6
+    rows.append(row)
+    lines = []
+    for row in rows:
+        width = sum(c.shape[1] + 6 for c in row)
+        line = np.full((218, width, 3), 32, np.uint8)
+        x = 0
+        for c in row:
+            line[:c.shape[0], x:x + c.shape[1]] = c
+            x += c.shape[1] + 6
+        lines.append(line)
+    wl = max(l.shape[1] for l in lines)
+    sheet = np.vstack([np.pad(l, ((0, 6), (0, wl - l.shape[1]), (0, 0)), constant_values=32) for l in lines])
+    title = np.zeros((26, wl, 3), np.uint8)
+    cv2.putText(title, f"{stem}: {len(items)} contours (left: image; right: contour in red)", (4, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
+    fn = AQ / "sheets" / f"{stem}.png"
+    cv2.imwrite(str(fn), np.vstack([title, sheet]))
+    for it in items:
+        it["sheet_file"] = str(fn.relative_to(AQ))
+    return items
+
+
+def cmd_part9(a):
+    import csv
+    jobs = [(s, t) for s, t in SRC.jobs_42() + SRC.jobs_38() if SRC.split_of(t) == "train"]
+    C = [c for r in pool(_aq_cands, jobs, a.workers) for c in r]
+    for c in C:
+        c["tier"] = 1 if (c["relaxes"] and c["logit"] < 0) else 2
+    C.sort(key=lambda c: (c["tier"], abs(c["logit"]), -c["disagreement"], c["stem"], c["contour_id"]))
+    top = C[:200]
+    for i, c in enumerate(top, 1):
+        c["rank"] = i
+    (AQ / "crops").mkdir(parents=True, exist_ok=True)
+    (AQ / "sheets").mkdir(parents=True, exist_ok=True)
+    by = {}
+    for c in top:
+        by.setdefault(c["stem"], []).append(c)
+    setof = dict((t, s) for s, t in jobs)
+    done = [it for r in pool(_aq_render, [(setof[st], st, items) for st, items in sorted(by.items())], a.workers) for it in r]
+    done.sort(key=lambda c: c["rank"])
+    cols = ["rank", "stem", "contour_id", "tier", "relaxes", "logit", "p_material", "seg_bshare", "disagreement", "length_px", "bbox", "crop_box", "crop_file", "sheet_file", "label", "notes"]
+    with open(AQ / "queue.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=cols)
+        w.writeheader()
+        for c in done:
+            w.writerow({k: (json.dumps(c[k]) if k in ("bbox", "crop_box") else c.get(k, "")) for k in cols})
+    (AQ / "README.md").write_text("# Annotation queue (Phase 8j Part 9)\\n\\n200 step contours on train images, ranked: hard-material candidates first "
+                                  "(the contour relaxes under illum_only_regions_v1 and the adopted score calls it shadow-like), then score uncertainty, "
+                                  "then disagreement between the segmentation cue and the score.\\n\\nFill the `label` column of queue.csv with one of: "
+                                  "material, shadow, both, unsure. Crops show the tone-mapped image (left) and the same view with the contour in red "
+                                  "(right); sheets/ groups them by image. Nothing here has been labelled.\\n")
+    S = dict(n_candidates=len(C), n_tier1=sum(1 for c in C if c["tier"] == 1), n_selected=len(done), n_images=len(by),
+             tier_counts={t: sum(1 for c in done if c["tier"] == t) for t in (1, 2)}, csv_sha256=file_sha256(AQ / "queue.csv"),
+             per_image={k: len(v) for k, v in sorted(by.items(), key=lambda kv: -len(kv[1]))})
+    (OUT / "part9.json").write_text(json.dumps(S, indent=1))
+    print(json.dumps({k: v for k, v in S.items() if k != "per_image"}, indent=1), list(S["per_image"].items())[:8])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g", "part6", "part7", "part8"):
+    for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g", "part6", "part7", "part8", "part9"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9)[a.cmd](a)
 
 
 if __name__ == "__main__":

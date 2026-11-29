@@ -7961,3 +7961,48 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - **Evaluation per model:** hard material edges and all lightness-like m vs shadows; AUC, recall at the out-of-fold
     5% threshold, realised val FPR; the gain over the adopted score in a refit.
   - **Combined refit:** includes each model whose single refit gains ≥ +0.02 val recall at 5%.
+
+## 2026-11-29: Phase 8j (parallel): results, Parts 6–9 (Part 4 on hold)
+
+- **Outputs** (SHA-256): part6.json `cb6eba0c…`, cscores/thresholds.json `0aebb50f…`, part7.json `4735ea48…`,
+  part8.json `ba4d214f…`, part9.json `93fcfdee…`, annotation_queue/queue.csv `03017083…`; pre-stage manifests B1
+  `668f0fa9…`, B2 `8c243bad…`, B3 `a5f1d813…`, B4 `ed46ec79…`, B5 `975fff62…`, B6 `dfe1d994…`.
+- **Part 6, contour scores (adopted score):**
+  - Thresholds (out of fold, pair level): 1% at log-odds 2.477, 5% at 1.243.
+  - Realised val shadow rate at pair level: 0.009 and 0.051.
+  - **[flag]** At contour level, the val shadow pairs' crossing contours are flagged at 0.110 and 0.162: the
+    pair-to-contour gap seen in 8f / 8g. A relax rule using these thresholds would mark about 11–16% of shadow
+    edges.
+  - Contours flagged: the 42 10.5% / 28.1%; the 38 12.5% / 29.8% (at 1% / 5%).
+- **Part 7, the new stopping rule** (pinned band; to be rerun under the final band; weights):
+
+  | | region-clipped, 42 | region-clipped, 38 | truncation-only, 42 | truncation-only, 38 |
+  |---|---|---|---|---|
+  | mean reach | 5.3 px | 5.3 px | 5.7 px | 5.7 px |
+  | strips reaching 32 px | 10.1% | 10.9% | 11.7% | 12.6% |
+  | shadow pairs falling back / dropped | 0.846 | 0.853 | 0.778 | 0.816 |
+  | risk, share of unmarked lightness m weight | 0.020 | 0.014 | 0.039 | 0.044 |
+  | risk, share of all m weight | 0.008 | 0.005 | 0.016 | 0.015 |
+
+  - With 7g's < 8-pixel rule, most points fall back or are dropped, because the bands of long contours still stop
+    strips at once under the pinned band. The rerun under the penumbra-fitted band will show whether that changes.
+- **Part 8, pre-staged** (no w). Relaxing node pixels switched off, on the 42 / the 38:
+  - B1 (score at 1%): 3.7% / 4.2%;
+  - B2 (score at 5%): 12.4% / 12.2%;
+  - B3 (occlusion): 7.3% / 6.7%;
+  - B4 (contours < 16 px): 27.6% / 34.1%;
+  - B5 (switch-off radius 4): 14.5% / 14.8%;
+  - B6 (glossy release): 4,818 node pixels switched on (the 42 only; no glossy image in the 38).
+  - **The cherry-pick is deferred.** 7g's penumbra band code (edge_pipeline/adaptive_band.py modified, penumbra.py
+    untracked) is uncommitted in the main checkout, and its addendum 3 run was still under way. It is copied and
+    checked bit for bit once committed. No variant w is built until the owner's go-ahead.
+  - **[flag, unchanged]** B3 adds the occlusion mask as material evidence at weight level, not as graph nodes. The
+    graph schema requires every node to come from the step or material source. Changing that is an owner decision.
+  - New resolver score_lightness_seg: the 8f relax rule with the 8j cache. The 8f resolver's behaviour and hash are
+    unchanged (its tests pass).
+- **Part 9, annotation queue** (generated only; nothing labelled):
+  - 200 contours on 48 train images, all from the hard-material tier (8,581 of 18,524 candidates), ranked by score
+    uncertainty (|log-odds| near 0) then segmentation disagreement.
+  - Many are texture contours (foliage, branches, glass reflections); the labels "both" and "unsure" are there for
+    them.
+  - Files: outputs/phase8j/annotation_queue/ (queue.csv, crops/, sheets/, README.md).
