@@ -221,11 +221,13 @@ def cmd_stage1(a):
     print("top 3:", out["ranking"][:3], "| trivial", out["trivial"]["headline"]["split"]["value"])
 
 
-def stage2_eval(cfgs, tag):
+def stage2_eval(cfgs, tag, stems=None):
     st = PG.region_status()
     classes, metal = GR.m_classes_and_metal(CM.OUT / "phase7" / "m_classes_metal.json")
     tr, va = CM.stems("train"), CM.stems("val")
-    splits = {"train": (grader(None, "train"), tr), "val": (grader(None, "val"), va)}
+    if stems is not None:                                      # partial (stopped) stage 2: the stems finished for every config
+        tr, va = [s for s in tr if s in stems], [s for s in va if s in stems]
+    splits = {sp: (grader(ss if stems is not None else None, sp), ss) for sp, ss in (("train", tr), ("val", va)) if ss}
     out = dict(trivial={}, old_term={}, configs={})
     triv_rows = {}
     for sp, (G, ss) in splits.items():
@@ -243,14 +245,16 @@ def stage2_eval(cfgs, tag):
         for sp, (G, ss) in splits.items():
             ev[sp]["trajectory"] = trajectory(d, rule, ss, G, {s: recs[s] for s in ss})
         ev["convergence"] = conv(recs)
-        rows_val = PG.compact(splits["val"][0].grade({s: splits["val"][0].log_I[s] - Img(rule, s, None).logL(X[s]) for s in va}))
-        dv = PG.SG.paired_split_diff(rows_val, triv_rows["val"], va)
         hi = ev["train"]["headline"]["split"]["ci"][1]
-        ev["gate"] = dict(train_ci_upper=hi, train_ci_upper_below_050=hi < 0.50, val_minus_trivial=dv, val_ci_below_0=dv["ci"][1] < 0,
-                          passes=bool(hi < 0.50 and dv["ci"][1] < 0))
+        dv = None
+        if "val" in splits:
+            rows_val = PG.compact(splits["val"][0].grade({s: splits["val"][0].log_I[s] - Img(rule, s, None).logL(X[s]) for s in va}))
+            dv = PG.SG.paired_split_diff(rows_val, triv_rows["val"], va)
+        ev["gate"] = dict(train_ci_upper=hi, train_ci_upper_below_050=hi < 0.50, val_minus_trivial=dv, val_ci_below_0=(dv["ci"][1] < 0) if dv else None,
+                          passes=bool(hi < 0.50 and dv is not None and dv["ci"][1] < 0), partial=stems is not None, n_train=len(tr), n_val=len(va))
         out["configs"][name] = ev
-        print(tag, name, "train Split %.3f %s val %.3f | gate %s" % (ev["train"]["headline"]["split"]["value"], np.round(ev["train"]["headline"]["split"]["ci"], 3).tolist(),
-              ev["val"]["headline"]["split"]["value"], ev["gate"]["passes"]), flush=True)
+        print(tag, name, "train Split %.3f %s (n=%d) val %s (n=%d) | gate %s" % (ev["train"]["headline"]["split"]["value"], np.round(ev["train"]["headline"]["split"]["ci"], 3).tolist(),
+              len(tr), ("%.3f" % ev["val"]["headline"]["split"]["value"]) if "val" in ev else "-", len(va), ev["gate"]["passes"]), flush=True)
     return out
 
 
@@ -258,6 +262,15 @@ def cmd_stage2(a):
     S1 = json.loads((OUT / "stage1.json").read_text())
     out = stage2_eval(S1["top3"], "stage2")
     (OUT / "stage2.json").write_text(json.dumps(out, indent=1, default=float))
+
+
+def cmd_stage2_partial(a):
+    """Owner stop (2026-11-29): grade the stage-2 runs that finished, on the stems finished for all 3 configs."""
+    S1 = json.loads((OUT / "stage1.json").read_text())
+    done = set.intersection(*[{f.stem for f in (OUT / "runs" / c).glob("*.json")} for c in S1["top3"]])
+    out = stage2_eval(S1["top3"], "stage2-partial", stems=sorted(done))
+    out["stems"] = sorted(done)
+    (OUT / "stage2_partial.json").write_text(json.dumps(out, indent=1, default=float))
 
 
 def cmd_partD(a):
@@ -280,9 +293,9 @@ def cmd_partD(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["stage1", "stage2", "partD"])
+    ap.add_argument("cmd", choices=["stage1", "stage2", "stage2_partial", "partD"])
     a = ap.parse_args()
-    {"stage1": cmd_stage1, "stage2": cmd_stage2, "partD": cmd_partD}[a.cmd](a)
+    {"stage1": cmd_stage1, "stage2": cmd_stage2, "stage2_partial": cmd_stage2_partial, "partD": cmd_partD}[a.cmd](a)
 
 
 if __name__ == "__main__":
