@@ -694,3 +694,26 @@ report is written.
   q 0.5. Ties go to the smaller λ_m.
   - **Reported only; not a selection.** It changes neither the registered pick, the gates nor the branch.
 - **The report states** that the registered pick is conditional on regions v1, and is not a training configuration.
+
+## Amendment to Phase 7d (registered before stage 2 starts and before any results were viewed by the owner)
+
+Registered 2026-11-28 while stage 1 was still running (≈ 1,233 / 1,440 runs). No q 0.5 run exists, and nothing from
+the sweep had been graded. Nothing running is stopped or restarted.
+
+- **Stage 2 (q 0.5) becomes conditional.** After stage 1 is graded and the stage-1 arm is chosen (as registered), at the
+  stage-1 arm and q 0.95:
+  - λ_split = the λ_m with the lowest train Split;
+  - λ_R1 = the λ_m with the lowest region-correct train Split (R1, Phase 7d addendum).
+  - Both use the registered tie rule (the smaller λ_m).
+  - R1 for the 6 stage-1-arm configs is computed at this point from their per-pair outputs, solely for this condition.
+    The full addendum is still computed after the sweep, before the report.
+- **Run stage 2** only if λ_split = 10 or λ_R1 = 10.
+- **Otherwise skip stage 2.**
+  - The report states "q deferred to the post-fix sweep".
+  - The final pick is made over the 18 stage-1 configs, with the same tie rule (the smaller λ_m, then the arm order) and
+    the same val confirmation (the best val config is also taken over the 18).
+  - The beats-trivial gate, the branch rule, the agreement checks (stop if more than 2 of the configs run fail), the
+    secondaries, attribution and addendum apply to the 18.
+  - The q comparison is not reported.
+  - Addendum R3's q 0.5 row is not reported.
+- The decision and both λ values are recorded in outputs/phase7d/stage2_decision.json and in the report.
