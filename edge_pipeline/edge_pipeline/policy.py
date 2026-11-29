@@ -97,13 +97,15 @@ class GeometryAgreement:
     status: str = "not_implemented"
 
 
-REGION_SOURCES = (None, "region_builder_v1", "region_builder_v2", "region_builder_v3")
+REGION_SOURCES = (None, "region_builder_v1", "region_builder_v2", "region_builder_v3", "region_builder_v4")
 # coverage rule per source (Phase 8a Part A: v2 changes only the coverage rule); merge rule per source (Phase 8b Part G:
 # v3 changes only the S2 merge, to greedy additive edge contraction)
-COVERAGE_OF_SOURCE = {"region_builder_v1": "v1", "region_builder_v2": "junction_v2", "region_builder_v3": "v1"}
-MERGE_OF_SOURCE = {"region_builder_v1": "constrained", "region_builder_v2": "constrained", "region_builder_v3": "gaec"}
+COVERAGE_OF_SOURCE = {"region_builder_v1": "v1", "region_builder_v2": "junction_v2", "region_builder_v3": "v1", "region_builder_v4": "v1"}
+MERGE_OF_SOURCE = {"region_builder_v1": ("constrained",), "region_builder_v2": ("constrained",), "region_builder_v3": ("gaec",),
+                   "region_builder_v4": ("constrained", "tiered")}   # v4: V1 (S1 only, v1 S2) or V2 / V3 (tiered)
 V2_FIELDS = ("coverage", "theta_tol_deg", "tangent_half_px")
 V3_FIELDS = ("merge_rule", "beta")
+V4_FIELDS = ("tier1_dpar", "tier2_step_cov", "step_px", "point_px", "p1_depth_tol", "p2_dist", "p2_angle", "repair", "v3_delta_rho")
 GEOMETRY_SOURCES = ("geom_v1_1", "geom_v1_1_nolap")
 
 
@@ -144,6 +146,18 @@ class RegionBuilderParams:
     # into the region params, only when merge_rule is not "constrained", so every v1 / v2 hash is unchanged.
     merge_rule: str = "constrained"     # "constrained" (spec v1) | "gaec" (greedy additive edge contraction)
     beta: float = 1.0                   # gaec: net cost c = A − beta·R
+    # region builder v4 (Phase 8d, revised scope; regions_v4.py). s1_tau_g selects the V1 S1 caches (hashed only when set);
+    # the tiered-merge fields are hashed only when merge_rule is "tiered".
+    s1_tau_g: Optional[float] = None    # V1: f = max(D_fine/2, r4/tau_step, g_L/tau_g); None = the v1 S1 caches
+    tier1_dpar: float = 0.1             # tier 1: |Δ_raw·n̄| bound (log units)
+    tier2_step_cov: float = 0.5         # tier 2: step-covered share of the boundary
+    step_px: float = 2.0                # step coverage: Γ pixel within this of a relaxed illumination node
+    point_px: float = 4.0               # a Q2 contour point within this of a boundary's Γ belongs to that boundary
+    p1_depth_tol: float = 0.3
+    p2_dist: float = 5.0
+    p2_angle: float = 20.0
+    repair: bool = True
+    v3_delta_rho: Optional[float] = None   # V3 (None = V2)
 
 
 @dataclass(frozen=True)
@@ -204,8 +218,10 @@ class PolicyConfig:
             raise PolicyError(f"regions.source must be one of {REGION_SOURCES}")
         if self.regions.source is not None and COVERAGE_OF_SOURCE[self.regions.source] != self.regions.builder.coverage:
             raise PolicyError(f"{self.regions.source} needs builder.coverage {COVERAGE_OF_SOURCE[self.regions.source]}")
-        if self.regions.source is not None and MERGE_OF_SOURCE[self.regions.source] != self.regions.builder.merge_rule:
-            raise PolicyError(f"{self.regions.source} needs builder.merge_rule {MERGE_OF_SOURCE[self.regions.source]}")
+        if self.regions.source is not None and self.regions.builder.merge_rule not in MERGE_OF_SOURCE[self.regions.source]:
+            raise PolicyError(f"{self.regions.source} needs builder.merge_rule in {MERGE_OF_SOURCE[self.regions.source]}")
+        if self.regions.builder.s1_tau_g is not None and self.regions.source != "region_builder_v4":
+            raise PolicyError("s1_tau_g needs region_builder_v4")
         if self.regions.depth_edges_bound_regions and self.regions.source is None:
             raise PolicyError("depth_edges_bound_regions needs a region source")
         b = self.regions.builder

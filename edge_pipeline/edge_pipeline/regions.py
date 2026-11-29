@@ -53,7 +53,9 @@ from .policy import RegionBuilderParams, dist_to
 SOURCE = "region_builder_v1"
 SOURCE_V2 = "region_builder_v2"
 SOURCE_V3 = "region_builder_v3"
-SOURCES = (SOURCE, SOURCE_V2, SOURCE_V3)
+SOURCE_V4 = "region_builder_v4"
+SOURCES = (SOURCE, SOURCE_V2, SOURCE_V3, SOURCE_V4)
+V4_S1_ROOT = SRC.OUT / "phase8d_rev"
 S1_ROOT = SRC.OUT / "regions"
 OUTCOME = {"merge": 0, "cannot_link": 1, "appearance_veto": 2}
 
@@ -67,16 +69,19 @@ def s1_dir(h: float, area: int, root: Path = S1_ROOT) -> Path:
     return Path(root) / "s1" / f"h{h:g}_a{area}"
 
 
-def load_s1(stem: str, prm: RegionBuilderParams, inputs: dict, root: Path = S1_ROOT) -> tuple[np.ndarray, dict]:
-    """(units int32 (H, W), cache key). Refused unless the key's params and input SHA-256s match."""
+def load_s1(stem: str, prm: RegionBuilderParams, inputs: dict, root: Path | None = None) -> tuple[np.ndarray, dict]:
+    """(units int32 (H, W), cache key). Refused unless the key's params and input SHA-256s match. root: default v1's
+    caches, or the V1 caches when prm.s1_tau_g is set (Phase 8d)."""
     SRC.assert_allowed(stem)
+    root = s1_root(prm) if root is None else root
     d = s1_dir(prm.h, prm.min_marker_area, root)
     key = json.loads((d / f"{stem}.json").read_text())
     want = dict(image=inputs["image"], raw=inputs["raw"], export=inputs["export"], geom=inputs["geom"])
     got = {k: key["inputs"][k] for k in want}
     if got != want:
         raise RegionError(f"{stem}: S1 cache inputs differ from the current files")
-    if key["params"]["h"] != prm.h or key["params"]["min_marker_area"] != prm.min_marker_area:
+    if key["params"]["h"] != prm.h or key["params"]["min_marker_area"] != prm.min_marker_area or \
+            key["params"].get("tau_g") != getattr(prm, "s1_tau_g", None):
         raise RegionError(f"{stem}: S1 cache params differ")
     if file_sha256(d / f"{stem}.npz") != key["units_npz_sha256"]:
         raise RegionError(f"{stem}: S1 units file differs from its key")
@@ -220,6 +225,8 @@ class RegionOutput:
     params: dict
     s1_key: dict
     stats: dict
+    v4_info: dict = field(default=None, repr=False)   # Phase 8d: repairs etc. (evaluation only; not hashed, not written)
+    cannot_added: np.ndarray = field(default=None, repr=False)   # Phase 8d tiered: cannot-links added per rag row (V2 / V3)
 
     @property
     def group_ids(self) -> np.ndarray:
@@ -227,6 +234,8 @@ class RegionOutput:
 
     def arrays(self) -> dict:
         a = {"region/s1_units": self.s1, "region/s2": self.s2, "region/rag": self.rag, "region/merge_log": self.merge_log}
+        if self.cannot_added is not None:
+            a["region/cannot_added"] = self.cannot_added
         a |= {f"region/mask/{k}": v for k, v in sorted(self.masks.items())}
         return a
 
@@ -238,7 +247,7 @@ class RegionOutput:
 # ---------------------------------------------------------------- v2 coverage (Phase 8a Part A)
 def region_params(prm: RegionBuilderParams) -> dict:
     """The builder params written into the region output: v1 builds omit the v2 fields, so v1 hashes are unchanged."""
-    from .policy import V2_FIELDS, V3_FIELDS
+    from .policy import V2_FIELDS, V3_FIELDS, V4_FIELDS
     d = to_plain(prm)
     if prm.coverage == "v1":
         for k in V2_FIELDS:
@@ -246,7 +255,19 @@ def region_params(prm: RegionBuilderParams) -> dict:
     if prm.merge_rule == "constrained":
         for k in V3_FIELDS:
             d.pop(k)
+    elif prm.merge_rule == "tiered":
+        d.pop("beta")
+    if prm.merge_rule != "tiered":
+        for k in V4_FIELDS:
+            d.pop(k)
+    if prm.s1_tau_g is None:
+        d.pop("s1_tau_g")
     return d
+
+
+def s1_root(prm: RegionBuilderParams) -> Path:
+    """The S1 cache root: v1's, or the V1 caches of Phase 8d (outputs/phase8d_rev/s1_tg<tau_g>)."""
+    return S1_ROOT if prm.s1_tau_g is None else V4_S1_ROOT / f"s1_tg{prm.s1_tau_g:g}"
 
 
 def gamma_triples(units: np.ndarray) -> np.ndarray:
@@ -528,13 +549,17 @@ def prepare(units, mat, occlusion, im: Image, prm: RegionBuilderParams, depth_on
 
 def build(units: np.ndarray, mat: np.ndarray, occlusion: np.ndarray | None, sky: np.ndarray | None, im: Image,
           prm: RegionBuilderParams, depth_on: bool, s1_key: dict | None = None, prep: dict | None = None,
-          theta: np.ndarray | None = None) -> RegionOutput:
+          theta: np.ndarray | None = None, extra: dict | None = None) -> RegionOutput:
     H, W = units.shape
     prep = prep or prepare(units, mat, occlusion, im, prm, depth_on, theta)
     R = prep["R"]
     keep = cannot_links(R, prm)                       # v3: v1's keep_split rule, informational only (no cannot-links)
+    info = added = None
     if prm.merge_rule == "gaec":
         rep, log, counts = merge_gaec(units, R, im, prm, prep["base"])
+    elif prm.merge_rule == "tiered":
+        from .regions_v4 import build_tiered
+        rep, log, counts, info, added = build_tiered(units, R, keep, im, prm, prep["base"], dict(extra, mat=mat))
     elif prm.merge_rule == "constrained":
         rep, log, counts = merge(units, R, keep, im, prm, prep["base"])
     else:
@@ -553,8 +578,10 @@ def build(units: np.ndarray, mat: np.ndarray, occlusion: np.ndarray | None, sky:
                  **{f"n_{k}": int(v) for k, v in counts.items()}, region_area=area[1:].tolist())
     if prm.coverage != "v1":
         stats["coverage"] = prep.get("coverage_info", {})
+    if info is not None:
+        stats["v4"] = {k: v for k, v in info.items() if k != "repairs"}
     return RegionOutput(units, s2, np.c_[R, keep.astype(np.int64)] if len(R) else np.zeros((0, 5), np.int64), log, masks,
-                        region_params(prm), s1_key or {}, stats)
+                        region_params(prm), s1_key or {}, stats, info, added)
 
 
 def _saturated(im: Image, prm: RegionBuilderParams) -> np.ndarray:

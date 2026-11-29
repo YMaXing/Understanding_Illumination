@@ -17,6 +17,9 @@ Per image:
        HMIN_h(f) = reconstruction by erosion of f + h over f (the lakes of depth h), kept if >= min_marker_area px;
        units = skimage.segmentation.watershed(f, markers, connectivity=1) (4-connected flooding, no watershed line, so
        every pixel belongs to one unit; units are closed by construction). Unit ids 1..K in marker label order.
+  tau_g (optional, Phase 8d V1; absent = v1 exactly): f = max(D_fine / lo, r4 / tau_step, g_L / tau_g), with g_L the
+       gradient magnitude of the same preprocessed log luma at sigma = 1 (smooth_and_gradient), in log units per px; the
+       key's params gain tau_g only when it is set.
 Writes <out>/surface/<stem>.npz (r4, f) + .json and <out>/s1/h<h>_a<area>/<stem>.npz (units int32) + .json (the cache key).
 """
 
@@ -75,7 +78,16 @@ def upsample_nearest(m, shape):
     return m[ri][:, ci]
 
 
-def one(job, out, hs, area):
+def gL_map(image):
+    """|grad| of the step detector's preprocessed log luma at sigma = 1, in log units per px (the Sobel response of
+    smooth_and_gradient divided by 8, its gain on a unit ramp), float64."""
+    cfg = StepConfig()
+    planes, valid, _ = preprocess(image, cfg)
+    _, gr, gc, _, _ = smooth_and_gradient(planes[0], valid, 1.0)
+    return np.hypot(gr, gc) / 8.0
+
+
+def one(job, out, hs, area, tau_g=None):
     from skimage.morphology import local_minima, reconstruction
     from skimage.segmentation import watershed
     stem = job["stem"]
@@ -95,6 +107,8 @@ def one(job, out, hs, area):
     with np.load(job["geom"]) as z:
         dem = upsample_nearest(z["depth_edge_mask"].astype(bool), raw.shape)
     f = np.maximum(fineD / np.float32(D_DIV), r4 / np.float32(tau)).astype(np.float32)
+    if tau_g is not None:
+        f = np.maximum(f, (gL_map(image) / tau_g).astype(np.float32)).astype(np.float32)
     fmax = np.float32(f.max())
     ridge = raw | h29 | dem
     f[ridge] = fmax
@@ -104,6 +118,8 @@ def one(job, out, hs, area):
     np.savez_compressed(sd / f"{stem}.npz", r4=r4, f=f)
     surf_info = dict(stem=stem, version=VERSION, tau_step=tau, d_div=D_DIV, fmax=float(fmax), probe_test4_equal_f16=probe_eq,
                      probe_test4_max_abs_diff=probe_maxdiff, n_ridge=int(ridge.sum()), n_occlusion=int(dem.sum()), inputs=inputs)
+    if tau_g is not None:
+        surf_info["tau_g"] = tau_g
     (sd / f"{stem}.json").write_text(json.dumps(surf_info, indent=1))
     res = dict(stem=stem, probe_eq=probe_eq, units={})
     for h in hs:
@@ -126,7 +142,8 @@ def one(job, out, hs, area):
         d.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(d / f"{stem}.npz", units=units)
         key = dict(stem=stem, image_sha256=inputs["image"], component="s1_units", version=VERSION,
-                   params=dict(h=h, min_marker_area=area, tau_step=tau, d_div=D_DIV, connectivity_watershed=1, marker_connectivity=8),
+                   params=dict(h=h, min_marker_area=area, tau_step=tau, d_div=D_DIV, connectivity_watershed=1, marker_connectivity=8,
+                               **({"tau_g": tau_g} if tau_g is not None else {})),
                    inputs=inputs, surface_npz_sha256=sha(sd / f"{stem}.npz"), code_sha256=sha(HERE),
                    env_lock_sha256=sha(CODEBASE / "edges" / "uv.lock"), n_units=int(units.max()), n_markers_raw=int(n),
                    n_markers_dropped=int(n - keep.sum()), units_npz_sha256=sha(d / f"{stem}.npz"))
@@ -142,7 +159,7 @@ def main():
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(J["workers"]) as ex:
         res = list(ex.map(one, J["jobs"], [out] * len(J["jobs"]), [J["h_grid"]] * len(J["jobs"]),
-                          [J["min_marker_area"]] * len(J["jobs"])))
+                          [J["min_marker_area"]] * len(J["jobs"]), [J.get("tau_g")] * len(J["jobs"])))
     Path(J["result"]).write_text(json.dumps(res, indent=1))
     print(json.dumps(dict(n=len(res), probe_eq=sum(r["probe_eq"] for r in res)), indent=1))
 

@@ -238,3 +238,91 @@ def fit_logistic(X: np.ndarray, y: np.ndarray, C: float = 1.0):
         return ll.sum() + 0.5 * (w @ w) / C, np.concatenate([g, [(p - y).sum()]])
     r = minimize(f, np.zeros(d + 1), jac=True, method="L-BFGS-B", options=dict(maxiter=2000, gtol=1e-9))
     return r.x[:d], r.x[d]
+
+
+# ---------------------------------------------------------------- Phase 8d Q2: shadow depth ρ at pair scale
+Q_SPACING = 8.0               # px between sample points on a step contour
+Q_OFFSET = 12.0               # px from the contour to each patch centre, along the L4 gradient (3σ at σ 4)
+Q_HALF = 4                    # patch half-size of the pair code's patch extraction (annotate_pairs.patch_stats)
+GMM_MIN_N = 10
+GMM_MIN_DEEP_WEIGHT = 0.1
+GMM_VAR_FLOOR = 1e-4
+
+
+def sample_points(lab, ids, spacing=Q_SPACING):
+    """Per contour, a greedy raster-order subsample with kept points ≥ spacing apart. Returns (rows, cols, contour ids)."""
+    slices = ndi.find_objects(lab)
+    R, C, K = [], [], []
+    for cid in ids:
+        sl = slices[int(cid) - 1]
+        rr, cc = np.nonzero(lab[sl] == cid)
+        rr, cc = rr + sl[0].start, cc + sl[1].start
+        kr, kc = [], []
+        for r, c in zip(rr, cc):
+            if not kr or np.min((np.array(kr) - r) ** 2 + (np.array(kc) - c) ** 2) >= spacing ** 2:
+                kr.append(r)
+                kc.append(c)
+        R += kr
+        C += kc
+        K += [int(cid)] * len(kr)
+    return np.array(R, int), np.array(C, int), np.array(K, int)
+
+
+def point_steps(rr, cc, p, isd, valid, L4, patch_stats):
+    """Per sample point: (s = (dark − bright)·n̄, dark-centre row, col) from the pair code's patch extraction (patch_stats,
+    half Q_HALF) at ± Q_OFFSET px along the L4 gradient, n̄ = unit(n_A/‖n_A‖ + n_B/‖n_B‖) of the isd patch medians;
+    None where a patch has no valid pixel or the gradient vanishes."""
+    gy, gx = np.gradient(L4.astype(np.float64))
+    H, W = valid.shape
+    bad = np.zeros(valid.shape, bool)
+    out = []
+    for r, c in zip(rr, cc):
+        ny, nx = gy[r, c], gx[r, c]
+        nn = np.hypot(nx, ny)
+        if nn < 1e-12:
+            out.append(None)
+            continue
+        ny, nx = ny / nn, nx / nn
+        pts = [(int(np.clip(round(r + s * Q_OFFSET * ny), 0, H - 1)), int(np.clip(round(c + s * Q_OFFSET * nx), 0, W - 1))) for s in (1, -1)]
+        m = [patch_stats(p, valid, bad, a, b, Q_HALF)[0] for a, b in pts]
+        n = [patch_stats(isd, valid, bad, a, b, Q_HALF)[0] for a, b in pts]
+        if not all(np.all(np.isfinite(x)) for x in m + n):
+            out.append(None)
+            continue
+        nb = n[0] / np.linalg.norm(n[0]) + n[1] / np.linalg.norm(n[1])
+        nb /= np.linalg.norm(nb)
+        dk = 0 if m[0].mean() <= m[1].mean() else 1
+        out.append((float((m[dk] - m[1 - dk]) @ nb), pts[dk]))
+    return out
+
+
+def rho_fit(x: np.ndarray):
+    """(ρ, kind) from darkening depths x (< 0): the deeper component mean of a 2-component 1-D Gaussian mixture (EM; means
+    at the 25th / 75th percentiles, variances var/2, weights ½; ≤ 500 iterations, 1e-10 log-likelihood tolerance;
+    variance floor 1e-4). Degenerate (n < 10, the deep component's weight < 0.1, or the two means within 1e-3): the 90th
+    percentile of the depth |x|, i.e. ρ = the 10th percentile of x ("p90"). (nan, "none") if n < 3."""
+    x = np.asarray(x, float)
+    if len(x) < 3:
+        return float("nan"), "none"
+    p90 = float(np.percentile(x, 10))
+    if len(x) < GMM_MIN_N:
+        return p90, "p90"
+    mu = np.percentile(x, [25, 75]).astype(float)
+    var = np.full(2, max(x.var() / 2, GMM_VAR_FLOOR))
+    w = np.array([0.5, 0.5])
+    prev = -np.inf
+    for _ in range(500):
+        d = np.stack([w[k] * np.exp(-0.5 * (x - mu[k]) ** 2 / var[k]) / np.sqrt(2 * np.pi * var[k]) for k in range(2)], 1) + 1e-300
+        ll = float(np.log(d.sum(1)).sum())
+        g = d / d.sum(1, keepdims=True)
+        nk = g.sum(0)
+        w = nk / len(x)
+        mu = (g * x[:, None]).sum(0) / np.maximum(nk, 1e-12)
+        var = np.maximum((g * (x[:, None] - mu) ** 2).sum(0) / np.maximum(nk, 1e-12), GMM_VAR_FLOOR)
+        if abs(ll - prev) < 1e-10:
+            break
+        prev = ll
+    deep = int(np.argmin(mu))
+    if w[deep] < GMM_MIN_DEEP_WEIGHT or abs(mu[0] - mu[1]) < 1e-3:
+        return p90, "p90"
+    return float(mu[deep]), "gmm"

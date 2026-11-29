@@ -144,3 +144,41 @@ def test_cues_crossing_preserved_vs_changed():
     assert CU.crossing_values(lab, [1], mat, sp)[1][0] == pytest.approx(0.0)
     sp[:, 21:] = -0.2
     assert CU.crossing_values(lab, [1], mat, sp)[1][0] == pytest.approx(0.3)
+
+
+# ---------------------------------------------------------------- Phase 8d (revised): builder v4 tiered (V2 / V3)
+def tiered_scene(seed=0):
+    rng = np.random.default_rng(seed)
+    units = (np.arange(48)[:, None] // 8 * 6 + np.arange(48)[None] // 8 + 1).astype(np.int32)
+    lv = {k: np.array([5.0, 5.0, 5.0]) + rng.normal(0, 0.02, 3) - (0.8 if (k - 1) // 6 >= 3 else 0.0) / np.sqrt(3) for k in range(1, 37)}
+    im = flat_image(lv, units)
+    mat = np.zeros(units.shape, bool)
+    mat[:, 24] = True
+    mat[8:16, 8] = True
+    relaxed = np.zeros(units.shape, bool)
+    relaxed[24, :] = True
+    pr, pc = np.nonzero(relaxed)
+    pts = dict(pr=pr[::8], pc=pc[::8], depth=np.full(len(pr[::8]), -0.8), contour=np.ones(len(pr[::8]), int),
+               dark_r=pr[::8] + 3, dark_c=pc[::8], group3=np.zeros(len(pr[::8]), int))
+    return units, im, mat, dict(relaxed=relaxed, h29=mat, rho=dict(rho=-0.8, anchor=99.0, pts=pts, sha256="x"))
+
+
+@pytest.mark.parametrize("v3", [None, 0.5])
+def test_tiered_respects_cannot_links_and_is_deterministic(v3):
+    units, im, mat, extra = tiered_scene()
+    prm = dataclasses.replace(PO.RegionBuilderParams(), version="4.0", merge_rule="tiered", L_min=8, phi=0.5, v3_delta_rho=v3)
+    o1 = RE.build(units, mat, None, None, im, prm, False, extra=extra)
+    o2 = RE.build(units, mat, None, None, im, prm, False, extra=extra)
+    assert np.array_equal(o1.s2, o2.s2) and np.array_equal(o1.merge_log, o2.merge_log) and np.array_equal(o1.cannot_added, o2.cannot_added)
+    reg = {int(u): int(o1.s2[units == u][0]) for u in np.unique(units)}
+    for (u, v, _, _, ks), ad in zip(o1.rag, o1.cannot_added):
+        if ks or ad:
+            assert reg[int(u)] != reg[int(v)]
+    assert o1.s2[0, 0] != o1.s2[0, 40]
+    assert "region/cannot_added" in o1.arrays()
+
+
+def test_v1_v3_hashes_unchanged_by_v4_fields():
+    assert CF.config_hash(CF.load(ROOT / "configs" / "phase8b" / "illum_only_regions_v3_b2.yaml")) == \
+        "1772390cfdfa011eb4c938356872258d1f984204adfc5c5cbf8a20741e408bb9"
+    assert not {"s1_tau_g", "tier1_dpar", "v3_delta_rho"} & set(RE.region_params(PO.RegionBuilderParams()))

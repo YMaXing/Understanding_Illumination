@@ -72,7 +72,7 @@ def run(cfg: PipelineConfig, setname: str, stem: str, path: str = "auto") -> Pip
     out = PO.evaluate(g, w_geom, cfg.policy, path)
     reg = None
     if cfg.policy.regions.source is not None:
-        reg = build_regions(cfg, setname, stem, ev, g, prov)
+        reg = build_regions(cfg, setname, stem, ev, g, prov, out)
         out.group_ids, out.group_source = reg.group_ids, cfg.policy.regions.source
     return PipelineRun(stem, config_hash(cfg), g0, g, steps, out, prov, w_geom, reg, AD.isd_field(ev.get("isd.map")))
 
@@ -109,7 +109,7 @@ def region_inputs(setname: str, stem: str, ev, g, prm):
     return im, mat, occ, sky
 
 
-def build_regions(cfg: PipelineConfig, setname: str, stem: str, ev, g, prov):
+def build_regions(cfg: PipelineConfig, setname: str, stem: str, ev, g, prov, out=None):
     """Region builder spec v1 on the pass-1 graph (S1 from the cache, checked against this run's input SHA-256s)."""
     from . import regions as RE
     rc = cfg.policy.regions
@@ -119,4 +119,8 @@ def build_regions(cfg: PipelineConfig, setname: str, stem: str, ev, g, prov):
     units, key = RE.load_s1(stem, prm, prov["inputs"])
     im, mat, occ, sky = region_inputs(setname, stem, ev, g, prm)
     theta = ev.get("mat.fine_theta") if prm.coverage != "v1" else None
-    return RE.build(units, mat, occ, sky, im, prm, rc.depth_edges_bound_regions, key, theta=theta)
+    extra = None
+    if prm.merge_rule == "tiered":                          # builder v4 V2 / V3 (Phase 8d): relaxed nodes, H29, Q2's rho
+        from .regions_v4 import load_rho
+        extra = dict(relaxed=out.relaxed, h29=ev.get("mat.edges_h29"), rho=load_rho(stem))
+    return RE.build(units, mat, occ, sky, im, prm, rc.depth_edges_bound_regions, key, theta=theta, extra=extra)

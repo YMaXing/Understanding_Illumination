@@ -131,13 +131,21 @@ def hash_payload(cfg: PipelineConfig) -> dict:
     if cfg.policy.regions.source is None:
         pol["regions"].pop("builder")
     else:
-        from .policy import V2_FIELDS, V3_FIELDS
+        from .policy import V2_FIELDS, V3_FIELDS, V4_FIELDS
         if cfg.policy.regions.builder.coverage == "v1":                # Phase 8a: v2 fields only when they act
             for k in V2_FIELDS:
                 pol["regions"]["builder"].pop(k)
-        if cfg.policy.regions.builder.merge_rule == "constrained":     # Phase 8b: v3 fields only when they act
+        b, mr = pol["regions"]["builder"], cfg.policy.regions.builder.merge_rule
+        if mr == "constrained":                                        # Phase 8b: v3 fields only when they act
             for k in V3_FIELDS:
-                pol["regions"]["builder"].pop(k)
+                b.pop(k)
+        elif mr == "tiered":                                           # Phase 8d: beta is v3's only
+            b.pop("beta")
+        if mr != "tiered":                                             # Phase 8d: tiered fields only when they act
+            for k in V4_FIELDS:
+                b.pop(k)
+        if cfg.policy.regions.builder.s1_tau_g is None:
+            b.pop("s1_tau_g")
     if cfg.policy.geometry_term:
         pol.pop("geometry_term")
     if cfg.policy.geometry_source == "geom_v1_1":
