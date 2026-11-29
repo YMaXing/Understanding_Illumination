@@ -7792,3 +7792,20 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - The pair-level segmentation flag (ends in different masks) uses the annotated patch centres, as the other pair
     features do. A deployed rule would use the contour-level features only.
   - Part B's union-of-cues result is descriptive: its false-positive rate is not controlled.
+
+## 2026-11-29: Phase 8j (parallel): rulings on Phase 8i (owner-approved; recorded before anything runs)
+
+- **Scope:** CPU only. A deployable segmentation score, bundle variants on the adaptive band, and the cost of region
+  clipping for the new loss.
+  - Branch prep-8j from prep-8i HEAD (36d545d). The GPU session (Phase 7g) runs in the main training worktree. That
+    worktree is not touched, except to read 7g's adaptive-band bundles, read-only, for the Part 3 check.
+  - Nothing the GPU session reads is modified or deleted: the Phase 8f bundles (especially the 10% score relax-rule
+    ones), the illum_only bundles, regions v1.
+  - Nothing adopted.
+- **Ruling 1:** the narrower relaxation band passed. As a base it is superseded by 7g's adaptive band, which keeps the
+  narrow band at sharp edges.
+- **Ruling 2:** the structural levers rejected by the 0.01-recall rule are re-tested at loss level, under the new
+  loss.
+- **Ruling 3:** geometry as typed evidence is closed. The occlusion variant remains as one bundle variant.
+- **Ruling 4:** the segmentation model becomes an evidence source for the score, with edge-level features only. Its
+  masks are never used as regions, because it splits shadows into their own masks.
