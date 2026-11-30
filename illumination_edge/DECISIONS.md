@@ -7606,9 +7606,10 @@ predictions had been deleted by the watcher). Reproduction check: all 16 recorde
   - **Post-hoc check (not registered):** I recomputed the τ* judge from that run folder's per_pair.csv (totals match:
     234 / 563 i, 382 / 528 m). taiwei_cui_084 has 97 of the 563 val i pairs and 90 of them fail: 38% of the val shadow
     failures. Without that image, val ER_i is 0.309, ER_m 0.765 and Split 0.537 (still above trivial).
-  - Of the sampled failing i pairs, 12 of 20 pass for the per-image optimum.
-  - Seen in the entries: most i failures are partial (R keeps 20–45% of a ‖ΔℓI‖ ≈ 2 shadow). Five on taiwei_cui_084 are
-    full leak (the whole step stays in R, for the optimum too). Failing m pairs: the material step goes to L, ℓR is
+  - Of the sampled failing i pairs, 11 of 20 pass for the per-image optimum.
+  - Seen in the entries: most i failures are partial (α 0.41–0.93, mostly 0.75–0.85: R keeps 15–25% of a ‖ΔℓI‖ of
+    1.4–2.9). Five on taiwei_cui_084 have α near 0 (four full leak, one reversed at −0.008): the whole step stays in
+    R, and the optimum fails them too. Failing m pairs: the material step goes to L, ℓR is
     flat across the edge (full leak or reversed). Profile excursions are small: the failures are endpoint failures.
 - **What changes the reading of Phase 7l:**
   - (a) The flattening reference's win over trivial holds only at τ 0.30. At 0.20 it is level.
