@@ -130,13 +130,17 @@ def main():
         got = dict(n=len(el), fail=sum(not r["J"][TS]["pass_wide"] for r in el))
         if got != {k: num[nm]["i"][k] for k in ("n", "fail")}:
             raise SystemExit(f"reproduction mismatch {nm}: {got}")
-    ann = {f"t={p['t']}": p for p in json.loads(ANN.read_text())["pairs"] if p.get("type") == "i"}
+    AJ = json.loads(ANN.read_text())
+    if (AJ["width"], AJ["height"]) != (W, H):
+        raise SystemExit(f"annotation frame {AJ['width']}x{AJ['height']} differs from the grader image {W}x{H}")
+    ann = {p["id"]: p for p in AJ["pairs"] if p.get("type") == "i"}
     diag = {r["pair_id"]: r["group"] for r in csv.DictReader(open(DIAG))}
     grp, coord_ok = {}, 0
     for pid, r in rows["network"].items():
         q = r["rec"]
         a = ann[pid]
-        same = (a["a_col"], a["a_row"], a["b_col"], a["b_row"], a["half"], a["half"]) == (q["ax"], q["ay"], q["bx"], q["by"], q["ar"], q["br"])
+        same = (a["A"]["x"], a["A"]["y"], a["B"]["x"], a["B"]["y"], a["A"]["r"], a["B"]["r"], a["lit_end"]) == \
+            (q["ax"], q["ay"], q["bx"], q["by"], q["ar"], q["br"], q.get("lit_end"))
         coord_ok += same
         grp[pid] = group_of((q["ax"] + q["bx"]) / 2, (q["ay"] + q["by"]) / 2)
     counts = {G: sum(v == G for v in grp.values()) for G in GROUPS}
