@@ -7751,3 +7751,18 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
   - check.json `9515cac7180baec27c8f9b86846623bb4129f2b79ff191e07827b4a541052512`
   - pairs_upper.csv `3d702f510037a3341af68e18b5debc0820bfb1bf821fd096fbb1af22713f0ceb`
   - segments.csv `6e7e2d51189208ffbfdadc07a24fefb39deb5a5beadef22090e6565dfbc7be34`
+
+## 2026-11-30: First-run report: the rebuilt maps page and the revised next steps (owner; supersedes the hashes of the first-run entry above)
+
+- **The script.** training/tools/report_first_run.py is committed in 3d24dd9. This is the prep-8n session's
+  owner-approved change: the optimum's pair overlay and the val Split averaged per image.
+- **maps.html** is the rebuild with both overlays: 15,950,764 bytes,
+  `56c9faad64b65c9e280beea7f52a3399bfe94c2945770a08b350f3270454a2c4`. It supersedes the 15,493,027-byte build
+  `f9480a57…`.
+- **New outputs:** per_image_split.json `a7a5e83267f54da1306cd34b188f6bcebb82bed03a5f09dc1ef875266009c875` and
+  per_image_split.md `865f053ce64727c4c8a58cbf698757f9fe7a90d2db203d639f872f3546bdc0c0`.
+- **Unchanged:** numbers.json `6fac8b00…` and tables.md `e5f3b06e…`.
+- **report.md** now has the owner's two next steps in section 7, as written: "Revise the loss itself" second and
+  "Decide the model's scope" last. Nothing else in it changed. New hash:
+  `69f1e5d2efc6b0fc62e28c65f3e536615c8e4bc4d9c13bdc2ba32b4fc1211539`, superseding `4eb1cda4…`.
+- The prep worktree was not touched. The prep session appends the taiwei_cui_084 correction there.
