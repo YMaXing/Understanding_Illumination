@@ -8183,3 +8183,17 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - Own-band overlap (amended rule; not counted as unusable): 0.53–0.55 of points at the fitted offset, all at 4 px.
   - **Reading:** patches can be placed for about 70% of shadow weight either way. The fitted offset neither helps nor
     hurts usability much: it gains on the 38 and loses on the 42.
+
+## 2026-11-29: Phase 8j (parallel): owner addendum 6 (recorded before its labelled computations)
+
+- **Ruling:** the shadow detector is not adopted for hard marks: it lowers recall at the strict 5% point despite a
+  better AUC. It is kept for a possible soft use later.
+- **Part 15:** score v4 = the adopted score + PiDiNet's feature. In the same pooled 80-image cross-validation, the
+  normal-change feature is re-tested on top of v4; it joins on gain ≥ +0.03 with a CI excluding 0. Out-of-fold
+  contour marks at 1% and 5% for all 80 images.
+- **Part 16:** the corrected brightness bound as a separate rule (score marks at 5% OR the bound at its 1%
+  threshold), against score marks alone, on the narrow-band base, with a registered joining rule.
+- **Part 17:** the combined bundle (narrow band + score marks at 5% [+ the bound if it joined] + switch-off 4 px +
+  short contours off + occlusion evidence + the loosened glossy release), with leave-one-out contributions and
+  bundles.
+- Order: the ruling, then 15, 16, 17; stop after 17.

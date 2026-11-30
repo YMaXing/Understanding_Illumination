@@ -2061,3 +2061,60 @@ alternative):
   - the share of sample points with an unusable patch, by reason;
   - for shadow pairs, the share whose nearest sample point within 8 px has both patches usable (counts and weights);
   - the same at a fixed offset d = 4 px.
+
+### Part 15 (addendum 6): score v4 and the normal-change re-test
+
+- **Score v4:** the trees model (8e hyperparameters) on the adopted features (8e v1 + seg_bshare + seg_sides,
+  base-plus masks) + ext_pidinet_mean.
+- **Pooled cross-validation:** Part 13's, unchanged: all 80 images; 5 folds by image (rng(0) permutation of the sorted
+  stems, position mod 5); the 5% threshold per fold from an inner 4-fold cross-validation of the training part's
+  shadow-pair scores (inner folds rng(1 + k)).
+- **Normal-change re-test:** v4 + normal_change (8f v2: the crossing contour's median DA3 normal change; missing
+  allowed). It joins v4 if the pooled gain in recall at 5% (lightness-like m) is ≥ +0.03 and its paired 95%
+  image-bootstrap CI excludes 0. The final score is v4, or v4 + normal_change if it joins.
+- **Contour marks** (all 80 images, out of fold):
+  - for each fold k, the final score's model fit on the other four folds;
+  - thresholds at 1% and 5% from the inner cross-validation of that training part's shadow-pair scores;
+  - every step contour (≥ 16 px) of each image in fold k scored with that model on contour-level features: 8f's
+    contour features + the contour's seg_bshare / seg_sides (base-plus) + ext_pidinet_mean (+ the contour's
+    normal change from 8f's ContourV2, if it joined).
+  - A contour is marked at f if its score ≥ the fold's threshold at f.
+  - Cache: outputs/phase8j/marks_v4/<stem>.npz (contour ids, logit, marks_0.01, marks_0.05; plus marks_bound for
+    Part 16) and manifest.json (thresholds per fold, every file's SHA-256).
+- **Reported:** the pooled realised shadow FPR at 1% and 5% at pair level (the cross-validation scores) and at contour
+  level (shadow pairs whose crossing contour is marked); the share of contours marked, per set.
+
+### Part 16 (addendum 6): the corrected brightness bound as a separate rule
+
+- **Bound:** the contour-level margin (8f contour features: the median over its Q2 darkening points of dark·n̄ + |ρ| −
+  anchor_med; higher = material).
+  - Per fold, the threshold is the 99th percentile of the training part's shadow pairs' pair-level margin (all of
+    them, no model), applied to the held-out fold's contours. marks_bound = margin ≥ that threshold; a contour without a
+    margin is not marked.
+- **Mechanism:** resolver score_marks (the 8f relax rule on the marks cache; a marked contour's step nodes get p_mat =
+  1, tag "lightness_edge"; affects_regions False; the cache pinned by SHA-256) with rule "score5" or "score5_or_bound".
+- **Arms on the narrow-band base:** score marks at 5% alone, and score marks at 5% OR the bound.
+- **Reported** (the union against score-alone):
+  - recall and confusion, pass/fail and continuous, paired 95% CIs (merged band; the contour rule alongside);
+  - relaxed hard-material-edge (8h class A) weight removed;
+  - the overlap between the rules: contours marked by each, both, either; hard edges caught by each, both, either.
+- **Registered rule:** the bound joins the combined bundle if the union lowers weighted pass/fail confusion by ≥ 0.01
+  against score-alone, with weighted pass/fail recall falling by ≤ 0.01 on each set (point estimates).
+
+### Part 17 (addendum 6): the combined bundle
+
+- **Combined:** the narrow band + resolver score_marks at 5% (rule score5_or_bound if the bound joined, else score5) +
+  r_sub 4 + min_relax_len 16 + extra_material occlusion + resolver h35sb_glossy (radius 8, τ 2.5). Order of
+  resolvers: h35sb, h35sb_glossy, score_marks.
+- **Evaluation** against the narrow-band base:
+  - recall and confusion (pass/fail and continuous, weighted and unweighted, paired 95% CIs; merged band and contour
+    rule);
+  - confusion on lightness-like and chromatic m; relaxed m weight by Phase 8h class plus newly relaxed;
+  - glossy missed-shadow weight; the relaxed-area share (w < 0.5 and w < 1).
+- **Leave-one-out:** five arms, each the combination minus one component (score marks, r_sub 4, short-contour gating,
+  occlusion, glossy release). Each component's contribution is its arm minus the combination, with paired CIs.
+- **Bundles:** the combination in outputs/phase8j/bundles17/. Gate as Part 12:
+  - region arrays, group ids, isd and w_geom_term identical to the narrow-band base;
+  - only w, w_illum_term, the graph label / provenance / adjudication arrays, the delta arrays and mask/unresolved
+    may differ;
+  - round trip with the env hash; w equal to the evaluation's.
