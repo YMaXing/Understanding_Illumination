@@ -7632,3 +7632,42 @@ predictions had been deleted by the watcher). Reproduction check: all 16 recorde
     `29f2cb09d79e688248adc1f26d175997eabf1c23343e56443dd839538192970c`; profiles.npz
     `f7d1a1f034deaaf43ec5d9b7a604ac1043ebe2207a235002f8fa90ad839f4c2a`.
 - The test split was never graded. Stopped after Part 0.
+
+## 2026-11-30: Addendum to Phase 7m (owner-approved): configuration 9, taiwei_cui_084, and two records (branch training)
+
+Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
+
+- **Record (owner): "beats trivial" holds only at τ 0.30.** The flattening reference's (per-image optimum's) Split
+  advantage over trivial holds only at τ 0.30: −0.113 [−0.176, −0.062] on val. At τ 0.20 the two tie: −0.015
+  [−0.070, +0.035] on val, +0.011 [−0.026, +0.047] on train. At τ 0.05 and 0.10 it is worse than trivial. Any
+  statement that the flattening reference beats trivial carries this qualifier.
+- **Record (owner): anchor validity is an input to the linking anchor design.** Part 0's A2 shows the pixel 95th
+  percentile of a region sits above the lit level: median 0.28–0.30, and 0.19–0.21 at the 90th. Fine pieces
+  therefore anchor by their median, not by a high pixel percentile.
+- **Part L, configuration 9** (the flattening reference with q 0.90) is registered by definition only. Part L's
+  specification (configurations 1–8, screening images, solver settings, criteria) has not been received in this
+  session, so configuration 9 has not run. Open, for the owner.
+- **taiwei_cui_084** (tools/phase7m_part0.py look084; val; U-Net step 14,000 and the per-image optimum):
+  - **Pair count:** 97 annotated i pairs (97 eligible at τ*), the most of the 20 val images. Next are 49, 44, 39, 35;
+    the median is 26. It is 17% of the 563 eligible val i pairs.
+  - **Shadow-pair failure at τ*:** U-Net 0.928 (90 / 97) against 0.309 (144 / 466) on the other 19 val images.
+    Optimum 0.619 (60 / 97) against 0.185 (86 / 466). At τ 0.10: U-Net 1.000 against 0.852, optimum 0.896 against 0.591.
+  - **Texture share at τ*:** 48% of its eligible i pairs are textured (47 / 97) against 26% elsewhere. For m pairs,
+    79% against 38%.
+  - **Texture does not explain the image:** within 084, the U-Net fails textured and smooth i pairs alike (0.915 vs
+    0.940 at τ*). The optimum fails 0.723 vs 0.520 there, against 0.260 / 0.157 elsewhere.
+  - **Reading (mine):** the failure on 084 is mostly the loss's, not the network's. The optimum of the same loss
+    fails 62% of its shadow pairs, three times the rate elsewhere, and the network adds to it.
+  - **Three review pictures** (failing for the U-Net, not among Part 0's sampled entries; default_rng(20261130)): all
+    three cross from the bright cyan surface to a narrow dark-blue band under the stone edge.
+    - All have ‖ΔℓI‖ 1.75–2.01 and α near 0 (one reversed, two full leak). The U-Net keeps the whole step in R and
+      the optimum fails all three too. Each segment crosses a geometric edge (geom_cross true).
+    - Whether that band is a shadow or a dark material line along the waterline is not decided here. It is worth a
+      second look at the annotations: these pairs are 17% of the val shadow pairs.
+- Output SHA-256 (training/outputs/phase7m/part0/look084/): look084.json
+  `bd41bd432d5beabf88ae464930b5a969cb6b05aeaa11850a40fbdc400aff482b`; review_entries.json
+  `297759e951572f3aefc6edbb845d54b19fa46e2754e3f807af8ded189895d00b`; review_arrays.npz
+  `a75c520e46d21a091f04149044f931652544b4686da9c45524534d06d81bc7d1`; review/index.md
+  `9874a8a7fcc820ccc3c81dda0c5ac285f0d55138ff4a77209c1c14a0ff6b94f4`; review/*.png, the SHA-256 of their sorted
+  sha256sum listing `db5a139aa26ef592cf1558b6a3301c917cb88b0827ca5997324e0c7eabe1548e`.
+- The test split was never graded.
