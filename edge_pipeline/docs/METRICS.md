@@ -1247,3 +1247,47 @@ term forces that difference into lighting.
     contour with r ≥ 16, counted and with their failure rate.
 - **The positive-signal rule (unchanged):** if the best configuration's 6-image Split is < 0.50, it alone runs on all 80
   (train and val separately, CIs, the paired val difference from trivial). Otherwise stop and report.
+
+## Phase 7h: why shadow pairs still fail, and how close we are (registered 2026-11-29, before computing; diagnostic only)
+
+- **Inputs:** existing outputs only; no solver run.
+  - The 8 Phase 7g Part D configurations (training/outputs/phase7g/runs).
+  - The trivial row (log R = ℓI).
+  - The old material term at λ_m 3 and 10: Phase 7e an_bg__lam3__i and an_bg__lam10__i.
+  - All on the 6 Phase 7e images. log L is rebuilt from the saved coefficients and the bundle isd (the run's bundle; n is
+    identical across these bundles).
+- **Grading:** only through the grader (core.api.Grader("train", images = the 6)), with the default config, except that
+  thresholds.tau_sweep is set to [0.10, 0.15, 0.20, 0.30]. The headline τ stays 0.10. Every pass, fail and eligibility
+  is the grader's own judge at each τ.
+- **1. Continuous scorecard, per configuration:**
+  - The median and mean E over eligible pairs at τ 0.10 (the grader's rec E):
+    - shadow pairs (i): E = ‖ΔℓR‖;
+    - material pairs (m): E = ‖ΔℓL‖;
+    - Leak in continuous form (s_random): E = ‖ΔℓR‖;
+    - Long-range in continuous form (d_R): E = ‖ΔℓR‖.
+  - At each τ ∈ {0.10, 0.15, 0.20, 0.30}:
+    - the pass rate of eligible i and m pairs (the grader's J[τ] pass among J[τ] headline-eligible pairs);
+    - the implied Split = (fail rate on i + fail rate on m)/2 at that τ.
+- **2. The noise floor,** on the trivial row (on the 6 images, and on all 80 by Grader("train") and Grader("val")):
+  - among the grader's s_random pairs eligible at each τ, the share with E = ‖ΔℓR‖ > τ (the plain magnitude);
+  - alongside, the grader's own fail rate for those pairs (the widened tolerance and the profile test).
+- **3. The shadow residual anatomy:** every eligible shadow pair that fails at τ 0.10, in the best region-clipped
+  configuration (the lowest 6-image Split among the four clipped ones).
+  - **The edge point:** A + edge_pos·u (labels v1.1 edge_pos; u the unit A→B direction). The "continuity patches" are
+    the 5×5 patches at the edge ∓ 4u (A side, B side).
+  - **Per channel,** ΔR_pair = PB_R − PA_R (the grader's patch medians) decomposes exactly as ΔR_pair = (b) + (c):
+    - **(b) the step not transferred at the edge:** ΔR_edge = median R(B continuity patch) − median R(A continuity
+      patch). Equivalently the image step minus the lighting step across the edge, at ±4 px.
+    - **(c) the side differences:** (PB_R − medR(B continuity patch)) − (PA_R − medR(A continuity patch)). That is
+      texture, gradients and label offsets between the continuity patch and the grader's patch on each side.
+  - **(a) not representable:** the component of the pair's ΔℓI (the grader's dI) outside span{n̂, g}, with n̂ from the
+    patch-median bundle isd at the two ends (as in Phase 7d). It is measured on ΔℓI, so it is not a term of (b) + (c);
+    reported as its norm and the share of pairs where it alone exceeds the pair's tolE_wide.
+  - **Shares of the failing residual:**
+    - the energy shares Σ‖b‖² / Σ(‖b‖² + ‖c‖²) and Σ‖c‖² / Σ(‖b‖² + ‖c‖²) over the failing pairs;
+    - per pair, the share where ‖b‖ > ‖c‖;
+    - the medians of ‖a‖, ‖b‖, ‖c‖ and E (the grader's channel norm).
+  - **(d) which test fails** (the grader's J[0.10]): magnitude (E > tolE_wide), profile (H > tolH_wide), or both; the
+    shares.
+- **The closing:** is τ = 0.10 the binding constraint, or does one residual component dominate? Answered from items 1–3
+  in plain language; no threshold is pre-set.
