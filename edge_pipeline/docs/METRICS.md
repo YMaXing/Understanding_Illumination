@@ -2032,3 +2032,26 @@ are all read-only. Tool: training/tools/check084_groups.py (grader env).
     ΔℓL·ΔℓI / ‖ΔℓI‖² (pair_metrics.measure).
   - Per group, the median over pairs with finite α, for the network (U-Net at step 14,000) and the per-image optimum,
     with n.
+- **Follow-up (owner, 2026-11-30): the dark end and the material term,** for all four groups (97 pairs). Same tool,
+  subcommand `material`.
+  - **Inputs:** the first run's loss inputs, training.common.loss_inputs("illum_only_regions_v1", stem).
+    - regions = group_ids;
+    - eligible = not (band | sky | saturated | small);
+    - the excluded strip = mask/band.
+  - **The ends:**
+    - The dark end is the end that is not the lit end.
+    - Each end's patch is the grader's footprint (core.patches.patch_index).
+    - An end's region is the most common region id among its patch pixels; a tie goes to the id at the patch centre.
+  - **Per pair:**
+    - the number of dark-patch pixels in the strip, and in the other three exclusions;
+    - the number of eligible dark-patch pixels;
+    - whether the dark end's region is in the material term (it has at least one eligible pixel in the image, so the
+      term anchors it) and that pixel count;
+    - whether it has its own anchor (in the term, and a different region from the lit end's).
+  - **Three classes, applied in order:**
+    - dark end excluded: more than half of the dark patch's pixels are ineligible;
+    - dark end in its own anchored region: not excluded, and its region differs from the lit end's and is in the term;
+    - dark end in the lit end's region and included: not excluded, and in the same region as the lit end.
+    - Any other pair is counted as "other".
+  - **Reported:** per class and group, n and the median share of the step left in R (1 − α) for the network and the
+    optimum, plus the per-class median over all four groups together.

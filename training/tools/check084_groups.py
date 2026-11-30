@@ -2,7 +2,8 @@
 """Check of taiwei_cui_084's shadow pairs by group (METRICS.md "Check of taiwei_cui_084's shadow pairs by group";
 read-only; grader env, CPU).
 
-    taskset -c 0-3 training/grade.sh tools/check084_groups.py
+    taskset -c 0-3 training/grade.sh tools/check084_groups.py [check]   # items 1-3
+    taskset -c 0-3 training/grade.sh tools/check084_groups.py material  # follow-up: the dark end and the material term
 
 Item 1: the upper-rail-line pairs' ends, patch footprints, pixel classes and patch medians against local ledge /
 lit-paint / dark-blue references. Item 2: the minimum relaxation weight and detected-illumination-edge crossings along
@@ -109,7 +110,7 @@ def crossing(node_mask_img, ys, xs):
     return bool(hit.any())
 
 
-def main():
+def cmd_check():
     if str(CM.EDGE) not in sys.path:
         sys.path.insert(0, str(CM.EDGE))
     g = P7.grader("val", P0.TAUS, images=[STEM])
@@ -248,6 +249,95 @@ def main():
     print(json.dumps({k: v for k, v in res.items() if k not in ("upper", "segments")}, indent=1, default=float), flush=True)
     for f in ("check.json", "pairs_upper.csv", "segments.csv"):
         print(f, CM.sha256(OUT / f), flush=True)
+
+
+def region_of(lab, rr, cc, cx, cy):
+    ids, cnt = np.unique(lab[rr, cc], return_counts=True)
+    top = ids[cnt == cnt.max()]
+    return int(top[0]) if len(top) == 1 else int(lab[cy, cx])
+
+
+def cmd_material():
+    """Follow-up: the dark end and the material term (METRICS.md, same section, "Follow-up")."""
+    g = P7.grader("val", P0.TAUS, images=[STEM])
+    from core import patches as PT
+    Pcfg, valid = g.cfg["patch"], g.images[STEM]["valid"]
+    rows = {}
+    for nm, m in (("network", "unet_s14000"), ("optimum", "optimum")):
+        rows[nm] = {r["rec"]["id"]: r for r in P0.tidy(g.grade({STEM: P0.log_R(m, STEM, g)})) if r["rec"]["kind"] == "i"}
+    num = json.loads((CM.OUT / "report_first_run" / "numbers.json").read_text())["per_image"][STEM]
+    for nm in rows:
+        el = [r for r in rows[nm].values() if not r["J"][TS]["exclusions"]]
+        if dict(n=len(el), fail=sum(not r["J"][TS]["pass_wide"] for r in el)) != {k: num[nm]["i"][k] for k in ("n", "fail")}:
+            raise SystemExit(f"reproduction mismatch {nm}")
+    li = CM.loss_inputs(ARM, STEM)
+    lab, el = li["regions"], li["eligible"]
+    n_el = np.bincount(lab[el].ravel(), minlength=int(lab.max()) + 1)
+    out = []
+    for pid in sorted(rows["network"]):
+        q = rows["network"][pid]["rec"]
+        gname = group_of((q["ax"] + q["bx"]) / 2, (q["ay"] + q["by"]) / 2)
+        lit = q.get("lit_end")
+        if lit not in ("A", "B"):
+            raise SystemExit(f"{pid}: lit end {lit!r}")
+        ends = {}
+        for e, (x, y, rad) in (("A", (q["ax"], q["ay"], q["ar"])), ("B", (q["bx"], q["by"], q["br"]))):
+            rr, cc, _, _ = PT.patch_index(valid, x, y, rad, Pcfg)
+            ends[e] = dict(rr=rr, cc=cc, region=region_of(lab, rr, cc, int(x), int(y)))
+        dk = "B" if lit == "A" else "A"
+        D, Lt = ends[dk], ends[lit]
+        rr, cc = D["rr"], D["cc"]
+        n = len(rr)
+        cnt = {k: int(li[k][rr, cc].sum()) for k in ("band", "sky", "saturated", "small")}
+        n_elig = int(el[rr, cc].sum())
+        reg_in = bool(n_el[D["region"]] > 0)
+        own = reg_in and D["region"] != Lt["region"]
+        if n - n_elig > n / 2:
+            cls = "dark end excluded"
+        elif D["region"] != Lt["region"] and reg_in:
+            cls = "own anchored region"
+        elif D["region"] == Lt["region"]:
+            cls = "lit end's region, included"
+        else:
+            cls = "other"
+        out.append(dict(id=pid, group=gname, lit_end=lit, dark_patch_px=n, dark_in_strip=cnt["band"],
+                        dark_in_sky=cnt["sky"], dark_in_saturated=cnt["saturated"], dark_in_small=cnt["small"],
+                        dark_eligible=n_elig, dark_region=D["region"], lit_region=Lt["region"],
+                        dark_region_in_term=reg_in, dark_region_eligible_px=int(n_el[D["region"]]), dark_own_anchor=own, cls=cls,
+                        **{f"left_in_R_{nm}": (1.0 - rows[nm][pid]["rec"]["alpha"]) for nm in rows},
+                        **{f"pass_tstar_{nm}": (None if rows[nm][pid]["J"][TS]["exclusions"] else bool(rows[nm][pid]["J"][TS]["pass_wide"]))
+                           for nm in rows}))
+    CLS = ("dark end excluded", "own anchored region", "lit end's region, included", "other")
+    med = lambda v: float(np.median(v)) if v else None
+    summ = {}
+    for gname in GROUPS + ("all",):
+        R = [o for o in out if gname == "all" or o["group"] == gname]
+        summ[gname] = dict(n=len(R), dark_patches_with_strip_px=sum(o["dark_in_strip"] > 0 for o in R),
+                           dark_strip_px_median=med([o["dark_in_strip"] for o in R]),
+                           dark_region_in_term=sum(o["dark_region_in_term"] for o in R), dark_own_anchor=sum(o["dark_own_anchor"] for o in R),
+                           by_class={c: dict(n=sum(o["cls"] == c for o in R),
+                                             **{f"median_left_in_R_{nm}": med([o[f"left_in_R_{nm}"] for o in R if o["cls"] == c
+                                                                               and np.isfinite(o[f"left_in_R_{nm}"])]) for nm in rows},
+                                             **{f"fail_tstar_{nm}": sum(o["cls"] == c and o[f"pass_tstar_{nm}"] is False for o in R) for nm in rows})
+                                     for c in CLS})
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "material.json").write_text(json.dumps(dict(stem=STEM, arm=ARM, loss_inputs_content_hash=li["content_hash"], summary=summ, pairs=out),
+                                                  indent=1, default=float))
+    with open(OUT / "material.csv", "w", newline="") as f:
+        wr = csv.DictWriter(f, fieldnames=list(out[0]))
+        wr.writeheader()
+        wr.writerows(out)
+    print(json.dumps(summ, indent=1, default=float), flush=True)
+    for f in ("material.json", "material.csv"):
+        print(f, CM.sha256(OUT / f), flush=True)
+
+
+def main():
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", nargs="?", default="check", choices=("check", "material"))
+    a = ap.parse_args()
+    dict(check=cmd_check, material=cmd_material)[a.cmd]()
 
 
 if __name__ == "__main__":
