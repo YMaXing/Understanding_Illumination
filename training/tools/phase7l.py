@@ -276,9 +276,30 @@ def cmd_model(a):
         R["val"]["summary"]["by_tau"]["0.10"]["split"]["value"], R["val"]["summary"]["by_tau"][tkey(tau)]["split"]["value"], conf))
 
 
+def cmd_compare(a):
+    """Addendum: what A changes relative to B (D2 vs D1): Split (paired CI), Leak and Long-range (points), τ 0.10 and τ*."""
+    A, B = load_rows(a.a), load_rows(a.b)
+    out = dict(a=a.a, b=a.b, tau_star=a.tau)
+    for sp in ("train", "val"):
+        imgs = sorted({r["image"] for r in B[sp]["rows_tau"]})
+        o = {}
+        for t, key in ((0.10, "rows_010"), (a.tau, "rows_tau")):
+            sa, sb = A[sp]["summary"]["by_tau"][tkey(t)], B[sp]["summary"]["by_tau"][tkey(t)]
+            o[tkey(t)] = dict(split_diff=SG.paired_split_diff(A[sp][key], B[sp][key], imgs, seed=0, B=2000),
+                              leak_diff=sa["leak"]["value"] - sb["leak"]["value"], long_range_diff=sa["long_range"]["value"] - sb["long_range"]["value"],
+                              ER_i_diff=sa["ER_i"]["value"] - sb["ER_i"]["value"], ER_m_diff=sa["ER_m"]["value"] - sb["ER_m"]["value"])
+        out[sp] = o
+        print(sp, json.dumps(o, default=float))
+    (OUT / f"compare_{a.a}_vs_{a.b}.json").write_text(json.dumps(out, indent=1, default=float))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("compare")
+    p.add_argument("--tau", type=float, required=True)
+    p.add_argument("--a", required=True)
+    p.add_argument("--b", required=True)
     sub.add_parser("noise")
     p = sub.add_parser("oldterm")
     p.add_argument("--tau", type=float, required=True)
@@ -291,7 +312,7 @@ def main():
     p.add_argument("--snap", type=int, default=None, help="grade the snapshot at this iteration (runs/snaps/<stem>_it<N>.npz)")
     p.add_argument("--six", action="store_true", help="Part F: the train grader on the 6 Phase 7e images only")
     a = ap.parse_args()
-    dict(noise=cmd_noise, oldterm=cmd_oldterm, model=cmd_model)[a.cmd](a)
+    dict(noise=cmd_noise, oldterm=cmd_oldterm, model=cmd_model, compare=cmd_compare)[a.cmd](a)
 
 
 if __name__ == "__main__":
