@@ -7298,3 +7298,24 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - Part D brings in the Phase 8b linking code from prep-8j and must reproduce Phase 8b's recorded figures at the pick.
   - Part E uses the smoke test's optimiser settings (Adam lr 1e-4); the training order is re-permuted each pass.
 - **Coordination:** the prep worktree (../codebase-prep-8a) is not touched. CPU threads stay capped at 4.
+
+## 2026-11-29: Phase 7l Part A: τ* = 0.30, fixed from the noise floor alone (recorded before any method is scored at τ*)
+
+- **τ* = 0.30 was fixed from the noise floor alone.** Only the trivial row (log R = ℓI) was graded. No method has been
+  scored at τ* or at any τ other than 0.10.
+- The pairs: the grader's random same-material, same-light, no-edge pairs (s_random), 1,390 over the 80 train+val
+  images (1,388 eligible at 0.10, 1,390 from 0.15 on).
+- Pass share under the grader's full rule (magnitude and profile), pooled over the 80:
+
+  | τ | 0.10 | 0.15 | 0.20 | 0.25 | 0.30 | 0.35 | 0.40 | 0.45 | 0.50 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | all 80 | 0.591 | 0.743 | 0.824 | 0.888 | **0.914** | 0.941 | 0.952 | 0.968 | 0.976 |
+  | train | 0.597 | 0.756 | 0.832 | 0.891 | 0.915 | 0.938 | 0.950 | 0.967 | 0.975 |
+  | val | 0.572 | 0.699 | 0.795 | 0.881 | 0.913 | 0.952 | 0.958 | 0.974 | 0.978 |
+
+- **τ85 = 0.25, τ* = 0.30 (the 90% rule), τ95 = 0.40.**
+- Every failure is on magnitude. The profile test passes on all s_random pairs at every τ. On the fixed population
+  eligible at 0.10 the shares agree to within 0.001.
+- **From here on,** every report shows Split at τ 0.10 and at τ* = 0.30, plus the continuous errors.
+- Output: training/outputs/phase7l/noise.json, SHA-256 8b40e8084570f8814b60e3d343d0f9e8f43b954ca330508a73120b9298e9ae9b
+  (tools/phase7l.py noise, at d977bb1).
