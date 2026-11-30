@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""Phase 7m Part M (METRICS.md "Phase 7m, Part M"): from raw image to optimum, measured. Train + val only.
+
+    taskset -c 0-3 training/grade.sh tools/phase7m_M.py repro            # item 1: runner on the 5, compared (grader env)
+    taskset -c 0-3 training/grade.sh tools/phase7m_M.py time80           # item 2: runner on all 80, timed and compared
+    taskset -c 0-3 training/grade.sh tools/phase7m_M.py batch            # item 2: the two GPU stages in batch over the 80
+    taskset -c 0-3 training/run.sh   tools/phase7m_M.py iters            # item 3: 60k solves with snapshots (torch env)
+    taskset -c 0-3 training/run.sh   tools/phase7m_M.py check5k          # item 3: separate cap-5,000 solves on 3 images
+    taskset -c 0-3 training/grade.sh tools/phase7m_M.py grade_iters      # item 3: grading per cap
+Writes outputs/phase7m/M/.
+"""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from training import common as CM  # noqa: E402
+
+OUT = CM.OUT / "phase7m" / "M"
+E2E = OUT / "e2e"
+RUN_C = CM.OUT / "phase7l" / "runs" / "C_an_bg__illum_only__lam1"
+ARM = "illum_only_regions_v1"
+SEED = 20261130
+CAPS = (5000, 10000, 20000, 30000, 40000, 60000)
+TOL_LOGR = 1e-3
+G3 = np.ones(3) / np.sqrt(3)
+X084 = "taiwei_cui_084"
+
+
+def five():
+    tr = sorted(CM.stems("train"))
+    return [tr[i] for i in sorted(np.random.default_rng(SEED).choice(len(tr), 5, replace=False))]
+
+
+def edge():
+    if str(CM.EDGE) not in sys.path:
+        sys.path.insert(0, str(CM.EDGE))
+    from edge_pipeline import sources as SRC
+    from edge_pipeline.aux_inputs import set_of
+    return SRC, set_of
+
+
+def sub_env():
+    e = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "VIRTUAL_ENV")}
+    e.update(PYTHONDONTWRITEBYTECODE="1", UV_OFFLINE="1", UV_FROZEN="1", UV_NO_SYNC="1", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+    return e
+
+
+def run_runner(stem, img):
+    W = E2E / stem
+    if (W / f"{stem}_optimum.json").exists() and (W / "timing.json").exists():
+        return
+    W.mkdir(parents=True, exist_ok=True)
+    with open(W / "runner.log", "w") as f:
+        r = subprocess.run(["taskset", "-c", "0-3", str(CM.EDGE / "run.sh"), "tools/e2e_optimum.py", str(img), "--out", str(W)],
+                           env=sub_env(), stdout=f, stderr=subprocess.STDOUT)
+    if r.returncode:
+        raise SystemExit(f"{stem}: runner failed; see {W / 'runner.log'}")
+
+
+# ---------------------------------------------------------------- comparison
+def cmp_arrays(a, b):
+    if a.shape != b.shape or a.dtype != b.dtype:
+        return dict(equal=False, note=f"{a.dtype}{a.shape} vs {b.dtype}{b.shape}")
+    if a.tobytes() == b.tobytes():
+        return dict(equal=True)
+    if a.dtype.kind in "fc":
+        d = np.abs(a.astype(np.float64) - b.astype(np.float64))
+        return dict(equal=False, max_abs=float(np.nanmax(d)), n_diff=int((d > 0).sum()), n=int(d.size))
+    return dict(equal=False, n_diff=int((a != b).sum()), n=int(a.size))
+
+
+def cmp_npz(p_new, p_old):
+    with np.load(p_new) as zn, np.load(p_old) as zo:
+        kn, ko = set(zn.files), set(zo.files)
+        out = {k: cmp_arrays(zn[k], zo[k]) for k in sorted(kn & ko)}
+    return dict(all_equal=all(v["equal"] for v in out.values()) and kn == ko, keys_only_new=sorted(kn - ko),
+                keys_only_saved=sorted(ko - kn), arrays={k: v for k, v in out.items() if not v["equal"]}, n_arrays=len(out))
+
+
+def compare(stem):
+    import cv2
+    SRC, set_of = edge()
+    setname = set_of(stem)
+    sc = SRC.set_config(setname)
+    W = E2E / stem
+    probe_old = (SRC.FRESH / "step_probe" if setname == SRC.FRESH_SET else SRC.IE_OUT / "walkthrough" / "cache" / "step") / f"{stem}_step.npz"
+    pairs = dict(raw=(W / "det" / "step_raw" / f"{stem}.npz", Path(sc["raw"]) / f"{stem}.npz"),
+                 probe=(W / "probe" / f"{stem}_step.npz", probe_old),
+                 geom=(W / "geom" / "stage_b" / "geom_v1_1" / f"{stem}.npz", Path(sc["geom"]) / f"{stem}.npz"),
+                 export=(W / "export" / f"{stem}.npz", SRC.export_dir(setname) / f"{stem}.npz"),
+                 s1=(W / "regions" / "s1" / "h0.5_a16" / f"{stem}.npz", CM.EDGE / "outputs" / "regions" / "s1" / "h0.5_a16" / f"{stem}.npz"),
+                 bundle=(W / "bundle" / f"{stem}.npz", CM.BUNDLES / ARM / f"{stem}.npz"))
+    res = dict(stem=stem, set=setname)
+    a = cv2.imread(str(W / "isd" / f"{stem}_isd.tiff"), cv2.IMREAD_UNCHANGED)
+    b = cv2.imread(str(sc["isd"][stem]), cv2.IMREAD_UNCHANGED)
+    res["isd"] = dict(all_equal=bool(a.tobytes() == b.tobytes() and a.shape == b.shape), arrays={"isd": cmp_arrays(a, b)})
+    for k, (pn, po) in pairs.items():
+        res[k] = cmp_npz(pn, po)
+    bj_new = json.loads((W / "bundle" / f"{stem}.json").read_text())
+    bj_old = json.loads((CM.BUNDLES / ARM / f"{stem}.json").read_text())
+    res["bundle"]["content_hash_equal"] = bj_new["content_hash"] == bj_old["content_hash"]
+    res["bundle"]["provenance_inputs_differing"] = sorted(k for k in bj_old["provenance"]["inputs"]
+                                                          if bj_new["provenance"]["inputs"].get(k) != bj_old["provenance"]["inputs"][k])
+    xn = np.load(W / f"{stem}_optimum.npz")
+    xo = np.load(RUN_C / f"{stem}.npz")["x"]
+    res["x"] = cmp_arrays(xn["x"], xo)
+    n_old = CM.read_bundle(ARM, stem)["isd"].astype(np.float64)
+    lI = CM.log_I(stem)
+    x64 = xo.astype(np.float64)
+    logR_old = lI - (x64[0][..., None] * n_old + x64[1][..., None] * G3)
+    xx = xn["x"].astype(np.float64)
+    n_new = np.load(W / "bundle" / f"{stem}.npz")["isd"].astype(np.float64)
+    logR_new = lI - (xx[0][..., None] * n_new + xx[1][..., None] * G3)
+    res["log_R_max_abs"] = float(np.abs(logR_new - logR_old).max())
+    jn = json.loads((W / f"{stem}_optimum.json").read_text())
+    jo = json.loads((RUN_C / f"{stem}.json").read_text())
+    res["P_over_N"] = dict(new=jn["P_over_N"], saved=jo["P_over_N"], it_new=jn["it"], it_saved=jo["it"])
+    res["stages_bitwise"] = {k: res[k]["all_equal"] for k in ("isd", "raw", "probe", "geom", "export", "s1", "bundle")}
+    res["pass"] = bool(res["x"]["equal"] or res["log_R_max_abs"] <= TOL_LOGR)
+    return res
+
+
+def image_of(stem):
+    SRC, set_of = edge()
+    return Path(SRC.set_config(set_of(stem))["img"][stem])
+
+
+def cmd_repro(a):
+    out = []
+    for s in five():
+        run_runner(s, image_of(s))
+        out.append(compare(s))
+        print(s, "pass" if out[-1]["pass"] else "FAIL", out[-1]["stages_bitwise"], "x equal", out[-1]["x"]["equal"],
+              "max|dlogR| %.2e" % out[-1]["log_R_max_abs"], flush=True)
+    R = dict(stems=five(), tolerance_log_R=TOL_LOGR, all_pass=all(r["pass"] for r in out), per_image=out)
+    (OUT / "repro.json").write_text(json.dumps(R, indent=1, default=float))
+    print("all pass:", R["all_pass"], flush=True)
+    if not R["all_pass"]:
+        raise SystemExit("reproduction check FAILED: Part M stops here")
+
+
+def cmd_time80(a):
+    if not json.loads((OUT / "repro.json").read_text())["all_pass"]:
+        raise SystemExit("the reproduction check has not passed")
+    stems = CM.stems("train") + CM.stems("val")
+    for k, s in enumerate(stems):
+        t0 = time.time()
+        run_runner(s, image_of(s))
+        print(k + 1, len(stems), s, "%.0fs" % (time.time() - t0), flush=True)
+    rows, comp = [], []
+    for s in stems:
+        T = json.loads((E2E / s / "timing.json").read_text())
+        J = json.loads((E2E / s / f"{s}_optimum.json").read_text())
+        rows.append(dict(stem=s, stages={k: v["seconds"] for k, v in T["stages"].items()}, total=T["total_seconds"],
+                         solve_iter_s=J["seconds"], solve_compile_s=J["compile_seconds"], solve_setup_s=J["setup_seconds"],
+                         solve_import_s=J["import_seconds"], it=J["it"]))
+        comp.append(compare(s))
+    stages = list(rows[0]["stages"])
+    q = lambda v: dict(median=float(np.median(v)), p90=float(np.percentile(v, 90)), mean=float(np.mean(v)))
+    T0 = json.loads((E2E / stems[0] / "timing.json").read_text())["stages"]
+    S = dict(n=len(rows), per_stage={k: dict(**q([r["stages"][k] for r in rows]), device=T0[k]["device"], learned=T0[k]["learned"]) for k in stages},
+             total=q([r["total"] for r in rows]),
+             solve_split={k: q([r[k] for r in rows]) for k in ("solve_import_s", "solve_setup_s", "solve_compile_s", "solve_iter_s")},
+             reproduction=dict(n_x_equal=sum(c["x"]["equal"] for c in comp), n_pass=sum(c["pass"] for c in comp),
+                               max_log_R_max_abs=max(c["log_R_max_abs"] for c in comp),
+                               stage_bitwise={k: sum(c["stages_bitwise"][k] for c in comp) for k in comp[0]["stages_bitwise"]}))
+    (OUT / "time80.json").write_text(json.dumps(dict(summary=S, per_image=rows, comparison=comp), indent=1, default=float))
+    print(json.dumps(S, indent=1, default=float), flush=True)
+
+
+def cmd_batch(a):
+    """The two GPU stages once over all 80 in one process each (one-time costs)."""
+    stems = CM.stems("train") + CM.stems("val")
+    B = OUT / "batch"
+    imgs = B / "images"
+    imgs.mkdir(parents=True, exist_ok=True)
+    for s in stems:
+        l = imgs / f"{s}.tif"
+        if not l.exists():
+            l.symlink_to(image_of(s))
+    LC, GR = CM.CODEBASE / "log_chromaticity", CM.CODEBASE / "geometry" / "dedicated"
+    res = {}
+    for nm, cmd, cwd in (("isd", ["uv", "run", "--offline", "--frozen", "--project", str(LC), "python", str(LC / "make_isd_and_logchroma.py"),
+                                  str(imgs), str(B / "isd"), "--no-preview", "--device", "cuda"], LC),
+                         ("geom", ["uv", "run", "--offline", "--frozen", "python", "-m", "illum_baseline", "infer", "-i", str(imgs),
+                                   "-o", str(B / "geom"), "--no-viz"], GR)):
+        t0 = time.time()
+        with open(B / f"{nm}.log", "w") as f:
+            r = subprocess.run(["taskset", "-c", "0-3", *cmd], cwd=cwd, env=sub_env(), stdout=f, stderr=subprocess.STDOUT)
+        if r.returncode:
+            raise SystemExit(f"batch {nm} failed")
+        res[nm] = dict(total_s=time.time() - t0, n=len(stems), per_image_amortised_s=(time.time() - t0) / len(stems))
+        print(nm, res[nm], flush=True)
+    (OUT / "batch.json").write_text(json.dumps(res, indent=1))
+
+
+# ---------------------------------------------------------------- item 3 (torch env)
+def solve_one(stem, cap, snaps, cb_dir=None):
+    import torch
+    from training import pd_fast as PF
+    from training import pd_param as PP
+    from training import pd_solver as PD
+    from phase7l_runs import DELTA, ETA, Q, S
+    torch.manual_seed(0)
+    li = CM.loss_inputs(ARM, stem)
+    args = (CM.log_I(stem).transpose(2, 0, 1), li["n"].transpose(2, 0, 1), li["w"], li["regions"], li["eligible"], Q, 1.0, DELTA, ETA)
+    Pf = PP.ParamProblem(*args, kind="an_bg", device="cuda", dtype=torch.float32)
+    Pg = Pp = PP.ParamProblem(*args, kind="an_bg", device="cuda")
+    PF.SNAPS = tuple(snaps)
+    snap_rec, cb_time = {}, [0.0]
+
+    def cb(it, x64, c64):
+        torch.cuda.synchronize()
+        t_in = time.time()
+        ob = Pg.objective(x64, c64 / Pg.isq[:, None])
+        snap_rec[it] = dict(t_abs=t_in, cb_before=cb_time[0], P_over_N=float(ob["total"]),
+                            x=x64.float().cpu().numpy(), c=c64.float().cpu().numpy())
+        cb_time[0] += time.time() - t_in
+
+    r = PF.solve("an_bg", Pf, Pg, Pp, li["regions"], s=S, tol=PD.TOL, cap=cap, alt_every=None, snap=cb if snaps else None)
+    t_ret = time.time()
+    t0 = t_ret - r["seconds"]
+    ob = Pg.objective(r["x"], r["ct"])
+    final = dict(x=r["x"].float().cpu().numpy(), c=(r["ct"] * Pg.isq[:, None]).float().cpu().numpy(), P_over_N=float(ob["total"]))
+    gaps = {h["it"]: h["rel"] for h in r["hist"]}
+    out = {}
+    for c in snaps or [cap]:
+        if c in snap_rec:
+            s = snap_rec[c]
+            out[c] = dict(x=s["x"], c=s["c"], P_over_N=s["P_over_N"], it=c, gap_rel=gaps.get(c), converged=False,
+                          seconds=s["t_abs"] - t0 - s["cb_before"])
+        else:                                                  # stopped earlier (converged) or c == cap without snapshot
+            out[c] = dict(x=final["x"], c=final["c"], P_over_N=final["P_over_N"], it=r["it"], gap_rel=r["gap"]["rel"],
+                          converged=r["converged"], seconds=r["seconds"] - cb_time[0])
+    if r["converged"]:
+        for c in out:
+            if out[c]["it"] == r["it"]:
+                out[c]["converged"] = True
+    del Pf, Pg, Pp
+    torch.cuda.empty_cache()
+    return out, dict(compile_seconds=r["compile_seconds"], it_final=r["it"], converged=r["converged"])
+
+
+def cmd_iters(a):
+    stems = CM.stems("train") + CM.stems("val")
+    D = OUT / "iters"
+    for k, s in enumerate(stems):
+        if (D / "meta" / f"{s}.json").exists():
+            continue
+        out, meta = solve_one(s, max(CAPS), CAPS)
+        for c, v in out.items():
+            d = D / f"cap_{c}"
+            d.mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(d / f"{s}.npz", x=v["x"], c=v["c"])
+        (D / "meta").mkdir(parents=True, exist_ok=True)
+        rec = dict(stem=s, **meta, caps={str(c): {kk: vv for kk, vv in v.items() if kk not in ("x", "c")} for c, v in out.items()})
+        sv = np.load(RUN_C / f"{s}.npz")["x"]
+        rec["cap40k_equals_saved"] = bool(out[40000]["x"].tobytes() == sv.tobytes())
+        rec["cap40k_max_abs_x"] = float(np.abs(out[40000]["x"].astype(np.float64) - sv.astype(np.float64)).max())
+        (D / "meta" / f"{s}.json").write_text(json.dumps(rec, indent=1, default=float))
+        print(k + 1, len(stems), s, "it", meta["it_final"], "conv" if meta["converged"] else "    ", "40k==saved", rec["cap40k_equals_saved"],
+              " ".join("%dk %.1fs" % (c // 1000, out[c]["seconds"]) for c in CAPS), flush=True)
+
+
+def cmd_check5k(a):
+    D = OUT / "iters"
+    res = {}
+    for s in five()[:3]:
+        out, _ = solve_one(s, 5000, ())
+        snap = np.load(D / "cap_5000" / f"{s}.npz")["x"]
+        res[s] = dict(equal=bool(out[5000]["x"].tobytes() == snap.tobytes()),
+                      max_abs=float(np.abs(out[5000]["x"].astype(np.float64) - snap.astype(np.float64)).max()))
+        print(s, res[s], flush=True)
+    (OUT / "check5k.json").write_text(json.dumps(res, indent=1))
+
+
+def cmd_grade_iters(a):
+    import phase7l as P7
+    import phase7m_Lgrade as LG
+    import phase7m_part0 as P0
+    import phase7m_unetgrade as UG
+    import sweep_grade as SG
+    D = OUT / "iters"
+    stems = CM.stems("train") + CM.stems("val")
+    meta = {s: json.loads((D / "meta" / f"{s}.json").read_text()) for s in stems}
+    res = dict(caps=list(CAPS), by_cap={})
+    G = {sp: P7.grader(sp, [0.10, 0.30]) for sp in ("train", "val")}
+    triv = {}
+    from core import baselines as BL
+    for sp, g in G.items():
+        triv[sp] = UG.rows_of(g.grade({s: BL.predict("all_R", g.log_I[s], g.cfg) for s in g.stems}))
+    for c in CAPS:
+        blk = {}
+        for sp, g in G.items():
+            rows = UG.rows_of(g.grade(UG.preds(g, D / f"cap_{c}", str(CM.BUNDLES / ARM))))
+            blk[sp] = LG.block(rows, g.stems, g.cfg)
+            if sp == "val":
+                keep = [s for s in g.stems if s != X084]
+                sub = [r for r in rows if r["rec"]["image"] != X084]
+                blk["val_no084"] = LG.block(sub, keep, g.cfg)
+                tv = triv["val"]
+                blk["val_diff_vs_trivial"] = SG.paired_split_diff(P0.diff_rows(rows, 0.30), P0.diff_rows(tv, 0.30), sorted(g.stems), seed=0, B=2000)
+                blk["val_no084_diff_vs_trivial"] = SG.paired_split_diff(
+                    P0.diff_rows(sub, 0.30), P0.diff_rows([r for r in tv if r["rec"]["image"] != X084], 0.30), sorted(keep), seed=0, B=2000)
+        gapP = [(meta[s]["caps"][str(c)]["P_over_N"] - meta[s]["caps"]["60000"]["P_over_N"]) / meta[s]["caps"]["60000"]["P_over_N"] for s in stems]
+        gr = [meta[s]["caps"][str(c)]["gap_rel"] for s in stems]
+        sec = [meta[s]["caps"][str(c)]["seconds"] for s in stems]
+        res["by_cap"][str(c)] = dict(
+            grades={k: v for k, v in blk.items()},
+            loss_gap_to_60k=dict(median=float(np.median(gapP)), p90=float(np.percentile(gapP, 90)), max=float(np.max(gapP))),
+            duality_gap_rel=dict(median=float(np.median(gr)), p90=float(np.percentile(gr, 90))),
+            n_converged=sum(meta[s]["caps"][str(c)]["converged"] for s in stems),
+            solve_seconds=dict(median=float(np.median(sec)), p90=float(np.percentile(sec, 90))))
+        b = res["by_cap"][str(c)]
+        print(c, "train τ* %.4f val τ* %.4f val-084 τ* %.4f | 0.10 train %.4f val %.4f | loss gap med %.2e | conv %d | %.1fs" % (
+            b["grades"]["train"]["0.30"]["split"]["value"], b["grades"]["val"]["0.30"]["split"]["value"],
+            b["grades"]["val_no084"]["0.30"]["split"]["value"], b["grades"]["train"]["0.10"]["split"]["value"],
+            b["grades"]["val"]["0.10"]["split"]["value"], b["loss_gap_to_60k"]["median"], b["n_converged"], b["solve_seconds"]["median"]), flush=True)
+    res["cap40k_equals_saved"] = sum(meta[s]["cap40k_equals_saved"] for s in stems)
+    res["cap40k_max_abs_x"] = max(meta[s]["cap40k_max_abs_x"] for s in stems)
+    res["compile_seconds"] = dict(median=float(np.median([meta[s]["compile_seconds"] for s in stems])))
+    (OUT / "iters.json").write_text(json.dumps(res, indent=1, default=float))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["five", "repro", "time80", "batch", "iters", "check5k", "grade_iters"])
+    a = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    if a.cmd == "five":
+        print(five())
+        return
+    dict(repro=cmd_repro, time80=cmd_time80, batch=cmd_batch, iters=cmd_iters, check5k=cmd_check5k, grade_iters=cmd_grade_iters)[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

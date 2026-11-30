@@ -2055,3 +2055,91 @@ are all read-only. Tool: training/tools/check084_groups.py (grader env).
     - Any other pair is counted as "other".
   - **Reported:** per class and group, n and the median share of the step left in R (1 − α) for the network and the
     optimum, plus the per-class median over all four groups together.
+
+## Phase 7m, Part M: from raw image to optimum, measured (owner ruling 2026-11-30; registered before any run)
+
+The per-image optimum is the main result (Prof. Maxwell's ruling, DECISIONS.md 2026-11-30). Part M measures what it
+costs to obtain it.
+- Train and val images only. The runner refuses any stem in the network test split.
+- GPU jobs run one at a time, after Part L's queue has finished, so that the timings are not shared with another job.
+  CPU is capped at taskset 0–3.
+- Nothing is installed or downloaded. Every uv call runs with UV_OFFLINE=1, UV_FROZEN=1 and UV_NO_SYNC=1, and every
+  Python call with PYTHONDONTWRITEBYTECODE=1. log_chromaticity/, image_data/ and the existing caches are therefore
+  read and never written.
+
+- **1. The end-to-end runner** (edge_pipeline/tools/e2e_optimum.py, run with edge_pipeline/run.sh):
+  - **Input:** one raw TIFF. **Output:** R and L in a work directory: linear float32 TIFFs, plus an npz with log R,
+    log L and the coefficients, and a JSON with the timings.
+  - Each stage is the existing command, called as Phase 4b's driver (tools/phase4b_caches.py) calls it, for this one
+    image. Nothing is re-implemented.
+    1. **n:** log_chromaticity/make_isd_and_logchroma.py --device cuda (the resize-512 ViT).
+    2. **The frozen step detector:** illumination_edge candidates.py run --candidates step_minus_material
+       --baselines, giving det/step_raw.
+    3. **The step probe:** illumination_edge/step_probe.py, in the edges env.
+    4. **Geometry:** geometry/dedicated `python -m illum_baseline infer --no-viz` (geom_v1_1; Depth Anything 3 metric
+       large and GeoCalib on the GPU).
+    5. **The evidence export:** illumination_edge export_fields.py paths. It runs the frozen h29/H35-SB fields and
+       their gate. The `--set` name is the image's own set (edge_pipeline.aux_inputs.set_of); for an unknown image it
+       is "e2e".
+    6. **The S1 units:** edge_pipeline/tools/s1_worker.py, with a jobs JSON for this image (h 0.5, minimum marker
+       area 16).
+    7. **The bundle:** edge_pipeline pipeline.run → writer.bundle_from_run (created 2026-11-27T00:00:00) →
+       write, with configs/illum_only_regions_v1.yaml. The log transform and the masks (saturated, small, band;
+       sky from geometry) are computed inside these stages.
+       - pipeline.run resolves its inputs by set name. The runner therefore replaces three lookups in its own
+         process: edge_pipeline.sources.set_config and export_dir, and edge_pipeline.regions.s1_root. They point at
+         the work directory. No file is edited.
+    8. **The solve:** training/tools/e2e_solve.py (training/run.sh). It reads the work directory's bundle through
+       training.common.loss_inputs and log I through the grader's loader (metrics core.io.load_image with the
+       TIFF's path). It solves as tools/phase7l_runs.py does: an_bg, λ_m 1, q 0.95, δ 1e-4, η 1e-6, s 0.25,
+       pd_solver.TOL 1e-3, cap 40,000, no alternation. The settings are imported from that file.
+  - **Reproduction check, 5 train images** (default_rng(20261130).choice of the 60 sorted train stems, 5, without
+    replacement), compared against the saved files of each image's set:
+    - per stage: every array of the stage's output file, as bitwise equality, and otherwise the max absolute
+      difference;
+    - the bundle: every npz array, against edge_pipeline/outputs/bundles/illum_only_regions_v1. The content hash is
+      reported but not required to match, because the export JSON embeds absolute input paths that enter the
+      bundle's provenance;
+    - the solution: x and log R against outputs/phase7l/runs/C_an_bg__illum_only__lam1.
+  - **Pass:**
+    - bitwise equality of x on all 5; otherwise
+    - the stated float tolerance: max |Δ log R| ≤ 1e-3 (natural-log units, 0.1%) over every pixel of all 5 images.
+    - The tolerance applies to the final output whatever the stage differences. Any other outcome stops Part M and is
+      reported.
+- **2. Timing on the 80 train + val images:**
+  - The runner is run once per image, sequentially, as a fresh process for each stage. Each stage's wall time
+    therefore includes process start and model loading.
+  - **Reported per stage:** median and p90 wall time per image, the device (GPU or CPU), and whether it uses a
+    learned model. Also the total per image (the sum of stages), median and p90.
+  - **The solve's split:** the solver's own setup, compile_seconds and iteration seconds.
+  - **One-time costs:** the two GPU stages also run once in batch over all 80 (one process each, as Phase 4b did). The
+    amortised per-image time is total / 80, and the one-time cost per run is the per-image cold median minus that.
+    The solve's one-time cost is its compile_seconds.
+  - The 80 runs are also compared against the saved bundles and optima, as in item 1. This is reported only, not a
+    gate.
+- **3. Iterations against quality:**
+  - **The runs:** the saved bundles, one solve per image (tools/phase7m_M.py iters, torch env), with the phase7l_runs
+    settings except cap 60,000.
+  - **Snapshots** at 5k, 10k, 20k, 30k, 40k and 60k. The tool sets training.pd_fast.SNAPS for its own process; the
+    solver code is unchanged.
+  - **Stopping rule:** the gap stop (1e-3, checked every 1,000) is kept, as in the method. A snapshot at cap c is the
+    state a separate solve with cap c ends in: the check iterations are the same, and an image that has converged
+    keeps its final state for every later cap.
+  - **Checks:**
+    - the 40k snapshot equals the saved optimum, bitwise or within the item-1 tolerance, on all 80;
+    - separate solves at cap 5,000 on 3 images (the first 3 of item 1's 5) equal their 5k snapshots.
+  - **Per cap, reported:**
+    - train, val and val-without-taiwei_cui_084 Split at τ* and 0.10, with CIs;
+    - the paired val Split difference against trivial at τ*;
+    - the loss gap to the 60k solve, (P_c − P_60k) / P_60k per image: median and p90;
+    - the relative duality gap: median, and the number converged;
+    - the solve time to reach cap c (or convergence): median and p90, without compile.
+- **4. Methods note** methods_optimum.md, in the repo root (plain language, 1–2 pages).
+  - Each stage's inputs, outputs and exact settings, quoted from the code and configs with file references.
+  - It must cover:
+    - how n is obtained (per pixel);
+    - the smoothness weight's formula and floor;
+    - the region builder's settings;
+    - the loss terms and weights;
+    - the solver, its stopping rule and its cap;
+    - which stages use learned models (the ISD ViT, Depth Anything 3, GeoCalib) and which are hand-designed.
