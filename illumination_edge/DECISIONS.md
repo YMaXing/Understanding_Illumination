@@ -8581,6 +8581,20 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
     - 44/51 touch a 5% material contour, 43 touch a region boundary, and only 18 share a merged region.
     - In the crops, the lit end sits on the grey concrete ledge above the dark line, and the other end on the blue
       paint.
+    - **Correction (2026-11-30):** the statement above is wrong.
+      - What is true: on all 51 upper-rail-line pairs, the lit end (A) is on lit blue paint and the dark end (B) is
+        inside the thin dark line. Neither end is on the ledge.
+      - Source: the training branch's DECISIONS.md entry "2026-11-30: Correction check of taiwei_cui_084's
+        upper-rail-line pairs" (training/tools/check084_groups.py, commits 12b8ff6, 5f49763 and aa0d345), which
+        measured each patch against local lit-paint, dark-blue and ledge references:
+        - all 51 A patches are 9 lit-paint pixels with no ledge pixel;
+        - all 51 B patches are nearest the dark-blue reference (2 of them contain 1 and 2 ledge pixels);
+        - no patch touches the rail tube.
+      - The original text is kept as written; only this note was added. The counts in this entry and in diag084's
+        outputs are unchanged.
+      - The two rail counts differ. This entry's "6 upper-line pairs touch the rail" counts patches within the 3 × 3
+        neighbourhood of a hand-traced mask accurate to about ±3 px; it is not overlap with the tube. The check084
+        entry finds no patch on the tube.
   - **Lower rail band (33):**
     - Network fails 33/33 and optimum 7/33; median E is 0.50 / 0.13.
     - 4 touch a 5% material contour; 16 share a merged region.
