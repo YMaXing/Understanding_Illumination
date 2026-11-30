@@ -7140,3 +7140,36 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     - Many of those pairs also fail the profile test.
   - **Both matter.** Relaxing τ alone would not make the new loss competitive with the old term on shadows. The old term
     reaches a shadow median of 0.02–0.03, against 0.16–0.21. Its failures are on the material side instead.
+
+## 2026-11-29: Phase 7i: why continuity does not act at failing shadow edges (diagnostic only; branch training)
+
+- **Scope (owner):** the saved outputs of the best region-clipped Phase 7g configuration (cap30 V-b, Vb__D32__clip), with
+  no solver run. Registered in METRICS.md "Phase 7i" (c4716ff) before computing.
+- **Output:** `training/outputs/phase7i/phase7i.json` (`c0f58a80ef9fecfce80946173a0246e632a001f9dede0149c1593a26e8a1c327`).
+  The rebuilt sample points equal the saved records on all 6 images.
+- **Failing shadow pairs** (212 at τ 0.10; energy = the share of Σ E² over the failing pairs):
+
+  | class | pairs | share of pairs | share of energy | sub-reasons (pairs, energy) |
+  |---|---|---|---|---|
+  | 1 unrelaxed | 14 | 0.066 | 0.058 | no step response 8 (0.005); material evidence 4 (0.034); score rule 2 (0.019) |
+  | 2 no sample point within 3 px | 8 | 0.038 | 0.134 | – |
+  | 3 short contour (< 16 px) | 5 | 0.024 | 0.063 | none scored (short contours carry no score) |
+  | 4 weight < 0.1 | 21 | 0.099 | **0.483** | material on the contour 16 (0.364); material near it 5 (0.119); 18 of 21 shadow-like at 5% |
+  | 5 strips blocked / fallback | 108 | **0.509** | 0.222 | strip blocked, patch applied 78 (0.105); start regions differ, patch applied 20 (0.026); short strips 10 (0.090); all 108 shadow-like at 5% |
+  | 6 active but too weak | 0 | 0 | 0 | – |
+  | 7 satisfied at the sample, still failing | 56 | 0.264 | 0.040 | sample step median 0.013; pair E median 0.086 against a tolerance of 0.100, so mostly the profile test |
+
+- **Passing shadow pairs:** only 8, all in class 5 (6 strip blocked, 2 start regions differ; patch applied).
+- **[flag, mine] The closing:** ranked by the failing residual energy each fix addresses.
+  1. **Zeroing material evidence only on the contour:** 36% of the energy (16 pairs, class 4 on-contour). Most of these
+     contours are shadow-like by the score. With material evidence near the contour as well, class 4 is 48%.
+  2. **Denser samples:** 13% (class 2, 8 pairs).
+  3. **Chaining fragments or shadow-like short contours:** 6% (class 3, 5 pairs; unscored, so the score cannot vouch for
+     them).
+  4. **The score threshold:** 2% (class 1, the score rule, 2 pairs).
+  5. **A higher continuity weight:** 0%. Wherever continuity is active with weight ≥ 0.1, it is already satisfied at the
+     sample (class 6 is empty).
+  - **Not addressed by any of these:**
+    - class 5, strips blocked or fallen back: 51% of the failing pairs and 22% of the energy;
+    - class 7: satisfied at the sample but failing at the pair, mostly on the profile test (26% of pairs, 4% of
+      energy).
