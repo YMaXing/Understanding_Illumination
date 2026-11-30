@@ -8251,3 +8251,122 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
     w equals the evaluation's.
 - **[flag, mine]** The combination trades about 0.08–0.11 recall for about 0.19–0.23 lower confusion. It more than
   doubles the glossy missed-shadow weight (98 → 213), and the loosened glossy release recovers only a little of it.
+
+## 2026-11-30: Phase 8k (parallel): scope and registration, linking v2 (recorded before the first labelled computation)
+
+- **Scope (owner-approved; a requirement from the project lead):** regions of the same material, however disjoint,
+  must end with the same reflectance up to texture. Phase 8k builds groups that join a material's lit and shadowed
+  parts, precision first. Nothing is adopted.
+- **Isolation:** branch prep-8k from prep-8j HEAD d66d4e5; CPU only, threads capped; the GPU session's worktree and
+  outputs are only read (Part 5's saved solutions, bundles).
+- **Parts** (definitions: METRICS.md "Phase 8k (parallel)"):
+  - **1:** each S1 unit of regions v1 gets the SynShadow detector's mean shadow probability: lit ≤ 0.3, shadowed
+    ≥ 0.7, otherwise uncertain. Label distribution, and agreement with the annotated shadow pairs.
+  - **2:** link tests: same-light (|Δ·n| ≤ 0.2, chroma ≤ τ_c, texture), lit–shadow (chroma ≤ τ_c, the darker side's
+    step within δ of ρ, texture); uncertain units same-light only; cannot-link across directly covered material
+    boundaries.
+  - **3:** region-level groups by complete linkage (every pair in a group passes), on robust region levels;
+    grid τ_c ∈ {2, 1} × δ ∈ {0.3, 0.5}.
+  - **4:** precision (false links on m ∪ d_L, lightness-like separately) and coverage (distant same-material pairs,
+    shadow pairs, regions in multi-region groups); selection on train (max distant same-material coverage s.t. pooled
+    false-link rate ≤ 0.05 and ≤ 2 distant different-material false links), confirmed on val.
+  - **5:** the anchor's demand under the flattening reference's and D1's saved solutions, against D2's 0.39.
+- **Choices (mine), registered with the definitions:**
+  - An uncertain unit may take a same-light link with a unit of any state, never a lit–shadow link.
+  - A lit–shadow link also needs the shadowed side to be the darker one.
+  - The unit probability is the mean over the unit's core pixels.
+  - The region-level "high quantile of block means over the region's lit units" is read as 16 × 16 px image blocks
+    over the lit units' core pixels, ranked by brightness along the ISD, the 0.9 quantile. A region without a lit
+    part takes its shadowed part's level (state shadowed), then its uncertain part's. A region with both lit and
+    shadowed parts links as lit, and these are counted.
+  - Groups use complete-linkage clustering cut at d ≤ 1, which guarantees that every pair in a group passes.
+  - Val confirmation: the pick's pooled false-link rate ≤ 0.05, ≤ 2 d_L false links, and its d_R coverage CI above 0.
+  - Part 5's demand: the RMS gap between a region's mean log R and its group's weighted geometric median (the D2
+    term's minimiser) under each saved solution. D2's 0.39 measured D2's jointly solved anchors against D1's
+    lighting, so the comparison is close but not identical; Phase 8b's groups are measured the same way as a
+    like-for-like reference.
+
+## 2026-11-30: Amendment to Phase 8k (owner-approved; recorded before the first labelled computation)
+
+- Received after the registration above and before anything labelled ran. Definitions: METRICS.md "Amendment to Phase
+  8k".
+- **1. Unit-level nodes and groups:** S1 units, complete linkage. Units below A_min take only same-light links, and
+  never anchor a group.
+- **2. Added cannot-links:** across a step contour marked material by score v4 at 1%; and lit–shadow pairs for which
+  the corrected brightness bound fires.
+- **3. Brightness-bound validation:** after grouping, drop lit–shadow links whose implied lit appearance of the
+  shadowed unit exceeds the image's 99.5th-percentile level along n; report how many go.
+- **4. Added coverage:** shadow pairs whose lit and shadowed units land in one group.
+- **5. Part 5 at unit level.**
+- **Choices (mine):**
+  - A cluster with no anchoring unit is dissolved.
+  - "Separated by a marked contour" is read at RAG edges: the marked contour holds the majority of, and ≥ 50% of,
+    the edge's boundary pixels within 2 px.
+  - The bound cannot-link applies to lit–shadow pairs only.
+  - The validation's implied appearance is the shadowed unit's 0.9-quantile block brightness plus the link's lift;
+    violating pairs become cannot-links and the clustering is rerun until none remain.
+  - Pair ends are grouped through their S1 units. Link-induced rates keep the "different S2 regions" population.
+
+## 2026-11-30: Phase 8k (parallel): results, Parts 1–5 (branch prep-8k; nothing adopted)
+
+- **Summary:** the unit-level groups are almost perfectly precise but cover almost nothing.
+  - Pooled false links 0.002–0.005, and no distant different-material pair is grouped.
+  - Distant same-material coverage is 0.02–0.03 on train, and its val CI touches 0, so **the pick is not confirmed**.
+  - The anchor's demand under these groups is small (median 0.05), but mostly because the groups are small
+    look-alike cliques.
+- **Part 1, unit states (SynShadow):**
+  - About 75% of units are lit, 19–21% shadowed and 4–6% uncertain (all 80; val 81% / 15% / 4%).
+  - Agreement: the dark end of a shadow pair is in a shadowed unit for 0.528 [0.450, 0.599] of shadow weight on the
+    42 and 0.559 [0.416, 0.698] on the 38. Dark shadowed with the bright end lit: 0.448 / 0.520. Val alone: 0.378.
+  - Read from the end patch directly instead of the unit: 0.567 / 0.644. So the unit aggregation costs a few
+    points; the detector itself misses the rest.
+  - Of 2,839 shadow pairs, 1,151 have both ends lit.
+  - Lightness-like material pairs read dark-shadowed / bright-lit in 0.058 (42) and 0.086 (38) of their weight.
+    These are the potential lit–shadow false links.
+- **Part 2, links:**
+  - Over 199,810 RAG edges: 45,730 are keep_split, 3,644 cross a contour marked at 1% (1,072 of them not already
+    keep_split).
+  - At tc2_d0.5: 1.91 M same-light and 198 k lit–shadow candidate unit links. The bound cuts 315; cannot-links cut
+    5,359.
+  - Direct unit links on pair ends (tc2_d0.5): d_R 68 same-light and 63 lit–shadow of 868; d_L 0 of 28; m 100 and 7
+    of 2,307; i 24 and 333 of 2,647.
+- **Part 3, groups:**
+  - About 8,200 multi-unit groups on train (5–6 units each), holding 80% of units (88% of valid pixels). They touch
+    73% of regions, and 1,540 hold both lit and shadowed units.
+  - Validation removes 480–693 lit–shadow links over the 80 (46 units leave groups at tc2_d0.5).
+- **Part 4, selection:** all 4 configs are admissible on train; **pick tc2_d0.5** (the highest d_R coverage).
+
+  | train, ends in different regions | Phase 8b pick | tc2_d0.5 |
+  |---|---|---|
+  | pooled false links m ∪ d_L | 0.019 | 0.004 [0.001, 0.008] |
+  | d_L false links | 2 | 0 |
+  | d_R coverage | 0.197 | 0.028 [0.014, 0.042] |
+  | d_R coverage, different light | 0.160 | 0.014 |
+  | shadow pairs grouped (w) | 0.043 | 0.006 |
+  | lit and shadowed units grouped, ends in different regions (w) | 0.066 | 0.015 [0.002, 0.035] |
+
+  - Val: pooled false links 0.004, 0 d_L, d_R coverage 0.013 [0.000, 0.031]. **Not confirmed**, since the CI's
+    lower bound is 0; the same holds for every config.
+  - On the 42 / 38: pooled false links 0.005 / 0.002; d_R coverage 0.026 / 0.018; different-light d_R coverage
+    0.014 / 0.000.
+  - Among shadow pairs with ends in different units, the unit groups join only 0.9% (train). Regions v1 already
+    puts 64–74% of them in one region, which the Phase 8b reference inherits.
+- **Part 5, the anchor's demand** (tc2_d0.5, unit level, saved solutions read-only):
+  - D1: median 0.050, p90 0.551. Lit–shadow groups 0.119; same-light groups 0.047.
+  - Flattening reference: median 0.046, p90 0.370.
+  - The Phase 8b groups under the same measure: D1 0.273 (p90 1.036), flattening reference 0.083. D2's recorded
+    figure was 0.39 / 1.03 (region level, D2's anchors).
+  - Grouped split pairs under D1 (few): shadow pairs 0.101 (n 7), d_R 0.057 (n 14), m 0.061 (n 6).
+- **[flag, mine]** Complete linkage at unit level makes many small cliques of near-identical units. That is what
+  buys the precision, and also why coverage and demand are both small: a material whose shading or texture drifts
+  across its units cannot form one clique. Lit–shadow candidates are plentiful at unit level (333 of 2,647 shadow pairs
+  pass directly), but clustering joins most units into same-light cliques first.
+  - Possible levers are an owner decision: two-stage grouping (cliques first, then lit–shadow links between cliques)
+    or region-level cores with unit-level validation.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8k/, not in git). Group assignments are in groups/<config>/,
+  states in state/.
+  - `part1_4.json`: `920ddf6ca82b946da90a186ee31a43fb3e31fdc04bc4b72f8c9746460ec900d7`
+  - `part1_4.md`: `db8801a695a9d93121bfb0cfe604e293db997e77372541404b9322f2b68dc76b`
+  - `records.json`: `45993db1c8332ce78ab53fcc0bd80e36df2636d3772c67bc651119048fe05220`
+  - `part5.json`: `ac13fadda526de5a8ecb536316d403968d00594af592537898c33480e34b58da`
+  - `part5.md`: `a13ca07d0c939fa9e84cecbc220e6eaa06fa365b906c3e04ece44de3bdeac520`

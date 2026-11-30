@@ -2118,3 +2118,191 @@ alternative):
   - only w, w_illum_term, the graph label / provenance / adjudication arrays, the delta arrays and mask/unresolved
     may differ;
   - round trip with the env hash; w equal to the evaluation's.
+
+## Phase 8k (parallel): linking v2, groups joining a material's lit and shadowed parts (registered 2026-11-30, before the first labelled computation)
+
+Owner-approved scope (requirement from the project lead: regions of the same material, however disjoint, must end with
+the same reflectance up to texture). Nothing is adopted. Branch prep-8k from prep-8j HEAD (d66d4e5). CPU only
+(run_cpu.sh; ≤ 28 threads, 1 per pool worker). Train + val only; the 42 and the 38 reported separately, and train / val
+where stated. Counts and weights throughout. The GPU session's worktree and outputs are only read (Part 5).
+
+Code: `edge_pipeline/linking_v2.py`, `tools/phase8k.py`. Outputs: `edge_pipeline/outputs/phase8k/`.
+
+**Common:**
+- **Units and regions:** the S1 units, S2 regions and RAG of regions v1 (the working_default_regions_v1 bundles:
+  region/s1_units, s2, rag; s1_units checked against the S1 cache), as Phase 8b Part L.
+- **Unit nodes:** linking.nodes (Phase 8b): linkable iff area ≥ A_min, core statistics and the 8a texture energy exist.
+  Core pixels = regions.unit_core.
+- **Pairs:** v1.1 i / b / m with the Phase 4b descriptors (w4 = |s(4)|), and d_R / d_L by the grader's kind rule
+  (d_R: same material, either illumination; d_L: same illumination, different material), unweighted. Study 1 class
+  (labels.angle_classes) for every pair. Pair end → S2 region, and → S1 unit, by patch majority
+  (region_eval.end_label).
+- **Rates:** ratio of sums, |s(4)|-weighted and unweighted (d pairs unweighted only), 95% image-bootstrap CIs
+  (harness.boot_index, 2000 draws).
+- **ρ:** Q2's per-image shadow depth (K = 1; the phase8d_rev ρ cache, SHA-checked, regions_v4.load_rho). ρ < 0 (a
+  darkening along n). An image with ρ undefined gets no lit–shadow links.
+
+### Part 1: illumination state per S1 unit
+
+- **Detector:** SynShadow DSDNet++ (Phase 8j Part 13), its cached per-pixel shadow probability
+  (outputs/phase8j/ext/synshadow/<stem>.npz, at image resolution). Its files' SHA-256s are recorded with the outputs.
+- **Unit probability** p_u = the mean shadow probability over the unit's core pixels (regions.unit_core, which falls
+  back to the unit's valid pixels when the core is too small); undefined for a unit with neither.
+- **State (thresholds registered):** lit iff p_u ≤ 0.3; shadowed iff p_u ≥ 0.7; uncertain otherwise (and when p_u is
+  undefined).
+- **Reported:** units per state (count, and share of units, of linkable units and of valid pixels), per set and per split.
+- **Agreement with the annotated shadow pairs** (i):
+  - dark end = the end whose square patch (the pair's half-size, centre rounded) has the lower mean log-RGB over valid
+    pixels; the other end is the bright end;
+  - each end's state is its S1 unit's (patch majority on the units);
+  - reported: the 3 × 3 table of (dark-end state, bright-end state), weighted and counts; the share with the dark end
+    shadowed (the registered agreement), and with dark shadowed and bright lit;
+  - the same share with the state read directly from the patch's mean probability (same thresholds), to separate the
+    detector from the unit aggregation;
+  - for reference, the same table on lightness-like and chromatic m pairs (a dark-shadowed / bright-lit m pair is a
+    potential lit–shadow false link).
+
+### Part 2: link tests
+
+Applied identically to unit nodes (Part 2 diagnostics) and region nodes (Part 3). For two nodes a, b with levels ℓ,
+unit ISDs u, chroma distance D_mu (regions.region_distance's form, linking.pairwise_dmu; regions v1 builder params) and
+texture match D_tg (linking.pairwise_dtg, the 8a form): n̄ = unit(u_a + u_b), Δ = ℓ_a − ℓ_b.
+- **Same-light link:** allowed when both are lit, or both shadowed, or either is uncertain (my reading of "uncertain
+  units only take same-light links": an uncertain node may take a same-light link with a node of any state, never a
+  lit–shadow link). Test: |Δ·n̄| ≤ 0.2 (Phase 8b's δ∥ at its pick), D_mu ≤ τ_c and D_tg ≤ τ_c.
+  - d_same = max(|Δ·n̄| / 0.2, D_mu / τ_c, D_tg / τ_c).
+- **Lit–shadow link:** allowed when one is lit and the other shadowed. With s = (ℓ_shadowed − ℓ_lit)·n̄ (the darker
+  unit's difference along n): the shadowed node must be the darker (s < 0), and |s − ρ| ≤ δ, D_mu ≤ τ_c, D_tg ≤ τ_c.
+  - d_ls = max(|s − ρ| / δ, D_mu / τ_c, D_tg / τ_c); ∞ if s ≥ 0 or ρ is undefined.
+- **A lit–lit or shadowed–shadowed pair never takes the lit–shadow test, and a lit–shadowed pair never the same-light
+  test.** d = d_same or d_ls by the pair's states; the link test passes iff d ≤ 1.
+- **Cannot-link:** two nodes on either side of a directly covered material boundary, i.e. a keep_split unit edge of the
+  v1 RAG (linking.cannot_regions at region level; at unit level, the edge's two units): d = ∞.
+- **Part 2 diagnostic (unit level, no grouping):** the number of passing unit links by type (same-light, lit–shadow)
+  and by state pair, per set; and the direct unit-link rates on pair ends (pairs whose two end units are different
+  linkable units and pass the test): d_R, d_L, m, i, by type.
+
+### Part 3: region-level groups without chaining
+
+- **Region node** (from its linkable units): its lit part = its lit units, shadowed part = its shadowed units,
+  uncertain part = its uncertain units (each part = the union of those units' core pixels).
+  - Region state: lit if the lit part has ≥ 64 core pixels; else shadowed if the shadowed part has ≥ 64; else
+    uncertain if the uncertain part has ≥ 64; else the region is not linkable (a singleton). A region with both a lit
+    and a shadowed part ≥ 64 px is "mixed" and links as lit; mixed regions are counted.
+  - **Robust level** of the chosen part: tile the image in 16 × 16 px blocks; each block holding ≥ 32 of the part's core
+    pixels gives a block mean of log-RGB (no block qualifies: the part's mean is the one block). The part's ISD is the
+    normalised median of its pixels' isd. Blocks are ranked by brightness (block mean · ISD), and the level is the
+    block mean at the 0.9 quantile (nearest rank, ⌈0.9·n⌉-th of n ascending). "A high quantile of block means over the
+    region's lit units" is read as image-grid blocks over the lit units' core pixels (my reading).
+  - D_mu's covariance and noise, and the texture energy (median in-plane log-gradient energy, linking.grad_energy),
+    come from the same pixels.
+- **Groups:** complete-linkage agglomerative clustering (scipy, method "complete") on the region-node distance d of
+  Part 2 (∞ entered as 1e9), cut at d ≤ 1. Every pair of regions in a group then passes the link test (no chaining).
+  Non-linkable regions are singletons. Group ids per region over regions v1's S2.
+- **Grid (registered):** τ_c ∈ {2 (lo, the veto threshold), 1 (lo/2)} × δ ∈ {0.3, 0.5}: 4 configs, named
+  tc<τ_c>_d<δ>.
+- **Written:** outputs/phase8k/groups/<config>/<stem>.npz (region_group, region_state, region_level, region_isd) and
+  outputs/phase8k/state/<stem>.npz (unit_prob, unit_state, linkable).
+
+### Part 4: precision and coverage
+
+All rates are over pairs whose two ends lie in different S2 regions ("split" pairs); a pair is grouped if its two end
+regions share a group.
+- **Precision (link-induced false links):**
+  - m pairs grouped (weighted and counts); d_L pairs grouped (count and rate);
+  - the pooled false-link rate on m ∪ d_L (unweighted counts, Phase 8b);
+  - lightness-like and chromatic separately (m, d_L);
+  - each false link's type: whether its two end regions are lit–shadowed (a group's lit–shadow link) or same-light;
+  - b pairs grouped (weighted), for information.
+- **Coverage:**
+  - d_R coverage: split d_R pairs grouped (unweighted), also by the pair's annotated illumination (same / different)
+    and by class;
+  - shadow pairs: split i pairs grouped (weighted and counts), by class;
+  - the share of regions in multi-region groups (count, valid-pixel share), and groups containing both a lit and a
+    shadowed region.
+- **Selection (the 60 train images, point estimates):** admissible iff the pooled false-link rate ≤ 0.05 and d_L false
+  links ≤ 2 (count). Among admissible configs, the highest d_R coverage; ties: the higher weighted shadow-pair
+  coverage, then the smaller τ_c, then the smaller δ. None admissible: nothing is selected.
+- **Confirmation (the 20 val images, with CIs):** the pick is confirmed iff on val its pooled false-link rate ≤ 0.05,
+  d_L false links ≤ 2, and the lower CI bound of its d_R coverage is > 0. Reported for every config.
+- **Reference row:** Phase 8b's pick (dp0.2_tc2_average_k1, outputs/phase8b/linking; the D2 groups) under the same
+  metrics.
+
+### Part 5: the anchor's demand (selected config; also Phase 8b's pick for reference)
+
+- **Solutions (read-only, the GPU session's saved outputs, training/outputs/phase7l/runs/):**
+  - the flattening reference, C_an_bg__illum_only__lam1 (x = (a, b); log L = a·n + b·g, n = the illum_only_regions_v1
+    bundle isd);
+  - D1, Vb__D32__clip (log L = a·n + b·g, n = the Vb bundle isd: outputs/phase7g/bundles/
+    illum_only_regions_v1_scorerelax_fpr0.1_adaptive).
+  - ℓI exactly as the grader loads it (metrics core.io.load_image). ℓR = ℓI − log L.
+- **Core pixels** (Phase 7l Part H): a region's pixels in the solution's bundle eligible mask (not band, sky,
+  saturated or small). The bundle s2 must equal regions v1's s2 (checked; a mismatch stops).
+- **Region level:** ℓR_r = the mean of ℓR over r's core pixels (per channel). Regions with no core pixel are skipped.
+- **Group anchor:** c_g = argmin_c Σ_{r ∈ g} ω_r ‖ℓR_r − c‖ (the D2 term's Charbonnier with ε → 0: the weighted
+  geometric median by Weiszfeld, to a 1e-6 relative change; ε 1e-3 in the denominator), ω_r = core pixel count, over
+  the group's regions with core pixels. Only groups with ≥ 2 such regions count.
+- **Demand per region:** o_r = RMS over channels of (ℓR_r − c_g): how far the region's level would have to move to
+  match its group, equivalently the lighting change asked of it.
+- **Reported, per solution:** the distribution of o_r (median, quartiles, p90; unweighted and core-pixel-weighted),
+  overall, by region state, and by group kind (groups with a lit and a shadowed region vs same-light groups); the same
+  for Phase 8b's pick; against D2's recorded figure (Phase 7l Part H: median 0.39, p90 1.03, which measured D2's
+  jointly solved anchor against D1's lighting; the comparison is flagged as not identical).
+- **Where the demand falls:** for annotated split pairs grouped together, the mean demand of their two end regions,
+  by pair type (i and d_R: correct links; m and d_L: false links).
+
+### Amendment to Phase 8k (owner-approved 2026-11-30; registered before the first labelled computation; supersedes the parts named)
+
+Nothing above was computed before this amendment. Part 1 is unchanged.
+
+- **Nodes and groups (replaces Part 3's region nodes):** the nodes are the S1 units of regions v1, and groups are
+  formed at unit level by complete linkage (scipy "complete" on the Part 2 distance d, ∞ entered as 1e9, cut at
+  d ≤ 1).
+  - **Unit level:** linking.nodes' robust level (the median core log-RGB), median core ISD, core covariance and noise,
+    and the 8a texture energy.
+  - **Participating units:** every unit with core statistics and a texture energy. A unit with area ≥ A_min is
+    "anchoring"; a unit below A_min is "small".
+  - **Small units take part only through same-light links:** any pair involving a small unit has d_ls = ∞, so a small
+    unit joins a group only if it passes the same-light test with every member.
+  - **Small units never anchor a group:** a cluster with no anchoring unit is dissolved into singletons, and small units
+    get no weight in Part 5's anchor.
+  - Region-level nodes, region robust levels and the region state rule are dropped. The 16 × 16 px block level is
+    kept only for the Part 3 validation below.
+- **Cannot-link evidence (added to Part 2):** d = ∞ for:
+  - (a) the two units of a keep_split RAG edge (the v1 rule; as registered, now at unit level);
+  - (b) the two units of a RAG edge separated by a step contour that score v4 marks as material at its 1% threshold.
+    Separation: the edge's Γ pixels within 2 px of a step.raw contour (≥ 16 px, cues numbering) vote for the nearest
+    contour pixel's contour. The edge is cut iff the majority contour is marked (marks_0.01 in outputs/phase8j/
+    marks_v4, out of fold, manifest SHA-pinned) and its voters are ≥ 50% of |Γ|;
+  - (c) a lit–shadow candidate pair whose link would make the corrected brightness bound fire: the darker unit's
+    level·n̄ + |ρ| − anchor_med > 0 (anchor_med = Q2's 99.5th percentile of log-RGB along the image's median ISD). My
+    reading: the bound applies to lit–shadow pairs only, since only those imply brightening by ρ.
+  - Part 2's diagnostic adds the number of candidate links (d ≤ 1 before the cannot-links) each source removes.
+- **Brightness-bound validation (after Part 3; new):**
+  - For every lit–shadow pair (u lit, v shadowed) inside a final group, the implied lit appearance of v is its robust
+    upper brightness plus the link's lift: b_v + (ℓ_u − ℓ_v)·n̄.
+    - b_v = the 0.9-quantile 16 × 16 block brightness along n̄ over v's core pixels (blocks with ≥ 32 of them; none:
+      the core mean).
+  - The link is dropped if that exceeds the image's 99.5th-percentile level along n (Q2's anchor_med). The pair is set
+    to ∞ and the clustering rerun; this repeats until no group holds a violating pair.
+  - Reported: links removed (per round and in total), units leaving groups, and Part 4's metrics before and after.
+    The groups after validation are the config's groups.
+- **Part 4, population and coverage (amended):**
+  - a pair is grouped iff its two end units (patch majority on the S1 units) are in one unit group;
+  - "link-induced" rates use pairs whose two ends lie in different S2 regions, as registered, plus the population with
+    ends in different S1 units, for information;
+  - **added coverage:** the share of shadow pairs (i) whose lit and shadowed units land in one group, i.e. dark-end
+    unit and bright-end unit grouped (weighted and counts), over i pairs with ends in different units, and over those
+    whose dark end is shadowed and bright end lit (Part 1 states). This is the non-local shadow removal the anchor
+    would deliver.
+  - "regions in multi-region groups" becomes units in multi-unit groups (count, valid-pixel share) and S2 regions
+    touched by a group spanning ≥ 2 regions.
+  - The selection and confirmation rules are unchanged.
+- **Part 5 (amended):** unit-level levels against the group anchor.
+  - A unit's core pixels are its pixels in the solution bundle's eligible mask, and ℓR_u is the mean ℓR over them.
+  - c_g = the weighted geometric median over the group's anchoring units with core pixels (ω = core count).
+  - Demand o_u = RMS over channels of (ℓR_u − c_g), for every unit with core pixels in a group with ≥ 2 such units
+    and ≥ 1 anchoring unit.
+  - Phase 8b's reference groups are taken to unit level (each unit takes its S2 region's group).
+- **Written:** outputs/phase8k/groups/<config>/<stem>.npz now holds unit_group (before and after the validation) and
+  the per-unit state; outputs/phase8k/state/<stem>.npz as registered.
