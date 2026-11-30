@@ -7801,3 +7801,24 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
 - **Outputs** (SHA-256; git-ignored), training/outputs/check084/:
   - material.json `e92f13848b9af34b1464a34a8dcc71ade1e032f1866e7c0ce166f2ef8b5dde38`
   - material.csv `d3a9a97f5bd1949e0a4b977961d0e73cfc9d5a9755bfb15233ab4f41af039359`
+
+## 2026-11-30: Ruling (Prof. Maxwell): the per-image optimum is the main result; network training is parked (branch training)
+
+- **Ruling:**
+  - The per-image optimum is the project's main result for now.
+  - Network training is parked, provided obtaining the optimum is not too slow.
+  - The U-Net code and checkpoints are kept, and nothing is deleted.
+- **Consequences for Phase 7m:**
+  - **Continue:** Part L (loss-level levers), Part E (region-masked coarse flattening) and Part F (material-failure
+    diagnostics). Their registered selection rules stand.
+  - **Parked:** Parts A–D (learning curves, overfit test, distillation, guided inputs). Their code stays committed
+    (tools/phase7m_unet.py, phase7m_unetgrade.py, phase7m_A.py); none of them has run.
+  - **The test split** stays untouched until the method is frozen. Then one registered evaluation of the optimum is
+    run on it.
+  - **New Part M** (raw image to optimum, measured): an end-to-end runner with a reproduction check on 5 train images;
+    per-stage timing on the 80 images; iterations against quality; a methods note, methods_optimum.md. It is
+    registered in METRICS.md before anything is run.
+- **[flag, mine] The iteration count.** The owner's Part M text calls 30,000 the current iteration count. The saved
+  optimum (Phase 7l Part C, C_an_bg__illum_only__lam1) uses a cap of 40,000, with the solve stopping early once the
+  relative gap reaches 1e-3 (for example acharya_mrudula_048 stopped at 33,000). 30,000 is the cap of the
+  edge-continuity runs. Part M's grid therefore adds 40,000 as the current value.
