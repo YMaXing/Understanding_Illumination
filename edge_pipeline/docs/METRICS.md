@@ -2052,6 +2052,11 @@ alternative):
 - **A patch is unusable** if any of its pixels is material evidence (a p_mat ≥ 0.5 node within 2 px), in the band of a
   step contour ≥ 16 px (w < 1 under the narrow band, from relaxing nodes on contours ≥ 16 px), sky, invalid or
   saturated, or outside the image.
+  - **Amended before any labelled computation:** "a long contour's band" means the band of another relaxed piece,
+    not the sample point's own. A pixel is in another piece's band if its nearest relaxing node on a long contour
+    (distance transform with indices) lies within the 4 px cut-off and belongs to a different 8-connected relaxed piece.
+  - At offset 3 px (σ_b = 1) a 5 × 5 patch always overlaps its own 4 px band. Read literally, the rule would reject
+    every such patch by construction. Own-band overlap is reported separately.
 - **Reported, per set:**
   - the share of sample points with an unusable patch, by reason;
   - for shadow pairs, the share whose nearest sample point within 8 px has both patches usable (counts and weights);

@@ -1799,6 +1799,149 @@ def cmd_pooled(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- Part 14: offset continuity patches (sizing)
+SIG7 = G7R / "sigma" / "illum_only_regions_v1_adaptive"
+
+
+def _p14_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from scipy import ndimage as ndi
+    from scipy.spatial import cKDTree
+    SRC.ie_path()
+    import common as C
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import bundle as BU
+    from edge_pipeline import cues as CU
+    from edge_pipeline.policy import dist_to
+    setname, stem = job
+    b0 = BU.read(V1B / BASE, stem)
+    g = b0.graph
+    H, W = g.shape
+    a_set = HA.illum_node_set(b0)                                        # the narrow band has the same relaxing nodes
+    ev, _, _ = AD.load(setname, stem)
+    img = C.load_rgb(AD.image_inputs(setname, stem)["image"])
+    valid = C.valid_mask(img)
+    sky = ev.get("geom.sky_mask").astype(bool)
+    h, wn = sky.shape
+    sky = sky[(np.arange(H) * h // H)][:, (np.arange(W) * wn // W)]
+    mat = g.raster(g.labels["p_mat"] >= 0.5, False, bool)
+    matev = (dist_to(mat) <= 2.0) if mat.any() else np.zeros((H, W), bool)
+    sb = {int(k): float(v) for k, v in json.loads((SIG7 / f"{stem}.json").read_text())["sigma_b"].items()}
+    cid_r = g.raster(g.contour_id["step"].astype(np.float32), -1.0, np.float32).astype(int)
+    longn = a_set & (g.raster(g.node_len("step") >= 16, False, bool))
+    pieces, _ = ndi.label(a_set, structure=np.ones((3, 3), bool))
+    if longn.any():
+        dl, (ir, ic) = ndi.distance_transform_edt(~longn, return_indices=True)
+        near_piece = pieces[ir, ic]
+    else:
+        dl, near_piece = np.full((H, W), np.inf), np.zeros((H, W), int)
+    size = np.bincount(pieces.ravel())
+    ids = np.flatnonzero(size >= 16)
+    ids = ids[ids > 0]
+    pr, pc, pk = CU.sample_points(pieces, ids, 4.0)
+    off = np.arange(-2, 3)
+    res = []
+    for r0, c0, k in zip(pr, pc, pk):
+        R0, R1, C0, C1 = max(r0 - 5, 0), min(r0 + 6, H), max(c0 - 5, 0), min(c0 + 6, W)
+        yy, xx = np.nonzero(pieces[R0:R1, C0:C1] == k)
+        yy, xx = yy + R0, xx + C0
+        sel = (yy - r0) ** 2 + (xx - c0) ** 2 <= 25
+        X = np.c_[yy[sel], xx[sel]].astype(float)
+        if len(X) < 3:
+            continue
+        X -= X.mean(0)
+        _, V_ = np.linalg.eigh(X.T @ X)
+        nrm = V_[:, 0]
+        s_b = sb.get(int(cid_r[r0, c0]), 1.0)
+        out = dict(r=int(r0), c=int(c0))
+        for tag, d in (("fit", min(3.0 * s_b, 24.0)), ("fixed4", 4.0)):
+            why_all, ok_all, ownov = [], True, False
+            for sgn in (1.0, -1.0):
+                cy, cx = r0 + sgn * d * nrm[0], c0 + sgn * d * nrm[1]
+                py = np.round(cy + off[:, None] + 0 * off[None, :]).astype(int)
+                px = np.round(cx + 0 * off[:, None] + off[None, :]).astype(int)
+                inside = (py >= 0) & (py < H) & (px >= 0) & (px < W)
+                why = set()
+                if not inside.all():
+                    why.add("outside")
+                py, px = py[inside], px[inside]
+                if len(py):
+                    if matev[py, px].any():
+                        why.add("material")
+                    if sky[py, px].any():
+                        why.add("sky")
+                    if (~valid[py, px]).any():
+                        why.add("saturated")
+                    inband = dl[py, px] <= 4.0
+                    if (inband & (near_piece[py, px] != k)).any():
+                        why.add("other_band")
+                    ownov |= bool((inband & (near_piece[py, px] == k)).any())
+                ok_all &= not why
+                why_all.append(sorted(why))
+            out[tag] = dict(ok=ok_all, why=why_all, own_overlap=ownov, d=d)
+        res.append(out)
+    P = np.array([(x["r"], x["c"]) for x in res], float) if res else np.zeros((0, 2))
+    tree = cKDTree(P) if len(P) else None
+    R8 = json.loads((R8H / f"{stem}.json").read_text())
+    prs = []
+    for x in R8["pairs"]:
+        if x["type"] != "i":
+            continue
+        e = (int(np.clip(round(x["e"][0]), 0, H - 1)), int(np.clip(round(x["e"][1]), 0, W - 1)))
+        rec = dict(w4=x["w4"], near=False)
+        if tree is not None:
+            dd, j = tree.query([e[0], e[1]])
+            if dd <= 8.0:
+                rec.update(near=True, fit=res[j]["fit"]["ok"], fixed4=res[j]["fixed4"]["ok"])
+        prs.append(rec)
+    sbv = [x["fit"]["d"] for x in res]
+    return dict(set=setname, stem=stem, points=res, shadow=prs, d_hist={f"{v:g}": int(sum(1 for z in sbv if z == v)) for v in sorted(set(sbv))})
+
+
+def cmd_part14(a):
+    res = pool(_p14_one, SRC.jobs_42() + SRC.jobs_38(), a.workers)
+    S, L = dict(per_set={}), ["# Phase 8j Part 14: can offset continuity patches be placed? (narrow-band base; 7g's σ_b, read-only)", "",
+                              "5 × 5 patches at offset min(3σ_b, 24) px on each side of sample points every 4 px on relaxed pieces ≥ 16 px; fixed offset 4 px for comparison."]
+    for k, R in sets_of(res).items():
+        E = {}
+        pts = [p for r in R for p in r["points"]]
+        sh = [p for r in R for p in r["shadow"]]
+        near = [p for p in sh if p["near"]]
+        for tag in ("fit", "fixed4"):
+            bad = [p for p in pts if not p[tag]["ok"]]
+            reasons = {}
+            for p in bad:
+                for w_ in set(w for side in p[tag]["why"] for w in side):
+                    reasons[w_] = reasons.get(w_, 0) + 1
+            ok_n = [p for p in near if p[tag]]
+            E[tag] = dict(points=len(pts), unusable_share=len(bad) / max(len(pts), 1), reasons={r_: v / max(len(pts), 1) for r_, v in sorted(reasons.items())},
+                          own_overlap_share=sum(p[tag]["own_overlap"] for p in pts) / max(len(pts), 1),
+                          shadow=dict(n=len(sh), w=float(sum(p["w4"] for p in sh)), near=len(near), near_w=float(sum(p["w4"] for p in near)),
+                                      both_ok=len(ok_n), both_ok_w=float(sum(p["w4"] for p in ok_n))))
+        dh = {}
+        for r in R:
+            for kk, v in r["d_hist"].items():
+                dh[kk] = dh.get(kk, 0) + v
+        E["offset_hist"] = dict(sorted(dh.items(), key=lambda kv: float(kv[0])))
+        S["per_set"][k] = E
+        L += ["", f"## The {k}", "", f"Offsets used (points per d = min(3σ_b, 24)): {E['offset_hist']}.", "",
+              "| offset | sample points | unusable (share) | by reason (share of points; a point can have several) | patch overlaps its own band | shadow pairs with both patches usable (count; weight share of pairs with a point within 8 px) |",
+              "|---|---|---|---|---|---|"]
+        for tag, lab in (("fit", "min(3σ_b, 24)"), ("fixed4", "4 px")):
+            e = E[tag]
+            s_ = e["shadow"]
+            L.append(f"| {lab} | {e['points']} | {e['unusable_share']:.3f} | " + ", ".join(f"{r_} {v:.3f}" for r_, v in e["reasons"].items())
+                     + f" | {e['own_overlap_share']:.3f} | {s_['both_ok']} of {s_['near']}; {s_['both_ok_w'] / max(s_['near_w'], 1e-12):.3f} |")
+        L.append(f"\nShadow pairs: {E['fit']['shadow']['n']}, of which {E['fit']['shadow']['near']} have a sample point within 8 px.")
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "part14.json").write_text(txt)
+    L.insert(1, "")
+    L.insert(2, f"part14.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.")
+    (OUT / "part14.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1806,7 +1949,7 @@ def main():
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     sub.add_parser("pooled")
-    for n in ("part12", "bundles12"):
+    for n in ("part12", "bundles12", "part14"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     p = sub.add_parser("extcombined")
@@ -1816,7 +1959,7 @@ def main():
     p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext, extcombined=cmd_extcombined, part12=cmd_part12, bundles12=cmd_bundles12, pooled=cmd_pooled)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext, extcombined=cmd_extcombined, part12=cmd_part12, bundles12=cmd_bundles12, pooled=cmd_pooled, part14=cmd_part14)[a.cmd](a)
 
 
 if __name__ == "__main__":
