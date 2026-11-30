@@ -8197,3 +8197,57 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   short contours off + occlusion evidence + the loosened glossy release), with leave-one-out contributions and
   bundles.
 - Order: the ruling, then 15, 16, 17; stop after 17.
+
+## 2026-11-29: Phase 8j (parallel): results, Parts 15–17 (stopped after Part 17)
+
+- **Outputs** (SHA-256):
+  - part15.json `3e2e9c3f…`, marks_v4/manifest.json `51c12fd4…`, part16.json `0822746e…`, part17.json `50af5730…`;
+  - bundles17.json `e3402abf…`. The combined bundle: outputs/phase8j/bundles17/illum_only_regions_v1_band2-4_combined
+    (config hash `1e7f09c6…`; sorted manifest `a44004c0…`).
+  - New resolver score_marks: the 8f relax rule on per-image out-of-fold marks, cache pinned by SHA-256.
+- **Part 15, score v4** (pooled 80-image cross-validation, nested thresholds):
+  - adopted: AUC 0.872, recall 1% / 5% 0.131 / 0.374, realised FPR 0.007 / 0.042;
+  - **v4** (+ PiDiNet): AUC 0.876, recall 0.126 / 0.448, FPR 0.003 / 0.045. Gain +0.074 [+0.048, +0.101].
+  - **v4 + normal change:** recall at 5% 0.419; gain −0.028 [−0.057, −0.001]. **Does not join.** The final score is v4.
+  - **Contour marks** (all 80, out of fold):
+    - shares marked: 9.6% / 30.0% (the 42) and 10.3% / 29.2% (the 38) at 1% / 5%;
+    - the bound at its 1% threshold marks 8.4% / 9.4%.
+  - Shadow pairs whose crossing contour is marked at 5%: 5.2% pooled, but 3.3% on the 60 train-split images and 13.3%
+    on the 20 val-split images. Both groups are scored out of fold the same way, so the pair-to-edge gap seen in Part 6
+    sits mainly in the val images. At 1%: 0.7% pooled.
+- **Part 16, the brightness bound as a separate rule** (narrow-band base):
+  - Score v4 marks at 5% alone, against the base: the 42 recall −0.046, confusion −0.107 [−0.166, −0.069]; the 38
+    recall −0.017, confusion −0.073. Relaxed hard-edge weight 348.6 → 264.5 (the 42), 100.8 → 81.6 (the 38).
+  - Adding the bound (OR): the 42 recall −0.015 [−0.026, −0.008], confusion −0.006; the 38 −0.001 / −0.004. It removes
+    4.5 more hard-edge weight on the 42 and none on the 38.
+  - **Overlap:**
+    - contours (the 42): score only 3,628, bound only 563, both 622;
+    - hard edges (the 42): score only 77, bound only 8, both 12.
+  - **Registered rule: the bound does not join** (confusion drop < 0.01, and on the 42 recall falls by 0.015).
+- **Part 17, the combined bundle** (narrow band + v4 marks at 5% + switch-off 4 px + short contours off + occlusion
+  evidence + glossy release), against the narrow-band base (weighted, merged band [paired 95% CI]):
+  - **The 42:** recall 0.937 → 0.829 (−0.108 [−0.142, −0.079]); confusion 0.433 → 0.240 (−0.193 [−0.252, −0.147]).
+    Lightness-like m −0.236, chromatic −0.126. Contour rule −0.116.
+  - **The 38:** recall 0.975 → 0.894 (−0.081 [−0.126, −0.047]); confusion 0.369 → 0.137 (−0.232 [−0.279, −0.185]).
+  - **Relaxed area (w < 0.5):** 0.135 → 0.056 (the 42), 0.110 → 0.041 (the 38).
+  - **By 8h class** (relaxed m weight, the 42): own edge A 348.6 → 239.9; release B 9.5 → 1.3; collateral C 178.0 → 77.9;
+    offset D 45.7 → 10.6; other E 12.5 → 1.4.
+  - **Glossy missed-shadow weight** (the 42): 98.2 → 213.0.
+  - **Leave-one-out** (the combination minus a component, Δ against the combination; recall / confusion):
+
+    | component removed | the 42 | the 38 |
+    |---|---|---|
+    | score marks | +0.038 / +0.084 | +0.009 / +0.039 |
+    | switch-off 4 px | +0.023 / +0.035 | +0.035 / +0.046 |
+    | short-contour gating | +0.032 / +0.033 | +0.022 / +0.036 |
+    | occlusion evidence | +0.006 / +0.005 | +0.003 / +0.057 |
+    | glossy release | −0.004 / 0.000 | 0 / 0 |
+
+  - Each component still contributes inside the combination. The leave-one-out contributions sum to less than the
+    total, so the components overlap partly. The score marks carry the most on the 42; occlusion carries the most
+    confusion on the 38.
+  - **Bundles:** 80 / 80 on every gate. Region arrays, group ids, isd and w_geom_term are identical. Only w,
+    w_illum_term, the resolvers' graph label / provenance / adjudication arrays and deltas, and mask/unresolved differ.
+    w equals the evaluation's.
+- **[flag, mine]** The combination trades about 0.08–0.11 recall for about 0.19–0.23 lower confusion. It more than
+  doubles the glossy missed-shadow weight (98 → 213), and the loosened glossy release recovers only a little of it.
