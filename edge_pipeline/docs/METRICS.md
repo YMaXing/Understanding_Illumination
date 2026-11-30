@@ -1341,3 +1341,78 @@ term forces that difference into lighting.
   - denser samples → class 2;
   - a higher continuity weight → class 6.
   - Classes 5 and 7 are reported as not addressed by these.
+
+## Phase 7j (owner-approved 2026-11-29; registered before running)
+
+Prep-worktree reads, owner-approved, read-only, in place:
+- phase8i/bundles/illum_only_regions_v1_band2-4;
+- phase8j/marks_v4;
+- phase8j/bundles17/illum_only_regions_v1_band2-4_combined;
+- the caches those builds pinned.
+Nothing is written or run there. CPU capped at 4 threads.
+
+- **Part A, the grader's profile test** (read-only; the Phase 7i class-7 pairs, 56):
+  - The rule is quoted from metrics/core/pair_metrics.py and profiles.py: what is sampled along the pair, the excursion
+    H, and the tolerance.
+  - **The profiles:** each pair's reflectance profile from Grader.grade(..., profiles=True) on the saved Vb__D32__clip
+    solution.
+  - **A dip or bump within 3·σ_b of the edge:** the profile sample of maximum excursion lies within 3·σ_b of the
+    annotated edge point. σ_b is the pair's fitted penumbra width (Phase 7g addendum 2, penumbra_pairs.json).
+  - **The image-shaped profile:** R_hyp(t) = PA_R + (PB_R − PA_R)·s(t), with
+    s(t) = (pI(t) − PA_I)·d / (d·d) and d = PB_I − PA_I (the image's own step shape along the pair).
+    - Its excursion is taken by the grader's own excursion function.
+    - The pair would pass if E ≤ tolE_wide (E unchanged) and H_hyp ≤ tolH_wide.
+    - The count is reported.
+- **Part B, the revised continuity** (training/training/pd_mat.py layer 1 with a new sampler; no deep strips; no region
+  clipping):
+  - **Relaxation:** the bundle's narrow band (Phase 8i band2-4: full to 2 px, cut-off 4 px).
+  - **Samples:** every 2nd point along the ordered branches of the step-source nodes where w < 1, on step contours with
+    step_contour_len ≥ 16.
+    - The normal is fitted (±4 points, SVD), with the cached orientation as the fallback for < 3 points.
+  - **Patches:** per side, 5×5 patches centred at offsets {4, 8, 12, min(3·σ_b, 24)} px along the normal (rounded,
+    deduplicated). The farthest usable one is used.
+    - **σ_b:** the penumbra fit of Phase 7g addendum 2, computed for every step contour ≥ 16 px from the image.
+    - **Unusable:** any of the patch's pixels is outside the image, material evidence (m ≥ 0.5, m = the max p_mat within
+      2 px), sky, saturated, or in the band (distance ≤ 4 px) of a relaxed node of another step contour ≥ 16 px.
+    - A side with no usable patch drops the sample.
+  - **Penalty:** ρ_ε(‖mean⁺ log R − mean⁻ log R‖), ε 1e-3; the means over the two chosen patches.
+  - **Weight:** ω = r·(1 − m_eff), with r = clip((1 − w(p))/0.95, 0, 1) and m = m(p). Normalised by Σω.
+    - **The override:** m_eff = 0 when both:
+      - the contour is not marked at 5% by score v4 (phase8j/marks_v4; contours ≥ 16 px);
+      - ‖ΔℓI⊥‖ < 0.05, where ΔℓI is the difference of the two chosen patches' mean log I, ⊥ is the component outside
+        span{n̂, g}, n̂ is the normalised mean isd over the two patches, and ‖·‖ is the grader's channel norm.
+    - Otherwise m_eff = m.
+  - **The rest:** λ_c 3; a·n + grey; no anchor; δ 1e-4 and η 1e-6 kept; s 0.25; tolerance 1e-3; cap 30,000; snapshots
+    at 10k, 20k and 30k.
+- **Part C, the synthetic check** (must pass before any real image):
+  - The Phase 7g scene (shadows σ 6 and 10, linear ramp, lightness edge, texture), plus one coinciding edge: a third
+    shadow (depth −1.0, penumbra σ 3) whose boundary runs along one Voronoi region boundary for ≥ 40 px.
+  - **Inputs:**
+    - the narrow band (2/4) on the shadow boundaries;
+    - true regions;
+    - p_mat = 1 on the region boundaries (including the coinciding stretch) and on the lightness edge (not relaxed);
+    - every shadow contour treated as not marked (shadow-like);
+    - σ_b by the penumbra fit on the scene's own image.
+  - **Pass:**
+    - the Phase 7g criteria (each shadow plateau error ≤ 0.05; texture energy in lighting < 10%; ramp ≥ 0.9;
+      lightness edge ≥ 0.9);
+    - plus, on the coinciding stretch (5×5 medians at ±6 px across it, median over the stretch): the material step
+      kept in reflectance ≥ 0.9 of the true one, and |lighting step − true shadow step| ≤ 0.05 (channel norm).
+- **Part D, the 6 diagnostic images:**
+  - **Bundles:**
+    1. the narrow-band base (Phase 8i band2-4, read-only);
+    2. the light bundle, built here: the narrow-band base + score v4 marks at 1% + occlusion evidence + the loosened
+       glossy release. That is Phase 8j Part 17's combination without the 4 px switch-off and the short-contour gating,
+       and with the marks at 1% instead of 5%;
+    3. Phase 8j's combined bundle (read-only).
+  - **The build gate,** before the light build: Phase 8j's combined bundle is rebuilt here with the cherry-picked
+    Phase 8j code and must equal the existing one bit for bit on all 80 (every array and the content hash). The light
+    bundle's gates: read-back with the env.lock hash; the base arrays identical where untouched; deterministic.
+  - **Report, per configuration** (the 6 images, against trivial, the Phase 7g best clipped and the old term):
+    - the Phase 7h scorecard and Split at τ 0.10 / 0.15 / 0.20 / 0.30;
+    - the Phase 7i classes for failing shadow pairs (class 5 reads "the sample dropped: no usable patch on a side");
+    - the material-pair relaxed × pass/fail table;
+    - **the override on annotated coinciding (b) pairs:** how many have a sample within 3 px of their crossing whose
+      m was overridden to 0 (continuity applied), and their outcome (the grader's both-step flag).
+  - **The positive-signal rule:** if the best configuration's 6-image Split at τ 0.10 is < 0.50, it alone runs on all 80
+    (train and val separately with CIs, and the paired val difference from trivial).

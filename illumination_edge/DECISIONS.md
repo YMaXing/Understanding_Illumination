@@ -7173,3 +7173,20 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     - class 5, strips blocked or fallen back: 51% of the failing pairs and 22% of the energy;
     - class 7: satisfied at the sample but failing at the pair, mostly on the profile test (26% of pairs, 4% of
       energy).
+
+## 2026-11-29: Phase 7j scope (owner-approved; recorded before running)
+
+- **Part A:** the grader's profile test, read-only.
+- **Part B:** a revised continuity: the narrow band; patches at 4 / 8 / 12 / min(3σ_b, 24) px; the farthest usable;
+  the shadow-like material override.
+- **Part C:** a synthetic check with a coinciding edge, which must pass first.
+- **Part D:** three bundles (the narrow-band base, a light bundle built here, Phase 8j's combined bundle) on the 6
+  images; the positive-signal rule.
+- **Owner decisions (2026-11-29):**
+  - Read-only, in place, from the prep worktree: phase8i/bundles/illum_only_regions_v1_band2-4, phase8j/marks_v4, and
+    phase8j/bundles17/illum_only_regions_v1_band2-4_combined, plus the caches those builds pinned.
+  - The light bundle is built here by bringing in Phase 8j's edge_pipeline code.
+  - Before building it, Phase 8j's combined bundle is rebuilt with the brought-in code, and must match the existing one
+    bit for bit on all 80. The code taken from prep-8j (commits and files) and the cache paths read are recorded here
+    with the result.
+- Definitions: METRICS.md "Phase 7j".
