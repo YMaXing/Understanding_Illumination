@@ -1696,3 +1696,40 @@ rule, as in Part A.
     the same term in stop-gradient form: the anchor is the region q-quantile of G_σ log R (loss.region_order_stat),
     with G_σ applied in torch.
 - **Order:** G now (CPU, while F runs on the GPU); H after G; I after F. Each part is reported as it finishes.
+
+### Addendum 3 to Phase 7l (owner-approved 2026-11-29; registered before any of its results are viewed; Part I was running)
+
+- **The order check:** Part I's per-image time was checked before registering: 76–87 s per image at σ 4, and
+  191 s for the first image, of which 84 s was the one-off compile. That is under 2 minutes, so Part I was not
+  paused; Part J follows Part I. A faster smoothing was not needed and is not used.
+- **Group anchoring is deferred** (owner): Part H shows it asks for large lighting shifts everywhere. It is not
+  revisited in this phase.
+- **Part J (after Part I): the best non-flattening configuration on all 80.**
+  - The configuration: Part G's best non-flattening run, Phase 7f stage 1's fpr0.1__lc10__la0.1__e0.5. That is
+    continuity with λ_c 10 (the Phase 7f ±4 px 5×5 patches along the fitted contour normal), the coarse dead-zone
+    anchor λ_a 0.1 with ε 0.5 (q 0.95, 8×8 blocks), on the Phase 8f 10% score bundle (fpr0.1, read-only from the prep
+    worktree), a·n + grey, δ 1e-4, η 1e-6.
+  - The Phase 7f solver settings (pd_mat, s 0.25, gap tolerance 1e-3, cap 30,000, snapshots at 10k, 20k, 30k).
+    tools/phase7f_runs.py with only the output directory changed (outputs/phase7l/runs/J), on all 80.
+  - Graded at 10k, 20k and 30k (a run stopped at the tolerance is graded at its stop for later snapshots): train and
+    val, Split at τ 0.10 and τ* with CIs, ER_i and ER_m, the continuous errors, Leak and Long-range. Convergence.
+  - **Val confirmation as in Part B,** at the final state (30,000 or the stop): the paired 95% CI of Split(J) −
+    Split(trivial) at τ* on val lies entirely below 0.
+- **Part E (replaces the earlier training rule; U-Net settings unchanged):**
+  - If Part J qualifies, it is trained, labelled **"method baseline"**.
+  - The best qualifying flattening candidate is also trained, labelled **"flattening reference"**. That is Part I's
+    coarse flattening, if it ran on all 80, qualified, and has a lower train Split at τ* than the flattening reference;
+    otherwise the flattening reference itself (Part C: a·n + grey, illum_only, λ_m 1, confirmed on val).
+  - If Part J does not qualify, only the flattening candidate is trained. The runs are sequential (method baseline
+    first).
+  - **U-Net losses** (the candidate's own objective, in stop-gradient form):
+    - Flattening reference: param.amended_total_loss_param (kind an_bg, λ_m 1, q 0.95, δ 1e-4, η 1e-6) with the region
+      anchors set to the region q-quantile without gradient, as registered in the original Part E. Coarse flattening
+      adds G_σ in torch before the material term.
+    - Method baseline: S + λ_c·C + λ_a·A + δQ + ηE as pd_mat.MatProblem.parts defines them, with the image's continuity
+      samples and blocks from the same bundle. A horizontal flip mirrors their pixel indices. The anchors c are set at
+      each step to the exact minimiser of A for the current prediction (a breakpoint search over the block means
+      ± ε), without gradient.
+  - **For each network:** everything the original Part E specified, plus the same numbers for the per-image optimum of
+    its own loss on the same images: Part J's runs for the method baseline, and Part C's (or Part I's) runs for the
+    flattening candidate.

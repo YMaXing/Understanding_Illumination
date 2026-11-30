@@ -49,7 +49,9 @@ def main():
     ap.add_argument("--stage", type=int, default=None)
     ap.add_argument("--configs", nargs="+", default=None)
     ap.add_argument("--stems", default="six")
+    ap.add_argument("--out", default=None, help="Phase 7l Part J: one runs directory for the (single) configuration")
     a = ap.parse_args()
+    rdir = (lambda c: OUT / "runs" / cfg_name(*c)) if a.out is None else (lambda c: Path(a.out))
     torch.manual_seed(0)
     cfgs = STAGE1 if a.stage == 1 else [tuple([c.split(":")[0]] + [float(v) for v in c.split(":")[1:]]) for c in a.configs]
     stems = SIX if a.stems == "six" else CM.stems("train") + CM.stems("val") if a.stems == "all" else a.stems.split(",")
@@ -57,7 +59,7 @@ def main():
     for rule in dict.fromkeys(c[0] for c in cfgs):
         for stem in stems:
             CM.assert_allowed(stem)
-            todo = [c for c in cfgs if c[0] == rule and not (OUT / "runs" / cfg_name(*c) / f"{stem}.json").exists()]
+            todo = [c for c in cfgs if c[0] == rule and not (rdir(c) / f"{stem}.json").exists()]
             if not todo:
                 continue
             b = MI.read(rule, stem)
@@ -65,7 +67,7 @@ def main():
             smp = get_samples(rule, stem, b)
             for c in todo:
                 _, lc, la, e = c
-                d = OUT / "runs" / cfg_name(*c)
+                d = rdir(c)
                 (d / "snaps").mkdir(parents=True, exist_ok=True)
                 P = PM.MatProblem(lI, b["n"].transpose(2, 0, 1), b["w"], b["eligible"], b["regions"], smp, lc, la, eps_dz=(e if la > 0 else 0.3))
                 snaps = []

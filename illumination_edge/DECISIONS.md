@@ -7387,3 +7387,24 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - G_σ is normalised over the eligible mask, so masked pixels never enter the smoothed log R. It does not respect
     region boundaries; the spec changes nothing else.
   - Ties: Part G by Split at τ 0.10, then the listing order; Part I by σ 4.
+
+## 2026-11-29: Addendum 3 to Phase 7l (owner-approved; recorded before any of its results are viewed)
+
+- **Order check:** Part I takes 76–87 s per image (191 s for the first, 84 s of it the one-off compile). That is under
+  the 2-minute threshold, so Part I was not paused, and no faster smoothing was substituted. Part J runs after Part I.
+- **Group anchoring is deferred** (owner): Part H shows it asks for large lighting shifts everywhere; not revisited in
+  this phase.
+- **Part J:** Part G's best non-flattening run (Phase 7f fpr0.1__lc10__la0.1__e0.5: continuity λ_c 10, coarse
+  dead-zone anchor λ_a 0.1, ε 0.5, the Phase 8f 10% score bundle) on all 80, cap 30,000, graded at 10k, 20k and 30k,
+  with Part B's val confirmation.
+- **Part E (replaced):**
+  - If Part J qualifies, it is trained as the "method baseline".
+  - The best qualifying flattening candidate is trained as the "flattening reference": coarse flattening if it ran on
+    all 80, qualified and beats the flattening reference, otherwise the flattening reference itself.
+  - If J does not qualify, only the flattening candidate is trained.
+  - Each network is reported with the per-image optimum of its own loss on the same images.
+- Definitions: METRICS.md "Addendum 3 to Phase 7l".
+- **Choices (mine):**
+  - In the method baseline's U-Net loss, the dead-zone anchors are set at each step to their exact minimiser, without
+    gradient (the analogue of the old term's region quantile).
+  - The method baseline trains first.
