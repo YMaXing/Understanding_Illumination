@@ -27,6 +27,9 @@ RULES = {
     "b_v1": PREP / "phase8g" / "bundles" / "illum_only_b_v1",
     "Va": CM.EDGE / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_adaptive",
     "Vb": CM.EDGE / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_scorerelax_fpr0.1_adaptive",
+    "nb": PREP / "phase8i" / "bundles" / "illum_only_regions_v1_band2-4",                                  # Phase 7j (read-only)
+    "comb": PREP / "phase8j" / "bundles17" / "illum_only_regions_v1_band2-4_combined",                     # Phase 7j (read-only)
+    "light": CM.EDGE / "outputs" / "phase7j" / "bundles" / "illum_only_regions_v1_band2-4_light",           # Phase 7j (built here)
     "Va16": CM.EDGE / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_adaptive_cap16",
     "Vb16": CM.EDGE / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_scorerelax_fpr0.1_adaptive_cap16",
 }

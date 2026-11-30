@@ -7190,3 +7190,84 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     bit for bit on all 80. The code taken from prep-8j (commits and files) and the cache paths read are recorded here
     with the result.
 - Definitions: METRICS.md "Phase 7j".
+
+## 2026-11-29: Phase 7j results: the profile test explains the failing shadow pairs; the revised continuity fails the synthetic check, so no real-image run (branch training)
+
+- **Part A (profile test, read-only; the Phase 7g Vb__D32__clip solution graded with profiles):**
+  - Of the 56 class-7 failing shadow pairs, 54 fail the profile test and 25 fail the magnitude test. Median
+    excursion H is 0.547, against a tolerance of 0.100.
+  - In 53 of the 56, the peak of the excursion lies within 3σ_b of the edge. The solution's reflectance has a dip or
+    bump at the penumbra.
+  - 31 of the 56 would pass if the reflectance followed the image's own step shape across the edge (median H 0.0016).
+  - Output: training/outputs/phase7j/partA.json, SHA-256
+    6e7f5f5022b7694703e3b3f71dbd6fd70d0874f680228f00d5aa3c8908932e3e.
+- **Part C (synthetic check): FAILED.** tests/test_phase7j_synthetic.py; log training/outputs/phase7j_synth.log,
+  SHA-256 97e88ee8bc181070930baad85310e959ac94482ed6fcb942954136537463dfb0.
+
+  | criterion | value | bound | |
+  |---|---|---|---|
+  | shadow 0 plateau error | 0.035 | ≤ 0.05 | pass |
+  | shadow 1 plateau error | 0.149 | ≤ 0.05 | fail |
+  | shadow 2 (coinciding shadow) plateau error | 0.090 | ≤ 0.05 | fail |
+  | texture leaked into L | 28.8% | < 10% | fail |
+  | ramp kept in R | 0.49 | ≥ 0.90 | fail |
+  | lightness edge step kept in R | 0.64 | ≥ 0.90 | fail |
+  | coinciding stretch: material kept in R | 0.92 | ≥ 0.90 | pass |
+  | coinciding stretch: shadow error | 0.089 | ≤ 0.05 | fail |
+
+  - 464 samples were used. None used the override: no sample with material evidence at its point had a colour-step
+    residual below 0.05 (the scene has no score marks, so every contour was eligible). The coinciding stretch is
+    90 px.
+  - Diagnostic (not registered, for the record only): the chosen patch offsets were 4 px ×44, 8 ×23, 9 ×2, 12 ×105,
+    18 ×309, 24 ×445 (both sides counted). 73 of the 464 samples have their two patches in different regions. Reading:
+    "farthest usable" checks only the 25 patch pixels, not the path to them, so most patches sit 18–24 px out and
+    the comparison spans up to 48 px. Across a ramp or texture, means that far apart differ, and across a region
+    boundary they compare two materials; continuity pushes both differences into L. The ramp value (0.49) matches the
+    Phase 7g plain strip means (0.50) that edge extrapolation had fixed.
+- **Part D: not run**, per the registered rule (Part C must pass before real images). No real-image solve was made
+  and no positive-signal test was computed. tools/phase7j_runs.py and tools/phase7j_grade.py are committed unused.
+- **The light bundle was not built** (owner instruction: rebuild the combined bundle first; with Part D not run it is
+  no longer needed). The "light" rule in training/training/matinputs.py names a directory that does not exist.
+- **Combined-bundle rebuild: matches bit for bit on all 80 images** (train and val).
+  - Rebuilt into edge_pipeline/outputs/phase7j/bundles/illum_only_regions_v1_band2-4_combined (80 npz, 80 json), by
+    edge_pipeline/tools/phase7j_bundles.py combined, which reproduces the Part 17 build path of prep-8j's
+    tools/phase8j.py (load the config, run the pipeline, write the bundle with Part 17's fixed created time).
+  - Every npz file and every bundle json is byte-identical to
+    ../codebase-prep-8a/edge_pipeline/outputs/phase8j/bundles17/illum_only_regions_v1_band2-4_combined (checked by the
+    build tool and again by a separate SHA-256 listing of all 160 files). Config hash 1e7f09c6…00af18 equals prep's.
+    The hash over the sorted per-image content hashes is a44004c0f81485f24de1aa0d7365e0c8a24b12f5fe0f9f405d6fac170628e57b
+    on both sides.
+  - Part 17's own bundle gates pass 80/80 on the rebuild: read-back with the env.lock hash, env hash equal to the
+    lock, the fixed arrays identical to the narrow-band base, only the expected arrays differing from it (the same set
+    as prep's bundles17.json), and w equal to the hash Part 17's evaluation recorded.
+  - Existing-bundle regression check (policy evaluated on three illum_only_regions_v1 bundles: acharya_mrudula_039,
+    amir_adnan_027, taiwei_cui_076): w_illum_term, w and the config hash equal the stored ones, before and after the
+    code was brought in.
+  - Summary: edge_pipeline/outputs/phase7j/bundles_combined_compare.json, SHA-256
+    c4a797d9d10ee2e84cc21cc3611bd8e31569d52141cb2eaa9ea002abc1152ea7.
+- **Code taken from prep-8j:** whole files at commit d66d4e591a26e5ce0c5ae10d4dcbc4a288e8214c (the prep-8j tip),
+  merge base fc183c04b4b1920c26eb70d3994b79a8e36340dd. Each file is identical to its blob at d66d4e5.
+  - Replaced (training's copies were unchanged since the merge base, so no conflict), under
+    edge_pipeline/edge_pipeline: config.py, policy.py, pipeline.py, harness.py, regions.py, resolver.py,
+    resolvers/__init__.py.
+  - Added, under edge_pipeline/edge_pipeline: aux_inputs.py, cues.py, resolvers/score_marks.py,
+    resolvers/h35sb_glossy.py, resolvers/score_lightness.py, resolvers/coinciding_b.py (the last two only because
+    prep's resolvers/__init__.py imports them).
+  - Added configs: edge_pipeline/configs/phase8i/illum_only_regions_v1_band2-4.yaml and
+    edge_pipeline/configs/phase8j/illum_only_regions_v1_band2-4_combined.yaml (config file SHA-256
+    e873a7bcff37d4f66679ed4f946bd0004793ab5de0089dc27c3b291e1427695a).
+  - The prep-8j commits that changed these paths since the merge base: c97aaa7, 993ef0e, 53aa5b1, 75e9bdc, 631c393,
+    ac81462, 754f2bc, 00d1d0a, cac92b8, c5f226b, c58a95e, 77bfa0b, aab25e8, c49a40b, d66d4e5. They were not
+    cherry-picked one by one; the files were taken whole at the tip.
+  - Kept as they were on training: penumbra.py, adaptive_band.py, tools/phase7g_bundles.py,
+    tools/phase7g_penumbra_pairs.py. They still import, and policy.suppressed keeps the call signature they use.
+- **Cache paths read (read-only, in place, in the prep worktree):**
+  - ../codebase-prep-8a/edge_pipeline/outputs/phase8j/marks_v4: manifest.json (51c12fd4…) and the per-image npz.
+  - ../codebase-prep-8a/edge_pipeline/outputs/phase8i/h35g/r8_t2.5: manifest.json (a2dfa849…) and the per-image npz.
+  - The resolvers' cache roots (score_marks.CACHE, h35sb_glossy.CACHE) were pointed at these directories by the build
+    tool, not by editing the resolvers. The configs' SHA-256 pins on both manifests were checked.
+  - For the comparison only: phase8j/bundles17 (the bundles), phase8j/bundles17.json (e3402abf…),
+    phase8j/part17.json (50af5730…), phase8i/bundles/illum_only_regions_v1_band2-4.
+  - Everything else came from this worktree's usual inputs. The full list is files_read_during_build in the summary
+    json.
+- Nothing was written to the prep worktree; its git status is empty.
