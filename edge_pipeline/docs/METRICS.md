@@ -1815,3 +1815,177 @@ bootstrap over images (core.aggregate.bootstrap, B 2000, the config seed 2026111
   - **Three review pictures:** of the U-Net's failing eligible i pairs on 084 at τ* that are not among Part 0's 20
     sampled entries, 3 drawn without replacement by numpy default_rng(20261130) from the list sorted by id. The same
     rendering as Part 0's item 5, in outputs/phase7m/part0/look084/.
+
+### Phase 7m, consolidated (owner-approved 2026-11-30; registered before running Parts L, C, B, D, E, A, F)
+
+Part 0 and the taiwei_cui_084 look are done. The test split is untouched: Grader("train") and Grader("val") only. Order:
+L, C, B, D, E, A, F, each reported in plain language when it finishes. Resources: 4 CPU threads (taskset, thread-pool
+variables 4); the GPU, one job at a time. CPU-only work (the configuration-8 rebuild) may overlap GPU work. The prep
+worktree is read in place and read-only; nothing in it is written or run.
+
+**Common definitions:**
+- **Grading:** as Phase 7l and Part 0. Pass is the widened rule; τ* = 0.30. CIs are the 95% image bootstrap
+  (core.aggregate.bootstrap, B 2000, the config seed). Paired differences use sweep_grade.paired_split_diff (2000
+  resamples, rng 0).
+- **Val, reported twice:** on all 20 val images, and on the 19 without taiwei_cui_084 (the bootstrap resamples those
+  19). This holds pending the owner's review of 084's annotations. Train numbers are on the 60 train images.
+- **"Split" without a qualifier** means Split at τ* on the pairs eligible at τ*.
+- **The base loss:** the flattening reference: the amended old term (param.amended_total_loss_param form), a·n + grey,
+  λ_m 1, q 0.95, δ 1e-4, η 1e-6. The loss inputs come from a bundle: w, n = isd, region ids = group_ids, and eligible
+  = not (band | sky | saturated | small), as training/common.loss_inputs reads them.
+- **The per-image solver:** Phase 7l Part C's settings (pd_fast, s 0.25, gap tolerance 1e-3, cap 40,000, no
+  alternation; a·n + grey; tools/phase7l_runs.py's solve). Predictions are ℓR = ℓI − (a·n + b·g), with n from the
+  configuration's own bundle.
+
+**Part L: screening the built levers at the optimum level.** Every configuration is solved per image on all 80 with
+the base loss, except as stated:
+
+| # | lever | bundle (loss inputs) |
+|---|---|---|
+| 1 | base: regions v1, the flattening reference's own edges (arm illum_only) | edge_pipeline/outputs/bundles/illum_only_regions_v1; Phase 7l Part C's runs are reused (C_an_bg__illum_only__lam1, the same loss, bundle and solver), not re-solved |
+| 2 | hard score keep-split at 5% (Phase 8e Part C) | prep phase8e/bundles/C/illum_only_regions_v4_C_gbt_fpr0.05 |
+| 3 | soft score merger (Phase 8f), β 4, γ 0.5 | prep phase8f/bundles/C/illum_only_regions_v3_soft_b4_g0.5 |
+| 4 | cost-based merger, β 4 (regions v3) | prep phase8b/bundles/illum_only_regions_v3_b4 |
+| 5 | Phase 8j combined edge bundle, on regions v1 | prep phase8j/bundles17/illum_only_regions_v1_band2-4_combined |
+| 6 | coinciding-edge bundle (Phase 8g Part 0) | prep phase8g/bundles/illum_only_b_v1 (READY present) |
+| 7 | narrow band alone (Phase 8i) | prep phase8i/bundles/illum_only_regions_v1_band2-4 |
+| 8 | depth keep-split, δ 1.0 (Phase 8e Part A) | rebuilt: edge_pipeline/outputs/phase7m/bundles/illum_only_regions_v4_A_d1 |
+| 9 | base with q 0.90 | the base bundle; the material term's q 0.90 |
+
+- "prep" is ../codebase-prep-8a/edge_pipeline/outputs/.
+- **Bundle checks before a configuration is solved.** Every file is read through bundle_reader with the env.lock hash,
+  which also checks each per-image content hash. The SHA-256 over the sorted "stem:content_hash" lines must equal
+  the value its build manifest records; a mismatch stops that configuration. The recorded values:
+  - 2: phase8e/bundles_C.json, f63d2768…1a8a1d.
+  - 3: phase8f/bundles_C.json, 8661086b…1435a7.
+  - 4: phase8b/bundles.json, 77791eac…cdcd9595.
+  - 5: phase8j/bundles17.json, a44004c0…0628e57b.
+  - 6: phase8g/bundles0.json, 54a2e251…5939246d3.
+  - 7: phase8i/bundlesA.json, 6b0c4aa8…34e6920.
+  - 8: phase8e/bundles_A.json's illum_only_regions_v4_A_d1 entry, for the rebuild.
+- **Configuration 8's rebuild** (the Phase 7j precedent):
+  - The config edge_pipeline/configs/phase8e/A/illum_only_regions_v4_A_d1.yaml is taken from commit a0b6cd8.
+  - Code is brought in whole from the prep-8j tip d66d4e5 (the same tip as the Phase 7j bring-in):
+    edge_pipeline/edge_pipeline/regions_v4.py and regions_v5.py. The pipeline already dispatches to them, and they
+    were left out then. No other file changes.
+  - The Phase 8d label-free ρ cache, which regions_v4.load_rho reads from edge_pipeline/outputs/phase8d_rev/rho, is
+    copied byte for byte from the prep worktree (160 files). load_rho checks each npz against its record.
+  - The build path is Phase 8e's _bundle_one (load the config, run the pipeline, write with created
+    2026-11-28T00:00:00), in a new tool edge_pipeline/tools/phase7m_bundles.py.
+  - **The usual gate:** Phase 8e's checks, 80 / 80 on every one: reader_ok, env_hash_is_lock, groups_in_reader,
+    nonregion_identical (against illum_only_regions_v1), meta_ok and prov_ok. Also: the config hash equals the
+    manifest's, every per-image content hash equals the manifest's run1 entry, and the sorted-hash SHA-256 equals
+    the manifest's. A mismatch stops configuration 8 (it is then reported as not built), and the others go on.
+- **Graded for each configuration,** at τ 0.10 and τ*, train and val (twice) separately, with CIs: Split, ER_i, ER_m,
+  Leak and Long-range; also the split-fraction bins of failing i and m pairs (core.aggregate.bins) and convergence
+  (the share meeting the tolerance, the iterations).
+- **Selection (registered):**
+  - A lever is **kept** if two things hold. Its train Split is at least 0.01 below the base's. And its val Split
+    without taiwei_cui_084 is not above the base's (point estimates, at τ*). Configuration 9 is judged by the same
+    rule.
+  - The best kept region lever is the kept one of 2, 3, 4, 8 with the lowest train Split; ties go to the lower
+    number. The best kept edge lever is chosen the same way among 5, 6, 7.
+  - **The combination** takes the best kept region lever's region ids and region masks (band, sky, saturated, small),
+    the best kept edge lever's w and isd, and q 0.90 if configuration 9 was kept. A family with no kept lever
+    contributes its base arrays.
+    - If the combination differs from every single configuration already solved, it is solved on all 80 and graded
+      as above. If only one lever is kept, the combination is that lever and nothing new is solved.
+  - **Val confirmation** (Phase 7l Part B): the paired 95% CI of Split(configuration) − Split(trivial) on val (all
+    20) lies entirely below 0. It is also reported without taiwei_cui_084.
+  - **The selected configuration (my reading of "the combination, the best single lever, or the base"):**
+    - the combination, if it is confirmed and its train Split is not above the best kept single lever's;
+    - otherwise the kept single lever with the lowest train Split, if it is confirmed (computed when needed);
+    - otherwise the base.
+    - The selected configuration supplies Part C's targets and Part D's bundle arrays.
+
+**Part C: distillation.**
+- **Targets:** the selected configuration's per-image optima, the coefficient fields x = (a, b), on the 60 train
+  images only.
+- **Loss:** mean over the crop's pixels of the joint Charbonnier sqrt(Δa² + Δb² + ε²) − ε, ε 1e-3, with Δ = the
+  predicted minus the target coefficients.
+- **Training:** training/unet.py as in Phase 7l Part E (5 downsamplings, base 32, cap 512, GroupNorm, cout 2,
+  zero-initialised head). Adam lr 1e-4, cosine over 20,000 steps, batch 1, fp16 autocast with the loss in fp32,
+  seed 0. The 60 train images go in a seeded order, re-permuted each pass.
+  - Each step: a uniformly placed 384 × 384 crop and a horizontal flip with p 0.5 (inputs and targets flipped
+    together).
+  - Input: ℓI minus its mean over the network's input (the crop in training, the full image in evaluation).
+  - The network is evaluated on full images.
+- **Checkpoints** every 1,000 steps. Val predictions are graded at τ* by the watcher (tools/phase7l.py unetwatch);
+  the val-selected step is the lowest val Split at τ* (all 20), ties to the earlier step.
+- **Reported, for the final checkpoint (20,000) and the val-selected one (marked optimistic):**
+  - train and val (twice) Split at τ 0.10 and τ* with CIs;
+  - the continuous errors (Phase 7l's median and mean E per kind, at τ 0.10 eligibility), Leak and Long-range;
+  - **the gap to the optimum:** the paired Split difference network − optimum on train and val; the per-image
+    relative excess of the network's prediction under the selected configuration's own loss over the optimum's
+    (median and p90, train and val); and the coefficient error against the targets (the mean Charbonnier and the RMS
+    of Δa, Δb), train and val.
+
+**Part B: overfit test.**
+- The first run's recipe (Phase 7l Part E: the base loss on the base bundle in stop-gradient form, the same U-Net,
+  optimiser and augmentation), trained on the 6 Phase 7e diagnostic images only (tools/phase7f_grade.SIX) for
+  20,000 steps. The final checkpoint is used.
+- **Reported:** for each of the 6, the network's loss and the optimum's (Part C's run), and their relative excess;
+  the median over the 6. Also Split, ER_i and ER_m at τ 0.10 and τ* on the 6 (train grader, images = the 6) for the
+  network and the optimum.
+- **Registered reading:** if the median relative excess is above 10%, record "capacity or information limits the
+  fit".
+
+**Part D: guided inputs** (approved for this diagnostic).
+- **Extra input channels,** from the selected configuration's bundle arrays (so computable for any image), flipped
+  with the image:
+  - w (1 channel);
+  - the region-boundary map (1 channel): 1 where any 4-neighbour has a different region id, else 0;
+  - the ISD n (3 channels).
+  - So 8 input channels; the first convolution takes 8. Nothing else in the network changes.
+- **Two runs:**
+  - (D-a) Part C's distillation with these inputs: the same targets, loss and schedule.
+  - (D-b) the first run's loss-based training (Phase 7l Part E; the base loss on the base bundle) with these inputs.
+  - **[flag, mine]** If the selected configuration is not the base, D-b's inputs come from the selected bundle while
+    its loss is the base's, as the specification words it.
+- **Reported:** the same numbers as Part C, for each run. D-b's gap is measured against the base optimum.
+
+**Part E: region-masked coarse flattening.**
+- **The operator:** as Phase 7l Part I (pd_smooth), but the normalised Gaussian is confined to each region:
+  (G^R_σ z)(p) = Σ_q k_σ(p − q)·[r(q) = r(p)]·e(q)·z(q) / Σ_q k_σ(p − q)·[r(q) = r(p)]·e(q). Here r = the base
+  bundle's region ids, e = the eligible mask, k_σ is the separable Gaussian truncated at 4σ, and zero padding is used.
+  So no material boundary is crossed. σ 4 only.
+  - Computed exactly by colouring the regions: regions whose 4σ-dilations overlap get different colours. One
+    separable convolution per colour, batched, then summed. A pixel's sum then only collects its own region.
+  - The adjoint is the transposed sum. The material term is on G^R_σ(ℓI − log L) over the eligible pixels, and
+    everything else is as Part I (the base loss, the solver settings, the float64 certificate every 1,000).
+- **Unit tests before any run:**
+  - the adjoint identity;
+  - equality with a dense direct evaluation on a small multi-region scene;
+  - zero cross-region response (a delta in one region leaves every other region's output at 0);
+  - equality with pd_smooth when there is a single region;
+  - the compiled float32 step equals the float64 eager step to float32 precision;
+  - the gap closes on a noise-free scene.
+- **Runs:** the 6 diagnostic images first. It **beats the flattening reference** if its 6-image Split at τ* (train
+  grader, the 6) is below the reference's on the same 6. If it does, all 80 are solved, graded as Part L, and
+  confirmed on val as in Phase 7l Part B.
+
+**Part A (saved outputs): the first run's learning curves** (Phase 7l Part E's run, flattening_reference).
+- Per 1,000-step window:
+  - train loss total, S and M: the mean of the logged per-step values in the window (logged every 50 steps, one
+    image per step);
+  - val loss total, S and M: the mean over the 20 val images at each checkpoint. Totals come from the saved DONE
+    records. S and M are recomputed by inference from the saved checkpoint ckpt_<step>.pt, because the predictions
+    were deleted (the total is recomputed too, as a check against DONE).
+  - Against them, the optimum's per-image S, M and total (Part C's run records), averaged over train and over val.
+- **Split at τ 0.10 and τ* per checkpoint:** val from the saved val_grades.json; train recomputed by inference from
+  each saved checkpoint and grading on the 60. Also val without taiwei_cui_084, recomputed from the same inference.
+
+**Part F (saved outputs, all 80): the flattening reference's material failures** (Part C's runs at τ*).
+- **The pairs:** eligible m pairs that fail at τ*, train and val (twice).
+- **Ends in one region or two:** each end's region by patch majority (edge_pipeline region_eval.end_label) on the
+  base bundle's region ids. In regions v1 the group ids equal the S2 labels, checked on every image. One region is a
+  false merge.
+- **The failure shape** (Phase 7e's classification, on the reference's log L):
+  - Two-region pairs: Phase 7e's edge point, the first S2 change along the segment.
+  - One-region pairs: **[mine; Phase 7e has no edge point for them]** the segment position of the largest
+    channel-norm change between consecutive samples of the grader's p_I.
+  - Then D(d) at d ∈ {1, 3, 10} and E = ‖ΔℓL‖, with the first matching rule of texture-like, step at the boundary,
+    smooth ramp.
+- **Reported:** the share of each shape, and of one vs two regions, with the cross-table. Each is given as counts
+  and |s(4)|-weighted: the Phase 8 pair weight w4, edge_pipeline labels' v1.1 descriptor, looked up by pair id. Pairs
+  without a w4 are counted in the unweighted shares and reported as missing from the weighted ones.
