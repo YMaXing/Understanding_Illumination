@@ -59,10 +59,13 @@ def DT(zx, zy, like):
     return gr
 
 
+SINKS = 1024                                                   # zero sink columns: padded entries spread over them (no atomic hot spot)
+
+
 def flatz(l):
-    """(3, H, W) -> (3, H·W + 1) with a zero sink column."""
+    """(3, H, W) -> (3, H·W + SINKS) with zero sink columns (index H·W and above)."""
     f = l.reshape(3, -1)
-    return torch.cat([f, f.new_zeros(3, 1)], 1)
+    return torch.cat([f, f.new_zeros(3, SINKS)], 1)
 
 
 def Kc(Lf, ip, wp, im, wm):
@@ -71,8 +74,8 @@ def Kc(Lf, ip, wp, im, wm):
 
 
 def KcT(y, ip, wp, im, wm, npix):
-    """Adjoint into (3, npix + 1)."""
-    z = y.new_zeros(3, npix + 1)
+    """Adjoint into (3, npix + SINKS)."""
+    z = y.new_zeros(3, npix + SINKS)
     S = y.shape[0]
     for idx, wt, sgn in ((ip, wp, 1.0), (im, wm, -1.0)):
         v = (sgn * y.T[:, :, None] * wt[None]).reshape(3, -1)
@@ -87,7 +90,7 @@ def Ka(Lf, bpix, bid, binv, K):
 
 
 def KaT(y, bpix, bid, binv, npix):
-    z = y.new_zeros(3, npix + 1)
+    z = y.new_zeros(3, npix + SINKS)
     z.index_copy_(1, bpix, (y * binv[:, None])[bid].T)
     return z
 
@@ -318,7 +321,7 @@ def _bucket(v, m):
     return max(m, -(-v // m) * m)
 
 
-def padded(P: MatProblem, Pf_dtype=torch.float32, mult=64, sb=8192, kb=8192, rb=512):
+def padded(P: MatProblem, Pf_dtype=torch.float32, mult=64, sb=512, kb=8192, rb=512):
     """P's data in float32 padded to: H, W up to a multiple of 64; samples and blocks to multiples of 8192; regions to a
     multiple of 512. Padded samples and blocks point at the sink pixel with weight 0 and box [0, 0], so their duals stay
     0; padded regions have isqb = 0. Returns (data, sc_fn, pad, crop)."""
@@ -334,15 +337,19 @@ def padded(P: MatProblem, Pf_dtype=torch.float32, mult=64, sb=8192, kb=8192, rb=
 
     def remap(idx):
         y, x = idx // W, idx % W
-        return torch.where(idx >= P.npix, torch.full_like(idx, npp), y * Wp + x)
+        spread = npp + torch.arange(idx.numel(), device=idx.device).reshape(idx.shape) % SINKS
+        return torch.where(idx >= P.npix, spread, y * Wp + x)
+
+    def sinks(shape):
+        return npp + torch.arange(int(np.prod(shape)), device=dev).reshape(shape) % SINKS
     M = int(P.ip.shape[1]) if P.ip.dim() == 2 else PATCH * PATCH
-    ip = torch.full((Sp, M), npp, dtype=torch.int64, device=dev); ip[:P.S] = remap(P.ip)
-    im = torch.full_like(ip, npp); im[:P.S] = remap(P.im)
+    ip = sinks((Sp, M)); ip[:P.S] = remap(P.ip)
+    im = sinks((Sp, M)); im[:P.S] = remap(P.im)
     wp = torch.zeros((Sp, M), dtype=dt, device=dev); wp[:P.S] = f(P.wp)
     wm = torch.zeros_like(wp); wm[:P.S] = f(P.wm)
     dI = torch.zeros((Sp, 3), dtype=dt, device=dev); dI[:P.S] = f(P.dI)
     alc = torch.zeros(Sp, dtype=dt, device=dev); alc[:P.S] = f(P.alc)
-    bpix = torch.full((Bp,), npp, dtype=torch.int64, device=dev); bpix[:P.bpix.numel()] = remap(P.bpix)
+    bpix = sinks((Bp,)); bpix[:P.bpix.numel()] = remap(P.bpix)
     bid = torch.full((Bp,), Kp - 1, dtype=torch.int64, device=dev); bid[:P.bid.numel()] = P.bid
     binv = torch.zeros(Kp, dtype=dt, device=dev); binv[:P.K] = f(P.binv)
     breg = torch.full((Kp,), Rp - 1, dtype=torch.int64, device=dev); breg[:P.K] = P.breg
