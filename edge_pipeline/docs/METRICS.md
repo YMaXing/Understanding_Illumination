@@ -1733,3 +1733,65 @@ rule, as in Part A.
   - **For each network:** everything the original Part E specified, plus the same numbers for the per-image optimum of
     its own loss on the same images: Part J's runs for the method baseline, and Part C's (or Part I's) runs for the
     flattening candidate.
+
+## Phase 7m, Part 0: a full Metrics v1 report of the Phase 7l models (owner-approved 2026-11-30; registered before computing)
+
+Grading only, plus one inference (the U-Net's final checkpoint, whose val predictions the checkpoint watcher deleted).
+The protocol is metrics/DESIGN.md (§2–§6, with the deltas it records), computed with the grader's own code: Grader("train")
+and Grader("val") separately, never test=True, with the default config except thresholds.tau_sweep = {0.05, 0.10, 0.20,
+0.30}. thresholds.tau stays 0.10. Pairs: those the grader aggregates (not used_in_loss). Pass = the judge's widened rule
+(R-flat kinds: E ≤ max(τ, 2.5·se_tex), H ≤ max(τ, H_I) + 1e-5; m pairs plain τ), as in Phase 7l. CIs: 95% cluster
+bootstrap over images (core.aggregate.bootstrap, B 2000, the config seed 20261118).
+
+- **Methods (7), each graded on train and val:**
+  - U-Net, val-selected checkpoint: step 14,000 (Phase 7l Part E's selection), coefficients in final_14000/.
+  - U-Net, final checkpoint: step 20,000 (tools/phase7l_unet.py predict --step 20000, the committed predictor).
+  - The per-image optimum of its loss: Part C's runs (C_an_bg__illum_only__lam1).
+  - D1: outputs/phase7l/runs/D1, with n the Vb bundle's isd.
+  - The grader's baselines (core.baselines): all-in-R (trivial, ℓR = ℓI), all-in-L (ℓR = 0), blurred-L (ℓR = ℓI −
+    G_8 ∗ ℓI, σ 8 px, truncate 4, reflect borders).
+  - Learned predictions: ℓR = ℓI − (a·n + b·g), g = (1, 1, 1)/√3, n from illum_only_regions_v1 (U-Net, optimum) or Vb (D1).
+  - **Reproduction check (before any new number is read):** the U-Net step 14,000, the optimum, D1 and trivial must give
+    Phase 7l's recorded train and val Split at τ 0.10 and 0.30 to 1e-9. A mismatch stops.
+- **Item 1, headline numbers.** Split = mean(ER_i, ER_m), Leak = ER_s_random, Long-range = ER_d_R, plus ER_i and ER_m, at
+  τ ∈ {0.05, 0.10, 0.20, 0.30}, each with its CI, on two populations:
+  - **per-τ:** the pairs eligible at that τ (no exclusion at τ; low_snr and low_contrast move with τ);
+  - **fixed:** the pairs eligible at 0.10, judged at each τ (core.aggregate.headline_fixed_pop's construction; the
+    bootstrap runs on the same rows).
+  - The qualifying counts: eligible i, m, s_random and d_R pairs per τ and population.
+  - Context, not a decision: the paired val and train difference in Split against trivial at each τ (per-τ population;
+    tools/sweep_grade.py paired_split_diff, 2000 resamples, rng 0) for the four learned methods.
+- **Item 2, split-fraction bins** (core.aggregate.bins, widened rule, per-τ population): failing eligible i pairs by α,
+  failing eligible m pairs by β = 1 − α. Reversed < 0, full leak 0–0.2, partial 0.2–1, overshoot > 1, n/a when α is
+  undefined (‖ΔℓI‖ < 2τ, so more pairs are n/a at τ* = 0.30). At τ 0.10 and τ*.
+- **Item 3, coinciding pairs and strata, at τ 0.10 and τ*:**
+  - **Coinciding (b) pairs,** reported, not scored (core.aggregate.b_diag): the pairs neither invalid nor low-SNR at τ;
+    their count, the both-step rate (‖ΔℓR‖ > τ and ‖ΔℓL‖ > τ) and the α quartiles.
+  - **Strata** of the headline kinds (i, m, s_random, d_R), as error rates with counts:
+    - glossy: the grader's glossy_pool field (glossy pool vs not), eligible pairs;
+    - textured: the grader's textured flag (se_tex > 0.0333), eligible pairs;
+    - wandering paths: the grader's input_excursion flag (H_I > τ; the doc's structured_path), eligible pairs;
+    - noise-dominated: pairs whose only exclusion at τ is low_snr (scored, excluded from the headline);
+    - unsure: pairs whose only exclusion at τ is confidence = unsure (scored, excluded from the headline).
+- **Item 4, anchor fit A1 and anchor validity A2** (DESIGN.md §6; core/dense.py leaves them n/a, so they are computed
+  here). Per i pair eligible at τ 0.10:
+  - A1 = b(P_lit(ℓR)) − Q_q of b(ℓR) over the lit patch's region; A2 = the same with ℓI (method-independent).
+  - b = the mean over channels; P_lit = the grader's per-channel patch medians at the lit end (the grader's square
+    (2r+1)² patch; the doc says a disc, and the config's patch.shape is square).
+  - The region: the training's material regions, i.e. the flattening loss's region ids (group_ids of the
+    illum_only_regions_v1 bundle). The lit patch's region is the majority id over its eligible pixels (the loss's
+    eligible mask); a lit patch with no eligible pixel is n/a and counted.
+  - Q_q: the inverted-CDF q-quantile over the region's eligible pixels (the loss's population and quantile rule), for
+    q ∈ {0.90, 0.95}.
+  - Reported: n, n/a count, median, mean, quartiles, and the shares below −τ and above +τ for τ 0.10 and 0.30.
+  - Also (the doc: rerun with group labels once linking exists): the same with the Phase 7l linking groups, i.e.
+    region_group over the Vb bundle's S2 regions, with the Vb eligible mask.
+  - Stated with the result: which quantile the material loss actually uses (training/loss.py material; the
+    configurations of Phase 7l).
+- **Item 5, review entries.** The U-Net's val-selected checkpoint on val: its failing eligible i pairs and failing
+  eligible m pairs at τ* (widened rule), 20 of each drawn without replacement by numpy default_rng(20261130) from the
+  list sorted by (image, id); all of them if fewer than 20. Each entry: the pair's numbers (E, its tolerance, H, its
+  tolerance, α or β, the bin, flags), crops of ℓI, ℓR and ℓL around the segment with both patches drawn, and the
+  profiles p_I, p_R, p_L per channel (the grader's profiles) with the endpoint segments and the point where H is
+  attained, with the optimum's p_R and p_L on the same pair overlaid. Also a metrics run folder of the U-Net step
+  14,000 on val (run_metrics.py), so the same pairs open in the review page.
