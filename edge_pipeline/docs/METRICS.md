@@ -1442,6 +1442,47 @@ paired_split_diff: the same eligible pairs, 2000 resamples, rng 0).
   - **From here on** every report shows Split at τ 0.10 and at τ*, plus the continuous errors: median and mean E on
     eligible i pairs (shadow, R), m pairs (material, L), s_random (Leak, R) and d_R (Long-range, R), at τ 0.10
     eligibility (the Phase 7h scorecard).
+  - **How the grader measures a pair, and what τ means** (read-only check, owner request 2026-11-29; no code changed;
+    metrics/ at its current checkout, the version every Phase 7 grade used):
+    - **Log and units:** natural log of max(I, 1) on the linear uint16 image, no black level and no scaling
+      (metrics/config.yaml:26 `log_i: illumination_edge/common.py:log_rgb`; illumination_edge/common.py:75–76
+      `return np.log(np.maximum(img.astype(np.float64), 1.0))`; metrics/core/io.py:47). log R and log L are in the same
+      natural-log units.
+    - **Patches:** a square of (2r + 1)² pixels per end, r = the annotated half-size (config.yaml:41
+      `shape: square`; core/patches.py:17–24 offsets, 27–33 patch_pixels), keeping only valid pixels
+      (patches.py:36–40). The per-channel statistic is the **median** over those pixels (patches.py:43–48
+      `np.median(X[rv, cv], axis=0)`).
+    - **Magnitude test:** core/pair_metrics.py:106 `PRA, PRB = PT.patch_median(lR, S["idxA"]), PT.patch_median(lR,
+      S["idxB"])`; :108 `dI, dR = PIB - PIA, PRB - PRA`; :109 `dL = dI - dR`; :110 `nI, nR, nL = cn(dI), cn(dR),
+      cn(dL)`; :117–118 E = nR for R-flat kinds (i, s, same-material d) and nL for L-flat kinds (m, same-light d).
+      cn is the **channel norm, the root mean square over the three channels** (pair_metrics.py:37–38;
+      core/profiles.py:21–22 `np.sqrt(np.mean(np.square(v), axis=axis))`). It is not the Euclidean length (which is
+      √3 times larger), not the mean absolute value, and not the maximum. As a formula, with Δ_c = med_B(log R_c) −
+      med_A(log R_c): **E = √((Δ_R² + Δ_G² + Δ_B²) / 3)**. It passes if E ≤ tolE (pair_metrics.py:183 `_le(rec["E"],
+      tE)`, `x <= tol`, inclusive).
+    - **Profile test:** along the straight segment A → B, at n = ⌈|AB|⌉ + 1 samples (1 px apart), each sample is the
+      per-channel median across a band 3 px wide (half-width 1), bilinearly interpolated (core/profiles.py:56–68
+      band_geometry, 71–77 band_median; config.yaml:78–79). The profile is then smoothed along the segment by a
+      normalised Gaussian, σ_t 1.5 px, or 3 px for textured pairs (profiles.py:107–115; config.yaml:80–81). H = the
+      largest channel-norm (the same RMS) distance of the profile from the straight colour segment between the two
+      patch medians (profiles.py:138–148 excursion); H_R for i and s pairs, H_L for m pairs (pair_metrics.py:32,
+      :115–116, :119–120). Its tolerance is the same τ, not a separate one: plain H ≤ τ; widened H ≤ max(τ, H_I) + 1e-5
+      (pair_metrics.py:172, 177–180; config.yaml:54 tie_slack).
+    - **The widened rule** (the pass that every headline uses, pair_metrics.py:182–185): for R-flat kinds only (i,
+      s, same-material d) it raises the magnitude tolerance to max(τ, 2.5·se_tex), where se_tex is the texture standard
+      error of the two ℓI patch medians (pair_metrics.py:175; config.yaml:68 k_tex 2.5), and the profile tolerance to
+      max(τ, H_I) + 1e-5, where H_I is the image's own excursion along the same band (pair_metrics.py:178–180). For
+      m pairs (L-flat) the widened rule equals the plain rule: E ≤ τ and H ≤ τ. A pass needs both tests.
+    - **Numeric check** (the grader's own functions pair_metrics.measure and pair_metrics.judge, on a flat synthetic image, se_tex = 0, H_I = 0, an s
+      pair whose B patch differs by d; scratch script, nothing saved in the repository):
+      - d = 0.10 in every channel: E = 0.100000; passes at τ 0.10 (exactly at the tolerance; the test is ≤);
+      - d = 0.10 in one channel only: E = 0.057735 (= 0.10/√3); passes at τ 0.10;
+      - d = 0.1001 in every channel: E = 0.100100; fails at τ 0.10, passes at τ 0.30;
+      - d = 0.30 in every channel: E = 0.300000; fails at τ 0.10, passes at τ 0.30.
+    - **Consequence:** for a grey (equal-channel) change, E equals the per-channel difference, so the change that sits
+      exactly at the tolerance is **0.10 natural-log units per channel at τ 0.10** (a ratio of e^0.10 ≈ 1.105, about
+      10.5%) and **0.30 per channel at τ 0.30** (e^0.30 ≈ 1.350, about 35%). A change in one channel only reaches the
+      tolerance at √3·τ: 0.173 at τ 0.10, 0.520 at τ 0.30.
 - **Part B, the old term at τ*** (Phase 7d's saved stage-1 outputs; no new solver run):
   - The 18 stage-1 configurations (arms working_default_regions_v1, working_default_nolap_regions_v1,
     illum_only_regions_v1 × λ_m {0.03, 0.1, 0.3, 1, 3, 10}; q 0.95; a·n; s 0.25), training/outputs/phase7d/runs/s0.25.
