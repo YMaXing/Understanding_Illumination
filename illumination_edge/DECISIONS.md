@@ -8370,3 +8370,85 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - `records.json`: `45993db1c8332ce78ab53fcc0bd80e36df2636d3772c67bc651119048fe05220`
   - `part5.json`: `ac13fadda526de5a8ecb536316d403968d00594af592537898c33480e34b58da`
   - `part5.md`: `a13ca07d0c939fa9e84cecbc220e6eaa06fa365b906c3e04ece44de3bdeac520`
+
+## 2026-11-30: Phase 8l (parallel): scope, addendum and registration (recorded before the first labelled computation)
+
+- **Scope (owner-approved):** new cues for lightness-like material edges. Nothing is adopted. Branch prep-8l from
+  prep-8k ad8ab14; CPU only; the GPU session untouched (only read for the grader's code, which is in this worktree).
+- **Parts** (definitions: METRICS.md "Phase 8l (parallel)"):
+  1. texture continuity across each step contour on log-image gradients;
+  2. shadow-detector sidedness as (a) a protect rule and (b) monotone-constrained score features;
+  3. shadow-direction consistency;
+  4. a combined refit of whichever parts gain ≥ +0.03 recall at 5%;
+  5. witness linking for Phase 8k;
+  6. (addendum) depth excess for coinciding edges.
+  - Addendum 1: every separation is reported on all pairs and on pairs qualifying at τ* = 0.30.
+- **Choices (mine), registered with the definitions:**
+  - Contour sides by the sign along the L₄ gradient at the nearest contour pixel. Texture distance = the mean of an
+    orientation-histogram distance and a KS distance on noise-normalised log gradient magnitudes. "Both smooth" =
+    both sides' median z² ≤ 4.
+  - Part 2(b) constrains only the darker-side probability (decreasing). The difference feature is left out because it
+    would bypass the constraint. The monotone trees are a new function; the existing score code is unchanged.
+  - Part 3's confident shadow contours: ≥ 64 px with an out-of-fold v4 logit ≤ the fold's 5% threshold − 2.
+  - Part 5 uses Phase 8k's pick, tc2_d0.5. A witness's colour / texture cluster is everything passing the same-light
+    test with its lit or shadowed unit.
+  - τ*-qualification uses the grader's own patch medians, and is applied to both positives and negatives.
+  - Coinciding pairs = b.
+- **Correction before any computation:** Part 1's noise model uses common.estimate_noise_robust, not regions.Image's
+  estimate_noise, which overstates low-intensity noise 10–50× (METRICS.md updated).
+
+## 2026-11-30: Phase 8l (parallel): results, Parts 1–6 (branch prep-8l; nothing adopted)
+
+- **Summary:** no new cue separates lightness-like material edges from shadows well enough to help the score. No part
+  reaches the +0.03 recall gain, so Part 4's combined refit does not run. The monotone shadow-detector features raise
+  the score's AUC and its 1% recall but not its 5% recall.
+- **Check:** the pooled v4 row reproduces Phase 8j Part 15 exactly (AUC 0.876, recall 0.126 / 0.448 at 1% / 5%, FPR
+  0.003 / 0.045).
+- **τ* qualification changes almost nothing:** 1,880 of 1,900 (42) and 935 of 939 (38) shadow pairs qualify, and
+  874 / 1,013 and 316 / 358 lightness-like m pairs. Every separation moves by ≤ 0.01.
+- **Part 1, texture continuity** (`cues.md`):
+  - The texture distance runs the wrong way: AUC 0.447 [0.380, 0.505] for hard edges vs shadows and 0.410 for all
+    lightness-like m (42: 0.455 / 0.403; 38: 0.402 / 0.423). Shadow pairs differ more across the edge than material
+    pairs do.
+  - Its two halves split:
+    - orientation-histogram distance: AUC 0.624 (hard) and 0.619 (lightness-like), with recall at 5% only 0.11 / 0.07;
+    - noise-normalised magnitude distance: AUC 0.36 / 0.32, strongly reversed.
+  - **[flag, mine]** The reversal is expected in hindsight. Shot noise normalisation makes z depend on brightness, so a
+    shadow's darker side has a different z distribution even with the same texture.
+  - Both-smooth contours are rare (0.9% of shadow pairs, 8% of hard edges); within them AUC 0.21 (31 vs 22 pairs).
+  - Coverage of lightness-like m is 0.58: 42% have no crossing contour.
+- **Part 2, shadow-detector sidedness** (pooled, all 80):
+  - The protect rule applies to 35% of shadow pairs but only 2.9% of lightness-like m. Against v4 it changes recall
+    at 5% by −0.005 [−0.010, −0.001] (0.448 → 0.443; FPR 0.045 → 0.042).
+  - Monotone features (darker-side probability decreasing):
+    - AUC 0.894 [0.867, 0.920] against 0.876;
+    - recall at 1%: 0.169 against 0.126;
+    - recall at 5%: 0.438 against 0.448 (gain −0.010 [−0.042, +0.023]), so it does not qualify;
+    - hard edges: 1% recall 0.151 against 0.101, 5% recall 0.356 against 0.321.
+- **Part 3, shadow direction:** 77 / 80 images have ≥ 3 confident shadow contours.
+  - AUC 0.571 (hard) and 0.582 (lightness-like); 42: 0.59 / 0.61; 38: 0.51 / 0.52. Recall at 5%: 0.04 / 0.05.
+  - Added to v4: −0.023 [−0.041, −0.006].
+- **Part 4:**
+  - Texture added to v4: −0.039 [−0.072, −0.006] (AUC 0.886, 1% recall 0.167).
+  - No part qualifies, so no combined refit.
+  - Hard-edge recall under v4: 0.101 / 0.321 at 1% / 5% (405 lightness-like hard edges in the pooled rows).
+- **Part 5, witness linking** (Phase 8k units, tc2_d0.5): 488 witnesses over 80 images (median 3.5; 62 images have
+  ≥ 1).
+  - Pairs whose end units are anchoring and lit/shadowed:
+    - distant different-material pairs: only 1 (none linked either way);
+    - distant same-material pairs: 63 / 252 linked without the witness requirement, 30 with it;
+    - material pairs: 7 / 68 linked without, 3 with;
+    - shadow pairs: 333 / 1,033 without, 267 with.
+  - Pooled false-link rate (d_L ∪ m): 0.101 without, 0.043 with.
+- **Part 6, depth excess** (pairs on shadow-like contours: 35% of shadow pairs, 37% of coinciding pairs, 2% of m):
+  - AUC 0.554 [0.461, 0.668]; recall at 5% 0.104 (all 80).
+  - 42: 0.482; 38: 0.690 [0.492, 0.867].
+- **[flag, mine]** The shadow-detector features are the only new signal that moves the score. They sharpen its strict
+  end (1% recall +0.04, hard edges +0.05) without helping at 5%. That may be worth revisiting if the marks move to the
+  1% threshold.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8l/, not in git; per-contour features in features/):
+  - `cues.json`: `b10eb186ffb9b71082bb4dc15297b7764db415b93911a2ab45a57ff314a493c1`
+  - `cues.md`: `f724cc00ef03b6d339d2ee49e528872d795d0c51871b6a848f771250e1f22a21`
+  - `part5.json`: `cc7b78fa82731d6e7f0103aed2ef366c13b7a9679282c67dd90580df1e480226`
+  - `part5.md`: `f32821021a7339e195b44bb491c1adfd6e312dc2747b2386a74bdf2c932b1869`
+  - `tau.json`: `c5db94363723fe4ae666c412eab8478ffdfd6175ca77abc8e1e4df822481853d`

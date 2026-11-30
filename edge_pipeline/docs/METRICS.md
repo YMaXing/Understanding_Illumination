@@ -2306,3 +2306,120 @@ Nothing above was computed before this amendment. Part 1 is unchanged.
   - Phase 8b's reference groups are taken to unit level (each unit takes its S2 region's group).
 - **Written:** outputs/phase8k/groups/<config>/<stem>.npz now holds unit_group (before and after the validation) and
   the per-unit state; outputs/phase8k/state/<stem>.npz as registered.
+
+## Phase 8l (parallel): new cues for lightness-like material edges (registered 2026-11-30, with its addendum, before the first labelled computation)
+
+Owner-approved scope; nothing is adopted. Branch prep-8l from prep-8k HEAD (ad8ab14). CPU only (run_cpu.sh, ≤ 28 threads,
+1 per pool worker). Train + val only; the 42 and the 38 separately; counts and weights. Code: `edge_pipeline/cues_8l.py`,
+`edge_pipeline/gbt_mono.py`, `tools/phase8l.py`. Outputs: `edge_pipeline/outputs/phase8l/`.
+
+**Common:**
+- **Pairs:** the v1.1 pairs with the Phase 4b descriptors and the Phase 8f feature rows' validity (as the pooled score
+  rows of Phase 8j). Shadow pairs = i (negatives throughout). Lightness-like material pairs = m of Study 1 class
+  lightness. **Hard material edges** = Phase 8h class A (outputs/phase8h/records, p4.cls = "A"). Coinciding pairs = b.
+- **Pair → contour:** the pair's crossing step contour (Phase 8g records' cid; step.raw 8-components ≥ 16 px, cues
+  numbering). A pair without one has the contour features missing.
+- **Qualifying at τ* = 0.30 (addendum 1):** the grader's image step ‖ΔℓI‖ > 0.30, with ΔℓI the difference of the
+  grader's own end-patch medians of ℓI (metrics core: prepare_pair's sIA / sIB medians, the channel norm). Every
+  separation is reported twice: on all pairs, and with both positives and negatives restricted to qualifying pairs.
+- **Single-cue separation:** AUC = P(positive > negative) + ½ P(tie), unweighted, 95% image-bootstrap CI (2000
+  draws), over pairs where the feature exists (coverage reported). Recall at shadow FPR f ∈ {1%, 5%}: threshold =
+  the (1 − f) quantile of the same set's shadow-pair values, in the registered direction; missing = not caught. Also
+  the weighted (w4) recall.
+- **Pooled score protocol (Parts 2 and 4):** as Phase 8j Part 15. All 80 images, 5 folds by image (rng(0)
+  permutation of the sorted stems, position mod 5), numpy trees (8e hyperparameters), positives lightness-like m,
+  negatives i, the 1% / 5% thresholds per fold from an inner 4-fold cross-validation of the training part's shadow
+  scores (rng(1 + k)). The current score is v4 (8e features + seg b-plus + PiDiNet). Gains are pooled recall-at-5%
+  differences with 95% image-bootstrap CIs.
+
+### Part 1: texture continuity on log-image gradients (per step contour)
+
+- **Log image:** ℓY = log of the channel mean of the linear image (valid pixels; the frozen common loaders).
+  Gradient: central differences of ℓY (pixels whose 4 neighbours are valid).
+- **Noise model:** per pixel, var(Y) = Σ_c (g_c I_c + r²_c) / 9, with (g_c, r²_c) from common.estimate_noise_robust
+  (corrected before any computation: regions.Image's estimate_noise overstates low-intensity noise 10–50×), so
+  var(ℓY) = var(Y) / Y². The expected gradient energy under noise alone is σ²_∇ = Σ over the four neighbours' var(ℓY) / 4.
+  z = |∇ℓY| / σ_∇.
+- **Sides:** the pixels 3–12 px (Euclidean) from the contour whose nearest contour pixel (distance transform over all
+  contours) belongs to it. A pixel is on the bright side if (p − q) · ∇L₄(q) > 0, with q its nearest contour pixel and
+  L₄ = importance.smooth(importance.lum(img), 4), otherwise on the dark side. Each side needs ≥ 20 pixels, else the
+  features are missing.
+- **Statistics per side:**
+  - orientation histogram: 8 bins of gradient orientation mod π, weighted by |∇ℓY|, normalised to sum 1;
+  - the distribution of log₂ z.
+- **Features:**
+  - tex_orient = ½ L1 distance between the sides' orientation histograms;
+  - tex_mag = the two-sample Kolmogorov–Smirnov statistic between the sides' log₂ z;
+  - tex_dist = (tex_orient + tex_mag) / 2, the registered Part 1 feature;
+  - higher = material.
+- **Both smooth:** both sides' median z² ≤ 4 (the texture-energy floor, 4× the noise-only expectation). Pairs on
+  both-smooth contours are reported separately (AUC and recall within the flagged and unflagged groups).
+- **Reported:** AUC and recall at 1% / 5% for hard material edges vs shadow pairs and for all lightness-like m vs
+  shadow pairs, on the 42, the 38 and all 80, all pairs and τ*-qualifying, for tex_dist and each component.
+
+### Part 2: shadow-detector sidedness
+
+- **Features (per contour):** at each Q2 darkening point of the contour, the mean SynShadow probability over the 5 × 5
+  strip 4–8 px towards the point's dark centre (lateral −2..2; as Phase 8j's ext_shadow_diff), p_dark, and the same on
+  the mirrored side, p_bright. Contour values are the medians over its points: shadow_pdark, shadow_pbright, and
+  shadow_sdiff = p_dark − p_bright.
+- **(a) Protect rule:** a pair caught by score v4 at the 5% threshold is released (not caught) if its contour has
+  p_dark ≥ 0.7 and p_bright ≤ 0.3. The thresholds are unchanged. Reported: recall and realised shadow FPR at 5%
+  (and 1%), with and without protection.
+- **(b) Constrained features:** v4 + shadow_pdark (monotone decreasing: a higher darker-side shadow probability never
+  raises the material score) + shadow_pbright (unconstrained). shadow_sdiff is not added, since it would bypass the
+  constraint.
+  - Trees: gbt_mono, the 8e trees with the standard monotone constraint. A split on a constrained feature is
+    admissible only if the left-child value ≥ the right-child value (decreasing). Leaf values are clipped to bounds
+    inherited from the ancestors, and a constrained split passes the midpoint of its children's values as the upper
+    bound to the right child and the lower bound to the left. All other settings are as the 8e trees, and the result
+    is scored by shadow_score.score.
+- **Reported:** pooled recall at 5% (and 1%) and realised FPR for v4, v4 + protect, v4 + (b); the gains against v4
+  with CIs; the same on the hard material edges.
+
+### Part 3: shadow-direction consistency
+
+- **Confident shadow contours** of an image: contours of ≥ 64 px whose out-of-fold score v4 logit (outputs/phase8j/
+  marks_v4, the image's own fold, so its labels are unused) is ≤ the fold's 5% threshold − 2.
+- **Orientation:** a contour's orientation is the doubled-angle mean of its pixels' ∇L₄ orientations weighted by
+  |∇L₄|, i.e. the edge-normal axis mod π.
+- **Image dominant orientation:** the doubled-angle mean over its confident shadow contours, each weighted by its pixel
+  count and the resultant length. For a confident contour itself, its own contribution is left out.
+- **Feature:** shadow_angle = the angle between a contour's orientation and the dominant one, in [0°, 90°]; missing if
+  fewer than 3 confident contours (others than itself) exist. Higher = material.
+- **Reported:** as Part 1.
+
+### Part 4: combined refit
+
+- In the pooled protocol, each part's features are added to v4 alone:
+  - Part 1: tex_orient, tex_mag, both_smooth;
+  - Part 2: (b) as defined;
+  - Part 3: shadow_angle.
+  A part qualifies if its pooled recall-at-5% gain ≥ +0.03 with a CI excluding 0.
+- All qualifying parts' features are added together and refit (with the monotone trees if Part 2 qualifies).
+- **Reported:** the new score's AUC and recall at 1% and 5% on lightness-like m and on the hard material edges, against
+  v4. If no part qualifies, only the per-part results are reported.
+
+### Part 5: witness linking (input to Phase 8k)
+
+- On Phase 8k's units, states and link test at its pick tc2_d0.5 (with all cannot-links).
+- **Confident shadow edge:** a RAG edge whose boundary-pixel majority contour (≥ 50% of |Γ| within 2 px, as Phase 8k's
+  marked-edge rule) is a Part 3 confident shadow contour.
+- **Witness:** an adjacent pair (a lit, b shadowed) of anchoring units across a confident shadow edge that passes the
+  lit–shadow link test (colour, texture, depth).
+- **Witnessed link:** a lit–shadow unit link (u lit, v shadowed, any distance, passing the test) is witnessed if some
+  witness (a, b) has u = a or u passes the same-light test with a, and v = b or v passes the same-light test with b.
+  That is the colour / texture cluster of the witness.
+- **Pairs:** d_L and d_R (and m, i for reference) whose two end units are anchoring, one lit and one shadowed. Reported:
+  - n;
+  - direct lit–shadow links allowed without the witness requirement and with it;
+  - the false-link rate on d_L (and m) and the d_R coverage, both ways;
+  - witnesses per image.
+
+### Part 6 (addendum 2): depth excess for coinciding edges
+
+- **Shadow-like contours:** Part 2's shadow_pdark ≥ 0.7 and shadow_pbright ≤ 0.3.
+- **Feature:** depth_excess = |d_c − ρ|, with d_c the median depth of the contour's Q2 darkening points and ρ the image's
+  Q2 shadow depth. Higher = coinciding.
+- **Reported:** coinciding pairs (b) vs shadow pairs (i), both restricted to pairs on shadow-like contours: AUC and
+  recall at 5% shadow FPR (also 1%), all pairs and τ*-qualifying; coverage.
