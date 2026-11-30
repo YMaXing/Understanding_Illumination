@@ -2130,6 +2130,97 @@ def cmd_part15(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- Part 16: the brightness bound as a separate rule
+def sm_res(rule):
+    sha = file_sha256(MK / "manifest.json")
+    return ["  - name: score_marks           # Phase 8j: score v4 marks (out of fold)" + (" OR the brightness bound" if "bound" in rule else ""), "    enabled: true",
+            "    params:", f"      rule: {rule}", f"      cache_sha256: \"{sha}\"", ""]
+
+
+def rows_eval(R, a_name, b_name, forms):
+    idx = HA.boot_index(len(R))
+    out = {}
+    for rule in ("merged", "contour"):
+        Pa = HA.per_image([r["arms"][a_name][rule] for r in R], forms)
+        Pb = HA.per_image([r["arms"][b_name][rule] for r in R], forms)
+        out[rule] = HA.delta_table(Pa, Pb, idx)
+    return out
+
+
+def cmd_part16(a):
+    import phase6_ab as P6
+    T = labels()
+    kw = dict(band=False, src_path=NARROW_CFG)
+    hs = {}
+    for nm, rule in (("S5", "score5"), ("S5B", "score5_or_bound")):
+        cname = f"illum_only_regions_v1_band2-4_{nm}"
+        hs[cname] = make_config(cname, f"Phase 8i's narrow band plus score v4 marks, rule {rule} (Phase 8j Part 16, parallel).", resolvers=sm_res(rule), **kw)
+    cn = sorted(hs)
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    res = pool(_b_eval_one, [(s, t, T[(s, t)], cn, (NB, NARROW_CFG)) for s, t in jobs], a.workers)
+    forms = P6.forms()
+    s5, s5b = "illum_only_regions_v1_band2-4_S5", "illum_only_regions_v1_band2-4_S5B"
+    S = dict(config_hash=hs, per_set={})
+    # overlap of the rules (contours; hard edges)
+    ov = {}
+    for s, st in jobs:
+        z = np.load(MK / f"{st}.npz")
+        m5, mb = z["marks_0.05"].astype(bool), z["marks_bound"].astype(bool)
+        g8 = {r["t"]: r["cid"] for r in json.loads((R8G / f"{st}.json").read_text())["pairs"]}
+        idm = {int(i): j for j, i in enumerate(z["ids"])}
+        hard = [r for r in json.loads((R8H / f"{st}.json").read_text())["pairs"] if r.get("p4", {}).get("cls") == "A"]
+        k = "38" if s == SRC.FRESH_SET else "42"
+        e = ov.setdefault(k, dict(contours=dict(score=0, bound=0, both=0, either=0, n=0), hard=dict(score=0, bound=0, both=0, either=0, n=0, w_score=0.0, w_bound=0.0, w_either=0.0, w=0.0)))
+        e["contours"]["n"] += len(m5)
+        for nm_, v in (("score", m5 & ~mb), ("bound", mb & ~m5), ("both", m5 & mb), ("either", m5 | mb)):
+            e["contours"][nm_] += int(v.sum())
+        for r in hard:
+            c = g8.get(r["t"])
+            j = idm.get(c) if c else None
+            a_, b_ = (bool(m5[j]), bool(mb[j])) if j is not None else (False, False)
+            e["hard"]["n"] += 1
+            e["hard"]["w"] += r["w4"]
+            for nm_, v in (("score", a_ and not b_), ("bound", b_ and not a_), ("both", a_ and b_), ("either", a_ or b_)):
+                e["hard"][nm_] += int(v)
+            e["hard"]["w_score"] += r["w4"] * a_
+            e["hard"]["w_bound"] += r["w4"] * b_
+            e["hard"]["w_either"] += r["w4"] * (a_ or b_)
+    S["overlap"] = ov
+    L = ["# Phase 8j Part 16: the corrected brightness bound as a separate rule (narrow-band base)", "",
+         "Arms: score v4 marks at 5% alone (S5), and S5 OR the bound at its 1% threshold (S5B). Δ = S5B − S5, weighted [paired 95% CI] (unweighted).", ""]
+    rows_ = (("recall_pf", "recall"), ("conf_long_pf", "confusion"), ("recall_cont", "recall (cont.)"), ("conf_long_cont", "confusion (cont.)"),
+             ("conf_long_pf_within_lightness", "conf. lightness m"), ("conf_long_pf_within_chromatic", "conf. chromatic m"))
+    ok = True
+    for k, R in sets_of(res).items():
+        D = rows_eval(R, s5b, s5, forms)
+        D0 = rows_eval(R, s5, NB, forms)
+        hardw = {nm: float(sum(r["arms"][nm]["by_class"]["A"] for r in R)) for nm in (NB, s5, s5b)}
+        dc, dr = D["merged"]["conf_long_pf"]["w"]["value"], D["merged"]["recall_pf"]["w"]["value"]
+        ok &= (dc <= -0.01) and (dr >= -0.01)
+        S["per_set"][k] = dict(delta_union_vs_score=D, delta_score_vs_base=D0, hard_relaxed_w=hardw)
+        L += [f"## The {k}", "", "| comparison | " + " | ".join(lab for _, lab in rows_) + " | confusion, contour rule |", "|" + "---|" * (len(rows_) + 2)]
+        for lab_, DD in (("S5 vs narrow base", D0), ("S5B vs S5", D)):
+            d = DD["merged"]
+            dcr = DD["contour"]["conf_long_pf"]["w"]
+            L.append(f"| {lab_} | " + " | ".join(f"{d[key]['w']['value']:+.4f} [{d[key]['w']['ci95'][0]:+.4f}, {d[key]['w']['ci95'][1]:+.4f}] ({d[key]['u']['value']:+.4f})" for key, _ in rows_)
+                     + f" | {dcr['value']:+.4f} [{dcr['ci95'][0]:+.4f}, {dcr['ci95'][1]:+.4f}] |")
+        o = ov[k]
+        L += ["", f"Relaxed hard-material-edge (class A) weight: narrow base {hardw[NB]:.1f}, S5 {hardw[s5]:.1f}, S5B {hardw[s5b]:.1f} "
+              f"(removed by the bound beyond the score: {hardw[s5] - hardw[s5b]:.1f}).",
+              f"Overlap, contours ({o['contours']['n']}): score only {o['contours']['score']}, bound only {o['contours']['bound']}, both {o['contours']['both']}, either {o['contours']['either']}.",
+              f"Overlap, hard material edges ({o['hard']['n']}, weight {o['hard']['w']:.1f}; crossing contour marked): score only {o['hard']['score']}, bound only {o['hard']['bound']}, "
+              f"both {o['hard']['both']}, either {o['hard']['either']} (weight: score {o['hard']['w_score']:.1f}, bound {o['hard']['w_bound']:.1f}, either {o['hard']['w_either']:.1f}).", ""]
+    S["bound_joins"] = bool(ok)
+    S["w_sha256"] = {r["stem"]: {nm: x["w_sha256"] for nm, x in r["arms"].items()} for r in res}
+    L += [f"**Registered rule (confusion −0.01 or better, recall falling ≤ 0.01, on each set): the bound {'JOINS' if ok else 'does not join'} the combined bundle.**"]
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "part16.json").write_text(txt)
+    L.insert(1, "")
+    L.insert(2, f"part16.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.")
+    (OUT / "part16.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -2137,7 +2228,7 @@ def main():
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     sub.add_parser("pooled")
-    for n in ("part12", "bundles12", "part14", "part15"):
+    for n in ("part12", "bundles12", "part14", "part15", "part16"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     p = sub.add_parser("extcombined")
@@ -2147,7 +2238,7 @@ def main():
     p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext, extcombined=cmd_extcombined, part12=cmd_part12, bundles12=cmd_bundles12, pooled=cmd_pooled, part14=cmd_part14, part15=cmd_part15)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext, extcombined=cmd_extcombined, part12=cmd_part12, bundles12=cmd_bundles12, pooled=cmd_pooled, part14=cmd_part14, part15=cmd_part15, part16=cmd_part16)[a.cmd](a)
 
 
 if __name__ == "__main__":
