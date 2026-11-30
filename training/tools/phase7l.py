@@ -293,9 +293,71 @@ def cmd_compare(a):
     (OUT / f"compare_{a.a}_vs_{a.b}.json").write_text(json.dumps(out, indent=1, default=float))
 
 
+def partG_runs():
+    """(name, run directory, matinputs rule) in the registered listing order; None = trivial."""
+    R = []
+    for m in ("an", "an_bg"):
+        for lam in ("0.3", "3", "10"):
+            for v in ("i", "ii", "iii"):
+                d = CM.OUT / "phase7e" / "runs" / f"{m}__lam{lam}__{v}"
+                if d.is_dir():
+                    R.append((f"7e {d.name}", d, "illum_only"))
+    for rule in ("illum_only", "fpr0.05", "fpr0.1"):
+        for lc in ("1", "3", "10"):
+            for la, e in (("0", "0"), ("0.1", "0.3"), ("0.1", "0.5"), ("1", "0.3"), ("1", "0.5")):
+                d = CM.OUT / "phase7f" / "runs" / f"{rule}__lc{lc}__la{la}__e{e}"
+                R.append((f"7f {d.name}", d, rule))
+    for rule in ("Va", "Vb", "Va16", "Vb16"):
+        for mode in ("clip", "trunc"):
+            d = CM.OUT / "phase7g" / "runs" / f"{rule}__D32__{mode}"
+            R.append((f"7g {d.name}", d, rule))
+    R.append(("trivial", None, None))
+    R.append(("flattening reference", OUT / "runs" / "C_an_bg__illum_only__lam1", "illum_only"))
+    return R
+
+
+def cmd_partG(a):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import phase7f_grade as FG
+    tau = a.tau
+    g = grader("train", [0.10, tau], images=FG.SIX)
+    runs = partG_runs()
+    if sum(1 for r in runs if r[0].startswith("7e")) != 14 or sum(1 for r in runs if r[0].startswith("7f")) != 45 or sum(1 for r in runs if r[0].startswith("7g")) != 8:
+        raise SystemExit("Part G: the registered run counts (14, 45, 8) do not match the saved directories")
+    rows = []
+    for k, (name, d, rule) in enumerate(runs):
+        if d is None:
+            P = {s: g.log_I[s] for s in g.stems}
+        else:
+            P = {}
+            for s in g.stems:
+                x = np.load(d / f"{s}.npz")["x"].astype(np.float64)
+                n = MI.read(rule, s)["n"].astype(np.float64)
+                L = x[0][..., None] * n
+                if x.shape[0] == 2:
+                    L = L + x[1][..., None] * G3
+                P[s] = g.log_I[s] - L
+        S = summarise(g.grade(P), [0.10, tau], g.cfg)
+        rows.append(dict(order=k, name=name, runs=None if d is None else str(d), **S))
+        b = S["by_tau"]
+        print(name, "τ0.10 %.4f τ* %.4f" % (b["0.10"]["split"]["value"], b[tkey(tau)]["split"]["value"]), flush=True)
+    rank = sorted(rows, key=lambda r: (r["by_tau"][tkey(tau)]["split"]["value"], r["by_tau"]["0.10"]["split"]["value"], r["order"]))
+    out = dict(tau_star=tau, images=FG.SIX, ranking=[r["name"] for r in rank], rows=rows)
+    (OUT / "partG.json").write_text(json.dumps(out, indent=1, default=float))
+    print("RANK")
+    for i, r in enumerate(rank):
+        b = r["by_tau"]
+        print(i + 1, r["name"], "τ* %.4f τ0.10 %.4f | ER_i %.3f / %.3f ER_m %.3f / %.3f | shadow R med %.3f material L med %.3f leak med %.3f" % (
+            b[tkey(tau)]["split"]["value"], b["0.10"]["split"]["value"], b["0.10"]["ER_i"]["value"], b[tkey(tau)]["ER_i"]["value"],
+            b["0.10"]["ER_m"]["value"], b[tkey(tau)]["ER_m"]["value"], r["continuous"]["shadow_R"]["median"], r["continuous"]["material_L"]["median"],
+            r["continuous"]["leak_R"]["median"]))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("partG")
+    p.add_argument("--tau", type=float, required=True)
     p = sub.add_parser("compare")
     p.add_argument("--tau", type=float, required=True)
     p.add_argument("--a", required=True)
@@ -312,7 +374,7 @@ def main():
     p.add_argument("--snap", type=int, default=None, help="grade the snapshot at this iteration (runs/snaps/<stem>_it<N>.npz)")
     p.add_argument("--six", action="store_true", help="Part F: the train grader on the 6 Phase 7e images only")
     a = ap.parse_args()
-    dict(noise=cmd_noise, oldterm=cmd_oldterm, model=cmd_model, compare=cmd_compare)[a.cmd](a)
+    dict(noise=cmd_noise, oldterm=cmd_oldterm, model=cmd_model, compare=cmd_compare, partG=cmd_partG)[a.cmd](a)
 
 
 if __name__ == "__main__":
