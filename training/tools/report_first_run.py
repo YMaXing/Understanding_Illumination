@@ -14,7 +14,10 @@ Writes outputs/report_first_run/:
                 paired Split differences against trivial; continuous errors; textured strata; per-image rates;
   tables.md     the report's tables, generated from numbers.json;
   maps.html     one self-contained page: all 20 val images and 8 train images (default_rng(20261130)), five panels
-                each (input; network R, L; optimum R, L), the display rule below, and a pair overlay (network, τ*).
+                each (input; network R, L; optimum R, L), the display rule below, and two pair overlays at τ*: the
+                network's (input and network panels) and the optimum's on the same pairs (optimum panels);
+  per_image_split.json / .md  val Split averaged per image beside the pooled Split (network, optimum, all-in-R; val and
+                val without taiwei_cui_084; definition registered in prep-8n's METRICS.md "Phase 8n").
 
 Display rule (every image, every map): X = exp(log X); X / (99th percentile of X over all pixels and channels),
 clipped to [0, 1]; area-resized to 640 px wide in linear space; sRGB transfer function; JPEG quality 85, base64.
@@ -80,10 +83,39 @@ def per_image(rows, stem, t=TS):
     return out
 
 
-def segments(rows, stem, t=TS):
-    return [dict(kind=r["rec"]["kind"], ax=float(r["rec"]["ax"]), ay=float(r["rec"]["ay"]), bx=float(r["rec"]["bx"]),
-                 by=float(r["rec"]["by"]), ok=bool(r["J"][t]["pass_wide"]))
-            for r in rows if r["rec"]["image"] == stem and r["rec"]["kind"] in ("i", "m") and not r["J"][t]["exclusions"]]
+def segments(rows, stem, rows_opt, t=TS):
+    """The network overlay's pairs (i / m, not excluded at t), each with the network's and the optimum's pass at t.
+    The optimum's row is matched by (image, id) and must carry the same exclusions (Phase 8n registration)."""
+    opt = {r["rec"]["id"]: r for r in rows_opt if r["rec"]["image"] == stem}
+    out = []
+    for r in rows:
+        if r["rec"]["image"] != stem or r["rec"]["kind"] not in ("i", "m") or r["J"][t]["exclusions"]:
+            continue
+        o = opt[r["rec"]["id"]]
+        if o["J"][t]["exclusions"] != r["J"][t]["exclusions"] or o["rec"]["kind"] != r["rec"]["kind"]:
+            raise SystemExit(f"{stem} pair {r['rec']['id']}: the optimum's exclusions at τ {t} differ from the network's")
+        out.append(dict(kind=r["rec"]["kind"], ax=float(r["rec"]["ax"]), ay=float(r["rec"]["ay"]), bx=float(r["rec"]["bx"]),
+                        by=float(r["rec"]["by"]), ok=bool(r["J"][t]["pass_wide"]), ok_opt=bool(o["J"][t]["pass_wide"])))
+    return out
+
+
+def per_image_split(rows, ims, t, B=2000, seed=0):
+    """Val Split averaged per image (Phase 8n registration): Split(s) = (ER_i(s) + ER_m(s)) / 2 where both are defined,
+    the unweighted mean over those images, and a percentile bootstrap over them (B, default_rng(seed))."""
+    per = {}
+    for s in sorted(ims):
+        er = {}
+        for kind in ("i", "m"):
+            el = [r for r in rows if r["rec"]["image"] == s and r["rec"]["kind"] == kind and not r["J"][t]["exclusions"]]
+            er[kind] = dict(n=len(el), fail=sum(not r["J"][t]["pass_wide"] for r in el))
+            er[kind]["rate"] = er[kind]["fail"] / len(el) if el else None
+        sp = None if er["i"]["rate"] is None or er["m"]["rate"] is None else (er["i"]["rate"] + er["m"]["rate"]) / 2
+        per[s] = dict(ER_i=er["i"], ER_m=er["m"], split=sp)
+    v = np.array([p["split"] for p in per.values() if p["split"] is not None], np.float64)
+    rng = np.random.default_rng(seed)
+    bs = v[rng.integers(0, len(v), size=(B, len(v)))].mean(1) if len(v) else np.array([np.nan])
+    return dict(value=float(v.mean()) if len(v) else None, ci=[float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))],
+                n_images=len(v), images_undefined=sorted(s for s, p in per.items() if p["split"] is None), per_image=per)
 
 
 def srgb(x):
@@ -121,6 +153,7 @@ def main():
                continuous={}, textured={}, concentration_084={}, per_image={}, glossy_pool=sorted(GLOSSY),
                inputs=dict(part0_report_sha256=CM.sha256(P0.OUT / "report.json")), repro_checked=[])
     maps = {}
+    pis = dict(val={}, val_no084={})
     for sp in ("train", "val"):
         g = P7.grader(sp, TAUS)
         imgs = sorted(g.stems)
@@ -168,15 +201,22 @@ def main():
                 f = [r for r in el if not r["J"][TS]["pass_wide"]]
                 on = lambda L: sum(r["rec"]["image"] == X084 for r in L)
                 num["concentration_084"][nm] = dict(i_eligible=len(el), i_eligible_084=on(el), i_fail=len(f), i_fail_084=on(f))
+        if sp == "val":
+            for st, ims in sets.items():
+                for nm in ("network", "optimum", "trivial"):
+                    pis[st][nm] = {k(t): dict(pooled=num["headline"][st][nm][k(t)]["split"], per_image=per_image_split(rows[nm], ims, t))
+                                   for t in (T0, TS)}
         for s in want:
             num["per_image"][s] = {nm: per_image(rows[nm], s) for nm in ("network", "optimum")}
-            maps[s]["segments"] = segments(rows["network"], s)
+            maps[s]["segments"] = segments(rows["network"], s, rows["optimum"])
         del g, rows
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "numbers.json").write_text(json.dumps(num, indent=1, default=float))
     (OUT / "tables.md").write_text(tables(num))
     (OUT / "maps.html").write_text(page(num, maps, MS))
-    for f in ("numbers.json", "tables.md", "maps.html"):
+    (OUT / "per_image_split.json").write_text(json.dumps(pis, indent=1, default=float))
+    (OUT / "per_image_split.md").write_text(pis_table(pis))
+    for f in ("numbers.json", "tables.md", "maps.html", "per_image_split.json", "per_image_split.md"):
         print(f, (OUT / f).stat().st_size, CM.sha256(OUT / f), flush=True)
 
 
@@ -219,6 +259,21 @@ def tables(num):
     return "\n".join(L) + "\n"
 
 
+def pis_table(pis):
+    L = ["**Val Split: pooled (headline) and averaged per image** (each image weighted equally; images where Split is",
+         "undefined, i.e. with no eligible shadow or no eligible material pair at that τ, are left out and counted; 95% CIs:",
+         "pooled = the grader's image-cluster bootstrap, per-image = percentile bootstrap over images, B 2000, seed 0)", "",
+         "| Method | Images | τ | Pooled Split | Per-image Split | Images averaged | Left out |", "|---|---|---|---|---|---|---|"]
+    for nm in ("network", "optimum", "trivial"):
+        for st in ("val", "val_no084"):
+            for t in (T0, TS):
+                e = pis[st][nm][k(t)]
+                p = e["per_image"]
+                L.append(f"| {LABEL[nm]} | {SET_LABEL[st]} | {t:.2f} | {ci(e['pooled'])} | {ci(p)} | {p['n_images']} | "
+                         f"{', '.join(p['images_undefined']) or '–'} |")
+    return "\n".join(L) + "\n"
+
+
 # ---------------------------------------------------------------- maps.html
 CSS = """
 :root{--bg:#f6f6f4;--fg:#1d1d1f;--muted:#5c5c63;--card:#ffffff;--line:#dcdcd8;--pass:#16a34a;--fail:#dc2626;--flag:#b45309;}
@@ -240,8 +295,8 @@ header p,header li{color:var(--muted);max-width:900px}
 figure{margin:0;position:relative}
 figure img{display:block;width:100%;height:auto;border-radius:3px}
 figcaption{font-size:12px;color:var(--muted);text-align:center;padding-top:2px}
-.ov{position:absolute;left:0;top:0;width:100%;display:none;pointer-events:none}
-body.show .ov{display:block}
+.ov,.ov2{position:absolute;left:0;top:0;width:100%;display:none;pointer-events:none}
+body.show .ov,body.show2 .ov2{display:block}
 table.r{border-collapse:collapse;font-size:12.5px;margin-top:4px}
 table.r td,table.r th{border:1px solid var(--line);padding:1px 6px;text-align:right}
 table.r th:first-child,table.r td:first-child{text-align:left}
@@ -249,15 +304,16 @@ table.r th:first-child,table.r td:first-child{text-align:left}
 """
 
 
-def overlay(m, h):
+def overlay(m, h, key="ok", cls="ov"):
+    """Pair overlay: key "ok" = the network's pass at τ* (class ov), "ok_opt" = the optimum's on the same pairs (ov2)."""
     lines = []
     s = WIDTH / m["W"]
     for q in m["segments"]:
-        col = "var(--pass)" if q["ok"] else "var(--fail)"
+        col = "var(--pass)" if q[key] else "var(--fail)"
         dash = "" if q["kind"] == "i" else ' stroke-dasharray="6 3"'
         lines.append(f'<line x1="{q["ax"] * s:.1f}" y1="{q["ay"] * s:.1f}" x2="{q["bx"] * s:.1f}" y2="{q["by"] * s:.1f}" '
-                     f'style="stroke:{col}" stroke-width="{2.4 if not q["ok"] else 1.8}" stroke-linecap="round"{dash}/>')
-    return f'<svg class="ov" viewBox="0 0 {WIDTH} {h}" preserveAspectRatio="none">{"".join(lines)}</svg>'
+                     f'style="stroke:{col}" stroke-width="{2.4 if not q[key] else 1.8}" stroke-linecap="round"{dash}/>')
+    return f'<svg class="{cls}" viewBox="0 0 {WIDTH} {h}" preserveAspectRatio="none">{"".join(lines)}</svg>'
 
 
 def rate_txt(r):
@@ -278,11 +334,11 @@ def block_html(s, m, pi):
            f'<tr><td>per-image optimum</td><td>{rate_txt(opt["i"])}</td><td>{rate_txt(opt["m"])}</td></tr>'
            f'<tr><td>pairs (eligible at τ* / annotated)</td><td>{net["i"]["n"]} / {net["i"]["annotated"]}</td>'
            f'<td>{net["m"]["n"]} / {net["m"]["annotated"]}</td></tr></table></div>')
-    ov = overlay(m, h)
-    panels = [("input", "Input I", True), ("network_R", "Network R", True), ("network_L", "Network L", True),
-              ("optimum_R", "Optimum R", False), ("optimum_L", "Optimum L", False)]
+    ov = {"net": overlay(m, h), "opt": overlay(m, h, "ok_opt", "ov2")}
+    panels = [("input", "Input I", "net"), ("network_R", "Network R", "net"), ("network_L", "Network L", "net"),
+              ("optimum_R", "Optimum R", "opt"), ("optimum_L", "Optimum L", "opt")]
     figs = "".join(f'<figure><img loading="lazy" alt="{html.escape(s)} {lab}" width="{WIDTH}" height="{h}" '
-                   f'src="data:image/jpeg;base64,{m[key]}">{ov if o else ""}<figcaption>{lab}</figcaption></figure>'
+                   f'src="data:image/jpeg;base64,{m[key]}">{ov[o]}<figcaption>{lab}</figcaption></figure>'
                    for key, lab, o in panels)
     return f'<section class="img" id="{html.escape(s)}">{cap}<div class="row">{figs}</div></section>'
 
@@ -308,6 +364,9 @@ their two endpoints on the input and on the network's panels. Green: the network
 τ* = 0.30; red: it fails. A shadow pair passes when R stays level across the shadow edge (the step goes to L); a material pair
 passes when L stays level across the material edge (the step stays in R). Pairs excluded at τ* (too little contrast or
 noise-dominated) are not drawn.</p>
+<p><b>Second overlay (toggle below):</b> the same pairs, with the same colours and line styles, drawn on the per-image
+optimum's R and L panels. Green: the optimum passes that pair at τ* = 0.30; red: it fails. The two toggles are independent,
+so the network's and the optimum's outcomes on the same pair can be compared side by side.</p>
 <p>Tags: <i>glossy</i> marks images in the project's glossy pool; taiwei_cui_084 carries 97 shadow pairs whose annotation is under
 review. Validation Split at τ*: network {hv['val']['network']['0.30']['split']['value']:.3f}
 ({hv['val_no084']['network']['0.30']['split']['value']:.3f} without taiwei_cui_084), per-image optimum
@@ -315,13 +374,15 @@ review. Validation Split at τ*: network {hv['val']['network']['0.30']['split'][
 Train and validation images only; the test split was not used.</p>
 </header>
 <div class="controls"><label><input type="checkbox" id="tog"> Show annotated pairs (network, τ* = 0.30)</label>
+<label><input type="checkbox" id="tog2"> Show annotated pairs (per-image optimum, τ* = 0.30)</label>
 <span class="legend"><span><svg viewBox="0 0 34 8"><line x1="0" y1="4" x2="34" y2="4" stroke="#16a34a" stroke-width="2.5"/></svg>shadow pair, pass</span>
 <span><svg viewBox="0 0 34 8"><line x1="0" y1="4" x2="34" y2="4" stroke="#dc2626" stroke-width="2.5"/></svg>shadow pair, fail</span>
 <span><svg viewBox="0 0 34 8"><line x1="0" y1="4" x2="34" y2="4" stroke="#16a34a" stroke-width="2.5" stroke-dasharray="6 3"/></svg>material pair, pass</span>
 <span><svg viewBox="0 0 34 8"><line x1="0" y1="4" x2="34" y2="4" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="6 3"/></svg>material pair, fail</span></span></div>"""
     body = ['<h2>Validation images (20)</h2>'] + [block_html(s, maps[s], num["per_image"][s]) for s in MS["val"]]
     body += [f'<h2>Training images ({N_TRAIN_MAPS}, fixed seed)</h2>'] + [block_html(s, maps[s], num["per_image"][s]) for s in MS["train"]]
-    js = "<script>document.getElementById('tog').addEventListener('change',e=>document.body.classList.toggle('show',e.target.checked));</script>"
+    js = ("<script>for(const[id,c]of[['tog','show'],['tog2','show2']])document.getElementById(id).addEventListener('change',"
+          "e=>document.body.classList.toggle(c,e.target.checked));</script>")
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>First Run Maps</title><style>{CSS}</style></head><body>{head}{"".join(body)}{js}</body></html>\n')
 
