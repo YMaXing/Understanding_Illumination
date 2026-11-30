@@ -94,13 +94,13 @@ def main():
         ax = fig.add_subplot(gs[1, 3])
         ax.axis("off")
         sf = "n/a (α undefined)" if e["split_fraction"] is None else f"{e['split_fraction']:+.3f}"
-        txt = [f"{k} pair  {e['image']}  {e['id']}", f"‖ΔℓI‖ {e['nI']:.3f}   lit end {e['lit_end']}",
+        txt = [f"{k} pair  {e['image']}  {e['id']}", f"|dlog I| {e['nI']:.3f}   lit end {e['lit_end']}",
                f"U-Net: E {e['E']:.3f} (tol {e['tolE']:.3f})", f"       H {e['H']:.3f} (tol {e['tolH']:.3f})" if e["tolH"] is not None else "",
                f"       {'α' if k == 'i' else 'β'} {sf}, bin {e['bin']}",
                f"optimum: E {e['optimum']['E']:.3f}, H {e['optimum']['H']:.3f}, {'passes' if e['optimum']['pass_tau_star'] else 'fails'} at τ*",
                f"textured {e['textured']}  σ_t {e['sigma_t']}", f"wandering path (H_I > τ*) {e['input_excursion']}",
                f"glossy pool {e['glossy_pool']}  geom_cross {e['geom_cross']}"]
-        ax.text(0, 1, "\n".join(x for x in txt if x), va="top", family="monospace", fontsize=8)
+        ax.text(0, 1, "\n".join(x for x in txt if x), va="top", family="DejaVu Sans Mono", fontsize=8)
         fig.suptitle(f"#{n}  {k}  {e['image']}  {e['id']}", fontsize=10)
         fig.tight_layout()
         fn = f"{n:02d}_{k}_{e['image']}_{e['id'].replace('=', '').replace(':', '')}.png"
