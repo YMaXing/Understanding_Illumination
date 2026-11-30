@@ -1704,12 +1704,108 @@ def cmd_bundles12(a):
     print(json.dumps(S, indent=1))
 
 
+# ---------------------------------------------------------------- Part 13: pooled confirmation of the external cues (80 images)
+def cmd_pooled(a):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import phase8e as P8E
+    from edge_pipeline import cues as CU
+    from edge_pipeline import shadow_score as SS
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    F = {st: json.loads((F8F / f"{st}.json").read_text()) for _, st in jobs}
+    seg = {st: json.loads((OUT / "seg" / "bplus" / f"{st}.json").read_text())["pairs"] for _, st in jobs}
+    ext = {m: json.loads((EXT / m / "features.json").read_text()) for m in ("pidinet", "synshadow")}
+    rows = []
+    for st, x in F.items():
+        for r in x["pairs"]:
+            if not r.get("valid") or not (r["type"] == "i" or (r["type"] == "m" and r["cls"] == "lightness")):
+                continue
+            f = {k: v for k, v in r["f"].items() if k in SS.FEATURES} | seg[st][r["t"]]
+            for m in ext:
+                f |= ext[m][st]["pairs"][r["t"]]
+            rows.append(dict(stem=st, y=1.0 if r["type"] == "m" else 0.0, w4=float(r["w4"]), f=f))
+    stems = sorted(F)
+    perm = np.random.default_rng(0).permutation(len(stems))
+    fold = {stems[i]: int(np.flatnonzero(perm == i)[0]) % 5 for i in range(len(stems))}
+    sets = dict(adopted=SS.FEATURES + SEG, pidinet=SS.FEATURES + SEG + EXT_MODELS["pidinet"][0],
+                synshadow=SS.FEATURES + SEG + EXT_MODELS["synshadow"][0], both=SS.FEATURES + SEG + EXT_MODELS["pidinet"][0] + EXT_MODELS["synshadow"][0])
+    X = {nm: SS.raw_matrix([r["f"] for r in rows], names) for nm, names in sets.items()}
+    y = np.array([r["y"] for r in rows])
+    st_arr = np.array([r["stem"] for r in rows])
+    fo = np.array([fold[s] for s in st_arr])
+    out = {}
+    for nm, names in sets.items():
+        sc = np.zeros(len(rows))
+        caught = np.zeros(len(rows), bool)
+        thr = []
+        for k in range(5):
+            tr = fo != k
+            m = SS.fit("gbt", X[nm][tr], y[tr], names)
+            sc[~tr] = SS.score(m, X[nm][~tr])
+            tst = sorted(set(st_arr[tr]))
+            ip = np.random.default_rng(1 + k).permutation(len(tst))
+            ifo = {tst[i]: int(np.flatnonzero(ip == i)[0]) % 4 for i in range(len(tst))}
+            inner = np.full(len(rows), np.nan)
+            idx_tr = np.flatnonzero(tr)
+            ifa = np.array([ifo[s] for s in st_arr[idx_tr]])
+            for j in range(4):
+                a_, b_ = idx_tr[ifa != j], idx_tr[ifa == j]
+                mi = SS.fit("gbt", X[nm][a_], y[a_], names)
+                inner[b_] = SS.score(mi, X[nm][b_])
+            neg = inner[idx_tr][y[idx_tr] == 0]
+            t = float(np.quantile(neg, 0.95))
+            thr.append(t)
+            caught[~tr] = sc[~tr] > t
+        out[nm] = dict(scores=sc, caught=caught, thresholds=thr)
+    si = {s: i for i, s in enumerate(stems)}
+    img = np.array([si[s] for s in st_arr])
+    idx = HA.boot_index(len(stems))
+    S = dict(n_pairs=len(rows), n_pos=int(y.sum()), n_neg=int((1 - y).sum()), folds=fold, sets={k: list(v) for k, v in sets.items()}, results={}, gains={})
+
+    def rates(c, sel_img=None):
+        P_, N_ = (y == 1), (y == 0)
+        return float(c[P_].mean()), float(c[N_].mean())
+
+    for nm, e in out.items():
+        rec, fpr = rates(e["caught"])
+        Pn = [(img[i], e["scores"][i]) for i in np.flatnonzero(y == 1)]
+        Nn = [(img[i], e["scores"][i]) for i in np.flatnonzero(y == 0)]
+        S["results"][nm] = dict(auc=P8E._auc_ci(Pn, Nn, len(stems)), recall5=rec, fpr5=fpr, thresholds=e["thresholds"],
+                                recall5_w=float((np.array([r["w4"] for r in rows]) * e["caught"] * y).sum() / (np.array([r["w4"] for r in rows]) * y).sum()))
+    cnt_pos = np.bincount(img[y == 1], minlength=len(stems)).astype(float)
+    for nm in ("pidinet", "synshadow", "both"):
+        d_img = np.bincount(img[y == 1], weights=(out[nm]["caught"][y == 1].astype(float) - out["adopted"]["caught"][y == 1].astype(float)), minlength=len(stems))
+        boots = []
+        for row in idx:
+            den = cnt_pos[row].sum()
+            if den:
+                boots.append(d_img[row].sum() / den)
+        g = S["results"][nm]["recall5"] - S["results"]["adopted"]["recall5"]
+        ci = HA.ci(boots)
+        S["gains"][nm] = dict(recall5_gain=g, ci95=ci, auc_gain=S["results"][nm]["auc"]["value"] - S["results"]["adopted"]["auc"]["value"],
+                              adopt=bool(g >= 0.03 and (ci[0] > 0 or ci[1] < 0)))
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "part13_pooled.json").write_text(txt)
+    L = ["# Phase 8j Part 13: pooled confirmation of the external cues (all 80 images, 5-fold by image)", "",
+         f"part13_pooled.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.", "",
+         f"Lightness-like m ({S['n_pos']}) vs shadow pairs ({S['n_neg']}); trees (8e hyperparameters); the 5% threshold per fold from an inner 4-fold "
+         "cross-validation of the training part's shadow scores; pooled out-of-fold scores.", "",
+         "| feature set | AUC [CI] | recall at 5% (pairs) | recall at 5% (weighted) | realised shadow FPR |", "|---|---|---|---|---|"]
+    for nm, e in S["results"].items():
+        L.append(f"| {nm} | {e['auc']['value']:.3f} [{e['auc']['ci95'][0]:.3f}, {e['auc']['ci95'][1]:.3f}] | {e['recall5']:.3f} | {e['recall5_w']:.3f} | {e['fpr5']:.3f} |")
+    L += ["", "| added to the adopted score | recall gain [95% image-bootstrap CI] | AUC gain | adoption rule (≥ +0.03, CI excludes 0) |", "|---|---|---|---|"]
+    for nm, g in S["gains"].items():
+        L.append(f"| {nm} | {g['recall5_gain']:+.3f} [{g['ci95'][0]:+.3f}, {g['ci95'][1]:+.3f}] | {g['auc_gain']:+.3f} | {'ADOPT' if g['adopt'] else 'not adopted'} |")
+    (OUT / "part13_pooled.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for n in ("band", "gate6", "part5", "samprep", "part1", "part2", "bptime", "part4", "bundles4", "check7g", "part6", "part7", "part8", "part9", "part11"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
+    sub.add_parser("pooled")
     for n in ("part12", "bundles12"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
@@ -1720,7 +1816,7 @@ def main():
     p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext, extcombined=cmd_extcombined, part12=cmd_part12, bundles12=cmd_bundles12)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext, extcombined=cmd_extcombined, part12=cmd_part12, bundles12=cmd_bundles12, pooled=cmd_pooled)[a.cmd](a)
 
 
 if __name__ == "__main__":
