@@ -95,7 +95,8 @@ def main():
     if len(jobs) != 80 or set(s for _, s in jobs) != set(mrun):
         raise SystemExit("the 80 jobs do not match the manifest's images")
     BDIR.mkdir(parents=True, exist_ok=True)
-    with ProcessPoolExecutor(a.workers) as ex:
+    import multiprocessing as mp   # spawn: forked workers deadlock on a lock held at fork time (as tools/phase7j_bundles.py)
+    with ProcessPoolExecutor(a.workers, mp_context=mp.get_context("spawn")) as ex:
         R = list(ex.map(one, jobs))
     keys = ("reader_ok", "env_hash_is_lock", "groups_in_reader", "nonregion_identical", "meta_ok", "prov_ok")
     S = dict(n=len(R), **{k: sum(r[k] for r in R) for k in keys})
