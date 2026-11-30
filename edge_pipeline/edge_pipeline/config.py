@@ -130,10 +130,39 @@ def hash_payload(cfg: PipelineConfig) -> dict:
     # hash exactly as before: the region builder's parameters only with a region source; geometry_term only when false.
     if cfg.policy.regions.source is None:
         pol["regions"].pop("builder")
+    else:
+        from .policy import V2_FIELDS, V3_FIELDS, V4_FIELDS
+        if cfg.policy.regions.builder.coverage == "v1":                # Phase 8a: v2 fields only when they act
+            for k in V2_FIELDS:
+                pol["regions"]["builder"].pop(k)
+        b, mr = pol["regions"]["builder"], cfg.policy.regions.builder.merge_rule
+        if mr == "constrained":                                        # Phase 8b: v3 fields only when they act
+            for k in V3_FIELDS:
+                b.pop(k)
+        elif mr == "tiered":                                           # Phase 8d: beta is v3's only
+            b.pop("beta")
+        if mr != "tiered":                                             # Phase 8d: tiered fields only when they act
+            for k in V4_FIELDS:
+                b.pop(k)
+        if cfg.policy.regions.builder.s1_tau_g is None:
+            b.pop("s1_tau_g")
+        from .policy import V5_DEFAULTS
+        for k, v in V5_DEFAULTS.items():                               # Phase 8e: only when not the default
+            if b.get(k) == v:
+                b.pop(k)
     if cfg.policy.geometry_term:
         pol.pop("geometry_term")
     if cfg.policy.geometry_source == "geom_v1_1":
         pol.pop("geometry_source")
+    if not cfg.policy.lift_subtraction:                                 # Phase 8g: only when set
+        pol.pop("lift_subtraction")
+    if not cfg.policy.min_relax_len:                                    # Phase 8i: only when set
+        pol.pop("min_relax_len")
+    if cfg.policy.band == "fixed":                                      # Phase 8j: only when set
+        pol.pop("band")
+        pol.pop("band_cache_sha256")
+    if not cfg.policy.extra_material:
+        pol.pop("extra_material")
     return dict(schema=cfg.schema, name=cfg.name, pass1=p1, linking=None, pass2=[], resegmentation=None, policy=pol)
 
 

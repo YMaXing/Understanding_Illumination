@@ -39,6 +39,7 @@ class PipelineRun:
     w_geom: np.ndarray = field(repr=False, default=None)
     regions: object = field(repr=False, default=None)          # regions.RegionOutput when the policy has a region source
     isd: np.ndarray = field(repr=False, default=None)          # adapters.isd_field: the detector's ISD, unit, positive sum
+    aux: dict = field(repr=False, default=None)                # aux_inputs.policy_aux (Phase 8j), None for earlier policies
 
     @property
     def deltas(self):
@@ -54,7 +55,7 @@ class PipelineRun:
         for s in self.steps:
             ds = [d for d in s.result.deltas if keep(d.module, d.tag)]
             g = apply_deltas(g, ds, s.may_modify, s.result.examined, s.name, s.version)
-        return PO.evaluate(g, self.w_geom, cfg.policy, path)
+        return PO.evaluate(g, self.w_geom, cfg.policy, path, self.aux)
 
 
 def run(cfg: PipelineConfig, setname: str, stem: str, path: str = "auto") -> PipelineRun:
@@ -63,18 +64,27 @@ def run(cfg: PipelineConfig, setname: str, stem: str, path: str = "auto") -> Pip
     plan = RG.build_plan(cfg)
     ctx = RunContext(stem, prov["inputs"]["image"], g0.shape)
     g, steps = g0, []
+    g_reg, after_nonreg = g0, False             # the graph the region builder sees: before resolvers with affects_regions False
     for r in plan.pass1:
         g, res = r.apply(g, ev, ctx)
         steps.append(Step(r.name, r.version, dict(r.may_modify), res))
+        if getattr(r, "affects_regions", True):
+            if after_nonreg:
+                raise ValueError(f"{r.name}: a resolver that does not affect regions must come last in pass 1")
+            g_reg = g
+        else:
+            after_nonreg = True
     w_geom = ev.get("geom.w")
     if cfg.policy.geometry_source == "geom_v1_1_nolap":
         w_geom, prov = nolap_geometry(stem, prov)
-    out = PO.evaluate(g, w_geom, cfg.policy, path)
+    from .aux_inputs import policy_aux
+    aux = policy_aux(cfg.policy, setname, stem, g, ev)
+    out = PO.evaluate(g, w_geom, cfg.policy, path, aux)
     reg = None
     if cfg.policy.regions.source is not None:
-        reg = build_regions(cfg, setname, stem, ev, g, prov)
+        reg = build_regions(cfg, setname, stem, ev, g_reg, prov, out)
         out.group_ids, out.group_source = reg.group_ids, cfg.policy.regions.source
-    return PipelineRun(stem, config_hash(cfg), g0, g, steps, out, prov, w_geom, reg, AD.isd_field(ev.get("isd.map")))
+    return PipelineRun(stem, config_hash(cfg), g0, g, steps, out, prov, w_geom, reg, AD.isd_field(ev.get("isd.map")), aux)
 
 
 def nolap_geometry(stem: str, prov: dict):
@@ -109,13 +119,18 @@ def region_inputs(setname: str, stem: str, ev, g, prm):
     return im, mat, occ, sky
 
 
-def build_regions(cfg: PipelineConfig, setname: str, stem: str, ev, g, prov):
+def build_regions(cfg: PipelineConfig, setname: str, stem: str, ev, g, prov, out=None):
     """Region builder spec v1 on the pass-1 graph (S1 from the cache, checked against this run's input SHA-256s)."""
     from . import regions as RE
     rc = cfg.policy.regions
-    if rc.source != RE.SOURCE:
+    if rc.source not in RE.SOURCES:
         raise ValueError(f"unknown region source {rc.source}")
     prm = rc.builder
     units, key = RE.load_s1(stem, prm, prov["inputs"])
     im, mat, occ, sky = region_inputs(setname, stem, ev, g, prm)
-    return RE.build(units, mat, occ, sky, im, prm, rc.depth_edges_bound_regions, key)
+    theta = ev.get("mat.fine_theta") if prm.coverage != "v1" else None
+    extra = None
+    if prm.merge_rule == "tiered" or prm.extra_keep != "none" or prm.link or prm.score_gamma:   # Phase 8d-8f inputs
+        from .regions_v4 import load_rho
+        extra = dict(relaxed=out.relaxed, h29=ev.get("mat.edges_h29"), rho=load_rho(stem), ev=ev, stem=stem)
+    return RE.build(units, mat, occ, sky, im, prm, rc.depth_edges_bound_regions, key, theta=theta, extra=extra)

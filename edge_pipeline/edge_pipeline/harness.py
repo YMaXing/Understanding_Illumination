@@ -58,12 +58,13 @@ def illum_node_set(bundle) -> np.ndarray:
     and the EDT path on that set reproduces the bundle's w_illum_term bit for bit."""
     cfg = policy_config(bundle)
     g, wc = bundle.graph, cfg.weight
-    sup = PO.suppressed(g, cfg.r_sub)
-    a = PO.evidence_ramp(np.where(sup, np.float32(0), g.labels["p_illum"]).astype(np.float32), wc.evidence_ramp)
+    from .aux_inputs import policy_aux, set_of
+    aux = policy_aux(cfg, set_of(bundle.stem), bundle.stem, g) if (cfg.band != "fixed" or cfg.extra_material) else None
+    a, _ = PO.illum_a(g, cfg, aux)
     if not np.all((a == 0) | (a == 1)):
         raise HarnessError(f"{bundle.stem}: a is not binary; legacy_illum_only is undefined")
     m = g.raster(a == 1, False, bool)
-    t = PO.transfer(PO.illum_relaxation_edt(m.astype(np.float32), wc.r0, wc.sigma), wc.gammas()[0], wc.w_min)
+    t = PO.transfer(PO.illum_R(g, a, cfg, aux, "edt"), wc.gammas()[0], wc.w_min)
     if not np.array_equal(t, bundle.w_illum_term):
         raise HarnessError(f"{bundle.stem}: T(R_i) of the recomputed node set differs from the bundle's w_illum_term")
     return m

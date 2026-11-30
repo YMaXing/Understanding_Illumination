@@ -97,7 +97,19 @@ class GeometryAgreement:
     status: str = "not_implemented"
 
 
-REGION_SOURCES = (None, "region_builder_v1")
+REGION_SOURCES = (None, "region_builder_v1", "region_builder_v2", "region_builder_v3", "region_builder_v4")
+# coverage rule per source (Phase 8a Part A: v2 changes only the coverage rule); merge rule per source (Phase 8b Part G:
+# v3 changes only the S2 merge, to greedy additive edge contraction)
+COVERAGE_OF_SOURCE = {"region_builder_v1": "v1", "region_builder_v2": "junction_v2", "region_builder_v3": "v1", "region_builder_v4": "v1"}
+MERGE_OF_SOURCE = {"region_builder_v1": ("constrained",), "region_builder_v2": ("constrained",), "region_builder_v3": ("gaec",),
+                   "region_builder_v4": ("constrained", "tiered")}   # v4: V1 (S1 only, v1 S2) or V2 / V3 (tiered)
+V2_FIELDS = ("coverage", "theta_tol_deg", "tangent_half_px")
+V3_FIELDS = ("merge_rule", "beta")
+V4_FIELDS = ("tier1_dpar", "tier2_step_cov", "step_px", "point_px", "p1_depth_tol", "p2_dist", "p2_angle", "repair", "v3_delta_rho")
+# Phase 8e fields: hashed, and written into the region params, only when they differ from these defaults
+V5_DEFAULTS = dict(extra_keep="none", depth_keep_delta=1.0, depth_keep_bound=False, score_model="", score_fpr=0.05,
+                   order="tiers", repair_mode="cycle", link=False, link_delta=0.5, link_tau_c=2.0, link_method="average",
+                   link_dpar_same=0.1, score_gamma=0.0, score_cache_sha256="")
 GEOMETRY_SOURCES = ("geom_v1_1", "geom_v1_1_nolap")
 
 
@@ -129,6 +141,44 @@ class RegionBuilderParams:
     band_px: float = 2.0
     A_min_frac: float = 0.0005
     sat_threshold: float = 65000.0      # any channel >= this is saturated (common.SAT, material_edges' validity bound)
+    # region builder v2 (Phase 8a Part A, junction-aware coverage; DECISIONS.md "Phase 8a (parallel)"). Hashed, and
+    # written into the region params, only when coverage is not "v1", so every v1 hash is unchanged.
+    coverage: str = "v1"                # "v1" | "junction_v2"
+    theta_tol_deg: float = 30.0         # max angle between a covering node's contour (mat.fine_theta + 90°) and Γ's tangent
+    tangent_half_px: int = 3            # Γ's local tangent: PCA of the Γ_uv pixels within ± this (Chebyshev) of p
+    # region builder v3 (Phase 8b Part G, cost-based S2 merge; DECISIONS.md "Phase 8b (parallel)"). Hashed, and written
+    # into the region params, only when merge_rule is not "constrained", so every v1 / v2 hash is unchanged.
+    merge_rule: str = "constrained"     # "constrained" (spec v1) | "gaec" (greedy additive edge contraction)
+    beta: float = 1.0                   # gaec: net cost c = A − beta·R
+    # region builder v4 (Phase 8d, revised scope; regions_v4.py). s1_tau_g selects the V1 S1 caches (hashed only when set);
+    # the tiered-merge fields are hashed only when merge_rule is "tiered".
+    s1_tau_g: Optional[float] = None    # V1: f = max(D_fine/2, r4/tau_step, g_L/tau_g); None = the v1 S1 caches
+    tier1_dpar: float = 0.1             # tier 1: |Δ_raw·n̄| bound (log units)
+    tier2_step_cov: float = 0.5         # tier 2: step-covered share of the boundary
+    step_px: float = 2.0                # step coverage: Γ pixel within this of a relaxed illumination node
+    point_px: float = 4.0               # a Q2 contour point within this of a boundary's Γ belongs to that boundary
+    p1_depth_tol: float = 0.3
+    p2_dist: float = 5.0
+    p2_angle: float = 20.0
+    repair: bool = True
+    v3_delta_rho: Optional[float] = None   # V3 (None = V2)
+    # Phase 8e (regions_v5.py, regions_v4.py): extra keep-split rules, the restricted repair, ratio-gated linking.
+    extra_keep: str = "none"            # "none" | "depth" (Part A) | "score" (Part C)
+    depth_keep_delta: float = 1.0
+    depth_keep_bound: bool = False
+    score_model: str = ""               # "lr" | "gbt" (outputs/phase8e/score/model_<name>.json)
+    score_fpr: float = 0.05
+    order: str = "tiers"                # tiered merge: "tiers" (8d V2) | "v1" (v1's ascending D_mu; Part B)
+    repair_mode: str = "cycle"          # "cycle" (8d V2) | "p2_only" (Part B)
+    link: bool = False                  # Part D
+    link_delta: float = 0.5
+    link_tau_c: float = 2.0
+    link_method: str = "average"
+    link_dpar_same: float = 0.1
+    # Phase 8f Part C: the score as a soft cost in the cost-based merger (merge_rule gaec): c = A − beta·R − score_gamma·T,
+    # T_uv = step-evidenced length × the boundary's contour logit (outputs/phase8f/cscores)
+    score_gamma: float = 0.0
+    score_cache_sha256: str = ""        # SHA-256 of outputs/phase8f/cscores/thresholds.json (its manifest pins every per-image file)
 
 
 @dataclass(frozen=True)
@@ -167,6 +217,20 @@ class PolicyConfig:
     # which stored geometry weight feeds T(R_g): geom_v1_1 (the stored w) or geom_v1_1_nolap (depth + fold only, the
     # export-only recomputation in outputs/geom_nolap; Phase 7 ruling 1). Hashed only when not the default.
     geometry_source: str = "geom_v1_1"
+    # Phase 8g Part 0: the name of a resolver whose examined p_illum nodes are exempt from the subtraction (they relax
+    # although material evidence lies within r_sub; their p_mat is unchanged). Hashed only when not empty.
+    lift_subtraction: str = ""
+    # Phase 8i A2: step nodes on a step contour (the graph's 8-connected step.raw component) shorter than this many
+    # pixels get a = 0 (do not relax). 0 = off. Hashed only when set.
+    min_relax_len: int = 0
+    # Phase 8j: "adaptive" = the pinned scale-adaptive band (METRICS.md "Phase 8j" Part 3): per node σ*_node from the band
+    # cache pinned by band_cache_sha256 (aux_inputs.policy_aux); per contour σ* = median over its relaxed nodes; full
+    # relax to σ*, cut-off σ* + 2, dilation path. Hashed only when not "fixed".
+    band: str = "fixed"
+    band_cache_sha256: str = ""
+    # Phase 8j B3: "occlusion" = the DA3 occlusion mask (nearest-upsampled) is added to the material evidence of the
+    # subtraction (weight level; not graph nodes, regions unchanged). Hashed only when set.
+    extra_material: str = ""
 
     def validate(self) -> None:
         w = self.weight
@@ -183,10 +247,22 @@ class PolicyConfig:
                 raise PolicyError("gamma must be > 0")
         if not (w.evidence_ramp.p_lo < w.evidence_ramp.p_hi):
             raise PolicyError("evidence_ramp needs p_lo < p_hi")
+        if self.band not in ("fixed", "adaptive") or (self.band == "adaptive" and not self.band_cache_sha256):
+            raise PolicyError("band must be 'fixed' or 'adaptive' (adaptive needs band_cache_sha256)")
+        if self.extra_material not in ("", "occlusion"):
+            raise PolicyError("extra_material must be '' or 'occlusion'")
         if self.geometry_source not in GEOMETRY_SOURCES:
             raise PolicyError(f"geometry_source must be one of {GEOMETRY_SOURCES}")
         if self.regions.source not in REGION_SOURCES:
             raise PolicyError(f"regions.source must be one of {REGION_SOURCES}")
+        if self.regions.source is not None and COVERAGE_OF_SOURCE[self.regions.source] != self.regions.builder.coverage:
+            raise PolicyError(f"{self.regions.source} needs builder.coverage {COVERAGE_OF_SOURCE[self.regions.source]}")
+        if self.regions.source is not None and self.regions.builder.merge_rule not in MERGE_OF_SOURCE[self.regions.source]:
+            raise PolicyError(f"{self.regions.source} needs builder.merge_rule in {MERGE_OF_SOURCE[self.regions.source]}")
+        if self.regions.builder.s1_tau_g is not None and self.regions.source != "region_builder_v4":
+            raise PolicyError("s1_tau_g needs region_builder_v4")
+        if self.regions.builder.score_gamma and not (self.regions.builder.merge_rule == "gaec" and self.regions.builder.score_cache_sha256):
+            raise PolicyError("score_gamma needs merge_rule gaec and score_cache_sha256")
         if self.regions.depth_edges_bound_regions and self.regions.source is None:
             raise PolicyError("depth_edges_bound_regions needs a region source")
         b = self.regions.builder
@@ -228,11 +304,44 @@ def geom_relaxation(w_geom: np.ndarray, w_min: float = 0.05) -> np.ndarray:
     return np.clip((np.float32(1) - w) / np.float32(1 - w_min), 0, 1).astype(np.float32)
 
 
-def suppressed(graph, r_sub: float) -> np.ndarray:
-    """bool (N,): step nodes (p_illum >= 0.5) with a node of p_mat >= 0.5 within r_sub (the subtraction)."""
+def suppressed(graph, r_sub: float, extra: np.ndarray | None = None) -> np.ndarray:
+    """bool (N,): step nodes (p_illum >= 0.5) with a node of p_mat >= 0.5 (or, with extra, a pixel of that raster) within
+    r_sub (the subtraction)."""
     mat = graph.raster(graph.labels["p_mat"] >= 0.5, False, bool)
+    if extra is not None:
+        mat = mat | extra
     d = dist_to(mat)[graph.rr, graph.cc]
     return (graph.labels["p_illum"] >= 0.5) & (d <= r_sub)
+
+
+def lifted(graph, module: str) -> np.ndarray:
+    """bool (N,): nodes whose p_illum adjudication was last recorded by `module` (any version), as examined."""
+    if not module:
+        return np.zeros(graph.n, bool)
+    tags = [i for i, t in enumerate(graph.prov_table) if t.startswith(f"{module}@") and t.endswith(":examined")]
+    return np.isin(graph.adjudicated["p_illum"], tags) if tags else np.zeros(graph.n, bool)
+
+
+def effective_suppressed(graph, cfg, aux: dict | None = None) -> np.ndarray:
+    """The subtraction as the policy applies it: suppressed() (with cfg.extra_material's raster from aux), minus the nodes
+    lifted by cfg.lift_subtraction."""
+    extra = None
+    if cfg.extra_material:
+        if not aux or aux.get("extra_material") is None:
+            raise PolicyError("extra_material needs aux['extra_material'] (aux_inputs.policy_aux)")
+        extra = aux["extra_material"]
+    return suppressed(graph, cfg.r_sub, extra) & ~lifted(graph, cfg.lift_subtraction)
+
+
+def illum_a(graph, cfg, aux: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """(a, sup): the evidence ramp per node after the subtraction (with any lift) and, with cfg.min_relax_len, zero on
+    step nodes whose step contour is shorter than it. Shared by evaluate and the harness."""
+    sup = effective_suppressed(graph, cfg, aux)
+    a = evidence_ramp(np.where(sup, np.float32(0), graph.labels["p_illum"]).astype(np.float32), cfg.weight.evidence_ramp)
+    if cfg.min_relax_len:
+        short = graph.src["step"] & (graph.node_len("step") < int(cfg.min_relax_len))
+        a = np.where(short, np.float32(0), a).astype(np.float32)
+    return a, sup
 
 
 def unresolved_nodes(graph, r_sub: float) -> np.ndarray:
@@ -267,6 +376,78 @@ def illum_relaxation_edt(a_map: np.ndarray, r0: float, sigma: float) -> np.ndarr
     if not m.any():
         return np.zeros(a_map.shape, np.float32)
     return kernel(dist_to(m), r0, sigma)
+
+
+ADAPTIVE_SIGMAS = (2.0, 4.0, 8.0, 16.0)
+
+
+ADAPTIVE_KSIGMA = 2.0 / 3.0       # Phase 8j reading of the pinned band (see adaptive_kernel); 1.0 = the literal "/ 2"
+
+
+def adaptive_kernel(d, r: float, ksigma: float = ADAPTIVE_KSIGMA) -> np.ndarray:
+    """The pinned scale-adaptive band (METRICS.md "Phase 8j", Part 3): k = 1 for d ≤ r, exp(−(d − r)² / (2 ksigma²)) for
+    r < d ≤ r + 2, 0 beyond; float32. The pinned text writes the exponent as −(d − r)²/2 (ksigma = 1), but its own gate
+    (σ* = 2 everywhere equals the Phase 8i narrow-band bundles bit for bit) holds only with ksigma = 2/3, the 8i kernel
+    (r0 = 2, cut-off 4 = r0 + 3σ); ksigma = 2/3 is used, the literal form is kept for the check against 7g."""
+    d = np.asarray(d, np.float32)
+    r, ksigma = float(r), float(ksigma)
+    return np.where(d <= r + 2, np.exp(-np.maximum(d - r, 0) ** 2 / (2 * ksigma ** 2)), 0).astype(np.float32)
+
+
+def contour_sigma(graph, a: np.ndarray, node_sigma: np.ndarray) -> np.ndarray:
+    """Per node: its step contour's σ* = the median of σ*_node over the contour's relaxed nodes (a = 1), ties (even
+    counts) to the smaller σ; a contour whose relaxed nodes carry no σ*_node gets 2. 0 where the node does not relax."""
+    on = (a == 1) & graph.src["step"]
+    cid = graph.contour_id["step"]
+    out = np.zeros(graph.n, np.float32)
+    idx = np.flatnonzero(on)
+    if not len(idx):
+        return out
+    order = idx[np.argsort(cid[idx], kind="stable")]
+    c_sorted = cid[order]
+    starts = np.flatnonzero(np.r_[True, c_sorted[1:] != c_sorted[:-1]])
+    ends = np.r_[starts[1:], len(order)]
+    for s0, e0 in zip(starts, ends):
+        nodes = order[s0:e0]
+        v = np.sort(node_sigma[nodes][np.isfinite(node_sigma[nodes])])
+        out[nodes] = v[(len(v) - 1) // 2] if len(v) else 2.0
+    return out
+
+
+def illum_relaxation_adaptive(graph, a: np.ndarray, node_sigma: np.ndarray, ksigma: float = ADAPTIVE_KSIGMA) -> np.ndarray:
+    """General (dilation) path of the pinned band: R(x) = max over relaxed nodes c of k_c(|x − c|), k_c with r = c's
+    contour σ*."""
+    if node_sigma is None or node_sigma.shape != a.shape:
+        raise PolicyError("the adaptive band needs one σ*_node per node")
+    if not np.all((a == 0) | (a == 1)):
+        raise PolicyError("the adaptive band needs binary a")
+    rs = contour_sigma(graph, a, node_sigma)
+    H, W = graph.shape
+    out = np.zeros((H, W), np.float32)
+    for r in np.unique(rs[a == 1]):
+        a_map = graph.raster(((a == 1) & (rs == r)).astype(np.float32))
+        Rr = int(np.floor(float(r) + 2))
+        pad = np.pad(a_map, Rr)
+        for dy in range(-Rr, Rr + 1):
+            for dx in range(-Rr, Rr + 1):
+                kv = adaptive_kernel(np.float32(np.hypot(dy, dx)), r, ksigma)
+                if kv == 0:
+                    continue
+                np.maximum(out, kv * pad[Rr + dy:Rr + dy + H, Rr + dx:Rr + dx + W], out=out)
+    return out
+
+
+def illum_R(graph, a: np.ndarray, cfg, aux: dict | None = None, path: str = "edt") -> np.ndarray:
+    """R_i for the policy's band: the frozen fixed band (EDT or dilation path) or the adaptive one."""
+    wc = cfg.weight
+    if cfg.band == "adaptive":
+        return illum_relaxation_adaptive(graph, a, (aux or {}).get("node_sigma"))
+    a_map = graph.raster(a)
+    if path == "edt":
+        return illum_relaxation_edt(a_map, wc.r0, wc.sigma)
+    if path == "dilation":
+        return illum_relaxation_dilation(a_map, wc.r0, wc.sigma)
+    raise PolicyError(f"unknown path {path}")
 
 
 def illum_relaxation_dilation(a_map: np.ndarray, r0: float, sigma: float) -> np.ndarray:
@@ -324,24 +505,19 @@ def _status(m: MaskSpec) -> str:
     return "emitted" if m.enabled else (NO_MASK_SOURCE if m.source is None else "disabled")
 
 
-def evaluate(graph, w_geom: np.ndarray, cfg: PolicyConfig, path: str = "auto") -> PolicyOutput:
+def evaluate(graph, w_geom: np.ndarray, cfg: PolicyConfig, path: str = "auto", aux: dict | None = None) -> PolicyOutput:
     """The graph and the stored geometry weight -> w, its two terms and the masks. path: "auto" (EDT when a is binary,
-    else dilation), "edt" or "dilation"."""
+    else dilation), "edt" or "dilation". aux: per-image inputs for the adaptive band / extra material (aux_inputs)."""
     cfg.check_runnable()
     wc = cfg.weight
     if tuple(w_geom.shape) != tuple(graph.shape):
         raise PolicyError("w_geom shape differs from the graph")
-    sup = suppressed(graph, cfg.r_sub)
-    a = evidence_ramp(np.where(sup, np.float32(0), graph.labels["p_illum"]).astype(np.float32), wc.evidence_ramp)
-    a_map = graph.raster(a)
+    a, sup = illum_a(graph, cfg, aux)
     binary = bool(np.all((a == 0) | (a == 1)))
     use = ("edt" if binary else "dilation") if path == "auto" else path
-    if use == "edt":
-        R_i = illum_relaxation_edt(a_map, wc.r0, wc.sigma)
-    elif use == "dilation":
-        R_i = illum_relaxation_dilation(a_map, wc.r0, wc.sigma)
-    else:
+    if use not in ("edt", "dilation"):
         raise PolicyError(f"unknown path {path}")
+    R_i = illum_R(graph, a, cfg, aux, use)
     g_i, g_g = wc.gammas()
     t_i = transfer(R_i, g_i, wc.w_min)
     t_g = geom_term(w_geom, g_g, wc.w_min) if cfg.geometry_term else np.ones(t_i.shape, np.float32)
