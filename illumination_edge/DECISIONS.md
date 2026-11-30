@@ -7091,3 +7091,52 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - **Band widths** on the 6 images (V-a contours): r = 2 on 4,399, the r = 30 cap on 4,924, and the rest spread
     between.
 - **Stopped** per the registered rule. Nothing else is started.
+
+## 2026-11-29: Phase 7h: why shadow pairs still fail, and how close we are (diagnostic only; branch training)
+
+- **Scope (owner):** diagnostics on existing outputs, with no new solver run.
+  - Inputs: the 8 Phase 7g Part D configurations, the trivial row, and the old term at λ_m 3 and 10 (Phase 7e), on the
+    6 images.
+  - Grading only through the grader: the default config, with thresholds.tau_sweep = [0.10, 0.15, 0.20, 0.30].
+  - Registered in METRICS.md "Phase 7h" (1ae688d) before computing.
+- **Output:** `training/outputs/phase7h/phase7h.json` (`9430c17fff09478f4d76ebb3e9c524d89f1ff36afe7c4863e30489f4c393d330`).
+- **1. The continuous scorecard** (median / mean E; Split at τ 0.10 / 0.15 / 0.20 / 0.30):
+
+  | configuration | shadow ‖ΔR‖ | material ‖ΔL‖ | Leak ‖ΔR‖ (median) | Long-range ‖ΔR‖ (median) | Split at τ .10 / .15 / .20 / .30 |
+  |---|---|---|---|---|---|
+  | trivial | 1.96 / 1.83 | 0 / 0 | 0.085 | 1.31 | 0.500 / 0.500 / 0.500 / 0.500 |
+  | old term λ_m 3 | 0.032 / 0.245 | 0.269 / 0.555 | 0.015 | 0.13 | 0.602 / 0.530 / 0.462 / 0.392 |
+  | old term λ_m 10 | 0.019 / 0.224 | 0.284 / 0.580 | 0.008 | 0.21 | 0.609 / 0.558 / 0.499 / 0.430 |
+  | 7g cap30 V-a clipped | 0.181 / 0.370 | 0.050 / 0.344 | 0.102 | 0.42 | 0.720 / 0.687 / 0.624 / 0.518 |
+  | 7g cap30 V-a trunc | 0.818 / 0.967 | 0.008 / 0.070 | 0.092 | 0.62 | 0.556 / 0.546 / 0.529 / 0.511 |
+  | 7g cap30 V-b clipped | 0.210 / 0.436 | 0.014 / 0.181 | 0.089 | 0.41 | 0.648 / 0.617 / 0.583 / 0.487 |
+  | 7g cap30 V-b trunc | 0.785 / 0.945 | 0.006 / 0.082 | 0.101 | 0.63 | 0.569 / 0.552 / 0.531 / 0.505 |
+  | 7g cap16 V-a clipped | 0.163 / 0.373 | 0.046 / 0.333 | 0.092 | 0.37 | 0.701 / 0.668 / 0.635 / 0.547 |
+  | 7g cap16 V-a trunc | 0.355 / 0.804 | 0.013 / 0.163 | 0.094 | 0.58 | 0.618 / 0.598 / 0.585 / 0.561 |
+  | 7g cap16 V-b clipped | 0.190 / 0.448 | 0.011 / 0.217 | 0.089 | 0.43 | 0.665 / 0.621 / 0.593 / 0.493 |
+  | 7g cap16 V-b trunc | 0.349 / 0.826 | 0.009 / 0.107 | 0.093 | 0.59 | 0.579 / 0.562 / 0.553 / 0.534 |
+
+- **2. The noise floor** (trivial row; s_random pairs: same material, same light, no edge):
+  - The share with ‖ΔR‖ > τ, at τ 0.10 / 0.15 / 0.20 / 0.30:
+    - the 6 images: 0.42 / 0.29 / 0.21 / 0.14;
+    - all 80: train 0.43 / 0.25 / 0.17 / 0.085, val 0.44 / 0.31 / 0.21 / 0.087.
+  - The grader's own fail rate on these pairs is within 0.03 of these at every τ.
+- **3. The shadow residual anatomy** (the best region-clipped configuration, cap30 V-b; 212 failing shadow pairs at τ
+  0.10; the decomposition is exact, max |b + c − ΔR| = 0):
+  - **(b) the step not transferred at the edge:** 72% of the residual energy. ‖b‖ > ‖c‖ in 63% of pairs; median ‖b‖
+    0.19 against median E 0.21. ‖b‖ alone exceeds the pair's tolerance in 62% of pairs.
+  - **(c) the patch-to-patch side differences** (texture, gradients, label offsets): 28% of the energy; median ‖c‖ 0.14.
+    ‖c‖ alone exceeds the tolerance in 58% of pairs.
+  - **(a) not representable** under a·n + grey: median 0.010. It alone exceeds the tolerance in only 1.9% of pairs.
+  - **(d) the failing test:** magnitude only 40%, profile only 31%, both 30%.
+- **[flag, mine] The closing:**
+  - **τ = 0.10 is binding at the floor:** on raw images, 42–44% of no-edge same-material pairs already differ by more
+    than 0.10 in reflectance.
+    - The old term beats trivial from τ 0.20 (0.462 at λ_m 3).
+    - The best Phase 7g configurations only reach 0.487–0.493 at τ 0.30.
+  - **But within the failures, one component dominates:** the step not transferred at the edge (72% of the residual
+    energy) rather than texture or representability.
+    - The new loss leaves about a 0.19 reflectance step right at the edge in most failing shadow pairs.
+    - Many of those pairs also fail the profile test.
+  - **Both matter.** Relaxing τ alone would not make the new loss competitive with the old term on shadows. The old term
+    reaches a shadow median of 0.02–0.03, against 0.16–0.21. Its failures are on the material side instead.
