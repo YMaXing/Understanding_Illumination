@@ -1942,6 +1942,194 @@ def cmd_part14(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- Part 15: score v4, normal-change re-test, contour marks
+MK = OUT / "marks_v4"
+
+
+def pooled_rows():
+    from edge_pipeline import shadow_score as SS
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    F = {st: json.loads((F8F / f"{st}.json").read_text()) for _, st in jobs}
+    seg = {st: json.loads((OUT / "seg" / "bplus" / f"{st}.json").read_text())["pairs"] for _, st in jobs}
+    pid = json.loads((EXT / "pidinet" / "features.json").read_text())
+    rows = []
+    for st, x in F.items():
+        for r in x["pairs"]:
+            if not r.get("valid") or not (r["type"] == "i" or (r["type"] == "m" and r["cls"] == "lightness")):
+                continue
+            f = {k: v for k, v in r["f"].items() if k in SS.FEATURES or k == "normal_change"} | seg[st][r["t"]] | pid[st]["pairs"][r["t"]]
+            rows.append(dict(stem=st, y=1.0 if r["type"] == "m" else 0.0, w4=float(r["w4"]), f=f))
+    stems = sorted(F)
+    perm = np.random.default_rng(0).permutation(len(stems))
+    fold = {stems[i]: int(np.flatnonzero(perm == i)[0]) % 5 for i in range(len(stems))}
+    return rows, stems, fold
+
+
+def pooled_cv(rows, fold, names, fprs=(0.01, 0.05)):
+    """Out-of-fold scores, per-fold models and inner-CV thresholds (as Part 13)."""
+    from edge_pipeline import shadow_score as SS
+    X = SS.raw_matrix([r["f"] for r in rows], names)
+    y = np.array([r["y"] for r in rows])
+    st_arr = np.array([r["stem"] for r in rows])
+    fo = np.array([fold[s] for s in st_arr])
+    sc = np.zeros(len(rows))
+    thr, models = [], []
+    for k in range(5):
+        tr = fo != k
+        m = SS.fit("gbt", X[tr], y[tr], names)
+        models.append(m)
+        sc[~tr] = SS.score(m, X[~tr])
+        tst = sorted(set(st_arr[tr]))
+        ip = np.random.default_rng(1 + k).permutation(len(tst))
+        ifo = {tst[i]: int(np.flatnonzero(ip == i)[0]) % 4 for i in range(len(tst))}
+        idx_tr = np.flatnonzero(tr)
+        ifa = np.array([ifo[s] for s in st_arr[idx_tr]])
+        inner = np.full(len(rows), np.nan)
+        for j in range(4):
+            a_, b_ = idx_tr[ifa != j], idx_tr[ifa == j]
+            inner[b_] = SS.score(SS.fit("gbt", X[a_], y[a_], names), X[b_])
+        neg = inner[idx_tr][y[idx_tr] == 0]
+        thr.append({f"{f:g}": float(np.quantile(neg, 1 - f)) for f in fprs})
+    caught = {f"{f:g}": np.array([sc[i] >= thr[fo[i]][f"{f:g}"] for i in range(len(rows))]) for f in fprs}
+    return dict(scores=sc, thresholds=thr, models=models, caught=caught, y=y, stems=st_arr, folds=fo)
+
+
+def _cfeat_v4(job):
+    import cv2
+    cv2.setNumThreads(1)
+    SRC.ie_path()
+    import annotate_pairs as AP
+    import common as C
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import bundle as BU
+    from edge_pipeline import cues as CU
+    from edge_pipeline import regions_v4 as R4
+    from edge_pipeline import shadow_score as SS
+    setname, stem = job
+    ev, _, _ = AD.load(setname, stem)
+    img = C.load_rgb(AD.image_inputs(setname, stem)["image"])
+    p, valid = C.log_rgb(img), C.valid_mask(img)
+    isd = BU.read(V1B / BASE, stem).isd.astype(np.float64)
+    rho = R4.load_rho(stem)
+    ctx = SS.Context(ev, rho)
+    v2 = SS.ContourV2(ev, rho, ctx)
+    P_ = rho["pts"]
+    bad = np.zeros(valid.shape, bool)
+    H, W = valid.shape
+    pl = {}
+    for r0, c0, s, cid, dr, dc in zip(P_["pr"], P_["pc"], P_["depth"], P_["contour"], P_["dark_r"], P_["dark_c"]):
+        if not s < 0:
+            continue
+        br, bc = int(np.clip(2 * r0 - dr, 0, H - 1)), int(np.clip(2 * c0 - dc, 0, W - 1))
+        md, nd = AP.patch_stats(p, valid, bad, int(dr), int(dc), CU.Q_HALF)[0], AP.patch_stats(isd, valid, bad, int(dr), int(dc), CU.Q_HALF)[0]
+        nbr_ = AP.patch_stats(isd, valid, bad, br, bc, CU.Q_HALF)[0]
+        if not all(np.all(np.isfinite(x)) for x in (md, nd, nbr_)):
+            continue
+        nb = nd / np.linalg.norm(nd) + nbr_ / np.linalg.norm(nbr_)
+        pl.setdefault(int(cid), []).append((md, nb / np.linalg.norm(nb), float(s)))
+    feats = SS.contour_features(ctx, None, pl)
+    seg = json.loads((OUT / "seg" / "bplus" / f"{stem}.json").read_text())["contours"]
+    lab, ids = CU.contours(ev.get("step.raw").astype(bool))
+    pidc = _ext_pidinet(stem, lab, ids, None)
+    for cid, f in feats.items():
+        f.update(seg.get(str(cid), dict(seg_bshare=float("nan"), seg_sides=float("nan"))))
+        f.update(pidc.get(cid, dict(ext_pidinet_mean=float("nan"))))
+        f["normal_change"] = v2.f.get(cid, {}).get("normal_change", float("nan"))
+    return stem, {int(k): v for k, v in feats.items()}
+
+
+def cmd_part15(a):
+    from edge_pipeline import shadow_score as SS
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import phase8e as P8E
+    rows, stems, fold = pooled_rows()
+    V4 = SS.FEATURES + SEG + ("ext_pidinet_mean",)
+    runs = {"adopted": pooled_cv(rows, fold, SS.FEATURES + SEG), "v4": pooled_cv(rows, fold, V4), "v4+normal_change": pooled_cv(rows, fold, V4 + ("normal_change",))}
+    si = {s: i for i, s in enumerate(stems)}
+    img = np.array([si[s] for s in runs["v4"]["stems"]])
+    y = runs["v4"]["y"]
+    idx = HA.boot_index(len(stems))
+    S = dict(results={}, gains={})
+    for nm, e in runs.items():
+        Pn = [(img[i], e["scores"][i]) for i in np.flatnonzero(y == 1)]
+        Nn = [(img[i], e["scores"][i]) for i in np.flatnonzero(y == 0)]
+        S["results"][nm] = dict(auc=P8E._auc_ci(Pn, Nn, len(stems)), **{f"recall_{f}": float(e["caught"][f][y == 1].mean()) for f in ("0.01", "0.05")},
+                                **{f"fpr_{f}": float(e["caught"][f][y == 0].mean()) for f in ("0.01", "0.05")})
+    cnt = np.bincount(img[y == 1], minlength=len(stems)).astype(float)
+    for nm, base in (("v4", "adopted"), ("v4+normal_change", "v4")):
+        d_img = np.bincount(img[y == 1], weights=(runs[nm]["caught"]["0.05"][y == 1].astype(float) - runs[base]["caught"]["0.05"][y == 1].astype(float)), minlength=len(stems))
+        boots = [d_img[row].sum() / cnt[row].sum() for row in idx if cnt[row].sum()]
+        g = S["results"][nm]["recall_0.05"] - S["results"][base]["recall_0.05"]
+        S["gains"][f"{nm} vs {base}"] = dict(gain=g, ci95=HA.ci(boots), auc_gain=S["results"][nm]["auc"]["value"] - S["results"][base]["auc"]["value"],
+                                              joins=bool(g >= 0.03 and (HA.ci(boots)[0] > 0 or HA.ci(boots)[1] < 0)))
+    nc_joins = S["gains"]["v4+normal_change vs v4"]["joins"]
+    final = "v4+normal_change" if nc_joins else "v4"
+    names = V4 + (("normal_change",) if nc_joins else ())
+    S["final"] = final
+    R = runs[final]
+    # contour marks, out of fold
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    CF = dict(pool(_cfeat_v4, jobs, a.workers))
+    # bound thresholds per fold: 99th percentile of the training part's shadow pairs' pair-level margin
+    marg = np.array([r["f"].get("margin", np.nan) for r in rows], float)
+    fo = R["folds"]
+    bthr = []
+    for k in range(5):
+        v = marg[(fo != k) & (y == 0)]
+        bthr.append(float(np.quantile(v[np.isfinite(v)], 0.99)))
+    MK.mkdir(parents=True, exist_ok=True)
+    shas, flagged = {}, {"42": {"0.01": [0, 0], "0.05": [0, 0], "bound": [0, 0]}, "38": {"0.01": [0, 0], "0.05": [0, 0], "bound": [0, 0]}}
+    for s, st in jobs:
+        k = fold[st]
+        feats = CF[st]
+        ids = np.array(sorted(feats), int)
+        lg = SS.score(R["models"][k], SS.raw_matrix([feats[i] for i in ids], names)) if len(ids) else np.zeros(0)
+        mg = np.array([feats[i].get("margin", np.nan) for i in ids], float)
+        arr = dict(ids=ids, logit=lg, **{f"marks_{f}": lg >= R["thresholds"][k][f] for f in ("0.01", "0.05")}, marks_bound=np.nan_to_num(mg, nan=-np.inf) >= bthr[k])
+        np.savez_compressed(MK / f"{st}.npz", **arr)
+        shas[st] = file_sha256(MK / f"{st}.npz")
+        ss = "38" if s == SRC.FRESH_SET else "42"
+        for f, key in (("0.01", "marks_0.01"), ("0.05", "marks_0.05"), ("bound", "marks_bound")):
+            flagged[ss][f][0] += int(arr[key].sum())
+            flagged[ss][f][1] += int(len(ids))
+    man = dict(score=final, features=list(names), folds=fold, thresholds=R["thresholds"], bound_thresholds=bthr, npz_sha256=dict(sorted(shas.items())))
+    (MK / "manifest.json").write_text(json.dumps(man, indent=1))
+    S["manifest_sha256"] = file_sha256(MK / "manifest.json")
+    S["flagged"] = {ss: {f: v[0] / max(v[1], 1) for f, v in d.items()} for ss, d in flagged.items()}
+    S["thresholds"] = R["thresholds"]
+    S["bound_thresholds"] = bthr
+    # contour-level realised rates: shadow pairs whose crossing contour is marked
+    T = labels()
+    cl = {f: [0, 0] for f in ("0.01", "0.05", "bound")}
+    for s, st in jobs:
+        g8 = {r["t"]: r["cid"] for r in json.loads((R8G / f"{st}.json").read_text())["pairs"]}
+        with np.load(MK / f"{st}.npz") as z:
+            mk = {f: dict(zip(z["ids"].tolist(), z[f"marks_{f}"].tolist())) for f in ("0.01", "0.05", "bound")}
+        for p in T[(s, st)]:
+            if p["type"] == "i" and g8.get(p["t"]):
+                for f in cl:
+                    cl[f][0] += bool(mk[f].get(g8[p["t"]], False))
+                    cl[f][1] += 1
+    S["contour_level_shadow_rate"] = {f: v[0] / max(v[1], 1) for f, v in cl.items()}
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "part15.json").write_text(txt)
+    L = ["# Phase 8j Part 15: score v4 (adopted + PiDiNet), normal-change re-test, contour marks", "", f"part15.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.", "",
+         "Pooled 80-image cross-validation (5 folds by image; thresholds from an inner 4-fold CV of each training part). Lightness-like m vs shadows.", "",
+         "| score | AUC [CI] | recall 1% / 5% | realised shadow FPR 1% / 5% |", "|---|---|---|---|"]
+    for nm, e in S["results"].items():
+        L.append(f"| {nm} | {e['auc']['value']:.3f} [{e['auc']['ci95'][0]:.3f}, {e['auc']['ci95'][1]:.3f}] | {e['recall_0.01']:.3f} / {e['recall_0.05']:.3f} | {e['fpr_0.01']:.3f} / {e['fpr_0.05']:.3f} |")
+    L += ["", "| comparison | recall gain at 5% [95% CI] | AUC gain | joins (≥ +0.03, CI excludes 0) |", "|---|---|---|---|"]
+    for nm, g in S["gains"].items():
+        L.append(f"| {nm} | {g['gain']:+.3f} [{g['ci95'][0]:+.3f}, {g['ci95'][1]:+.3f}] | {g['auc_gain']:+.3f} | {g['joins']} |")
+    L += ["", f"**Final score for the marks: {final}.** Marks cache manifest SHA-256 `{S['manifest_sha256'][:16]}…`.",
+          f"Contour-level shadow rate (shadow pairs whose crossing contour is marked): 1% {S['contour_level_shadow_rate']['0.01']:.3f}, 5% {S['contour_level_shadow_rate']['0.05']:.3f}, bound {S['contour_level_shadow_rate']['bound']:.3f}.", "",
+          "| set | contours marked at 1% | at 5% | by the bound (1%) |", "|---|---|---|---|"]
+    for ss, d in S["flagged"].items():
+        L.append(f"| {ss} | {d['0.01']:.3f} | {d['0.05']:.3f} | {d['bound']:.3f} |")
+    (OUT / "part15.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1949,7 +2137,7 @@ def main():
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     sub.add_parser("pooled")
-    for n in ("part12", "bundles12", "part14"):
+    for n in ("part12", "bundles12", "part14", "part15"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     p = sub.add_parser("extcombined")
@@ -1959,7 +2147,7 @@ def main():
     p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext, extcombined=cmd_extcombined, part12=cmd_part12, bundles12=cmd_bundles12, pooled=cmd_pooled, part14=cmd_part14)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext, extcombined=cmd_extcombined, part12=cmd_part12, bundles12=cmd_bundles12, pooled=cmd_pooled, part14=cmd_part14, part15=cmd_part15)[a.cmd](a)
 
 
 if __name__ == "__main__":
