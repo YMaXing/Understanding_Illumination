@@ -1989,3 +1989,46 @@ the base loss, except as stated:
 - **Reported:** the share of each shape, and of one vs two regions, with the cross-table. Each is given as counts
   and |s(4)|-weighted: the Phase 8 pair weight w4, edge_pipeline labels' v1.1 descriptor, looked up by pair id. Pairs
   without a w4 are counted in the unweighted shares and reported as missing from the weighted ones.
+
+## Check of taiwei_cui_084's shadow pairs by group (owner request, 2026-11-30; read-only)
+
+This checks the prep-8n diagnostic's statement (tools/phase8n_084.py, outputs/phase8n/diag084/) that the lit end of the
+upper-rail-line pairs sits on the grey concrete ledge. Val image taiwei_cui_084, its shadow (kind i) pairs only. The
+main checkout's grader, the annotations frozen at annotations-v1.1, and the first run's bundle illum_only_regions_v1
+are all read-only. Tool: training/tools/check084_groups.py (grader env).
+
+- **Groups:** the diag084 rule, copied verbatim (group_of on the pair's midpoint).
+  - The counts must be upper rail line 51, lower rail band 33, wall cast shadow 6 and steps 7; otherwise stop.
+  - Also checked: every pair's (x, y, r) in metrics/annotations/taiwei_cui_084.json (col, row, half) equals the
+    grader's record.
+- **Item 1, the upper rail line (51 pairs):**
+  - **Reported per pair:** the annotated ends A and B (x = col, y = row), the lit end and r.
+  - **Patch footprint:** core.patches.patch_index, a square of (2r+1)² pixels at (int(x), int(y)), valid pixels only.
+    The offset is (int(x) − x, int(y) − y).
+  - **Pixel classes, on ℓI** (natural log of the grader's image):
+    - grey: ℓB − ℓR < 0.8;
+    - rail tube: grey pixels inside diag084's rail mask (RAIL, copied verbatim);
+    - ledge: all other grey pixels;
+    - blue: ℓB − ℓR ≥ 0.8. A blue pixel is lit paint if its channel mean of ℓI is at least m_blue − 0.5, and dark
+      blue otherwise. m_blue is the median of that channel mean over the blue pixels of a 41 × 41 window centred on
+      the pair's midpoint.
+  - **Per end:** the patch's pixel count by class (ledge, rail tube, lit paint, dark blue) and its median ℓI.
+  - **References per pair:** the median ℓI of the window's ledge, lit-paint and dark-blue pixels. For each end, the
+    Euclidean distance (3 channels) from its patch median to each reference, and the nearest reference.
+  - The thresholds 0.8 and 0.5 and the 41-pixel window are mine, chosen from column profiles of this image. On those
+    profiles grey reads about 0.1, the dark line 1.5–2.0, and lit paint about 2.4, in ℓB − ℓR.
+- **Item 2, the upper rail line, the lower rail band (33) and the wall cast shadow (6):**
+  - **The segment:** m = max(⌈2T⌉ + 1, 2) samples from A to B, rounded to pixels (Phase 7m Part F's sampling).
+  - **Minimum relaxation weight:** the bundle's w over those samples.
+  - **Detected illumination edge:** a graph node with relaxation evidence a > 0. These are the nodes that lower w:
+    edge_pipeline.policy.illum_a with the bundle config's policy.
+  - **Crossing:** such a node within Chebyshev distance 1 of a sampled pixel.
+  - Also reported, by the same crossing rule:
+    - step nodes (p_illum ≥ 0.5) removed by the material subtraction;
+    - material nodes (p_mat ≥ 0.5).
+  - **Check:** w < 1 at every node with a > 0.
+- **Item 3, all four groups:**
+  - **The share of the annotated step left in R:** 1 − α, with α the grader's split fraction
+    ΔℓL·ΔℓI / ‖ΔℓI‖² (pair_metrics.measure).
+  - Per group, the median over pairs with finite α, for the network (U-Net at step 14,000) and the per-image optimum,
+    with n.
