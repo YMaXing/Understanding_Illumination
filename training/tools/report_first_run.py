@@ -256,7 +256,7 @@ def overlay(m, h):
         col = "var(--pass)" if q["ok"] else "var(--fail)"
         dash = "" if q["kind"] == "i" else ' stroke-dasharray="6 3"'
         lines.append(f'<line x1="{q["ax"] * s:.1f}" y1="{q["ay"] * s:.1f}" x2="{q["bx"] * s:.1f}" y2="{q["by"] * s:.1f}" '
-                     f'stroke="{col}" stroke-width="{2.4 if not q["ok"] else 1.8}"{dash}/>')
+                     f'style="stroke:{col}" stroke-width="{2.4 if not q["ok"] else 1.8}" stroke-linecap="round"{dash}/>')
     return f'<svg class="ov" viewBox="0 0 {WIDTH} {h}" preserveAspectRatio="none">{"".join(lines)}</svg>'
 
 
