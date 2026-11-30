@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Phase 7m Part 0, item 5 (torch env, for matplotlib): render the review entries written by phase7m_part0.py report.
 
-    training/run.sh tools/phase7m_review.py
+    training/run.sh tools/phase7m_review.py [--dir look084]
 
 Reads outputs/phase7m/part0/review_entries.json and review_arrays.npz; writes outputs/phase7m/part0/review/NN_<kind>_<image>_<id>.png
 and review/index.md. Each entry: crops of ℓI, ℓR and ℓL (display: exp, each crop scaled by its own 99.5th percentile of
@@ -43,13 +43,17 @@ def seg_dist(p, a, b):
 
 
 def main():
-    meta = json.loads((D / "review_entries.json").read_text())
-    Z = np.load(D / "review_arrays.npz")
-    out = D / "review"
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dir", default=None, help="a subfolder of outputs/phase7m/part0 holding review_entries.json (default: part0 itself)")
+    D_ = D / ap.parse_args().dir if ap.parse_args().dir else D
+    meta = json.loads((D_ / "review_entries.json").read_text())
+    Z = np.load(D_ / "review_arrays.npz")
+    out = D_ / "review"
     out.mkdir(exist_ok=True)
     lines = ["# Phase 7m Part 0: review entries (U-Net step 14,000, val, failing at τ* 0.30)", "",
-             f"Drawn with numpy default_rng({meta['seed']}): 20 of {meta['failing_pool']['i']} failing shadow (i) pairs, "
-             f"20 of {meta['failing_pool']['m']} failing material (m) pairs. Solid: U-Net; dashed: per-image optimum.", "",
+             f"Drawn with numpy default_rng({meta['seed']}): {sum(e['kind'] == 'i' for e in meta['entries'])} of {meta['failing_pool']['i']} failing shadow (i) pairs, "
+             f"{sum(e['kind'] == 'm' for e in meta['entries'])} of {meta['failing_pool']['m']} failing material (m) pairs. Solid: U-Net; dashed: per-image optimum.", "",
              "| # | kind | image | id | ‖ΔℓI‖ | E (tol) | H (tol) | split fraction | bin | optimum passes | file |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
     for e in meta["entries"]:

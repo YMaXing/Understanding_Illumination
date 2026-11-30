@@ -3,6 +3,7 @@
 
     taskset -c 0-3 training/grade.sh tools/phase7m_part0.py report      # items 1-5 (review entries as data)
     taskset -c 0-3 training/grade.sh tools/phase7m_part0.py export      # U-Net step 14,000 val log R for run_metrics.py
+    taskset -c 0-3 training/grade.sh tools/phase7m_part0.py look084     # addendum: taiwei_cui_084 (rates, texture, counts, 3 entries)
 
 Train and val graders separately (never test=True), thresholds.tau_sweep {0.05, 0.10, 0.20, 0.30}, thresholds.tau 0.10.
 Methods: the U-Net at steps 14,000 and 20,000, the per-image optimum of its loss (Part C), D1, and the grader's
@@ -212,9 +213,40 @@ def crop_box(rec, shape, pad=16):
     return y0, y1, x0, x1
 
 
+def add_entry(entries, arrays, r, o, g, P_u, P_o, pool_size):
+    """One review entry (U-Net row r, the optimum's row o on the same pair) into entries / arrays."""
+    rec, Jt = r["rec"], r["J"][TSTAR]
+    k, s = rec["kind"], rec["image"]
+    y0, y1, x0, x1 = crop_box(rec, g.log_I[s].shape)
+    n = len(entries)
+    arrays[f"{n}_lI"] = g.log_I[s][y0:y1, x0:x1].astype(np.float32)
+    arrays[f"{n}_lR"] = P_u[s][y0:y1, x0:x1].astype(np.float32)
+    arrays[f"{n}_lR_opt"] = P_o[s][y0:y1, x0:x1].astype(np.float32)
+    arrays[f"{n}_valid"] = g.images[s]["valid"][y0:y1, x0:x1]
+    for nm, src in (("u", r), ("o", o)):
+        for c in ("t", "I", "R", "L"):
+            arrays[f"{n}_{nm}_{c}"] = np.asarray(src["prof"][c], np.float32)
+    a = rec["alpha"]
+    entries.append(dict(
+        index=n, kind=k, image=s, id=rec["id"], box=[y0, y1, x0, x1], pool_size=pool_size,
+        A=[rec["ax"], rec["ay"], rec["ar"]], B=[rec["bx"], rec["by"], rec["br"]], lit_end=rec["lit_end"],
+        nI=rec["nI"], E=rec["E"], tolE=Jt["tolE_wide"], H=rec["H"], tolH=Jt["tolH_wide"], H_I=rec["H_I"],
+        alpha=a, split_fraction=(a if k == "i" else 1 - a) if Jt["alpha_defined"] else None, bin=Jt["bin_wide"],
+        textured=rec["textured"], sigma_t=rec["sigma_t"], glossy_pool=rec.get("glossy_pool"),
+        input_excursion=Jt["input_excursion"], geom_cross=rec["geom_cross"],
+        PA_I=rec["PA_I"], PB_I=rec["PB_I"], PA_R=rec["PA_R"], PB_R=rec["PB_R"],
+        optimum=dict(E=o["rec"]["E"], H=o["rec"]["H"], pass_tau_star=o["J"][TSTAR]["pass_wide"],
+                     PA_R=o["rec"]["PA_R"], PB_R=o["rec"]["PB_R"], bin=o["J"][TSTAR]["bin_wide"])))
+
+
+def failing(rows, kind, image=None):
+    return sorted([r for r in rows if r["rec"]["kind"] == kind and (image is None or r["rec"]["image"] == image)
+                   and not r["J"][TSTAR]["exclusions"] and not r["J"][TSTAR]["pass_wide"]],
+                  key=lambda r: (r["rec"]["image"], r["rec"]["id"]))
+
+
 def review(rows_u, rows_o, g, P_u, P_o):
-    fails = {k: sorted([r for r in rows_u if r["rec"]["kind"] == k and not r["J"][TSTAR]["exclusions"] and not r["J"][TSTAR]["pass_wide"]],
-                       key=lambda r: (r["rec"]["image"], r["rec"]["id"])) for k in ("i", "m")}
+    fails = {k: failing(rows_u, k) for k in ("i", "m")}
     rng = np.random.default_rng(SEED_REVIEW)
     opt = {(r["rec"]["image"], r["rec"]["id"]): r for r in rows_o}
     entries, arrays = [], {}
@@ -223,30 +255,65 @@ def review(rows_u, rows_o, g, P_u, P_o):
         pick = rng.choice(len(pool), size=min(20, len(pool)), replace=False)
         for j in sorted(int(x) for x in pick):
             r = pool[j]
-            rec, Jt = r["rec"], r["J"][TSTAR]
-            o = opt[(rec["image"], rec["id"])]
-            s = rec["image"]
-            y0, y1, x0, x1 = crop_box(rec, g.log_I[s].shape)
-            n = len(entries)
-            arrays[f"{n}_lI"] = g.log_I[s][y0:y1, x0:x1].astype(np.float32)
-            arrays[f"{n}_lR"] = P_u[s][y0:y1, x0:x1].astype(np.float32)
-            arrays[f"{n}_lR_opt"] = P_o[s][y0:y1, x0:x1].astype(np.float32)
-            arrays[f"{n}_valid"] = g.images[s]["valid"][y0:y1, x0:x1]
-            for nm, src in (("u", r), ("o", o)):
-                for c in ("t", "I", "R", "L"):
-                    arrays[f"{n}_{nm}_{c}"] = np.asarray(src["prof"][c], np.float32)
-            a = rec["alpha"]
-            entries.append(dict(
-                index=n, kind=k, image=s, id=rec["id"], box=[y0, y1, x0, x1], pool_size=len(pool),
-                A=[rec["ax"], rec["ay"], rec["ar"]], B=[rec["bx"], rec["by"], rec["br"]], lit_end=rec["lit_end"],
-                nI=rec["nI"], E=rec["E"], tolE=Jt["tolE_wide"], H=rec["H"], tolH=Jt["tolH_wide"], H_I=rec["H_I"],
-                alpha=a, split_fraction=(a if k == "i" else 1 - a) if Jt["alpha_defined"] else None, bin=Jt["bin_wide"],
-                textured=rec["textured"], sigma_t=rec["sigma_t"], glossy_pool=rec.get("glossy_pool"),
-                input_excursion=Jt["input_excursion"], geom_cross=rec["geom_cross"],
-                PA_I=rec["PA_I"], PB_I=rec["PB_I"], PA_R=rec["PA_R"], PB_R=rec["PB_R"],
-                optimum=dict(E=o["rec"]["E"], H=o["rec"]["H"], pass_tau_star=o["J"][TSTAR]["pass_wide"],
-                             PA_R=o["rec"]["PA_R"], PB_R=o["rec"]["PB_R"], bin=o["J"][TSTAR]["bin_wide"])))
+            add_entry(entries, arrays, r, opt[(r["rec"]["image"], r["rec"]["id"])], g, P_u, P_o, len(pool))
     return dict(seed=SEED_REVIEW, tau=TSTAR, failing_pool={k: len(v) for k, v in fails.items()}, entries=entries), arrays
+
+
+# ---------------------------------------------------------------- addendum: taiwei_cui_084
+IMG084 = "taiwei_cui_084"
+
+
+def cmd_look084(a):
+    d = OUT / "look084"
+    d.mkdir(parents=True, exist_ok=True)
+    g = P7.grader("val", TAUS)
+    rows, P = {}, {}
+    for m in ("unet_s14000", "optimum"):
+        P[m] = {s: log_R(m, s, g) for s in g.stems}
+        rows[m] = tidy(g.grade(P[m], profiles=True))
+    el = lambda r, t: not r["J"][t]["exclusions"]
+    out = dict(image=IMG084, failure={}, texture_share={}, counts={})
+    for m, rr in rows.items():
+        for t in (T0, TSTAR):
+            on = [r for r in rr if r["rec"]["kind"] == "i" and el(r, t) and r["rec"]["image"] == IMG084]
+            off = [r for r in rr if r["rec"]["kind"] == "i" and el(r, t) and r["rec"]["image"] != IMG084]
+            out["failure"].setdefault(m, {})[f"{t:.2f}"] = dict(
+                image=rate(on, t), other_val=rate(off, t),
+                image_textured=rate([r for r in on if r["rec"]["textured"] is True], t),
+                image_smooth=rate([r for r in on if r["rec"]["textured"] is False], t),
+                other_textured=rate([r for r in off if r["rec"]["textured"] is True], t),
+                other_smooth=rate([r for r in off if r["rec"]["textured"] is False], t))
+    rr = rows["unet_s14000"]
+    for k in ("i", "m"):
+        on = [r for r in rr if r["rec"]["kind"] == k and el(r, TSTAR) and r["rec"]["image"] == IMG084]
+        off = [r for r in rr if r["rec"]["kind"] == k and el(r, TSTAR) and r["rec"]["image"] != IMG084]
+        sh = lambda x: dict(n=len(x), textured=sum(r["rec"]["textured"] is True for r in x),
+                            share=(sum(r["rec"]["textured"] is True for r in x) / len(x)) if x else None)
+        out["texture_share"][k] = dict(image=sh(on), other_val=sh(off))
+    per = {s: dict(all=0, eligible_tau_star=0) for s in g.stems}
+    for r in rr:
+        if r["rec"]["kind"] == "i":
+            per[r["rec"]["image"]]["all"] += 1
+            per[r["rec"]["image"]]["eligible_tau_star"] += el(r, TSTAR)
+    for key in ("all", "eligible_tau_star"):
+        v = sorted((c[key] for c in per.values()), reverse=True)
+        out["counts"][key] = dict(image=per[IMG084][key], rank=1 + sum(x > per[IMG084][key] for x in v), n_images=len(v),
+                                  median=float(np.median(v)), total=int(sum(v)))
+    out["counts"]["per_image"] = per
+    prior = {e["id"] for e in json.loads((OUT / "review_entries.json").read_text())["entries"] if e["image"] == IMG084}
+    pool = [r for r in failing(rr, "i", IMG084) if r["rec"]["id"] not in prior]
+    opt = {(r["rec"]["image"], r["rec"]["id"]): r for r in rows["optimum"]}
+    pick = np.random.default_rng(SEED_REVIEW).choice(len(pool), size=min(3, len(pool)), replace=False)
+    entries, arrays = [], {}
+    for j in sorted(int(x) for x in pick):
+        r = pool[j]
+        add_entry(entries, arrays, r, opt[(r["rec"]["image"], r["rec"]["id"])], g, P["unet_s14000"], P["optimum"], len(pool))
+    np.savez_compressed(d / "review_arrays.npz", **arrays)
+    (d / "review_entries.json").write_text(json.dumps(dict(seed=SEED_REVIEW, tau=TSTAR, failing_pool=dict(i=len(pool), m=0),
+                                                           excluded_prior=sorted(prior), entries=entries), indent=1, default=float))
+    (d / "look084.json").write_text(json.dumps(out, indent=1, default=float))
+    print(json.dumps({k: v for k, v in out.items() if k != "counts"} | dict(counts={k: v for k, v in out["counts"].items() if k != "per_image"}),
+                     indent=1, default=float), flush=True)
 
 
 # ---------------------------------------------------------------- main
@@ -316,8 +383,9 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("report")
     sub.add_parser("export")
+    sub.add_parser("look084")
     a = ap.parse_args()
-    dict(report=cmd_report, export=cmd_export)[a.cmd](a)
+    dict(report=cmd_report, export=cmd_export, look084=cmd_look084)[a.cmd](a)
 
 
 if __name__ == "__main__":

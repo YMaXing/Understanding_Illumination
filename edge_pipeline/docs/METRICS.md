@@ -1795,3 +1795,23 @@ bootstrap over images (core.aggregate.bootstrap, B 2000, the config seed 2026111
   profiles p_I, p_R, p_L per channel (the grader's profiles) with the endpoint segments and the point where H is
   attained, with the optimum's p_R and p_L on the same pair overlaid. Also a metrics run folder of the U-Net step
   14,000 on val (run_metrics.py), so the same pairs open in the review page.
+
+### Addendum to Phase 7m (owner-approved 2026-11-30; registered before running)
+
+- **Part L, configuration 9:** the flattening reference with its anchor percentile lowered from 0.95 to 0.90. That is
+  illum_only_regions_v1, a·n + grey, λ_m 1, q 0.90, δ 1e-4, η 1e-6; everything else as the flattening reference
+  (Part C). Part 0 motivates it: the pixel 95th percentile sits a median 0.28–0.30 above the lit patch level.
+  - It is screened like Part L's other configurations. **Open:** Part L's specification (its configurations 1–8,
+    the screening images, the solver settings and the criteria) has not been received in this session or registered
+    here, so nothing of configuration 9 runs until it is.
+- **A look at taiwei_cui_084** (val; grading only, tools/phase7m_part0.py look084). The image has 38% of the U-Net's
+  val shadow-pair failures at τ*.
+  - **Failure rates:** the share of its eligible i pairs failing (widened rule) at τ 0.10 and τ* for the U-Net (step
+    14,000) and the per-image optimum, against the other 19 val images pooled. Also split by textured vs smooth.
+  - **Texture share:** the share of its eligible i pairs (and m pairs) with the grader's textured flag (se_tex >
+    0.0333), at τ*, against the other val images pooled.
+  - **Pair counts:** annotated i pairs per val image (all of them, and those eligible at τ*); 084's count, its rank, and
+    the median over the val images.
+  - **Three review pictures:** of the U-Net's failing eligible i pairs on 084 at τ* that are not among Part 0's 20
+    sampled entries, 3 drawn without replacement by numpy default_rng(20261130) from the list sorted by id. The same
+    rendering as Part 0's item 5, in outputs/phase7m/part0/look084/.
