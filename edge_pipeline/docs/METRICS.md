@@ -1983,3 +1983,76 @@ alternative):
   existing segmentation environment, nothing installed.
 - Features: ext_dms_bshare (a material-class boundary within 2 px, as a share of the contour) and ext_dms_sides (the
   two sides in different material classes, as a share of its Q2 points).
+
+### Part 12 (addendum 5): Part 4 on the narrow-band base
+
+- **Base:** illum_only_regions_v1 with Phase 8i's narrow band (r0 2, σ 2/3, cut-off 4; config
+  configs/phase8i/illum_only_regions_v1_band2-4.yaml). Bundles read from outputs/phase8i/bundles/
+  illum_only_regions_v1_band2-4. The base is recomputed through the pipeline and must equal those bundles' w bit for
+  bit on all 80.
+- **Variants** (each = the base + one change; regions v1 unchanged):
+  - B1 / B2: resolver score_lightness_seg (the adopted score's Part 6 marks) at the out-of-fold 1% / 5% thresholds;
+  - B3: policy extra_material = occlusion (the occlusion mask added to the material evidence of the subtraction; no
+    graph nodes);
+  - B4: min_relax_len 16;
+  - B5: r_sub 4;
+  - B6: resolver h35sb_glossy, radius 8, τ 2.5.
+- **Evaluation** against the narrow-band base:
+  - the combined metric's recall (i + b) and confusion on m, pass/fail and continuous, weighted and unweighted, paired
+    95% image-bootstrap CIs; the merged-band rule and the contour rule (the base's relaxing node set);
+  - confusion on lightness-like and chromatic m;
+  - relaxed m weight by Phase 8h class, plus m newly relaxed (no 8h class);
+  - the relaxed-area share (per-image mean of w < 0.5 and of w < 1);
+  - glossy missed-shadow weight.
+- **Bundles:** all six in outputs/phase8j/bundles12/.
+- **Gate:**
+  - every array of the bundle byte-identical to the narrow-band base bundle, except w and w_illum_term and the arrays
+    the variant changes by design. Those are the graph's label / provenance / adjudication arrays and the delta
+    arrays for the resolver variants (B1, B2, B6), and mask/unresolved where the suppressed set changes (B3, B5);
+  - region arrays, group ids, isd and w_geom_term identical in every variant;
+  - round trip through bundle_reader with the env-hash check;
+  - determinism: w recomputed in the evaluation equals the bundle's (SHA-256).
+
+### Part 13 (addendum 5): the shadow detector, then a pooled confirmation of the external cues
+
+- **Shadow detector:** SynShadow DSDNet++ fine-tuned SynShadow → ISTD (approved patch: the downloaded copy's ResNeXt101
+  constructor skips loading the separate backbone file; the checkpoint loaded with torch.load weights_only and
+  strict=True).
+  - Input: the Phase 8i 8-bit PNG resized to 480 × 640 (the authors' evaluation size; bicubic), ToTensor only (no
+    normalisation, as their loader); output sigmoid(attn) upsampled bilinearly to full resolution.
+  - Features (addendum 3):
+    - ext_shadow_diff = the mean shadow probability over the strip pixels 4–8 px from the contour on one side minus
+      the other, taking the dark side (the Q2 dark centre's side) minus the bright side. Strips: at each Q2 point,
+      along the line to its dark centre and the mirrored line, pixels 4–8 px from the contour point; the median over
+      the contour's points;
+    - ext_shadow_bshare = the share of the contour's pixels within 2 px of a predicted shadow boundary (the 0.5
+      contour of the probability map).
+  - Part 10's protocol and per-model report.
+- **Pooled confirmation:** all 80 train + val images.
+  - 5 folds by image (rng(0) permutation of the sorted stems, fold = position mod 5).
+  - The trees model (8e hyperparameters) with four feature sets: adopted (8e + seg_bshare + seg_sides); + PiDiNet;
+    + shadow detector (if run); + both.
+  - Per fold: the model fit on the other four folds. The 5% threshold is the 95th percentile of the training part's
+    shadow-pair scores from an inner 4-fold cross-validation inside that training part (no in-sample scores). The
+    held-out fold is scored with the fold model.
+  - Reported, pooled over the 80 out-of-fold scores: AUC (lightness-like m vs shadows) and recall at the fold
+    thresholds; the realised shadow FPR. The gain of each set over the adopted one, with a paired 95% image-bootstrap
+    CI.
+  - **Adoption rule:** a cue's features join the score if the pooled gain in recall at 5% is ≥ +0.03 and its 95% CI
+    excludes 0.
+
+### Part 14 (addendum 5): can offset continuity patches be placed?
+
+- **σ_b:** 7g's per-contour penumbra widths from its sidecars (outputs/phase7g/sigma/illum_only_regions_v1_adaptive/
+  <stem>.json, key sigma_b, by graph step-contour id; read-only; not refitted). Contours without a value get σ_b = 1.
+- **Sample points:** every 4 px (cues.sample_points) on 8-connected components ≥ 16 px of the relaxing node set under
+  the narrow-band base. The normal is the minor PCA axis of the component's pixels within 5 px. A point's σ_b is that
+  of its graph step contour.
+- **Patches:** one 5 × 5 patch per side, centred at offset d = min(3σ_b, 24) px along ± the normal.
+- **A patch is unusable** if any of its pixels is material evidence (a p_mat ≥ 0.5 node within 2 px), in the band of a
+  step contour ≥ 16 px (w < 1 under the narrow band, from relaxing nodes on contours ≥ 16 px), sky, invalid or
+  saturated, or outside the image.
+- **Reported, per set:**
+  - the share of sample points with an unusable patch, by reason;
+  - for shadow pairs, the share whose nearest sample point within 8 px has both patches usable (counts and weights);
+  - the same at a fixed offset d = 4 px.

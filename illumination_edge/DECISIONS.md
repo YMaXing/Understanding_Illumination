@@ -8089,3 +8089,21 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
       only 20 images, so it should be confirmed on more data before it is relied on.
     - The semantic, street-scene and material models' sides features are better on the 38 than on the 42, but add
       nothing to the score.
+
+## 2026-11-29: Phase 8j (parallel): owner addendum 5 (recorded before its labelled computations)
+
+- **Ruling 1:** the penumbra-fitted band is rejected for relaxation (confusion 0.76–0.88 for +0.02–0.05 recall). The
+  next loss design keeps relaxation on Phase 8i's narrow band (full relaxation to 2 px, cut-off at 4 px). The penumbra
+  fit is used only to place continuity patches. So Part 8's planned cherry-pick of 7g's band code is no longer needed.
+- **Ruling 2:** occlusion stays policy-level evidence; no schema change.
+- **Ruling 3:** the shadow-detector patch is approved: on the downloaded copy only, skip loading the separate backbone
+  file, whose weights are in the fine-tuned checkpoint. The diff is recorded with Part 13's results.
+- **Ruling 4:** Part 7's rerun is dropped. Deep strips are being replaced by short offset patches (Part 14).
+- **New parts:**
+  - Part 12: Part 4 resumed on the narrow-band base, with bundles.
+  - Part 13: the shadow detector, then a pooled 80-image confirmation of the external cues, with an adoption rule.
+  - Part 14: sizing of offset continuity patches.
+  - Order 12, 13, 14; stop after 14.
+- **Part 14 input:** 7g's penumbra code is now committed in the main checkout (410361d, "penumbra-fitted band …"). Its
+  per-contour σ_b sidecars are outputs, which this project never commits. "Once they're committed" is read as: the
+  code and the run that produced them are committed. They are read read-only.
