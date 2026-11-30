@@ -105,9 +105,20 @@ def pair_rows(res, t):
     return rows
 
 
+def glossy(res, taus):
+    """Split per τ on the glossy-pool images and the others (the grader's glossy_pool field; headline values, no CIs)."""
+    AG, _, _ = _metrics()
+    out = {}
+    for nm, want in (("glossy", True), ("non_glossy", False)):
+        sub = [p for p in res["pairs"] if bool(p["rec"].get("glossy_pool")) == want]
+        imgs = sorted({p["rec"]["image"] for p in sub})
+        out[nm] = dict(images=len(imgs), **{f"{t:.2f}": (AG.headline(agg_rows(dict(pairs=sub), t), t)["split"] if sub else None) for t in taus})
+    return out
+
+
 def summarise(res, taus, cfg):
     return dict(by_tau={f"{t:.2f}": at_tau(res, t, cfg) for t in taus}, continuous=continuous(res),
-                n_used_in_loss=sum(p["rec"]["used_in_loss"] for p in res["pairs"]))
+                n_used_in_loss=sum(p["rec"]["used_in_loss"] for p in res["pairs"]), glossy=glossy(res, taus))
 
 
 # ---------------------------------------------------------------- Part A
@@ -353,9 +364,41 @@ def cmd_partG(a):
             r["continuous"]["leak_R"]["median"]))
 
 
+def cmd_unetwatch(a):
+    """Part E: grade each checkpoint's val predictions as the trainer writes them (val grader, τ 0.10 and τ*); the
+    prediction files are removed once graded. Writes outputs/phase7l/unet/<label>/val_grades.json."""
+    import time as _t
+    d = OUT / "unet" / a.label
+    g = grader("val", [0.10, a.tau])
+    n = {s: PG.n_of("illum_only_regions_v1", s).astype(np.float64) for s in g.stems}
+    out = {}
+    for step in range(1000, 20001, 1000):
+        vd = d / f"val_{step}"
+        while not (vd / "DONE").exists():
+            _t.sleep(15)
+        P = {}
+        for s in g.stems:
+            x = np.load(vd / f"{s}.npz")["x"].astype(np.float64)
+            P[s] = g.log_I[s] - (x[0][..., None] * n[s] + x[1][..., None] * G3)
+        S = summarise(g.grade(P), [0.10, a.tau], g.cfg)
+        out[str(step)] = dict(summary=S, val_loss=json.loads((vd / "DONE").read_text())["val_loss"])
+        (d / "val_grades.json").write_text(json.dumps(out, indent=1, default=float))
+        for s in g.stems:
+            (vd / f"{s}.npz").unlink()
+        b = S["by_tau"]
+        print(f"step {step} val Split τ0.10 {b['0.10']['split']['value']:.4f} τ* {b[tkey(a.tau)]['split']['value']:.4f}", flush=True)
+    best = min(out, key=lambda k: (out[k]["summary"]["by_tau"][tkey(a.tau)]["split"]["value"], int(k)))
+    (d / "selection.json").write_text(json.dumps(dict(selected_step=int(best), rule="lowest val Split at tau*, ties to the earlier step",
+                                                       val_split_tau_star={k: v["summary"]["by_tau"][tkey(a.tau)]["split"]["value"] for k, v in out.items()}), indent=1))
+    print("selected step", best, flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("unetwatch")
+    p.add_argument("--tau", type=float, required=True)
+    p.add_argument("--label", required=True)
     p = sub.add_parser("partG")
     p.add_argument("--tau", type=float, required=True)
     p = sub.add_parser("compare")
@@ -374,7 +417,7 @@ def main():
     p.add_argument("--snap", type=int, default=None, help="grade the snapshot at this iteration (runs/snaps/<stem>_it<N>.npz)")
     p.add_argument("--six", action="store_true", help="Part F: the train grader on the 6 Phase 7e images only")
     a = ap.parse_args()
-    dict(noise=cmd_noise, oldterm=cmd_oldterm, model=cmd_model, compare=cmd_compare, partG=cmd_partG)[a.cmd](a)
+    dict(noise=cmd_noise, oldterm=cmd_oldterm, model=cmd_model, compare=cmd_compare, partG=cmd_partG, unetwatch=cmd_unetwatch)[a.cmd](a)
 
 
 if __name__ == "__main__":
