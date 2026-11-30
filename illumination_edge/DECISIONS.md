@@ -7538,3 +7538,96 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - Per-pair grades (grades/, 28 files): the SHA-256 of their sorted sha256sum listing is
     `fb3dfad8224478083871a7e73a2f0e9a7f934f0fa80e20ed7b8480718d0f4b87`.
 - The test split was never graded. Stopped after Part E.
+
+## 2026-11-30: Phase 7m Part 0: full Metrics v1 report of the Phase 7l models (branch training)
+
+Registered in METRICS.md "Phase 7m, Part 0" before computing (commit 65e758f; tools/phase7m_part0.py, renderer
+tools/phase7m_review.py, glyph fix 8af90d5 before the final render). Train and val graders, τ sweep {0.05, 0.10, 0.20,
+0.30}, widened rule. The U-Net's step-20,000 coefficients were regenerated with the committed predictor (its val
+predictions had been deleted by the watcher). Reproduction check: all 16 recorded Phase 7l Split values (U-Net step
+14,000, optimum, D1, trivial; train and val; τ 0.10 and 0.30) reproduced to 1e-9.
+
+- **Item 1, headline (val, per-τ population; Split [95% CI]):**
+  - τ 0.05 / 0.10 / 0.20 / 0.30: U-Net s14000 0.959 / 0.881 / 0.701 / 0.570; U-Net s20000 0.950 / 0.870 / 0.693 / 0.571;
+    optimum 0.809 / 0.678 / 0.485 / 0.387; D1 0.681 / 0.650 / 0.593 / 0.523; trivial and all-in-L 0.500 at every τ;
+    blurred-L 0.990 / 0.957 / 0.843 / 0.740.
+  - Train at τ*: U-Net 0.433 [0.403, 0.461] (s20000 0.430), optimum 0.396, D1 0.516, blurred-L 0.745.
+  - Paired Split difference against trivial, val: the optimum +0.178 at τ 0.10, −0.015 [−0.070, +0.035] at 0.20,
+    −0.113 [−0.176, −0.062] at 0.30. The U-Net +0.381 / +0.201 / +0.070 [−0.047, +0.166]. Train: the optimum
+    +0.011 [−0.026, +0.047] at 0.20; the U-Net −0.066 [−0.098, −0.039] at 0.30.
+  - **Reading (mine):** the flattening reference is better than trivial only at τ 0.30. At 0.20 the two are level on
+    train and val, and at 0.05 and 0.10 it is worse.
+  - Leak at τ*: U-Net 0.034 (train) / 0.042 (val); optimum 0.066 / 0.054; D1 0.124 / 0.157; trivial 0.085 / 0.087;
+    all-in-L 0. Long-range at τ*: U-Net 0.057 / 0.295; optimum 0.250 / 0.362; D1 0.642 / 0.679; trivial 0.756 /
+    0.772; all-in-L 0; blurred-L 0.151 / 0.170.
+  - **Fixed population (pairs eligible at 0.10):** eligible counts are constant (train i 2273, m 1878, s 1077, d 681;
+    val 563 / 604 / 311 / 224). On the per-τ population, the m count falls with τ (train 1879 / 1878 / 1729 / 1539;
+    val 599 / 604 / 579 / 528), as low-contrast pairs (‖ΔℓI‖ ≤ τ) drop out. i counts move only at 0.05 (low_snr; val
+    480 vs 563). On the fixed population at τ*, those m pairs are judged at 0.30, so every method gains on m. Val
+    Split: U-Net 0.530, optimum 0.370, D1 0.507, trivial 0.499, all-in-L 0.460. The ranking is unchanged.
+- **Item 2, split-fraction bins of failing eligible pairs at τ* (reversed / full leak / partial / overshoot / n/a):**
+  - Train i: U-Net 3 / 6 / 174 / 37 / 4; optimum 12 / 45 / 269 / 152 / 9; D1 99 / 204 / 1037 / 191 / 56.
+  - Val i: U-Net 7 / 48 / 124 / 54 / 1; optimum 16 / 33 / 59 / 38 / 0; D1 39 / 113 / 240 / 39 / 6.
+  - Train m: U-Net 124 / 396 / 399 / 10 / 252; optimum 164 / 227 / 231 / 42 / 222; D1 93 / 128 / 164 / 25 / 93.
+  - Val m: U-Net 52 / 97 / 167 / 0 / 66; optimum 64 / 62 / 67 / 19 / 60; D1 34 / 27 / 51 / 9 / 21.
+  - At τ*, α is undefined below ‖ΔℓI‖ 0.6, so n/a is large for m. Bins at τ 0.10 are in report.json.
+- **Item 3, coinciding (b) pairs** (not scored; train 397, val 145 at τ 0.10 and 147 at τ*): the both-step rate at τ*
+  is U-Net 0.181 / 0.361, optimum 0.209 / 0.259, D1 0.345 / 0.340. Median α: U-Net 0.98 (train) / 0.97 (val),
+  optimum 0.98 / 0.98, D1 0.83 / 0.77. The flattening models put almost the whole change on coinciding edges into L.
+- **Item 3, strata at τ* (ER, eligible pairs):**
+  - Glossy pool vs not: U-Net val i 0.431 vs 0.412, m 0.631 vs 0.760; train i 0.132 vs 0.080. Optimum val i 0.224 vs
+    0.268. No glossy-specific failure.
+  - Textured vs smooth: U-Net val i 0.647 (170) vs 0.316 (393), train 0.153 vs 0.081; optimum val i 0.388 vs 0.204.
+    Texture is the largest stratum effect on shadow pairs.
+  - Wandering paths (input_excursion, H_I > τ): few pairs at τ* (val i 18, train i 64). On Leak pairs: U-Net val 0.300
+    (20) vs 0.024; optimum 0.450 vs 0.027.
+  - Noise-dominated (only exclusion low_snr): at most 7 pairs per kind at 0.10 and 5 at τ*; uninformative.
+  - Unsure: 0 pairs. All 8,343 pairs on the 80 images are confidence = sure, so the stratum is empty.
+- **Item 4, anchor validity A2 and anchor fit A1** (i pairs eligible at 0.10 with a region: train 2259, val 557;
+  14 / 6 n/a):
+  - **The material loss uses q = 0.95** (training/loss.py material; per channel, inverted CDF, over the region's
+    eligible pixels; every flattening configuration of Phase 7l). D1 has no anchor term. DESIGN.md §6 lists
+    q ∈ {0.90, 0.95}; both are reported.
+  - **A2 (ℓI, regions v1), q 0.95:** median −0.305 (train) / −0.283 (val). 80% / 74% of lit patches lie more than
+    0.10 below the region's 95th percentile, and 51% / 47% more than 0.30. At q 0.90: median −0.21 / −0.19; 68% /
+    61% below −0.10. With linking groups: q 0.95 median −0.365 / −0.343.
+  - **Reading (mine):** the anchor assumption fails on most shadow pairs: the region's 95th percentile sits well above
+    the lit level. The doc names highlights and glossy surfaces as a cause. Within-region texture also contributes:
+    a pixel quantile exceeds a patch median by about 1.6 texture SDs.
+  - **A1 (ℓR), q 0.95, regions v1 (median, share below −0.10):** U-Net s14000 −0.113 / 0.56 (train), −0.110 / 0.54
+    (val). Optimum −0.085 / 0.44, −0.067 / 0.33. D1 −0.369 / 0.83, −0.379 / 0.86. Trivial = A2, and all-in-L 0
+    (checks).
+  - **Reading (mine):** the flattening models bring the lit patch near the region's 95th percentile mostly by flattening
+    R within the region, not because the anchor was right in ℓI. D1 (no anchor) keeps ℓI's spread.
+- **Item 5, review entries** (U-Net s14000, val, failing at τ*, default_rng(20261130)): 20 of 234 failing i pairs and
+  20 of 382 failing m pairs, rendered to outputs/phase7m/part0/review/. Also a run folder for the review page:
+  metrics/runs/phase7m_unet_s14000_val (run_metrics.py at the default config, τ 0.10 sweep).
+  - 13 of the 20 sampled i pairs are on taiwei_cui_084.
+  - **Post-hoc check (not registered):** I recomputed the τ* judge from that run folder's per_pair.csv (totals match:
+    234 / 563 i, 382 / 528 m). taiwei_cui_084 has 97 of the 563 val i pairs and 90 of them fail: 38% of the val shadow
+    failures. Without that image, val ER_i is 0.309, ER_m 0.765 and Split 0.537 (still above trivial).
+  - Of the sampled failing i pairs, 12 of 20 pass for the per-image optimum.
+  - Seen in the entries: most i failures are partial (R keeps 20–45% of a ‖ΔℓI‖ ≈ 2 shadow). Five on taiwei_cui_084 are
+    full leak (the whole step stays in R, for the optimum too). Failing m pairs: the material step goes to L, ℓR is
+    flat across the edge (full leak or reversed). Profile excursions are small: the failures are endpoint failures.
+- **What changes the reading of Phase 7l:**
+  - (a) The flattening reference's win over trivial holds only at τ 0.30. At 0.20 it is level.
+  - (b) The U-Net's checkpoint choice does not matter: steps 14,000 and 20,000 agree within 0.012 at every τ.
+  - (c) The U-Net's train–val gap is mostly shadow pairs on val (ER_i 0.099 → 0.416 at τ*), concentrated on one image
+    and on textured surfaces.
+  - (d) The q-0.95 anchor sits above the lit level on most shadow pairs in ℓI.
+  - (e) The degenerate all-in-L ties trivial on Split at every τ and has Leak and Long-range 0. On val at τ* the U-Net
+    (0.570) is worse than both on Split.
+- Output SHA-256 (outputs/ is git-ignored):
+  - training/outputs/phase7m/part0/: report.json `3381c837fc342b5cc4fb7c3f9325171e1537839d2ea47097b7311911bb676f0d`;
+    review_entries.json `12419948ad3e48cd86e6580ad6a0b6e2a3fc4fb62952953beb729955d8b6968f`; review_arrays.npz
+    `5c1a6bf189aac01166b3360ca83d17a15c55b47d6fb13678aae55f56e0b11de0`; review/index.md
+    `491ac7bc2b8d65a6f8c3e6b247c3c4c05632dfa7a6b35b2e396ddf8f29400f01`; review/*.png, the SHA-256 of their sorted
+    sha256sum listing `f29f81aa96491b870aacc509e48a9bcbd4e3feb940f537b0864863709a6320c3`.
+  - The U-Net final_20000/: losses.json `eb6302bda6195256f75a7c04a0e38ca219dbec892517a4124c1b90affeb826c9`; the 80
+    npz, the SHA-256 of their sorted sha256sum listing `00a8b3e6fc7ac16c97528e0b15548776ec2177f947b4a571d29938f193a9583d`.
+  - metrics/runs/phase7m_unet_s14000_val/: summary.json
+    `ca8f86d8eb4a35c87ed93c510cb8241e4dc7cad3dad3aecf865f6df487ac45a4`; per_pair.csv
+    `29f2cb09d79e688248adc1f26d175997eabf1c23343e56443dd839538192970c`; profiles.npz
+    `f7d1a1f034deaaf43ec5d9b7a604ac1043ebe2207a235002f8fa90ad839f4c2a`.
+- The test split was never graded. Stopped after Part 0.
