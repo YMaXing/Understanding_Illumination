@@ -1368,7 +1368,44 @@ def _ext_dms(stem, lab, ids, ctx):
     return label_features("dms", L_, stem, lab, ids)
 
 
+def _ext_synshadow(stem, lab, ids, ctx):
+    """ext_shadow_diff: per Q2 point, the mean shadow probability over the strip 4–8 px from the contour point towards its
+    dark centre (5 × 5 samples: depth 4..8, lateral −2..2) minus the same on the mirrored side; the contour's median.
+    ext_shadow_bshare: the share of the contour's pixels within 2 px of the predicted shadow boundary (prob ≥ 0.5 edge)."""
+    from scipy import ndimage as ndi
+    from edge_pipeline import regions_v4 as R4
+    from edge_pipeline.policy import dist_to
+    with np.load(EXT / "synshadow" / f"{stem}.npz") as z:
+        pb = z["prob"].astype(np.float32)
+    H, W = pb.shape
+    m = pb >= 0.5
+    bnd = m ^ ndi.binary_erosion(m, structure=np.ones((3, 3), bool), border_value=1)
+    near = dist_to(bnd) <= 2.0 if bnd.any() else np.zeros((H, W), bool)
+    flat = lab.ravel()
+    cnt = np.bincount(flat, minlength=flat.max() + 1)
+    nb = np.bincount(flat, weights=near.ravel().astype(float), minlength=flat.max() + 1)
+    P = R4.load_rho(stem)["pts"]
+    dd, ll = np.meshgrid(np.arange(4, 9, dtype=float), np.arange(-2, 3, dtype=float), indexing="ij")
+    diffs = {}
+    for r0, c0, cid, dr, dc in zip(P["pr"], P["pc"], P["contour"], P["dark_r"], P["dark_c"]):
+        v = np.array([dr - r0, dc - c0], float)
+        n_ = np.linalg.norm(v)
+        if n_ < 1e-6:
+            continue
+        v /= n_
+        t = np.array([-v[1], v[0]])
+        vals = []
+        for sgn in (1.0, -1.0):
+            yy = np.clip(np.round(r0 + sgn * dd * v[0] + ll * t[0]).astype(int), 0, H - 1)
+            xx = np.clip(np.round(c0 + sgn * dd * v[1] + ll * t[1]).astype(int), 0, W - 1)
+            vals.append(float(pb[yy, xx].mean()))
+        diffs.setdefault(int(cid), []).append(vals[0] - vals[1])
+    return {int(c): dict(ext_shadow_diff=float(np.median(diffs[int(c)])) if int(c) in diffs else float("nan"),
+                         ext_shadow_bshare=float(nb[c] / max(cnt[c], 1))) for c in ids}
+
+
 EXT_MODELS = {"pidinet": (("ext_pidinet_mean",), _ext_pidinet),
+              "synshadow": (("ext_shadow_diff", "ext_shadow_bshare"), _ext_synshadow),
               "dms46": (("ext_dms_bshare", "ext_dms_sides"), _ext_dms),
               "maskformer_vistas": (("ext_vistas_bshare", "ext_vistas_sides", "ext_vistas_marking"), _ext_vistas),
               "segformer": (("ext_segformer_bshare", "ext_segformer_sides"), _ext_segformer)}

@@ -101,7 +101,34 @@ class DMS46:
         return dict(label=pred[ys][:, xs].astype(np.uint8))
 
 
-HANDLERS = dict(pidinet=PiDiNet, segformer=SegFormer, maskformer_vistas=MaskFormerVistas, dms46=DMS46)
+class SynShadow:
+    """SynShadow DSDNet++ fine-tuned SynShadow -> ISTD (owner-approved patch: the ResNeXt101 constructor skips the separate
+    backbone file). Input resized to 480 x 640 (bicubic), ToTensor only; output sigmoid(attn) upsampled bilinearly."""
+
+    def __init__(self):
+        import types
+        root = MODELS / "synshadow"
+        sys.path.insert(0, str(root / "src"))
+        for name, sub in (("models", "models"), ("models.networks", "models/networks")):   # namespace stubs: skip the packages'
+            mod = types.ModuleType(name)                                                    # training-only __init__ imports
+            mod.__path__ = [str(root / "src" / sub)]
+            sys.modules[name] = mod
+        from models.networks.detection.zheng_cvpr2019_dsdnet import DSDGenerator
+        self.m = DSDGenerator(types.SimpleNamespace(det_loss_type="wbc"))
+        sd = torch.load(root / "ckpt" / "det_dsd_istd_finetune_from_synshadow" / "latest_net_G.pth", map_location="cpu", weights_only=True)
+        self.m.load_state_dict(sd, strict=True)
+        self.m.eval()
+
+    def __call__(self, img):
+        W, H = img.size
+        x = torch.from_numpy(np.asarray(img.resize((640, 480), Image.BICUBIC), np.float32) / 255.0).permute(2, 0, 1)[None]
+        with torch.no_grad():
+            a = self.m(x)["attn"]
+        up = torch.nn.functional.interpolate(a, size=(H, W), mode="bilinear", align_corners=False)
+        return dict(prob=up[0, 0].numpy().astype(np.float16))
+
+
+HANDLERS = dict(pidinet=PiDiNet, segformer=SegFormer, maskformer_vistas=MaskFormerVistas, dms46=DMS46, synshadow=SynShadow)
 
 
 def main():
