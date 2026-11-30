@@ -8107,3 +8107,79 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
 - **Part 14 input:** 7g's penumbra code is now committed in the main checkout (410361d, "penumbra-fitted band …"). Its
   per-contour σ_b sidecars are outputs, which this project never commits. "Once they're committed" is read as: the
   code and the run that produced them are committed. They are read read-only.
+
+## 2026-11-29: Phase 8j (parallel): results, Parts 12–14 (stopped after Part 14)
+
+- **Outputs** (SHA-256):
+  - part12.json `14ae0031…`, bundles12.json `afb36a48…`;
+  - ext/synshadow/report.json `911a8783…`, part13_pooled.json `03689b18…`;
+  - part14.json `c0faa565…`.
+  - Bundles: outputs/phase8j/bundles12/illum_only_regions_v1_band2-4_B1 … B6. Sorted-manifest hashes: B1 `7de6ae0a…`,
+    B2 `14e83859…`, B3 `575397b7…`, B4 `fce8f402…`, B5 `2e0a8f43…`, B6 `b482a27f…`.
+- **Part 12, variants on the narrow-band base:**
+  - The recomputed base equals Phase 8i's band 2–4 bundles' w on 80 / 80.
+  - All six bundle sets pass the gate on 80 / 80: round trip, env hash, region arrays + group ids + isd + w_geom_term
+    identical, only by-design arrays differ, w equal to the evaluation's. The arrays that differ:
+    - all six: w, w_illum_term;
+    - B1, B2, B6 (resolvers): graph p_mat / provenance / adjudication arrays and their delta arrays;
+    - B1, B2, B3, B5, B6: mask/unresolved. B6 also changes it, because the loosened release changes the suppressed
+      set; the registration listed only B3 and B5.
+  - Weighted Δ against the base (merged band [paired 95% CI]); recall / confusion:
+
+    | variant | the 42 | the 38 |
+    |---|---|---|
+    | B1 (score, 1%) | −0.023 [−0.045, −0.008] / −0.029 [−0.043, −0.019] | −0.007 / −0.035 |
+    | B2 (score, 5%) | −0.051 / −0.088 | −0.051 / −0.074 |
+    | B3 (occlusion evidence) | −0.009 / −0.009 | −0.004 / −0.083 [−0.126, −0.047] (lightness-like m −0.112) |
+    | B4 (contours < 16 px off) | −0.036 / −0.053 | −0.025 / −0.060 |
+    | B5 (switch-off 4 px) | −0.034 / −0.069 | −0.046 / −0.064 |
+    | B6 (glossy release) | +0.004 / +0.004 | 0 / 0 (no glossy image) |
+
+  - **By 8h class (the 42, relaxed m weight, base → variant):**
+    - own-edge (A) falls most under B2: 348.6 → 286.6;
+    - collateral (C) falls most under B5 (178.0 → 125.0) and B4 (→ 135.2).
+  - **Relaxed area (w < 0.5)** from the base's 0.135 (the 42): B4 0.088, B2 0.120, B5 0.115.
+  - **Glossy missed-shadow weight** (the 42, base 98.2): B1 118.7, B2 142.9, B3 101.9, B4 137.5, B5 136.4, B6 86.3.
+    Every confusion-reducing variant costs glossy recall; the glossy release recovers some.
+- **Part 13, the shadow detector:**
+  - **Patch (owner-approved, ruling 3)**, applied to the downloaded copy only. ~/.cache/phase8j_models/synshadow/src/
+    models/networks/base/resnext/resnext101_regular.py, original SHA-256 `94308a6a…`, patched `cda5f149…`:
+
+    ```
+    -        backbone_path = str(Path(__file__).parent / 'resnext_101_32x4d.pth')
+    +        backbone_path = None  # Phase 8j patch (owner-approved, addendum 5 ruling 3): the fine-tuned checkpoint holds these weights
+    ```
+
+  - The handler also registers empty parent packages (models, models.networks), so the packages' training-only
+    `__init__` imports are skipped. The downloaded files are not changed by that.
+  - The checkpoint loads with torch.load(weights_only=True), strict. Settings: 480 × 640 bicubic input, ToTensor;
+    sigmoid output, bilinear to full resolution; 0.6 s per image on CPU. Record:
+    ~/.cache/phase8j_models/synshadow/model_record.json (MIT).
+  - **Single features:** the dark-minus-bright shadow-probability difference separates hard edges from shadows at AUC
+    0.753 (the 42) and 0.733 (the 38), and lightness-like m at 0.768 / 0.819. It is the strongest external single cue
+    so far and the most consistent across sets.
+  - **[flag]** Its single-feature 5% threshold is degenerate. Many shadow pairs tie near a difference of 0, so the
+    realised val FPR is 0.197.
+  - **Refit (val, 20 images):** AUC 0.835 → 0.849; recall at 5% 0.347 → 0.343 (−0.003). It becomes the most important
+    feature (0.327).
+- **Part 13, pooled confirmation (80 images, 5-fold by image, nested thresholds):**
+  - Adopted: AUC 0.872 [0.842, 0.903], recall at 5% 0.374, realised FPR 0.042.
+  - **+PiDiNet:** recall 0.448, **gain +0.074 [+0.048, +0.101]**, AUC +0.004, FPR 0.045. **ADOPT** under the registered
+    rule.
+  - +shadow detector: recall 0.344, gain −0.030 [−0.057, −0.006], AUC +0.011, FPR 0.039. Not adopted.
+  - +both: recall 0.395, gain +0.020 [−0.008, +0.048], AUC +0.016. Not adopted.
+  - **Reading:** PiDiNet's val result holds on all 80. The shadow detector improves the ranking overall (AUC) but not
+    at the strict 5% operating point.
+- **Part 14, offset continuity patches** (narrow-band base; 7g's σ_b, read-only):
+  - Offsets: d = 3 px for 42% of points (σ_b = 1), 24 px (the cap) for 29% (the 42).
+  - **Points with an unusable patch:**
+    - fitted offset: 0.625 (the 42) and 0.606 (the 38);
+    - fixed 4 px: 0.609 and 0.598;
+    - reasons: another piece's band 0.45–0.47, material evidence 0.24–0.28, outside / sky / saturated each ≤ 0.03.
+  - **Shadow pairs with both patches usable** at their nearest point (weight share of the pairs with a point within 8
+    px; 1,694 of 1,900 on the 42, 847 of 939 on the 38):
+    - fitted offset: 0.679 (the 42), 0.746 (the 38);
+    - fixed 4 px: 0.726, 0.714.
+  - Own-band overlap (amended rule; not counted as unusable): 0.53–0.55 of points at the fitted offset, all at 4 px.
+  - **Reading:** patches can be placed for about 70% of shadow weight either way. The fitted offset neither helps nor
+    hurts usability much: it gains on the 38 and loses on the 42.
