@@ -379,6 +379,9 @@ _COMPILED = None
 def compiled_step():
     global _COMPILED
     if _COMPILED is None:
+        import torch._dynamo
+        torch._dynamo.config.recompile_limit = 1024             # one static compile per padded shape; many shapes per sweep
+        torch._dynamo.config.accumulated_recompile_limit = 4096
         _COMPILED = torch.compile(_step, fullgraph=True, dynamic=False)
     return _COMPILED
 
