@@ -1416,3 +1416,87 @@ Nothing is written or run there. CPU capped at 4 threads.
       m was overridden to 0 (continuity applied), and their outcome (the grader's both-step flag).
   - **The positive-signal rule:** if the best configuration's 6-image Split at τ 0.10 is < 0.50, it alone runs on all 80
     (train and val separately with CIs, and the paired val difference from trivial).
+
+## Phase 7l: data-based threshold, old-term check, and the first U-Net baseline (owner-approved 2026-11-29; registered before computing)
+
+Phase 7k is on hold (owner, 2026-11-29); Phase 7l runs first. Images: the 80 train+val images of split100, never test.
+Grading: the grader (metrics/core; Grader("train") and Grader("val"), never test=True), with the default config plus
+thresholds.tau_sweep extended as stated below. thresholds.tau stays 0.10, so the grader's own headline is unchanged.
+Every value at another τ uses the grader's per-pair judge at that τ (J[τ]) and its own aggregation
+(core.aggregate.headline and core.aggregate.bootstrap, B = 2000, seed = the config's bootstrap_seed), over the pairs
+the grader aggregates (not used_in_loss). Eligible at τ = no exclusion at τ. Pass = the judge's pass under the widened
+rule (magnitude and profile). Paired differences use the Phase 7d paired image bootstrap (tools/sweep_grade.py
+paired_split_diff: the same eligible pairs, 2000 resamples, rng 0).
+
+- **Part A, τ* from the noise floor only:**
+  - The trivial row (log R = ℓI), graded on all 80 (train and val graders, pairs pooled) with thresholds.tau_sweep =
+    {0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50}.
+  - The pairs: kind s_random (the grader's random same-material, same-light, no-edge pairs; the Leak pairs).
+  - At each grid τ, the pass share = passes / pairs eligible at τ (the grader's Leak population at τ; pass share =
+    1 − trivial Leak, pooled over the 80).
+  - **τ* = the smallest grid τ with pass share ≥ 0.90.** Also τ85 (≥ 0.85) and τ95 (≥ 0.95). If no grid τ reaches 0.90,
+    stop and report.
+  - Reported: per τ, eligible n, pass share, and the share passing magnitude alone and profile alone; train and val
+    separately as information. Also, for information only, the pass share on the fixed population eligible at 0.10.
+  - Only the trivial row is graded in Part A. τ* is recorded in DECISIONS.md before any method is scored at τ*.
+  - **From here on** every report shows Split at τ 0.10 and at τ*, plus the continuous errors: median and mean E on
+    eligible i pairs (shadow, R), m pairs (material, L), s_random (Leak, R) and d_R (Long-range, R), at τ 0.10
+    eligibility (the Phase 7h scorecard).
+- **Part B, the old term at τ*** (Phase 7d's saved stage-1 outputs; no new solver run):
+  - The 18 stage-1 configurations (arms working_default_regions_v1, working_default_nolap_regions_v1,
+    illum_only_regions_v1 × λ_m {0.03, 0.1, 0.3, 1, 3, 10}; q 0.95; a·n; s 0.25), training/outputs/phase7d/runs/s0.25.
+    Predictions ℓI − a·n with n the bundle isd, as Phase 7d (config hash checked against the bundle).
+  - Graded with tau_sweep {0.10, τ*}. The τ 0.10 Split must equal the Phase 7d grades (a check; a mismatch stops).
+  - **Choice:** the lowest train Split at τ*. Ties go to the smaller λ_m, then the arm order above (Phase 7d's rule).
+  - **Val confirmation:** the paired 95% CI of Split(chosen) − Split(trivial) at τ* on the 20 val images lies entirely
+    below 0 (upper bound < 0). Otherwise stop and report (the first failed confirmation ends the phase; Part C does not
+    run).
+  - Reported: all 18, train and val, Split at 0.10 and τ* with CIs, ER_i and ER_m at both, Leak and Long-range at both,
+    the continuous errors, and the trivial row.
+- **Part C, the grey term:**
+  - The chosen arm and λ_m, rerun with a·n + grey (training/pd_param.ParamProblem kind an_bg; pd_fast.solve), on all 80,
+    with the Phase 7d settings: the amended loss, q 0.95, δ 1e-4, η 1e-6, s 0.25, gap tolerance 1e-3, cap 40,000, no
+    block alternation (Phase 7e variant (i)). Predictions ℓI − (a·n + b·g), g = (1, 1, 1)/√3.
+  - **Kept:** the lower train Split at τ* of a·n (Part B) and a·n + grey. A tie keeps a·n.
+  - If a·n + grey is kept, it is re-confirmed on val as in Part B; a failure stops and is reported. If a·n is kept, the
+    Part B confirmation stands.
+  - Reported: both models, as Part B, plus convergence (share meeting the tolerance, iterations, seconds).
+- **Part D, lighting-safe global linking (one check):**
+  - Phase 8b Part L's lighting-safe linking at its selected setting dp0.2_tc2_average_k1 (δ∥ 0.2, τ_c 2, average linkage,
+    region-level groups with k = 1), recomputed here on regions v1 (the working_default_regions_v1 bundles' s1_units,
+    s2 and rag; the region maps are identical across the arms). The code (edge_pipeline/linking.py and the Part L tool
+    with what it imports) is brought in from prep-8j at d66d4e5 as whole files and recorded in DECISIONS.md.
+  - **Reproduction check:** the recomputation's figures at the pick must equal Phase 8b's recorded ones (train weighted
+    recovery of S2-split i pairs 0.040; val recovery 0.003, val pooled false links 0.023, val d_L false links 0 / 7, val
+    d_R recall 0.119; train d_L false links 2). A mismatch stops and is reported.
+  - **Anchor groups:** each pixel's material-term group id becomes the linked group of its S2 region. The eligible mask
+    (band, sky, saturated, small) is unchanged. Nothing else changes.
+  - Run: the kept configuration (arm, λ_m, illumination model) with the groups, on all 80, with the Part C solver
+    settings.
+  - **Include groups** only if train Split at τ* is lower and val Split at τ* is not higher (point estimates).
+  - Reported: with and without groups, as Part B, with Long-range at 0.10 and τ*.
+- **Part E, the first U-Net baseline** (only if the kept configuration is confirmed on val):
+  - The loss: the old term at the chosen settings, in its stop-gradient form (training/param.amended_total_loss_param:
+    S + λ_m M + δ Q + η·eta term; δ 1e-4, η 1e-6, q 0.95), with the kept illumination model; regions v1 group ids, or the
+    Part D groups if included; illum_only only if it is the kept arm (the kept arm is used).
+  - The network: training/unet.py (5 downsamplings, base 32, channels capped at 512, GroupNorm, SiLU), cout =
+    param.n_out(kind), a zero-initialised output head (log R = ℓI at step 0). Input ℓI minus its per-image mean (network
+    input only).
+  - Training: mixed precision (fp16 autocast, loss in fp32, GradScaler); Adam lr 1e-4 with a cosine schedule over
+    20,000 steps; full images at batch 1, cycling the 60 train images in a seeded order (a fresh permutation each
+    pass); horizontal flips (p 0.5) only; seed 0.
+  - **Checkpoint selection:** every 1,000 steps (1,000 … 20,000), the 20 val images are predicted and graded. The
+    checkpoint with the lowest val Split at τ* is selected; ties go to the earlier step.
+  - Reported, at the selected checkpoint:
+    - train and val Split at τ 0.10 and τ*, with CIs (val is the selection set, so the val number is optimistic; this
+      is stated);
+    - the continuous errors, Leak and Long-range;
+    - **the gap to the per-image optimum** on the same images: Split(U-Net) − Split(per-image solver at the same
+      settings) at 0.10 and τ*, paired CI, train and val; and the per-image relative loss gap (U-Net loss − solver
+      P/N) / solver P/N, median and p90;
+    - glossy vs non-glossy (training/grade.secondaries);
+    - training time (wall, and the median step time) and peak GPU memory;
+    - the val Split at τ* for every evaluated step.
+  - The test split stays untouched.
+- **Stops:** after Part E, or at the first failed confirmation (Part B, or Part C when grey is kept), or at a failed
+  check (Part B's τ 0.10 equality, Part D's reproduction). Report in plain language.

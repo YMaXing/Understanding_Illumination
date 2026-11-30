@@ -7271,3 +7271,30 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - Everything else came from this worktree's usual inputs. The full list is files_read_during_build in the summary
     json.
 - Nothing was written to the prep worktree; its git status is empty.
+
+## 2026-11-29: Phase 7l scope (owner-approved; recorded before computing); Phase 7k on hold
+
+- **Phase 7k is on hold** (owner, 2026-11-29). Nothing of it was registered, built or run. Two open points were raised
+  before the hold, for when it resumes: Part A's "fit residual within the registered tolerance" (Phase 7g registered no
+  residual tolerance), and variant P's "straight line between the two extrapolated values" (both values are evaluated
+  at the edge, so the line needs defining).
+- **Phase 7l** (definitions: METRICS.md "Phase 7l"):
+  - **Part A:** τ* from the trivial row's random no-edge pairs alone: the smallest τ on {0.10, 0.15, …, 0.50} at which
+    ≥ 90% pass under the grader's full rule; τ85 and τ95 also reported. τ* is recorded here before any method is scored
+    at it. From then on every report shows Split at τ 0.10 and at τ*, plus the continuous errors.
+  - **Part B:** Phase 7d's 18 saved stage-1 configurations graded at τ*; the lowest train Split chosen; confirmed on
+    val by the paired CI of (chosen − trivial) lying below 0, or stop.
+  - **Part C:** the chosen arm and λ_m rerun with a·n + grey (Phase 7d solver settings); the lower train Split at τ*
+    kept and re-confirmed on val.
+  - **Part D:** Phase 8b's lighting-safe linking at its selected setting, recomputed on regions v1, as the material
+    term's anchor groups; included only if train Split at τ* improves and val does not get worse.
+  - **Part E** (only if confirmed): the first U-Net baseline, checkpoint chosen by val Split at τ* every 1,000 steps.
+  - Stop after Part E or at the first failed confirmation.
+- **Choices (mine), registered with the definitions:**
+  - Values at τ* come from the grader's own per-pair judge and aggregation code, with τ* added to the sweep;
+    thresholds.tau stays 0.10, so no other threshold moves.
+  - Part A's denominator at each τ is the grader's own Leak population at that τ (pairs eligible at τ).
+  - Part B ends the phase if it fails, so Part C runs only after a confirmed Part B.
+  - Part D brings in the Phase 8b linking code from prep-8j and must reproduce Phase 8b's recorded figures at the pick.
+  - Part E uses the smoke test's optimiser settings (Adam lr 1e-4); the training order is re-permuted each pass.
+- **Coordination:** the prep worktree (../codebase-prep-8a) is not touched. CPU threads stay capped at 4.
