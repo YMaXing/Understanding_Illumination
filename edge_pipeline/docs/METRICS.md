@@ -2511,3 +2511,86 @@ nodes, states (outputs/phase8k/state), anchoring rule (area ≥ A_min) and ρ / 
   queue/<item>.png.
 - **queue/queue.csv:** item, stem, crop file, lit piece id, shadowed piece id, and an empty label column (same material /
   different material / unsure). queue/key.csv (kept apart) holds the decision and the distance components.
+
+## Phase 8n (parallel): first-run report additions and the taiwei_cui_084 diagnostic
+
+These are registered before any error, pass/fail or Split value below is computed. Pair positions were already looked
+at, but only as geometry. Methods:
+- the network (U-Net, step 14,000);
+- the per-image optimum of its loss (C_an_bg__illum_only__lam1);
+- all-in-R (trivial).
+
+Predictions are formed exactly as main training/tools/phase7m_part0.py does, and the grader is the main metrics env.
+Train and val only.
+
+### 1. Optimum overlay on maps.html
+
+A second toggle draws the optimum's pass/fail at τ* = 0.30 on the optimum's R and L panels.
+- **Pairs:** the network overlay's own pairs (kind i or m, not excluded at τ*), matched by (image, pair id).
+- **Exclusions must agree:** the optimum's exclusions at τ* must equal the network's on every drawn pair, or the build
+  stops.
+- **Style:** colours and strokes are the network overlay's (green pass, red fail; solid shadow, dashed material).
+- **Unchanged outputs:** numbers.json and tables.md must come out byte-identical to the recorded hashes. Only
+  maps.html changes.
+
+### 2. Val Split averaged per image
+
+Computed for each image s and τ ∈ {0.10, 0.30}:
+- **Per-image rates:** ER_i(s) and ER_m(s) are the grader's failure rates over that image's pairs eligible at τ
+  (widened rule, used_in_loss pairs left out, as in the headline).
+- **Per-image Split:** Split(s) = (ER_i(s) + ER_m(s)) / 2, defined only when both rates are.
+- **Per-image average:** the unweighted mean of Split(s) over the images where it is defined. Images where it is
+  undefined are left out and counted.
+- **CI:** 95% percentile bootstrap over those images, B = 2000, numpy default_rng(0).
+- **Reported:** beside the pooled (headline) Split, for the network, the optimum and all-in-R, on val and on val
+  without taiwei_cui_084.
+- **Output:** a new file, per_image_split.json / .md, written next to the report.
+
+### 3. taiwei_cui_084 diagnostic (its kind-i pairs, i.e. the shadow pairs)
+
+**Position group**, from the pair midpoint (mx, my) in image pixels, checked in this order:
+1. *upper rail line* if my < 0.129·mx + 55;
+2. otherwise *lower rail band* if my < 230;
+3. otherwise *wall cast shadow* if mx ≥ 700 and my < 360;
+4. otherwise *steps*.
+
+The rule was set from the geometry alone, and reproduces the counts the owner read off the overlay (51 / 33 / 6 / 7).
+
+**Endpoint patches:** the grader's own patch pixels (metrics core.patches.patch_index, valid pixels only), at each
+endpoint's (x, y, r).
+
+**Fine piece and merged region:**
+- The fine piece is the regions v1 S1 unit (working_default_regions_v1 bundle, region/s1_units). The merged region is
+  its S2 label (region/s2), the regions the flattening loss anchors.
+- Both are read at the endpoint's centre pixel (round(y), round(x)). The number of distinct pieces and regions under
+  each patch is reported too.
+- **Shares a merged region:** the two centre pixels' S2 labels are equal.
+
+**Touches a detected material edge**, under three definitions, each reported separately:
+- **(a) and (b) material contours:** a patch pixel lies within the 3 × 3 neighbourhood of a step contour marked
+  material by Phase 8j marks_v4 (the out-of-fold contour logits on the step.raw contours) at (a) 1% or (b) 5%.
+- **(c) region boundary:** the patch's 3 × 3-dilated pixels carry more than one S2 label, i.e. it touches a merged-region
+  boundary.
+
+**Touches the rail:**
+- **Rail mask:** the two hand-traced tube outlines below. The top and bottom edges are piecewise linear through the
+  points, in (x, y). They were traced on the tone-mapped image, and are approximate to about ±3 px.
+  - Upper rail, top: (0, −10), (70, 0), (530, 62), (950, 126), (1023, 137).
+  - Upper rail, bottom: (0, 5), (70, 15), (530, 85), (950, 146), (1023, 157).
+  - Lower rail, top: (0, 161), (70, 163), (530, 181), (950, 192), (1023, 194).
+  - Lower rail, bottom: (0, 200), (70, 200), (530, 205), (950, 205), (1023, 205).
+- **Touches:** a patch pixel lies within the 3 × 3 neighbourhood of the mask.
+- **Distance:** the minimum Euclidean distance from the patch to the mask, in px, is reported as well.
+
+**Errors:**
+- **E per pair:** the grader's rec E for the network and for the optimum.
+- **Pass/fail:** the widened rule at τ* = 0.30 and at 0.10. A pair excluded at a τ is reported as excluded, not as pass
+  or fail.
+- **Reproduction check:** the image's eligible and failing counts at τ* must match numbers.json's per_image entry for
+  both methods, or the run stops.
+
+**Crops:** each rail band at native resolution. The display rule is the same as maps.html, but with no resizing.
+- Bands: the upper band is y 0–185 and the lower band is y 150–240, at full width.
+- Each pair is drawn as a neutral yellow segment with its endpoint patches and its row number. Pass/fail is not drawn,
+  so the annotation review isn't steered.
+- A 3× nearest-neighbour enlargement in three horizontal parts goes with each band.

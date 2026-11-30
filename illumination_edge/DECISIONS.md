@@ -8543,3 +8543,63 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - `queue/info.json`: `657bf17331cd45affcdac7ab1dfdadd3e0b917d8e7d2ca9aa1c6ac8afbc78edf`
     (queue.csv `ba95e96e2f4e17cf832c4a730078737985253228d28b86cd2346fafe954bf712`, key.csv
     `4262aea37e567ba0fa849918fb69c0ceed3f6d25ade27fb115a95a64e522fa71`)
+
+## 2026-11-30: Phase 8n (parallel): optimum overlay, val Split per image, the taiwei_cui_084 diagnostic, labelling pages (branch prep-8n; nothing adopted, nothing labelled)
+
+- **Scope:** three owner tasks from existing outputs only, with no new experiments. Definitions were registered in
+  METRICS.md "Phase 8n (parallel)" before any error, pass/fail or Split value was computed.
+- **Main-checkout write (owner-approved):** the owner paused the GPU session so that maps.html could be rebuilt in place.
+  - Changed: main training/tools/report_first_run.py, adding the second overlay and the per-image Split. The change
+    is left uncommitted on the main branch training, for the owner.
+  - Rebuild: training/outputs/report_first_run/, using the grader env, CPU only, taskset 0–3.
+  - Unchanged: numbers.json (`6fac8b006e99b82b0d1ca2e5adaca5751999724fd4b8ae5aff8336ff30512140`) and tables.md
+    (`e5f3b06e46e94e0e20b2aab5fecc0eae193933546db5a30c526fd462ad8c2ff9`) came out byte-identical to the hashes
+    recorded for the first-run report.
+  - New maps.html: 15,950,764 bytes, `56c9faad64b65c9e280beea7f52a3399bfe94c2945770a08b350f3270454a2c4`. The previous
+    version was 15,493,027 bytes, `f9480a57…`.
+  - New per_image_split.json `a7a5e83267f54da1306cd34b188f6bcebb82bed03a5f09dc1ef875266009c875` and per_image_split.md
+    `865f053ce64727c4c8a58cbf698757f9fe7a90d2db203d639f872f3546bdc0c0`.
+  - Nothing else in the main checkout was written. report.md is untouched.
+- **Task 1, the optimum overlay:**
+  - Every drawn pair's exclusions at τ* agree between the network and the optimum (the build checks this).
+  - On taiwei_cui_084, the overlays draw 90/97 (network) and 60/97 (optimum) shadow pairs as failing.
+- **Task 2, val Split per image** (pooled → per-image, τ*):
+
+  | Method | val | val without 084 |
+  |---|---|---|
+  | Network | 0.570 → 0.556 [0.448, 0.661] | 0.537 → 0.547 |
+  | Optimum | 0.387 → 0.382 | 0.376 → 0.379 |
+  | All-in-R | 0.500 → 0.500 | 0.500 → 0.500 |
+
+  - At τ 0.10: network 0.881 → 0.879, optimum 0.678 → 0.693.
+  - baskar_akilan_056 is left out of every per-image average: it has no eligible shadow pair.
+- **Task 2, the taiwei_cui_084 diagnostic** (outputs/phase8n/diag084/; the reproduction check against numbers.json
+  passed):
+  - The groups reproduce the owner's counts: 51 / 33 / 6 / 7.
+  - **Upper rail line (51):**
+    - Network fails 51/51 and optimum 48/51 at τ*; median E is 1.85 / 1.63.
+    - 44/51 touch a 5% material contour, 43 touch a region boundary, and only 18 share a merged region.
+    - In the crops, the lit end sits on the grey concrete ledge above the dark line, and the other end on the blue
+      paint.
+  - **Lower rail band (33):**
+    - Network fails 33/33 and optimum 7/33; median E is 0.50 / 0.13.
+    - 4 touch a 5% material contour; 16 share a merged region.
+    - Both ends are on blue paint, either side of the rail's shadow band.
+  - **Wall cast shadow (6):** network fails 6/6, optimum 5/6.
+  - **Steps (7):** both pass 7/7 at τ*.
+  - **Rail contact:** no endpoint patch overlaps either rail tube except 6 upper-line pairs.
+- **Task 3, labelling pages** (tools/label_pages.py; generated only):
+  - phase8j/annotation_queue/label.html: 36.5 MB, `b5becd1bf0fbc7921454249d79c4166343fd6f0c62266e4146cde9625229d73c`.
+  - phase8m/queue/label.html: 41.7 MB, `b94127f34ca649b672687e5741bdcedc4eb07b5d2910ec878d0040cb094467b8`.
+  - Both are self-contained, with base64 images.
+  - The 8j crops' score header strip is removed before embedding.
+  - key.csv was never read.
+  - Export keeps each queue's own columns. The 8m export appends a notes column.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8n/diag084/, not in git):
+  - `pairs.csv`: `b7fe50cc60630075c933edbdda04ee4e8f5ceba6aeb248b6abb642f529060202`
+  - `summary.json`: `b63a673cb9cb2e004ce49f5961fc8a833f1a8d5ec6f7faffe436e1e58ffac575`
+  - `summary.md`: `9f056ee0fb2e0ce4cba83c026939f3b988e27da40535ea16c20e77c57f880491`
+  - `crop_upper.png`: `00dc762a1798ecae742a550112d0b68987e0527a5cdaef9c131573ac0ed9dd25`
+  - `crop_lower.png`: `b7b6fa74c774a9687613b3d4b7170c7960db5e87eda80e44005b0262dd634e7e`
+- **Pending:** when exported label CSVs come back, the labelling protocol is registered in METRICS.md before any
+  labelled computation uses them.
