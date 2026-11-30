@@ -1291,3 +1291,53 @@ term forces that difference into lighting.
     shares.
 - **The closing:** is τ = 0.10 the binding constraint, or does one residual component dominate? Answered from items 1–3
   in plain language; no threshold is pre-set.
+
+## Phase 7i: why continuity does not act at failing shadow edges (registered 2026-11-29, before computing; diagnostic only)
+
+- **Inputs:** the best region-clipped Phase 7g configuration, cap30 V-b (Vb__D32__clip): its saved solutions, its V-b
+  bundles, and the per-sample records. Its sample points are rebuilt with the same code (training/training/strips.py;
+  deterministic) to obtain their pixel sets and weights. No solver run.
+- **Pairs:** eligible shadow (i) pairs on the 6 images, failing and passing at τ 0.10 (the grader's J), from the grader's
+  own outputs.
+- **The crossing:** the annotated edge point A + edge_pos·u (labels v1.1; u the unit A→B direction), rounded to a pixel.
+- **The candidate points:** every 4th point along the ordered branches of the step-source nodes where w < 1, on contours
+  of any length. This is the strips' base sampling without the ≥ 16 px filter, so short-contour points are included
+  for class 3. The nearest candidate within 3 px (Euclidean) of the crossing is "the pair's sample point".
+- **The classes** (first rule that applies):
+  1. **Unrelaxed:** min w over the 3×3 pixels at the crossing is ≥ 1. The reason, from the step nodes within 3 px of
+     the crossing:
+     - "score rule": a node within 2 px of one of them has p_mat ≥ 0.5 with provenance score_lightness:lightness_edge;
+     - else "material evidence": another p_mat ≥ 0.5 node within 2 px;
+     - else "no step response": no step node within 3 px;
+     - else "other".
+  2. **No sample point:** no candidate point within 3 px of the crossing.
+  3. **Short contour:** the sample point's step contour has step_contour_len < 16.
+  4. **Low weight:** r·(1 − m) < 0.1 at the sample point (r = clip((1 − w)/0.95, 0, 1); m = the max p_mat within 2 px).
+     - "Material evidence" if m ≥ 0.5, else "low relaxation strength".
+     - For material evidence: "on the contour" if a p_mat ≥ 0.5 node within 2 px belongs to the same step contour
+       (step_contour_id), else "near the contour".
+  5. **Strips blocked or fallen back:**
+     - "start regions differ": the patch fallback, with both strips ≥ 8 px;
+     - "strip blocked": the patch fallback, with a strip < 8 px;
+     - "short strips": a strip sample with r·(1 − m) ≥ 0.1 but ω < 0.1 (the strip count factor);
+     - for the fallbacks, whether the ±4 px patch comparison was applied (ω > 0).
+  6. **Too weak:** a strip sample with ω ≥ 0.1 whose reflectance step at the sample (‖extrapolated R⁺ − R⁻‖, the
+     grader's channel norm) is > 0.10.
+  7. **Offset:** a strip sample with ω ≥ 0.1 and a step ≤ 0.10, yet the pair's E exceeds its tolerance. For passing
+     pairs this class reads "satisfied and the pair passes".
+- **Reported:** per class, the share of failing pairs and of failing residual energy (Σ E²), with the sub-reasons; the
+  same breakdown (share of pairs) for passing shadow pairs.
+- **Shadow-like by the score** (classes 3 and 5): the contour of the pair's sample point is shadow-like at the 5%
+  threshold if it is ≥ 16 px and its contour score is < 1.3204.
+  - The V-b bundle logs a score only for contours the 10% rule flagged (score ≥ 0.5302), as resolver_log score_lightness
+    entries with contour_id = step_contour_id + 1. An unflagged long contour therefore has a score < 0.5302 < 1.3204, so
+    it is shadow-like.
+  - Contours < 16 px are not scored ("not scored").
+- **The closing:** the candidate fixes are mapped to classes and ranked by their share of the failing residual energy.
+  - chaining fragments or shadow-like short contours → class 3 (and class 2 where the edge is a gap between
+    fragments);
+  - zeroing material evidence only on the contour → class 4, on-the-contour;
+  - the score threshold → class 1, score rule;
+  - denser samples → class 2;
+  - a higher continuity weight → class 6.
+  - Classes 5 and 7 are reported as not addressed by these.
