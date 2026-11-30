@@ -7140,6 +7140,10 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     - Many of those pairs also fail the profile test.
   - **Both matter.** Relaxing τ alone would not make the new loss competitive with the old term on shadows. The old term
     reaches a shadow median of 0.02–0.03, against 0.16–0.21. Its failures are on the material side instead.
+- **Correction note (appended 2026-11-29; the text above is unchanged):** the quoted "42–44% of no-edge pairs exceed
+  0.10" was a plain magnitude count (E > τ). Under the widened rule the grader uses, the share failing at τ 0.10 is
+  40–43%: train 40.3%, val 42.8%, 6 images 40.5% (the grader fail rate in training/outputs/phase7h/phase7h.json;
+  reproduced by Phase 7l Part A). The reading does not change: noise alone fails about 4 in 10 no-edge pairs at τ 0.10.
 
 ## 2026-11-29: Phase 7i: why continuity does not act at failing shadow edges (diagnostic only; branch training)
 

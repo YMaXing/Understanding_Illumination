@@ -1468,6 +1468,21 @@ paired_split_diff: the same eligible pairs, 2000 resamples, rng 0).
       patch medians (profiles.py:138–148 excursion); H_R for i and s pairs, H_L for m pairs (pair_metrics.py:32,
       :115–116, :119–120). Its tolerance is the same τ, not a separate one: plain H ≤ τ; widened H ≤ max(τ, H_I) + 1e-5
       (pair_metrics.py:172, 177–180; config.yaml:54 tie_slack).
+      - The profile test measures **distance in colour space** (the three log channels) from the straight segment
+        between the two end colours (the two patch medians). It is not a deviation from a straight line in position
+        along the pair: each profile sample is projected onto that colour segment (clipped to its ends), and its
+        RMS-over-channels distance to the projection is taken. So a monotone step of any shape along the pair, whose
+        colours stay on the segment, has H = 0.
+    - **H_I, the image's own excursion** (pair_metrics.py:78–82, profiles.py:107–115, 138–148): H computed on log I
+      instead of log R, with the same geometry. Per-channel medians across the 3 px band along A → B, 1 px apart, by
+      bilinear interpolation; smoothed along the pair by the normalised Gaussian (σ_t 1.5 px, or 3 px when the pair is
+      textured, se_tex > 0.0333); then the largest RMS-over-channels distance from the colour segment between the two
+      log-I patch medians. It depends only on the image, not on the prediction.
+    - **The texture standard error se_tex** (patches.py:51–62 and 79–81; config.yaml:44–45): per patch and channel,
+      se = 1.2533 × 1.4826 × MAD / √n on log I (the MAD about the patch median, n the patch's valid pixels; the
+      standard error of a median for Gaussian scatter). The two ends are combined per channel as √(se_A² + se_B²), and
+      then by RMS over channels. The widened magnitude tolerance is max(τ, 2.5·se_tex). The texture stratum threshold
+      0.0333 stays fixed across τ.
     - **The widened rule** (the pass that every headline uses, pair_metrics.py:182–185): for R-flat kinds only (i,
       s, same-material d) it raises the magnitude tolerance to max(τ, 2.5·se_tex), where se_tex is the texture standard
       error of the two ℓI patch medians (pair_metrics.py:175; config.yaml:68 k_tex 2.5), and the profile tolerance to
