@@ -7766,3 +7766,38 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
   "Decide the model's scope" last. Nothing else in it changed. New hash:
   `69f1e5d2efc6b0fc62e28c65f3e536615c8e4bc4d9c13bdc2ba32b4fc1211539`, superseding `4eb1cda4…`.
 - The prep worktree was not touched. The prep session appends the taiwei_cui_084 correction there.
+
+## 2026-11-30: taiwei_cui_084 follow-up: the dark end and the material term (owner; read-only; branch training)
+
+- **Registration and code.** Registered in METRICS.md ("Follow-up" under the taiwei_cui_084 check) before computing.
+  - Tool: training/tools/check084_groups.py material (commit 4117df7).
+  - Inputs: the first run's loss inputs, illum_only_regions_v1. The fail counts reproduce numbers.json.
+- **Upper rail line (51):**
+  - Every dark patch has pixels in the excluded edge strip: a median 8 of 9, and all 9 in 19 pairs.
+  - The dark end is excluded (more than half its pixels ineligible) in 45 of 51.
+  - In 8 pairs the dark line's region has no eligible pixel at all, so the term never anchors it.
+  - Of the rest, 26 have their own anchor.
+  - **Share left in R** (network / optimum):
+    - excluded: 45 pairs, 0.98 / 0.96. Both fail all 45.
+    - own anchored region: 3 pairs, 0.98 / 0.93. Both fail all 3.
+    - lit end's region and included: 3 pairs, 0.97 / 0.05. The optimum passes all 3; the network fails all 3.
+- **Lower rail band (33):**
+  - The dark patch touches the strip in 5 pairs; the dark end is excluded in 3.
+  - **Share left in R:**
+    - excluded: 0.45 / 0.44;
+    - own region: 15 pairs, 0.22 / 0.01;
+    - lit end's region: 15 pairs, 0.22 / 0.03.
+- **Wall cast shadow (6):** excluded 1, own region 5 (0.24 / −0.03).
+- **Steps (7):** own region 1, lit end's region 6 (0.08 / −0.02). Both pass all 7.
+- **All 97:**
+  - excluded: 49 pairs, 0.97 / 0.94; network fails 49, optimum 48.
+  - own anchored region: 24 pairs, 0.24 / 0.02; network fails 23, optimum 11.
+  - lit end's region and included: 24 pairs, 0.22 / 0.02; network fails 18, optimum 1.
+- **Reading (mine):**
+  - The upper line fails because its dark end lies in the strip the material term leaves out, or in a region too
+    small to be anchored. Nothing then pulls the dark line's reflectance up to the paint, and relaxed smoothness alone
+    leaves the step in R.
+  - Where the dark end is in the term, the optimum moves the step into L.
+- **Outputs** (SHA-256; git-ignored), training/outputs/check084/:
+  - material.json `e92f13848b9af34b1464a34a8dcc71ade1e032f1866e7c0ce166f2ef8b5dde38`
+  - material.csv `d3a9a97f5bd1949e0a4b977961d0e73cfc9d5a9755bfb15233ab4f41af039359`
