@@ -7368,3 +7368,22 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     a relative gap cannot fall below 1 (the absolute gap is 5e-10), an artefact of the test.
   - The tests now check the registered properties at the registered tolerance (METRICS.md "D2 unit tests, revised");
     all 4 pass. pd_mat.py is unchanged since the group mode was written.
+
+## 2026-11-29: Addendum 2 to Phase 7l (owner-approved; recorded before computing Parts G–I)
+
+- **Part G:** every saved per-image solution of Phases 7e (14 runs), 7f stage 1 (45) and 7g Part D (8) on the 6 images,
+  re-graded at τ* = 0.30 under the full rule. Ranked with trivial and the flattening reference; top 10 with
+  shadow-pair and material-pair error rates.
+- **Part H:** D2 diagnosis: material pairs inside one group; the shadowed share of anchored regions; whether D2's
+  material failures concentrate at regions with mixed lit and shadowed area; the anchor's implied lighting offset.
+- **Part I:** coarse flattening: the flattening reference with its material term on a Gaussian-smoothed log R
+  (σ 4, 8). It is run on the 6 first; if a σ beats the flattening reference there, it runs on all 80 with the val
+  confirmation, and if it qualifies it is the Part E training candidate.
+- Definitions: METRICS.md "Addendum 2 to Phase 7l".
+- **Choices (mine):**
+  - There is no per-pixel shadow label. "Shadowed" is read from the flattening reference's lighting: more than
+    τ* below the image's 90th-percentile lit level.
+  - The anchor's implied offset is measured against D1's lighting.
+  - G_σ is normalised over the eligible mask, so masked pixels never enter the smoothed log R. It does not respect
+    region boundaries; the spec changes nothing else.
+  - Ties: Part G by Split at τ 0.10, then the listing order; Part I by σ 4.

@@ -1636,3 +1636,63 @@ paired_split_diff: the same eligible pairs, 2000 resamples, rng 0).
   - **Registered reading:** if the 6-image Split at τ* improves (decreases) by more than 0.02 between 30,000 and
     150,000 iterations, record that 30,000 iterations understates continuity-based losses and that future runs need a
     higher cap.
+
+### Addendum 2 to Phase 7l (owner-approved 2026-11-29; registered before computing Parts G–I; Part F was running)
+
+The 6 images below are the Phase 7e diagnostic images (acharya_mrudula_048 / 072 / 073, taiwei_cui_075 / 080,
+visaria_keval_037), graded with the train grader restricted to them, τ 0.10 and τ* = 0.30, the grader's full (widened)
+rule, as in Part A.
+
+- **Part G (grading only, saved outputs):**
+  - Every saved per-image solution on the 6:
+    - Phase 7e: the 14 run directories (an, an_bg × λ_m {0.3, 3, 10} × variants i, ii; and iii at λ_m 10), arm
+      illum_only_regions_v1;
+    - Phase 7f stage 1: the 45 configurations (rule {illum_only, fpr0.05, fpr0.1} × λ_c {1, 3, 10} × (λ_a, ε) {(0, 0),
+      (0.1, 0.3), (0.1, 0.5), (1, 0.3), (1, 0.5)});
+    - Phase 7g Part D: the 8 configurations of addendum 4 (Va, Vb, Va16, Vb16 × clip, trunc);
+    - plus trivial and the flattening reference (Part C's a·n + grey run, illum_only, λ_m 1) on the same 6.
+  - Predictions as each phase graded them: ℓI − log L(x), with log L = a·n (+ b·g) and n the rule's bundle isd.
+  - **Ranked** by 6-image Split at τ* (ties: Split at τ 0.10, then the listing order above). Reported for all: Split at
+    τ 0.10 and τ*. For the top 10: the shadow-pair and material-pair error rates at both τ, and the continuous errors.
+- **Part H (diagnosis of D2, saved outputs and grades):**
+  - **Pair ends:** each end's S2 region is the majority label over its patch (region_eval.end_label, as Phase 7d);
+    an end's group is its region's linked group.
+  - **Material pairs in one group:** the eligible m pairs whose two ends' regions are different but in the same group
+    (count, and D2's and D1's failure rates at τ 0.10 and τ*), against those in different groups and those in one
+    region.
+  - **Shadowed share of a region's core** (my definition; there is no per-pixel shadow label): a core pixel (an
+    eligible pixel of the region) is shadowed if the flattening reference's lighting there, the mean over channels of
+    its log L, lies more than τ* = 0.30 below the image's lit level, the 90th percentile of the same quantity over the
+    image's eligible pixels. The flattening reference is used because it passes the most shadow pairs (78% on train at
+    τ*). Regions are lit (< 10% shadowed), mixed (10–90%) or shadowed (> 90%).
+  - **Concentration:** among eligible m pairs whose ends lie in two different regions, D2's and D1's failure rates at τ*
+    by whether either end region is mixed, and by whether either end region is anchored (in a multi-region group).
+    Also the D2 − D1 change in each class.
+  - **The anchor's implied lighting offset per anchored region:** o_r = RMS over channels of [(mean over the core of
+    ℓI) − c_g(r) − (mean over the core of D1's log L)]. That is how far D2's anchor asks the region's lighting to move
+    from D1's. Median and p90, overall and by lit / mixed / shadowed.
+- **Part I (coarse flattening; after Part F; the 6 first):**
+  - **The loss:** the flattening reference's old term (illum_only, a·n + grey, λ_m 1, q 0.95, δ 1e-4, η 1e-6), with
+    the material term applied to a Gaussian-smoothed copy of log R instead of per-pixel log R:
+    M = mean over eligible p of Σ_c ρ_q((G_σ log R)_c(p) − c_r(p),c), with the region anchors c solved jointly as in
+    Part C.
+    - G_σ is the normalised Gaussian convolution over the eligible mask m:
+      (G_σ z)(p) = Σ_q k_σ(p − q) m(q) z(q) / Σ_q k_σ(p − q) m(q).
+      The kernel is separable, truncated at 4σ, with zero padding. It is linear, so the loss stays convex.
+    - σ ∈ {4, 8} px. Everything else is unchanged: S, Q, E, the regions, the eligible mask, and the solver settings of
+      Part C (s 0.25, tolerance 1e-3, cap 40,000, no alternation).
+  - **Solver:** the Part C solver (pd_fast's grey-term step) with the material operator composed with G_σ, and its
+    adjoint m·K(·/den). ‖G_σ‖² is bounded by the maximum column sum (computed per image). The gap certificate uses
+    the same composed operator. The existing modes are unchanged.
+  - **Unit tests before any run:** the adjoint identity ⟨G z, y⟩ = ⟨z, Gᵀ y⟩; the objective equal to a direct
+    evaluation; the compiled step equal to the eager step; the gap closing on a small noise-free scene; and the
+    existing an_bg path bit-identical to its pre-change step.
+  - **Reported on the 6:** Split at τ 0.10 and τ*, ER_i and ER_m, the continuous errors and Leak, against the
+    flattening reference on the same 6; convergence.
+  - **Rule:** a σ beats the flattening reference if its 6-image Split at τ* is lower (point estimate). If either
+    does, the one with the lower Split (ties: σ 4) runs on all 80 and gets Part B's val confirmation (the paired CI of
+    Split(σ) − Split(trivial) at τ* on val entirely below 0).
+  - **If it qualifies,** it is the Part E training candidate, with the U-Net settings as registered. The U-Net loss is
+    the same term in stop-gradient form: the anchor is the region q-quantile of G_σ log R (loss.region_order_stat),
+    with G_σ applied in torch.
+- **Order:** G now (CPU, while F runs on the GPU); H after G; I after F. Each part is reported as it finishes.
