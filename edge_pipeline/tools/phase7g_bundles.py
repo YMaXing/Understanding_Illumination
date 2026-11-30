@@ -33,7 +33,10 @@ PREP = ROOT.parent.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "
 VARIANTS = {
     "illum_only_regions_v1_adaptive": ROOT / "outputs" / "bundles" / "illum_only_regions_v1",
     "illum_only_regions_v1_scorerelax_fpr0.1_adaptive": PREP / "illum_only_regions_v1_scorerelax_fpr0.1",
+    "illum_only_regions_v1_adaptive_cap16": ROOT / "outputs" / "bundles" / "illum_only_regions_v1",          # addendum 4
+    "illum_only_regions_v1_scorerelax_fpr0.1_adaptive_cap16": PREP / "illum_only_regions_v1_scorerelax_fpr0.1",
 }
+CAP = {k: (16.0 if k.endswith("_cap16") else 30.0) for k in VARIANTS}
 PREP8I = ROOT.parent.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8i" / "bundles" / "illum_only_regions_v1_band2-4"
 OUT = ROOT / "outputs" / "phase7g"
 CFG = ROOT / "configs" / "illum_only_regions_v1.yaml"
@@ -82,9 +85,9 @@ def _one(job):
     cmap[g.rr[g.src["step"]], g.cc[g.src["step"]]] = cid[g.src["step"]]
     branches, _ = CT.branches(step)
     sig_b = PN.contour_sigma_b(L, branches, cmap, rel_contours, theta)
-    r_c = {c: PN.radius(v) for c, v in sig_b.items()}
+    r_c = {c: min(PN.radius(v), CAP[name]) for c, v in sig_b.items()}
     r1 = AB.weights_penumbra(g, b.w_geom_term, cfg, r_c)
-    r2 = AB.weights_penumbra(g, b.w_geom_term, cfg, {c: PN.radius(v) for c, v in PN.contour_sigma_b(L, branches, cmap, rel_contours, theta).items()})
+    r2 = AB.weights_penumbra(g, b.w_geom_term, cfg, {c: min(PN.radius(v), CAP[name]) for c, v in PN.contour_sigma_b(L, branches, cmap, rel_contours, theta).items()})
     r1["sigma_contour"] = r_c
     ev = PO.evaluate(g, b.w_geom_term, cfg)
     band = dict(definition="METRICS.md Addendum 2 to Phase 7g: penumbra-fitted band r = min(max(2, 3 sigma_b - 2), 30), cut-off r + 2, fall-off sigma 2/3",
@@ -122,7 +125,7 @@ def _one(job):
                r_hist={str(int(r)): int(sum(1 for v in r_c.values() if v == r)) for r in sorted(set(r_c.values()))},
                n_contours=len(r1["sigma_contour"]), base_npz_sha256=band["base_npz_sha256"])
     gates = ["reader_ok", "others_identical", "base_recompute_equal", "deterministic"]
-    if name == "illum_only_regions_v1_adaptive":                 # item 6: forced σ* = 2 equals Phase 8i band2-4 bit for bit
+    if name.startswith("illum_only_regions_v1_adaptive"):        # item 6 (V-a and V-a16): forced σ* = 2 equals Phase 8i band2-4 bit for bit
         f2 = AB.weights_penumbra(g, b.w_geom_term, cfg, r_c, force=2.0)
         if stem in ("acharya_mrudula_048", "acharya_mrudula_072", "acharya_mrudula_073"):   # EDT path vs dilation, classes r ≤ 8
             small = {c: r for c, r in r_c.items() if r <= 8}
@@ -145,12 +148,14 @@ def _one(job):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--variants", nargs="+", default=None)
     a = ap.parse_args()
-    jobs = [(nm, s, st) for nm in VARIANTS for s, st in stems()]
+    names = a.variants or list(VARIANTS)
+    jobs = [(nm, s, st) for nm in names for s, st in stems()]
     with ProcessPoolExecutor(a.workers) as ex:
         recs = list(ex.map(_one, jobs))
     S = {}
-    for nm in VARIANTS:
+    for nm in names:
         rs = [r for r in recs if r["variant"] == nm]
         keys = ["pass", "reader_ok", "others_identical", "base_recompute_equal", "deterministic"] + (["gate8i_w_equal", "gate8i_w_illum_equal"] if "gate8i_w_equal" in rs[0] else [])
         man = lambda key: hashlib.sha256("".join(f"{r['stem']}:{r[key]}\n" for r in sorted(rs, key=lambda r: r["stem"])).encode()).hexdigest()
@@ -160,9 +165,10 @@ def main():
                      frac_w_lt1_base=float(np.mean([r["frac_w_lt1_base"] for r in rs])), frac_w_lt1_new=float(np.mean([r["frac_w_lt1_new"] for r in rs])),
                      r_hist={k: sum(r["r_hist"].get(k, 0) for r in rs) for k in sorted({k for r in rs for k in r["r_hist"]}, key=int)},
                      edt_vs_dilation=[{k: r[k] for k in ("stem", "edt_equals_dilation_r_le8", "edt_vs_dilation_max_abs")} for r in rs if "edt_equals_dilation_r_le8" in r])
-    S["pass"] = all(S[nm]["pass"] == S[nm]["n"] == 80 for nm in VARIANTS)
+    S["pass"] = all(S[nm]["pass"] == S[nm]["n"] == 80 for nm in names)
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "bundles.json").write_text(json.dumps(dict(summary=S, per_image=recs), indent=1))
+    tag = "" if a.variants is None else "_" + "_".join(sorted({n.rsplit("_", 1)[-1] for n in names}))
+    (OUT / f"bundles{tag}.json").write_text(json.dumps(dict(summary=S, per_image=recs), indent=1))
     print(json.dumps(S, indent=1))
 
 

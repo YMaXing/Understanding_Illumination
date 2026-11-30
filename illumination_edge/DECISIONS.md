@@ -7043,3 +7043,51 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
 - **The positive-signal rule as registered:** if the best configuration reaches Split < 0.50 on the 6 images, it alone
   runs on all 80, with train and val separately and CIs. Otherwise stop and report.
 - Definitions: METRICS.md "Addendum 4 to Phase 7g".
+
+## 2026-11-29: Phase 7g Part D results: no configuration beats trivial (best 0.556); stopped, no 80-image run (branch training)
+
+- **Bundles:**
+  - The cap-16 variants (`edge_pipeline/outputs/phase7g/bundles_cap16.json`,
+    `f87e892b9343c319c0c1573becee15d915c1390e1840132895518f4c195d2f45`) pass 80 / 80 on every gate. That includes
+    forced r = 2 equal to Phase 8i bit for bit (V-a16; max abs diff 0.0).
+  - Relaxed area (w < 1) over the 80: 42.9% (V-a16) and 40.3% (V-b16), against 24.1% and 20.5% at base.
+- **Runs:** 48 (8 configurations × the 6 images), D 32, addendum 3's stop rule, extrapolated reflectance, λ_c 3.
+  - Two engineering fixes, neither affecting results:
+    - the padded entries were spread over 1,024 zero columns (an atomic hot spot), so a run takes ~25 s instead of
+      ~520 s;
+    - the dynamo recompile limit was raised.
+  - The two runs made before the first fix, and three cap-16 runs made by an unintended queued job, were deleted and
+    redone with the final code.
+  - No run met the gap tolerance (cap 30,000). Split settles by 20,000 in most configurations.
+- **Results** (6 images; `training/outputs/phase7g/six.json`,
+  `5f1930aee262cba5c7bd033833a0da286e48ad68c9ca0405b876baeda87b6def`; trivial Split 0.500, shadow-pair E median 1.96;
+  Phase 7f best 0.675; old term 0.602 / 0.609):
+
+  | config | Split | shadow err | material err | Leak | shadow E median | fallback share | strip reach (mean, full) | relaxed area (ref 0.32) | ≥16 px collateral: n / fail |
+  |---|---|---|---|---|---|---|---|---|---|
+  | cap30, V-a, clipped | 0.720 | 0.959 | 0.480 | 0.571 | 0.18 | 0.92 | 24.4, 0.41 | 0.65 | 167/204, 0.57 |
+  | cap30, V-a, trunc | **0.556** | 1.000 | 0.113 | 0.532 | 0.82 | 0 | 24.4, 0.40 | 0.65 | 167/204, 0.13 |
+  | cap30, V-b, clipped | 0.648 | 0.964 | 0.333 | 0.548 | 0.21 | 0.87 | 24.9, 0.42 | 0.64 | 164/204, 0.41 |
+  | cap30, V-b, trunc | 0.569 | 1.000 | 0.137 | 0.540 | 0.79 | 0 | 24.7, 0.40 | 0.64 | 164/204, 0.16 |
+  | cap16, V-a, clipped | 0.701 | 0.936 | 0.466 | 0.532 | 0.16 | 0.92 | –, – | 0.55 | 130/204, 0.61 |
+  | cap16, V-a, trunc | 0.618 | 1.000 | 0.235 | 0.571 | 0.36 | 0 | 23.0, 0.33 | 0.55 | 130/204, 0.25 |
+  | cap16, V-b, clipped | 0.665 | 0.968 | 0.363 | 0.548 | 0.19 | 0.84 | 24.3, 0.38 | 0.52 | 120/204, 0.48 |
+  | cap16, V-b, trunc | 0.579 | 0.995 | 0.162 | 0.579 | 0.35 | 0 | 23.8, 0.35 | 0.52 | 120/204, 0.17 |
+
+  - **No configuration reaches Split < 0.50,** so the positive-signal rule does not trigger and the 80-image run is not
+    made. Every configuration is worse than trivial.
+  - The truncation-only variants score best because they act least. They drop most samples (strips < 8 px), so shadows
+    stay in reflectance (shadow error 0.995–1.000) while material pairs mostly pass.
+  - **The region-clipped variants** move about 90% of each shadow into lighting (shadow E median 0.16–0.21, against
+    1.96), but the residual stays above τ (shadow error 0.94–0.97).
+    - 84–92% of their samples fall back to the ±4 px patches.
+    - Shadow-pair failures by class (clipped, 6 images, about 220 eligible): fallback (ends in different regions) ≈ 65,
+      unrelaxed 8–11, residual 136–145.
+  - **Collateral:** 59–82% of material pairs (120–167 of 204) lie inside bands of ≥ 16 px. Their failure rate is
+    0.41–0.61 with region-clipped strips and 0.13–0.25 with truncation-only strips.
+  - **The edge label still predicts material-pair outcome** (clipped: phi 0.30–0.46). Material pairs on unrelaxed edges
+    fail 0–1 of 27–49.
+  - Failing material pairs are ramps (49–76%) and texture (24–48%); steps are ≤ 9%.
+  - **Band widths** on the 6 images (V-a contours): r = 2 on 4,399, the r = 30 cap on 4,924, and the rest spread
+    between.
+- **Stopped** per the registered rule. Nothing else is started.

@@ -27,7 +27,8 @@ from training import strips as ST  # noqa: E402
 SIX = ["acharya_mrudula_048", "acharya_mrudula_072", "acharya_mrudula_073", "taiwei_cui_075", "taiwei_cui_080", "visaria_keval_037"]
 OUT = CM.OUT / "phase7g"
 SIGMA = CM.EDGE / "outputs" / "phase7g" / "sigma"
-SIDE = {"Va": "illum_only_regions_v1_adaptive", "Vb": "illum_only_regions_v1_scorerelax_fpr0.1_adaptive"}
+SIDE = {"Va": "illum_only_regions_v1_adaptive", "Vb": "illum_only_regions_v1_scorerelax_fpr0.1_adaptive",
+            "Va16": "illum_only_regions_v1_adaptive_cap16", "Vb16": "illum_only_regions_v1_scorerelax_fpr0.1_adaptive_cap16"}
 DEFAULT = [("illum_only", 16, "clip"), ("illum_only", 32, "clip"), ("Va", 16, "clip"), ("Va", 32, "clip"), ("Vb", 16, "clip"),
            ("Vb", 32, "clip"), ("Va", 32, "trunc"), ("Vb", 32, "trunc")]
 
@@ -50,8 +51,11 @@ def main():
     ap.add_argument("--configs", nargs="+", default=None)
     ap.add_argument("--stems", default="six")
     ap.add_argument("--depth", type=int, default=None, help="Phase 7g addendum: the depth that passed Part C")
+    ap.add_argument("--addendum4", action="store_true")
     a = ap.parse_args()
     torch.manual_seed(0)
+    if a.configs is None and a.addendum4:                       # addendum 4: band {30, 16} × relax {V-a, V-b} × strips {clip, trunc}, D 32
+        a.configs = [f"{r}:32:{m}" for r in ("Va", "Vb", "Va16", "Vb16") for m in ("clip", "trunc")]
     if a.configs is None and a.depth is not None:
         a.configs = [f"illum_only:{a.depth}:clip", f"Va:{a.depth}:clip", f"Vb:{a.depth}:clip", f"Va:{a.depth}:trunc", f"Vb:{a.depth}:trunc"]
     cfgs = DEFAULT if a.configs is None else [(c.split(":")[0], int(c.split(":")[1]), c.split(":")[2]) for c in a.configs]

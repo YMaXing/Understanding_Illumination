@@ -25,7 +25,7 @@ import phase7f_grade as FG  # noqa: E402
 
 OUT = CM.OUT / "phase7g"
 SIX = FG.SIX
-ORDER = ["Va", "Vb", "illum_only"]
+ORDER = ["Va16", "Va", "Vb16", "Vb", "illum_only"]           # addendum 4 tie rule: cap 16 over cap 30, then V-a over V-b
 
 
 def shadow_breakdown(rule, X, stems, G, st, run_dir):
@@ -69,7 +69,8 @@ def band16_collateral(rule, X, stems, G, st):
     σ* = 16 contour (from the σ sidecar), and those pairs' failure rate. 0 for the reference band."""
     from scipy.ndimage import distance_transform_edt
     from training import matinputs as MI
-    SIDE = {"Va": "illum_only_regions_v1_adaptive", "Vb": "illum_only_regions_v1_scorerelax_fpr0.1_adaptive"}
+    SIDE = {"Va": "illum_only_regions_v1_adaptive", "Vb": "illum_only_regions_v1_scorerelax_fpr0.1_adaptive",
+            "Va16": "illum_only_regions_v1_adaptive_cap16", "Vb16": "illum_only_regions_v1_scorerelax_fpr0.1_adaptive_cap16"}
     imgs = {s: FG.Img(rule, s, G.log_I[s]) for s in stems}
     res = G.grade({s: G.log_I[s] - imgs[s].logL(X[s]) for s in stems})
     rows = [r for r in PG.compact(res) if r["eligible"] and r["kind"] == "m"]
@@ -77,8 +78,7 @@ def band16_collateral(rule, X, stems, G, st):
     for s in stems:
         if rule not in SIDE:
             continue
-        sig = json.loads((CM.EDGE / "outputs" / "phase7g" / "sigma" / SIDE[rule] / f"{s}.json").read_text())["sigma_contour"]
-        c16 = {int(k) for k, v in sig.items() if v == 16.0}
+        rr_c = {int(k): float(v) for k, v in json.loads((CM.EDGE / "outputs" / "phase7g" / "sigma" / SIDE[rule] / f"{s}.json").read_text())["r"].items()}
         b = MI.read(rule, s)
         g = b["graph"]
         H, W = b["w"].shape
@@ -86,10 +86,15 @@ def band16_collateral(rule, X, stems, G, st):
         mm = g["p_mat"] >= 0.5
         pm[g["rr"][mm], g["cc"][mm]] = True
         dmat = distance_transform_edt(~pm) if pm.any() else np.full((H, W), np.inf)
-        rel = (g["p_illum"] >= 0.5) & ~(dmat[g["rr"], g["cc"]] <= 2.0) & np.isin(g["step_contour_id"], list(c16))
-        mask = np.zeros((H, W), bool)
-        mask[g["rr"][rel], g["cc"][rel]] = True
-        d16 = distance_transform_edt(~mask) if mask.any() else np.full((H, W), np.inf)
+        rel_all = (g["p_illum"] >= 0.5) & ~(dmat[g["rr"], g["cc"]] <= 2.0)
+        inside_map = np.zeros((H, W), bool)                     # addendum 4: within r + 2 of a relaxed node of a contour with r ≥ 16
+        for rv in sorted({v for v in rr_c.values() if v >= 16}):
+            sel = rel_all & np.isin(g["step_contour_id"], [c for c, v in rr_c.items() if v == rv])
+            if sel.any():
+                m_ = np.zeros((H, W), bool)
+                m_[g["rr"][sel], g["cc"][sel]] = True
+                inside_map |= distance_transform_edt(~m_) <= rv + 2
+        d16 = np.where(inside_map, 0.0, np.inf)
         for r in [r for r in rows if r["image"] == s]:
             x, y = imgs[s].crossing(r)
             if d16[int(np.clip(round(y), 0, H - 1)), int(np.clip(round(x), 0, W - 1))] <= 18.0:
@@ -113,7 +118,8 @@ def reach_and_bands(rule, run_dir, D):
             dep += list((z["depth_plus"][st_] + z["depth_minus"][st_]) / 2.0)
             full += list((z["depth_plus"][st_] >= D) & (z["depth_minus"][st_] >= D))
     rhist, w_new, w_ref = {}, [], []
-    SIDE = {"Va": "illum_only_regions_v1_adaptive", "Vb": "illum_only_regions_v1_scorerelax_fpr0.1_adaptive"}
+    SIDE = {"Va": "illum_only_regions_v1_adaptive", "Vb": "illum_only_regions_v1_scorerelax_fpr0.1_adaptive",
+            "Va16": "illum_only_regions_v1_adaptive_cap16", "Vb16": "illum_only_regions_v1_scorerelax_fpr0.1_adaptive_cap16"}
     for s in SIX:
         if rule in SIDE:
             for v in json.loads((CM.EDGE / "outputs" / "phase7g" / "sigma" / SIDE[rule] / f"{s}.json").read_text())["r"].values():
@@ -127,7 +133,9 @@ def reach_and_bands(rule, run_dir, D):
 
 def name_key(nm, split):
     rule, D, mode = nm.split("__")
-    return (split, ORDER.index(rule), int(D[1:]), 0 if mode == "clip" else 1)
+    cap = 0 if rule.endswith("16") else 1
+    rel = 0 if rule.startswith("Va") else (1 if rule.startswith("Vb") else 2)
+    return (split, cap, rel, int(D[1:]), 0 if mode == "clip" else 1)
 
 
 def cmd_six(a):

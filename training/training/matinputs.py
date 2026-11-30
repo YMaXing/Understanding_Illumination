@@ -27,6 +27,8 @@ RULES = {
     "b_v1": PREP / "phase8g" / "bundles" / "illum_only_b_v1",
     "Va": CM.EDGE / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_adaptive",
     "Vb": CM.EDGE / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_scorerelax_fpr0.1_adaptive",
+    "Va16": CM.EDGE / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_adaptive_cap16",
+    "Vb16": CM.EDGE / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_scorerelax_fpr0.1_adaptive_cap16",
 }
 SPACING = 4
 M_RADIUS = 2.0
