@@ -1500,3 +1500,51 @@ paired_split_diff: the same eligible pairs, 2000 resamples, rng 0).
   - The test split stays untouched.
 - **Stops:** after Part E, or at the first failed confirmation (Part B, or Part C when grey is kept), or at a failed
   check (Part B's τ 0.10 equality, Part D's reproduction). Report in plain language.
+
+### Amendment to Phase 7l (owner-approved 2026-11-29; registered while Part B was being graded, before any Part B result was seen and before computing anything below)
+
+- **Parts A–C unchanged.** The old term is a reference only, labelled the **flattening reference**; it is not a
+  candidate for training.
+  - Reading (mine): Part B's and Part C's val confirmations are still computed and reported, but they no longer end
+    the phase, because the old term can no longer be trained. Part C runs whatever Part B's outcome; Parts D and E
+    follow. Part B's τ 0.10 equality check still stops on failure.
+- **Part D (replaced): non-flattening configurations on all 80.**
+  - **D1, edge continuity:** Phase 7g's best region-clipped configuration as it is: Vb__D32__clip (6-image Split
+    0.648). That is the Vb bundles (Phase 8f fpr0.1 score rule with the penumbra-fitted band, cap 30;
+    edge_pipeline/outputs/phase7g/bundles/illum_only_regions_v1_scorerelax_fpr0.1_adaptive), strips of depth 32,
+    region-clipped, with addendum 3's stop rule, edge-extrapolated reflectance and the ±4 px patch fallback; λ_c 3; no
+    anchor; a·n + grey; s 0.25, gap tolerance 1e-3, cap 30,000. tools/phase7g_runs.py, with only the output directory
+    changed (outputs/phase7l/runs/D1), on all 80.
+  - **D2, edge continuity plus group-level anchoring:** D1's loss plus λ_g·G, λ_g = 1.
+    - **Groups:** Phase 8b Part L's lighting-safe linking at its selected setting dp0.2_tc2_average_k1, recomputed here
+      on regions v1, with the code brought in and the reproduction check as registered above (a mismatch stops before
+      D2). The groups are region_group over the S2 regions of regions v1. Every unlinked region is its own group.
+    - **G** = Σ_r ω_r ρ_ε(‖ℓ_r − c_g(r)‖):
+      - ℓ_r = the mean log R per channel over region r's core pixels: the S2 region's pixels in the eligible mask,
+        which excludes the boundary band, sky, saturated and small-region masks.
+      - c_g = one explicit anchor per group and channel, solved jointly with x.
+      - ρ_ε = the joint Charbonnier over the three channels, ε 1e-3 (the continuity term's form).
+      - ω_r = n_r / Σ n_r' (n_r = the core pixel count), over the regions with ≥ 1 core pixel.
+      - No per-pixel term. A singleton group's term is 0 at the optimum.
+    - **Solver:** pd_mat with its layer-2 term in a new mode: one block per region (all its core pixels), the block's
+      anchor index = its group, and the Charbonnier conjugate prox in place of the dead-zone pinball's. The gap
+      certificate and the ‖K‖² bound are adjusted to match. The existing modes are unchanged.
+    - **Unit tests before any run:**
+      - with every region its own group, D2 reaches D1's optimum (objective within the gap tolerance);
+      - the compiled float32 step equals the float64 eager step to float32 precision;
+      - the gap closes on a synthetic scene where two regions in one group have different true levels.
+  - Grading: as Part B, train and val separately, at τ 0.10 and τ* with CIs, the continuous errors, Leak and
+    Long-range. Predictions ℓI − (a·n + b·g), with n the Vb bundle's isd.
+  - **Also reported:** the regions in multi-region groups (count, share of regions, share of core pixels), per split;
+    and convergence (share meeting the tolerance, iterations, seconds).
+- **Part E (replaced): the U-Net baseline.**
+  - **Candidates:** D1 and D2. Each qualifies only if its paired val CI against trivial at τ* lies entirely below 0.
+  - **Train** the qualifying candidate with the lower train Split at τ*. If both qualify and their train Splits at τ*
+    are within 0.01, D2 is trained.
+  - **If neither qualifies,** no training. Report, with the flattening reference's numbers for comparison.
+  - **The U-Net loss:** the candidate's own objective S + λ_c·C + λ_g·G + δQ + ηE (λ_g = 0 for D1). The continuity
+    samples are the solver's, from the same bundle; a horizontal flip mirrors their pixel indices. For D2, c_g is set
+    at each step to the minimiser of G for the current prediction, without gradient (Weiszfeld iterations to a 1e-6
+    relative change). Its gradient is then the gradient of min over c. Output log L = a·n + b·g (cout 2).
+  - Network, optimiser, schedule, augmentation, checkpointing and reporting as registered above. The gap to the
+    per-image optimum is measured against the candidate's own per-image solver runs (D1 or D2).

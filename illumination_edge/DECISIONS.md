@@ -7319,3 +7319,24 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
 - **From here on,** every report shows Split at τ 0.10 and at τ* = 0.30, plus the continuous errors.
 - Output: training/outputs/phase7l/noise.json, SHA-256 8b40e8084570f8814b60e3d343d0f9e8f43b954ca330508a73120b9298e9ae9b
   (tools/phase7l.py noise, at d977bb1).
+
+## 2026-11-29: Amendment to Phase 7l (owner-approved; recorded while Part B was being graded, before any Part B result was seen)
+
+- Parts A–C are unchanged. The old term is kept only as a reference, the **flattening reference**, and is not a
+  candidate for training.
+- **Part D is replaced** by two non-flattening configurations on all 80 images:
+  - D1, Phase 7g's best region-clipped edge-continuity configuration (Vb__D32__clip) as it is;
+  - D2, D1 plus group-level anchoring: Phase 8b's lighting-safe linking groups, one explicit anchor per group and
+    channel, a Charbonnier penalty on each region's core-mean log R against its group's anchor, weighted by core pixel
+    count, λ_g = 1.
+- **Part E is replaced:** D1 and D2 are the candidates. A candidate qualifies only if its paired val CI against
+  trivial at τ* lies below 0. The qualifying one with the lower train Split at τ* is trained; within 0.01, D2. If
+  neither qualifies, nothing is trained.
+- Definitions: METRICS.md "Amendment to Phase 7l".
+- **Choices (mine):**
+  - Part B's and C's confirmations are reported but no longer end the phase, since the old term cannot be trained.
+    Part C runs regardless; D and E follow.
+  - G uses the joint Charbonnier over channels (the continuity term's form). Core pixels are the eligible mask's pixels
+    of each S2 region.
+  - In the U-Net, D2's anchors are set to the minimiser of G at each step, without gradient.
+  - Linking's reproduction check (registered above) still gates D2.

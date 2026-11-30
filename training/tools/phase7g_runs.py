@@ -52,7 +52,9 @@ def main():
     ap.add_argument("--stems", default="six")
     ap.add_argument("--depth", type=int, default=None, help="Phase 7g addendum: the depth that passed Part C")
     ap.add_argument("--addendum4", action="store_true")
+    ap.add_argument("--out", default=None, help="Phase 7l: runs directory per configuration (default outputs/phase7g/runs/<cfg>)")
     a = ap.parse_args()
+    rdir = (lambda c: OUT / "runs" / cfg_name(*c)) if a.out is None else (lambda c: Path(a.out))
     torch.manual_seed(0)
     if a.configs is None and a.addendum4:                       # addendum 4: band {30, 16} × relax {V-a, V-b} × strips {clip, trunc}, D 32
         a.configs = [f"{r}:32:{m}" for r in ("Va", "Vb", "Va16", "Vb16") for m in ("clip", "trunc")]
@@ -64,14 +66,14 @@ def main():
     for rule in dict.fromkeys(c[0] for c in cfgs):
         for stem in stems:
             CM.assert_allowed(stem)
-            todo = [c for c in cfgs if c[0] == rule and not (OUT / "runs" / cfg_name(*c) / f"{stem}.json").exists()]
+            todo = [c for c in cfgs if c[0] == rule and not (rdir(c) / f"{stem}.json").exists()]
             if not todo:
                 continue
             b = MI.read(rule, stem)
             lI = CM.log_I(stem).transpose(2, 0, 1)
             inp = ST.inputs_from_bundle(b, cutoffs(rule, stem, b), MI.theta(stem, b["w"].shape))
             for (_, D, mode) in todo:
-                d = OUT / "runs" / cfg_name(rule, D, mode)
+                d = rdir((rule, D, mode))
                 (d / "snaps").mkdir(parents=True, exist_ok=True)
                 smp = ST.samples(inp, D, mode, extrapolate=True)          # Phase 7g addendum: edge-extrapolated reflectance
                 np.savez_compressed(d / f"{stem}_samples.npz", cy=smp["cy"], cx=smp["cx"], kind=smp["kind"], omega=smp["omega"],
