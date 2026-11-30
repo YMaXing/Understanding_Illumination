@@ -97,6 +97,16 @@ def KaT(y, bpix, bid, binv, npix):
 
 def _step(x, ct, yx, yy, yc, ya, n, g, ax, ay, wx, wy, ip, wp, im, wm, dI, alc, bpix, bid, binv, breg, isqb, bI, lo, hi, sc):
     """One Condat–Vũ iteration. sc = [kq, ke, tau, sigma, eps_dz]; lo, hi: per-block box bounds (K,) (0 on padding)."""
+    return _step_impl(x, ct, yx, yy, yc, ya, n, g, ax, ay, wx, wy, ip, wp, im, wm, dI, alc, bpix, bid, binv, breg, isqb, bI, lo, hi, sc, False)
+
+
+def _step_group(x, ct, yx, yy, yc, ya, n, g, ax, ay, wx, wy, ip, wp, im, wm, dI, alc, bpix, bid, binv, breg, isqb, bI, lo, hi, sc):
+    """The same iteration with the Phase 7l group-anchor term: blocks = region cores, anchors = groups, the joint
+    Charbonnier conjugate prox with weights lo (K,) (0 on padding); hi is unused."""
+    return _step_impl(x, ct, yx, yy, yc, ya, n, g, ax, ay, wx, wy, ip, wp, im, wm, dI, alc, bpix, bid, binv, breg, isqb, bI, lo, hi, sc, True)
+
+
+def _step_impl(x, ct, yx, yy, yc, ya, n, g, ax, ay, wx, wy, ip, wp, im, wm, dI, alc, bpix, bid, binv, breg, isqb, bI, lo, hi, sc, group):
     kq, ke, tau, sigma, edz = sc[0], sc[1], sc[2], sc[3], sc[4]
     k, H, W = x.shape
     npix = H * W
@@ -116,8 +126,11 @@ def _step(x, ct, yx, yy, yc, ya, n, g, ax, ay, wx, wy, ip, wp, im, wm, dI, alc, 
     Lf = flatz(Lb)
     yc = _prox_charb_conj((yc + sigma * (Kc(Lf, ip, wp, im, wm) - dI)).T, alc, sigma).T
     va = ya + sigma * (Ka(Lf, bpix, bid, binv, K) + (cb * isqb[:, None])[breg] - bI)
-    va = torch.sign(va) * torch.clamp(va.abs() - sigma * edz, min=0)
-    ya = torch.minimum(torch.maximum(va, lo[:, None]), hi[:, None])
+    if group:
+        ya = _prox_charb_conj(va.T, lo, sigma).T
+    else:
+        va = torch.sign(va) * torch.clamp(va.abs() - sigma * edz, min=0)
+        ya = torch.minimum(torch.maximum(va, lo[:, None]), hi[:, None])
     return x_new, ct_new, yx, yy, yc, ya
 
 
@@ -127,7 +140,12 @@ class MatProblem:
     unit, pointing to the "+" side), omega (≥ 0); lam_c, lam_a, eps_dz, q; kind "an" or "an_bg"."""
 
     def __init__(self, log_I, n, w, eligible, regions, samples, lam_c, lam_a, eps_dz=0.3, q=0.95, delta=1e-4, eta=1e-6,
-                 kind="an_bg", device="cuda", dtype=torch.float64):
+                 kind="an_bg", device="cuda", dtype=torch.float64, anchor="pinball", group_of=None):
+        """anchor "pinball" (Phase 7f layer 2) or "group" (Phase 7l D2: one block per region core, anchors per group,
+        weight ω_r = n_r / Σ n, joint Charbonnier; lam_a = λ_g; group_of[region id] = group id)."""
+        if anchor not in ("pinball", "group") or (anchor == "group" and group_of is None):
+            raise ValueError("anchor must be 'pinball' or 'group' (group needs group_of)")
+        self.anchor = anchor
         self.dt, self.dev = dtype, device
         t = lambda a, dt=dtype: torch.as_tensor(np.ascontiguousarray(a), dtype=dt, device=device)
         self.k = 1 if kind == "an" else 2
@@ -183,15 +201,23 @@ class MatProblem:
         ty, tx = np.meshgrid(np.arange(self.H) // BLOCK, np.arange(self.W) // BLOCK, indexing="ij")
         tile = ty * ((self.W + BLOCK - 1) // BLOCK) + tx
         pix = np.flatnonzero(el.ravel())
-        key = tile.ravel()[pix].astype(np.int64) * (int(reg.max()) + 1) + reg.ravel()[pix]
+        if anchor == "group":                                  # one block per region core (all its eligible pixels)
+            key = reg.ravel()[pix].astype(np.int64)
+            min_px = 1
+        else:
+            key = tile.ravel()[pix].astype(np.int64) * (int(reg.max()) + 1) + reg.ravel()[pix]
+            min_px = MIN_BLOCK_PX
         uk, inv, cnt = np.unique(key, return_inverse=True, return_counts=True)
-        good = cnt[inv] >= MIN_BLOCK_PX
+        good = cnt[inv] >= min_px
         pix, inv = pix[good], inv[good]
         uk2, bid = np.unique(inv, return_inverse=True)
         self.K = len(uk2)
         breg_lab = reg.ravel()[pix]
         blab = np.zeros(self.K, np.int64)
         blab[bid] = breg_lab
+        self.block_region = blab.copy()
+        if anchor == "group":
+            blab = np.asarray(group_of, np.int64)[blab]
         self.ureg, breg = np.unique(blab, return_inverse=True)
         self.R = len(self.ureg)
         self.bpix, self.bid = t(pix, torch.int64), t(bid, torch.int64)
@@ -201,9 +227,15 @@ class MatProblem:
         self.nbr = t(np.bincount(breg, minlength=self.R))
         self.isqb = 1.0 / torch.sqrt(self.nbr)
         self.bI = Ka(lIf, self.bpix, self.bid, self.binv, self.K)
-        self.beta = self.Nsc * self.lam_a / max(self.K, 1)
-        self.lo = torch.full((self.K,), -self.beta * self.q, dtype=dtype, device=device)
-        self.hi = torch.full((self.K,), self.beta * (1 - self.q), dtype=dtype, device=device)
+        if anchor == "group":
+            self.omega_r = self.bcnt / self.bcnt.sum().clamp_min(1)          # ω_r = n_r / Σ n
+            self.lo = self.Nsc * self.lam_a * self.omega_r                   # the Charbonnier weights (carried in lo)
+            self.hi = torch.zeros((self.K,), dtype=dtype, device=device)
+            self.beta = 0.0
+        else:
+            self.beta = self.Nsc * self.lam_a / max(self.K, 1)
+            self.lo = torch.full((self.K,), -self.beta * self.q, dtype=dtype, device=device)
+            self.hi = torch.full((self.K,), self.beta * (1 - self.q), dtype=dtype, device=device)
         # norms
         nn2 = (self.n ** 2).sum(0)
         if self.k == 1:
@@ -219,7 +251,8 @@ class MatProblem:
             col.index_add_(0, self.ip.reshape(-1), self.wp.abs().reshape(-1))
             col.index_add_(0, self.im.reshape(-1), self.wm.abs().reshape(-1))
             schur = rows * float(col[:self.npix].max())
-        self.normK2 = b2 * (8.0 + schur) + (b2 / MIN_BLOCK_PX + 1.0 if self.K else 0.0)
+        min_bc = float(self.bcnt.min()) if self.K else 1.0
+        self.normK2 = b2 * (8.0 + schur) + (b2 / min(min_bc, MIN_BLOCK_PX) + 1.0 if self.K else 0.0)
         wmax = float(torch.maximum(self.wx.max(), self.wy.max()))
         self.L_f = self.kq * wmax * 8 * b2 + self.ke
 
@@ -239,7 +272,10 @@ class MatProblem:
         A = 0.0
         if self.K:
             u = self.bI - Ka(Lf, self.bpix, self.bid, self.binv, self.K) - (ct * self.isqb[:, None])[self.breg]
-            A = float((self.q * torch.clamp(u - self.eps_dz, min=0) + (1 - self.q) * torch.clamp(-u - self.eps_dz, min=0)).sum() / self.K)
+            if self.anchor == "group":
+                A = float((self.omega_r * (torch.sqrt(u.pow(2).sum(1) + EPS ** 2) - EPS)).sum())
+            else:
+                A = float((self.q * torch.clamp(u - self.eps_dz, min=0) + (1 - self.q) * torch.clamp(-u - self.eps_dz, min=0)).sum() / self.K)
         E = float(x.pow(2).sum(0).mean())
         total = S + self.lam_c * C + self.lam_a * A + self.delta * Q + self.eta * E
         return dict(total=total, S=S, C=C, A=A, Q=Q, E=E)
@@ -248,6 +284,10 @@ class MatProblem:
         """c = the per-region, per-channel inverted-CDF q-quantile of the block means of ℓI; returned as c̃."""
         if not self.K:
             return torch.zeros((0, 3), dtype=self.dt, device=self.dev)
+        if self.anchor == "group":                            # the ω-weighted mean of the region levels of ℓI
+            wsum = torch.zeros(self.R, dtype=self.dt, device=self.dev).index_add_(0, self.breg, self.omega_r)
+            c = torch.zeros((self.R, 3), dtype=self.dt, device=self.dev).index_add_(0, self.breg, self.bI * self.omega_r[:, None]) / wsum[:, None]
+            return c * torch.sqrt(self.nbr)[:, None]
         c = LS.region_order_stat(self.bI, self.breg, self.R, self.q)
         return c * torch.sqrt(self.nbr)[:, None]
 
@@ -261,7 +301,7 @@ class MatProblem:
 
     def gap(self, x, ct, yx, yy, yc, ya):
         """The tight certificate on the box |x|, |c| ≤ 50 (c̃ half-width 50·sqrt(nb_r))."""
-        ya = self.repair_ya(ya) if self.K else ya
+        ya = self.repair_ya(ya) if self.K and self.anchor == "pinball" else ya
         L = Lmap(x, self.n, self.g)
         zx, zy = D(L)
         Lf = flatz(L)
@@ -275,7 +315,11 @@ class MatProblem:
             zc = Kc(Lf, self.ip, self.wp, self.im, self.wm)
             d = self.dI - zc
             fy += float((self.alc * r(d.T)).sum() + (yc * self.dI).sum() + c1(yc.T, self.alc) - (zc * yc).sum())
-        if self.K:
+        if self.K and self.anchor == "group":
+            za = Ka(Lf, self.bpix, self.bid, self.binv, self.K) + (ct * self.isqb[:, None])[self.breg]
+            u = self.bI - za
+            fy += float((self.lo * r(u.T)).sum() + (ya * self.bI).sum() + c1(ya.T, self.lo) - (za * ya).sum())
+        elif self.K:
             za = Ka(Lf, self.bpix, self.bid, self.binv, self.K) + (ct * self.isqb[:, None])[self.breg]
             u = self.bI - za
             h = (self.beta * (self.q * torch.clamp(u - self.eps_dz, min=0) + (1 - self.q) * torch.clamp(-u - self.eps_dz, min=0))).sum()
@@ -374,14 +418,19 @@ def padded(P: MatProblem, Pf_dtype=torch.float32, mult=64, sb=512, kb=8192, rb=5
 
 
 _COMPILED = None
+_COMPILED_GROUP = None
 
 
-def compiled_step():
-    global _COMPILED
+def compiled_step(group=False):
+    global _COMPILED, _COMPILED_GROUP
+    import torch._dynamo
+    torch._dynamo.config.recompile_limit = 1024                 # one static compile per padded shape; many shapes per sweep
+    torch._dynamo.config.accumulated_recompile_limit = 4096
+    if group:
+        if _COMPILED_GROUP is None:
+            _COMPILED_GROUP = torch.compile(_step_group, fullgraph=True, dynamic=False)
+        return _COMPILED_GROUP
     if _COMPILED is None:
-        import torch._dynamo
-        torch._dynamo.config.recompile_limit = 1024             # one static compile per padded shape; many shapes per sweep
-        torch._dynamo.config.accumulated_recompile_limit = 4096
         _COMPILED = torch.compile(_step, fullgraph=True, dynamic=False)
     return _COMPILED
 
@@ -398,7 +447,7 @@ def solve(P: MatProblem, s=0.25, tol=1e-3, cap=30000, check_every=1000, snap=Non
     if fast:
         data, pad, crop = padded(P)
         sc = P.sc(tau, sigma).to(torch.float32)
-        f = compiled_step()
+        f = compiled_step(P.anchor == "group")
         st = pad(*st)
         tc = time.time()
         f(*[t.clone() for t in st], *data, sc)
@@ -407,7 +456,8 @@ def solve(P: MatProblem, s=0.25, tol=1e-3, cap=30000, check_every=1000, snap=Non
         step = lambda st: f(*st, *data, sc)
     else:
         data, crop, sc = P.data(), (lambda *z: z), P.sc(tau, sigma)
-        step = lambda st: _step(*st, *data, sc)
+        fe = _step_group if P.anchor == "group" else _step
+        step = lambda st: fe(*st, *data, sc)
         compile_s = 0.0
     t0 = time.time()
     it, G, hist = 0, None, []

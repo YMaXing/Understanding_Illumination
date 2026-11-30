@@ -53,7 +53,11 @@ def main():
     ap.add_argument("--depth", type=int, default=None, help="Phase 7g addendum: the depth that passed Part C")
     ap.add_argument("--addendum4", action="store_true")
     ap.add_argument("--out", default=None, help="Phase 7l: runs directory per configuration (default outputs/phase7g/runs/<cfg>)")
+    ap.add_argument("--cap", type=int, default=30000, help="Phase 7l Part F: the iteration cap (default 30,000)")
+    ap.add_argument("--snaps", type=int, nargs="+", default=None, help="Phase 7l Part F: snapshot iterations (default pd_mat.SNAPS)")
     a = ap.parse_args()
+    if a.snaps is not None:
+        PM.SNAPS = tuple(a.snaps)
     rdir = (lambda c: OUT / "runs" / cfg_name(*c)) if a.out is None else (lambda c: Path(a.out))
     torch.manual_seed(0)
     if a.configs is None and a.addendum4:                       # addendum 4: band {30, 16} × relax {V-a, V-b} × strips {clip, trunc}, D 32
@@ -85,7 +89,7 @@ def main():
                     np.savez_compressed(d / "snaps" / f"{stem}_it{it}.npz", x=x64.float().cpu().numpy())
                     snaps.append(it)
                 t0 = time.time()
-                r = PM.solve(P, s=0.25, tol=1e-3, cap=30000, snap=snap)
+                r = PM.solve(P, s=0.25, tol=1e-3, cap=a.cap, snap=snap)
                 if r["it"] not in snaps:
                     np.savez_compressed(d / "snaps" / f"{stem}_stop.npz", x=r["x"].float().cpu().numpy())
                 np.savez_compressed(d / f"{stem}.npz", x=r["x"].float().cpu().numpy())
@@ -93,7 +97,7 @@ def main():
                 used = smp["omega"] > 0
                 rec = dict(stem=stem, rule=rule, D=D, mode=mode, lam_c=3.0, it=r["it"], converged=r["converged"], gap_rel=r["gap"]["rel"],
                            parts=r["parts"], seconds=r["seconds"], compile_seconds=r["compile_seconds"], wall=time.time() - t0, snapshots=snaps,
-                           stopped_at=r["it"], samples=dict(total=int(len(k)), used=int(used.sum()), strip=int(((k == "strip") & used).sum()),
+                           stopped_at=r["it"], cap=a.cap, hist=r["hist"], samples=dict(total=int(len(k)), used=int(used.sum()), strip=int(((k == "strip") & used).sum()),
                                                             fallback=int(((k == "fallback") & used).sum()), dropped=int((k == "dropped").sum())),
                            content_hash=b["content_hash"], config_hash=b["config_hash"], env=env)
                 (d / f"{stem}.json").write_text(json.dumps(rec, indent=1, default=float))

@@ -7344,3 +7344,27 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
     of each S2 region.
   - In the U-Net, D2's anchors are set to the minimiser of G at each step, without gradient.
   - Linking's reproduction check (registered above) still gates D2.
+
+## 2026-11-29: Addendum to Phase 7l (owner-approved; recorded before D2 starts), and the D2 unit-test revision
+
+- **D2 runs exactly as registered,** and is also graded at 10,000, 20,000 and 30,000 iterations. Its gap at the cap,
+  the change from D1 (Long-range, Leak, Split at τ 0.10 and τ*) and the regions in multi-region groups are reported.
+- **Part F (new):** a D1 convergence check on the 6 Phase 7e images with a cap of 150,000, graded at 30k, 60k, 100k
+  and 150k. If Split at τ* improves by more than 0.02 between 30k and 150k, it is recorded that 30,000 iterations
+  understate continuity-based losses and that future runs need a higher cap.
+- No other change to Phase 7l's rules or order. Definitions: METRICS.md "Addendum to Phase 7l".
+- **D2 unit tests: the failure was in the test design, not the solver** (owner instruction: change the test, not the
+  solver). Diagnosis before any D2 run:
+  - The first versions demanded a relative gap of 1e-6 on per-pixel noise (σ 0.3) with the float64 eager solver; they
+    ran for over 2 hours without finishing.
+  - On that scene the established no-anchor mode, which this phase did not change, does not close the gap either: 0.08
+    after 60,000 iterations. Its gap trajectory and the group mode's with singleton groups agree to 3 digits, and their
+    objectives agree to 1.2e-6 relative.
+  - On a low-noise version (σ 0.02) neither mode closes the gap in 100,000 iterations. The absolute gap is about 6.0
+    against an objective of about 7.4 (Nsc units), the same slow certificate D1 shows on real images (median 0.93 at
+    30,000).
+  - On the noise-free version the group term with two levels in one group meets the registered tolerance (1e-3) at
+    59,000 iterations, with the certificate never negative. With singleton groups the objective there is exactly 0, so
+    a relative gap cannot fall below 1 (the absolute gap is 5e-10), an artefact of the test.
+  - The tests now check the registered properties at the registered tolerance (METRICS.md "D2 unit tests, revised");
+    all 4 pass. pd_mat.py is unchanged since the group mode was written.

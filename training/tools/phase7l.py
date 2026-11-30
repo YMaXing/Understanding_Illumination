@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from training import common as CM  # noqa: E402
 from training import grade as GR  # noqa: E402
+from training import matinputs as MI  # noqa: E402
 import phase7d_grade as PG  # noqa: E402
 import sweep_grade as SG  # noqa: E402
 
@@ -232,16 +233,38 @@ def cmd_model(a):
     d = Path(a.runs)
     cache = {}
 
+    def xfile(s):
+        if a.snap is None:
+            return d / f"{s}.npz"
+        f = d / "snaps" / f"{s}_it{a.snap}.npz"
+        if f.exists():
+            return f
+        if json.loads((d / f"{s}.json").read_text())["it"] < a.snap:     # stopped at the tolerance before this snapshot
+            return d / f"{s}.npz"
+        raise SystemExit(f"{s}: no snapshot at {a.snap}")
+
     def make(sp, g):
         P = {}
         for s in g.stems:
-            x = np.load(d / f"{s}.npz")["x"].astype(np.float64)
-            n = PG.n_of(a.arm, s)
+            x = np.load(xfile(s))["x"].astype(np.float64)
+            n = PG.n_of(a.arm, s) if a.rule is None else MI.read(a.rule, s)["n"]
             L = x[0][..., None] * n
             if x.shape[0] == 2:
                 L = L + x[1][..., None] * G3
             P[s] = g.log_I[s] - L
         return P
+    if a.six:                                                    # Part F: the train grader on the 6 Phase 7e images only
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import phase7f_grade as FG
+        cache["train"] = grader("train", [0.10, tau], images=FG.SIX)
+        r = cache["train"].grade(make("train", cache["train"]))
+        out = dict(name=a.name, runs=str(d), snap=a.snap, six=summarise(r, [0.10, tau], cache["train"].cfg))
+        (OUT / f"six_{a.name}.json").write_text(json.dumps(out, indent=1, default=float))
+        b = out["six"]["by_tau"]
+        print(a.name, "six τ0.10 %.4f τ* %.4f | ER_i %.3f / %.3f ER_m %.3f / %.3f | shadow R median %.3f" % (
+            b["0.10"]["split"]["value"], b[tkey(tau)]["split"]["value"], b["0.10"]["ER_i"]["value"], b[tkey(tau)]["ER_i"]["value"],
+            b["0.10"]["ER_m"]["value"], b[tkey(tau)]["ER_m"]["value"], out["six"]["continuous"]["shadow_R"]["median"]))
+        return
     save_rows(a.name, grade_preds(make, tau, cache), tau)
     R = load_rows(a.name)
     conf = val_confirm(a.name, tau)
@@ -264,6 +287,9 @@ def main():
     p.add_argument("--name", required=True)
     p.add_argument("--runs", required=True)
     p.add_argument("--arm", required=True)
+    p.add_argument("--rule", default=None, help="matinputs rule whose bundle isd is n (D1, D2: Vb)")
+    p.add_argument("--snap", type=int, default=None, help="grade the snapshot at this iteration (runs/snaps/<stem>_it<N>.npz)")
+    p.add_argument("--six", action="store_true", help="Part F: the train grader on the 6 Phase 7e images only")
     a = ap.parse_args()
     dict(noise=cmd_noise, oldterm=cmd_oldterm, model=cmd_model)[a.cmd](a)
 

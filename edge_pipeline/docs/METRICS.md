@@ -1604,3 +1604,35 @@ paired_split_diff: the same eligible pairs, 2000 resamples, rng 0).
     relative change). Its gradient is then the gradient of min over c. Output log L = a·n + b·g (cout 2).
   - Network, optimiser, schedule, augmentation, checkpointing and reporting as registered above. The gap to the
     per-image optimum is measured against the candidate's own per-image solver runs (D1 or D2).
+- **D2 unit tests, revised before any D2 run (diagnosis 2026-11-29; the solver is unchanged):** the first versions asked
+  for a gap of 1e-6 on a scene of per-pixel noise, which the shared solver's certificate does not reach in either mode.
+  The established no-anchor mode and the group mode with singleton groups followed identical gap trajectories and
+  reached the same objective (0.02417538 vs 0.02417541 at 60,000 iterations). The tests now read, as registered:
+  - singleton groups vs no anchor at an equal budget (60,000 compiled iterations): objectives within 1e-3 relative (the
+    registered gap tolerance), A < 1e-6, and the certificate never negative;
+  - two regions with different levels in one group, on the noise-free version of the scene: the gap reaches 1e-3
+    (59,000 iterations), and the certificate is never negative;
+  - unchanged: convexity, and the compiled float32 step against the float64 eager step.
+
+### Addendum to Phase 7l (owner-approved 2026-11-29; registered before D2 starts)
+
+- **D2 runs exactly as registered.** Additionally:
+  - D2 is graded at its 10,000, 20,000 and 30,000-iteration snapshots, as the final grade (train and val; τ 0.10 and
+    τ*; Split, ER_i, ER_m, Leak, Long-range, the continuous errors). A run that stopped earlier at the tolerance is
+    graded at its stop for the later snapshots.
+  - Reported: D2's relative gap at the cap (median and range over the 80), and the solver's gap record every 1,000
+    iterations (saved with each run).
+  - **What the anchoring changes relative to D1:** D2 − D1 in Long-range, Leak and Split at τ 0.10 and τ*, train and val,
+    with the paired image-bootstrap CI for Split (the Phase 7d paired bootstrap) and point differences for Long-range
+    and Leak. The number of regions in multi-region groups (count and share, per split).
+- **Part F, a D1 convergence check** (after D2, and after Part E if it runs):
+  - D1 (Vb__D32__clip, exactly as Part D) rerun on the 6 Phase 7e diagnostic images (acharya_mrudula_048 / 072 / 073,
+    taiwei_cui_075 / 080, visaria_keval_037) with a cap of 150,000 iterations and snapshots at 30,000, 60,000,
+    100,000 and 150,000. The gap tolerance 1e-3 still stops a run that meets it (later checkpoints then use the stop).
+    Only the cap and the snapshot list change (tools/phase7g_runs.py options); the solver is unchanged.
+  - Graded at each checkpoint on the 6 (train grader, images = the 6; τ 0.10 and τ*): Split, ER_i and ER_m, and the
+    median shadow residual (the median E on eligible i pairs). The relative gap at each checkpoint, from the solver's
+    record.
+  - **Registered reading:** if the 6-image Split at τ* improves (decreases) by more than 0.02 between 30,000 and
+    150,000 iterations, record that 30,000 iterations understates continuity-based losses and that future runs need a
+    higher cap.
