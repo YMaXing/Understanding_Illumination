@@ -2423,3 +2423,91 @@ Owner-approved scope; nothing is adopted. Branch prep-8l from prep-8k HEAD (ad8a
   Q2 shadow depth. Higher = coinciding.
 - **Reported:** coinciding pairs (b) vs shadow pairs (i), both restricted to pairs on shadow-like contours: AUC and
   recall at 5% shadow FPR (also 1%), all pairs and τ*-qualifying; coverage.
+
+## Phase 8m (parallel): two-stage grouping with the witness rule, strict cannot-links, annotation queue (registered 2026-11-30, before the first labelled computation)
+
+Owner-approved scope; nothing is adopted. Branch prep-8m from prep-8l HEAD (ae59a4b). CPU only (run_cpu.sh). Train +
+val only; the 42 and the 38 separately; val reported with and without taiwei_cui_084. Code: `edge_pipeline/linking_v3.py`,
+`tools/phase8m.py`. Outputs: `edge_pipeline/outputs/phase8m/`. Fine pieces = the S1 units of regions v1, with Phase 8k's
+nodes, states (outputs/phase8k/state), anchoring rule (area ≥ A_min) and ρ / anchor_med.
+
+### Part 0: the cannot-link score (ruling 3)
+
+- **Score v5** = v4 (8e features + seg b-plus + PiDiNet) + shadow_pdark (monotone decreasing) + shadow_pbright
+  (unconstrained), gbt_mono trees.
+- **Fit:** the Phase 8l pooled protocol (lightness-like m vs i, all 80, 5 folds by image, inner 4-fold thresholds at
+  1% and 5% shadow FPR per fold).
+- **Contour marks, out of fold:** each image's contours are scored by its fold's model on their contour features (Phase
+  8j Part 15's contour features + Phase 8l's contour sidedness).
+  - marks_0.01 = logit ≥ the fold's 1% threshold;
+  - confident shadow = logit ≤ the fold's 5% threshold − 2 and ≥ 64 px.
+  - Cache: outputs/phase8m/marks_v5/ (manifest with the thresholds and each file's SHA-256).
+- **Reported:** pooled recall and realised shadow FPR at 1% / 5% against v4, and contours marked per set.
+- **Cannot-links (pieces):** keep_split RAG edges, and RAG edges separated by a contour marked at 1% by v5 (Phase 8k's
+  ≥ 50%-of-Γ majority rule).
+
+### Part 1: two-stage grouping
+
+- **Stage 1, same-light clusters:**
+  - Pieces link under the same state only (both lit or both shadowed; uncertain pieces stay singletons).
+  - Test: |Δ·n̄| ≤ 0.2, D_mu ≤ τ_c, D_tg ≤ τ_c (Phase 8k's same-light test), with the cannot-links at ∞.
+  - Complete linkage (scipy) cut at d ≤ 1. Clusters without an anchoring piece are dissolved; small pieces take part
+    only here.
+- **Cluster node:** for a cluster with ≥ 1 anchoring piece, the medians over its anchoring pieces of the piece level
+  (per channel), ISD (renormalised), covariance, noise and texture energy. Its state is its pieces' state.
+- **Witnesses:** a RAG edge across a confident shadow contour (v5; ≥ 50%-of-Γ majority) between an anchoring lit piece
+  a and an anchoring shadowed piece b that passes Phase 8k's lit–shadow test at (τ_c, δ) and is not a cannot-link.
+- **Stage 2:** a shadowed cluster S links to a lit cluster L when all hold:
+  - (i) witness: some witness (a, b) with (a ∈ L or a passes the same-light test with L's node) and (b ∈ S or b
+    passes it with S's node);
+  - (ii)–(iv) Phase 8k's lit–shadow test on the cluster nodes: D_mu ≤ τ_c, s = (ℓ_S − ℓ_L)·n̄ < 0 with |s − ρ| ≤ δ,
+    D_tg ≤ τ_c. Phase 8k's corrected-bound cut (ℓ_S·n̄ + |ρ| − anchor_med > 0) applies as there;
+  - (v) the brightness-bound validator: b_S + (ℓ_L − ℓ_S)·n̄ ≤ anchor_med, with b_S the 0.9-quantile 16 × 16 block
+    brightness along n̄ over S's anchoring pieces' core pixels.
+- **Joining:** candidates in ascending stage-2 distance d (ties: cluster ids).
+  - Each shadowed cluster joins at most one lit cluster's group.
+  - A join is refused if any cannot-link connects a piece of S with a piece already in the group.
+  - A group = one lit cluster plus the shadowed clusters joined to it. There is no chaining between lit clusters.
+- **Grid (registered):** τ_c ∈ {2 (lo), 1 (lo/2)} × δ ∈ {0.3, 0.5}, named tc<τ_c>_d<δ>; τ_c applies to both stages.
+- **Written:** outputs/phase8m/groups/<config>/<stem>.npz (unit_group, stage-1 cluster, cluster state).
+
+### Part 2: evaluation
+
+- **Population and metrics:** as Phase 8k Part 4 and its amendment. Pairs with ends in different S2 regions; grouped
+  iff the two end pieces are in one group.
+  - **Coverage:** d_R grouped (unweighted; by annotated illumination); shadow pairs whose dark (shadowed) and bright
+    (lit) pieces land in one group (weighted and counts; over ends in different pieces, and over ends in different
+    regions).
+  - **Precision:** m grouped (weighted, counts; lightness-like and chromatic), d_L grouped (count, rate), and the
+    pooled false-link rate on m ∪ d_L (unweighted).
+- **Selection (train, point estimates):** admissible iff the pooled false-link rate ≤ 0.05. Among admissible configs,
+  the highest d_R coverage; ties: the higher weighted shadow-pair coverage, then the smaller τ_c, then the smaller δ.
+- **Confirmation (val, CIs):** the pick's val pooled false-link rate ≤ 0.05 and the lower CI bound of its val d_R
+  coverage > 0. Reported on val and on val without taiwei_cui_084; the registered confirmation is on all of val.
+- **On the same tables:** Phase 8k's best (tc2_d0.5, outputs/phase8k/groups), and the witness-only variant (Phase 8k's
+  pick with every unwitnessed lit–shadow unit link set to ∞, Phase 8k's cannot-links and validation; the witness test as
+  Phase 8l Part 5).
+
+### Part 3: anchor demand
+
+- As Phase 8k Part 5 (amended), with each piece's level = the per-channel **median** of ℓR over its core pixels (the
+  solution bundle's eligible mask).
+  - c_g = the weighted geometric median of the group's anchoring pieces' levels (ω = core count).
+  - o_u = RMS over channels of (ℓR_u − c_g), for every piece in a group with ≥ 2 such pieces.
+- Against the flattening reference's and D1's saved solutions (read-only). Done for the pick, and for Phase 8k's best
+  for comparison.
+
+### Part 4: annotation queue (generated only; nothing is labelled)
+
+- **Candidates** (train images, the pick):
+  - "linked": a stage-2 join (S into L's group);
+  - "near": a lit–shadowed cluster pair passing the witness requirement or not, with stage-2 distance in (1, 1.5].
+  - Each candidate becomes one piece pair: an anchoring lit piece of L and an anchoring shadowed piece of S in
+    different S2 regions, drawn uniformly (no such pair: dropped).
+- **Draw:** 75 linked and 75 near, uniformly without replacement over all train candidates, with numpy rng(0); if one
+  kind has fewer, all of it is taken and the total is reported. The 150 are shuffled with rng(1).
+- **Crops:** the tone-mapped image (common.tone). For each piece, its bounding box padded by 32 px (at least 128 px),
+  with the piece outlined. The two crops are scaled to 256 px high and placed side by side (lit left), and written to
+  queue/<item>.png.
+- **queue/queue.csv:** item, stem, crop file, lit piece id, shadowed piece id, and an empty label column (same material /
+  different material / unsure). queue/key.csv (kept apart) holds the decision and the distance components.

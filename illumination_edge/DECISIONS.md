@@ -8452,3 +8452,94 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - `part5.json`: `cc7b78fa82731d6e7f0103aed2ef366c13b7a9679282c67dd90580df1e480226`
   - `part5.md`: `f32821021a7339e195b44bb491c1adfd6e312dc2747b2386a74bdf2c932b1869`
   - `tau.json`: `c5db94363723fe4ae666c412eab8478ffdfd6175ca77abc8e1e4df822481853d`
+
+## 2026-11-30: Phase 8m (parallel): rulings on Phase 8l, scope and registration (recorded before the first labelled computation)
+
+- **Rulings (owner):**
+  - Dropped as cues: texture continuity, shadow direction, depth excess.
+  - Adopted for linking: the witness rule. A lit-to-shadow link is allowed only if the image contains a direct witness
+    for that material, i.e. adjacent lit and shadowed pieces across a confident shadow edge.
+  - The cannot-link operating point is 1% shadow false positives, using score v4 plus the shadow detector's
+    constrained sidedness features, refit under the Phase 8l protocol.
+- **Scope (owner-approved; nothing adopted):**
+  - Part 1: two-stage grouping. Same-light clusters of fine pieces by complete linkage, then witnessed lit-to-shadow
+    links between clusters. Grid τ_c ∈ {2, 1} × δ ∈ {0.3, 0.5}.
+  - Part 2: coverage and precision. Selection on train (max distant same-material coverage, pooled false links
+    ≤ 0.05), confirmed on val. Phase 8k's best and the witness-only variant are on the same tables.
+  - Part 3: anchor demand with pieces at their median level.
+  - Part 4: an annotation queue of 150 train piece pairs (generated only, nothing labelled).
+  - Val is reported with and without taiwei_cui_084. Branch prep-8m from prep-8l ae59a4b; CPU only.
+- Definitions: METRICS.md "Phase 8m (parallel)".
+- **Choices (mine), registered with the definitions:**
+  - Stage 1 links only lit–lit and shadowed–shadowed pieces; uncertain pieces stay singletons. Small pieces join
+    clusters but never anchor them (Phase 8k's rule).
+  - A cluster's level, ISD, covariance, noise and texture are medians over its anchoring pieces.
+  - Stage 2 is greedy, by ascending distance, and has no chaining:
+    - each shadowed cluster joins at most one lit cluster;
+    - a join is refused if any piece-level cannot-link connects it to the group.
+  - "A witness for that material": a witness whose lit piece is in, or passes the same-light test with, the lit
+    cluster, and whose shadowed piece is in, or passes it with, the shadowed cluster.
+  - Confident shadow edges use the refit score's out-of-fold logits, with Phase 8l's rule: ≤ the 5% threshold − 2,
+    contours ≥ 64 px.
+  - The witness-only variant = Phase 8k's pick (tc2_d0.5) with unwitnessed lit–shadow unit links cut.
+  - The queue's near-threshold rejects are lit–shadow cluster pairs whose stage-2 distance is in (1, 1.5]. Whether a
+    pair was linked is kept in a separate key file, so the labelling sheet does not reveal it.
+
+## 2026-11-30: Phase 8m (parallel): results, Parts 0–4 (branch prep-8m; nothing adopted)
+
+- **Summary:**
+  - Two-stage grouping puts the lit and shadowed sides of shadow pairs in one group about 5× as often as Phase 8k
+    (train 0.086 against 0.018), at the same precision.
+  - Distant same-material coverage does not move (0.028 on train), and val does not confirm the pick, with or without
+    taiwei_cui_084.
+- **Part 0, score v5** (v4 + constrained sidedness, pooled 80):
+  - AUC 0.894 [0.867, 0.920]; recall 0.169 / 0.438 at 1% / 5%; realised shadow FPR 0.005 / 0.042. v4: 0.876,
+    0.126 / 0.448, 0.003 / 0.045.
+  - Hard material edges: 0.151 / 0.356 at 1% / 5% (v4 0.101 / 0.321).
+  - Contours marked at 1%: 12.1% (42), 13.7% (38). Confident shadow contours: 7.8% / 5.8%.
+  - 4,985 RAG edges are cut by the 1% marks.
+- **Part 1, stages** (all 80, tc2_d0.5):
+  - 13,068 clusters (9,696 lit, 3,372 shadowed; 10,363 with ≥ 2 pieces) and 593 witnesses.
+  - 3,130 stage-2 candidates; the validator cuts 60, and 522 joins are made.
+- **Part 2, selection:** all 4 configs are admissible; **pick tc2_d0.5**.
+
+  | train, ends in different regions | Phase 8k best | witness-only | pick tc2_d0.5 |
+  |---|---|---|---|
+  | pooled false links m ∪ d_L | 0.004 | 0.005 | 0.005 [0.002, 0.010] |
+  | m false links (count) / d_L false links | 5 / 0 | 6 / 0 | 6 / 1 |
+  | d_R coverage | 0.028 | 0.026 | 0.028 [0.013, 0.045] |
+  | d_R coverage, different light | 0.014 | 0.007 | 0.010 |
+  | lit and shadowed pieces of shadow pairs grouped (w) | 0.018 | 0.034 | 0.086 [0.047, 0.131] |
+  | the same, ends in different regions (w) | 0.015 | 0.010 | 0.049 [0.017, 0.093] |
+
+  - **Val:** pooled false links 0.000; d_R coverage 0.013 [0.000, 0.031]; lit and shadowed pieces grouped
+    0.180 [0.030, 0.377]. **Not confirmed** (the CI's lower bound is 0).
+  - Without taiwei_cui_084: d_R coverage 0.014 [0.000, 0.033], lit and shadowed pieces grouped 0.181, also not
+    confirmed.
+  - The 42 / 38: pooled false links 0.002 / 0.008; d_R coverage 0.026 / 0.018; lit and shadowed pieces grouped
+    0.071 / 0.147.
+- **Part 3, anchor demand** (pieces at their median, all 80):
+  - Pick: D1 median 0.043, p90 0.466; flattening reference 0.044 / 0.344.
+  - Pick's lit–shadow groups: D1 0.111, flattening reference 0.075 (4,519 pieces).
+  - Phase 8k's best under the same measure: D1 0.043 / 0.553. Witness-only: 0.041 / 0.469. D2's recorded figure was
+    0.39 / 1.03.
+- **Part 4, annotation queue** (generated, nothing labelled):
+  - 150 piece pairs from 46 train images (75 linked of 383 available, 75 near of 15,846), shuffled.
+  - The crops show both pieces, outlined, with their surroundings. queue.csv has an empty label column; key.csv
+    holds the decisions.
+- **[flag, mine]** Stage 2 does what it should: lit–shadow joins are now witnessed, validated and non-chaining. But
+  coverage of distant same-material pairs is capped by stage 1: complete linkage still splits a material into many
+  small same-light clusters (13,068 clusters for 71k pieces), and distant pairs fall in different clusters.
+  - The queue labels will show whether the stage-2 decisions are right, before the stage-1 thresholds are loosened.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8m/, not in git; groups in groups/<config>/, queue in queue/):
+  - `score.json`: `55ca91f03d768b2ebbcdac91a24d93c7f826674220ec96ead3570116e7dddfee`
+  - `score.md`: `3868653e1f7f23859e6a34bacca976156ac6a9b3919cf0f3a4e6321761943ccb`
+  - `marks_v5/manifest.json`: `ebec33b222e941b2708063f731853ab229ba2c62cdb77190ab5950e1a267c20f`
+  - `part1_2.json`: `69154c60a31937715b66cc431f377f510ec4f27d1e53dec20cac0ec615c113e6`
+  - `part1_2.md`: `92db424bf458f320cb1bfb9a9fb467047f8933d4004be92053d51687147ecc1c`
+  - `records.json`: `98d5598b9f2f7020263a85e92468cb3fa535e7908854b90f3a0978770f1e0d30`
+  - `part3.json`: `3344c9f2ab93ffc786d1562da68ac0fded0d3bcf3d03ddf476dd6207ef345f89`
+  - `part3.md`: `eb704e0e8e5ba994a9814462b02f4f6915879b6952edc1ae6398cc9be631d4fd`
+  - `queue/info.json`: `657bf17331cd45affcdac7ab1dfdadd3e0b917d8e7d2ca9aa1c6ac8afbc78edf`
+    (queue.csv `ba95e96e2f4e17cf832c4a730078737985253228d28b86cd2346fafe954bf712`, key.csv
+    `4262aea37e567ba0fa849918fb69c0ceed3f6d25ade27fb115a95a64e522fa71`)
