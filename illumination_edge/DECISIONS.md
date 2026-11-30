@@ -7701,3 +7701,53 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
   - numbers.json `6fac8b006e99b82b0d1ca2e5adaca5751999724fd4b8ae5aff8336ff30512140`
   - tables.md `e5f3b06e46e94e0e20b2aab5fecc0eae193933546db5a30c526fd462ad8c2ff9`
 - The test split was never graded.
+
+## 2026-11-30: Correction check of taiwei_cui_084's upper-rail-line pairs (owner request; read-only; branch training)
+
+- **Registration and code.** Registered in METRICS.md "Check of taiwei_cui_084's shadow pairs by group" before
+  computing.
+  - Tool: training/tools/check084_groups.py (commit 12b8ff6). An annotation-reader fix (5f49763) went in before the
+    only completed run.
+  - Part L stayed paused throughout.
+- **Checks.**
+  - All 97 shadow pairs' ends, r and lit end in metrics/annotations/taiwei_cui_084.json equal the grader's records.
+    The annotation frame is the grader's image, 1023 × 768.
+  - The groups equal diag084's: 51 / 33 / 6 / 7.
+  - The network and optimum fail counts reproduce numbers.json.
+- **Correction (2026-11-30)** to prep-8n's DECISIONS entry "Phase 8n (parallel)", Task 2, upper rail line. The
+  statement read: "In the crops, the lit end sits on the grey concrete ledge above the dark line, and the other end
+  on the blue paint." It is wrong.
+  - **What is true:** on all 51 pairs the lit end (A) is on lit blue paint, and the dark end (B) is inside the thin
+    dark-blue line.
+  - **Patches:** every patch is 3 × 3 (r 1), with no offset and 9 valid pixels.
+  - **Where the ends sit:**
+    - All 51 A patches have 9 lit-paint pixels and no ledge pixel. Their patch median is a median 0.06 from the
+      local lit-paint reference and 1.59 from the ledge reference.
+    - All 51 B patches are nearest the dark-blue reference: median distance 1.17, against 2.94 to the ledge. Two B
+      patches have 1 and 2 ledge pixels; the other 49 have none.
+    - No patch touches the rail tube.
+  - **Example, t=1794169764230:**
+    - A at (52, 38): median ℓI (7.46, 9.34, 9.84), against lit paint (7.41, 9.31, 9.83).
+    - B at (57, 26): median (6.17, 7.21, 8.11), against dark blue (6.30, 7.32, 8.18) and ledge (8.48, 8.57, 8.60).
+  - prep-8n's DECISIONS.md was not edited here, because a session may be working in that worktree. The correction is
+    left for the owner to apply there.
+- **Relaxation along the segments** (bundle illum_only_regions_v1; minimum w; detected illumination edge crossing):
+  - Upper line: w reaches the floor 0.05 on 48 of 51 segments, and stays at 1 on 2. An illumination edge crosses
+    45 of 51.
+  - Lower band: 0.05 on 33 of 33; crossed on 33 of 33.
+  - Wall cast shadow: 0.05 on 4 of 6, 1 on 1 and 0.96 on 1; crossed on 4 of 6.
+  - Material nodes cross 37 of 51 upper segments, 7 of 33 lower and 5 of 6 wall. Suppressed step nodes cross 11,
+    1 and 3.
+  - **Reading (mine):** the upper line is relaxed as much as the lower band, so a missing relaxation does not explain
+    its failure.
+- **Share of the step left in R** (1 − α, median [IQR]; network step 14,000 / optimum):
+  - upper line 0.98 [0.96, 1.00] / 0.94 [0.71, 1.00];
+  - lower band 0.22 / 0.03;
+  - wall 0.23 / −0.01;
+  - steps 0.07 / −0.04.
+- **Region membership** (from diag084's pairs.csv): both ends share a region in 18 of 51 upper pairs, 16 of 33 lower
+  pairs and 0 of 6 wall pairs.
+- **Outputs** (SHA-256; git-ignored), training/outputs/check084/:
+  - check.json `9515cac7180baec27c8f9b86846623bb4129f2b79ff191e07827b4a541052512`
+  - pairs_upper.csv `3d702f510037a3341af68e18b5debc0820bfb1bf821fd096fbb1af22713f0ceb`
+  - segments.csv `6e7e2d51189208ffbfdadc07a24fefb39deb5a5beadef22090e6565dfbc7be34`
