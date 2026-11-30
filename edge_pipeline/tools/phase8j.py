@@ -2221,6 +2221,98 @@ def cmd_part16(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- Part 17: the combined bundle
+COMPONENTS = ("marks", "rsub4", "minlen16", "occlusion", "glossy")
+
+
+def combo_config(drop=None):
+    from edge_pipeline.resolvers.h35sb_glossy import cache_dir
+    P16 = json.loads((OUT / "part16.json").read_text())
+    rule = "score5_or_bound" if P16["bound_joins"] else "score5"
+    use = [c for c in COMPONENTS if c != drop]
+    cname = "illum_only_regions_v1_band2-4_combined" + (f"_minus_{drop}" if drop else "")
+    res, pol, rep = [], [], {}
+    if "glossy" in use:
+        res += ["  - name: h35sb_glossy          # Phase 8j Part 17: glossy-only loosened release (radius 8, tau 2.5)", "    enabled: true", "    params:",
+                "      radius: 8.0", "      tau: 2.5", f"      cache_sha256: \"{file_sha256(cache_dir(8.0, 2.5) / 'manifest.json')}\"", ""]
+    if "marks" in use:
+        res += sm_res(rule)
+    if "minlen16" in use:
+        pol.append("min_relax_len: 16                    # Phase 8j Part 17")
+    if "occlusion" in use:
+        pol.append("extra_material: occlusion             # Phase 8j Part 17")
+    if "rsub4" in use:
+        rep["r_sub:"] = "r_sub: 4.0                              # Phase 8j Part 17"
+    head = (f"Phase 8i's narrow band plus the Phase 8j combination ({', '.join(use)}; marks rule {rule})" + (f", leave-one-out without {drop}" if drop else "") +
+            " (Phase 8j Part 17, parallel).")
+    return cname, make_config(cname, head, band=False, src_path=NARROW_CFG, resolvers=res, policy_lines=pol, replace=rep)
+
+
+def cmd_part17(a):
+    import phase6_ab as P6
+    T = labels()
+    hs = dict([combo_config()] + [combo_config(c) for c in COMPONENTS])
+    combo = "illum_only_regions_v1_band2-4_combined"
+    cn = sorted(hs)
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    res = pool(_b_eval_one, [(s, t, T[(s, t)], cn, (NB, NARROW_CFG)) for s, t in jobs], a.workers)
+    forms = P6.forms()
+    rows_ = (("recall_pf", "recall"), ("conf_long_pf", "confusion"), ("recall_cont", "recall (cont.)"), ("conf_long_cont", "confusion (cont.)"),
+             ("conf_long_pf_within_lightness", "conf. lightness m"), ("conf_long_pf_within_chromatic", "conf. chromatic m"))
+    S = dict(config_hash=hs, per_set={}, w_sha256={r["stem"]: {nm: x["w_sha256"] for nm, x in r["arms"].items()} for r in res},
+             regions_equal={nm: int(sum(r["arms"][nm]["regions_equal"] for r in res)) for nm in cn})
+    L = ["# Phase 8j Part 17: the combined bundle (narrow band + score v4 marks at 5% + switch-off 4 px + short contours off + occlusion evidence + glossy release)", "",
+         "Δ weighted [paired 95% CI] (unweighted). Merged-band rule; the contour rule's confusion Δ last.", ""]
+    for k, R in sets_of(res).items():
+        agg = lambda nm: dict(by_class={c: float(sum(r["arms"][nm]["by_class"][c] for r in R)) for c in ("A", "B", "C", "D", "E", "none")},
+                              glossy_missed=float(sum(r["arms"][nm]["glossy_missed"] for r in R)),
+                              relaxed_share=float(np.mean([r["arms"][nm]["relaxed_share"] for r in R])), relaxed_share_lt1=float(np.mean([r["arms"][nm]["relaxed_share_lt1"] for r in R])))
+        E = dict(combo_vs_base=rows_eval(R, combo, NB, forms), loo={c: rows_eval(R, f"{combo}_minus_{c}", combo, forms) for c in COMPONENTS},
+                 arms={nm: agg(nm) for nm in [NB] + cn})
+        idx = HA.boot_index(len(R))
+        E["base_rates"] = HA.rate_table(HA.per_image([r["arms"][NB]["merged"] for r in R], forms), idx)
+        E["combo_rates"] = HA.rate_table(HA.per_image([r["arms"][combo]["merged"] for r in R], forms), idx)
+        S["per_set"][k] = E
+        b, c_ = E["base_rates"], E["combo_rates"]
+        L += [f"## The {k}", "", f"Narrow base: recall {b['recall_pf']['w']['value']:.3f}, confusion {b['conf_long_pf']['w']['value']:.3f}. "
+              f"Combined: recall {c_['recall_pf']['w']['value']:.3f}, confusion {c_['conf_long_pf']['w']['value']:.3f}.", "",
+              "| comparison | " + " | ".join(lab for _, lab in rows_) + " | confusion, contour rule |", "|" + "---|" * (len(rows_) + 2)]
+        for lab_, DD in [("combined vs narrow base", E["combo_vs_base"])] + [(f"without {c} − combined", E["loo"][c]) for c in COMPONENTS]:
+            d = DD["merged"]
+            dcr = DD["contour"]["conf_long_pf"]["w"]
+            L.append(f"| {lab_} | " + " | ".join(f"{d[key]['w']['value']:+.4f} [{d[key]['w']['ci95'][0]:+.4f}, {d[key]['w']['ci95'][1]:+.4f}] ({d[key]['u']['value']:+.4f})" for key, _ in rows_)
+                     + f" | {dcr['value']:+.4f} [{dcr['ci95'][0]:+.4f}, {dcr['ci95'][1]:+.4f}] |")
+        L += ["", "Relaxed m weight by Phase 8h class (A own edge, B release, C collateral, D offset, E other, none = newly relaxed), relaxed area, glossy missed-shadow weight:", "",
+              "| arm | A | B | C | D | E | none | w < 0.5 | w < 1 | glossy missed |", "|---|---|---|---|---|---|---|---|---|---|"]
+        for nm in [NB, combo] + [f"{combo}_minus_{c}" for c in COMPONENTS]:
+            e = E["arms"][nm]
+            lab_ = "narrow base" if nm == NB else ("combined" if nm == combo else "without " + nm.split("_minus_")[1])
+            L.append(f"| {lab_} | " + " | ".join(f"{e['by_class'][c]:.1f}" for c in ("A", "B", "C", "D", "E", "none"))
+                     + f" | {e['relaxed_share']:.3f} | {e['relaxed_share_lt1']:.3f} | {e['glossy_missed']:.1f} |")
+        L.append("")
+    txt = json.dumps(S, indent=1, default=float)
+    (OUT / "part17.json").write_text(txt)
+    L.insert(1, "")
+    L.insert(2, f"part17.json SHA-256 `{hashlib.sha256(txt.encode()).hexdigest()}`.")
+    (OUT / "part17.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
+def cmd_bundles17(a):
+    E = json.loads((OUT / "part17.json").read_text())
+    c = "illum_only_regions_v1_band2-4_combined"
+    jobs = SRC.jobs_42() + SRC.jobs_38()
+    r1 = pool(_b12_bundle_one, [(c, s, t, str(OUT / "bundles17" / c)) for s, t in jobs], a.workers)
+    keys = ("reader_ok", "env_hash_is_lock", "fixed_identical", "only_expected_differ", "w_equals_eval")
+    for r in r1:
+        r["w_equals_eval"] = E["w_sha256"][r["stem"]][c] == r["w_sha256"]
+    S = {c: dict(n=len(r1), config_hash=E["config_hash"][c], **{k: sum(r[k] for r in r1) for k in keys}, arrays_differing=sorted({k for r in r1 for k in r["differ"]}),
+                 sha256_sorted_content_hashes=hashlib.sha256("\n".join(sorted(f"{r['stem']}:{r['content_hash']}" for r in r1)).encode()).hexdigest())}
+    S["pass"] = all(S[c][k] == len(jobs) for k in keys)
+    (OUT / "bundles17.json").write_text(json.dumps(dict(summary=S, run1=r1), indent=1))
+    print(json.dumps(S, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -2228,7 +2320,7 @@ def main():
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     sub.add_parser("pooled")
-    for n in ("part12", "bundles12", "part14", "part15", "part16"):
+    for n in ("part12", "bundles12", "part14", "part15", "part16", "part17", "bundles17"):
         p = sub.add_parser(n)
         p.add_argument("--workers", type=int, default=24)
     p = sub.add_parser("extcombined")
@@ -2238,7 +2330,7 @@ def main():
     p.add_argument("--workers", type=int, default=24)
     a = ap.parse_args()
     dict(band=cmd_band, gate6=cmd_gate6, part5=cmd_part5, samprep=cmd_samprep, part1=cmd_part1, part2=cmd_part2, bptime=cmd_bptime,
-         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext, extcombined=cmd_extcombined, part12=cmd_part12, bundles12=cmd_bundles12, pooled=cmd_pooled, part14=cmd_part14, part15=cmd_part15, part16=cmd_part16)[a.cmd](a)
+         part4=cmd_part4, bundles4=cmd_bundles4, check7g=cmd_check7g, part6=cmd_part6, part7=cmd_part7, part8=cmd_part8, part9=cmd_part9, part11=cmd_part11, ext=cmd_ext, extcombined=cmd_extcombined, part12=cmd_part12, bundles12=cmd_bundles12, pooled=cmd_pooled, part14=cmd_part14, part15=cmd_part15, part16=cmd_part16, part17=cmd_part17, bundles17=cmd_bundles17)[a.cmd](a)
 
 
 if __name__ == "__main__":
