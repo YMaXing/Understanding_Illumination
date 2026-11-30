@@ -7408,3 +7408,133 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - In the method baseline's U-Net loss, the dead-zone anchors are set at each step to their exact minimiser, without
     gradient (the analogue of the old term's region quantile).
   - The method baseline trains first.
+
+## 2026-11-30: Phase 7l results: no non-flattening configuration beats trivial at τ* = 0.30; the flattening reference does, but its first U-Net does not (branch training)
+
+- **Summary:**
+  - τ* = 0.30, from the noise floor alone.
+  - At τ*, only the old flattening term beats trivial on val. No continuity-based configuration qualifies: not D1, D2,
+    Part J, nor coarse flattening.
+  - The one network trained (the flattening reference) is far from its own per-image optimum: val Split 0.570 against
+    0.387, and a loss 39% (train) and 61% (val) above the optimum per image, at the median.
+  - At τ 0.10 everything, the per-image optima included, is worse than trivial.
+- **Code** (all committed before its run, except the Part D linking, run a few minutes before its commit 6042f43;
+  the code was unchanged):
+  - d977bb1 (Parts A–B), b4ba081 (amendment; Part C runner), 6042f43 (linking from prep-8j d66d4e5, whole files:
+    edge_pipeline/linking.py, split_trace.py);
+  - 74ff7c9 (pd_mat group mode, D2, revised tests); ac93353, 018b774 (Parts G, H); dfd0b1b (pd_smooth, Part I);
+  - ad40fa4 (phase7f_runs --out); f42d5d2 (U-Net).
+  - No existing solver mode changed. The pinball path is bit-identical to b4ba081 after 500 steps; pd_param.py and
+    pd_fast.py are untouched.
+- **Part A:** τ* = 0.30 (entry above).
+- **Part B, the flattening reference's old term** (Phase 7d's 18 saved configurations at τ*):
+  - The τ 0.10 Splits equal Phase 7d's exactly on all 18.
+  - Chosen: illum_only λ_m 1 (train Split at τ* 0.397). Val Split(chosen) − Split(trivial) at τ* = −0.115
+    [−0.180, −0.062]: **confirmed.**
+  - Train Splits at τ* run from 0.397 to 0.471 over the 18. At τ 0.10 all 18 are 0.600–0.731, worse than trivial.
+- **Part C, the grey term:**
+  - a·n + grey at illum_only λ_m 1 gives train Split at τ* 0.396 (val 0.387), against 0.397 for a·n: **kept.**
+  - Val difference from trivial −0.113 [−0.176, −0.062]: **confirmed.** This is the flattening reference.
+  - Its failure rates at τ*: shadow 0.216 / 0.259, material 0.576 / 0.515 (train / val).
+  - It is reference only (amendment).
+- **Part D:**
+  - **D1** (Vb__D32__clip, all 80): train 0.516 [0.476, 0.558] and val 0.523 [0.487, 0.570] at τ*; val difference from
+    trivial +0.023 [−0.013, +0.069]: **does not qualify.**
+    - At τ* it fails shadows 0.705 / 0.776 and material pairs 0.327 / 0.269.
+    - No run converged at 30,000 (median gap 0.93).
+    - 86% of the used samples were on the ±4 px patch fallback.
+  - **Linking:** the reproduction check passes on all 7 recorded Phase 8b figures.
+    - Train: 4,938 of 11,514 regions in 994 multi-region groups.
+    - Val: 1,626 of 3,779 regions in 346 groups.
+  - **D2** (D1 + group anchors, λ_g 1): train 0.584 and val 0.585 at τ*; val difference from trivial +0.085
+    [+0.037, +0.130]: **does not qualify.**
+    - D2 − D1 in Split at τ*: +0.068 [+0.051, +0.086] train, +0.062 [+0.016, +0.102] val.
+    - Long-range improves (−0.070 / −0.022), but material failures rise by 9 points.
+    - Snapshots at τ*: 0.580 / 0.584 / 0.584 train at 10k / 20k / 30k. The gap at the cap: median 0.95, range 0.63–1.07.
+    - 69% of regions with core pixels are in multi-region groups (85% of core pixels).
+  - **D2 unit tests:** the first versions failed on the test's design, not the solver (diagnosis in the addendum entry);
+    the revised tests pass.
+- **Part F, D1 convergence on the 6 images (cap 150,000):**
+  - Split at τ* is 0.487 / 0.481 / 0.474 / 0.469 at 30k / 60k / 100k / 150k: an improvement of 0.018. That is ≤ 0.02, so
+    the registered reading ("30,000 understates continuity-based losses") is **not** recorded.
+  - At τ 0.10: 0.649 → 0.644. The median shadow residual stays at 0.21.
+  - The gap falls from 0.76–1.06 to 0.22–0.77; no image converged.
+- **Part G** (69 rows on the 6 images at τ*):
+  - The top 15 are all old-term (flattening) runs. Best: Phase 7e a·n λ_m 0.3 at 0.371; the flattening reference is
+    9th at 0.400.
+  - The best non-flattening run is 16th: Phase 7f fpr0.1__lc10__la0.1__e0.5 at 0.453. Thirty non-flattening runs sit
+    below trivial on the 6. D1 is 33rd at 0.487.
+  - At τ 0.10 all 69 rows except trivial are worse than trivial (0.60–0.74).
+- **Part H** (D2 diagnosis):
+  - Few material pairs join one group: 20 of 2,067 at τ*. D2's damage is mostly to pairs in different groups:
+    failures 0.255 → 0.374 at τ*.
+  - The damage does not concentrate at regions with mixed lit and shadowed area: +0.09 there against +0.16 elsewhere.
+  - The anchor's implied lighting offset: median 0.39, p90 1.03 over 6,557 anchored regions.
+  - [flag, mine] The registered "shadowed" definition is unreliable: the flattening reference's lighting carries
+    material variation, and it classes 4,517 of the 6,557 anchored regions as fully shadowed.
+- **Part I, coarse flattening on the 6** (against the flattening reference's 0.400 at τ*):
+  - σ 4: 0.445; σ 8: 0.602. **Neither beats it**, so neither runs on 80.
+  - Smoothing lowers Leak and Long-range but raises the material leak (median 0.28 / 0.40 against 0.22).
+- **Part J, the best non-flattening configuration on all 80:** train 0.526 [0.487, 0.565] and val 0.544
+  [0.492, 0.595] at τ*; val difference from trivial +0.044 [−0.011, +0.093]: **does not qualify.**
+  - Snapshots: train 0.516 / 0.521 / 0.526 at 10k / 20k / 30k.
+  - Failure rates at τ*: shadow 0.669 / 0.732, material 0.383 / 0.356.
+  - Gap at the cap: median 0.92.
+- **Part E, the U-Net** ("flattening reference": the Part C loss; the only network trained, since J did not qualify
+  and coarse flattening did not beat the reference):
+  - Training: 20,000 steps, 39.3 min (median step 0.091 s), peak GPU memory 3.74 GiB.
+  - Selected checkpoint 14,000: the lowest val Split at τ* is 0.570, tied with step 18,000 and broken to the earlier
+    step. Val Split at τ* ran from 0.651 at step 1,000 down to 0.570.
+  - **The network vs the per-image optimum of the same loss:**
+
+    | | U-Net train | per-image train | U-Net val | per-image val |
+    |---|---|---|---|---|
+    | Split τ* | 0.433 [0.403, 0.461] | 0.396 | 0.570 [0.451, 0.661] | 0.387 |
+    | Split τ 0.10 | 0.788 | 0.713 | 0.881 | 0.678 |
+    | shadow fail τ* | 0.099 | 0.216 | 0.416 | 0.259 |
+    | material fail τ* | 0.767 | 0.576 | 0.723 | 0.515 |
+    | Leak τ* | 0.034 | 0.066 | 0.042 | 0.054 |
+    | Long-range τ* | 0.057 | 0.250 | 0.295 | 0.362 |
+
+  - Paired Split difference (U-Net − per-image optimum) at τ*: +0.037 [−0.000, +0.075] train, +0.182 [+0.099,
+    +0.257] val. At τ 0.10: +0.076 [+0.033, +0.118] train, +0.202 [+0.145, +0.266] val.
+  - Val difference from trivial at τ*: +0.070 [−0.047, +0.166]. Val was the checkpoint-selection set, so this is
+    optimistic.
+  - Per-image loss gap (U-Net − optimum) / optimum: median 0.39 (p90 0.57) train, 0.61 (p90 1.55) val.
+  - The continuous errors (train medians): shadow 0.124 against 0.076; material leak into lighting 0.452 against
+    0.254.
+  - Glossy vs non-glossy at τ*: train 0.437 vs 0.434; val 0.531 vs 0.586.
+  - [flag, mine] Reading: the network flattens more than the loss's optimum. It passes more shadow pairs on train and
+    fails many more material pairs. It sits well above the optimum's loss, and it generalises poorly to val
+    (0.433 → 0.570).
+- **Outputs** (SHA-256; outputs/ is git-ignored, not added), under training/outputs/phase7l/ unless stated:
+  - noise.json `8b40e8084570f8814b60e3d343d0f9e8f43b954ca330508a73120b9298e9ae9b`
+  - oldterm.json `93bd44b03297c5008484e6f631d1625ed383ddce5b66c3937a0a382cc84660d4`
+  - model_C_an_bg__illum_only__lam1.json `e1f43ecb91b822fea29f5ccfe90b364e16f2aa05180e8e2f3504b38c299bb579`
+  - model_D1.json `82728f76e9542fa26cc208cd536a583dee37fbc5b40f49ca75b010b441d23559`
+  - model_D2.json `3cfab84d49695e447e2659622fac3258d093a1885a4f666b7c8e26b7d41f500d`; model_D2_it10000.json
+    `5ae97be348bbf18d35f4515b3184bfe4e8a849cac412865a42cc392321bb1565`; model_D2_it20000.json
+    `6dc66d29b1aeae3d60d97ff17862583196b778fc9f63e4cc0f711ab52b2d2ea1`
+  - compare_D2_vs_D1.json `e3141b920e70eab2e3c5242c0bf2fe7ab7a6d055c68ac0056a1d4ab4683f922f`
+  - edge_pipeline/outputs/phase7l/linking.json `b7f35cf1a9ed2f9dd715c30ef6f2b409bc899802a88420896e9c6a3848d706aa`
+  - six_F_D1_it30000.json `4e162984b23a379208e3e8fd88cfa199889407564f61e666bef4192f7dbc58dc`; it60000
+    `deb850d8a4ea9dae5fb0bea650e17d0c8361b164ef2c32a81c090422476f6a79`; it100000
+    `c6b849004e68b3e0992e2ad18b92b15108e22def7d062cabdf406f4c1ea4bb74`; it150000
+    `b83d3abe49f18e9c0dad3393b509d84a41e5fe593211d0f604bc5e077d230f12`
+  - partG.json `a46997c722fadbb1c6d268914e570faf8e5405bdb3161cbfb28673c7a4571cd7`
+  - partH.json `646e64cc6b0144fcb8c056835855afc71d17a994851344cdf1a4aecd3f16d0c1`
+  - six_I_sigma4.json `d3e08ba4d518f9fa8c105f49dff843e54479104a3eed8fb97730c517543b0c84`; six_I_sigma8.json
+    `b19511d6129fcb33d9070e578d0df8190b6474774d83e38cc27edbbde27e2fca`
+  - model_J.json `71b5342e3a13f3fd526ffb60ff19e3a471f297c46af30bb0949cb143d756ac42`; model_J_it10000.json
+    `49682c11d188ab296f787d3b0e6af8111b013b16eb367915b12753f29bc951dd`; model_J_it20000.json
+    `fdd348fec449557df7ee4646e6c1a439650c44a0dc82d9e0e8d8545d92db11e3`
+  - model_U_flat.json `9bd0bd31286b4b3332d277bf1a5a5e0e7a94af192c4c364e866d9a9ab7637045`;
+    compare_U_flat_vs_C_an_bg__illum_only__lam1.json `a6238ccc5d8aea47ba5b913471a56412ec9164265e8fbfd2d9fc2ee309bf10ad`
+  - unet/flattening_reference/: val_grades.json `ec0aefe1260f362d0cd1f4ae142a7d185121b9e7a9413d24afc6adee483bd56f`,
+    selection.json `7390e5a00c4ed75572fa958c908d461604c2725d9bcf011540045336ad62f78f`, train.json
+    `42e3caa98141b0d3784173a66785c13cb813bfd57dea9ee75a43df56754caef9`, ckpt_14000.pt
+    `508cb4abcbc2ff4d0ccb9983de80381b0e70138877092d9226b67cff0ea1879f`, final_14000/losses.json
+    `d4585d0a5a7703441220cb50c1d6ff0e216d2326053c5edc57602c8d14e81431`
+  - Per-pair grades (grades/, 28 files): the SHA-256 of their sorted sha256sum listing is
+    `fb3dfad8224478083871a7e73a2f0e9a7f934f0fa80e20ed7b8480718d0f4b87`.
+- The test split was never graded. Stopped after Part E.
