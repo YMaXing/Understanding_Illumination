@@ -7671,3 +7671,33 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
   `9874a8a7fcc820ccc3c81dda0c5ac285f0d55138ff4a77209c1c14a0ff6b94f4`; review/*.png, the SHA-256 of their sorted
   sha256sum listing `db5a139aa26ef592cf1558b6a3301c917cb88b0827ca5997324e0c7eabe1548e`.
 - The test split was never graded.
+
+## 2026-11-30: Report and maps of the first training run, for the project lead (owner priority task; branch training)
+
+- **Scope.** This interrupts Part L. The config-4 solve was paused with SIGSTOP after its 4th image finished, and is
+  resumed afterwards.
+  - Saved outputs only; no new experiment. Train and val graders only.
+  - Code: tools/report_first_run.py (commit 04d0bb2), plus an overlay colour fix (c756d67) before the final run.
+- **Inputs.** Predictions are formed as tools/phase7m_part0.py forms them:
+  - the U-Net step 14,000 (final_14000);
+  - the per-image optimum C_an_bg__illum_only__lam1;
+  - D1;
+  - the grader's all_R, all_L and blur_L.
+- **Checks.**
+  - Every train and val headline value, with its CI (Split, Leak, Long-range, ER_i, ER_m at τ 0.10 and 0.30), equals
+    Part 0's report.json to 1e-12, for all 6 methods.
+  - numbers.json was byte-identical across the two runs.
+- **New numbers: val without taiwei_cui_084, at τ\*.**
+  - Split: U-Net 0.537 [0.429, 0.634]; optimum 0.376 [0.309, 0.436]; D1 0.526; trivial 0.500.
+  - Paired difference against trivial: optimum −0.124 [−0.190, −0.064]; U-Net +0.037 [−0.071, +0.139].
+- **Map images.**
+  - All 20 val images, plus 8 train images from default_rng(20261130): acharya_mrudula_048, amir_adnan_000,
+    amir_adnan_071, baskar_akilan_013, gade_surabhi_003, taiwei_cui_082, visaria_keval_003, visaria_keval_025.
+  - Display rule: exp, then divide by the map's own 99th percentile and clip; area-resize to 640 px in linear light;
+    sRGB; JPEG quality 85.
+- **Outputs** (SHA-256; git-ignored, not added), in training/outputs/report_first_run/:
+  - report.md `4eb1cda4d12cc02e84b356aed01c4835b0d8e81facc660a102e9075eebe1d9ad`
+  - maps.html (15,493,027 bytes) `f9480a57acd16c93a31b7df942a2a669c995c122144bb6ef758fc5625828fdcf`
+  - numbers.json `6fac8b006e99b82b0d1ca2e5adaca5751999724fd4b8ae5aff8336ff30512140`
+  - tables.md `e5f3b06e46e94e0e20b2aab5fecc0eae193933546db5a30c526fd462ad8c2ff9`
+- The test split was never graded.
