@@ -2597,3 +2597,50 @@ A bin has DETECTION HEADROOM if its oracle arm lowers Split at τ\* by ≥ 0.02 
 - **Gate:** if the prediction fails, stop and report. A full run needs its own registration.
 - **Run** on the same 3 images, compared with the fresh frozen solve, as frozen against oracle-all is. All pair flips,
   material and shadow, are reported per image, with the noise floor.
+
+### Addendum 1 (owner, 2026-12-01; registered after step 1 had started, before step 2 and before any smoke run)
+
+- **Decision confirmed:** option 1, the merger-only oracle, as registered above. Main checkout, GPU, train only.
+- **Coverage, added (step 2):** per labelled material contour, the fraction of its length inside a single S1 unit.
+  - A contour pixel is inside a single S1 unit iff every pixel within 1 px of it (its 3 × 3 neighbourhood, the
+    oracle mask's reach) is in one S1 unit of configuration 3's region/s1_units, i.e. no S1 boundary is within 1 px.
+  - Reported: the count of material contours with ≥ 50% of their length inside a single unit, by clutter bin, with
+    the distribution of the fraction.
+  - These contours are out of the merger oracle's reach: no merge decision can separate the two sides of an edge
+    inside one unit (Phase 8q: about 37% of lightness-like false merges, weighted, sit inside one S1 unit). This is
+    stated next to the merger headroom.
+- **Part 1 reading behind Part 3 (code facts):**
+  - S1 has no appearance test. It is a marker watershed on f = max(fine_D / 2, r4 / ln 1.4), where r4 is the σ 4
+    log-luma step response.
+  - D_μ (the merger's s_uv) is the ISD-projected in-plane log-RGB gap minus α|d∥|. It is near-blind to
+    lightness-like steps, is fixed per unit pair, and has no size cap.
+
+### Addendum 1, Part 3: smoke-test-only S1 arms (registered before running)
+
+- **S1-split oracle** (diagnostic; default off; no method file edited):
+  - In the build process only, the region builder's S1 units (regions.load_s1's output) are replaced by a split
+    copy. Everything else is configuration 3's: the frozen score cache, merger and solver.
+  - **The split:** every S1 unit crossed by a material-labelled contour's oracle mask (the contour dilated by 1 px,
+    as above) is split into the 4-connected components of the unit minus the mask.
+  - **Mask pixels** of the unit are reassigned to an adjacent component with the nearest mean:
+    - layer by layer, by 4-adjacency outward from the unit-minus-mask pixels;
+    - each mask pixel takes, among the components already holding one of its 4-neighbours in the unit, the one whose
+      mean full log RGB (over its valid non-mask pixels) is nearest in Euclidean distance to the pixel's log RGB;
+    - ties go to the smaller component id.
+  - **Reading (mine):** full log RGB, not D_μ's space, because D_μ is near-blind to the lightness steps this oracle
+    targets.
+  - **Ids:** the largest component keeps the unit's id (ties: the lowest first pixel index), and the others get new
+    ids K + 1, K + 2, … in the order of units, then components. Uncrossed units keep their ids. A unit wholly inside
+    the mask is unchanged.
+  - Shadow-labelled contours are untouched.
+  - Images with no material-labelled contour: the bundle must equal configuration 3's byte for byte.
+  - **Gate:** w, w_illum_term, mask/unresolved and the relaxed set are byte-identical to configuration 3's. Only
+    region/\* and group_ids may differ.
+- **S1-split plus merger oracle:** the same split units, with the oracle-all score cache.
+- **Arms on the 3 smoke images:** frozen (fresh solve), oracle-all, the relaxation-decision arm (with its prediction,
+  above), S1-split, and S1-split plus merger. Same solver and cap.
+- **Reported:** per image, every pair flip, material and shadow, at τ\* and τ 0.10, frozen against each arm; full leaks
+  fixed or created; material and shadow failure rates; and the noise floor.
+- **Gates:** stop and report if the relaxation arm fails its prediction, or if neither S1 arm moves any material pair
+  (a pass/fail change at τ\* or 0.10) or any full leak.
+- A full run of any of these arms needs its own registration, with the same headroom rule as the merger arms.
