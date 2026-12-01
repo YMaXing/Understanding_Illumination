@@ -8250,3 +8250,34 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
   - `breakdown.json`: `9edfb0c6a088cb10aea8f3021cb455d3c51e34bbee86c06975c7c3913df025d6`
   - `s1cover.json`: `9d3d5ee7dc8e4b47721a4b3e26f9d950acf27094c946d58d490a2527a7deb61c`
 - **Next, as registered:** step 2's pair coverage (snapshot), the 3 smoke images, then the smoke arms.
+
+## 2026-12-01: Detection headroom oracle: step 2's pair-coverage gate stops the smoke test (6 crossed failing material pairs < 10) (branch training)
+
+- **Pair coverage** (registered step 2; configuration 3's 20k snapshot graded on the 48 train images; segments sampled
+  every 0.5 px against the 1 px oracle masks):
+  - **Population:** 5,496 grader pairs; 1,335 eligible material pairs at τ\*, of which 711 fail.
+  - **Crossing a mask:** 39 pairs.
+    - m: 12 (5 non-clutter fail, 1 clutter fail, 5 pass, 1 ineligible);
+    - i (shadow): 11 (2 fail, 9 pass);
+    - d_R: 14 (8 fail);
+    - b: 2.
+  - **Crossed failing material pairs: 6 of 711** (0.8%), on 5 images: visaria_keval_076 2; acharya_mrudula_048,
+    adke_neel_094, baskar_akilan_068 and taiwei_cui_102 1 each.
+- **Gate (registered; kept by addendum 2): fewer than 10, so stop and report.**
+  - The smoke test did not run, and no solve was made. Its 3 images would have been visaria_keval_076,
+    acharya_mrudula_048 and adke_neel_094.
+- **Reading (mine):**
+  - The labelled hard contours and the annotated pairs barely overlap: the queue chose contours by score confidence,
+    not by pair failures.
+  - Even a perfect merger oracle on these contours could fix, directly, at most 6 failing material pairs (0.8% of the
+    48 images' failing m pairs), plus whatever region changes do to uncrossed pairs.
+  - Under the registered rule (≥ 20% of crossed failing material pairs, or Split −0.02 on the touched images), a bin
+    of 1 or 5 crossed pairs cannot be read.
+- **A first coverage call** ran before the masks were written, because of a path error in my command, and reported 0
+  crossings. It was discarded; the masks were then built, and the coverage recomputed.
+- **Outputs** (SHA-256):
+  - training/outputs/oracle_headroom/coverage_snapshot.json
+    `1158741eddfa89a03e215cd826548cf0791250d7bb491d868cb4739907857de0`;
+  - training/outputs/oracle_headroom/rows/snapshot.json
+    `529760558d3b2ebe9ee0fa08cfd46ade239453eea53c0735513d5013c8c29f61`;
+  - edge_pipeline/outputs/oracle_headroom/masks.json `dc074a457a101958bc858e05b03c48d71bff2f4ac6d9cb4fa996dc5a7373841a`.
