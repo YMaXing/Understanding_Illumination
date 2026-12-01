@@ -2143,3 +2143,105 @@ costs to obtain it.
     - the loss terms and weights;
     - the solver, its stopping rule and its cap;
     - which stages use learned models (the ISD ViT, Depth Anything 3, GeoCalib) and which are hand-designed.
+
+### Part M, amended (owner decision 2026-11-30: the frozen method uses configuration 3, the soft score merger)
+
+Part M now measures the configuration-3 chain. Item 1's base reproduction check is left to finish, because it
+validates the runner. Items 2–4 apply to configuration 3.
+- **A. Import from the prep worktree** (prep branch prep-8f, which holds commits 754f2bc and 3274519).
+  - Whole files are taken from the prep-8f tree with git and committed. Nothing is re-implemented, and each file's
+    blob SHA-1 must equal prep-8f's:
+    - edge_pipeline/edge_pipeline/shadow_score.py, the score features and model functions;
+    - the tools whose functions build the score's inputs: tools/phase8d.py (`_rho_one`, the label-free ρ cache),
+      tools/phase8f.py (`_cs_one`, the per-contour scores) and the prep tool files they import that this branch
+      lacks;
+    - configs/phase8f/C/illum_only_regions_v3_soft_b4_g0.5.yaml.
+  - Package files this branch already holds are not replaced: regions.py, regions_v4.py, regions_v5.py, cues.py and
+    the rest. Where a prep-8f file differs from this branch's, this branch's file is kept and the gate decides.
+  - **Data, copied byte for byte** from the prep worktree's outputs (read-only there), with the sorted SHA-256
+    listing of each folder equal before and after:
+    - outputs/phase8f/score/: choice.json and the chosen model file, which is the fitted score model;
+    - outputs/phase8f/cscores/: thresholds.json, pinned by the config at bf43db4e…, and the 80 per-image files.
+    - The ρ cache outputs/phase8d_rev/rho is already a verified byte copy (Part L configuration 8).
+  - **Gate (all 80 train + val images):**
+    - (a) Configuration 3's bundles, rebuilt here with pipeline.run → writer.bundle_from_run (created
+      2026-11-28T00:00:00, as tools/phase8f.py) into edge_pipeline/outputs/phase7m/bundles/
+      illum_only_regions_v3_soft_b4_g0.5/. Each .npz and .json file must be byte-identical to the prep bundle Part L
+      used (prep phase8f/bundles/C/illum_only_regions_v3_soft_b4_g0.5), so the region arrays are included.
+    - (b) For the runner's new stages: ρ and the contour scores, recomputed with the imported functions into
+      outputs/phase7m/cfg3_gate/. Each npz must be byte-identical to the cache, and each ρ json equal.
+    - (c) The ISD of illum_only_regions_v1 equals that of working_default_regions_v1 bitwise. ρ and the scores read
+      the latter's ISD; the runner gives them the former's.
+    - Any failure stops Part M and is reported.
+- **B. The runner's default becomes configuration 3** (`--config cfg3`; `--config base` keeps the regions-v1 chain).
+  - **New stages after s1, in the runner's process:**
+    - `v1bundle`: the regions-v1 bundle, the old `bundle` stage. Its ISD feeds the next two.
+    - `rho`: tools/phase8d.py `_rho_one`.
+    - `cscore`: tools/phase8f.py `_cs_one`. It uses the fold model for a train image, as the cache was built
+      (out-of-fold), and the full train-fitted model for any other image.
+    - `bundle`: configuration 3's config.
+  - **Redirection:** the module-level output and input folders of those tools (phase8d.RHO and V1B,
+    regions_v4.RHO_DIR, phase8f.CS and V1B, regions_v5.CSCORES) point at the work directory in the runner's process.
+  - **The score manifest:** for an image in the pinned manifest, the pinned thresholds.json is copied verbatim. For
+    any other image the runner writes a manifest equal to the pinned one plus that image's entry, and points the
+    config's score_cache_sha256 at it. Only then does the bundle's provenance differ.
+  - **Reproduction on the same 5 train images**, against Part L's configuration-3 optima
+    (training/outputs/phase7m/L/runs/soft_score_merger_b4_g0.5) and the prep files for ρ, the scores and the bundle.
+    The pass rule is item 1's: x bitwise, or max |Δ log R| ≤ 1e-3.
+- **C. Timing (item 2) and iterations (item 3) on configuration 3.**
+  - The iterations study solves from the gated bundles of A(a). Its 40k snapshot is compared with Part L's
+    configuration-3 optima.
+  - **The iteration count (owner rule):** the smallest cap c in {5k, 10k, 20k, 30k} whose train and val Split at τ\*
+    are both within 0.005 (absolute) of the 60k solve's.
+    - If none qualifies, the current 40,000 is kept and flagged for the owner.
+    - The gap stop (1e-3) stays in place in every case.
+- **D. Methods note:** it describes configuration 3. For the score model it gives:
+  - the features, and which external models they use;
+  - what it was fitted on: train annotations, with out-of-fold scores on train images;
+  - that the same train-fitted model scores val and test.
+  - It is listed as a learned component.
+- **E. Post hoc (labelled as such):** the paired val Split difference configuration 3 − base, at τ\* and 0.10, with
+  and without taiwei_cui_084. It uses Part L's optima and tools/sweep_grade.py paired_split_diff (2000 resamples,
+  rng 0).
+
+## Phase 7m, Part L2 (owner, 2026-11-30; registered before running; runs after Part M)
+
+- **First:**
+  - **The taiwei_cui_084 excluded-strip check** (the "Follow-up" above: dark-end pixels in the strip, the dark
+    region's inclusion and own anchor, the share left in R by class). It has run for the base. It is now run for
+    configuration 3's optimum on configuration 3's loss inputs (tools/check084_groups.py material --config cfg3). The
+    network is not part of it, since it was trained on the base.
+  - **Where the two settings live.** Both are bundle settings, not loss settings:
+    - the relaxation floor is the policy's weight.w_min (0.05). w = clip(T(R_i), w_min, 1), computed in
+      edge_pipeline.policy.evaluate;
+    - the excluded-strip width is the region builder's band_px (2). The band = dist_to(S2 crack pixels) ≤ band_px − 1
+      (edge_pipeline.regions, the masks). band_px is used for nothing else.
+    - So each is recomputed from the stored bundle values, with no full rebuild:
+      - **w at floor f:** policy.evaluate on the bundle's stored graph (graph.EdgeGraph.from_arrays), with
+        weight.w_min = f and a unit w_geom (geometry_term is false).
+      - **band at width b:** regions.crack_pixels on the stored S2 ids, then policy.dist_to ≤ b − 1.
+    - **Gate (all 80):** at f = 0.05 and b = 2 the recomputation equals the stored w and mask/band bitwise. Otherwise
+      stop.
+    - "Half" the strip is b = 1: the crack pixels only, a strip 2 px wide instead of 4.
+- **The base:** configuration 3, at Part M's selected cap. Its solution is the iterations study's snapshot at that
+  cap, which is registered as equal to a separate solve.
+- **Stage 1:** floor f ∈ {0.05, 0.02} × strip b ∈ {2 (current), 1 (half)}.
+  - That is the base plus three new configurations, each solved on all 80 as Part L solves (an_bg, λ_m 1, q 0.95,
+    s 0.25, tolerance 1e-3, the selected cap).
+  - Only w (from f) or the band mask (from b) differs from configuration 3's loss inputs.
+- **Stage 2,** only if some stage-1 configuration lowers train Split at τ\* by at least 0.01 below the base: λ_m ∈
+  {0.5, 2} at the best stage-1 setting (λ_m 1 is that stage-1 run).
+- **Selection:**
+  - The pick is the configuration with the lowest train Split at τ\* over stages 1–2. It must be at least 0.01 below
+    the base.
+  - It must be confirmed on val: the paired CI of Split(pick) − Split(base) at τ\* (paired_split_diff, 2000, rng 0)
+    lies entirely below 0, both on all 20 val images and without taiwei_cui_084.
+  - It is rejected if its Split at τ 0.10 is higher than the base's on train or on val.
+  - If the pick fails any of these, nothing is selected and configuration 3 stays. The next configuration is not
+    tried.
+- **Reported per configuration:**
+  - Split, and the shadow and material failure rates, at τ\* and 0.10: train, val, and val without
+    taiwei_cui_084;
+  - the median shadow step left in R and the median material step leaked into L, at τ 0.10 eligibility;
+  - taiwei_cui_084's four pair groups separately: n, failures at τ\* and the median share of the step left in R.
+- The test split stays untouched.
