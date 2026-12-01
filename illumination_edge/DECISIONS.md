@@ -7904,3 +7904,54 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
   - edge_pipeline/outputs/phase7m/bundles_A_d1.json (configuration 8's gate)
     `93364e00719880082af50961e31c696d99b93d0979d22e7e937efe740c207748`
 - The test split was never graded.
+
+## 2026-11-30: Owner decision: the frozen method uses configuration 3; Part M amended; base runner validated; configuration 3 imported and gated (branch training)
+
+- **Decision (owner):** the frozen method uses configuration 3, the soft score merger, and Part M measures that chain.
+  The amended Part M and the new Part L2 are registered in METRICS.md (commit 0cc8a16) before running.
+- **Part M item 1, the base runner** (regions v1; tools: edge_pipeline/tools/e2e_optimum.py, training/tools/e2e_solve.py,
+  training/tools/phase7m_M.py; commits 790e6c8 and earlier). The 5 train images were amir_adnan_005, amir_adnan_080,
+  taiwei_cui_071, taiwei_cui_088 and visaria_keval_037. **All pass.**
+  - **Every stage before the solve is bit-identical** to the saved files on all 5: the ISD ViT map, the geometry npz
+    (Depth Anything 3 and GeoCalib included), the step probe, the export, the S1 units and every bundle array.
+    - The step detector's output matches on 4 of 5 as whole files. On taiwei_cui_088 (dev set) the saved file
+      predates three extra arrays (ambiguous, soft, w_illum) that the current detector also writes. The two arrays
+      the bundle reads are bit-identical.
+    - The bundle content hash differs, as registered, because the export JSON's input paths enter the provenance.
+  - **The solve is not bitwise reproducible on the GPU:** x differs at float level on almost every pixel. The
+    iteration counts are identical, and P/N agrees to within 3e-8.
+    - max |Δ log R| is 1.4e-5 to 1.0e-4 over the 5. The registered tolerance is 1e-3.
+  - **Cold single-image wall times** (2 of the 5 images): ISD 39–43 s, step detector 15–17 s, probe 7–11 s, geometry
+    127–204 s, export 30–33 s, S1 6–8 s, bundle 4 s, solve 147–148 s. The timing proper is item 2.
+- **Part M amended A, the import from prep-8f.**
+  - **Code:** whole files, each blob SHA-1 equal to prep-8f's (commits 32559e0 and 50984e3):
+    - edge_pipeline/shadow_score.py and sun.py;
+    - tools phase8d, phase8e and phase8f, plus their tool imports phase8a_configs, phase8a_linking,
+      phase8a_regions_v2, phase8b_linking and phase8b_regions;
+    - the configuration-3 config; test_phase8f.py and its fixture config. The 3 tests pass.
+    - This branch's own package files were kept. Of them, config, harness, pipeline and policy differ from
+      prep-8f's.
+  - **Data:** byte copies from the prep worktree, read only there. Each folder's sorted SHA-256 listing is equal
+    before and after the copy:
+    - outputs/phase8f/score: choice.json and model_v1_gbt.json `d9760b87…`, the model choice.json names; listing
+      `f9b6c885a4a2a8e5f5d982a0aca5d6bd8c795c0a99f6606dfc4bea019f375ec7`;
+    - outputs/phase8f/cscores: 161 files, with thresholds.json `bf43db4e…` as the config pins; listing
+      `1a538bd369d49c82dea8b9a3717b660db31d87efb37064a531e5a8f5efaf8ff7`.
+  - **Gate** (edge_pipeline/tools/phase7m_cfg3.py, acef35a): **PASS on all 80.**
+    - (a) The rebuilt configuration-3 bundles are byte-identical to the prep bundles, .npz and .json, so the region
+      arrays are included. The set digest is 8661086b…, equal to Part L's.
+    - (b) ρ and the contour scores recompute byte-identical to the caches.
+    - (c) The two ISD sources are equal.
+    - Output: edge_pipeline/outputs/phase7m/cfg3_gate.json `6926b25523cf6633520e401655ad73bd1ed75aad92cdc574a82e1773f691038d`.
+- **Part M amended B:**
+  - The runner's default is now configuration 3 (8e2e1b7), with new in-process stages v1bundle, rho, cscore and
+    bundle.
+  - The driver takes --config, and it has the iteration rule and the post hoc comparison.
+  - The configuration-3 reproduction on the same 5 images is running.
+- **Part M amended E, post hoc (not a registered test): configuration 3 − base,** the paired val Split difference
+  from Part L's optima (2000 resamples, rng 0):
+  - τ\*: −0.033 [−0.057, −0.008] on all 20 val images, and −0.029 [−0.057, −0.002] without taiwei_cui_084.
+  - τ 0.10: −0.021 [−0.061, +0.010], and −0.032 [−0.071, +0.005] without 084.
+  - Output: training/outputs/phase7m/M/posthoc_cfg3_minus_base.json
+    `f0a64c840ee24f3a437414f5d7186be9d92d0528d00a21c6e46ecb6c4141f6d9`.
+- **Outputs:** training/outputs/phase7m/M/repro.json `90e1a1e260a5c3e10579560d186f54204e4dff76d200ad9c370af6fc8a7bbd81`.
