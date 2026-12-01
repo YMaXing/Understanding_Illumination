@@ -112,7 +112,8 @@ def cmd_grade(a):
     import phase7m_L as ML
     arm = a.arm
     d = x_dir(arm)
-    stems = sorted(p.stem for p in d.glob("*.npz") if p.stem in set(stems48()))
+    pool = set(CM.stems("train")) if a.all60 else set(stems48())
+    stems = sorted(p.stem for p in d.glob("*.npz") if p.stem in pool)
     if a.stems:
         stems = [s for s in stems if s in set(a.stems)]
     g = P7.grader("train", TAUS, images=stems)
@@ -133,7 +134,7 @@ def cmd_grade(a):
                          **{f"fail_{k}": bool(not J[k]["exclusions"] and not J[k]["pass_wide"]) for k in J},
                          **{f"bin_{k}": J[k].get("bin_wide") for k in J}))
     (OUT / "rows").mkdir(parents=True, exist_ok=True)
-    (OUT / "rows" / f"{arm}.json").write_text(json.dumps(dict(arm=arm, stems=g.stems, rows=rows)))
+    (OUT / "rows" / f"{arm}{'_60' if a.all60 else ''}.json").write_text(json.dumps(dict(arm=arm, stems=g.stems, rows=rows)))
     print(arm, len(g.stems), "images", len(rows), "pairs")
 
 
@@ -242,10 +243,67 @@ def cmd_compare(a):
         print(arm, json.dumps(tot), flush=True)
     (OUT / f"compare_{a.tag}.json").write_text(json.dumps(out, indent=1, default=float))
 
+# ---------------------------------------------------------------- Part A (grader-pair source; DIAGNOSTIC UPPER BOUND)
+HEADER = ("DIAGNOSTIC UPPER BOUND: the oracle source is the grader's own annotations, so this can never feed selection "
+          "or stand in for a method result.")
+
+
+def cmd_parta(a):
+    R = load_rows("snapshot_60")
+    P5 = json.loads((CM.EDGE / "outputs" / "sizing" / "records.json").read_text())
+    cls = {(x["stem"], "t=" + str(r["t"])): r["cls"] for x in P5 for r in x["recs"] if r["type"] == "m"}
+    set_of = {x["stem"]: ("the 38" if x["set"] == "draw54" else "the 42") for x in P5}
+    s48 = set(stems48())
+    cat = {}
+    part_check = {}
+    for s in R["stems"]:
+        with np.load(C3B / f"{s}.npz") as z:
+            s1, gid, s2 = z["region/s1_units"], z["group_ids"], z["region/s2"]
+        pairs = set(zip(gid.ravel().tolist(), s2.ravel().tolist()))
+        part_check[s] = len(pairs) == len(np.unique(gid)) == len(np.unique(s2))
+        for r in R["rows"]:
+            if r["image"] != s or r["kind"] != "m":
+                continue
+            A, B = (int(r["ay"]), int(r["ax"])), (int(r["by"]), int(r["bx"]))
+            cat[r["id"]] = ("s1_internal" if s1[A] == s1[B] else "merger_join" if gid[A] == gid[B] else "not_a_merge")
+    rows = [r for r in R["rows"] if r["kind"] == "m"]
+    missing = [r["id"] for r in rows if (r["image"], r["id"]) not in cls]
+    C3 = ("s1_internal", "merger_join", "not_a_merge")
+
+    def tab(sel):
+        out = {}
+        for t in ("0.30", "0.10"):
+            for state in ("fail", "pass"):
+                rr = [r for r in rows if sel(r) and r[f"elig_{t}"] and (r[f"fail_{t}"] == (state == "fail"))]
+                n = len(rr)
+                out[f"{state}_{t}"] = dict(n=n, **{c: dict(n=sum(cat[r["id"]] == c for r in rr),
+                                                          share=(sum(cat[r["id"]] == c for r in rr) / n) if n else None,
+                                                          lightness_share=(sum(cat[r["id"]] == c and cls.get((r["image"], r["id"])) == "lightness" for r in rr)
+                                                                           / max(sum(cat[r["id"]] == c for r in rr), 1)))
+                                                       for c in C3})
+        return out
+    T = {"all 60": tab(lambda r: True), "the 48": tab(lambda r: r["image"] in s48),
+         "the 42 (train)": tab(lambda r: set_of[r["image"]] == "the 42"), "the 38 (train)": tab(lambda r: set_of[r["image"]] == "the 38")}
+    f = T["all 60"]["fail_0.30"]
+    reach = (f["s1_internal"]["n"] + f["merger_join"]["n"]) / f["n"]
+    per_img = Counter(r["image"] for r in rows if r["elig_0.30"] and r["fail_0.30"] and cat[r["id"]] in ("s1_internal", "merger_join"))
+    out = dict(header=HEADER, gate=dict(s1_internal_plus_merger_join_share=reach, threshold=0.30, part_b_runs=bool(reach >= 0.30)),
+               partition_check=all(part_check.values()), cls_join_missing=len(missing), tables=T,
+               targeted_per_image=dict(per_img.most_common()), smoke_pick=[s for s, _ in sorted(per_img.items(), key=lambda kv: (-kv[1], kv[0]))[:3]],
+               n_images=len(R["stems"]))
+    (OUT / "parta.json").write_text(json.dumps(out, indent=1, default=float))
+    print(json.dumps(dict(gate=out["gate"], partition_check=out["partition_check"], missing=len(missing), n_images=out["n_images"],
+                          smoke_pick=out["smoke_pick"]), indent=1))
+    for k, v in T.items():
+        for st in ("fail_0.30", "fail_0.10", "pass_0.30", "pass_0.10"):
+            x = v[st]
+            print(f"{k:16s} {st:10s} n={x['n']:4d} " + " | ".join(f"{c} {x[c]['n']:4d} ({x[c]['share']:.3f}; light {x[c]['lightness_share']:.2f})" for c in C3 if x[c]['share'] is not None))
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare"])
+    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta"])
+    ap.add_argument("--all60", action="store_true")
     ap.add_argument("--arm")
     ap.add_argument("--arms", nargs="*")
     ap.add_argument("--stems", nargs="*", default=None)
@@ -253,7 +311,7 @@ def main():
     ap.add_argument("--tag", default="smoke")
     ap.add_argument("--full", action="store_true")
     a = ap.parse_args()
-    dict(solve=cmd_solve, grade=cmd_grade, coverage=cmd_coverage, compare=cmd_compare)[a.cmd](a)
+    dict(solve=cmd_solve, grade=cmd_grade, coverage=cmd_coverage, compare=cmd_compare, parta=cmd_parta)[a.cmd](a)
 
 
 if __name__ == "__main__":

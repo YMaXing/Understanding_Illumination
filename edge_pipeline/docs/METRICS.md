@@ -2714,3 +2714,48 @@ so this can never feed selection or stand in for a method result.
 - **Gate (verbatim):** Part B runs only if S1-internal plus merger join is ≥ 30% of failing material pairs at τ\*.
   Otherwise stop and report.
   - **Reading (mine):** the gate reads all 60 train images, as counts.
+
+### Detection headroom oracle, Part B (grader-pair source; smoke test only; registered after Part A's gate passed, before running)
+
+**Header for every report and output:** DIAGNOSTIC UPPER BOUND. The oracle source is the grader's own annotations,
+so this can never feed selection or stand in for a method result.
+
+- **Part A's gate:** S1-internal plus merger join = 435 of 851 failing material pairs at τ\* (0.511 ≥ 0.30), so this
+  part runs.
+- **Images:** the 3 train images with the most Part A failing material pairs in those two classes, ties by stem:
+  baskar_akilan_047, acharya_mrudula_076, taiwei_cui_097.
+- **Targeted pairs:** those pairs, i.e. failing at τ\* under the snapshot and S1-internal or merger join.
+- **Arms** (diagnostic flags, default off; build-process hooks only, no method file edited):
+  - **merge-veto:**
+    - In configuration 3's GAEC (regions.merge_gaec, replaced in the build process by a copy with a veto check), a
+      contraction is refused whenever the merged region would contain both endpoint units of any failing material
+      pair at τ\* on the image (Part A's set, every class).
+    - A refused edge stays out until its regions change, when it is checked again on its next pop.
+    - Pairs whose endpoints share an S1 unit cannot be vetoed. They are counted.
+    - **Check:** the copy with an empty veto set reproduces configuration 3's bundle byte for byte on the 3 images.
+  - **S1-marker:** for each S1-internal targeted pair, the unit holding both endpoints is re-flooded with forced
+    markers at the two endpoints; the merger then runs as frozen.
+    - Each marker is the grader endpoint's disc (radius ar / br) within the unit.
+    - The flood is a 4-connected priority flood on the cached S1 surface f (outputs/regions/surface, the surface S1
+      floods, ridges included), restricted to the unit, ties in insertion order.
+    - Several S1-internal pairs in one unit share one re-flood with all their markers. Where discs overlap, the earlier
+      pair's marker keeps the pixel.
+    - **Reading (mine):** the unit's original marker is not kept, because the markers are not cached and scikit-image
+      is not in this env. So a unit with one pair becomes exactly two units, split along f's watershed between the
+      endpoints.
+    - The largest new unit keeps the unit's id, and the others get K + 1, … (as the S1-split arm).
+  - **both:** the S1-marker units, then merge-veto on them. After the split, an S1-internal pair's endpoints lie in
+    different units, so it becomes vetoable.
+- **Gate on the bundles:** only region/\* and group_ids may differ from configuration 3's. w, w_illum_term and
+  mask/unresolved must be byte-identical.
+- **Solves:** frozen (fresh) and the three arms on the 3 images, same solver, cap 20,000.
+- **Prediction (verbatim):** S1-marker alone fixes < 25% of the S1-internal failing pairs (the lightness-blind merger
+  re-joins the split); both fixes ≥ 50% of all targeted pairs.
+  - "Fixes" = a targeted pair passes at τ\* under the arm.
+  - The fresh frozen solve's own passes among the targeted pairs are reported as the noise floor.
+- **Reported per image:**
+  - targeted pairs fixed;
+  - every pair flip, material and shadow, at τ\* and τ 0.10, against the fresh frozen solve;
+  - full-leak changes;
+  - Split at τ\* and 0.10.
+- **Then stop and report. No full run.**
