@@ -2759,3 +2759,45 @@ so this can never feed selection or stand in for a method result.
   - full-leak changes;
   - Split at τ\* and 0.10.
 - **Then stop and report. No full run.**
+
+### Detection headroom oracle, Part C: why separated pairs still fail (owner, 2026-12-01; registered before computing)
+
+**Header for every report and output:** DIAGNOSTIC UPPER BOUND. The oracle source is the grader's own annotations,
+so this can never feed selection or stand in for a method result.
+
+- **Code facts behind this part** (configuration 3's solve, an_bg; cited in the DECISIONS entry):
+  - **Start:** x = 0, so log L = 0 and R = log I at every pixel; c starts at each region's q-quantile of ℓI.
+  - **Hence the owner's "flat-L start" arm is the existing solve, by construction.** It is not run, and the L step
+    across every pair at initialisation is 0.
+- **Pairs:** every material pair failing at τ\* under the snapshot on the 3 Part B images (Part A's set: targeted and
+  not-a-merge; 61, 96 and 37 pairs). The fresh frozen solve has the same outcomes. They are split per image into
+  fixed and still failing under "both", and by Part A class.
+- **Inspection of the existing solves** (frozen and "both"; no new solve):
+  - **Relaxed share:** the fraction of the pixels within 2 px of the A–B segment (walkthrough.band_pixels, tol 2)
+    with w < 0.5 (the harness's relaxed set Z_w). The mean w there is also reported. w is configuration 3's, the
+    same in both arms.
+  - **Where the L step sits:** log L = x₀·n + x₁·g, sampled every 0.5 px along A–B (rounded pixels). Its total
+    variation is TV = Σ ‖Δ log L‖ over consecutive samples.
+    - "on relaxed" if ≥ 80% of TV falls on increments whose two samples are both relaxed (w < 0.5);
+    - "on unrelaxed" if ≥ 80% falls on increments with neither relaxed;
+    - otherwise "spread".
+    - The 80% is my threshold.
+  - **L step across the pair:** the grader's own ‖ΔℓL‖ (rec nL) at 20,000 iterations, with ‖ΔℓI‖ and α. It is 0 at
+    initialisation, by the start above.
+  - **Floating island:** an endpoint's region (group_ids of that arm) is an island iff every pixel of it that is
+    4-adjacent to another region has w < 0.5. The fraction is also reported.
+- **Un-relax oracle** (smoke, the 3 images):
+  - "both"'s regions, eligibility and n, with w = 1, the non-relaxed value, on every pixel with w < 1 within 2 px of
+    the A–B segment of each Part A failing material pair. Everything else is as "both".
+  - The pixel count changed is reported per image.
+  - Same solver and cap; no other change.
+- **Reported, as competing hypotheses only (no gate):**
+  - "relaxation cuts the tie": un-relax fixes ≥ 50% of the failing material pairs;
+  - "the start holds the step": not testable by the flat-L arm, which equals the existing solve.
+- **Per image and per Part A class:**
+  - pairs fixed (against frozen and against "both");
+  - every flip, material and shadow, at τ\* and 0.10;
+  - full-leak changes;
+  - Split at τ\* and 0.10;
+  - pixels changed by the un-relax mask.
+- **Then stop and report.**
