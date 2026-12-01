@@ -4,6 +4,8 @@ read-only; grader env, CPU).
 
     taskset -c 0-3 training/grade.sh tools/check084_groups.py [check]   # items 1-3
     taskset -c 0-3 training/grade.sh tools/check084_groups.py material  # follow-up: the dark end and the material term
+    taskset -c 0-3 training/grade.sh tools/check084_groups.py material --config cfg3   # Part L2: configuration 3's optimum
+                                       # (cap 20,000, the iterations study's snapshot) on configuration 3's loss inputs
 
 Item 1: the upper-rail-line pairs' ends, patch footprints, pixel classes and patch medians against local ledge /
 lit-paint / dark-blue references. Item 2: the minimum relaxation weight and detected-illumination-edge crossings along
@@ -257,25 +259,38 @@ def region_of(lab, rr, cc, cx, cy):
     return int(top[0]) if len(top) == 1 else int(lab[cy, cx])
 
 
-def cmd_material():
-    """Follow-up: the dark end and the material term (METRICS.md, same section, "Follow-up")."""
+C3B = CM.EDGE / "outputs" / "phase7m" / "bundles" / "illum_only_regions_v3_soft_b4_g0.5"
+C3X = CM.OUT / "phase7m" / "M" / "iters_cfg3" / "cap_20000"
+
+
+def cmd_material(config="base"):
+    """Follow-up: the dark end and the material term (METRICS.md, same section, "Follow-up"); with config cfg3, Part L2's
+    first item: configuration 3's optimum at cap 20,000 on configuration 3's loss inputs (no network: it was trained on
+    the base)."""
     g = P7.grader("val", P0.TAUS, images=[STEM])
     from core import patches as PT
     Pcfg, valid = g.cfg["patch"], g.images[STEM]["valid"]
     rows = {}
-    for nm, m in (("network", "unet_s14000"), ("optimum", "optimum")):
-        rows[nm] = {r["rec"]["id"]: r for r in P0.tidy(g.grade({STEM: P0.log_R(m, STEM, g)})) if r["rec"]["kind"] == "i"}
-    num = json.loads((CM.OUT / "report_first_run" / "numbers.json").read_text())["per_image"][STEM]
-    for nm in rows:
-        el = [r for r in rows[nm].values() if not r["J"][TS]["exclusions"]]
-        if dict(n=len(el), fail=sum(not r["J"][TS]["pass_wide"] for r in el)) != {k: num[nm]["i"][k] for k in ("n", "fail")}:
-            raise SystemExit(f"reproduction mismatch {nm}")
-    li = CM.loss_inputs(ARM, STEM)
+    if config == "cfg3":
+        li = CM.loss_inputs(str(C3B), STEM)
+        x = np.load(C3X / f"{STEM}.npz")["x"].astype(np.float64)
+        lR = g.log_I[STEM] - (x[0][..., None] * li["n"].astype(np.float64) + x[1][..., None] * (np.ones(3) / np.sqrt(3)))
+        rows["optimum"] = {r["rec"]["id"]: r for r in P0.tidy(g.grade({STEM: lR})) if r["rec"]["kind"] == "i"}
+    else:
+        for nm, m in (("network", "unet_s14000"), ("optimum", "optimum")):
+            rows[nm] = {r["rec"]["id"]: r for r in P0.tidy(g.grade({STEM: P0.log_R(m, STEM, g)})) if r["rec"]["kind"] == "i"}
+        num = json.loads((CM.OUT / "report_first_run" / "numbers.json").read_text())["per_image"][STEM]
+        for nm in rows:
+            el = [r for r in rows[nm].values() if not r["J"][TS]["exclusions"]]
+            if dict(n=len(el), fail=sum(not r["J"][TS]["pass_wide"] for r in el)) != {k: num[nm]["i"][k] for k in ("n", "fail")}:
+                raise SystemExit(f"reproduction mismatch {nm}")
+        li = CM.loss_inputs(ARM, STEM)
     lab, el = li["regions"], li["eligible"]
     n_el = np.bincount(lab[el].ravel(), minlength=int(lab.max()) + 1)
     out = []
-    for pid in sorted(rows["network"]):
-        q = rows["network"][pid]["rec"]
+    first = next(iter(rows))
+    for pid in sorted(rows[first]):
+        q = rows[first][pid]["rec"]
         gname = group_of((q["ax"] + q["bx"]) / 2, (q["ay"] + q["by"]) / 2)
         lit = q.get("lit_end")
         if lit not in ("A", "B"):
@@ -321,14 +336,16 @@ def cmd_material():
                                              **{f"fail_tstar_{nm}": sum(o["cls"] == c and o[f"pass_tstar_{nm}"] is False for o in R) for nm in rows})
                                      for c in CLS})
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "material.json").write_text(json.dumps(dict(stem=STEM, arm=ARM, loss_inputs_content_hash=li["content_hash"], summary=summ, pairs=out),
-                                                  indent=1, default=float))
-    with open(OUT / "material.csv", "w", newline="") as f:
+    sfx = "" if config == "base" else f"_{config}"
+    (OUT / f"material{sfx}.json").write_text(json.dumps(dict(stem=STEM, arm=ARM if config == "base" else str(C3B), config=config,
+                                                             loss_inputs_content_hash=li["content_hash"], summary=summ, pairs=out),
+                                                        indent=1, default=float))
+    with open(OUT / f"material{sfx}.csv", "w", newline="") as f:
         wr = csv.DictWriter(f, fieldnames=list(out[0]))
         wr.writeheader()
         wr.writerows(out)
     print(json.dumps(summ, indent=1, default=float), flush=True)
-    for f in ("material.json", "material.csv"):
+    for f in (f"material{sfx}.json", f"material{sfx}.csv"):
         print(f, CM.sha256(OUT / f), flush=True)
 
 
@@ -336,8 +353,9 @@ def main():
     import argparse
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", nargs="?", default="check", choices=("check", "material"))
+    ap.add_argument("--config", default="base", choices=("base", "cfg3"))
     a = ap.parse_args()
-    dict(check=cmd_check, material=cmd_material)[a.cmd]()
+    cmd_check() if a.cmd == "check" else cmd_material(a.config)
 
 
 if __name__ == "__main__":

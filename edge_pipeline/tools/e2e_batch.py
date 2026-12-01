@@ -91,6 +91,8 @@ def main():
     ap.add_argument("--solve-only", action="store_true")
     ap.add_argument("--solve-out", type=Path, default=None)
     a = ap.parse_args()
+    if not a.root.is_absolute() or (a.solve_out is not None and not a.solve_out.is_absolute()):
+        raise SystemExit("--root and --solve-out must be absolute paths (run.sh changes the directory)")
     from edge_pipeline.aux_inputs import set_of
     tab = SRC.split_table()
     stems = a.stems or sorted(s for s, r in tab.items() if r["split"] in ("train", "val"))
