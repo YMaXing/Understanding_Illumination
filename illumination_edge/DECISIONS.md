@@ -8156,3 +8156,54 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
     length. T itself is reported against its row distribution.
   - **Step 2's coverage** uses the snapshot's pass/fail, because it precedes the runs. The rule uses the fresh frozen
     solve.
+
+## 2026-12-01: Detection headroom oracle: step 1 stops on the mask match (median 0.48 < 0.90); the wiring itself passes (branch training)
+
+- **Registered before this step:** METRICS.md "Detection headroom oracle on the frozen method" (7f2e078) and its
+  addendum 1 (37819bc).
+- **Oracle values:** over the 18,524 contours of the 60 train images, max 5.105 and min −5.815.
+  - The quartiles are −1.043 and 1.507 (IQR 2.550). The max is 1.41 IQR above Q3 and the min 1.87 IQR below Q1,
+    both within the 3-IQR bound, so the extremes are used.
+  - For reference, the 1st / 99th percentiles are −3.995 / 3.800.
+- **The merger's soft term** (T = ℓ_s × logit), over the 37,444 term-carrying RAG rows of the 46 images: quantiles 1 /
+  25 / 50 / 75 / 99% = −147.7 / −11.2 / −1.0 / 6.2 / 77.2.
+  - At the extremes, the labelled contours' rows (median ℓ_s 28) take T = 132.7 (material) and −174.5 (shadow),
+    beyond the 1st and 99th percentiles.
+  - At the 1st / 99th percentiles they would be 98.8 and −119.8.
+  - Reported only: the registered check is on the logit scale, and it passed.
+- **Caches and configs:** 146 oracle contours (84 material, 62 shadow) on 46 images; oracle-clutter 16 (6 / 10) on 9;
+  oracle-non-clutter 130 (78 / 52) on 46.
+- **Identity and fidelity checks:**
+  - All 146 labelled contours match the frozen cache ids and the queue's bbox. The bbox's upper bounds are
+    exclusive; my check first missed that.
+  - On all 46 images, the replicated vote reproduces step_logit_term's T exactly.
+- **Wiring, on adke_neel_094 (9 oracle contours): pass.**
+  - T changes on all 6 RAG rows that read a changed contour, and on no other row.
+  - The relaxed set, w, w_illum_term and mask/unresolved are byte-identical between the frozen and oracle-all builds.
+  - The frozen rebuild equals configuration 3's bundle, and oracle-all differs only in region/\* and group_ids.
+  - One merge flips: shadow contour 1975's boundary (units 940 and 984; T 17.3 → −98.9) merges under the oracle.
+  - **Correction:** the first wiring run reported T unchanged. That was my tool's error: its second build's hook
+    wrapped the first and overwrote the frozen record. The hook now always wraps the original function, and the
+    one-image check was rerun.
+- **Mask match: STOP (registered).** The median fraction of a labelled contour's length within 1 px of a boundary the
+  merger scores for that contour is **0.48**. The registered bar is 0.90.
+  - Quartiles: 0.00 and 0.81. 45 of the 146 have no scored row at all.
+  - Material: non-clutter median 0.56 (78; 23 at 0, 16 at ≥ 0.9); clutter 0.07 (6; 3 at 0, none at ≥ 0.9).
+  - Shadow: non-clutter 0.51 (52; 13 at 0); clutter 0.00 (10; 6 at 0).
+  - **Reading (mine):** over half of these contours' length is not on a boundary the merger scores, either because no
+    S1 boundary runs there or because the boundary's vote goes to another contour. A merger oracle cannot act on that
+    length. The registered rule stops here, before widening.
+- **Not run:** step 2 (coverage, including addendum 1's S1 item), the smoke test, the relaxation-decision and S1-split
+  arms, the full run, and every solve.
+- **Process note:** the first wiring launch hung for 33 minutes in a fork-started process pool, with its workers idle.
+  The pools now use spawn. Nothing it touched was kept.
+- **Outputs** (SHA-256; edge_pipeline/outputs/oracle_headroom/, not in git):
+  - `values.json`: `9b4ed2ff82725821fa1ce50dcb2d0b8548a99f5a2cd3a3c2ab0de9d38f29984c`
+  - `caches.json`: `cde3bbdbd58187008a4ed7c96f1ab1339edabb213e913703cdf412740ea8a916`
+  - `wiring.json`: `1597c3557e3e98db4af54526835b89ad935f84b1f40c6ddf618899338509618b`
+  - `wiring/adke_neel_094_overlay.png`: `13a2a238509fc6f996402baaa63e3318c4047a24441e1569292f260c289e82d3`
+  - `caches/oracle_all/thresholds.json`: `50fe5144535a58538af3f30388fac80d249ec9cad6512d7b75519b9db6f7bd24`
+  - `caches/oracle_clutter/thresholds.json`: `01ec3845058a3e478272207477541a5b6bb67a0562bc02e5ef4e5db9c4410acf`
+  - `caches/oracle_non_clutter/thresholds.json`: `4775c827bcdb2f3f627a47de1541cff0a075604fba43a4d9fbc87106c33afb2e`
+- **Configs** (committed): edge_pipeline/configs/oracle_headroom/oracle_all.yaml `f1016333…`, oracle_clutter.yaml
+  `0cab8bf1…`, oracle_non_clutter.yaml `5b6ca255…`.

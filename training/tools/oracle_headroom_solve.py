@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""Detection headroom oracle (METRICS.md "Detection headroom oracle on the frozen method", addendum 1): solves, grading,
+coverage and comparisons. Train images only.
+
+    taskset -c 0-3 training/run.sh   tools/oracle_headroom_solve.py solve --arm ARM [--stems ...]    # torch env, GPU
+    taskset -c 0-3 training/grade.sh tools/oracle_headroom_solve.py grade --arm ARM                 # grader env
+    taskset -c 0-3 training/grade.sh tools/oracle_headroom_solve.py coverage                        # step 2 (+ smoke pick)
+    taskset -c 0-3 training/grade.sh tools/oracle_headroom_solve.py compare --arms A B ... [--stems ...] --tag T
+
+Arms: frozen (configuration 3's bundle, solved fresh), snapshot (configuration 3's 20k snapshot; graded only),
+oracle_all / oracle_clutter / oracle_non_clutter / s1split / s1split_merger (edge_pipeline/outputs/oracle_headroom/bundles),
+relax (configuration 3's bundle with the relaxation-decision w, edge_pipeline/outputs/oracle_headroom/relax).
+Solver: an_bg, q 0.95, λ_m 1, δ 1e-4, η 1e-6, s 0.25, tolerance pd_solver.TOL, cap 20,000, no alternation.
+"""
+
+import argparse
+import csv
+import hashlib
+import json
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from training import common as CM  # noqa: E402
+
+OUT = CM.OUT / "oracle_headroom"
+EOUT = CM.EDGE / "outputs" / "oracle_headroom"
+C3B = CM.EDGE / "outputs" / "phase7m" / "bundles" / "illum_only_regions_v3_soft_b4_g0.5"
+SNAP = CM.OUT / "phase7m" / "M" / "iters_cfg3" / "cap_20000"
+LABELS = CM.EDGE / "data" / "labels" / "contours_8j_labels_yueren_2026-11-30.csv"
+CAP = 20000
+TS, T0 = 0.30, 0.10
+TAUS = [T0, TS]
+G3 = np.ones(3) / np.sqrt(3)
+BUNDLE_ARMS = ("oracle_all", "oracle_clutter", "oracle_non_clutter", "s1split", "s1split_merger")
+
+
+def stems48():
+    with open(LABELS, newline="") as f:
+        s = sorted({r["stem"] for r in csv.DictReader(f)})
+    for x in s:
+        CM.assert_allowed(x)
+    tr = set(CM.stems("train"))
+    if not set(s) <= tr:
+        raise SystemExit("a labelled image is not a train image")
+    return s
+
+
+def bundle_dir(arm):
+    return C3B if arm in ("frozen", "relax") else EOUT / "bundles" / arm
+
+
+def x_dir(arm):
+    return SNAP if arm == "snapshot" else OUT / "runs" / arm
+
+
+def loss_inputs(arm, stem):
+    import phase7m_L as ML
+    R = ML.read(bundle_dir(arm), stem)
+    w = R["w"]
+    if arm == "relax":
+        w = np.load(EOUT / "relax" / f"{stem}.npz")["w"]
+    return dict(w=w, n=R["n"], regions=R["regions"], eligible=ML.eligible(R["masks"]), content_hash=R["content_hash"])
+
+
+def cmd_solve(a):
+    import torch
+    from training import pd_fast as PF
+    from training import pd_param as PP
+    from training import pd_solver as PD
+    from phase7l_runs import DELTA, ETA, Q, S
+    arm = a.arm
+    if arm == "snapshot":
+        raise SystemExit("the snapshot is not solved")
+    if arm in BUNDLE_ARMS:
+        B = json.loads((EOUT / "bundles.json").read_text())["summary"]
+        if not B.get(arm, {}).get("pass"):
+            raise SystemExit(f"{arm}: bundle gate has not passed")
+    if arm == "relax" and not json.loads((EOUT / "relax.json").read_text())["gate"]:
+        raise SystemExit("relax: the w reproduction gate has not passed")
+    stems = a.stems or stems48()
+    d = x_dir(arm)
+    d.mkdir(parents=True, exist_ok=True)
+    torch.manual_seed(0)
+    env = CM.env_record("torch")
+    for k, stem in enumerate(stems):
+        if (d / f"{stem}.json").exists():
+            continue
+        li = loss_inputs(arm, stem)
+        args = (CM.log_I(stem).transpose(2, 0, 1), li["n"].transpose(2, 0, 1), li["w"], li["regions"], li["eligible"], Q, 1.0, DELTA, ETA)
+        Pf = PP.ParamProblem(*args, kind="an_bg", device="cuda", dtype=torch.float32)
+        Pg = Pp = PP.ParamProblem(*args, kind="an_bg", device="cuda")
+        t0 = time.time()
+        r = PF.solve("an_bg", Pf, Pg, Pp, li["regions"], s=S, tol=PD.TOL, cap=CAP, alt_every=None, snap=None)
+        rec = dict(stem=stem, arm=arm, cap=CAP, it=r["it"], converged=r["converged"], gap_rel=r["gap"]["rel"], seconds=r["seconds"],
+                   wall=time.time() - t0, content_hash=li["content_hash"], w_sha256=hashlib.sha256(np.ascontiguousarray(li["w"]).tobytes()).hexdigest(), env=env)
+        np.savez_compressed(d / f"{stem}.npz", x=r["x"].float().cpu().numpy(), c=(r["ct"] * Pg.isq[:, None]).float().cpu().numpy())
+        (d / f"{stem}.json").write_text(json.dumps(rec, indent=1, default=float))
+        print(k + 1, len(stems), arm, stem, "it", r["it"], "gap %.2e" % r["gap"]["rel"], "%.0fs" % rec["wall"], flush=True)
+        del Pf, Pg, Pp
+        torch.cuda.empty_cache()
+
+
+# ---------------------------------------------------------------- grading
+def cmd_grade(a):
+    import phase7l as P7
+    import phase7m_L as ML
+    arm = a.arm
+    d = x_dir(arm)
+    stems = sorted(p.stem for p in d.glob("*.npz") if p.stem in set(stems48()))
+    if a.stems:
+        stems = [s for s in stems if s in set(a.stems)]
+    g = P7.grader("train", TAUS, images=stems)
+    P = {}
+    for s in g.stems:
+        x = np.load(d / f"{s}.npz")["x"].astype(np.float64)
+        n = ML.read(bundle_dir("frozen" if arm == "snapshot" else arm), s)["n"].astype(np.float64)
+        P[s] = g.log_I[s] - (x[0][..., None] * n + x[1][..., None] * G3)
+    res = g.grade(P)
+    rows = []
+    for p in res["pairs"]:
+        r = p["rec"]
+        if r["used_in_loss"]:
+            continue
+        J = {f"{t:.2f}": P7.J(p, t) for t in TAUS}
+        rows.append(dict(id=r["id"], image=r["image"], kind=r["kind"], ax=r["ax"], ay=r["ay"], bx=r["bx"], by=r["by"],
+                         **{f"elig_{k}": not J[k]["exclusions"] for k in J},
+                         **{f"fail_{k}": bool(not J[k]["exclusions"] and not J[k]["pass_wide"]) for k in J},
+                         **{f"bin_{k}": J[k].get("bin_wide") for k in J}))
+    (OUT / "rows").mkdir(parents=True, exist_ok=True)
+    (OUT / "rows" / f"{arm}.json").write_text(json.dumps(dict(arm=arm, stems=g.stems, rows=rows)))
+    print(arm, len(g.stems), "images", len(rows), "pairs")
+
+
+def load_rows(arm):
+    return json.loads((OUT / "rows" / f"{arm}.json").read_text())
+
+
+# ---------------------------------------------------------------- coverage (step 2)
+def crossing(r, M):
+    a = np.array([r["ay"], r["ax"]], float)
+    b = np.array([r["by"], r["bx"]], float)
+    L = float(np.linalg.norm(b - a))
+    t = np.arange(0, L + 1e-9, 0.5)
+    p = np.rint(a[None] + t[:, None] * (b - a)[None] / max(L, 1e-9)).astype(int)
+    H, W = M["clutter"].shape
+    p[:, 0] = np.clip(p[:, 0], 0, H - 1)
+    p[:, 1] = np.clip(p[:, 1], 0, W - 1)
+    hc = bool(M["clutter"][p[:, 0], p[:, 1]].any())
+    hn = bool(M["non_clutter"][p[:, 0], p[:, 1]].any())
+    return "both" if hc and hn else "clutter" if hc else "non_clutter" if hn else None
+
+
+def masks():
+    return {s: dict(np.load(EOUT / "masks" / f"{s}.npz")) for s in stems48() if (EOUT / "masks" / f"{s}.npz").exists()}
+
+
+def annotate(rows, M):
+    for r in rows:
+        r["cross"] = crossing(r, M[r["image"]]) if r["image"] in M else None
+    return rows
+
+
+def cmd_coverage(a):
+    M = masks()
+    R = annotate(load_rows(a.ref)["rows"], M)
+    tab = {}
+    for r in R:
+        if r["cross"] is None:
+            continue
+        k = (r["kind"], r["cross"], "fail" if r["fail_0.30"] else "pass" if r["elig_0.30"] else "ineligible")
+        tab[" | ".join(k)] = tab.get(" | ".join(k), 0) + 1
+    crossed_fail_m = Counter(r["image"] for r in R if r["kind"] == "m" and r["cross"] and r["fail_0.30"])
+    n_cfm = sum(crossed_fail_m.values())
+    pick = [s for s, _ in sorted(crossed_fail_m.items(), key=lambda kv: (-kv[1], kv[0]))[:3]]
+    out = dict(ref=a.ref, table=dict(sorted(tab.items())), crossed_failing_m=n_cfm,
+               crossed_failing_m_by_bin={b: sum(1 for r in R if r["kind"] == "m" and r["cross"] == b and r["fail_0.30"]) for b in ("clutter", "non_clutter", "both")},
+               per_image=dict(crossed_fail_m), smoke_pick=pick, stop=n_cfm < 10)
+    (OUT / f"coverage_{a.ref}.json").write_text(json.dumps(out, indent=1))
+    print(json.dumps(out, indent=1))
+
+
+# ---------------------------------------------------------------- comparisons
+def rates(rows, kind, t, sel=lambda r: True):
+    e = [r for r in rows if r["kind"] == kind and r[f"elig_{t}"] and sel(r)]
+    return (sum(r[f"fail_{t}"] for r in e) / len(e)) if e else float("nan"), len(e)
+
+
+def split_of(rows, t, sel=lambda r: True):
+    return (rates(rows, "i", t, sel)[0] + rates(rows, "m", t, sel)[0]) / 2
+
+
+def full_leaks(rows, sel=lambda r: True):
+    return {r["id"] for r in rows if r["kind"] == "m" and r["fail_0.30"] and r["bin_0.30"] == "full_leak" and sel(r)}
+
+
+def paired(rA, rB, images, t, sel=lambda r: True):
+    import sweep_grade as SG
+    f = lambda rows: [dict(image=r["image"], kind=r["kind"], eligible=r[f"elig_{t}"], fail=r[f"fail_{t}"]) for r in rows if sel(r)]
+    return SG.paired_split_diff(f(rA), f(rB), sorted(images), seed=0, B=2000)
+
+
+def cmd_compare(a):
+    M = masks()
+    base = {r["id"]: r for r in annotate(load_rows(a.arms[0])["rows"], M)}
+    stems = set(a.stems) if a.stems else set(load_rows(a.arms[0])["stems"])
+    out = dict(base=a.arms[0], stems=sorted(stems), arms={})
+    B = [r for r in base.values() if r["image"] in stems]
+    for arm in a.arms[1:]:
+        R = {r["id"]: r for r in annotate(load_rows(arm)["rows"], M)}
+        Ar = [R[r["id"]] for r in B]
+        per = {}
+        for s in sorted(stems):
+            fl = {}
+            for t in ("0.10", "0.30"):
+                for k in ("m", "i"):
+                    fl[f"{k}_{t}"] = [dict(id=r["id"], frozen=r[f"fail_{t}"], arm=R[r["id"]][f"fail_{t}"], cross=r["cross"])
+                                      for r in B if r["image"] == s and r["kind"] == k and r[f"elig_{t}"] and r[f"fail_{t}"] != R[r["id"]][f"fail_{t}"]]
+            fb, fa = full_leaks([r for r in B if r["image"] == s]), full_leaks([r for r in Ar if r["image"] == s])
+            img = lambda rows: [r for r in rows if r["image"] == s]
+            per[s] = dict(flips={k: len(v) for k, v in fl.items()}, flip_detail=fl, full_leak_fixed=len(fb - fa), full_leak_created=len(fa - fb),
+                          ER_m={t: [rates(img(B), "m", t)[0], rates(img(Ar), "m", t)[0]] for t in ("0.10", "0.30")},
+                          ER_i={t: [rates(img(B), "i", t)[0], rates(img(Ar), "i", t)[0]] for t in ("0.10", "0.30")},
+                          full_leaks=[len(fb), len(fa)])
+        tot = dict(m_flips_030=sum(p["flips"]["m_0.30"] for p in per.values()), i_flips_030=sum(p["flips"]["i_0.30"] for p in per.values()),
+                   m_flips_010=sum(p["flips"]["m_0.10"] for p in per.values()), i_flips_010=sum(p["flips"]["i_0.10"] for p in per.values()),
+                   full_leak_fixed=sum(p["full_leak_fixed"] for p in per.values()), full_leak_created=sum(p["full_leak_created"] for p in per.values()))
+        agg = {}
+        for nm, sel in (("all", lambda r: True), ("crossed", lambda r: r["cross"] is not None)):
+            agg[nm] = {t: dict(ER_m=[rates(B, "m", t, sel), rates(Ar, "m", t, sel)], ER_i=[rates(B, "i", t, sel), rates(Ar, "i", t, sel)],
+                               split=[split_of(B, t, sel), split_of(Ar, t, sel)], full_leaks=[len(full_leaks(B, sel)), len(full_leaks(Ar, sel))])
+                       for t in ("0.10", "0.30")}
+        if a.full:
+            for t in (0.10, 0.30):
+                agg["all"][f"{t:.2f}"]["paired_split_diff"] = paired(Ar, B, stems, t)
+        out["arms"][arm] = dict(total=tot, per_image=per, aggregate=agg)
+        print(arm, json.dumps(tot), flush=True)
+    (OUT / f"compare_{a.tag}.json").write_text(json.dumps(out, indent=1, default=float))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare"])
+    ap.add_argument("--arm")
+    ap.add_argument("--arms", nargs="*")
+    ap.add_argument("--stems", nargs="*", default=None)
+    ap.add_argument("--ref", default="snapshot")
+    ap.add_argument("--tag", default="smoke")
+    ap.add_argument("--full", action="store_true")
+    a = ap.parse_args()
+    dict(solve=cmd_solve, grade=cmd_grade, coverage=cmd_coverage, compare=cmd_compare)[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
