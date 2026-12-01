@@ -2708,3 +2708,145 @@ Both scores are refitted under the 8f protocol, which is each one's own:
   - the same check without taiwei_cui_084;
   - the train out-of-fold gain.
 - Qualifying adopts nothing. For the frozen score it means "a candidate for its own registered plan".
+
+## Phase 8p (parallel): colour identifiability of lightness-like material edges on the hard slice
+
+Registered 2026-12-01, before any labelled computation. CPU only; no decomposition runs. The frozen edge detector and
+its consumers are not touched. Branch prep-8p from prep-8o: the task named prep-8o as the new branch, but that name
+already holds Phase 8o. Code: `edge_pipeline/colour_8p.py`, `tools/phase8p.py`. Outputs: `outputs/phase8p/`.
+
+**Physics (owner).** Under BIDR, a step from fully lit to direct fraction γ is
+s(γ) = log(1 + γ/S) − log(1 + 1/S), with S the per-channel ambient / direct ratio. The step's direction rotates with
+depth. Its tangent is ∝ 1/(1 + S) at the lit end and ∝ 1/S at the umbra. The ISD n is the chord. A neutral material
+step lies along ĝ = (1, 1, 1)/√3. To first order, both lie in the plane span{ĝ, n}. **Hypothesis:** on the hard slice,
+the angular gap between the two is comparable to the ISD's uncertainty.
+
+### Per image: S, n, σ_n (label-free; from the image's annotated lit-dark pairs)
+
+- **Lit-dark pairs:** the image's i pairs in the v1.1 pair set (outputs/phase4b/labels.json, phase8b_regions.labels),
+  as Phase 8f's controls.
+  - **Patches:** the valid pixels of the clipped (2h + 1)² box around each end (annotate_pairs.patch_stats's window),
+    with h = half_a or half_b. Log RGB is common.log_rgb of the linear image.
+  - **Lit:** the end with the higher mean log intensity, i.e. the mean over channels of the patch-mean log RGB.
+  - A pair with an empty patch is unusable.
+- **Per pair:** N_i = mean log I(lit) − mean log I(dark), per channel, with patch-pixel means.
+- **N** = the mean of N_i over the image's usable pairs. **Spread:** the per-channel SD of N_i, and the SD of the
+  per-pair S_i, are recorded.
+- **S** = 1/(exp(N) − 1) per channel. This assumes dark = umbra and lit = fully lit.
+  - If a channel has N_c ≤ 0, S is undefined for the image. Then φ_lit, φ_umbra, φ_chord, m_sector and m_chord are
+    missing there.
+- **n** = N / ‖N‖. An image with no usable pair has no n, so every new score is missing on it.
+- **σ_n,** the ISD's angular uncertainty in radians:
+  - **≥ 2 usable pairs:** the spread across pairs, the RMS over pairs of angle(N_i, N).
+  - **Exactly 1:** a 500-draw bootstrap of patch pixels: the lit and the dark patch are each resampled with
+    replacement, numpy default_rng(0). σ_n is the RMS of angle(N_b, N).
+  - **[flag, mine]** "Spread" is read as the per-pair dispersion, not the SE of the mean (that would be smaller by
+    √k). The question is how far a contour's local ISD can sit from the image's n.
+
+### Basis and per-image angles
+
+- ĝ = (1, 1, 1)/√3; ĉ = unit(ĝ × n); ê = ĉ × ĝ, signed so that ê·n > 0.
+- **In-plane angle of a vector v:** ang(v) = atan2(v·ê, v·ĝ).
+- α = ang(n) = angle(n, ĝ), since n lies in the plane.
+- φ_lit = ang(1/(1 + S)); φ_umbra = ang(1/S).
+  - **[flag, mine]** Both are in-plane angles, so that they are comparable with ψ. These vectors lie in the plane
+    only to first order, so their out-of-plane angle, asin(|v̂·ĉ|), is reported per image.
+
+### Per contour (label-free)
+
+- **Contours:** step.raw 8-connected components of at least 16 px, in cues numbering, as in Phase 8o.
+- **Sides and excluded strip, exactly as the 8j / 8f contour features sample them:**
+  - The contour's Q2 points are the regions_v4.load_rho cache "pts", at 8 px spacing.
+  - At each point, the dark centre is the stored dark_r, dark_c: 12 px along the L4 gradient, on the side with the
+    lower patch-median mean. The bright centre is the mirror, 2·point − dark centre, clipped to the image.
+  - Each side is the valid pixels of the 9 × 9 box (half 4) at that centre. So pixels nearer than about 8 px to the
+    contour are never sampled.
+  - The contour's bright side pools the bright patches of all its points whose two patches both have valid pixels.
+    The dark side pools their dark patches.
+  - **[flag, mine]** The 8f / 8j features keep only darkening points, s < 0 along the bundle ISD. Here every valid
+    point is kept, because that filter would select against chromatic steps. The number of contours whose points the
+    filter would change is reported.
+- **Δ** = mean log I(bright side) − mean log I(dark side), per channel.
+  - "Bright" means the higher mean log intensity: if the pooled sides give mean(Δ) < 0, the two sides swap. The count
+    of swaps is reported.
+- **Per-channel SE:** var(Δ_c) = s²_b,c / n_b + s²_d,c / n_d, with s² the side pixel scatter (ddof 1).
+  - **[flag]** Neighbouring pixels are correlated, which makes the SE optimistic. Variation along the contour
+    inflates the scatter, which makes it conservative. Part 3's shadow z-spreads show which effect wins.
+- ψ = ang(Δ), the in-plane angle from grey. se_ψ comes from linear propagation, with channels independent:
+  ∂ψ/∂Δ = (a ê − b ĝ)/(a² + b²), where a = Δ·ĝ and b = Δ·ê.
+- **φ_chord** = ang(−s(γ\*)), the angle of the predicted bright-minus-dark step.
+  - γ\* ∈ [0, 1] minimises |Δ + s(γ)|, with the bright side taken as fully lit.
+  - γ\* is searched on a grid of 10,001 equally spaced γ, and the smallest minimiser is taken.
+  - If γ\* = 1, φ_chord = φ_lit, the limit.
+- σ_ψ = sqrt(se_ψ² + σ_n²).
+- c = Δ·ĉ; se_c = sqrt(Σ_ch ĉ_ch² var(Δ_ch)); z_c = c / sqrt(se_c² + (‖Δ‖ σ_n)²).
+- **Depth fraction** = (Δ·n) / ‖N‖.
+- **New scores** (higher = more material-like):
+  - m_sector = (φ_lit − ψ)/σ_ψ;
+  - m_chord = (φ_chord − ψ)/σ_ψ;
+  - |z_c|;
+  - combined = max(|z_c|, m_sector).
+  - **Resolvable:** combined ≥ 2.
+  - **[flag]** Steps beyond the umbra tangent (ψ > φ_umbra) score as shadow-like under m_sector. Registered as given.
+- **Baselines on the same contours** (higher = more material-like):
+  - **frozen:** configuration 3's contour logit, outputs/phase8f/cscores, the fold model for train images;
+  - **8j:** the deployable base-plus contour logit, outputs/phase8j/cscores;
+  - **θ** = atan2(‖Δ⊥‖, |Δ·n|) in degrees, Δ⊥ = Δ − (Δ·n) n. This is the Phase 8o formula, here on this phase's Δ
+    and image n. It is the comparator in the decision rule.
+  - **θ_8o:** Phase 8o's registered feature (strip medians, bundle-ISD n), read from outputs/phase8o/features, for
+    reference only.
+  - **|d⊥|** = ‖Δ − (Δ·n) n‖: Prof. Maxwell's cue, unsigned, with the image's fixed n.
+
+### Labels, clutter, sets
+
+- **Labels:** outputs/phase8j/annotation_queue/labels_yueren_2026-11-30.csv (SHA-256 `58fb7298…`), matched by
+  (stem, contour_id). The protocol is main METRICS.md "Owner labels of the two annotation queues".
+  - The comparison is material (positive) vs shadow only.
+  - "both" and "unsure" are counted and reported separately, and are never in an AUC.
+- **Evaluated set:** labelled material / shadow contours on which every score above is defined, except θ_8o. Contours
+  missing any score are counted, by reason, and left out of every AUC, so all scores share the same contours.
+- **Clutter:** the registered proxy, Phase 8o Part 2b: the mean of step.raw over pixels 2 < d ≤ 10 px from the
+  contour, read from outputs/phase8o/features.
+  - The bins are the primary decile: cluttered iff clutter ≥ the 90th percentile over the 200 labelled contours, and
+    clutter > 0.
+  - The secondary decile, over all train contours, is reported too.
+- **The 42 and the 38:** labelled contours on the 42's images and on the 38's images.
+  - **[flag]** All 200 labelled contours lie on train images. So "pooled over all 80" means all labelled contours,
+    which come from the train images that have labels.
+- **α bins:** the contour's image has α < 5° or α ≥ 5°.
+- **CIs:** image-clustered bootstrap: 2000 resamples of the evaluated images (harness.boot_index, rng 0), percentile,
+  90% (5th–95th). Paired, on the same resamples, for AUC differences.
+
+### Steps
+
+1. **Smoke test** on the 3 images with the most labelled contours:
+   - per contour: Δ, ψ, φ_lit, φ_chord, c and z_c;
+   - a plot of the shadow curve −s(γ), γ ∈ [0, 1], and the contour steps in the (ĝ, ê) plane.
+   - **Stop and report** if S or the sides look wrong.
+2. **All 80 images, no labels:** distributions of α, φ_lit, φ_umbra and σ_n, for the 42 and the 38.
+3. **Curve check on labelled shadows:**
+   - the Spearman correlation of ψ with the depth fraction (predicted positive);
+   - the fraction with ψ in [φ_lit − 2σ_ψ, φ_umbra + 2σ_ψ];
+   - the SD of z_c and of m_chord (≈ 1 if the noise model is right).
+4. **Resolvable fraction of labelled material contours:**
+   - by clutter bin × (the 42, the 38);
+   - by α < 5° and α ≥ 5°.
+5. **AUC, material vs shadow,** for every score:
+   - pooled, by clutter bin, on the 42 and the 38 separately, and by α bin;
+   - with 90% CIs.
+6. **Report:**
+   - tables 2–5 and the verdict;
+   - crops, with the sides marked, of the 5 material and the 5 shadow contours with the highest combined score.
+
+### Decision rule (verbatim)
+
+COLOUR WORTH MORE WORK if, on non-clutter contours pooled over all 80, the best new score has AUC ≥ 0.65 with
+image-clustered bootstrap 90% lower bound > 0.55, beats θ by ≥ 0.05, and the gain has the same sign on the 42 and the
+38. Otherwise COLOUR AT CEILING.
+
+- **Readings:**
+  - "best new score" = the one of m_sector, m_chord, |z_c| and combined with the highest pooled non-clutter AUC;
+  - "beats θ by ≥ 0.05" = that AUC minus θ's, as point estimates;
+  - "the gain" = the same difference, computed on the 42's and on the 38's non-clutter contours;
+  - "the same sign" = both positive, the sign of the pooled gain the previous condition requires;
+  - "non-clutter" = not cluttered in the primary decile.

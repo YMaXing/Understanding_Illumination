@@ -8712,3 +8712,26 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - `features/manifest.json`: `392c331989d6006ec743d4f6b9309c0018c74b6c3c66c054d496d9f8223120e3`
   - `model_frozen_theta.json`: `ae6d15c2de5212758b8ac0ae8dc5895109893dd245b46623da78d5f4b2dc1e08`
   - `model_deployable_theta.json`: `7fef2b41c8e714994cb0fefe246412abdd430a2907b18b9f0fbebc96da1abd82`
+
+## 2026-12-01: Phase 8p (parallel): colour identifiability of lightness-like material edges on the hard slice: scope and registration (recorded before the first labelled computation)
+
+- **Owner request:** test whether, under BIDR, a neutral material step (along grey) and a shadow step (on the curve
+  from the 1/(1 + S) tangent to the 1/S tangent, chord n) are separable in colour on the hard slice, given the ISD's
+  uncertainty.
+  - New contour scores: m_sector, m_chord, |z_c| and combined.
+  - Baselines: frozen, 8j, θ and |d⊥|.
+  - The decision rule is registered verbatim: COLOUR WORTH MORE WORK or COLOUR AT CEILING.
+- **Registered** in METRICS.md "Phase 8p (parallel)" before any labelled computation.
+- **Readings (mine, flagged in the registration):**
+  - **Branch:** prep-8p from prep-8o. The task named prep-8o, which already holds Phase 8o; prep-8o contains prep-8n.
+  - **σ_n with ≥ 2 pairs:** the per-pair RMS angle to the image's n (dispersion), not the SE of the mean.
+  - **Angles:** φ_lit and φ_umbra are in-plane angles, atan2(·ê, ·ĝ), like ψ. Their out-of-plane angle is reported.
+  - **Sides:** the 8j / 8f Q2 patches (9 × 9 boxes at the dark centre 12 px down the L4 gradient, and at its mirror),
+    without the features' darkening-point filter, which would select against chromatic steps.
+  - **θ in the rule:** the Phase 8o formula on this phase's Δ and image n. Phase 8o's own feature is reported for
+    reference.
+  - **"Pooled over all 80":** all labelled contours. The 200 lie on train images only.
+  - **"The gain has the same sign":** positive on both the 42 and the 38.
+  - **Clutter:** Phase 8o Part 2b's registered proxy, primary decile over the 200.
+- **Isolation:** CPU only. No decomposition runs. The frozen detector and its consumers are not touched. The main
+  checkout is only read.
