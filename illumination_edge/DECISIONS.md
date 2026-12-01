@@ -8085,3 +8085,39 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
   - that 5,000 is a fixed-iteration solve, not a converged one: the median duality gap is 0.53, and it falls under
     1% only from 20,000.
 - **Next:** Part L2, as registered.
+
+## 2026-12-01: Owner rulings on Part M: frozen cap 20,000; batch mode, determinism, detector caches; Part L2 addenda 1 and 2 (branch training)
+
+- **Frozen cap: 20,000** (owner, 2026-12-01). This amends the registered iteration rule, which selected 5,000.
+  - **The reason is convergence, not results:** 20,000 is the smallest candidate cap with median relative duality gap
+    under 1% (0.0071). Split at τ\* is within the registered 0.005 at every cap.
+  - The result is called the **per-image optimum**.
+  - **The runner's solve** (training/tools/e2e_solve.py) now uses FROZEN_CAP = 20,000 by default, through a new
+    function solve_stem. e2e_optimum.py and e2e_solve.py take --cap. The Part M driver pins cap 40,000 for its
+    registered per-image reproduction runs.
+  - Part L2 and the test evaluation use 20,000.
+- **Registered before computing** (METRICS.md "Part M rulings", "Part L2 at the frozen cap" and "Part L2, addendum
+  1 / 2"):
+  - batch-mode timing: warm per image per stage, and the one-time start-up separately;
+  - determinism: two solves, max |Δ log R| and pass/fail flips at τ\* and 0.10;
+  - the detector-cache audit, and the runner's output as the canonical cache;
+  - L2 at cap 20,000, with seven new stage-1 configurations:
+    - (f, b) ∈ {(0.02, 2), (0.05, 1), (0.02, 1)};
+    - O, occlusion edges as material evidence;
+    - S, the score swap to the deployable Phase 8j score;
+    - G, short-contour gating;
+    - R, the glossy release.
+- **What the components change in configuration 3,** from the code: configuration 3's region builder reads the
+  policy's relaxed set (pipeline.build_regions passes out.relaxed to regions_v4 / v5).
+  - So O, G and R change w and can also change the regions, through the merger's step coverage and ℓ_s. In Phase
+    8j's regions v1 they changed w only.
+  - S changes only the soft score term, so it changes only the merges.
+- **Configuration 8 differs from O:**
+  - Configuration 8 is a regions-v1 keep-split on a photometric depth (d_c against ρ), and it leaves w unchanged.
+  - O uses DA3's geometric occlusion mask in the subtraction, so it acts on w first.
+- **The frozen score** is the Phase 8f v1 GBT: 8e v1 features at contour level, fitted on the 60 train images,
+  out of fold on train.
+  - The deployable Phase 8j score (base-plus; 8e v1 features + SAM 2.1 seg_bshare / seg_sides) is a different score,
+    so configuration S is built.
+  - **[flag]** If S were selected, SAM 2.1 base-plus would become a learned component of the method. The runner has
+    no SAM stage.

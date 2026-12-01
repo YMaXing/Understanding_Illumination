@@ -70,7 +70,7 @@ def run_runner(stem, img):
     W.mkdir(parents=True, exist_ok=True)
     with open(W / "runner.log", "w") as f:
         r = subprocess.run(["taskset", "-c", "0-3", str(CM.EDGE / "run.sh"), "tools/e2e_optimum.py", str(img), "--out", str(W),
-                            "--config", C["name"]],
+                            "--config", C["name"], "--cap", "40000"],          # the registered Part M runs: cap 40,000
                            env=sub_env(), stdout=f, stderr=subprocess.STDOUT)
     if r.returncode:
         raise SystemExit(f"{stem}: runner failed; see {W / 'runner.log'}")
@@ -375,11 +375,150 @@ def cmd_posthoc(a):
     print(json.dumps(out, indent=1, default=float), flush=True)
 
 
+# ---------------------------------------------------------------- Part M rulings (METRICS.md "Part M rulings")
+FROZEN_CAP = 20000
+STAGE_FILES = dict(isd="isd/{s}_isd.tiff", step="det/_step/{s}.npz", raw="det/step_raw/{s}.npz",
+                   smm="det/step_minus_material/{s}.npz", probe="probe/{s}_step.npz", geom="geom/stage_b/geom_v1_1/{s}.npz",
+                   export="export/{s}.npz", s1="regions/s1/h0.5_a16/{s}.npz", v1bundle="bundle_v1/{s}.npz", rho="rho/{s}.npz",
+                   cscore="cscores/{s}.npz", bundle="bundle/{s}.npz")
+CANON_DIRS = ("isd", "det", "probe", "geom", "export", "regions", "bundle_v1", "rho", "cscores", "bundle")
+
+
+def cmp_file(a, b):
+    import cv2
+    if not (a.exists() and b.exists()):
+        return dict(all_equal=False, note=f"missing: {a if not a.exists() else b}")
+    if a.suffix == ".tiff":
+        x, y = cv2.imread(str(a), cv2.IMREAD_UNCHANGED), cv2.imread(str(b), cv2.IMREAD_UNCHANGED)
+        return dict(all_equal=bool(x.shape == y.shape and x.tobytes() == y.tobytes()))
+    return cmp_npz(a, b)
+
+
+def log_R(stem, x, bundle_dir):
+    n = CM.read_bundle(str(bundle_dir), stem)["isd"].astype(np.float64)
+    x = x.astype(np.float64)
+    return CM.log_I(stem) - (x[0][..., None] * n + x[1][..., None] * G3)
+
+
+def cmd_batchcmp(a):
+    """Batch-mode outputs against the per-image runner's (bitwise, every pre-solve file) and the solve against the 20k
+    snapshot (max |Δ log R| ≤ 1e-3). Reported only."""
+    root = Path(a.root)
+    stems = CM.stems("train") + CM.stems("val")
+    rows = []
+    for s in stems:
+        r = dict(stem=s, stages={})
+        for k, pat in STAGE_FILES.items():
+            r["stages"][k] = cmp_file(root / s / pat.format(s=s), C["e2e"] / s / pat.format(s=s))["all_equal"]
+        bj_a = json.loads((root / s / "bundle" / f"{s}.json").read_text())
+        bj_b = json.loads((C["e2e"] / s / "bundle" / f"{s}.json").read_text())
+        r["bundle_content_hash_equal"] = bj_a["content_hash"] == bj_b["content_hash"]
+        xa = np.load(root / s / f"{s}_optimum.npz")["x"]
+        xs = np.load(C["iters"] / f"cap_{FROZEN_CAP}" / f"{s}.npz")["x"]
+        r["x_equal_snapshot"] = bool(xa.tobytes() == xs.tobytes())
+        r["log_R_max_abs_vs_snapshot"] = float(np.abs(log_R(s, xa, root / s / "bundle") - log_R(s, xs, C["bundle"])).max())
+        rows.append(r)
+    S = dict(n=len(rows), stage_bitwise={k: sum(r["stages"][k] for r in rows) for k in STAGE_FILES},
+             bundle_content_hash_equal=sum(r["bundle_content_hash_equal"] for r in rows),
+             x_equal_snapshot=sum(r["x_equal_snapshot"] for r in rows),
+             log_R_max_abs_vs_snapshot=max(r["log_R_max_abs_vs_snapshot"] for r in rows),
+             solve_within_tolerance=sum(r["log_R_max_abs_vs_snapshot"] <= TOL_LOGR for r in rows))
+    (OUT / "batchcmp_cfg3.json").write_text(json.dumps(dict(summary=S, per_image=rows), indent=1, default=float))
+    print(json.dumps(S, indent=1), flush=True)
+
+
+def cmd_determinism(a):
+    """Two solves at the frozen cap (A, B): max |Δ log R| and pass/fail flips at τ* and 0.10 (METRICS.md "Part M rulings" 3)."""
+    import phase7l as P7
+    import phase7m_unetgrade as UG
+    A, B = Path(a.a), Path(a.b)
+    stems = CM.stems("train") + CM.stems("val")
+    bc = json.loads((OUT / "batchcmp_cfg3.json").read_text())["summary"]
+    if bc["stage_bitwise"]["bundle"] != len(stems):
+        raise SystemExit("the batch bundles do not equal the gated bundles on all 80 (batchcmp)")
+    for nm, root in (("A", A), ("B", B)):
+        d = OUT / f"det_{nm}_x"
+        d.mkdir(parents=True, exist_ok=True)
+        for s in stems:
+            np.savez_compressed(d / f"{s}.npz", x=np.load(root / s / f"{s}_optimum.npz")["x"])
+    dl = {}
+    for s in stems:
+        xa, xb = (np.load(r / s / f"{s}_optimum.npz")["x"] for r in (A, B))
+        dl[s] = dict(x_equal=bool(xa.tobytes() == xb.tobytes()),
+                     log_R_max_abs=float(np.abs(log_R(s, xa, A / s / "bundle") - log_R(s, xb, A / s / "bundle")).max()))
+    res = dict(cap=FROZEN_CAP, n=len(stems), n_x_equal=sum(v["x_equal"] for v in dl.values()),
+               log_R_max_abs=max(v["log_R_max_abs"] for v in dl.values()),
+               log_R_max_abs_median_over_images=float(np.median([v["log_R_max_abs"] for v in dl.values()])), flips={})
+    for sp in ("train", "val"):
+        g = P7.grader(sp, [0.10, 0.30])
+        # n from the gated configuration-3 bundles: the batch bundles equal them array for array (batchcmp, required above)
+        ra, rb = (UG.rows_of(g.grade(UG.preds(g, OUT / f"det_{nm}_x", str(C["bundle"])))) for nm in ("A", "B"))
+        res["flips"][sp] = {}
+        for t in (0.30, 0.10):
+            n_el = n_fl = 0
+            by_kind = {}
+            for x, y in zip(ra, rb):
+                if (x["rec"]["image"], x["rec"]["kind"], x["rec"].get("a"), x["rec"].get("b")) != (y["rec"]["image"], y["rec"]["kind"], y["rec"].get("a"), y["rec"].get("b")):
+                    raise SystemExit("grader rows differ in order between A and B")
+                if x["J"][t]["exclusions"] or y["J"][t]["exclusions"]:
+                    continue
+                n_el += 1
+                f = bool(x["J"][t]["pass_wide"]) != bool(y["J"][t]["pass_wide"])
+                n_fl += f
+                k = by_kind.setdefault(x["rec"]["kind"], [0, 0])
+                k[0] += 1
+                k[1] += f
+            res["flips"][sp][f"{t:.2f}"] = dict(n_eligible=n_el, n_flipped=n_fl, by_kind={k: dict(n=v[0], flipped=v[1]) for k, v in by_kind.items()})
+    res["per_image"] = dl
+    (OUT / "determinism_cfg3.json").write_text(json.dumps(res, indent=1, default=float))
+    print(json.dumps({k: v for k, v in res.items() if k != "per_image"}, indent=1), flush=True)
+
+
+def cmd_detcache(a):
+    """Item 4: the raw step-detector files, runner against the saved set caches: arrays in one file only, shared arrays."""
+    SRC, set_of = edge()
+    out = []
+    for s in CM.stems("train") + CM.stems("val"):
+        st = set_of(s)
+        pn, po = C["e2e"] / s / "det" / "step_raw" / f"{s}.npz", Path(SRC.set_config(st)["raw"]) / f"{s}.npz"
+        r = cmp_npz(pn, po)
+        out.append(dict(stem=s, set=st, saved=str(po), only_runner=r["keys_only_new"], only_saved=r["keys_only_saved"],
+                        shared_differing=sorted(r["arrays"]), n_shared=r["n_arrays"], identical=r["all_equal"]))
+    S = {}
+    for x in out:
+        k = (x["set"], tuple(x["only_runner"]), tuple(x["only_saved"]), tuple(x["shared_differing"]))
+        S.setdefault(" | ".join([k[0], "runner only: " + ",".join(k[1]), "saved only: " + ",".join(k[2]),
+                                 "shared differing: " + ",".join(k[3])]), []).append(x["stem"])
+    R = dict(n=len(out), n_identical=sum(x["identical"] for x in out), groups={k: dict(n=len(v), stems=v) for k, v in S.items()},
+             per_image=out)
+    (OUT / "detcache.json").write_text(json.dumps(R, indent=1))
+    print(json.dumps({k: (v if k != "groups" else {g: d["n"] for g, d in v.items()}) for k, v in R.items() if k != "per_image"}, indent=1))
+
+
+def cmd_canon(a):
+    """Item 4: the canonical cache = the runner's pre-solve outputs of the 80; manifest of (relative path, SHA-256)."""
+    import hashlib
+    rows = []
+    for s in CM.stems("train") + CM.stems("val"):
+        for d in CANON_DIRS:
+            for p in sorted((C["e2e"] / s / d).rglob("*")):
+                if p.is_file() and not p.is_symlink():
+                    rows.append((str(p.relative_to(C["e2e"])), hashlib.sha256(p.read_bytes()).hexdigest()))
+    rows.sort()
+    txt = "\n".join(f"{r}  {h}" for r, h in rows) + "\n"
+    (OUT / "canonical_cache_manifest.txt").write_text(txt)
+    print(len(rows), "files; manifest sha256", hashlib.sha256(txt.encode()).hexdigest())
+
+
 def main():
     global C
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["five", "repro", "time80", "batch", "iters", "check5k", "grade_iters", "posthoc"])
+    ap.add_argument("cmd", choices=["five", "repro", "time80", "batch", "iters", "check5k", "grade_iters", "posthoc", "batchcmp",
+                                    "determinism", "detcache", "canon"])
     ap.add_argument("--config", choices=sorted(CFGS), default="cfg3")
+    ap.add_argument("--root", default=None, help="batchcmp: the batch-mode root")
+    ap.add_argument("--a", default=None, help="determinism: run A's root")
+    ap.add_argument("--b", default=None, help="determinism: run B's root")
     a = ap.parse_args()
     C = dict(CFGS[a.config], name=a.config)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -387,7 +526,7 @@ def main():
         print(five())
         return
     dict(repro=cmd_repro, time80=cmd_time80, batch=cmd_batch, iters=cmd_iters, check5k=cmd_check5k, grade_iters=cmd_grade_iters,
-         posthoc=cmd_posthoc)[a.cmd](a)
+         posthoc=cmd_posthoc, batchcmp=cmd_batchcmp, determinism=cmd_determinism, detcache=cmd_detcache, canon=cmd_canon)[a.cmd](a)
 
 
 if __name__ == "__main__":

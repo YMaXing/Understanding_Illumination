@@ -2204,6 +2204,53 @@ validates the runner. Items 2–4 apply to configuration 3.
   and without taiwei_cui_084. It uses Part L's optima and tools/sweep_grade.py paired_split_diff (2000 resamples,
   rng 0).
 
+### Part M rulings (owner, 2026-12-01; registered before computing)
+
+- **1. Frozen cap: 20,000.**
+  - This amends the registered iteration rule, which selected 5,000. The reason is convergence, not results:
+    - 20,000 is the smallest candidate whose median relative duality gap is under 1% (0.0071; it is 0.067 at 10,000);
+    - Split at τ\* is within the registered 0.005 at every cap.
+  - The result is called the per-image optimum.
+  - The runner's solve (training/tools/e2e_solve.py) uses cap 20,000. All other settings are unchanged (phase7l_runs;
+    the gap stop 1e-3, checked every 1,000).
+  - Part L2 and the test evaluation use cap 20,000. Configuration 3 at the cap is the iterations study's 20k snapshot
+    (training/outputs/phase7m/M/iters_cfg3/cap_20000), which is registered as equal to a separate solve.
+- **2. Batch mode** (edge_pipeline/tools/e2e_batch.py):
+  - **One process per stage,** looping over the image list. Each learned model is loaded once and the solver
+    compiled once.
+    - Each stage calls the same function, with the same settings and the same per-image outputs as the runner.
+    - The ISD and geometry stages use small in-process wrappers in their own environments. They load the model once
+      and call the tool's per-image function.
+    - The CPU stages loop in one process each.
+  - **Warm time per image, per stage:** the wall time of that image's call inside the loop.
+    - For the solve, the first image's compile_seconds is taken out and counted as start-up.
+    - Reported: median and p90 over the 80 per stage, and the per-image total (the sum of stages).
+  - **One-time start-up cost per stage,** reported separately: the process's wall time minus the sum of its per-image
+    calls. It covers imports, model loading and, for the solve, the compile.
+  - **Check, reported only:** every pre-solve output equals the per-image runner's
+    (training/outputs/phase7m/M/e2e_cfg3/<stem>/) bitwise. The solve is within max |Δ log R| ≤ 1e-3 of the 20k
+    snapshot.
+  - GPU jobs run alone; CPU is capped at taskset 0–3.
+- **3. Determinism:**
+  - The 80 are solved twice at cap 20,000, in two separate processes: A = the batch-mode solve, B = a second
+    batch-mode solve-only run on the same bundles.
+  - **Reported:**
+    - the largest |Δ log R| between A and B over all pixels of all 80, and its median over images;
+    - the number of graded pairs whose pass/fail call differs between A and B, at τ\* and at τ 0.10. Pairs are
+      counted from the grader's rows (not used in the loss, eligible in both). Train and val are reported separately,
+      over the pairs eligible.
+  - Both results go into methods_optimum.md.
+- **4. Detector caches:**
+  - For the 25 images whose saved raw step-detector file differs from the runner's: which arrays are only in one file,
+    whether every shared array is bitwise equal, and why (from the saved run records, file dates and the detector's
+    code).
+  - Also recorded: which arrays downstream code reads.
+  - **From now on the runner's output is the canonical cache.** The canonical cache is the runner's per-image
+    pre-solve outputs in training/outputs/phase7m/M/e2e_cfg3/<stem>/ (isd, det, probe, geom, export, regions,
+    bundle_v1, rho, cscores, bundle).
+    - A manifest (sorted relative path and SHA-256 per file) is written, and its SHA-256 is recorded in DECISIONS.md.
+    - New work reads upstream inputs from it. The old per-set caches stay in place, read only.
+
 ## Phase 7m, Part L2 (owner, 2026-11-30; registered before running; runs after Part M)
 
 - **First:**
@@ -2245,6 +2292,116 @@ validates the runner. Items 2–4 apply to configuration 3.
   - the median shadow step left in R and the median material step leaked into L, at τ 0.10 eligibility;
   - taiwei_cui_084's four pair groups separately: n, failures at τ\* and the median share of the step left in R.
 - The test split stays untouched.
+
+### Part L2 at the frozen cap (Part M ruling 1)
+
+- **The selected cap is 20,000.** The base is configuration 3's 20k snapshot. Every new configuration is solved at
+  cap 20,000.
+
+### Part L2, addendum 1 (owner, 2026-12-01; registered before running): occlusion edges as material evidence
+
+- **Configuration O:** configuration 3 plus the component of the Phase 8j combined edge bundle (Part 17), applied
+  alone.
+  - The component is the policy line `extra_material: occlusion`, from prep configs/phase8j/
+    illum_only_regions_v1_band2-4_combined.yaml (commit d66d4e5).
+- **What it changes,** from the code (policy.suppressed / effective_suppressed, aux_inputs.policy_aux,
+  pipeline.build_regions, regions_v4 / regions_v5):
+  - **The occlusion mask:** geom depth_edge_mask (DA3, network resolution), nearest-upsampled to full resolution.
+  - **The subtraction:** the mask is added to the material raster of the subtraction. A step node (p_illum ≥ 0.5)
+    within r_sub = 2 px of an occlusion pixel is suppressed, whatever its p_mat.
+  - **Relaxation (w):** a suppressed node does not relax. Around step edges that coincide with occlusion edges, w
+    returns from 0.05 toward 1.
+  - **Region boundaries:** configuration 3's region builder reads the policy's relaxed set (out.relaxed), so the change
+    reaches the regions too.
+    - A boundary's step coverage (Γ pixels within 2 px of a relaxed node) feeds the attraction A.
+    - Its step-evidenced length ℓ_s feeds the soft score term T = ℓ_s × logit.
+    - Both shrink where step nodes coinciding with occlusions are suppressed. The merges, and so the regions and
+      their band mask, can change near those edges.
+  - **Answer:** both. Relaxation changes at step edges that coincide with occlusions. Region boundaries change
+    wherever those suppressed nodes carried a boundary's step evidence.
+  - The graph's labels are unchanged. The occlusion pixels do not become graph nodes.
+- **How it differs from configuration 8 (the depth keep-split, δ 1.0, Phase 8e Part A):**
+  - **Configuration 8:**
+    - It changes only the regions, and it is on regions v1.
+    - A candidate boundary becomes a keep-split (a cannot-link before the merge) when its contour's photometric
+      shadow depth d_c (the median depth along n of the Q2 darkening points) differs from ρ by more than δ.
+    - w is unchanged.
+  - **Configuration O:**
+    - It uses DA3's geometric occlusion mask, not the image's darkening depth.
+    - It acts first on w, through the subtraction. It reaches configuration 3's regions only through the relaxed
+      set.
+    - It adds no cannot-link.
+- **Build,** in the prep worktree (../codebase-prep-8a), on a new branch prep-7m-l2 from prep-8n HEAD b2f4c28:
+  - **The edge_pipeline package** there is file-identical to this branch's for policy, pipeline, regions,
+    regions_v4, regions_v5, aux_inputs, writer and config.
+  - **The config:** configuration 3's config with the component's line added verbatim, as configs/phase7m_l2/.
+  - **The tool:** tools/phase7m_l2_bundles.py. It uses configuration 3's build path (load the config, run the pipeline,
+    write with created 2026-11-28T00:00:00) and 4 workers.
+  - The worktree is returned to prep-8n afterwards. Its outputs stay in place.
+- **The usual gate, 80 / 80** (against prep outputs/phase8f/bundles/C/illum_only_regions_v3_soft_b4_g0.5):
+  - **Control:** configuration 3 rebuilt by the same tool and commit equals the recorded configuration-3 content
+    hashes on all 80. Otherwise nothing is solved.
+  - **Round trip:** through bundle_reader with the env.lock hash.
+  - **Byte-identical to configuration 3:** isd, w_geom_term and every graph/ and delta/ array.
+  - **Allowed to differ (the intended change):** w, w_illum_term, mask/unresolved, region/\* and group_ids.
+  - **Determinism by hash:** a second build in an independent pool gives equal content hashes, w SHA-256s and region
+    SHA-256s.
+- **Solve, selection and reporting** as for the other stage-1 configurations: cap 20,000, the same selection rule,
+  and the same per-configuration report, including taiwei_cui_084's four pair groups.
+
+### Part L2, addendum 2 (owner, 2026-12-01; registered before running): score swap, short-contour gating, glossy release
+
+- **The contour score the frozen method uses:**
+  - **What it is:** the Phase 8f v1 score (outputs/phase8f/score/model_v1_gbt.json, chosen in choice.json; the
+    gradient-boosted trees model). The cache is outputs/phase8f/cscores, pinned by the config's score_cache_sha256.
+  - **Its features:** the Phase 8e v1 pair features, computed at contour level from the contour's Q2 points
+    (shadow_score.contour_features). They include the DA3 depth discontinuity dZ.
+  - **Its fitting data:** the annotated shadow and lightness-like material pairs of the 60 train images, 5-fold by
+    image (the 8e folds). A train image is scored by its out-of-fold model; val (and test) by the full train-fitted
+    model.
+- **a. Score swap (configuration S).** The frozen score is not the deployable Phase 8j score, so this configuration
+  is built.
+  - **The deployable Phase 8j score:**
+    - Phase 8j Part 1 / Addendum 2, adopted base-plus: outputs/phase8j/score/bplus/model_8e+seg_gbt.json.
+    - Its features are the 8e v1 features plus seg_bshare and seg_sides from SAM 2.1 base-plus masks.
+    - It is fitted 5-fold by image on the 60 train images only, so train images keep out-of-fold scores and val gets
+      the full model.
+    - Its contour cache is outputs/phase8j/cscores (Part 6, the 8f cache format; thresholds.json `0aebb50f…`).
+  - **Check before building:** the score's fitting record shows train images only. If it does not, the score is refit
+    on train (8e trees, 8e folds), and its contour cache is rebuilt before building.
+  - **The configuration:** configuration 3's config with score_cache_sha256 set to that cache's thresholds.json
+    SHA-256, and the region builder's cache folder pointed at it (regions_v5.CSCORES, in the build process only). β 4
+    and γ 0.5 are unchanged.
+  - **What it changes:** only the soft score term T, so only the merges. w is unchanged.
+  - **Gate allowed set:** region/\* and group_ids. w, w_illum_term and mask/unresolved must be identical.
+  - **Flag:** SAM 2.1 base-plus would become a learned component of the method. The runner has no SAM stage, so it
+    would need one.
+- **b. Short-contour gating (configuration G).** The line `min_relax_len: 16`, from the combined config (d66d4e5;
+  the field is from cac92b8).
+  - **What it changes:** step nodes whose step contour is shorter than 16 px get a = 0, so they do not relax (w).
+    They also leave the relaxed set, so configuration 3's boundaries lose that step evidence (regions).
+  - **Gate allowed set:** as for configuration O.
+- **c. Glossy release (configuration R).** The resolver entry `h35sb_glossy` (radius 8, τ 2.5, cache_sha256
+  `a2dfa849…`) after h35sb, from the combined config.
+  - **What it changes:**
+    - On glossy images (the split's glossy_pool flag) only, it lowers p_mat to 0 at the material nodes that the
+      loosened release frees.
+    - Fewer step nodes are suppressed, so more relax (w).
+    - affects_regions is false, so the region builder's graph is unchanged. Configuration 3's merger still reads the
+      larger relaxed set (regions).
+    - On non-glossy images every array equals configuration 3's.
+  - **Gate:** the allowed set is configuration O's plus graph/ and delta/ arrays on glossy images. On non-glossy
+    images, every array is byte-identical to configuration 3's.
+- **Build, gate and determinism:** as in addendum 1, in the same prep branch and tool, with the components' recorded
+  configs.
+- **Selection:** the same rule as for the other stage-1 configurations.
+- **Reporting:**
+  - For every configuration (stage 1 and the base): all the registered rows.
+  - The same rows separately for glossy and non-glossy images (glossy_pool), train and val.
+  - taiwei_cui_084's four pair groups.
+- **Stage 1 in all:** the base and seven new configurations, each solved on all 80 at cap 20,000:
+  - (f, b) ∈ {(0.02, 2), (0.05, 1), (0.02, 1)};
+  - O, S, G and R.
 
 ## Owner labels of the two annotation queues (2026-11-30; protocol recorded before any computation uses them)
 

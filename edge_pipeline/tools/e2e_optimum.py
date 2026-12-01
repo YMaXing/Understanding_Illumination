@@ -19,7 +19,8 @@ WORKDIR only:
   cscore    tools/phase8f.py _cs_one: the score model (outputs/phase8f/score, chosen v1 GBT) on every step contour;
             a train image gets its out-of-fold model, any other image the full train-fitted model (cfg3)   (learned; CPU)
   bundle    configuration 3's bundle (configs/phase8f/C/illum_only_regions_v3_soft_b4_g0.5.yaml) -> WORKDIR/bundle (cfg3)
-  solve     training/tools/e2e_solve.py (training/run.sh; the tools/phase7l_runs.py solve on WORKDIR/bundle)  (GPU)
+  solve     training/tools/e2e_solve.py (training/run.sh; the tools/phase7l_runs.py solve on WORKDIR/bundle, at the frozen
+            cap 20,000 unless --cap)                                                                        (GPU)
 pipeline.run and the two tools find their inputs by set name and module-level folders; this process points
 sources.set_config / export_dir / assert_allowed (the test split stays refused), regions.s1_root, regions_v4.RHO_DIR,
 regions_v5.CSCORES, phase8d.RHO / V1B and phase8f.CS / V1B at WORKDIR (no file is edited). The contour-score manifest:
@@ -93,24 +94,24 @@ def paths(W, stem, config):
                 rho=W / "rho", cscores=W / "cscores", v1b=W / "v1b", logs=W / "logs", W=W)
 
 
-_REDIRECTED = []
+_ORIG = {}
 
 
 def redirect(P, stem, setname):
-    """This process only: point every by-name lookup at WORKDIR (once)."""
-    if _REDIRECTED:
-        return
+    """This process only: point every by-name lookup at WORKDIR for this image (re-pointed on every call, so a batch
+    process can loop over images; the originals are kept from the first call)."""
     import phase8d as P8D
     import phase8f as P8F
     from edge_pipeline import regions as RE
     from edge_pipeline import regions_v4 as R4
     from edge_pipeline import regions_v5 as R5
+    if not _ORIG:
+        _ORIG.update(assert_allowed=SRC.assert_allowed, known=SRC.split_table())
     cfg_paths = dict(name=setname, stems=[stem], img={stem: P["image"]}, isd={stem: P["isd"] / f"{stem}_isd.tiff"},
                      det=P["det"] / "step_minus_material", raw=P["raw"], geom=P["geom_b"], pairs=[], sky_n=0, excluded_test=[])
     SRC.set_config = lambda name: cfg_paths
     SRC.export_dir = lambda name: P["export"]
-    known = SRC.split_table()
-    real_assert = SRC.assert_allowed
+    known, real_assert = _ORIG["known"], _ORIG["assert_allowed"]
     SRC.assert_allowed = lambda s: real_assert(s) if s in known else None     # the test split stays refused
     RE.s1_root = lambda prm: P["regions"]
     R4.RHO_DIR = P["rho"]
@@ -121,7 +122,6 @@ def redirect(P, stem, setname):
     if not link.exists():
         link.symlink_to(P["bundle_v1"])
     P8F.CS, P8F.V1B = P["cscores"], P["v1b"]
-    _REDIRECTED.append(True)
 
 
 def build(P, stem, setname, config_path, out, created):
@@ -157,7 +157,7 @@ def c3_config(P, stem):
     return out
 
 
-def stage(name, P, stem, setname, config):
+def stage(name, P, stem, setname, config, cap=None):
     if name == "isd":
         return sh(["uv", "run", "--offline", "--frozen", "--project", LOGCHROMA, "python", LOGCHROMA / "make_isd_and_logchroma.py",
                    P["images"], P["isd"], "--no-preview", "--device", "cuda"], LOGCHROMA, P["logs"] / "isd.log")
@@ -200,7 +200,7 @@ def stage(name, P, stem, setname, config):
         build(P, stem, setname, c3_config(P, stem), P["bundle"], CREATED_C3)
     elif name == "solve":
         return sh([CODEBASE / "training" / "run.sh", "tools/e2e_solve.py", "--bundle-dir", P["bundle"], "--stem", stem,
-                   "--image", P["image"], "--out", P["W"]], CODEBASE, P["logs"] / "solve.log")
+                   "--image", P["image"], "--out", P["W"], *(["--cap", cap] if cap else [])], CODEBASE, P["logs"] / "solve.log")
     else:
         raise ValueError(name)
     return time.time() - t0
@@ -213,6 +213,7 @@ def main():
     ap.add_argument("--config", choices=sorted(STAGES), default="cfg3")
     ap.add_argument("--set", default=None, help="the image's set name (default: its own set if known, else e2e)")
     ap.add_argument("--stages", nargs="+", default=None)
+    ap.add_argument("--cap", type=int, default=None, help="solver cap (default: e2e_solve.FROZEN_CAP, 20,000)")
     a = ap.parse_args()
     stem = a.image.stem
     guard(stem)
@@ -235,7 +236,7 @@ def main():
     tf = W / "timing.json"
     T = json.loads(tf.read_text()) if tf.exists() else dict(stem=stem, set=a.set, config=a.config, image=str(a.image.resolve()), stages={})
     for name in stages:
-        sec = stage(name, P, stem, a.set, a.config)
+        sec = stage(name, P, stem, a.set, a.config, a.cap)
         T["stages"][name] = dict(seconds=sec, device=DEVICE[name], learned=LEARNED.get(name, "hand-designed"))
         tf.write_text(json.dumps(T, indent=1))
         print(f"{stem} {name:8s} {sec:7.1f} s  {DEVICE[name]}", flush=True)
