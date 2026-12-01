@@ -8735,3 +8735,107 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - **Clutter:** Phase 8o Part 2b's registered proxy, primary decile over the 200.
 - **Isolation:** CPU only. No decomposition runs. The frozen detector and its consumers are not touched. The main
   checkout is only read.
+
+## 2026-12-01: Phase 8p (parallel): colour identifiability: results (branch prep-8p): COLOUR AT CEILING
+
+- **Verdict: COLOUR AT CEILING.**
+  - The best new score on non-clutter contours is combined, with AUC 0.628, 90% CI [0.540, 0.716].
+  - It fails the AUC ≥ 0.65 condition and the lower bound > 0.55 condition.
+  - It passes the other two: it beats θ by +0.058 [−0.013, +0.132], and the gain is positive on both the 42 (+0.054)
+    and the 38 (+0.090).
+- **Checks:**
+  - Registration was committed before any labelled computation: 5872098.
+  - The frozen and 8j logits of the 200 labelled contours equal Phase 8o's labelled_scores.csv (max |Δ| 0). The
+    clutter flags are equal too.
+  - Unit tests check the BIDR identities: S from N, φ_lit < α < φ_umbra, shadow steps on the curve give
+    φ_chord = ψ, and full depth gives ψ = α.
+- **Step 1, smoke test** (taiwei_cui_102, visaria_keval_018, adke_neel_094): nothing looked wrong, so the run went on.
+  - S is 0.11–0.43, with blue highest.
+  - The curve ends exactly at N.
+  - Every Δ has a positive grey component, within N's scale.
+  - visaria_keval_018 has σ_n = 7.0° against a sector of 0.8°–4.5°.
+- **Data:** 24,945 contours. 24,302 have every new score. 2 images have no i pairs (amir_adnan_069, baskar_akilan_056)
+  and 1 has a single pair (bootstrap σ_n). No image has an undefined S.
+  - Bright and dark sides swapped on 126 contours.
+  - The 8f darkening-point filter would have changed 149 contours.
+- **Evaluated:** 83 material and 61 shadow contours on 45 images. 1 material and 1 shadow contour lie on amir_adnan_069,
+  which has no n. Both (23) and unsure (31) are not compared.
+- **Table 2, per image** (median [p10, p90], degrees):
+
+  | Quantity | The 42 | The 38 | All |
+  |---|---|---|---|
+  | α | 6.5 [3.0, 9.7] | 5.9 [1.8, 10.3] | 6.0 [2.5, 10.0] |
+  | φ_lit | 2.6 [1.0, 4.8] | 2.3 [0.6, 4.5] | 2.5 [0.8, 4.7] |
+  | φ_umbra | 11.3 [5.7, 17.0] | 11.3 [3.9, 20.0] | 11.3 [4.6, 18.3] |
+  | α − φ_lit | 3.3 [1.6, 5.3] | 3.2 [1.1, 6.2] | 3.3 [1.3, 5.6] |
+  | σ_n | 3.1 [1.6, 5.6] | 1.6 [0.7, 3.3] | 2.4 [0.8, 5.3] |
+
+  - Out of plane: the lit tangent ≤ 0.5°, the umbra tangent ≤ 2.9°.
+  - α < 5° on 33 images: 19 of the 42 and 14 of the 38.
+  - **Reading (mine):** the hypothesis holds at image level. The gap between grey and the shadow sector's grey-side
+    edge (α − φ_lit, median 3.3°) is the size of the ISD uncertainty (σ_n, median 2.4°).
+- **Table 3, curve check on labelled shadows** (n 61):
+  - **Spearman ψ vs depth fraction:** −0.18 (the 42 −0.05, the 38 −0.32). The positive prediction fails.
+  - **Inside [φ_lit − 2σ_ψ, φ_umbra + 2σ_ψ]:** 53/61 = 0.87, with 5 below and 3 above.
+  - **z_c:** mean +0.25, SD 1.14, so the out-of-plane noise model is about right.
+  - **m_chord:** mean −0.00, SD 2.47, so the in-plane spread is about 2.5× the model's.
+  - Median σ_ψ 3.6°, of which se_ψ 1.7°.
+- **Table 4, resolvable (combined ≥ 2) labelled material contours:** 28/83 = 0.34. Shadows, for reference: 9/61 = 0.15.
+  - **Not cluttered:** the 42 17/49, the 38 10/28.
+  - **Cluttered:** the 42 1/4, the 38 0/2.
+  - **By α:** 8/30 (0.27) at α < 5°, 20/53 (0.38) at α ≥ 5°.
+  - Of the 27 resolvable non-clutter contours, 20 pass via |z_c| (out of plane) and 12 via m_sector.
+- **Table 5, AUC** (material vs shadow; 90% CI):
+
+  | Subset | m_sector | m_chord | \|z_c\| | combined | frozen | 8j | θ | \|d⊥\| | θ_8o (ref.) |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Pooled (83 / 61) | 0.504 | 0.495 | 0.616 | 0.617 | 0.519 | 0.545 | 0.583 | 0.590 | 0.672 |
+  | Not cluttered (77 / 51) | 0.491 | 0.484 | 0.612 | 0.628 [0.540, 0.716] | 0.516 | 0.533 | 0.570 [0.460, 0.679] | 0.590 | 0.674 |
+  | Cluttered (6 / 10) | 0.733 | 0.683 | 0.633 | 0.533 | 0.667 | 0.667 | 0.733 | 0.583 | 0.767 |
+  | The 42 (53 / 30) | 0.536 | 0.545 | 0.542 | 0.564 | 0.506 | 0.564 | 0.525 | 0.573 | 0.691 |
+  | The 38 (30 / 31) | 0.446 | 0.426 | 0.713 | 0.684 | 0.537 | 0.534 | 0.635 | 0.600 | 0.656 |
+  | α < 5° (30 / 19) | 0.389 | 0.407 | 0.707 | 0.696 | 0.470 | 0.581 | 0.582 | 0.653 | 0.568 |
+  | α ≥ 5° (53 / 42) | 0.549 | 0.527 | 0.573 | 0.596 | 0.546 | 0.532 | 0.597 | 0.565 | 0.742 |
+
+  - The cluttered bin has CIs spanning roughly 0.2–1.0, too small to read.
+  - The full CIs are in results.md.
+- **Readings (mine):**
+  - **The in-plane (grey vs sector) cue carries nothing.** m_sector and m_chord are at chance (0.49), and below chance at
+    α < 5°. On this slice, shadows are as often below φ_lit as material is: the smoke images show shadows at ψ ≈ 0
+    with φ_lit 1.9°.
+  - **What there is comes from the out-of-plane |z_c|.** It is chromatic content, mostly on the 38 and at α < 5°.
+  - **θ_8o, reported for reference only, is the strongest score: 0.674 non-clutter.** It uses 3–12 px strip medians and
+    the contour's bundle ISD. The new scores beat this phase's θ (the registered comparator) but not θ_8o. The verdict
+    is the same either way.
+  - **Crops:** the top "material" contours include visaria_keval_094's roofline against sky, a strong colour step, not
+    a lightness-like one. The top "shadow" (acharya_mrudula_101 c234) is a mortar line: the Q2 patches 8–16 px out
+    land on grey mortar on one side and red brick on the other. The side sampling picks up neighbouring material,
+    which puts colour on the shadow steps.
+- **Amendment 1 (registered at 8cff6d9, after steps 1–6 were read; outside the rule):** the Spearman correlation of ψ
+  with dark-side mean log intensity on labelled material contours. The prediction was negative.
+  - **Pooled:** −0.210 [−0.360, −0.044] (n 83, 40 images).
+  - **Not cluttered:** −0.185 [−0.341, −0.003].
+  - **Cluttered:** +0.429 [−0.636, +1.000] (n 6).
+  - **The 42:** −0.187 [−0.377, +0.017]. **The 38:** −0.201 [−0.479, +0.158].
+  - The sign matches the prediction everywhere except the 6-contour cluttered bin. The 90% CI excludes 0 only when
+    pooled and in the not-cluttered bin.
+- **Code:** `edge_pipeline/colour_8p.py`, `tools/phase8p.py`, `tools/phase8p_plot.py` and `tests/test_phase8p.py` (7
+  pass). The figure is drawn with geometry/dedicated/.venv, read-only, because matplotlib is not in the metrics env.
+- **Outputs** (SHA-256; edge_pipeline/outputs/phase8p/, not in git):
+  - `results.json`: `40070d9cafc8f696ffe248fd959a2f3e66923995b6c688cfcb1529d4407ab97e`
+  - `results.md`: `0cda708e7c206d546349f9089160da3857ff3bfe89ff3566e84c66bf14069323`
+  - `labelled.csv`: `0ba2756e808c0d1bac2e33067259e720fb7afa445aa6b3367dc9ad59558c7de8`
+  - `features/manifest.json`: `8a4f798f7cf37fb2a300fca021962c45a5c88199daca6166bd42d048acfeaf21`
+  - `images.json`: `7e7516a7deb1973dcc24fc6e6d8bbb50f247826b1d5bdd239203c7445d6cfed7`
+  - `smoke/plane.png`: `2744278ac096e7058118cb54975568f0bc57f05e8dbd78632447fdcec149cd84`
+  - `smoke/smoke.json`: `902abe4945ad0055d811a37f25eb5051b78c24f033c3cd5611303c9b2166e999`
+  - `crops/material_1_visaria_keval_094_c1600.png`: `c26c91c64d1433d6c515d51ce01de61426c428616e2d67f156e46339861f6b70`
+  - `crops/material_2_visaria_keval_094_c38.png`: `b89c1bfd08217b6b7948daddbde6e247736d40dc096bc2f9ffd59b0dc9109a4a`
+  - `crops/material_3_acharya_mrudula_073_c322.png`: `b6258c847d8771dbba62f3c4d8cd2eec2a1bafaa4936d2982a4f596dea6d51fc`
+  - `crops/material_4_adke_neel_099_c204.png`: `74b39f5ab233b71eaba90d0076547ad5d45bf998eea741accf3766ef4d9f01b5`
+  - `crops/material_5_visaria_keval_094_c2200.png`: `1895d325920a135e767cc06d66b7e2e3951c9a051e82308691f4ded932bdba5e`
+  - `crops/shadow_1_acharya_mrudula_101_c234.png`: `eadb3e49d064f64e3ad3b6eb8c105ff636aa3e705c4b80fc60d46746ae9ebf3a`
+  - `crops/shadow_2_taiwei_cui_102_c4668.png`: `5449b2f99cf6b02da2e331527205f063c7ebddb9765455cda287ed6e92cb8905`
+  - `crops/shadow_3_acharya_mrudula_113_c1097.png`: `eca6fb5b58580e3bf9f6602e4afdfcb01ee2a744ac1ca86ca381494a5b85737c`
+  - `crops/shadow_4_taiwei_cui_102_c1991.png`: `ee7370e011746e174a2122863d5f1dd9ee8182d1d4ad441303bb57bd7fe4af77`
+  - `crops/shadow_5_taiwei_cui_071_c817.png`: `355cc533f656817f13cd956e5ae7d3398f437c3016dc402b8e889a6fb1bbe8dd`
