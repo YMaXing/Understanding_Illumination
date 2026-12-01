@@ -8617,3 +8617,38 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - `crop_lower.png`: `b7b6fa74c774a9687613b3d4b7170c7960db5e87eda80e44005b0262dd634e7e`
 - **Pending:** when exported label CSVs come back, the labelling protocol is registered in METRICS.md before any
   labelled computation uses them.
+  - **Done since (2026-11-30, branch training):** main METRICS.md "Owner labels of the two annotation queues", commit
+    421d925.
+
+## 2026-12-01: Phase 8o (parallel): θ as score features: scope and registration (recorded before the first labelled computation)
+
+- **Owner request:**
+  - two label-free contour features:
+    - θ, the angle between the contour's median log-RGB step and n;
+    - z⊥, the step's off-n component over the noise model;
+  - a redundancy check against the faint-material-evidence feature;
+  - both features added to the frozen method's contour score and to the deployable Phase 8j score, each refitted
+    under its own protocol;
+  - evaluation on pairs and on the owner's 200 labelled hard contours, clutter and non-clutter apart;
+  - the 8j qualification bar. Nothing is adopted.
+- **Registered** in METRICS.md "Phase 8o (parallel)" before any labelled computation.
+- **Readings of the request (mine, flagged in the registration):**
+  - **Faint material evidence:** no feature has that name. Taken as D, the median mat.fine_D over the contour, the
+    scores' only material-detector feature.
+  - **The two scores:**
+    - "The frozen method's score" is configuration 3's contour score: phase8f v1 trees, outputs/phase8f/cscores.
+    - "The deployable Phase 8j score" is the adopted base-plus score: v1 + seg_bshare, seg_sides,
+      outputs/phase8j/cscores.
+    - Both are fitted under the 8f protocol, so "its own protocol" is the same fold scheme for both. Phase 8j's later
+      score v4 (pooled CV, with PiDiNet) was never adopted, and is not refitted here.
+  - **Clutter proxy:** the walkthrough's raw-step density (QUEUE item 10), registered for pairs, applied to contours.
+    - The primary top decile is taken over the 200 labelled contours, as the walkthrough took it over its set.
+    - A secondary decile, over all train contours, is also reported.
+  - **Qualification:** the 8j addendum-2 bar per score: val recall at the out-of-fold 5% mark ≥ the baseline + 0.05,
+    with the realised val shadow FPR in [0.035, 0.065].
+- **Reproduction gates** before any with-θ number is read:
+  - the frozen baseline's out-of-fold AUC and thresholds equal phase8f choice.json;
+  - the deployable baseline's thresholds equal phase8j cscores;
+  - both baselines' contour logits equal their caches on all 80 images.
+- **Isolation:** branch prep-8o from prep-8n; CPU only (12 workers, 1 thread each); nothing the GPU session reads is
+  touched; the main checkout is only read.

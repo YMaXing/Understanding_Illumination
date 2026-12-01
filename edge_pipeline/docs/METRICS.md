@@ -2594,3 +2594,117 @@ endpoint's (x, y, r).
 - Each pair is drawn as a neutral yellow segment with its endpoint patches and its row number. Pass/fail is not drawn,
   so the annotation review isn't steered.
 - A 3× nearest-neighbour enlargement in three horizontal parts goes with each band.
+
+## Phase 8o (parallel): θ as score features
+
+Registered before any labelled computation. CPU only; train and val only. The 42 and the 38 are reported separately,
+and val is reported with and without taiwei_cui_084. Nothing is adopted: a score change that reaches the frozen method
+goes through its own registered plan.
+
+### The two features (label-free, per step contour)
+
+Contours are step.raw components of at least 16 px, in cues numbering (CU.contours), so the same IDs as both score
+caches.
+- **Side strips** (as Phase 8l's texture strips):
+  - Strip pixels are valid pixels 3–12 px from the contour, assigned to their nearest contour.
+  - A strip pixel is on the bright side when its offset from that nearest contour pixel has a positive dot product
+    with the gradient of L4, at that contour pixel. L4 is the luminance smoothed at σ 4 (importance.smooth(lum, 4)).
+  - A contour needs at least 20 pixels on each side. Otherwise both features are missing.
+- **Step:** Δ = (per-channel median of log RGB over the bright strip) − (the same over the dark strip). Log RGB is
+  common.log_rgb of the linear image.
+- **n:** the unit vector of the per-channel median of the regions-v1 bundle's ISD map over the contour's pixels. This is
+  the isd the 8f features read.
+- **θ:** the angle between Δ and the axis ±n, in degrees in [0, 90]:
+  θ = atan2(‖Δ⊥‖, |Δ·n|), with Δ⊥ = Δ − (Δ·n) n.
+- **z⊥, the off-n component normalised by the noise model:** z⊥ = ‖Δ⊥‖ / σ⊥.
+  - σ⊥² = Σ_c (1 − n_c²) (se²_bright,c + se²_dark,c), the noise variance of Δ projected off n, with channels taken as
+    independent.
+  - se_side,c = 1.2533 · sqrt(mean over the strip of v_c) / sqrt(n_side) (the SE of a median).
+  - v_c = (g_c I_c + r²_c) / I_c², the log-domain variance from common.estimate_noise_robust (the Phase 8l
+    correction).
+  - **[flag]** Neighbouring pixels' noise is correlated by demosaicing, so σ⊥ is optimistic and z⊥ inflated by a roughly
+    constant factor. Trees are invariant to that.
+- **Pairs:** a pair takes the features of its crossing contour, the Phase 8g records' cid: the majority contour within
+  3 px of the edge point, the same rule that gives pairs their D, dZ and length. If there is no crossing contour, both
+  are missing.
+- **Missing values:** the training median (shadow_score's gbt_design). No new missing-flag group.
+
+### Part 1: redundancy with the existing faint-material-evidence feature
+
+- **Which feature:** D, the median fine material strength mat.fine_D over the contour (8e / 8f, in both scores).
+  **[flag]** No feature is named "faint material evidence". D is taken as the one meant, because it is the scores'
+  only material-detector feature.
+- **Reported:** Spearman (primary) and Pearson correlations of θ and of z⊥ with D, on contours with all three defined.
+  - **Overall:** every contour on the 80 images.
+  - **Lightness-like material contours:** contours that are the crossing contour of at least one annotated
+    lightness-like material pair (m, Phase 4b angle class "lightness"), each counted once per image.
+  - Both on the 42, the 38 and all 80. A 95% image-bootstrap CI (2000 resamples, numpy default_rng(0), percentile) for
+    the all-80 Spearman.
+  - The same at pair level, over the training rows: lightness-like m pairs and shadow pairs with all three defined.
+
+### Part 2: refits
+
+Both scores are refitted under the 8f protocol, which is each one's own:
+- 5 folds over the 60 train images (default_rng(0) permutation, fold = position mod 5);
+- trees as shadow_score.fit("gbt");
+- positives: lightness-like m pairs; negatives: shadow pairs (phase8f tgt / ctl);
+- each train image is scored by its fold model, and val by the full train-fitted model;
+- the 1% and 5% marks are the 1 − f quantiles of the out-of-fold train shadow pairs' scores (phase8f.cv).
+
+| Score | Baseline (without θ) | With θ |
+|---|---|---|
+| Frozen method's (configuration 3's contour score) | v1 features (shadow_score.FEATURES), the 8f pair-feature cache | + θ, z⊥ |
+| Deployable Phase 8j (base-plus) | v1 + seg_bshare, seg_sides, from outputs/phase8j/seg/bplus pairs | + θ, z⊥ |
+
+- **Reproduction gates.** Each baseline refit is run by the same code, and must match its recorded run before any
+  with-θ number is read:
+  - **Frozen:** out-of-fold train AUC equals phase8f/score/choice.json (0.84165) to 1e-9, and the thresholds equal
+    choice.json's.
+  - **Deployable:** the thresholds equal phase8j/cscores/thresholds.json's.
+  - **Contour logits:** recomputed with the baseline models, they equal the cached logits for every contour of the 80
+    images, to 1e-9: phase8f/cscores for the frozen score, phase8j/cscores for the deployable one.
+- **Reported per score, baseline and with θ**, on train out-of-fold, val, val without taiwei_cui_084, the 42 and the 38:
+  - the 42 and the 38 mix out-of-fold train and full-model val scores, as 8f reported them;
+  - AUC with a 95% image-bootstrap CI (phase8e._auc_ci);
+  - recall of the lightness-like m pairs at the 1% and 5% marks, and the realised shadow FPR at each mark;
+  - the with-θ minus baseline recall gain at 5%, with a paired 95% image-bootstrap CI over the split's images (2000
+    resamples, rng 0).
+- **Feature importances** of the full with-θ models.
+
+### Part 2b: the owner's 200 labelled hard contours
+
+- **Labels:** outputs/phase8j/annotation_queue/labels_yueren_2026-11-30.csv (SHA-256 `58fb7298…`, the bytes of main's
+  edge_pipeline/data/labels copy).
+  - The protocol is main METRICS.md "Owner labels of the two annotation queues": unsure is excluded and counted; both is
+    reported as its own class and kept out of the material-vs-shadow comparison.
+  - Matched by (stem, contour_id).
+- **Scores:** all 200 contours are on train images, so each is scored by its fold model, for the four models (two
+  scores, baseline and with θ). Contour features are as in each score's cache (shadow_score.contour_features; + seg
+  contours for the deployable score) plus θ and z⊥.
+- **Reported:**
+  - AUC, material (positive) against shadow, with an image-cluster bootstrap CI (2000 resamples, rng 0, percentile);
+  - recall at the 1% and 5% marks: the share of material contours with logit ≥ the mark, using that model's own marks;
+    the share of shadow, and of both, at or above each mark;
+  - the median logit per label;
+  - each on all labelled contours, on the cluttered and the non-cluttered separately, and on the 42's and the 38's
+    images.
+- **Clutter proxy** (walkthrough QUEUE item 10, registered for pairs; here applied to contours):
+  - clutter = the mean of step.raw over the pixels 2 < d ≤ 10 px from the contour, with d the Euclidean distance to
+    the contour's own pixels;
+  - **cluttered** = clutter ≥ the 90th percentile and clutter > 0, the top decile.
+  - **Primary decile:** over the 200 labelled contours, the evaluated set, as the walkthrough took it over its set's
+    pairs.
+  - **Secondary decile:** over every contour on the 60 train images. Also reported.
+- **Selection caveat**, stated with every number: the queue holds contours that relax and that the deployable score
+  called shadow-like (logit < 0), with the least confident first. So the deployable baseline's recall at its marks is 0
+  by construction.
+
+### Part 3: qualification (the 8j addendum-2 bar, applied per score)
+
+- **With-θ qualifies** iff two conditions hold:
+  - val recall at the out-of-fold 5% mark ≥ the same protocol's baseline + 0.05;
+  - the realised val shadow FPR at that mark is within 1.5 points of 5%, i.e. in [0.035, 0.065].
+- Also reported:
+  - the same check without taiwei_cui_084;
+  - the train out-of-fold gain.
+- Qualifying adopts nothing. For the frozen score it means "a candidate for its own registered plan".
