@@ -2848,3 +2848,37 @@ so this can never feed selection or stand in for a method result. The no-merge a
   - **Reported per image and per Part A class:** pairs fixed, every flip (material and shadow, τ\* and 0.10) against
     frozen, and full-leak changes.
 - **Then stop and report.**
+
+### Part D, amendment 1 (owner, 2026-12-01; registered before computing these items; Part D's two arms were already solving)
+
+- **|N| (reading, mine; flagged):** "the grey component of the image's lit-dark depth" = |ρ_K1| · (n_med · g).
+  - ρ_K1 is Phase 8d's label-free per-image shadow depth along the ISD: the deeper GMM component of the darkening
+    contour points' pair-scale steps (outputs/phase8d_rev/rho/<stem>.json, the cache configuration 3's builder itself
+    loads, regions_v4.load_rho).
+  - n_med is the image's median unit ISD from the same record, and g = (1, 1, 1)/√3.
+  - Phase 8p's lit-dark pairs are grader annotations, so they are not used: the arms must take no grader input.
+- **Step 1, added: anchor composition** (frozen, configuration 3's 20k snapshot / fresh frozen, which agree), for
+  each failing material pair's darker endpoint (as in Part D):
+  - **The region's top 5%:** the region's eligible pixels with g·log I ≥ their 0.95-quantile, and the S1 units they
+    lie in.
+  - **Class** (first that applies; the gap is the darker endpoint's Part D impurity gap):
+    1. **pure:** gap ≤ 0.30;
+    2. **range-separable:** gap > |N| + 0.30;
+    3. **small-unit set:** more than half of the top-5% pixels come from units under 256 px;
+    4. **ambiguous:** the rest (0.30 < gap ≤ |N| + 0.30, top 5% mostly from large units).
+    - **Reading (mine):** the owner gave no precedence. This order keeps the classes disjoint. The small-unit flag is
+      also reported on every pair, whatever its class.
+  - **Glossy flag:** the split's glossy_pool field.
+  - **Reported:** shares per image and per Part A class, on the 3 images, and on all 60 (snapshot, Part A's 851).
+- **Step 2, added arms** (no grader input; **report header: CONFIGURATION, NOT ORACLE**; on the same 3 images; same
+  solver and cap):
+  - **range split:** on configuration 3's regions, per region, lit level = the 0.95-quantile of g·log I over the
+    region's eligible pixels. Every S1 unit whose own 0.95-quantile (eligible pixels, else all valid ones) is below
+    lit level − (|N| + 0.30) becomes its own region. One pass. w, n and eligibility are configuration 3's.
+  - **large-unit anchor:** S1 units under 256 px are excluded from the material term (removed from the eligible set,
+    so they also leave the anchors). Everything else is frozen.
+  - **Predictions (verbatim):** range split fixes ≥ 70% of the pairs classed range-separable; large-unit anchor fixes
+    ≥ 70% of the pairs classed small-unit set.
+    - "Fixes" = passes at τ\*. The denominators are the 3 images' failing pairs in that class (step 1's classes).
+  - **Also reported:** every shadow and material flip, full-leak changes, and Split at τ\* and 0.10 against frozen,
+    so the dappled-light risk shows; per image and per Part A class.
