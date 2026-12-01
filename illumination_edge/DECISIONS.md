@@ -7822,3 +7822,85 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
   optimum (Phase 7l Part C, C_an_bg__illum_only__lam1) uses a cap of 40,000, with the solve stopping early once the
   relative gap reaches 1e-3 (for example acharya_mrudula_048 stopped at 33,000). 30,000 is the cap of the
   edge-continuity runs. Part M's grid therefore adds 40,000 as the current value.
+
+## 2026-11-30: Phase 7m Part L results: one region lever selected (the soft score merger); no edge lever and no q 0.90 (branch training)
+
+- **Registration and code.**
+  - Registered in METRICS.md "Phase 7m, consolidated" before running.
+  - Code: tools/phase7m_L.py (e91b5ad), tools/phase7m_Lgrade.py (84af538) and edge_pipeline/tools/phase7m_bundles.py
+    (spawn fix 1186fd2).
+  - The solves ran as the base (an_bg, λ_m 1, s 0.25, tolerance 1e-3, cap 40,000).
+  - Part L was paused twice for owner tasks, each time after an image had finished (SIGSTOP / SIGCONT). No image was
+    re-solved.
+- **Bundle sets.**
+  - Configurations 2–7 matched their recorded set digests.
+  - Configuration 8's rebuild passed its gate on all 80 against the Phase 8e manifest: content, region and group
+    hashes, the config hash and the sorted digest.
+- **Screening** (Split at τ\*; train, and val without taiwei_cui_084; each against the base, which is train 0.3960,
+  val without 084 0.3762):
+
+  | # | Lever | Train | Val without 084 | Kept |
+  |---|---|---|---|---|
+  | 2 | hard score keep-split (fpr 0.05) | 0.3929 (−0.003) | 0.3639 (−0.012) | no (train) |
+  | 3 | soft score merger (b4, γ 0.5) | **0.3681 (−0.028)** | **0.3468 (−0.029)** | **yes** |
+  | 4 | cost merger (v3, b4) | 0.3727 (−0.023) | 0.3567 (−0.020) | yes |
+  | 5 | combined edges (8j) | 0.3746 (−0.021) | 0.3852 (+0.009) | no (val) |
+  | 6 | coinciding edges (8g) | 0.4000 (+0.004) | 0.3819 (+0.006) | no |
+  | 7 | narrow band (8i) | 0.3899 (−0.006) | 0.3775 (+0.001) | no |
+  | 8 | depth keep-split (δ 1.0) | 0.4104 (+0.014) | 0.3844 (+0.008) | no |
+  | 9 | q 0.90 | 0.3906 (−0.005) | 0.3812 (+0.005) | no |
+
+  - Every configuration's val CI against trivial lies below 0.
+- **Selection** (the registered rule):
+  - The best kept region lever is 3, which has the lower train Split of 3 and 4.
+  - No edge lever is kept, and q 0.90 is not kept.
+  - The combination is therefore configuration 3 alone. No combined solve was needed.
+  - Configuration 3 is confirmed on val. **The selected configuration is 3**, soft_score_merger_b4_g0.5.
+- **Configuration 3 against the base** (Split [95% CI]):
+  - τ\*:
+    - train 0.368 [0.328, 0.411] against 0.396;
+    - val 0.355 [0.288, 0.406] against 0.387;
+    - val without 084 0.347 [0.275, 0.407] against 0.376.
+  - τ 0.10: train 0.672 against 0.713; val 0.657 against 0.678; val without 084 0.636 against 0.668. These are still
+    worse than trivial's 0.500.
+  - Paired val difference against trivial at τ\*: −0.145 [−0.210, −0.093], and without 084 −0.153 [−0.226, −0.094].
+    The base's are −0.113 and −0.124.
+  - Failure rates at τ\* (shadow / material):
+    - train 0.183 / 0.554, against 0.216 / 0.576;
+    - val 0.215 / 0.494, against 0.259 / 0.515;
+    - val without 084 0.142 / 0.552.
+  - Leak at τ\*: 0.063 train and 0.054 val, against 0.066 and 0.054. Long-range at τ\*: 0.264 train and 0.304 val,
+    against 0.250 and 0.362.
+  - Converged at the cap: 32 of 80, against the base's 36.
+  - Configuration 3 − base was not registered as a paired test, so these differences are point estimates.
+- **[flag, mine] Consequences.**
+  - The selected configuration's region builder (Phase 8f, soft score merger) and its bundles live in the prep
+    worktree. They are read in place there and are not on this branch.
+  - Part M, as specified, measures the regions-v1 chain, that is the base. Whether the method's frozen form should
+    use configuration 3 instead is for the owner. If it should, the runner needs the Phase 8f region builder brought
+    into this branch first, and that builder's score model would then join the list of learned or fitted
+    components.
+  - Parts C and D, which the selection was to feed, are parked.
+- **Outputs** (SHA-256; git-ignored), training/outputs/phase7m/L/:
+  - grades/selection.json `eaf4b688b0b1a7dd75930a84622505e1b4f42c2cca060d7b0410c9ab4e361f77`
+  - grades/base.json `f4e443eeac035605f1ef7c1f95151e83fb077b260b5eaa8cea15fd289c01454a`
+  - grades/hard_score_keep_split_5.json `6e1f328520cdd740adfe521cd54a8442896d65466facba77427aadfdab3a5244`
+  - grades/soft_score_merger_b4_g0.5.json `4f1a2e3cc8397d66684a3a0387eec8c0eb5834e4f877e04fe447514c0a7bff2d`
+  - grades/cost_merger_v3_b4.json `a949d1bb9a11da3072f3faf7a2c5b700cfbfb9f551edecf7511f594a6b206733`
+  - grades/combined_edges_8j.json `45ec204c9a32c50a0d916c18e47df2556dec6e889189e1ced242d02db9d83df0`
+  - grades/coinciding_edges_8g.json `d9163ba47c779a65d4900d127172bd39d1523e99bba8cb0470733709e0cb3f85`
+  - grades/narrow_band_8i.json `6583fee3d352b145862dcb737fd6a3eb6e2aa5b7438cd52bda07490fbcea0642`
+  - grades/depth_keep_split_d1.json `74d64583f702add558133acaef14c9f8b526c340e76c809789ccfd98b204f768`
+  - grades/base_q0.90.json `8a7fa4f97bcedac42bad83f54f82e6aede7fe8cec8911cfa0175af09d57bf669`
+  - **Run folders:** the SHA-256 of each folder's sorted sha256sum listing of its npz and json files.
+    - hard_score_keep_split_5 `70ab464434a3f1a34d9a899cc327ed9014b3631b61811182e59bdb5c99ace2a9`
+    - soft_score_merger_b4_g0.5 `7fd8fa187aff3c9ff24605a35c61c8fd56dc02694010757c51cf2701ae598271`
+    - cost_merger_v3_b4 `afd82b09d321a9f069d87b325f53096d081d880c57056b42153658fb56cc8c75`
+    - combined_edges_8j `7e3c0255660941b7ae0b99605d1fe9052a19bead79a0c1e367aa9104dc4a4dda`
+    - coinciding_edges_8g `c6083de4ca5b5501f7b7638dc6f5a1c8e7100f0fe7ba533265be1e919076071d`
+    - narrow_band_8i `f8e872f507bc4cb4f5b0dbd44c0c8bfcba3484d78c6da4bada33e4e41bfd3d82`
+    - depth_keep_split_d1 `ec8e9ad58d8030f2c9a09e5fc21883e553a0dd6451369ffdd057cc9b72ae047a`
+    - base_q0.90 `f255eaff08d7fa8bfe371e10e43dcbb6b756e657376397616046e1a3b09eeedb`
+  - edge_pipeline/outputs/phase7m/bundles_A_d1.json (configuration 8's gate)
+    `93364e00719880082af50961e31c696d99b93d0979d22e7e937efe740c207748`
+- The test split was never graded.
