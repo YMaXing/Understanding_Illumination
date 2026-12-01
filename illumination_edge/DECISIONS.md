@@ -8293,3 +8293,72 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
   - Every report and output of this oracle carries that statement in its header.
 - **Registered** in METRICS.md "Detection headroom oracle, Part A / Part B (grader-pair source)" before any
   computation. Part B is registered only if Part A's gate passes, and before it runs.
+
+## 2026-12-01: Grader-pair oracle, Parts A and B: results (DIAGNOSTIC UPPER BOUND; branch training)
+
+**DIAGNOSTIC UPPER BOUND.** The oracle source is the grader's own annotations, so this can never feed selection or
+stand in for a method result.
+
+- **Part A** (registered c580f62; configuration 3's 20k snapshot; failing eligible material pairs at τ\*; grader
+  endpoint pixels):
+
+  | Set | Failing m | S1-internal | Merger join | Not a merge |
+  |---|---|---|---|---|
+  | All 60 train, τ\* | 851 | 100 (0.118; lightness-like 0.73) | 335 (0.394; 0.98) | 416 (0.489; 0.55) |
+  | All 60 train, τ 0.10 | 1,380 | 166 (0.120; 0.71) | 437 (0.317; 0.95) | 777 (0.563; 0.46) |
+  | The 48, τ\* | 711 | 88 (0.124) | 262 (0.368) | 361 (0.508) |
+  | The 42's train images, τ\* | 635 | 84 (0.132) | 274 (0.431) | 277 (0.436) |
+  | The 38's train images, τ\* | 216 | 16 (0.074) | 61 (0.282) | 139 (0.644) |
+  | Passing m, all 60, τ\* | 688 | 49 (0.071) | 40 (0.058) | 599 (0.871) |
+
+  - **Checks:** all 1,980 grader m pairs on the 60 join Phase 5's class; group_ids and s2 are the same partition on all 60.
+  - **Gate:** 0.511 ≥ 0.30, so Part B runs.
+  - **Correction:** the rows were regraded once to add the endpoint radii that Part B's markers need. Part A's
+    output is identical (parta.json `874e5353…` both times).
+- **Part B** (registered 264fa76; baskar_akilan_047, acharya_mrudula_076, taiwei_cui_097):
+  - **Targeted pairs:** 146 = 21 S1-internal + 125 merger join.
+  - **Bundle gate:** pass. The empty-veto copy of GAEC reproduces configuration 3 byte for byte on the 3 images; the
+    arms change only region/\* and group_ids.
+  - **Region level:**
+    - merge-veto separates every vetoable failing pair;
+    - S1-marker splits all 21 S1-internal pairs, and the merger re-joins every one of them;
+    - both separates all 146.
+  - **Noise floor:** the fresh frozen solve equals the snapshot's outcomes exactly (0 flips, 0 full-leak changes) on
+    all 3.
+  - **Targeted pairs passing at τ\*:** frozen 0/146; merge-veto 14/146; S1-marker 2/21 S1-internal (2/146 overall);
+    both 18/146 (5 S1-internal, 13 merger join).
+  - **Prediction (verbatim: "S1-marker alone fixes < 25% of the S1-internal failing pairs; both fixes ≥ 50% of all
+    targeted pairs"): FAILS.**
+    - The first half holds: 2/21 = 0.095.
+    - The second fails: 18/146 = 0.123.
+  - **Per image** (Split at τ\* / τ 0.10, frozen → arm; material pair flips at τ\* as +fixed / −broken against
+    frozen):
+
+    | Image | Frozen | merge-veto | S1-marker | both |
+    |---|---|---|---|---|
+    | baskar_akilan_047 | 0.554 / 0.836 | 0.539 / 0.812 (m +1) | 0.554 / 0.836 (none) | 0.538 / 0.812 (m +2) |
+    | acharya_mrudula_076 | 0.424 / 0.664 | 0.449 / 0.667 (m +2 / −5; i +1 / −3) | 0.417 / 0.646 (m +4 / −2) | 0.435 / 0.657 (m +7 / −4; i −3) |
+    | taiwei_cui_097 | 0.387 / 0.654 | 0.231 / 0.574 (m +12; i +4) | 0.387 / 0.654 (none) | 0.241 / 0.574 (m +12 / −1; i +4) |
+
+  - **Full-leak bins** (changes of bin among failing pairs, against frozen):
+    - merge-veto: 16 / 12, 18 / 2, 4 / 0 (out / in) on the three images;
+    - S1-marker: 0 / 0, 5 / 0, 0 / 0;
+    - both: 15 / 15, 23 / 3, 3 / 0.
+    - Most leave the bin while the pair still fails.
+  - **Reading (mine):** separating the endpoints into different regions is far from sufficient.
+    - On baskar_akilan_047, all 59 targeted pairs are separated under both, and 2 pass: ER_m 0.98 → 0.95.
+    - On taiwei_cui_097 the veto alone fixes 12 of 31 merger joins (Split τ\* 0.387 → 0.231).
+    - acharya_mrudula_076 moves both ways.
+    - So on these images most failing material pairs fail for a reason the regions do not carry, under this loss
+      and solver.
+- **Stopped as registered. No full run.**
+- **Outputs** (SHA-256):
+  - training/outputs/oracle_headroom/parta.json `874e5353c7e5e19bf8af951374d276be0941032f54a625fc5dd1603dd1c35aa7`;
+  - partb_report.json `5f3c3924e1b7ed67e98cba9d5e18c69f52e676e7d38f78ba76699c4f269431c6`;
+  - rows/snapshot_60.json `1c8e3f6c1d5bfade51583b026c46c8ec0d53afd7322a8744edaf21f0ba13ea84`;
+  - rows/frozen.json `1b7c95473ee783ed9c8d440210bc0c356778465924333366e656e80bbf81d65d`;
+  - rows/pb_veto.json `9761e0fd986ebc883a68a008b62d2ba306b8e730c03a157859440d048b560660`;
+  - rows/pb_marker.json `59398a6bd31f2f7cb65a3e8551c24b0d901d3688e1378cf6630e897050fefff6`;
+  - rows/pb_both.json `0e4da45e47ee5fe05f6e4503b0c3cea746b3e6015edbb777c9b7dedb180ff715`;
+  - edge_pipeline/outputs/oracle_headroom/partb_bundles.json
+    `1cab916489011fa374e8c6c677dd6d5b84c4d6df59912315bfd9d0815492e87b`.

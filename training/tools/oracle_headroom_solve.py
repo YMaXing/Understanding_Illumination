@@ -37,7 +37,7 @@ CAP = 20000
 TS, T0 = 0.30, 0.10
 TAUS = [T0, TS]
 G3 = np.ones(3) / np.sqrt(3)
-BUNDLE_ARMS = ("oracle_all", "oracle_clutter", "oracle_non_clutter", "s1split", "s1split_merger")
+BUNDLE_ARMS = ("oracle_all", "oracle_clutter", "oracle_non_clutter", "s1split", "s1split_merger", "pb_veto", "pb_marker", "pb_both")
 
 
 def stems48():
@@ -112,7 +112,7 @@ def cmd_grade(a):
     import phase7m_L as ML
     arm = a.arm
     d = x_dir(arm)
-    pool = set(CM.stems("train")) if a.all60 else set(stems48())
+    pool = set(CM.stems("train")) if (a.all60 or a.stems) else set(stems48())
     stems = sorted(p.stem for p in d.glob("*.npz") if p.stem in pool)
     if a.stems:
         stems = [s for s in stems if s in set(a.stems)]
@@ -129,7 +129,7 @@ def cmd_grade(a):
         if r["used_in_loss"]:
             continue
         J = {f"{t:.2f}": P7.J(p, t) for t in TAUS}
-        rows.append(dict(id=r["id"], image=r["image"], kind=r["kind"], ax=r["ax"], ay=r["ay"], bx=r["bx"], by=r["by"],
+        rows.append(dict(id=r["id"], image=r["image"], kind=r["kind"], ax=r["ax"], ay=r["ay"], bx=r["bx"], by=r["by"], ar=r["ar"], br=r["br"],
                          **{f"elig_{k}": not J[k]["exclusions"] for k in J},
                          **{f"fail_{k}": bool(not J[k]["exclusions"] and not J[k]["pass_wide"]) for k in J},
                          **{f"bin_{k}": J[k].get("bin_wide") for k in J}))
@@ -300,9 +300,66 @@ def cmd_parta(a):
             print(f"{k:16s} {st:10s} n={x['n']:4d} " + " | ".join(f"{c} {x[c]['n']:4d} ({x[c]['share']:.3f}; light {x[c]['lightness_share']:.2f})" for c in C3 if x[c]['share'] is not None))
 
 
+def cmd_partb_report(a):
+    stems = a.stems
+    snap = {r["id"]: r for r in load_rows("snapshot_60")["rows"] if r["image"] in set(stems)}
+    arms = ("frozen", "pb_veto", "pb_marker", "pb_both")
+    R = {arm: {r["id"]: r for r in load_rows(arm)["rows"]} for arm in arms}
+    cls = {}
+    for s in stems:
+        with np.load(C3B / f"{s}.npz") as z:
+            s1, gid = z["region/s1_units"], z["group_ids"]
+        for r in snap.values():
+            if r["image"] == s:
+                A, B = (int(r["ay"]), int(r["ax"])), (int(r["by"]), int(r["bx"]))
+                cls[r["id"]] = "s1_internal" if s1[A] == s1[B] else "merger_join" if gid[A] == gid[B] else "not_a_merge"
+    tgt = [i for i, r in snap.items() if r["kind"] == "m" and r["elig_0.30"] and r["fail_0.30"] and cls[i] in ("s1_internal", "merger_join")]
+
+    def split_img(rows, t):
+        e = lambda k: [r for r in rows if r["kind"] == k and r[f"elig_{t}"]]
+        er = lambda k: (sum(r[f"fail_{t}"] for r in e(k)) / len(e(k))) if e(k) else float("nan")
+        return (er("i") + er("m")) / 2, er("m"), er("i")
+
+    def flips(X, Y, s):
+        out = {}
+        for t in ("0.10", "0.30"):
+            for k in ("m", "i"):
+                ids = [i for i, r in X.items() if r["image"] == s and r["kind"] == k and r[f"elig_{t}"] and r[f"fail_{t}"] != Y[i][f"fail_{t}"]]
+                out[f"{k}_{t}"] = dict(n=len(ids), fixed=sum(X[i][f"fail_{t}"] and not Y[i][f"fail_{t}"] for i in ids),
+                                       broken=sum((not X[i][f"fail_{t}"]) and Y[i][f"fail_{t}"] for i in ids))
+        fl = lambda Z: {i for i, r in Z.items() if r["image"] == s and r["kind"] == "m" and r["fail_0.30"] and r["bin_0.30"] == "full_leak"}
+        out["full_leak_fixed"], out["full_leak_created"] = len(fl(X) - fl(Y)), len(fl(Y) - fl(X))
+        return out
+    per = {}
+    for s in stems:
+        T = [i for i in tgt if snap[i]["image"] == s]
+        rec = dict(targeted=dict(n=len(T), s1_internal=sum(cls[i] == "s1_internal" for i in T), merger_join=sum(cls[i] == "merger_join" for i in T)),
+                   noise_floor=flips(snap, R["frozen"], s),
+                   split={arm: {t: split_img([r for r in R[arm].values() if r["image"] == s], t) for t in ("0.30", "0.10")} for arm in arms})
+        rec["split"]["snapshot"] = {t: split_img([r for r in snap.values() if r["image"] == s], t) for t in ("0.30", "0.10")}
+        for arm in arms:
+            rec[f"targeted_pass_{arm}"] = {c: sum(not R[arm][i]["fail_0.30"] for i in T if cls[i] == c) for c in ("s1_internal", "merger_join")}
+        for arm in arms[1:]:
+            rec[f"vs_frozen_{arm}"] = flips(R["frozen"], R[arm], s)
+        per[s] = rec
+    n_s1 = sum(cls[i] == "s1_internal" for i in tgt)
+    fix_marker_s1 = sum(not R["pb_marker"][i]["fail_0.30"] for i in tgt if cls[i] == "s1_internal")
+    fix_both = sum(not R["pb_both"][i]["fail_0.30"] for i in tgt)
+    frozen_pass = sum(not R["frozen"][i]["fail_0.30"] for i in tgt)
+    pred = dict(marker_fixes_s1_internal=f"{fix_marker_s1}/{n_s1}", marker_share=fix_marker_s1 / n_s1 if n_s1 else None,
+                part1_holds=bool(n_s1 and fix_marker_s1 / n_s1 < 0.25),
+                both_fixes_targeted=f"{fix_both}/{len(tgt)}", both_share=fix_both / len(tgt), part2_holds=bool(fix_both / len(tgt) >= 0.5),
+                noise_fresh_frozen_passes_targeted=f"{frozen_pass}/{len(tgt)}",
+                veto_fixes_targeted=f"{sum(not R['pb_veto'][i]['fail_0.30'] for i in tgt)}/{len(tgt)}")
+    pred["prediction_holds"] = bool(pred["part1_holds"] and pred["part2_holds"])
+    out = dict(header=HEADER, stems=stems, prediction=pred, per_image=per)
+    (OUT / "partb_report.json").write_text(json.dumps(out, indent=1, default=float))
+    print(json.dumps(out, indent=1, default=float))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta"])
+    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report"])
     ap.add_argument("--all60", action="store_true")
     ap.add_argument("--arm")
     ap.add_argument("--arms", nargs="*")
@@ -311,7 +368,7 @@ def main():
     ap.add_argument("--tag", default="smoke")
     ap.add_argument("--full", action="store_true")
     a = ap.parse_args()
-    dict(solve=cmd_solve, grade=cmd_grade, coverage=cmd_coverage, compare=cmd_compare, parta=cmd_parta)[a.cmd](a)
+    dict(solve=cmd_solve, grade=cmd_grade, coverage=cmd_coverage, compare=cmd_compare, parta=cmd_parta, partb_report=cmd_partb_report)[a.cmd](a)
 
 
 if __name__ == "__main__":

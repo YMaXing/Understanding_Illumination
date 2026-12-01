@@ -664,6 +664,224 @@ def cmd_breakdown(a):
     print(json.dumps(dict(gate=S["gate_reached_equals_step1"], all=T["all | both labels | both bins"], no_scored_row=S["no_scored_row"]), indent=1))
 
 
+# ---------------------------------------------------------------- Part B (grader-pair source; DIAGNOSTIC UPPER BOUND)
+PB_HEADER = ("DIAGNOSTIC UPPER BOUND: the oracle source is the grader's own annotations, so this can never feed selection "
+             "or stand in for a method result.")
+PB_ARMS = ("pb_veto_empty", "pb_veto", "pb_marker", "pb_both")
+ROWS60 = SRC.CODEBASE / "training" / "outputs" / "oracle_headroom" / "rows" / "snapshot_60.json"
+
+
+def gaec_veto(units, R, im, prm, base=None, T=None, pairs=(), rec=None):
+    """regions.merge_gaec, line for line, plus a veto: a contraction is refused when the merged region would hold both
+    endpoint units of any pair in `pairs` [(unit_a, unit_b)]. With no pairs it is merge_gaec exactly."""
+    import heapq
+    from edge_pipeline import regions as RE
+    K = int(units.max())
+    st = dict(base) if base is not None else RE.unit_stats(units, im, prm)
+    AR = RE.gaec_weights(R, st, prm, T)
+    adj = {k: {} for k in range(1, K + 1)}
+    for (u, v), row in zip(R[:, :2], AR):
+        u, v = int(u), int(v)
+        adj[u][v] = list(row)
+        adj[v][u] = adj[u][v]
+    if T is None:
+        cost = lambda e: e[0] - prm.beta * e[1]
+    else:
+        cost = lambda e: e[0] - prm.beta * e[1] - prm.score_gamma * e[2]
+    tags = {k: set() for k in range(1, K + 1)}
+    for j, (ua, ub) in enumerate(pairs):
+        if ua != ub:
+            tags[ua].add((j, 0))
+            tags[ub].add((j, 1))
+    vetoed = 0
+    ver = {k: 0 for k in range(1, K + 1)}
+    heap = [(-cost(e), u, v, 0, 0) for u in range(1, K + 1) for v, e in adj[u].items() if u < v and cost(e) > 0]
+    heapq.heapify(heap)
+    rep = np.arange(K + 1)
+    members = {k: [k] for k in range(1, K + 1)}
+    log, step = [], 0
+    while heap:
+        nc, a, b, va, vb = heapq.heappop(heap)
+        if a not in ver or b not in ver or ver[a] != va or ver[b] != vb:
+            continue
+        if tags[a] and tags[b] and any((j, 1 - sd) in tags[b] for j, sd in tags[a]):
+            vetoed += 1
+            continue
+        log.append((step, a, b, -nc, 0))
+        step += 1
+        keep_r, drop_r = min(a, b), max(a, b)
+        del adj[keep_r][drop_r]
+        for x, e in adj.pop(drop_r).items():
+            if x == keep_r:
+                continue
+            del adj[x][drop_r]
+            if x in adj[keep_r]:
+                f = adj[keep_r][x]
+                for j in range(len(f)):
+                    f[j] += e[j]
+            else:
+                adj[keep_r][x] = list(e)
+                adj[x][keep_r] = adj[keep_r][x]
+        members[keep_r] += members.pop(drop_r)
+        for m in members[keep_r]:
+            rep[m] = keep_r
+        tags[keep_r] |= tags.pop(drop_r)
+        del ver[drop_r]
+        ver[keep_r] += 1
+        for x in sorted(adj[keep_r]):
+            c = cost(adj[keep_r][x])
+            if c > 0:
+                lo_, hi_ = min(keep_r, x), max(keep_r, x)
+                heapq.heappush(heap, (-c, lo_, hi_, ver[lo_], ver[hi_]))
+    if rec is not None:
+        rec.update(vetoed_pops=vetoed, n_veto_pairs=sum(1 for ua, ub in pairs if ua != ub), n_same_unit=sum(1 for ua, ub in pairs if ua == ub))
+    return rep, np.array(log, np.float64).reshape(-1, 5), dict(merge=len(log), cannot_link=0, appearance_veto=0)
+
+
+def pb_inputs(stem):
+    """Failing m pairs at τ* on the image (the snapshot, Part A), with their endpoint pixels and radii, and their class."""
+    R = json.loads(ROWS60.read_text())["rows"]
+    with np.load(C3B / f"{stem}.npz") as z:
+        s1, gid = z["region/s1_units"], z["group_ids"]
+    out = []
+    for r in R:
+        if r["image"] == stem and r["kind"] == "m" and r["elig_0.30"] and r["fail_0.30"]:
+            A, B = (int(r["ay"]), int(r["ax"])), (int(r["by"]), int(r["bx"]))
+            cls = "s1_internal" if s1[A] == s1[B] else "merger_join" if gid[A] == gid[B] else "not_a_merge"
+            out.append(dict(id=r["id"], A=A, B=B, ar=float(r["ar"]), br=float(r["br"]), cls=cls))
+    return out
+
+
+def _disc(c, r, H, W):
+    rr, cc = np.mgrid[max(c[0] - int(np.ceil(r)), 0):min(c[0] + int(np.ceil(r)) + 1, H), max(c[1] - int(np.ceil(r)), 0):min(c[1] + int(np.ceil(r)) + 1, W)]
+    m = np.hypot(rr - c[0], cc - c[1]) <= r
+    return rr[m], cc[m]
+
+
+def _pb_build(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline import config as CF
+    from edge_pipeline import pipeline as PL
+    from edge_pipeline import regions as RE
+    from edge_pipeline import regions_v5 as R5
+    from edge_pipeline import writer as WR
+    arm, setname, stem, out_dir, pairs = job
+    R5.CSCORES = CS
+    rec = {}
+    marker = arm in ("pb_marker", "pb_both")
+    veto = arm in ("pb_veto", "pb_both", "pb_veto_empty")
+    if marker:
+        orig = RE.load_s1
+
+        def hooked(stem_, prm, inputs, root=None):
+            units, key = orig(stem_, prm, inputs, root)
+            f = np.load(RE.s1_root(prm) / "surface" / f"{stem}.npz")["f"]
+            H, W = units.shape
+            groups = {}
+            for p in pairs:
+                if p["cls"] != "s1_internal":
+                    continue
+                u = int(units[p["A"]])
+                g = groups.setdefault(u, [[], []])
+                g[0] += [(np.array([p["A"][0]]), np.array([p["A"][1]])), (np.array([p["B"][0]]), np.array([p["B"][1]]))]
+                g[1] += [_disc(p["A"], p["ar"], H, W), _disc(p["B"], p["br"], H, W)]
+            units2 = reflood_centres_first(units, f, groups, rec)
+            return units2, key
+        RE.load_s1 = hooked
+    if veto:
+        def merge_hook(units, R, im, prm, base=None, T=None):
+            vp = [] if arm == "pb_veto_empty" else [(int(units[p["A"]]), int(units[p["B"]])) for p in pairs]
+            return gaec_veto(units, R, im, prm, base, T, vp, rec)
+        RE.merge_gaec = merge_hook
+    cfg = CF.load(C3CFG)
+    run = PL.run(cfg, setname, stem)
+    b = WR.bundle_from_run(run, cfg, created=CREATED)
+    b.write(out_dir)
+    with np.load(Path(out_dir) / f"{stem}.npz") as z:
+        na = {k: z[k] for k in z.files}
+    with np.load(C3B / f"{stem}.npz") as z:
+        oa = {k: z[k] for k in z.files}
+    same = lambda k: k in na and k in oa and na[k].dtype == oa[k].dtype and na[k].shape == oa[k].shape and na[k].tobytes() == oa[k].tobytes()
+    differ = sorted(k for k in set(na) | set(oa) if not same(k))
+    region = lambda k: k.startswith("region/") or k == "group_ids"
+    allowed = (lambda k: False) if arm == "pb_veto_empty" else region
+    s1n, gidn = na["region/s1_units"], na["group_ids"]
+    after = {p["id"]: ("s1_internal" if s1n[p["A"]] == s1n[p["B"]] else "merger_join" if gidn[p["A"]] == gidn[p["B"]] else "not_a_merge") for p in pairs}
+    return dict(arm=arm, stem=stem, differ=differ, unexpected=[k for k in differ if not allowed(k)], content_hash=b.content_hash(),
+                w_identical=all(k not in differ for k in W_SET), record=rec, class_before={p["id"]: p["cls"] for p in pairs}, class_after=after)
+
+
+def reflood_centres_first(units, f, groups, rec):
+    markers = {}
+    for u, (cent, discs) in groups.items():
+        # centres of every endpoint are labelled before any disc pixel: centres as markers 1..m, then discs extend them
+        markers[u] = (cent, discs)
+    out = units.copy()
+    nxt = int(units.max()) + 1
+    rec.update(units_reflooded=0, new_units=0)
+    import heapq
+    H, W = units.shape
+    for u in sorted(markers):
+        cent, discs = markers[u]
+        U = units == u
+        lab = np.zeros((H, W), np.int32)
+        for k, (mr, mc) in enumerate(cent, 1):
+            if U[mr[0], mc[0]] and lab[mr[0], mc[0]] == 0:
+                lab[mr[0], mc[0]] = k
+        for k, (mr, mc) in enumerate(discs, 1):
+            sel = U[mr, mc] & (lab[mr, mc] == 0)
+            lab[mr[sel], mc[sel]] = k
+        heap, age = [], 0
+        for y, x in zip(*np.nonzero(lab)):
+            heapq.heappush(heap, (float(f[y, x]), age, int(y), int(x)))
+            age += 1
+        while heap:
+            _, _, y, x = heapq.heappop(heap)
+            for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= yy < H and 0 <= xx < W and U[yy, xx] and lab[yy, xx] == 0:
+                    lab[yy, xx] = lab[y, x]
+                    heapq.heappush(heap, (float(f[yy, xx]), age, yy, xx))
+                    age += 1
+        ks = [k for k in range(1, len(cent) + 1) if (lab == k).any()]
+        if len(ks) <= 1:
+            continue
+        rec["units_reflooded"] += 1
+        sizes = {k: int((lab == k).sum()) for k in ks}
+        order = sorted(ks, key=lambda k: (-sizes[k], k))
+        out[lab == order[0]] = u
+        for k in order[1:]:
+            out[lab == k] = nxt
+            nxt += 1
+            rec["new_units"] += 1
+    return out.astype(np.int32)
+
+
+def cmd_partb(a):
+    sn = setname_of()
+    stems = a.stems
+    jobs = [(arm, sn[s], s, str(OUT / "bundles" / arm), pb_inputs(s)) for arm in PB_ARMS for s in stems]
+    with ProcessPoolExecutor(min(a.workers, len(jobs)), mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = list(ex.map(_pb_build, jobs))
+    old = json.loads((OUT / "bundles.json").read_text()) if (OUT / "bundles.json").exists() else dict(summary={}, rows=[])
+    S = old["summary"]
+    for arm in PB_ARMS:
+        rows = [r for r in res if r["arm"] == arm]
+        S[arm] = dict(n=len(rows), header=PB_HEADER, only_allowed_differ=sum(not r["unexpected"] for r in rows),
+                      w_identical=sum(r["w_identical"] for r in rows), unexpected=sorted({k for r in rows for k in r["unexpected"]}))
+        S[arm]["pass"] = bool(S[arm]["only_allowed_differ"] == S[arm]["n"] == S[arm]["w_identical"])
+    S["pb_veto_empty"]["equals_configuration_3"] = sum(not r["differ"] for r in res if r["arm"] == "pb_veto_empty")
+    S["pb_gate"] = bool(S["pb_veto_empty"]["equals_configuration_3"] == len(stems) and all(S[x]["pass"] for x in PB_ARMS))
+    keep = [r for r in old["rows"] if r["arm"] not in PB_ARMS]
+    (OUT / "bundles.json").write_text(json.dumps(dict(summary=S, rows=keep + res), indent=1))
+    (OUT / "partb_bundles.json").write_text(json.dumps(dict(header=PB_HEADER, summary={k: S[k] for k in PB_ARMS + ("pb_gate",)}, rows=res), indent=1))
+    from collections import Counter
+    for r in res:
+        print(r["arm"], r["stem"], "unexpected", r["unexpected"], "rec", r["record"],
+              "before", dict(Counter(r["class_before"].values())), "after", dict(Counter(r["class_after"].values())))
+    print("gate", S["pb_gate"])
+
+
 # ---------------------------------------------------------------- relaxation-decision arm (smoke only)
 def _relax_one(job):
     import cv2
@@ -717,13 +935,13 @@ def cmd_relax(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["values", "caches", "wiring", "wiring_one", "bundles", "masks", "relax", "s1cover", "breakdown"])
+    ap.add_argument("cmd", choices=["values", "caches", "wiring", "wiring_one", "bundles", "masks", "relax", "s1cover", "breakdown", "partb"])
     ap.add_argument("--arms", nargs="*", default=None)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--stems", nargs="*", default=None)
     a = ap.parse_args()
     dict(values=cmd_values, caches=cmd_caches, wiring=cmd_wiring, bundles=cmd_bundles, masks=cmd_masks, relax=cmd_relax,
-         s1cover=cmd_s1cover, wiring_one=cmd_wiring_one, breakdown=cmd_breakdown)[a.cmd](a)
+         s1cover=cmd_s1cover, wiring_one=cmd_wiring_one, breakdown=cmd_breakdown, partb=cmd_partb)[a.cmd](a)
 
 
 if __name__ == "__main__":
