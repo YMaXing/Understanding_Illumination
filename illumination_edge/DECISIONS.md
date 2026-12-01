@@ -8652,3 +8652,63 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - both baselines' contour logits equal their caches on all 80 images.
 - **Isolation:** branch prep-8o from prep-8n; CPU only (12 workers, 1 thread each); nothing the GPU session reads is
   touched; the main checkout is only read.
+
+## 2026-12-01: Phase 8o (parallel): θ as score features: results (branch prep-8o; nothing qualifies; nothing adopted)
+
+- **Gates pass.**
+  - Frozen baseline: out-of-fold AUC 0.84165, equal to choice.json; thresholds equal.
+  - Deployable baseline: thresholds equal to phase8j cscores.
+  - Both baselines' contour logits equal their caches on all 80 images (max |Δ| 0).
+  - The refitted baseline models are byte-identical to the recorded ones: frozen `d9760b87…`, deployable `9532d569…`.
+  - On the 200 labelled contours, the frozen baseline gives AUC 0.512 and 10/84 material at the 5% mark, as the main
+    session's owner-labels analysis recorded.
+- **Features:** 22,137 of 24,945 contours have θ and z⊥. The others have fewer than 20 strip pixels on a side.
+- **Part 1, redundancy with D (Spearman; contours):**
+  - θ: 0.60 overall [0.57, 0.63] (the 42 0.60, the 38 0.60), and 0.70 on lightness-like material contours
+    [0.63, 0.75]. At pair level, 0.73 on lightness-like m pairs and 0.61 on shadow pairs.
+  - z⊥: 0.24 [0.18, 0.31] overall, and 0.28 on lightness-like material contours.
+  - **Reading (mine):** θ carries much of what D already carries; z⊥ much less.
+- **Part 2, refits** (lightness-like m vs shadow pairs; marks are the out-of-fold train 1% / 5% shadow quantiles):
+
+  | Score | Split | AUC: base → with θ | Recall at 5%: base → with θ |
+  |---|---|---|---|
+  | Frozen | train OOF | 0.842 → 0.848 | 0.300 → 0.292 |
+  | Frozen | val | 0.815 → 0.831 | 0.251 → 0.234 (gain −0.017 [−0.040, +0.007]) |
+  | Frozen | val without 084 | 0.838 → 0.852 | 0.250 → 0.233 |
+  | Deployable | train OOF | 0.868 → 0.874 | 0.395 → 0.389 |
+  | Deployable | val | 0.835 → 0.849 | 0.347 → 0.340 (gain −0.007 [−0.048, +0.045]) |
+  | Deployable | val without 084 | 0.868 → 0.886 | 0.344 → 0.330 |
+
+  - The 42 / the 38: frozen 0.278 → 0.271 / 0.318 → 0.302; deployable 0.384 → 0.373 / 0.385 → 0.391.
+  - Recall at 1% falls with θ: frozen train 0.103 → 0.071; deployable 0.133 → 0.113.
+  - θ is the second most important feature in both full models: frozen 0.205, deployable 0.180, after match.
+  - **Reading (mine):** θ adds a little overall ranking, but no reach at the marks. The highest-scoring part of the
+    ranking is unchanged or worse.
+- **Part 2b, the 200 labelled contours** (84 material, 62 shadow, 23 both, 31 unsure; selection caveat as registered):
+
+  | Model | AUC, material vs shadow | Material / shadow / both at the 5% mark |
+  |---|---|---|
+  | Frozen baseline | 0.512 [0.417, 0.614] | 10/84, 5/62, 0/23 |
+  | Frozen + θ | 0.514 [0.416, 0.603] | 17/84, 6/62, 3/23 |
+  | Deployable baseline | 0.551 [0.474, 0.629] | 0/84 (by construction) |
+  | Deployable + θ | 0.567 [0.468, 0.655] | 1/84, 0/62 |
+
+  - Nothing reaches the 1% mark under any model.
+  - **Frozen + θ:** the logits rise overall (median material 0.32 → 0.58, shadow 0.29 → 0.45). Its 7 extra material
+    contours come with 1 shadow and 3 both, so separation does not improve.
+  - **Cluttered** (primary decile: 6 material and 10 shadow; secondary: 4 and 9) is too small to read: AUCs 0.50–0.72,
+    with CIs spanning 0–1.
+  - **Not cluttered:** frozen 0.508 → 0.501, deployable 0.540 → 0.577.
+  - **The 42's images:** frozen 0.506 → 0.535, deployable 0.564 → 0.517. **The 38's:** frozen 0.516 → 0.497,
+    deployable 0.548 → 0.629.
+- **Part 3:** neither score qualifies.
+  - Frozen: val gain −0.017, FPR 0.041.
+  - Deployable: val gain −0.007, FPR 0.053.
+  - The same holds without taiwei_cui_084: −0.017 and −0.014.
+- **Outputs** (SHA-256; edge_pipeline/outputs/phase8o/, not in git):
+  - `results.json`: `f15b196e32015f4c9fe8f6d1485386511c158ad361434a59989f8bd5a8a2bc54`
+  - `results.md`: `9b9b1d86b62378e39b18ff4e697389d4abb82a29a80ff5bb30667cd55629d972`
+  - `labelled_scores.csv`: `fe26af35826bb9a8ab07b1776fe62064c738cc803364160284ac2e92c02f7df3`
+  - `features/manifest.json`: `392c331989d6006ec743d4f6b9309c0018c74b6c3c66c054d496d9f8223120e3`
+  - `model_frozen_theta.json`: `ae6d15c2de5212758b8ac0ae8dc5895109893dd245b46623da78d5f4b2dc1e08`
+  - `model_deployable_theta.json`: `7fef2b41c8e714994cb0fefe246412abdd430a2907b18b9f0fbebc96da1abd82`
