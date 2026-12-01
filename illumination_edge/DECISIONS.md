@@ -8867,3 +8867,97 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
     predicts its n.
 - **Isolation:** CPU only. The frozen detector and its consumers are not touched. The other session's checkout and
   branch are not touched.
+
+## 2026-12-01: Phase 8r (parallel): why Phase 8o's θ beats θ on Phase 8p's step: results (branch prep-8r): NO LEVER
+
+- **Verdict: NO LEVER.**
+  - No single factor recovers ≥ 0.05 AUC of the gap on the 121 not-cluttered contours with a positive gain on both the
+    42 and the 38.
+  - The named pair, DIST × SHAPE, recovers +0.083 but is −0.030 on the 38.
+- **Commits:** registration fec54b7, made before any labelled computation; results in this commit.
+- **Step 1, parity: pass.**
+  - The 8o recipe equals the cached θ_8o on all 132 (max |Δ| 0). Its AUC on the 121 is 0.6735 (71 material / 50
+    shadow).
+  - The 8p recipe equals Phase 8p's θ on all 144 (max |Δ| 0). Its AUC on the 144's not-cluttered contours is 0.5702.
+  - With o = 12 and median-compare, the recomputed dark centres equal the Q2 cache's at all 879 points.
+- **Contour-set component** (8p θ, the 144 → the 132):
+  - **Not cluttered:** 0.570 → 0.567. **All:** 0.583 → 0.585. Negligible.
+  - **The 12 excluded** (θ_8o undefined: fewer than 20 strip pixels on one side at 3–12 px):
+    - 7 material and 5 shadow; 6 on the 42's images and 6 on the 38's;
+    - 5 are cluttered: 1 material and 4 shadow.
+- **The gap** (8o − 8p, not cluttered, the 132): +0.107 [+0.008, +0.212].
+  - It sits almost wholly on the 42 (+0.194 [+0.071, +0.332]). On the 38 it is +0.020 [−0.116, +0.144].
+- **Forward cells** (recovery = AUC(cell) − AUC(8p) on the 121; paired 90% CI):
+
+  | Cell | AUC (121) | Recovery | Share of gap | The 42 | The 38 | Eligible |
+  |---|---|---|---|---|---|---|
+  | N (local n) | 0.558 | −0.008 [−0.036, +0.020] | −0.08 | −0.010 | −0.017 | yes |
+  | STAT (median) | 0.568 | +0.001 [−0.039, +0.048] | 0.01 | +0.043 | −0.055 | yes |
+  | DIST (near patches) | 0.607 | +0.040 [−0.024, +0.106] | 0.37 | +0.061 | +0.032 | yes |
+  | SHAPE (far strips) | 0.530 | −0.044 [−0.171, +0.096] | — | +0.084 | −0.188 | no: undefined on 64 of 132 |
+  | SIDE (gradient) | 0.565 | −0.002 [−0.039, +0.039] | −0.02 | +0.006 | −0.018 | yes |
+  | DIST × SHAPE (near strips) | 0.649 | +0.083 [−0.012, +0.176] | 0.77 | +0.182 | −0.030 | yes |
+
+- **Reverse cells** (loss against 8o's 0.674; report only):
+  - image n −0.017; mean −0.009; near patches with gradient sides −0.004;
+  - far strips −0.137 (defined on 68 of 132);
+  - far patches with gradient sides −0.114 [−0.202, −0.037].
+- **The regions-v1 ISD map, next to the N result** (as registered):
+  - The bundle's isd is the frozen material detector's resize-512 ViT map (ViT_Patch2Patch_ver3, 16-px patches,
+    global attention), normalised and resized back.
+  - A contour's own pixels, and both its sides, are inside the input patch that predicts n at the contour.
+  - Phase 8o's local n is this map's median over the contour's pixels.
+  - Swapping it in for the image's n from lit-dark pairs changes the AUC by −0.008 forward and −0.017 in reverse. So
+    the local, self-including n is not what makes 8o's θ better.
+- **Prediction** (report only; N recovers the largest share): **does not hold.** N is about 0. The largest single
+  factor is DIST.
+- **Darkening filter** (report only): it changes the point set of 1 contour among both the 144 and the 132 (a shadow),
+  and makes none undefined. ΔAUC is +0.000 in every bin.
+- **Phase 8p's scores on the 132** (report only; the Phase 8p verdict is unchanged). Not cluttered:
+  - combined 0.637 [0.544, 0.723];
+  - |z_c| 0.622 [0.528, 0.710];
+  - m_sector 0.506 [0.383, 0.617].
+- **Readings (mine):**
+  - **Side distance carries the gap.**
+    - Moving 8p's patches from 12 px to 7.5 px out is the only single swap that helps on both groups (+0.040).
+    - Near strips reach 77% of the gap, but only on the 42.
+    - Pulling 8o's sides back out to 12 px removes most of its advantage (−0.114).
+    - n source, statistic and side labelling each move the AUC by less than 0.01 pooled.
+  - **The same-sign condition is hard to meet, because the gap itself barely exists on the 38** (+0.020).
+  - **The 8–16 px strip band is mostly claimed by neighbouring step contours.** The median contour's thinner side has
+    15 pixels, against 105 at 3–12 px, and 48 of the 144 have none at all. So far strips are not a usable recipe on
+    this slice.
+- **Step 3:** not triggered (NO LEVER). No feature list made.
+- **Isolation audit** (owner request, mid-run):
+  - prep-8q holds the other session's 78e641d and 11b05c9. No commit after prep-8p mixes the two tasks.
+  - Both branches only add to METRICS.md and DECISIONS.md. A later merge will conflict where both appended, to be
+    resolved by keeping both blocks.
+  - Phase 8q's 9 recorded outputs match their SHA-256s. They were never written by this task. The read-only
+    outputs/phase8q symlink that worktree setup mirrored into codebase-prep-8r was removed.
+- **Code:** `edge_pipeline/theta_recipes_8r.py`, `tools/phase8r.py`.
+- **Outputs** (SHA-256; edge_pipeline/outputs/phase8r/ in codebase-prep-8r, not in git):
+  - `results.json`: `d49f4f69a244fd5b60421cb9f5f5277bac163ea7d8cfcf64d6c057468d80b6fd`
+  - `results.md`: `5819c4786de00648e89e3b4c2e15fd72fcead46b21a1730dbe543b160ae39489`
+  - `rows.csv`: `616a0af15ee0c7c788a99e3b12f13d9a0ee78469130c5b5feb3efcc33ddddae6`
+  - `theta/manifest.json`: `822262efd0c0712171c5fa0a8396f2a94526fa300c4946ddf477144a5bb5c806`
+
+## 2026-12-01: Correction to the Phase 8p results reading on α − φ_lit (add-on to the Phase 8p report)
+
+- **The Phase 8p results entry** (2026-12-01, "colour identifiability: results") said, under Table 2, that the gap
+  between grey and the shadow sector's grey-side edge was α − φ_lit, median 3.3°. That is wrong. The earlier entry
+  stands unedited; this entry corrects it.
+- **Corrected:**
+  - **φ_lit** (median 2.5°) is the grey margin, the angle from grey to the lit-end tangent 1/(1 + S). It is set against
+    σ_n (median 2.4°).
+  - **α − φ_lit** (median 3.3°) is the distance from the lit tangent to the chord n.
+- **Medians per image, stated separately** (degrees; Phase 8p images.json, label-free):
+
+  | Group | φ_lit | α − φ_lit | σ_n |
+  |---|---|---|---|
+  | The 42 | 2.61 | 3.28 | 3.10 |
+  | The 38 | 2.30 | 3.21 | 1.56 |
+  | All | 2.51 | 3.26 | 2.37 |
+
+- **The conclusion is unchanged:** the grey margin is the size of the ISD's uncertainty, as the hypothesis states.
+  Phase 8p's verdict (COLOUR AT CEILING) does not change.
+- The same medians are in Phase 8r's results.md, "Add-on to the Phase 8p report".
