@@ -2850,3 +2850,15 @@ image-clustered bootstrap 90% lower bound > 0.55, beats θ by ≥ 0.05, and the 
   - "the gain" = the same difference, computed on the 42's and on the 38's non-clutter contours;
   - "the same sign" = both positive, the sign of the pooled gain the previous condition requires;
   - "non-clutter" = not cluttered in the primary decile.
+
+### Amendment 1 (owner, 2026-12-01): ψ against dark-side intensity on material contours
+
+- **Timing:** registered after steps 1–6 had been computed and read, and the verdict was in. This statistic had not
+  been computed. It does not enter the decision rule.
+- **Statistic:** the Spearman correlation of ψ with the dark side's mean log intensity, on labelled material contours.
+  - Dark-side mean log intensity = the mean over channels of the dark side's pixel-mean log RGB. The dark side is the
+    pooled dark Q2 patches, after any swap, as Δ uses them.
+  - Contours: label material and reason ok, the contours on which ψ is defined.
+- **Prediction (owner):** negative. A darker dark side means a step tilted further toward n.
+- **Reported:** pooled; by clutter bin (primary decile); on the 42 and the 38 separately. Each with n and a 90%
+  image-clustered bootstrap CI (2000 resamples, harness.boot_index, percentile).
