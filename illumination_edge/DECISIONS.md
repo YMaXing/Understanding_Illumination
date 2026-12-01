@@ -8362,3 +8362,70 @@ stand in for a method result.
   - rows/pb_both.json `0e4da45e47ee5fe05f6e4503b0c3cea746b3e6015edbb777c9b7dedb180ff715`;
   - edge_pipeline/outputs/oracle_headroom/partb_bundles.json
     `1cab916489011fa374e8c6c677dd6d5b84c4d6df59912315bfd9d0815492e87b`.
+
+## 2026-12-01: Grader-pair oracle, Part C: why separated pairs still fail (DIAGNOSTIC UPPER BOUND; branch training)
+
+**DIAGNOSTIC UPPER BOUND.** The oracle source is the grader's own annotations, so this can never feed selection or
+stand in for a method result.
+
+- **Registered:** METRICS.md "Detection headroom oracle, Part C" (44d4985), before computing.
+- **Code facts** (configuration 3, an_bg):
+  - **Start:** x = 0, so a = b = 0, log L = 0 and R = log I (training/training/pd_fast.py:219). c starts at each
+    region's q-quantile of ℓI (pd_fast.py:220; pd_param.py:227-228). log L = a·n + b·g, with g the grey axis
+    (pd_param.py:111-116; param.py:44-48).
+    - **So the owner's flat-L arm is the existing solve.** It was not run, and the L step at initialisation is 0 for
+      every pair.
+  - **w:** clip(T(R_i), w_min 0.05, 1) (edge_pipeline/policy.py:524, :470-476). Relaxed pixels sit at or near 0.05,
+    non-relaxed ones at 1.
+    - Each link uses the smaller w of its two pixels (pd_param.py:57-58), in the Charbonnier term (pd_param.py:74-75,
+      :179-181) and in the δ-quadratic term (:170).
+  - **The material term:** a pinball loss at q 0.95 on log R minus the region anchor, the region's 0.95-quantile of
+    R. Above the anchor costs 0.95 per unit, below costs 0.05 (training/training/loss.py docstring; pd_fast.py:217;
+    pd_param.py:144-145).
+    - Only eligible pixels carry it: not band, sky, saturated or small (training/tools/phase7m_L.py:65, :70-71).
+    - mask/unresolved is not read by the solver, so unresolved pixels carry the material term.
+  - **Across regions:** no term ties R across regions; c_r is free per region. Coupling runs only through L's
+    smoothness across region boundaries (w-weighted, regardless of region) and the η 1e-6 ridge toward a = b = 0.
+- **Inspection** (194 material pairs failing at τ\* on the 3 images: 21 S1-internal, 125 merger join, 48 not-a-merge;
+  21 are fixed under "both" and 173 still fail):
+  - **Still failing (173):** the L step sits on relaxed pixels for 131, under "both" (frozen 134); spread for 25;
+    on unrelaxed for 17.
+    - Median share of the L step's variation on relaxed increments: 0.93.
+    - Median relaxed share of the ±2 px segment: 0.36; median w there: 0.66.
+    - At 20,000 iterations L carries nearly the whole step: median nL 1.06 under "both" (1.23 frozen), against
+      ‖ΔℓI‖ 1.28.
+    - Floating islands: 3 under "both", 0 under frozen.
+  - **Fixed (21):** smaller steps (median ‖ΔℓI‖ 0.52), nL 0.45 → 0.11, and a spread or unrelaxed L step more often.
+  - By class, merger joins still failing (112): the L step is on relaxed pixels for 96, and nL is 1.23 against ‖ΔℓI‖
+    1.41.
+- **Un-relax oracle** ("both"'s regions; w = 1 on every w < 1 pixel within 2 px of each failing pair's segment):
+  - pixels changed: 3,734 / 4,793 / 1,832 on the three images. "both"'s w equals configuration 3's.
+  - **Pairs fixed at τ\*:** 35 of 194 (0.180), against "both" 21.
+  - **Hypothesis "relaxation cuts the tie" (≥ 50%): does not hold.** "The start holds the step" cannot be tested,
+    because the flat-L arm is the existing solve.
+  - **Per image** (Split τ\* / 0.10: frozen → both → un-relax; fixed by class S1-internal / merger join / not a
+    merge):
+    - baskar_akilan_047: 0.554 / 0.836 → 0.538 / 0.812 → 0.498 / 0.789; fixed 1/4, 7/55, 0/2. Material +8 / −0 and
+      shadow +1 / −2 at τ\* against frozen; full-leak bin 27 out / 5 in.
+    - acharya_mrudula_076: 0.424 / 0.664 → 0.435 / 0.657 → 0.428 / 0.660; fixed 3/14, 1/39, 6/43. Material
+      +10 / −5 and shadow +0 / −3; full leak 22 / 4.
+    - taiwei_cui_097: 0.387 / 0.654 → 0.241 / 0.574 → 0.194 / 0.523; fixed 1/3, 15/31, 1/3. Material +17 / −1 and
+      shadow +4 / −0; full leak 7 / 1.
+- **Reading (mine):**
+  - In the inspection, relaxation at the material edge is where L takes the step.
+  - Un-relaxing a 2 px strip around each pair's segment fixes only 18% of the pairs.
+  - So the remaining failures do not need the strip to be relaxed. Two possibilities, untested here:
+    - L can still step along the rest of the relaxed contour, and a strip of w = 1 around the segment is cheap to
+      cross (the smoothness is TV-like);
+    - or something outside the strip prefers L to carry the step: the region anchors, the eligible set, or the
+      unconverged state at 20,000 iterations (relative gap about 1–2%).
+- **Stopped as registered.**
+- **The rows were regraded** to add the grader's nI, nL and α. Outcomes are unchanged: "both" still fixes the same
+  21 of the failing set.
+- **Outputs** (SHA-256; training/outputs/oracle_headroom/):
+  - `partc_inspect.json`: `0af84d1951275d17572dfde28105e31f8742ddc6a52d5880c8b4827f3fa624c9`
+  - `partc_report.json`: `d678e14007e0e57991fd2075c39b01fe127b5a7437c62c0242e34b09458c04fe`
+  - `unrelax.json`: `6e3d47a9a440bcbd9548197edf669a70f69f1bab0e63116895eb55fc9207882a`
+  - `rows/frozen.json`: `028bb97ce8b04c77eaac508569b7152f7ce2889ae12c9a410230fcefa9894ef5`
+  - `rows/pb_both.json`: `e8c4ce2481135de08db20cf76e0a82c265f8954e91654c81c922864bfb1da826`
+  - `rows/pc_unrelax.json`: `b036792de0dacfc27fd53e055d4ee83031434db911051247f7af50f5438ae221`

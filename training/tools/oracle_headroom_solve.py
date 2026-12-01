@@ -52,6 +52,8 @@ def stems48():
 
 
 def bundle_dir(arm):
+    if arm == "pc_unrelax":
+        return EOUT / "bundles" / "pb_both"
     return C3B if arm in ("frozen", "relax") else EOUT / "bundles" / arm
 
 
@@ -65,6 +67,8 @@ def loss_inputs(arm, stem):
     w = R["w"]
     if arm == "relax":
         w = np.load(EOUT / "relax" / f"{stem}.npz")["w"]
+    if arm == "pc_unrelax":
+        w = np.load(OUT / "unrelax" / f"{stem}.npz")["w"]
     return dict(w=w, n=R["n"], regions=R["regions"], eligible=ML.eligible(R["masks"]), content_hash=R["content_hash"])
 
 
@@ -129,7 +133,7 @@ def cmd_grade(a):
         if r["used_in_loss"]:
             continue
         J = {f"{t:.2f}": P7.J(p, t) for t in TAUS}
-        rows.append(dict(id=r["id"], image=r["image"], kind=r["kind"], ax=r["ax"], ay=r["ay"], bx=r["bx"], by=r["by"], ar=r["ar"], br=r["br"],
+        rows.append(dict(id=r["id"], image=r["image"], kind=r["kind"], ax=r["ax"], ay=r["ay"], bx=r["bx"], by=r["by"], ar=r["ar"], br=r["br"], nI=r["nI"], nL=r["nL"], alpha=r["alpha"],
                          **{f"elig_{k}": not J[k]["exclusions"] for k in J},
                          **{f"fail_{k}": bool(not J[k]["exclusions"] and not J[k]["pass_wide"]) for k in J},
                          **{f"bin_{k}": J[k].get("bin_wide") for k in J}))
@@ -357,9 +361,190 @@ def cmd_partb_report(a):
     print(json.dumps(out, indent=1, default=float))
 
 
+# ---------------------------------------------------------------- Part C (DIAGNOSTIC UPPER BOUND)
+def band_px(r, shape, tol):
+    """Pixels within tol px of the A–B segment (walkthrough.band_pixels' rule, no extension)."""
+    a = np.array([r["ay"], r["ax"]], float)
+    b = np.array([r["by"], r["bx"]], float)
+    L = float(np.linalg.norm(b - a))
+    u = (b - a) / max(L, 1e-9)
+    H, W = shape
+    r0, r1 = int(max(np.floor(min(a[0], b[0]) - tol), 0)), int(min(np.ceil(max(a[0], b[0]) + tol), H - 1))
+    c0, c1 = int(max(np.floor(min(a[1], b[1]) - tol), 0)), int(min(np.ceil(max(a[1], b[1]) + tol), W - 1))
+    rr, cc = np.mgrid[r0:r1 + 1, c0:c1 + 1]
+    rr, cc = rr.ravel(), cc.ravel()
+    t = (rr - a[0]) * u[0] + (cc - a[1]) * u[1]
+    tc = np.clip(t, 0, L)
+    d = np.hypot(rr - a[0] - tc * u[0], cc - a[1] - tc * u[1])
+    ok = d <= tol + 1e-9
+    return rr[ok], cc[ok]
+
+
+def seg_samples(r, shape):
+    a = np.array([r["ay"], r["ax"]], float)
+    b = np.array([r["by"], r["bx"]], float)
+    L = float(np.linalg.norm(b - a))
+    t = np.arange(0, L + 1e-9, 0.5)
+    p = np.rint(a[None] + t[:, None] * (b - a)[None] / max(L, 1e-9)).astype(int)
+    p[:, 0] = np.clip(p[:, 0], 0, shape[0] - 1)
+    p[:, 1] = np.clip(p[:, 1], 0, shape[1] - 1)
+    return p[:, 0], p[:, 1]
+
+
+def part_a_class(stems):
+    snap = {r["id"]: r for r in load_rows("snapshot_60")["rows"] if r["image"] in set(stems)}
+    cls = {}
+    for s in stems:
+        with np.load(C3B / f"{s}.npz") as z:
+            s1, gid = z["region/s1_units"], z["group_ids"]
+        for r in snap.values():
+            if r["image"] == s:
+                A, B = (int(r["ay"]), int(r["ax"])), (int(r["by"]), int(r["bx"]))
+                cls[r["id"]] = "s1_internal" if s1[A] == s1[B] else "merger_join" if gid[A] == gid[B] else "not_a_merge"
+    fail = [i for i, r in snap.items() if r["kind"] == "m" and r["elig_0.30"] and r["fail_0.30"]]
+    return snap, cls, fail
+
+
+def cmd_unrelax_inputs(a):
+    snap, cls, fail = part_a_class(a.stems)
+    (OUT / "unrelax").mkdir(parents=True, exist_ok=True)
+    rec = {}
+    for s in a.stems:
+        with np.load(EOUT / "bundles" / "pb_both" / f"{s}.npz") as z:
+            w = z["w"].copy()
+        with np.load(C3B / f"{s}.npz") as z:
+            same = bool(z["w"].tobytes() == w.tobytes())
+        M = np.zeros(w.shape, bool)
+        for i in fail:
+            if snap[i]["image"] == s:
+                rr, cc = band_px(snap[i], w.shape, 2.0)
+                M[rr, cc] = True
+        ch = M & (w < 1)
+        w2 = w.copy()
+        w2[ch] = np.float32(1.0)
+        np.savez_compressed(OUT / "unrelax" / f"{s}.npz", w=w2)
+        rec[s] = dict(w_equals_configuration_3=same, mask_px=int(M.sum()), px_changed=int(ch.sum()), px_changed_below_half=int((M & (w < 0.5)).sum()))
+    (OUT / "unrelax.json").write_text(json.dumps(dict(header=HEADER, images=rec), indent=1))
+    print(json.dumps(rec, indent=1))
+
+
+def cmd_partc_inspect(a):
+    import phase7m_L as ML
+    snap, cls, fail = part_a_class(a.stems)
+    Rf, Rb = {r["id"]: r for r in load_rows("frozen")["rows"]}, {r["id"]: r for r in load_rows("pb_both")["rows"]}
+    out = []
+    for s in a.stems:
+        Bf, Bb = ML.read(C3B, s), ML.read(EOUT / "bundles" / "pb_both", s)
+        w, n = Bf["w"], Bf["n"].astype(np.float64)
+        H, W = w.shape
+        X = {arm: np.load(x_dir(arm) / f"{s}.npz")["x"].astype(np.float64) for arm in ("frozen", "pb_both")}
+        logL = {arm: X[arm][0][..., None] * n + X[arm][1][..., None] * G3 for arm in X}
+        reg = {"frozen": Bf["regions"], "pb_both": Bb["regions"]}
+        island = {}
+        for arm, g in reg.items():
+            diff = np.zeros((H, W), bool)
+            diff[:, 1:] |= g[:, 1:] != g[:, :-1]
+            diff[:, :-1] |= g[:, 1:] != g[:, :-1]
+            diff[1:, :] |= g[1:, :] != g[:-1, :]
+            diff[:-1, :] |= g[1:, :] != g[:-1, :]
+            island[arm] = (g, diff)
+        relaxed = w < 0.5
+        for i in fail:
+            r = snap[i]
+            if r["image"] != s:
+                continue
+            rr, cc = band_px(r, (H, W), 2.0)
+            sr, sc = seg_samples(r, (H, W))
+            rec = dict(id=i, image=s, cls=cls[i], fixed_both=not Rb[i]["fail_0.30"], fixed_frozen=not Rf[i]["fail_0.30"],
+                       relaxed_share=float(relaxed[rr, cc].mean()), mean_w=float(w[rr, cc].mean()),
+                       nI=Rf[i]["nI"], nL_frozen=Rf[i]["nL"], nL_both=Rb[i]["nL"], alpha_frozen=Rf[i]["alpha"], alpha_both=Rb[i]["alpha"],
+                       nL_init=0.0)
+            for arm in ("frozen", "pb_both"):
+                P = logL[arm][sr, sc]
+                inc = np.linalg.norm(np.diff(P, axis=0), axis=1)
+                rel = relaxed[sr, sc]
+                both_rel, none_rel = rel[1:] & rel[:-1], ~rel[1:] & ~rel[:-1]
+                tv = float(inc.sum())
+                fr, fu = (float(inc[both_rel].sum() / tv), float(inc[none_rel].sum() / tv)) if tv > 0 else (float("nan"), float("nan"))
+                rec[f"tv_{arm}"], rec[f"tv_on_relaxed_{arm}"], rec[f"tv_on_unrelaxed_{arm}"] = tv, fr, fu
+                rec[f"where_{arm}"] = "on relaxed" if fr >= 0.8 else "on unrelaxed" if fu >= 0.8 else "spread"
+                g, diff = island[arm]
+                isl = []
+                for (y, x) in ((int(r["ay"]), int(r["ax"])), (int(r["by"]), int(r["bx"]))):
+                    m = (g == g[y, x]) & diff
+                    f = float(relaxed[m].mean()) if m.any() else float("nan")
+                    isl.append(dict(frac_boundary_relaxed=f, island=bool(m.any() and relaxed[m].all())))
+                rec[f"island_{arm}"] = isl
+            out.append(rec)
+
+    def summ(rows):
+        if not rows:
+            return dict(n=0)
+        md = lambda k: float(np.nanmedian([r[k] for r in rows]))
+        from collections import Counter as Cn
+        return dict(n=len(rows), relaxed_share_median=md("relaxed_share"), mean_w_median=md("mean_w"), nI_median=md("nI"),
+                    nL_frozen_median=md("nL_frozen"), nL_both_median=md("nL_both"),
+                    where_frozen=dict(Cn(r["where_frozen"] for r in rows)), where_both=dict(Cn(r["where_pb_both"] for r in rows)),
+                    island_any_frozen=sum(any(e["island"] for e in r["island_frozen"]) for r in rows),
+                    island_any_both=sum(any(e["island"] for e in r["island_pb_both"]) for r in rows),
+                    tv_on_relaxed_both_median=md("tv_on_relaxed_pb_both"))
+    S = {}
+    for s in a.stems + ["all 3"]:
+        for c in ("s1_internal", "merger_join", "not_a_merge", "all classes"):
+            for st in ("fixed under both", "still failing", "all"):
+                rows = [r for r in out if (s == "all 3" or r["image"] == s) and (c == "all classes" or r["cls"] == c)
+                        and (st == "all" or r["fixed_both"] == (st == "fixed under both"))]
+                S[f"{s} | {c} | {st}"] = summ(rows)
+    res = dict(header=HEADER, summary=S, pairs=out)
+    (OUT / "partc_inspect.json").write_text(json.dumps(res, indent=1, default=float))
+    for k, v in S.items():
+        if v["n"] and (k.startswith("all 3") or "all classes" in k):
+            print(k, json.dumps(v, default=lambda x: round(x, 3) if isinstance(x, float) else x))
+
+
+def cmd_partc_report(a):
+    snap, cls, fail = part_a_class(a.stems)
+    arms = ("frozen", "pb_both", "pc_unrelax")
+    R = {arm: {r["id"]: r for r in load_rows(arm)["rows"]} for arm in arms}
+    U = json.loads((OUT / "unrelax.json").read_text())["images"]
+
+    def er(rows, k, t):
+        e = [r for r in rows if r["kind"] == k and r[f"elig_{t}"]]
+        return (sum(r[f"fail_{t}"] for r in e) / len(e)) if e else float("nan")
+
+    def flips(X, Y, s):
+        out = {}
+        for t in ("0.10", "0.30"):
+            for k in ("m", "i"):
+                ids = [i for i, r in X.items() if r["image"] == s and r["kind"] == k and r[f"elig_{t}"] and r[f"fail_{t}"] != Y[i][f"fail_{t}"]]
+                out[f"{k}_{t}"] = dict(n=len(ids), fixed=sum(X[i][f"fail_{t}"] for i in ids), broken=sum(not X[i][f"fail_{t}"] for i in ids))
+        fl = lambda Z: {i for i, r in Z.items() if r["image"] == s and r["kind"] == "m" and r["fail_0.30"] and r["bin_0.30"] == "full_leak"}
+        out["full_leak_left"], out["full_leak_entered"] = len(fl(X) - fl(Y)), len(fl(Y) - fl(X))
+        return out
+    per = {}
+    for s in a.stems:
+        F = [i for i in fail if snap[i]["image"] == s]
+        rows = {arm: [r for r in R[arm].values() if r["image"] == s] for arm in arms}
+        per[s] = dict(px_changed=U[s]["px_changed"], mask_px=U[s]["mask_px"], n_failing=len(F),
+                      fixed_by_class={c: dict(n=sum(cls[i] == c for i in F),
+                                              unrelax=sum(cls[i] == c and not R["pc_unrelax"][i]["fail_0.30"] for i in F),
+                                              both=sum(cls[i] == c and not R["pb_both"][i]["fail_0.30"] for i in F))
+                                      for c in ("s1_internal", "merger_join", "not_a_merge")},
+                      split={arm: {t: [(er(rows[arm], "i", t) + er(rows[arm], "m", t)) / 2, er(rows[arm], "m", t), er(rows[arm], "i", t)]
+                                   for t in ("0.30", "0.10")} for arm in arms},
+                      vs_frozen=flips(R["frozen"], R["pc_unrelax"], s), vs_both=flips(R["pb_both"], R["pc_unrelax"], s))
+    nf = sum(not R["pc_unrelax"][i]["fail_0.30"] for i in fail)
+    hyp = dict(unrelax_fixes=f"{nf}/{len(fail)}", share=nf / len(fail), relaxation_cuts_the_tie_holds=bool(nf / len(fail) >= 0.5),
+               both_fixes=f"{sum(not R['pb_both'][i]['fail_0.30'] for i in fail)}/{len(fail)}",
+               start_holds_the_step="not testable: the flat-L start is the existing solve (x = 0, log L = 0)")
+    out = dict(header=HEADER, hypotheses=hyp, per_image=per)
+    (OUT / "partc_report.json").write_text(json.dumps(out, indent=1, default=float))
+    print(json.dumps(out, indent=1, default=float))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report"])
+    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report", "unrelax_inputs", "partc_inspect", "partc_report"])
     ap.add_argument("--all60", action="store_true")
     ap.add_argument("--arm")
     ap.add_argument("--arms", nargs="*")
@@ -368,7 +553,8 @@ def main():
     ap.add_argument("--tag", default="smoke")
     ap.add_argument("--full", action="store_true")
     a = ap.parse_args()
-    dict(solve=cmd_solve, grade=cmd_grade, coverage=cmd_coverage, compare=cmd_compare, parta=cmd_parta, partb_report=cmd_partb_report)[a.cmd](a)
+    dict(solve=cmd_solve, grade=cmd_grade, coverage=cmd_coverage, compare=cmd_compare, parta=cmd_parta, partb_report=cmd_partb_report,
+         unrelax_inputs=cmd_unrelax_inputs, partc_inspect=cmd_partc_inspect, partc_report=cmd_partc_report)[a.cmd](a)
 
 
 if __name__ == "__main__":
