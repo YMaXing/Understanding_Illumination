@@ -2331,13 +2331,18 @@ validates the runner. Items 2–4 apply to configuration 3.
     - It acts first on w, through the subtraction. It reaches configuration 3's regions only through the relaxed
       set.
     - It adds no cannot-link.
-- **Build,** in the prep worktree (../codebase-prep-8a), on a new branch prep-7m-l2 from prep-8n HEAD b2f4c28:
-  - **The edge_pipeline package** there is file-identical to this branch's for policy, pipeline, regions,
-    regions_v4, regions_v5, aux_inputs, writer and config.
+- **Build,** in the prep repository, on branch prep-7m-l2 from prep-8o HEAD 1ea45ac.
+  - **Amended before any build:** a live prep session has since moved the prep worktree to prep-8o. Its checkout is
+    therefore not switched.
+    - The branch lives in a separate linked worktree, ../codebase-prep-l2, which holds the configs and the tool.
+    - The tool imports the prep worktree's own edge_pipeline package, checked clean at 1ea45ac first. It writes only
+      to the prep worktree's outputs/phase7m_l2/.
+  - **The edge_pipeline package** at 1ea45ac is file-identical, for the policy, pipeline, regions, regions_v4,
+    regions_v5, aux_inputs, writer, config, h35sb and h35sb_glossy modules, both to the recorded commit d66d4e5 and
+    to this branch.
   - **The config:** configuration 3's config with the component's line added verbatim, as configs/phase7m_l2/.
   - **The tool:** tools/phase7m_l2_bundles.py. It uses configuration 3's build path (load the config, run the pipeline,
     write with created 2026-11-28T00:00:00) and 4 workers.
-  - The worktree is returned to prep-8n afterwards. Its outputs stay in place.
 - **The usual gate, 80 / 80** (against prep outputs/phase8f/bundles/C/illum_only_regions_v3_soft_b4_g0.5):
   - **Control:** configuration 3 rebuilt by the same tool and commit equals the recorded configuration-3 content
     hashes on all 80. Otherwise nothing is solved.
@@ -2391,7 +2396,10 @@ validates the runner. Items 2–4 apply to configuration 3.
       larger relaxed set (regions).
     - On non-glossy images every array equals configuration 3's.
   - **Gate:** the allowed set is configuration O's plus graph/ and delta/ arrays on glossy images. On non-glossy
-    images, every array is byte-identical to configuration 3's.
+    images, every array is byte-identical to configuration 3's except graph/meta.
+    - Amended before any build: Phase 8j's B6 record (prep outputs/phase8j/bundles12.json) shows that the resolver's
+      presence changes graph/meta, the graph's own record of its resolvers, on every image. It changed nothing else on
+      its 63 non-glossy images.
 - **Build, gate and determinism:** as in addendum 1, in the same prep branch and tool, with the components' recorded
   configs.
 - **Selection:** the same rule as for the other stage-1 configurations.
