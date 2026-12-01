@@ -2475,3 +2475,125 @@ validates the runner. Items 2–4 apply to configuration 3.
     contours. Recall at the marks is expected to be near 0 by construction.
 - **No refit of the score.** The soft score merger is part of the frozen method, so a refit needs its own registered
   plan first.
+
+## Detection headroom oracle on the frozen method (owner, 2026-12-01; registered before any run)
+
+**Question (owner):** if the contour score were correct on the owner's labelled hard contours, how much would material
+failure and Split improve, separately for clutter and non-clutter? Train images only; no val or test run. The frozen
+edge detector and every configuration-3 default are unchanged. Code: `edge_pipeline/tools/oracle_headroom.py` (bundles,
+wiring; edge env), `training/tools/oracle_headroom_solve.py` (solve: torch env; grading: grader env). Outputs:
+`edge_pipeline/outputs/oracle_headroom/`, `training/outputs/oracle_headroom/`.
+
+### Where configuration 3 reads the contour score (a fact about the code)
+
+- The score reaches only the soft score merger's term: regions_v5.step_logit_term (called from regions.build when
+  score_gamma ≠ 0) loads outputs/phase8f/cscores and gives each RAG row T = ℓ_s × logit.
+- The relaxation does not read it. The relaxed set and w come from h35sb and the step-and-not-material rule, as Part
+  L2 addendum 2 records for the score swap.
+- **Hence, by construction:** merge-oracle = oracle-all and relax-oracle = frozen. Neither arm is run, and the two
+  predictions registered with them are withdrawn (owner, 2026-12-01).
+
+### Oracle contours, values, mask
+
+- **Oracle contours:** the owner's blind labels, edge_pipeline/data/labels/contours_8j_labels_yueren_2026-11-30.csv
+  (SHA-256 `58fb7298…`): material (84) and shadow (62) only. "both" and "unsure" are untouched.
+  - Matched by (stem, contour_id) to the frozen cache's ids. These are cues.contours(step.raw) labels, the numbering
+    step_logit_term votes with.
+  - **Check:** each labelled contour's pixel bbox equals the CSV's bbox.
+- **Override** (diagnostic only; default off; no method file is edited):
+  - An oracle arm is configuration 3's config with score_cache_sha256 set to an oracle copy of the frozen cache. The
+    copy is the frozen cache with the arm's labelled logits replaced: material by L_mat, shadow by L_sh. Its
+    thresholds.json is updated only in npz_sha256.
+  - regions_v5.CSCORES points at that copy in the build process only (Part L2's configuration-S mechanism).
+  - Every other contour, and every other image, reads the frozen logits.
+- **Oracle values (registered reading):** L_mat and L_sh = the highest and lowest logits in the frozen cache over all
+  contours of the 60 train images.
+  - **Check:** reported against the logit distribution over all train contours, i.e. the soft term per unit of
+    step-evidenced length. If either extreme lies more than 3 IQR beyond the nearest quartile (above Q3 + 3·IQR or
+    below Q1 − 3·IQR), both are replaced by the 1st / 99th percentiles. Both pairs are reported.
+  - **Also reported:** the soft term T = ℓ_s × logit of the labelled contours' rows at each candidate pair, against
+    the distribution of T over all train RAG rows that carry a term.
+- **Oracle mask:** the labelled contour's pixels dilated by 1 px, the excluded strip's half-width (band_px 2: the
+  strip is within 1 px of a region boundary). It is used for coverage only; the override acts per contour id.
+
+### Arms and clutter
+
+- **Arms (the registered full run):**
+  - frozen;
+  - oracle-non-clutter (the override on non-cluttered labelled contours only);
+  - oracle-clutter (on cluttered ones only);
+  - oracle-all.
+- **Clutter:** the registered proxy, prep-8o commit 18e0c6e (METRICS.md Phase 8o Part 2b) as is: the mean of step.raw
+  over pixels 2 < d ≤ 10 px from the contour; cluttered = ≥ the 90th percentile over the 200 labelled contours and
+  > 0 (primary decile). The values are read from prep outputs/phase8o/labelled_scores.csv (SHA-256 `fe26af35…`, as
+  recorded in the Phase 8o DECISIONS entry), column cluttered_primary.
+- **Images:** the 48 train images holding a labelled contour. On images with no oracle contour of an arm, that arm's
+  bundle must equal configuration 3's byte for byte (a check).
+- **Solve:** an_bg, q 0.95, λ_m 1, δ 1e-4, η 1e-6, s 0.25, tolerance pd_solver.TOL, cap 20,000 (the DECISIONS.md cap
+  ruling), no alternation. Loss inputs from each arm's bundle (phase7m_L.read).
+  - **The frozen arm is solved fresh** on the same path, so every arm goes through one solver code path.
+  - **Noise floor:** the GPU solve is not deterministic, and Part M's determinism check has not run. Pair flips
+    between the fresh frozen solve and configuration 3's 20k snapshot (training/outputs/phase7m/M/iters_cfg3/
+    cap_20000) are reported as the floor. So are flips on images whose arm bundle equals configuration 3's.
+
+### Steps
+
+1. **Wiring check, on 1 train image** (the image with the most labelled material + shadow contours; ties by stem):
+   - an overlay PNG of the oracle masks on configuration 3's step contours and region boundaries;
+   - per RAG row reading a labelled contour: T and the merge decision (are both units in one final region?), frozen
+     against oracle-all;
+   - **Stop condition (owner's replacement):** the override reaches the merger (T differs, frozen against oracle-all,
+     on every row reading a labelled contour whose logit changed, and on no other row), and the relaxed set and w are
+     byte-identical between the frozen and oracle-all bundles (w, w_illum_term, mask/unresolved, and the policy's
+     relaxed raster). Otherwise stop and report.
+   - **Mask match, on all 146 oracle contours:** per contour, the fraction of its pixels within 1 px of a Γ pixel of
+     a RAG row whose soft term reads that contour (the row's majority vote is that contour, and ℓ_s > 0). **If the
+     median is below 90%, stop and report before widening.**
+   - The oracle values and their check (above).
+2. **Coverage:** grader pairs whose straight A–B segment (sampled every 0.5 px, rounded) hits an oracle mask.
+   Reported by pair type, by clutter bin (the bin of the contour hit; "both" if both), and by frozen pass/fail at
+   τ\* 0.30. Here "frozen" is the 20k snapshot, because this step precedes the runs; it is re-reported from the fresh
+   frozen solve in step 4.
+   - **If fewer than 10 failing material pairs are crossed, stop and report.**
+3. **Smoke test:** frozen against oracle-all on the 3 train images with the most crossed failing material pairs (ties
+   by stem). Per image: material and shadow failure rates and full leaks (grader bin_wide "full_leak" on a failing
+   eligible m pair).
+   - **If nothing moves on all 3, stop and report.** "Moves" = some material or shadow pair changes pass/fail at τ\*
+     or τ 0.10.
+   - **The relaxation-decision arm runs here** (below).
+4. **Full run:** all four arms on the 48. Per arm, at τ\* and τ 0.10:
+   - material failure (ER_m), shadow failure (ER_i), Split = mean(ER_i, ER_m), and the full-leak count;
+   - on all pairs of the 48, on crossed pairs, on the 42's and the 38's images separately;
+   - ratio-of-sums with 95% image-bootstrap CIs (2000 resamples, rng 0), and the paired arm − frozen difference with
+     its CI;
+   - coverage re-reported against the fresh frozen solve.
+   - **Headroom** = oracle arm − frozen, in material failure rate and Split, at τ\* 0.30 and τ 0.10.
+
+### Decision rule (verbatim)
+
+A bin has DETECTION HEADROOM if its oracle arm lowers Split at τ\* by ≥ 0.02 on the train images it touches, or fixes
+≥ 20% of the crossed failing material pairs. Otherwise NO HEADROOM.
+
+- **Readings:**
+  - "a bin" = clutter (arm oracle-clutter) and non-clutter (arm oracle-non-clutter);
+  - "the train images it touches" = the images holding at least one oracle contour of that bin;
+  - "lowers Split at τ\* by ≥ 0.02" = frozen Split − arm Split ≥ 0.02 on those images (point estimates, fresh frozen
+    solve);
+  - "crossed failing material pairs" = eligible m pairs whose segment hits that bin's oracle mask and that fail under
+    the fresh frozen solve at τ\*; "fixes" = they pass under the arm.
+
+### Relaxation-decision arm (owner; smoke test only; registered before running)
+
+- **Definition:**
+  - Material-labelled contours are removed from the relaxed set: their step nodes get a = 0.
+  - w is recomputed by the policy's own path (illum_R on the same path, transfer, clip with w_min), so their pixels
+    return to the value non-relaxed pixels take there: 1 unless another relaxed node is in range.
+  - Shadow-labelled contours are unchanged.
+  - The merger reads the frozen relaxed set (frozen step-evidenced length), so the region arrays are configuration
+    3's own.
+  - **Gate before use:** the same path with no change reproduces the bundle's w byte for byte.
+- **Prediction, verbatim:** across the 3 smoke-test images, no full leak is fixed or created and at most one material
+  pair flips outcome at τ\* = 0.30.
+- **Gate:** if the prediction fails, stop and report. A full run needs its own registration.
+- **Run** on the same 3 images, compared with the fresh frozen solve, as frozen against oracle-all is. All pair flips,
+  material and shadow, are reported per image, with the noise floor.

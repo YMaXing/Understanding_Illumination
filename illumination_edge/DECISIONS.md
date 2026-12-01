@@ -8121,3 +8121,38 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
     so configuration S is built.
   - **[flag]** If S were selected, SAM 2.1 base-plus would become a learned component of the method. The runner has
     no SAM stage.
+
+## 2026-12-01: Detection headroom oracle on configuration 3: scope and registration (owner decision; recorded before any run; branch training)
+
+- **Owner request:** how much would material failure and Split improve, for clutter and non-clutter separately, if
+  the contour score were correct on the owner's 146 labelled material and shadow contours? Train images only.
+- **The oracle is diagnostic only, not a method change.**
+  - No method file and no configuration-3 default is edited.
+  - An oracle arm is a copy of configuration 3's config with score_cache_sha256 pointing at an oracle copy of the
+    frozen contour-score cache. regions_v5.CSCORES points at that copy in the build process only, as Part L2's
+    configuration S did.
+  - "Off" (the default) is configuration 3 itself.
+- **Correction accepted (owner):** in configuration 3 the contour score reaches only the merger's soft term
+  (regions_v5.step_logit_term). The relaxation does not read it.
+  - merge-oracle = oracle-all and relax-oracle = frozen, by construction. Those two arms and their predictions are
+    dropped.
+  - The step-1 stop condition is replaced: the override must reach the merger, and the relaxed set and w must be
+    byte-identical between the frozen and oracle-all bundles.
+- **Registered** in METRICS.md "Detection headroom oracle on the frozen method":
+  - the arms: frozen, oracle-non-clutter, oracle-clutter and oracle-all, on the 48 train images with a labelled
+    contour, at cap 20,000 (the cap ruling);
+  - clutter: prep-8o 18e0c6e, as is;
+  - the two readings and their checks:
+    - the oracle logits are the train cache's extremes, with a 1st / 99th-percentile fallback if either lies beyond
+      3 IQR;
+    - the 1-px mask, with the merger-boundary match stop at a median below 90%;
+  - the decision rule, verbatim;
+  - the smoke-only relaxation-decision arm, with its verbatim prediction and gate.
+- **Readings (mine, flagged in the registration):**
+  - **The frozen arm is solved fresh,** on the oracle arms' solver path. Part L2 used the 20k snapshot instead. The
+    GPU solve is not deterministic and Part M's determinism check has not run, so the snapshot-vs-fresh flips are
+    reported as the noise floor.
+  - **The outlier check** is on the logit scale over train contours, i.e. the soft term per unit step-evidenced
+    length. T itself is reported against its row distribution.
+  - **Step 2's coverage** uses the snapshot's pass/fail, because it precedes the runs. The rule uses the fresh frozen
+    solve.
