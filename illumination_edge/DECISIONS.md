@@ -8839,3 +8839,29 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - `crops/shadow_3_acharya_mrudula_113_c1097.png`: `eca6fb5b58580e3bf9f6602e4afdfcb01ee2a744ac1ca86ca381494a5b85737c`
   - `crops/shadow_4_taiwei_cui_102_c1991.png`: `ee7370e011746e174a2122863d5f1dd9ee8182d1d4ad441303bb57bd7fe4af77`
   - `crops/shadow_5_taiwei_cui_071_c817.png`: `355cc533f656817f13cd956e5ae7d3398f437c3016dc402b8e889a6fb1bbe8dd`
+
+## 2026-12-01: Phase 8q (parallel): are false merges at lightness-like material edges direct or chained? Scope and registration (recorded before any computation)
+
+- **Owner request:** for configuration 3's false merges at lightness-like material edges:
+  - the merge path between the units on the edge's two sides;
+  - direct (one link across the edge) against chained (two or more links);
+  - whether chains pass through thin units (Lightbrush's seed-size-1 criterion);
+  - the decision rule, registered verbatim: merge hygiene next, or not.
+- **Registered** in METRICS.md "Phase 8q (parallel)" before any computation.
+- **Readings (mine, flagged in the registration):**
+  - **The report that gave 85–88%:** Phase 5's lightness-like share of m false merges, 0.847 / 0.879 on the 42 / the
+    38 (tools/phase5_sizing.py, on regions v1). Its definition is applied unchanged to configuration 3's s2, behind a
+    reproduction gate on regions v1.
+  - **The merge graph:** the bundles keep the RAG and GAEC's merge log, so no merge order is reconstructed by
+    re-running the builder. The registered gate replays the log against s2.
+  - **The two sides:** the S1 units just outside the pair's ±2 px edge zone along the segment, not the end units. A
+    unit between an end and the edge, on the same side, would otherwise count as a chain link.
+  - **The builder's uniformity tolerance:** the appearance test D_μ < lo (s_uv > 0) on single pixels, not the S1
+    marker depth h.
+  - **The rule** reads |s(4)|-weighted shares on train, with every class in the denominator, S1-level included.
+  - **Clutter:** the walkthrough's pair proxy (QUEUE item 10). Its decile is retaken over every v1.1 pair of the 80,
+    because the walkthrough's cuts were over its own 10- and 15-image sets.
+- **Branch:** prep-8q from prep-8p (90f87ad), made in place in this worktree after Phase 8p's results commit. No file
+  changed.
+- **Isolation:** CPU only. No decomposition runs. The frozen detector and its consumers are only read. The main
+  checkout is only read (configuration 3's frozen-cap optima, for the full-leak bins of the smoke-test choice).

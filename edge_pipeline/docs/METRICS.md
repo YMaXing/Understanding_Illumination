@@ -2862,3 +2862,111 @@ image-clustered bootstrap 90% lower bound > 0.55, beats θ by ≥ 0.05, and the 
 - **Prediction (owner):** negative. A darker dark side means a step tilted further toward n.
 - **Reported:** pooled; by clutter bin (primary decile); on the 42 and the 38 separately. Each with n and a 90%
   image-clustered bootstrap CI (2000 resamples, harness.boot_index, percentile).
+
+## Phase 8q (parallel): are false merges at lightness-like material edges direct or chained?
+
+Registered 2026-12-01, before any computation. CPU only; no decomposition runs. The frozen edge detector and every
+consumer are only read. Branch prep-8q from prep-8p (90f87ad). Code: `tools/phase8q.py`. Outputs: `outputs/phase8q/`.
+
+### Population
+
+- **False merge at a lightness-like edge:** exactly the Phase 5 "Lightness-like shares" definition, the report that
+  gave 0.847 / 0.879 of m false merges on the 42 / the 38 (tools/phase5_sizing.py; outputs/sizing/phase5.md):
+  - pairs: the v1.1 m pairs with the Phase 4b fresh descriptors (outputs/phase4b/labels.json);
+  - lightness-like: Study 1 class "lightness" from labels.angle_classes (folded QC angle ≤ 15°);
+  - falsely merged: both ends in one region, each end by region_eval.end_label (the majority label over the
+    descriptor's patch, label > 0);
+  - |s(4)|-weighted (w4, primary) and counts.
+- **Regions:** configuration 3's region/s2, from the prep bundles outputs/phase8f/bundles/C/
+  illum_only_regions_v3_soft_b4_g0.5 (the training branch's configuration-3 gate found its rebuild byte-identical on
+  all 80).
+- **Gate A (the definition):** the same code run on working_default_regions_v1 (Phase 5's source) gives, for every m
+  pair, fm and cls equal to outputs/sizing/records.json, and the lightness-like shares of m false merges equal
+  sizing.json's (0.847 / 0.879) to 1e-9. A mismatch stops.
+
+### Merge graph
+
+- Configuration 3's merger is greedy additive edge contraction (regions.merge_gaec). Its bundle keeps region/rag
+  (u, v, |Γ|, covered, keep), region/merge_log (step, a, b, c, 0) and region/s1_units.
+- **Gate B (recoverable from caches):** replaying merge_log over the S1 units (contract a and b; a region's id is its
+  smallest unit id) reproduces region/s2 exactly, up to relabelling, on every image, and every logged (a, b) is
+  adjacent in the RAG at its step. A mismatch on any image stops (the step-1 stop condition).
+- **G_R,** the merge graph of a false merge: the RAG edges with both units in the pair's merged S2 region. Under GAEC
+  each was contracted, alone or inside a region-to-region edge (which sums its unit edges).
+
+### Sides, path, classes
+
+- **The units on the two sides of the edge:** sample A → B every 0.5 px, rounded to pixels (Phase 5's i-split rule),
+  with t the distance from A. The edge zone is |t − edge_pos| ≤ 2 (validation.band's along-segment tolerance).
+  - u = the S1 unit at the last sample with t < edge_pos − 2; v = the unit at the first sample with t > edge_pos + 2.
+  - A side with no such sample takes its end's unit (patch majority on s1_units, the Phase 8d rule).
+- **Path:** the unweighted shortest u → v path in G_R (breadth-first; the one recorded is the smallest by unit ids).
+- **Classes:**
+  - S1-level: u = v (0 links);
+  - direct: one link, and the crack Γ_uv has a pixel in the pair's edge zone (validation.band's pixels, dilated by
+    1 px): the link crosses the edge itself;
+  - one link, elsewhere: one link, and Γ_uv misses the zone;
+  - chained: two or more links;
+  - off-region: u or v is not in the merged region. Reported, and kept in the denominator.
+- **Merge order** (recorded with each path; not in the rule): the merge_log step at which u's and v's regions first
+  joined, its c, the two regions' unit counts and areas at that step, and the unit-level RAG edges between them then
+  (and whether (u, v) is one of them).
+
+### Thin unit
+
+- An S1 unit is **thin** iff it holds no 2 × 2 block of pixels that are all in the unit, all valid (Image.valid:
+  0 < I < sat_threshold in every channel), and pairwise within the builder's appearance tolerance:
+  - D_μ(p_i, p_j) < veto_threshold (lo = 2.0), with D_μ region_distance's form on single pixels: dm the log-RGB
+    difference, n = unit(u_i + u_j) of the pixels' unit ISDs, D_μ = max(0, d⊥ − α|d∥|) / floor, α 0.06, floor 0.03
+    (a single pixel has no texture term);
+  - D_μ < lo is where s_uv > 0, the builder's own "same appearance".
+- **Reading (mine, flagged):** Lightbrush §4.2.1 (Literature/maxwell-lightbrush-paper-2018): a seed-size-1 super-pixel
+  is one no 2 × 2 seed of near-equal pixels could grow. "The region builder's own uniformity tolerance" is read as
+  D_μ < lo, not the S1 marker depth h, which bounds boundary strength f, not pixel values.
+- **Passes through a thin unit:** every shortest u → v path in G_R has a thin unit other than u and v. Equivalently,
+  removing G_R's thin units other than u and v lengthens or breaks the path.
+- **Also reported, outside the rule:** some shortest path does; thin-necessary (u and v disconnected without those
+  units); shape-thin (no 2 × 2 block of the unit at all); the thin share among all units and among G_R's units; whether
+  u or v is itself thin.
+
+### Step 1: smoke test
+
+- **Full leak:** the grader's split-fraction bin (metrics core.pair_metrics, widened rule): a failing eligible m pair
+  with β = 1 − α in [−eps, 0.2), at τ\* 0.30.
+  - Predictions: configuration 3's per-image optimum at the frozen cap 20,000 (main checkout, read only:
+    training/outputs/phase7m/M/iters_cfg3/cap_20000), built as Part L grading builds them (training/tools/
+    phase7m_Lgrade.py: log I − (x₀·n + x₁·g)).
+- **Images:** the 3 train images with the most full-leak m pairs at τ\*, among those with at least one lightness-like
+  m false merge in configuration 3. Ties by stem.
+- **Per false merge:** u, v, the path, unit sizes (px), thin flags, the class and the merge-order record.
+- **Per image:** an overlay PNG with the S2 boundaries, each pair, and each path's units, thin units marked.
+- **Stops:** gate A or gate B fails.
+
+### Step 2: train and val
+
+- **Splits:** train and val (split100), and val without taiwei_cui_084. Also the 42 and the 38 separately, each by
+  split.
+- **Reported:**
+  - the share of each class;
+  - of chained, the share through a thin unit, and the two variants;
+  - the path-length distribution (0, 1, 2, 3, 4, ≥ 5 links).
+  - Each |s(4)|-weighted (primary) and in counts, with 95% image-bootstrap CIs (harness.boot_index, ratio of sums).
+- **By clutter bin:** the pair proxy, walkthrough QUEUE item 10 (walkthrough.py): clutter = the mean of the raw step
+  map over the pixels 2 < d ≤ 10 px from the segment; cluttered = ≥ the 90th percentile and > 0.
+  - **Primary decile:** over every v1.1 pair (all types) of the 80 images, as the walkthrough took it over its set's
+    pairs. Its own cuts were over its 10- and 15-image sets, so they are not reused.
+  - **Secondary decile:** over the evaluated false merges.
+  - **Gate C:** on pairs shared with the walkthrough's desc_dev_frozen.json / desc_heldout.json (matched by t), the
+    recomputed clutter equals the cached value to 1e-9. A mismatch drops the clutter split (reported), not the rest.
+
+### Decision rule (verbatim)
+
+Evaluated on train: if ≥ 50% of false merges are chained and ≥ half of those pass through a thin unit, merge hygiene
+(thin units kept out of the merge graph) becomes the next registered plan, ahead of any merge-side detection work.
+
+- **Readings:**
+  - "false merges" = configuration 3's lightness-like m false merges on train, every class in the denominator;
+  - the shares are |s(4)|-weighted point estimates, the source report's primary. Counts are reported alongside, and a
+    count verdict that differs is flagged;
+  - "pass through a thin unit" as defined above.
+- **Verdict labels:** MERGE HYGIENE NEXT if both conditions hold; otherwise NOT MERGE HYGIENE.
