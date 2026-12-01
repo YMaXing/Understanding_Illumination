@@ -8865,3 +8865,66 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   changed.
 - **Isolation:** CPU only. No decomposition runs. The frozen detector and its consumers are only read. The main
   checkout is only read (configuration 3's frozen-cap optima, for the full-leak bins of the smoke-test choice).
+
+## 2026-12-01: Phase 8q (parallel): results: configuration 3's false merges at lightness-like edges are direct or S1-level, almost never chained; NOT MERGE HYGIENE (branch prep-8q)
+
+- **Gates (all 80):**
+  - **A, the definition:** pass. On regions v1, fm and cls equal Phase 5's records.json for all m pairs (0
+    mismatches). The lightness-like share of m false merges reproduces sizing.json exactly: 0.8469186214563151 /
+    0.8792335760675536.
+  - **B, the merge log:** pass on all 80. Replaying region/merge_log reproduces region/s2, and every logged pair is
+    adjacent at its step. The merge graph is recovered from the bundles, with no rebuild.
+  - **C, clutter:** 1,963 of 1,964 shared pairs equal the walkthrough's cached values. The one mismatch
+    (acharya_mrudula_039, t 1794275150163, a b pair) is v1.1's only moved pair (desc_source "fresh (moved)"), so its
+    segment differs.
+    - **Reading (mine, made after a 2-image debug run and before any result was read):** gate C does not compare moved
+      pairs. Strictly by t, the gate fails on that one pair. The clutter split is kept.
+- **Context:** configuration 3's own lightness-like share of m false merges is 0.852 (565 of 716) on the 42 and 0.895
+  (149 of 187) on the 38. Phase 5's figure carries over to configuration 3.
+- **Step 1, smoke test:** the three train images with the most full-leak m pairs at τ\*, among those with lightness-like
+  false merges:
+  - baskar_akilan_047: 36 full leaks; 61 false merges, 51 direct and 10 S1-level;
+  - acharya_mrudula_076: 27; 50, of which 28 direct, 21 S1-level and 1 off-region;
+  - taiwei_cui_071: 11; 17, of which 6 direct and 11 S1-level.
+  - No chain on any of the three. The overlays show direct joins across crosswalk-paint / asphalt and similar
+    neutral steps, and S1 units that span worn paint.
+  - Full-leak bins: configuration 3 at cap 20,000. The pooled train m bins (168 / 212 / 215 / 44 / 212) equal Part M's
+    iters_cfg3.json at cap 20,000.
+- **Step 2** (|s(4)|-weighted [95% image-bootstrap CI]; counts in brackets):
+
+  | Split | n | S1-level | Direct | One link elsewhere | Chained | Off-region |
+  |---|---|---|---|---|---|---|
+  | Train (60 images) | 589 | 0.371 [0.275, 0.499] (298) | 0.602 [0.460, 0.709] (271) | 0.005 (2) | 0.001 [0.000, 0.003] (1) | 0.022 (17) |
+  | Train, the 42 | 480 | 0.358 | 0.612 | 0.006 | 0.001 | 0.023 |
+  | Train, the 38 | 109 | 0.422 | 0.560 | 0 | 0 | 0.018 |
+  | Val (20) | 125 | 0.298 [0.144, 0.561] (58) | 0.658 [0.397, 0.803] (61) | 0.029 (1) | 0 | 0.015 (5) |
+  | Val without taiwei_cui_084 | 124 | 0.298 | 0.658 | 0.029 | 0 | 0.015 |
+  | Val, the 42 / the 38 | 85 / 40 | 0.324 / 0.247 | 0.613 / 0.747 | 0.043 / 0 | 0 / 0 | 0.020 / 0.006 |
+
+  - **Path length on train** (weighted / counts): 0 links 0.379 / 0.521; 1 link 0.620 / 0.477; 2 links 0.001 / 0.002;
+    none longer.
+  - **The one chain:** taiwei_cui_097 (train), 2 links through unit 403 (985 px), which is not thin. So the share of
+    chains through a thin unit is 0 of 1, under all three variants.
+  - **Thin units:** 2,726 of 71,462 S1 units (3.8%). Only 1 is shape-thin (no 2 × 2 block at all), as min_marker_area
+    16 implies. A side unit is thin in 0.07% of train false merges (weighted).
+  - **Clutter** (primary decile cut 0.0909 over all v1.1 pairs of the 80; secondary 0.0965):
+    - train cluttered (68): S1-level 0.471, direct 0.513, chained 0;
+    - train not cluttered (521): S1-level 0.348, direct 0.622, chained 0.001;
+    - val cluttered (16): direct 0.927. The secondary decile gives the same picture.
+- **Verdict (registered rule, train, weighted): NOT MERGE HYGIENE.**
+  - Chained is 0.001 against the ≥ 0.50 bar, and the thin share of chained is 0 against ≥ 0.5. Counts agree (0.002;
+    0), so no flag.
+- **Reading (mine, not part of the rule):**
+  - About 60% of these false merges are one contraction across the edge itself. That is the merge-side target.
+  - About 37% weighted (51% by count) are already one S1 unit before any merge. No merge-side change, hygiene or
+    detection, can separate those. They need the S1 surface f, or its markers, to see the edge.
+- **Outputs** (SHA-256; edge_pipeline/outputs/phase8q/, not in git):
+  - `gates.json`: `053fe180db05aee396dfa4975fdf5d16a98f239d6ebaabb04ab22c8ab178f83c`
+  - `gates_records.json`: `c51bf39c0560f88efc4d733dae257d084fa0359ebc239474a5f1098ea19f6ee7`
+  - `leaks.json`: `cd006a797c052157b627ece4b274af408d99d85ca0e981ed747a7ddabb864065`
+  - `records.json`: `4acc5031f27f10e5b3c0ccf42b62ef797bbfe4b9ce7a247db7c7740c0cc81ec9`
+  - `summary.json`: `6c4b427b0b6344f4b6275436a4c38b34894716cb7ab3a6b24b531c601fc46fbb`
+  - `smoke/smoke.json`: `12834efbf8bd316b62b03f3f6c0c49a2505984bec0ea97e12f8aa327e73aaebc`
+  - `smoke/baskar_akilan_047_overlay.png`: `65ffec6b795cf2d4db36938754230c49654557396066c6d7196ec2c6dfb97736`
+  - `smoke/acharya_mrudula_076_overlay.png`: `fc3de6e10d77161539db23cd2d1382b8d53e8384642c4c53cb127e086f7f982b`
+  - `smoke/taiwei_cui_071_overlay.png`: `dd230ba48b26afb200c55dcd95cd5d9a125b092d4ddbbc9f2587c6256ace8249`
