@@ -8002,3 +8002,52 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
 - **No refit** (owner): the soft score merger is part of the frozen method.
 - **Output:** edge_pipeline/outputs/owner_labels_1130/report.json
   `2bf7bbfffec4a9aa9f269e4aa90a3b181143c1d6f5720115c2a6916a9759b72d`.
+
+## 2026-12-01: Part M resumed (owner); configuration-3 reproduction passes; iteration count 5,000 (branch training)
+
+- **Resume.** visaria_keval_037's partial run had every stage up to the bundle, but no solve. Its directory was moved
+  aside, not used, to training/outputs/phase7m/M/e2e_cfg3_killed_visaria_keval_037, with the old log at
+  repro_cfg3_killed.log. The image was re-run from scratch, so all its stage times are fresh.
+  - The previous entry says the run stopped in the geometry stage. The files show it stopped in the solve.
+- **Configuration-3 reproduction on the 5: all pass.**
+  - Every stage is bitwise. The one exception is taiwei_cui_088's raw detector file, the dev-set file already
+    explained.
+  - x is not bitwise, as expected: the GPU solve is not deterministic.
+  - Max |Δ log R| per image: 2.8e-5, 5.6e-5, 5.0e-5, 2.4e-5 and 1.1e-4, all under the 1e-3 tolerance.
+  - Output: training/outputs/phase7m/M/repro_cfg3.json
+    `4260aba8d5e9d6cc514eb04a1eb2d6039b6a6640039278acc96bc5493f9f4ba9`.
+- **Iteration study (item 3 on configuration 3):** 80 solves at cap 60,000, with snapshots.
+  - **Checks:**
+    - The 40k snapshot is within tolerance of Part L's configuration-3 optima on all 80 (max |Δ log R| 5.3e-4,
+      max |Δx| 1.3e-3), and bitwise on none.
+    - Separate cap-5,000 solves on the first 3 of the 5 match their 5k snapshots to max |Δx| 1.0e-4. That is not
+      bitwise, but it is below 2e-4 in log R.
+  - **Split at τ\* by cap** (train / val / val without 084):
+
+    | Cap | Train | Val | Val without 084 | Converged | Median loss gap to 60k | Median solve time (p90) |
+    |---|---|---|---|---|---|---|
+    | 5k | 0.369 | 0.357 | 0.349 | 0 | 8.5e-3 | 3.7 s (5.0) |
+    | 10k | 0.369 | 0.355 | 0.346 | 0 | 1.3e-3 | 7.1 s (9.7) |
+    | 20k | 0.368 | 0.353 | 0.343 | 5 | 1.9e-4 | 13.9 s (19.2) |
+    | 30k | 0.368 | 0.356 | 0.347 | 18 | 7.1e-5 | 20.6 s (28.8) |
+    | 40k | 0.368 | 0.355 | 0.347 | 32 | 1.7e-5 | 27.2 s (32.9) |
+    | 60k | 0.368 | 0.354 | 0.346 | 53 | 0 | 33.0 s (43.5) |
+
+  - **Split at τ 0.10:** train 0.678 to 0.672 and val 0.651 to 0.660 across the caps, with no trend.
+  - **Paired val difference against the trivial all-R output, at τ\*:** −0.143 [−0.208, −0.091] at 5k, against
+    −0.146 [−0.211, −0.094] at 60k.
+  - **Registered iteration rule: 5,000.** All four candidates (5k, 10k, 20k, 30k) are within 0.005 of the 60k Split
+    at τ\* on both train and val, so the smallest, 5,000, is selected.
+    - The gap stop (1e-3) stays, but at 5,000 no image reaches it: in effect a fixed 5,000 iterations.
+    - The loss is not converged at 5k: the median gap to 60k is 0.85%, and the median relative duality gap is 0.53.
+      The grader's Split does not see the difference.
+  - **Range warnings:** the grader's range warning fires on 7 images, identically at every cap. It is a property of
+    those optima, not of the cap.
+  - **Outputs:**
+    - training/outputs/phase7m/M/iters_cfg3.json `c68e6839d65da54704b346a4bfa75216d9c1ed67f291a97b0c3f3a9e777dd4f2`;
+    - check5k_cfg3.json `900cb811afa0c00f6d7d73e59a5b13bde12693b0aabb07f8a48dd4006629df17`.
+- **Next: timing, as registered.** The batch GPU stages run first, then time80 on configuration 3.
+  - The runner keeps cap 40,000, the registered solve settings imported from phase7l_runs. That keeps the
+    comparison with the saved optima valid.
+  - The solve time at the selected 5,000 is reported from this study, in place of the 40k solve.
+  - The runner's own default cap is not changed without an owner instruction.
