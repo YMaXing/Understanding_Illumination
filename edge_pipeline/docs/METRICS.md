@@ -2245,3 +2245,68 @@ validates the runner. Items 2–4 apply to configuration 3.
   - the median shadow step left in R and the median material step leaked into L, at τ 0.10 eligibility;
   - taiwei_cui_084's four pair groups separately: n, failures at τ\* and the median share of the step left in R.
 - The test split stays untouched.
+
+## Owner labels of the two annotation queues (2026-11-30; protocol recorded before any computation uses them)
+
+- **Files.** The exports are in the prep worktree, read in place there. Byte copies are committed at
+  edge_pipeline/data/labels/:
+  - contours_8j_labels_yueren_2026-11-30.csv, from outputs/phase8j/annotation_queue/labels_yueren_2026-11-30.csv:
+    200 hard step contours;
+  - pairs_8m_labels_yueren_2026-11-30.csv, from outputs/phase8m/queue/labels_yueren_2026-11-30.csv: 150 distant
+    lit / shadowed piece pairs.
+  - Their SHA-256s are recorded in DECISIONS.md.
+- **The queues and pages**, read in place:
+  - the contour queue: phase8j/annotation_queue/queue.csv `03017083…`, page label.html `b5becd1b…`;
+  - the pair queue: phase8m/queue/queue.csv `ba95e96e…`, key.csv `4262aea3…`, page label.html `b94127f3…`;
+  - both pages were built by prep-8n tools/label_pages.py (284c564).
+- **Annotator:** yueren, the owner. **Date:** 2026-11-30, from the file names.
+- **Definitions shown on the pages,** verbatim from label_pages.py:
+  - **Contours.** "Each crop shows the image (left) and the same view with the contour in red (right). Label the
+    edge along the red contour."
+    - material: "the surface's own colour or lightness changes across the edge";
+    - shadow: "only the light changes, including shading of a face turned away from the light";
+    - both: "a shadow edge running along a material edge";
+    - unsure: "anything else (texture, foliage, glass, too small to tell)".
+  - **Pairs.** "Each crop shows two pieces side by side, each outlined in magenta with its surroundings. Do the two
+    outlined pieces belong to the same material?" The labels are same material, different material and unsure, with
+    no further definitions. The note read: "Judge from colour, texture and context; ignore brightness, since one piece
+    is shadowed by construction."
+- **Blinding:**
+  - **Shown per item:** the crop, a thumbnail of the whole image with the item marked, the image name and the item
+    number. The contour crops had their 18-px header strip removed; it printed the rank and the score.
+  - **Not shown:** any score, tier, ranking reason or linked / rejected status. The queue rows, scores included, are
+    embedded in the page only so that Export can write them back; the page script never displays them. The pair page
+    never read key.csv.
+  - **[flag]** Items were shown in queue order. The contour queue is ordered by |logit| ascending, within its single
+    tier, so an item's position carries some information about its score.
+- **Validation:**
+  - **Rows:** each export has the queue's rows, in the same order with the same item IDs (contours: rank, stem,
+    contour_id; pairs: item, stem). Every other original column is verbatim, and only label and notes are filled.
+  - **Labels:** each label is one of the queue's allowed values. Blanks are counted and reported.
+- **"unsure" is excluded from every metric** and counted apart. In the contour metrics "both" is reported as its
+  own class and kept out of the material-vs-shadow comparison.
+- **Pairs, against key.csv** (decision linked = joined by the linker, near = rejected with distance
+  1 < d ≤ 1.5 just past the join threshold, Phase 8m NEAR_MAX):
+  - Per decision, the counts of same material, different material, unsure and blank.
+  - Linked: the precision, same / (same + different).
+  - Near: the share of same material (what loosening would gain) and of different material (what it would cost), over
+    labelled pairs that are not unsure.
+  - **CIs:** Wilson 95% intervals. Pairs from one image are not independent, so these intervals are optimistic;
+    image counts are reported.
+  - Near pairs are also split by key.csv's witnessed flag.
+- **Contours:**
+  - **The label breakdown by the queue's tier.** All 200 are tier 1: they relax under illum_only_regions_v1, and the
+    queue's own score called them shadow-like (logit < 0).
+  - **"The current score"** is the frozen method's contour score: edge_pipeline/outputs/phase8f/cscores, v1 GBT, the
+    model fold-assigned for train images (out-of-fold), matched by (stem, contour_id). Its AUC is material (positive)
+    against shadow. The CI is an image-cluster bootstrap: 2000 resamples of images, rng 0, percentile.
+  - **Recall at the marks:** the share of material-labelled contours with logit ≥ the 1% and 5% thresholds in
+    thresholds.json (2.356 and 1.320; the logits at 1% and 5% shadow false-positive rate on out-of-fold train
+    pairs). Also the share of shadow-labelled contours at or above each mark.
+  - **For reference only:** the same AUC with the queue's own score (prep outputs/phase8j/cscores, Phase 8j's
+    adopted score, which ranked the queue).
+  - **Selection caveat** (to be stated with every number): the queue holds only contours the queue's score called
+    shadow-like, and ranks the least confident first. These numbers describe the score inside that slice, not over all
+    contours. Recall at the marks is expected to be near 0 by construction.
+- **No refit of the score.** The soft score merger is part of the frozen method, so a refit needs its own registered
+  plan first.
