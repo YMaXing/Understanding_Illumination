@@ -2644,3 +2644,44 @@ A bin has DETECTION HEADROOM if its oracle arm lowers Split at τ\* by ≥ 0.02 
 - **Gates:** stop and report if the relaxation arm fails its prediction, or if neither S1 arm moves any material pair
   (a pass/fail change at τ\* or 0.10) or any full leak.
 - A full run of any of these arms needs its own registration, with the same headroom rule as the merger arms.
+
+### Addendum 2 (owner, 2026-12-01; registered after the step-1 stop, before computing): coverage breakdown, then the smoke test
+
+- **Order:** the coverage breakdown (no solve), then the smoke test as registered, then stop. No full run.
+- **After the step-1 stop** (mask-match median 0.48 < 0.90):
+  - the smoke test runs with the 1 px mask as registered;
+  - the merger oracle acts on the reached length only;
+  - a full run waits for a new registration.
+- **Coverage breakdown** (`edge_pipeline/tools/oracle_headroom.py breakdown`): every pixel of each of the 146 oracle
+  contours (cues.contours(step.raw) labels; length = pixel count, as the queue's length_px) takes the first category
+  that applies, in this order:
+  1. **reached:** within 1 px of a Γ pixel of a RAG row whose soft term reads this contour (row vote = this contour,
+     ℓ_s > 0), as measured in step 1;
+  2. **misvoted, labelled:** within 1 px of a Γ pixel of a scored row (vote > 0, ℓ_s > 0) that reads another
+     labelled contour (any of the 200, whatever its label);
+  3. **misvoted, unlabelled:** the same, for a row reading an unlabelled contour;
+  4. **unscored:** within 1 px of a Γ pixel of a row the merger does not score (no vote, or ℓ_s = 0);
+  5. **offset:** the two side pixels lie in different S1 units, but no Γ pixel is within 1 px;
+  6. **interior:** the two side pixels lie in the same S1 unit;
+  7. **undetermined:** a side pixel falls outside the image.
+- **Definitions:**
+  - Γ pixels are regions.gamma_triples' (the lower-id side of each 4-adjacent S1 crack), as the merger uses them.
+    "Within 1 px" is Euclidean distance ≤ 1.
+  - **Side pixels:** p ± 2·n̂, rounded, where n̂ is the contour's normal from the structure tensor of its own mask
+    (walkthrough.orient_map, σ 1, ρ 2; orientation mod π, as the walkthrough uses it).
+  - S1 units are configuration 3's region/s1_units.
+  - **Reading (mine):** the owner listed the categories without a precedence. The order above puts the merger's own
+    boundaries first, so that "interior" and "offset" mean no boundary is within 1 px; a pixel the merger can reach
+    is never also counted as unreachable.
+- **Gate:** each contour's reached share equals its step-1 frac_matched (wiring.json) exactly.
+- **Reported:**
+  - each category's share of total length (pooled pixels), by label × clutter bin (primary decile), for the 42's and
+    the 38's images separately, and overall;
+  - the category split of the 45 contours with no scored row;
+  - addendum 1's S1 item (material contours with ≥ 50% of their length inside one S1 unit), which is unchanged.
+- **Then the smoke test, as registered:**
+  - step 2's pair coverage (the snapshot) and its gate (fewer than 10 crossed failing material pairs: stop);
+  - the 3 images with the most crossed failing material pairs;
+  - arms frozen (fresh), oracle-all, the relaxation-decision oracle, S1-split, and S1-split plus merger;
+  - the same gates and predictions; every pair flip, material and shadow, and every full-leak change, per image,
+    against frozen; and the noise floor (fresh frozen against the snapshot).
