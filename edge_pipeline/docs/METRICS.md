@@ -2862,3 +2862,128 @@ image-clustered bootstrap 90% lower bound > 0.55, beats θ by ≥ 0.05, and the 
 - **Prediction (owner):** negative. A darker dark side means a step tilted further toward n.
 - **Reported:** pooled; by clutter bin (primary decile); on the 42 and the 38 separately. Each with n and a 90%
   image-clustered bootstrap CI (2000 resamples, harness.boot_index, percentile).
+
+## Phase 8r (parallel): why Phase 8o's θ beats θ on Phase 8p's step
+
+Registered 2026-12-01, before any computation on labels for this phase. CPU only; no decomposition runs. The frozen
+edge detector and its consumers are not touched.
+- **Location:** worktree codebase-prep-8r, branch prep-8r from prep-8p (90f87ad).
+  - The task named branch prep-8q in codebase-prep-8a. Another session used both for a different Phase 8q, so the
+    owner chose a new worktree.
+  - Inputs are symlinked as in prep-8a. Code: `edge_pipeline/theta_recipes_8r.py`, `tools/phase8r.py`. Outputs:
+    `outputs/phase8r/`.
+
+**Recorded with the registration (owner):**
+- **Phase 8o:** θ as a score feature did not qualify and was not adopted. This task's payoff is the measurement, for
+  features that share the 8p-style sampling, not θ itself.
+- **Configuration 3's score** is phase8f's v1 trees (shadow_score.FEATURES: match, margin, r42, r82, peak, angle, D, dZ,
+  length, nostep), not the 8j score.
+
+### The regions-v1 ISD map (stated before computing)
+
+- **Source:** the bundle's isd is adapters.isd_field of the stored resize-512 ViT ISD map, the frozen material
+  detector's own input.
+- **Estimation** (log_chromaticity make_isd_and_logchroma / model_utils.ISDMapEstimator):
+  - The linear image, in [0, 1], is resized to 512 × 512 (cv2 INTER_AREA, aspect not kept).
+  - ViT_Patch2Patch_ver3 (16-px patches, 12 layers, global self-attention, checkpoint vit_12_linear) predicts a
+    3-vector per pixel at 512².
+  - That prediction is normalised, resized back to full resolution (INTER_LINEAR) and normalised again.
+  - isd_field normalises once more and orients each vector to a positive component sum.
+- **Does a contour's own image contribute to the ISD at that contour?** Yes.
+  - Every output depends on the whole image through attention.
+  - Most directly, it depends on its own 16-px patch at 512². On these ~1020 × 768 images that is about 32 × 24
+    full-resolution pixels.
+  - So a contour's own pixels, and both its 3–12 px strips and its 8–16 px Q2 patches, are inside the input patch or
+    patches that predict n at the contour. The map is not estimated from lit-dark pairs and not fitted per contour.
+  - Phase 8o's local n is the median of this map over the contour's own pixels.
+
+### Contour set
+
+- **The 132:** Phase 8p's 144 evaluated contours (83 material, 61 shadow; same exclusions) on which Phase 8o's θ
+  feature is defined. The 121 of them that are not cluttered (primary decile) are the rule's set.
+- **Contour-set component of the gap** (reported):
+  - 8p θ's AUC on the 144 vs on the 132, pooled, not cluttered, the 42 and the 38;
+  - for each of the 12 excluded contours: its label, clutter bin, group and side pixel counts under 8o's strips.
+
+### Recipes: five factors, 8p level → 8o level
+
+θ = atan2(‖Δ⊥‖, |Δ·n|) in degrees, Δ⊥ = Δ − (Δ·n) n, in every recipe. A recipe fixes one level of each factor:
+
+| Factor | 8p level | 8o level |
+|---|---|---|
+| **N** (n source) | the image's n from its i pairs (Phase 8p) | unit(per-channel median of the regions-v1 bundle isd over the contour's own pixels) |
+| **STAT** (step statistic) | per-channel mean over the pooled side pixels | per-channel median |
+| **DIST** (side distance) | far: Q2 patch centres 12 px out (about 8–16 px along the normal); strip band 8 ≤ d ≤ 16 | near: patch centres 7.5 px out (about 3.5–11.5 px); strip band 3 ≤ d ≤ 12 |
+| **SHAPE** (shape / coverage) | patch: 9 × 9 boxes (half 4) at the contour's Q2 points | strip: every valid pixel in the band, assigned to its nearest step-contour pixel |
+| **SIDE** (side labelling) | median-compare: of the two centres, the dark one has the lower mean of the patch-median log RGB | gradient: the dark side is the −∇L4 side |
+
+- **patch:**
+  - The points are the contour's Q2 points (regions_v4.load_rho pts), every point, with no darkening filter.
+  - u = ∇L4/‖∇L4‖ at the point, as cues.point_steps computes it (L4 = importance.smooth(importance.lum(img), 4),
+    np.gradient).
+  - The two candidate centres are round(p ± o·u), clipped, with o = 12 (far) or 7.5 (near).
+  - The dark centre is chosen by SIDE. The bright centre is its mirror, 2p − dark, clipped (Phase 8p's convention).
+  - A point is kept iff both 9 × 9 boxes have valid pixels. Sides pool the kept points' pixels.
+  - At least 2 px per side, otherwise undefined.
+- **strip:**
+  - theta_8o.side_steps generalised to a band [d_min, d_max]. Valid pixels with d_min ≤ d ≤ d_max from the nearest
+    pixel of any step contour (EDT) are assigned to that contour.
+  - Bright means the offset from that pixel has a positive dot product with ∇L4 there.
+  - At least 20 px per side, otherwise undefined. SIDE is gradient by construction: median-compare is not defined for
+    strips.
+- **The full 8p recipe** is (image n, mean, far, patch, median-compare). **The full 8o recipe** is (local n, median, near,
+  strip, gradient).
+- **Not factors** (listed in step 0):
+  - The contour-level swap of 8p: θ is symmetric under Δ → −Δ.
+  - Aggregation: both take the angle of one aggregate step, never a mean of per-point angles.
+  - Valid mask and log RGB: identical in both, common.valid_mask and common.log_rgb.
+  - The darkening filter: neither θ applies it. Only the 8f / 8j contour features do.
+
+### Cells
+
+- **Forward swaps** (the decision cells): the 8p recipe with one factor at its 8o level (N, STAT, DIST, SHAPE, SIDE).
+  The named pair DIST × SHAPE (near strips, which brings gradient labelling with it) is also a decision cell.
+  - **[flag]** The SHAPE swap also switches side labelling to gradient, because strips have no median-compare form.
+    The SIDE cell isolates gradient labelling within patches.
+- **Reverse swaps** (report only): the 8o recipe with one factor back at its 8p level (N, STAT, DIST, SHAPE with
+  gradient patches, and the pair DIST × SHAPE). SIDE has no reverse cell, because strips have no median-compare form.
+- **Darkening filter** (report only): the 8p recipe restricted to Q2 points whose cached depth is < 0, the 8f / 8j
+  features' filter. Reported on the 144 and on the 132:
+  - the contours whose point set changes;
+  - the contours that become undefined;
+  - the AUC and its change from 8p, on the contours where it is defined.
+- **Also report only, on the 132:** Phase 8p's combined, |z_c| and m_sector. The Phase 8p verdict is unchanged
+  whatever these show.
+- **Per cell:** AUC, material (positive) vs shadow, with an image-clustered bootstrap 90% CI (2000 resamples,
+  harness.boot_index, percentile). Reported:
+  - not cluttered (the 121), pooled; cluttered; all 132;
+  - the 42 and the 38 separately, on their not-cluttered contours.
+  - Recovery = AUC(cell) − AUC(8p recipe) on the same contours, with a paired 90% CI, as AUC and as a share of the gap.
+- **Undefined contours:** a cell must be defined on all 132 to be a decision cell. Otherwise it is reported on its
+  defined subset, with the count, and flagged as not eligible.
+
+### Step 1: parity gates (stop and report if either fails)
+
+- **8o recipe:** θ equals Phase 8o's cached feature (outputs/phase8o/features) on each of the 132 to 1e-9. Its AUC on the
+  121 not-cluttered contours is 0.674 (0.6735 in Phase 8p's results.json).
+- **8p recipe:** θ equals Phase 8p's θ (outputs/phase8p/labelled.csv) on each of the 144 to 1e-9. Its AUC on the 144's
+  not-cluttered contours is 0.570 (0.5702).
+- **Patch centres:** with o = 12 and median-compare, every point's dark centre equals the Q2 cache's dark_r, dark_c.
+
+### Decision rule (verbatim; gap measured on the 132: 8o θ minus 8p θ)
+
+MEASUREMENT LEVER if a single factor (or one named pair of factors) recovers ≥ 0.05 AUC of the 8o − 8p θ gap on
+non-clutter contours pooled, with the same sign on the 42 and the 38. Otherwise NO LEVER.
+
+- **Readings:**
+  - "recovers" = AUC(forward cell) − AUC(8p recipe) on the 121 not-cluttered contours, as point estimates;
+  - "the same sign on the 42 and the 38" = that difference is positive on the 42's and on the 38's not-cluttered
+    contours alike;
+  - "the one named pair" = DIST × SHAPE;
+  - the qualifying cells are the five single forward swaps and the named pair.
+- **Prediction (owner; report only, outside the rule):** among single factors, N recovers the largest share of the gap.
+- **If MEASUREMENT LEVER (step 3; report only):** list which features of configuration 3's score (phase8f v1 trees)
+  and of the 8j score (v1 + seg_bshare, seg_sides) use the 8p-style measurement for the lever factor. No feature
+  changes.
+- **Step 4:** the φ_lit correction is a new DECISIONS.md entry. The old Phase 8p entry is not edited. The medians of
+  φ_lit and of α − φ_lit are stated separately, as an add-on to the Phase 8p report.

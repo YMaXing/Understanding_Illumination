@@ -8839,3 +8839,31 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
   - `crops/shadow_3_acharya_mrudula_113_c1097.png`: `eca6fb5b58580e3bf9f6602e4afdfcb01ee2a744ac1ca86ca381494a5b85737c`
   - `crops/shadow_4_taiwei_cui_102_c1991.png`: `ee7370e011746e174a2122863d5f1dd9ee8182d1d4ad441303bb57bd7fe4af77`
   - `crops/shadow_5_taiwei_cui_071_c817.png`: `355cc533f656817f13cd956e5ae7d3398f437c3016dc402b8e889a6fb1bbe8dd`
+
+## 2026-12-01: Phase 8r (parallel): why Phase 8o's θ beats θ on Phase 8p's step: scope and registration (recorded before any labelled computation)
+
+- **Owner request:** find which measurement factor makes Phase 8o's θ (AUC 0.674 not cluttered) beat Phase 8p's θ
+  (0.570). Decision rule: MEASUREMENT LEVER or NO LEVER, registered verbatim.
+- **Step 0, Phase 8o's verdict on θ** (quoted from its 2026-12-01 results entry):
+  - "## 2026-12-01: Phase 8o (parallel): θ as score features: results (branch prep-8o; nothing qualifies; nothing
+    adopted)"
+  - "**Reading (mine):** θ adds a little overall ranking, but no reach at the marks. The highest-scoring part of the
+    ranking is unchanged or worse."
+  - "**Part 3:** neither score qualifies. Frozen: val gain −0.017, FPR 0.041. Deployable: val gain −0.007, FPR 0.053.
+    The same holds without taiwei_cui_084: −0.017 and −0.014."
+  - **θ is not in configuration 3's score.** That score is phase8f's v1 trees (match, margin, r42, r82, peak, angle, D,
+    dZ, length, nostep), not the 8j score. Its "angle" is the ISD's angle from grey at the Q2 points, not θ.
+  - **Owner:** this task's payoff is the measurement, for features sharing the 8p-style sampling, not θ itself.
+- **Owner decisions:**
+  - **Contour set:** the 132 contours where both θs are defined (121 not cluttered). The 0.674 was on θ_8o's defined
+    subset, which lacks 12 of Phase 8p's 144.
+  - **Location:** a new worktree, codebase-prep-8r on branch prep-8r from prep-8p. Branch prep-8q and
+    codebase-prep-8a were in use by another session's Phase 8q.
+- **Registered** in METRICS.md "Phase 8r (parallel)":
+  - five factors (N, STAT, DIST, SHAPE, SIDE) and the named pair DIST × SHAPE;
+  - forward swaps as decision cells; reverse swaps and the darkening filter, report only;
+  - parity gates;
+  - the regions-v1 ISD statement: the ViT resize-512 map, in which a contour's own pixels are part of the input that
+    predicts its n.
+- **Isolation:** CPU only. The frozen detector and its consumers are not touched. The other session's checkout and
+  branch are not touched.
