@@ -2801,3 +2801,50 @@ so this can never feed selection or stand in for a method result.
   - Split at τ\* and 0.10;
   - pixels changed by the un-relax mask.
 - **Then stop and report.**
+
+### Detection headroom oracle, Part D: impure regions (owner, 2026-12-01; registered before computing)
+
+**Header for every report and output:** DIAGNOSTIC UPPER BOUND. The oracle source is the grader's own annotations,
+so this can never feed selection or stand in for a method result. The no-merge arm alone uses no grader input.
+
+- **Not run (owner):** whole-contour un-relax and a higher cap.
+- **Code fact behind this part:**
+  - The material term is pinball(log R − c) with q 0.95: R below its region's anchor costs 0.05 per unit, above it
+    0.95.
+  - Smoothness costs N·w/Wsum per link per unit step: 0.45–0.59 at w = 1 and 0.023–0.029 at w = 0.05 on the 3
+    images.
+- **Step 1, purity check on the existing solves (no solve):**
+  - **Pairs:** every eligible material pair at τ\* on the 3 images, failing and passing. Arms: frozen (fresh) and
+    "both". For each endpoint (grader pixel (ax, ay) / (bx, by)):
+    - **unit:** the S1 unit at the endpoint pixel (configuration 3's region/s1_units for frozen; "both"'s split
+      units for "both");
+    - **region:** that arm's group_ids at the endpoint; its c = the solved anchor (the run's saved c, the region's row
+      in sorted-region order).
+  - **Impurity gap:** g·c_region − the 0.95-quantile of g·log I over the endpoint unit's eligible pixels (all its
+    valid pixels if none are eligible), with g = (1, 1, 1)/√3, the grey component.
+  - **Predicted L step:** max(gap_dark, 0) − max(gap_light, 0).
+    - The darker endpoint has the lower median g·log I over its disc (radius ar / br).
+    - Observed L step: g·(log L_light − log L_dark), with log L the arm's solution, as disc means.
+    - The correlation of the two (Pearson and Spearman), per image and pooled.
+  - **Brighter unit in the region:** whether the endpoint's region holds a unit whose 0.95-quantile of g·log I
+    exceeds the endpoint unit's by more than 0.30.
+  - **Reported:**
+    - the share of failing and of passing pairs with impurity gap > 0.30 at either endpoint;
+    - the share with a brighter unit in either endpoint's region;
+    - the correlation; per image, for frozen and for "both".
+  - **The 60:** configuration 3's 20k snapshots (x and c) exist for all 60 train images, so the same is computed
+    for Part A's 851 failing pairs and the 688 passing ones (frozen only), by Part A class.
+- **Step 2, smoke arms on the same 3 images:**
+  - **isolate oracle:** "both"'s regions, with each Part A failing material pair's two endpoint units (the units
+    under "both") given region ids of their own (one new id per distinct unit).
+    - A pair whose endpoints share a unit gets one isolated region, and is counted.
+    - Anchors start as usual (the region q-quantile).
+    - Everything else is as "both": w, n, and eligibility (the band is still "both"'s, from its s2).
+  - **no-merge configuration (no grader input):** regions = configuration 3's S1 units. w, n and eligibility are
+    configuration 3's: the band is still from configuration 3's s2, and the small mask is unchanged.
+  - Same solver, cap 20,000.
+  - **Prediction (verbatim):** isolate fixes ≥ 50% of the 194 failing material pairs. "Fixes" = passes at τ\*.
+  - **No-merge is report only:** material and shadow failure, and Split at τ\* and 0.10.
+  - **Reported per image and per Part A class:** pairs fixed, every flip (material and shadow, τ\* and 0.10) against
+    frozen, and full-leak changes.
+- **Then stop and report.**
