@@ -8051,3 +8051,37 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
     comparison with the saved optima valid.
   - The solve time at the selected 5,000 is reported from this study, in place of the 40k solve.
   - The runner's own default cap is not changed without an owner instruction.
+
+## 2026-12-01: Part M timing on configuration 3; Part M complete (branch training)
+
+- **Timing on the 80** (cold, one fresh process per stage, cap 40,000):
+  - **Total per image:** median 290 s, p90 424 s.
+  - **The GPU stages:**
+    - ISD: 32.6 s median.
+    - Geometry: 88.8 s.
+    - Solve: 106.0 s, of which import is 15.7, setup 3.4, compile 28.5 and iterations 26.9.
+  - **The CPU stages:** 64 s together, of which export is 25.5 and the step detector 11.7.
+  - **Batch, one process per GPU stage over the 80:**
+    - ISD: 159 s in all (2.0 s per image), so 30.6 s of its cold time is one-time.
+    - Geometry: 736 s (9.2 s per image), so 79.6 s is one-time.
+    - The solve's one-time cost is its compile, 28.5 s.
+- **Comparison on the 80** (reported only, not a gate):
+  - **The solution:** all pass the tolerance, with max |Δ log R| 5.2e-4; x is bitwise on none.
+  - **Stages:** every stage but the raw detector file is bitwise on all 80, including the bundle's arrays.
+  - **The raw detector file** differs on 25, in key sets only. The 15 saved heldout files carry an extra w_union,
+    and the 10 new dev files carry three extra arrays. All shared arrays are equal.
+  - **The bundle's content hash** differs on all 80, through its provenance (the export metadata's hash, and on
+    those 25 the raw file's hash), as in the base runner.
+- **At the selected 5,000** (estimates, not measured):
+  - cold: median 269 s;
+  - warm, with models loaded and the solve compiled: about 83 s.
+- **Report:** training/outputs/phase7m/M/report.md
+  `18ebba978ff527c243255a0db5215c29fa45bb8622d1b98ec5e097e4f8091b21`.
+- **Outputs:**
+  - time80_cfg3.json `69131338eec1ce0dd9e7d2c7db85c00aacb8c84139b54760b6b6f88796b72847`;
+  - batch.json `1fdfd824f860e81d76b17701795d5ba8cac6d31dff5be2c1137cd5c9d90e2117`.
+- **Open for the owner:**
+  - whether to switch the runner's cap to 5,000;
+  - that 5,000 is a fixed-iteration solve, not a converged one: the median duality gap is 0.53, and it falls under
+    1% only from 20,000.
+- **Next:** Part L2, as registered.
