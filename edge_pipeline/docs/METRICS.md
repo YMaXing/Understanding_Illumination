@@ -2685,3 +2685,32 @@ A bin has DETECTION HEADROOM if its oracle arm lowers Split at τ\* by ≥ 0.02 
   - arms frozen (fresh), oracle-all, the relaxation-decision oracle, S1-split, and S1-split plus merger;
   - the same gates and predictions; every pair flip, material and shadow, and every full-leak change, per image,
     against frozen; and the noise floor (fresh frozen against the snapshot).
+
+### Detection headroom oracle, Part A (grader-pair source; owner, 2026-12-01; registered before computing)
+
+**Header for every report and output:** DIAGNOSTIC UPPER BOUND. The oracle source is the grader's own annotations,
+so this can never feed selection or stand in for a method result.
+
+- **Pairs:** grader material pairs (kind m) that fail at τ\* 0.30, eligible, under the widened rule, under
+  configuration 3's 20k snapshot (the frozen per-image optimum at cap 20,000, training/outputs/phase7m/M/
+  iters_cfg3/cap_20000), on all 60 train images.
+  - Also the 48-image subset, the labelled images.
+  - The same at τ 0.10, and the same split for passing material pairs, for comparison.
+  - Pairs used in the loss are excluded, as in Part L grading.
+- **Endpoints:** the grader's own endpoint pixels (ax, ay) and (bx, by), as the grader's own region test reads them
+  (metrics/core/pair_metrics.py:91).
+- **Classes:**
+  - **S1-internal:** both endpoints in the same S1 unit (configuration 3's region/s1_units);
+  - **merger join:** different S1 units, same final region (configuration 3's group_ids, the regions the solver
+    reads);
+  - **not a merge:** different final regions.
+  - **Check:** group_ids and region/s2 are the same partition on every image.
+- **Lightness-like:** the Phase 5 definition, joined by pair id ("t=" + t) to Phase 5's per-pair Study 1 class
+  (outputs/sizing/records.json, whose definition Phase 8q gate A reproduced). Every grader m pair must join.
+- **Reported:**
+  - counts and shares per class, at τ\* and at τ 0.10;
+  - the lightness-like share in each class;
+  - all 60, the 48, the 42's and the 38's train images separately.
+- **Gate (verbatim):** Part B runs only if S1-internal plus merger join is ≥ 30% of failing material pairs at τ\*.
+  Otherwise stop and report.
+  - **Reading (mine):** the gate reads all 60 train images, as counts.

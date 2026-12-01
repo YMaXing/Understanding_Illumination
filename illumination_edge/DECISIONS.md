@@ -8281,3 +8281,15 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
   - training/outputs/oracle_headroom/rows/snapshot.json
     `529760558d3b2ebe9ee0fa08cfd46ade239453eea53c0735513d5013c8c29f61`;
   - edge_pipeline/outputs/oracle_headroom/masks.json `dc074a457a101958bc858e05b03c48d71bff2f4ac6d9cb4fa996dc5a7373841a`.
+
+## 2026-12-01: Detection headroom oracle switched to the grader's own failing material pairs: a diagnostic upper bound only (owner ruling; branch training)
+
+- **Owner ruling:**
+  - no smoke run outside the gate, and no new labelling;
+  - the oracle source becomes the grader's own failing material pairs on train.
+- **This is a diagnostic upper bound, not a method result.**
+  - It uses grader annotations as its input, so it can never feed selection, tuning or adoption, and can never
+    stand in for a method result.
+  - Every report and output of this oracle carries that statement in its header.
+- **Registered** in METRICS.md "Detection headroom oracle, Part A / Part B (grader-pair source)" before any
+  computation. Part B is registered only if Part A's gate passes, and before it runs.
