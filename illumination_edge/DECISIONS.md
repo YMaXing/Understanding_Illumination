@@ -7955,3 +7955,50 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
   - Output: training/outputs/phase7m/M/posthoc_cfg3_minus_base.json
     `f0a64c840ee24f3a437414f5d7186be9d92d0528d00a21c6e46ecb6c4141f6d9`.
 - **Outputs:** training/outputs/phase7m/M/repro.json `90e1a1e260a5c3e10579560d186f54204e4dff76d200ad9c370af6fc8a7bbd81`.
+
+## 2026-11-30: Part M paused; the session restart ended the paused jobs (branch training)
+
+- **What happened.** The owner paused Part M with SIGSTOP. When the session restarted, the stopped processes
+  (the configuration-3 reproduction and the chain queued behind it) were gone.
+- **What survives.** The configuration-3 reproduction had passed 4 of 5 images: every stage is bitwise, apart from the
+  dev-set detector file already explained, and max |Δ log R| ≤ 5.6e-5. It stopped during visaria_keval_037's
+  geometry stage.
+- **On resume:** that image is re-run, then the queued chain (iterations, the 5k check, grading). The time already
+  recorded for visaria_keval_037 contains the pause, so it is discarded before any timing use.
+
+## 2026-11-30: Owner labels of the two annotation queues: validated, committed, analysed (branch training)
+
+- **Protocol** registered in METRICS.md ("Owner labels of the two annotation queues") before any computation (commit
+  421d925, which also holds the files and the tool edge_pipeline/tools/owner_labels_1130.py).
+- **Files** (byte copies of the prep exports, committed):
+  - edge_pipeline/data/labels/contours_8j_labels_yueren_2026-11-30.csv
+    `58fb7298cc67d36deccef8fe7a8944a0a76a6394f2d31dbacd9c9b50ec2dae03`;
+  - edge_pipeline/data/labels/pairs_8m_labels_yueren_2026-11-30.csv
+    `13293009943070518300e1dd232cf6db3c005e2bea1b62cef81baf3668dadb28`.
+- **Validation: both pass.**
+  - Rows and IDs match the queues, in order, and every other column is verbatim.
+  - All labels are allowed values, with no blanks.
+  - Contours (200): material 84, shadow 62, both 23, unsure 31; 62 carry notes.
+  - Pairs (150): same material 48, different material 100, unsure 2; 4 carry notes.
+- **Blinding** as registered, with one flag: items were shown in queue order.
+- **Pairs against key.csv** (Wilson 95%; pairs within one image are not independent, so the intervals are
+  optimistic):
+  - **Linked (75, 34 images):** same 32, different 41, unsure 2. Precision 0.44 [0.33, 0.55]: most of what the
+    linker joins is labelled different material.
+  - **Near, narrowly rejected (75, 37 images):** same 16 (0.21 [0.14, 0.32]), different 59 (0.79 [0.68, 0.86]),
+    unsure 0. Loosening to admit them would gain 16 correct joins at a cost of 59 wrong ones.
+  - 73 of the 75 near pairs are unwitnessed (15 same, 58 different). The 2 witnessed ones split 1 / 1.
+- **Contours** (all 200 on train images, 48 images; tier 1 only):
+  - The frozen method's contour score (the out-of-fold v1 GBT) ranks material against shadow at AUC 0.51
+    [0.41, 0.62] (84 against 62, 46 images): chance level in this slice.
+  - The queue's own score, which built the queue, reaches 0.55 [0.47, 0.63].
+  - The two scores are uncorrelated over the 200 (r = −0.002). Only 67 of the 200 are negative under the frozen
+    score, against all 200 under the queue's score.
+  - **At the 1% mark** (logit ≥ 2.356): 0 of 84 material and 0 of 62 shadow.
+  - **At the 5% mark** (≥ 1.320): 10 of 84 material (0.12 [0.07, 0.21]) and 5 of 62 shadow (0.08 [0.03, 0.18]).
+  - Median frozen logit: material 0.32, shadow 0.29, both 0.09.
+  - **Caveat:** this is a selected slice: contours that relax, and that the queue's score called shadow-like with low
+    confidence. It is not the score's overall ranking, which recorded out-of-fold AUC 0.84 on annotated pairs.
+- **No refit** (owner): the soft score merger is part of the frozen method.
+- **Output:** edge_pipeline/outputs/owner_labels_1130/report.json
+  `2bf7bbfffec4a9aa9f269e4aa90a3b181143c1d6f5720115c2a6916a9759b72d`.
