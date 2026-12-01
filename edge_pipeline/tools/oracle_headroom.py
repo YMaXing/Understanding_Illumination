@@ -577,6 +577,93 @@ def cmd_s1cover(a):
     print(json.dumps(S, indent=1))
 
 
+# ---------------------------------------------------------------- addendum 2: coverage breakdown
+CATS = ("reached", "misvoted_labelled", "misvoted_unlabelled", "unscored", "offset", "interior", "undetermined")
+
+
+def _breakdown_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline.policy import dist_to
+    SRC.ie_path()
+    sys.path.insert(0, str(SRC.IE))
+    import walkthrough as WK
+    setname, stem, cons, lab200 = job
+    _, st, _ = _build(("frozen", setname, stem, None, 0))
+    ids, lg = load_logits(CS, stem)
+    D = row_detail(st["units"], st["R"], st["relaxed"], st["raw"], dict(zip(ids.tolist(), lg.tolist())))
+    units, lab = st["units"], D["lab"]
+    H, W = units.shape
+    scored = (D["c"] > 0) & (D["ls"] > 0)
+
+    def near(rows):
+        G = np.zeros(H * W, bool)
+        for i in rows:
+            G[D["pix"][i]] = True
+        G = G.reshape(H, W)
+        return (dist_to(G) <= 1.0) if G.any() else np.zeros((H, W), bool)
+    near_unscored = near(np.flatnonzero(~scored))
+    near_unlab = near(np.flatnonzero(scored & ~np.isin(D["c"], list(lab200))))
+    near_c = {c: near(np.flatnonzero(scored & (D["c"] == c))) for c in lab200}
+    out = []
+    for o in cons:
+        m = lab == o["cid"]
+        rr, cc = np.nonzero(m)
+        r0, r1, c0, c1 = max(rr.min() - 8, 0), min(rr.max() + 9, H), max(cc.min() - 8, 0), min(cc.max() + 9, W)
+        th = WK.orient_map(m[r0:r1, c0:c1])[rr - r0, cc - c0]
+        sr, sc = np.sin(th), np.cos(th)
+        ra, ca = np.rint(rr + 2 * sr).astype(int), np.rint(cc + 2 * sc).astype(int)
+        rb, cb = np.rint(rr - 2 * sr).astype(int), np.rint(cc - 2 * sc).astype(int)
+        inside = (ra >= 0) & (ra < H) & (ca >= 0) & (ca < W) & (rb >= 0) & (rb < H) & (cb >= 0) & (cb < W)
+        same = np.zeros(len(rr), bool)
+        same[inside] = units[ra[inside], ca[inside]] == units[rb[inside], cb[inside]]
+        mis_l = np.zeros((H, W), bool)
+        for c, nm in near_c.items():
+            if c != o["cid"]:
+                mis_l |= nm
+        cat = np.full(len(rr), "", object)
+        rules = [("reached", near_c[o["cid"]][rr, cc]), ("misvoted_labelled", mis_l[rr, cc]), ("misvoted_unlabelled", near_unlab[rr, cc]),
+                 ("unscored", near_unscored[rr, cc]), ("undetermined", ~inside), ("offset", ~same), ("interior", same)]
+        for nm, hit in rules:
+            sel = (cat == "") & hit
+            cat[sel] = nm
+        n = {k: int((cat == k).sum()) for k in CATS}
+        out.append(dict(stem=stem, cid=o["cid"], label=o["label"], cluttered=o["cluttered"], set="the 38" if setname == SRC.FRESH_SET else "the 42",
+                        n_px=int(len(rr)), counts=n, reached_frac=n["reached"] / len(rr)))
+    return out
+
+
+def cmd_breakdown(a):
+    O = oracle_contours()
+    sn = setname_of()
+    with open(LABELS, newline="") as f:
+        L200 = {}
+        for r in csv.DictReader(f):
+            L200.setdefault(r["stem"], set()).add(int(r["contour_id"]))
+    stems = sorted({o["stem"] for o in O})
+    with ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = [x for r in ex.map(_breakdown_one, [(sn[s], s, [o for o in O if o["stem"] == s], L200[s]) for s in stems]) for x in r]
+    Wj = json.loads((OUT / "wiring.json").read_text())
+    ref = {(r["stem"], c["cid"]): c for r in Wj["images"] for c in r["contours"]}
+    gate = [k for k in ((r["stem"], r["cid"]) for r in res) if ref[k]["frac_matched"] != next(x for x in res if (x["stem"], x["cid"]) == k)["reached_frac"]]
+
+    def share(rows):
+        tot = sum(r["n_px"] for r in rows)
+        return dict(n_contours=len(rows), n_px=tot, **{k: (sum(r["counts"][k] for r in rows) / tot if tot else None) for k in CATS})
+    T = {}
+    for st_ in ("all", "the 42", "the 38"):
+        for lab in ("material", "shadow", "both labels"):
+            for cl in ("clutter", "non_clutter", "both bins"):
+                rows = [r for r in res if (st_ == "all" or r["set"] == st_) and (lab == "both labels" or r["label"] == lab)
+                        and (cl == "both bins" or r["cluttered"] == (cl == "clutter"))]
+                T[f"{st_} | {lab} | {cl}"] = share(rows)
+    none = [r for r in res if ref[(r["stem"], r["cid"])]["n_rows"] == 0]
+    S = dict(gate_reached_equals_step1=not gate, gate_mismatch=gate[:10], table=T, no_scored_row=dict(share(none),
+             by_label={lab: share([r for r in none if r["label"] == lab]) for lab in ("material", "shadow")}))
+    (OUT / "breakdown.json").write_text(json.dumps(dict(summary=S, rows=res), indent=1))
+    print(json.dumps(dict(gate=S["gate_reached_equals_step1"], all=T["all | both labels | both bins"], no_scored_row=S["no_scored_row"]), indent=1))
+
+
 # ---------------------------------------------------------------- relaxation-decision arm (smoke only)
 def _relax_one(job):
     import cv2
@@ -630,13 +717,13 @@ def cmd_relax(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["values", "caches", "wiring", "wiring_one", "bundles", "masks", "relax", "s1cover"])
+    ap.add_argument("cmd", choices=["values", "caches", "wiring", "wiring_one", "bundles", "masks", "relax", "s1cover", "breakdown"])
     ap.add_argument("--arms", nargs="*", default=None)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--stems", nargs="*", default=None)
     a = ap.parse_args()
     dict(values=cmd_values, caches=cmd_caches, wiring=cmd_wiring, bundles=cmd_bundles, masks=cmd_masks, relax=cmd_relax,
-         s1cover=cmd_s1cover, wiring_one=cmd_wiring_one)[a.cmd](a)
+         s1cover=cmd_s1cover, wiring_one=cmd_wiring_one, breakdown=cmd_breakdown)[a.cmd](a)
 
 
 if __name__ == "__main__":

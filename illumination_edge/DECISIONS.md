@@ -8207,3 +8207,46 @@ Registered in METRICS.md "Addendum to Phase 7m" before running (commit a42e16d).
   - `caches/oracle_non_clutter/thresholds.json`: `4775c827bcdb2f3f627a47de1541cff0a075604fba43a4d9fbc87106c33afb2e`
 - **Configs** (committed): edge_pipeline/configs/oracle_headroom/oracle_all.yaml `f1016333…`, oracle_clutter.yaml
   `0cab8bf1…`, oracle_non_clutter.yaml `5b6ca255…`.
+
+## 2026-12-01: Detection headroom oracle after the step-1 stop: owner ruling; coverage breakdown (branch training)
+
+- **Owner ruling, after the step-1 stop:**
+  - the smoke test runs with the 1 px mask as registered;
+  - the merger oracle acts on the reached length only;
+  - a full run waits for a new registration.
+  - The coverage breakdown and the smoke test are registered as METRICS.md addendum 2 (8bc246f).
+- **Coverage breakdown** (146 oracle contours, 8,190 px; first category that applies, in the registered precedence):
+  - **Gate:** pass. Each contour's reached share equals its step-1 frac_matched exactly.
+  - **Pooled by length:**
+
+    | Category | Share |
+    |---|---|
+    | Reached | 0.619 |
+    | Misvoted, to another labelled contour | 0.002 |
+    | Misvoted, to an unlabelled contour | 0.029 |
+    | Unscored | 0.038 |
+    | Offset | 0.021 |
+    | Interior | 0.291 |
+
+    - The per-contour median is 0.48. Longer contours are reached more.
+  - **By label × clutter** (reached / interior):
+    - material non-clutter 0.657 / 0.235 (78 contours); material clutter 0.190 / 0.602 (6);
+    - shadow non-clutter 0.626 / 0.332 (52); shadow clutter 0.217 / 0.643 (10).
+  - **The 42 / the 38** (all labels): reached 0.609 / 0.632, interior 0.307 / 0.270.
+    - Material: reached 0.589 / 0.696, interior 0.290 / 0.202.
+    - Material non-clutter: reached 0.618 / 0.705.
+  - **The 45 contours with no scored row** (1,164 px; 26 material, 19 shadow; short, 26 px on average): interior
+    0.855, misvoted to an unlabelled contour 0.107, unscored 0.030, offset 0.009.
+    - Material: interior 0.798, misvoted unlabelled 0.138, unscored 0.051.
+    - Shadow: interior 0.937.
+  - **Addendum 1's S1 item** (3 × 3 neighbourhood in one S1 unit): 34 of 84 material contours have ≥ 50% of their
+    length inside one S1 unit. By clutter: 4 of 6 cluttered, 30 of 78 non-cluttered. Material median share 0.38.
+    These are out of the merger oracle's reach.
+  - **Reading (mine):** the unreached length is mostly interior, i.e. no S1 boundary within 1 px, with both sides in
+    one unit. Misvoting is small (3%), and almost all of it goes to unlabelled contours.
+    - In clutter, interior dominates (0.62), which is where the merger oracle reaches least.
+    - Widening the mask would not reach the interior length. Only a change to S1 (the S1-split arms) can.
+- **Outputs** (SHA-256; edge_pipeline/outputs/oracle_headroom/):
+  - `breakdown.json`: `9edfb0c6a088cb10aea8f3021cb455d3c51e34bbee86c06975c7c3913df025d6`
+  - `s1cover.json`: `9d3d5ee7dc8e4b47721a4b3e26f9d950acf27094c946d58d490a2527a7deb61c`
+- **Next, as registered:** step 2's pair coverage (snapshot), the 3 smoke images, then the smoke arms.
