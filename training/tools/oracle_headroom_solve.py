@@ -52,6 +52,10 @@ def stems48():
 
 
 def bundle_dir(arm):
+    if arm in ("pd_isolate",):
+        return EOUT / "bundles" / "pb_both"
+    if arm in ("pd_nomerge", "pd_rangesplit", "pd_largeanchor"):
+        return C3B
     if arm == "pc_unrelax":
         return EOUT / "bundles" / "pb_both"
     return C3B if arm in ("frozen", "relax") else EOUT / "bundles" / arm
@@ -69,6 +73,12 @@ def loss_inputs(arm, stem):
         w = np.load(EOUT / "relax" / f"{stem}.npz")["w"]
     if arm == "pc_unrelax":
         w = np.load(OUT / "unrelax" / f"{stem}.npz")["w"]
+    if arm == "pd_largeanchor":
+        small = np.load(OUT / "regions_partd" / arm / f"{stem}.npz")["small_units"]
+        return dict(w=w, n=R["n"], regions=R["regions"], eligible=ML.eligible(R["masks"]) & ~small, content_hash=R["content_hash"])
+    if arm in ("pd_isolate", "pd_nomerge", "pd_rangesplit"):
+        regions = np.load(OUT / "regions_partd" / arm / f"{stem}.npz")["regions"].astype(np.int64)
+        return dict(w=w, n=R["n"], regions=regions, eligible=ML.eligible(R["masks"]), content_hash=R["content_hash"])
     return dict(w=w, n=R["n"], regions=R["regions"], eligible=ML.eligible(R["masks"]), content_hash=R["content_hash"])
 
 
@@ -90,6 +100,8 @@ def cmd_solve(a):
     stems = a.stems or stems48()
     d = x_dir(arm)
     d.mkdir(parents=True, exist_ok=True)
+    if a.rpad:
+        PD.R_PAD = int(a.rpad)                    # diagnostic arms with many regions only: padding is inert (pd_solver.padded_data)
     torch.manual_seed(0)
     env = CM.env_record("torch")
     for k, stem in enumerate(stems):
@@ -102,7 +114,7 @@ def cmd_solve(a):
         t0 = time.time()
         r = PF.solve("an_bg", Pf, Pg, Pp, li["regions"], s=S, tol=PD.TOL, cap=CAP, alt_every=None, snap=None)
         rec = dict(stem=stem, arm=arm, cap=CAP, it=r["it"], converged=r["converged"], gap_rel=r["gap"]["rel"], seconds=r["seconds"],
-                   wall=time.time() - t0, content_hash=li["content_hash"], w_sha256=hashlib.sha256(np.ascontiguousarray(li["w"]).tobytes()).hexdigest(), env=env)
+                   wall=time.time() - t0, content_hash=li["content_hash"], r_pad=PD.R_PAD, w_sha256=hashlib.sha256(np.ascontiguousarray(li["w"]).tobytes()).hexdigest(), env=env)
         np.savez_compressed(d / f"{stem}.npz", x=r["x"].float().cpu().numpy(), c=(r["ct"] * Pg.isq[:, None]).float().cpu().numpy())
         (d / f"{stem}.json").write_text(json.dumps(rec, indent=1, default=float))
         print(k + 1, len(stems), arm, stem, "it", r["it"], "gap %.2e" % r["gap"]["rel"], "%.0fs" % rec["wall"], flush=True)
@@ -542,10 +554,324 @@ def cmd_partc_report(a):
     print(json.dumps(out, indent=1, default=float))
 
 
+# ---------------------------------------------------------------- Part D (DIAGNOSTIC UPPER BOUND; no-merge uses no grader input)
+def order_stat(vals, labels, q):
+    """Per label, the ceil(q·n)-th smallest value (loss.region_order_stat's rule)."""
+    o = np.lexsort((vals, labels))
+    lv, vv = labels[o], vals[o]
+    uq, start, cnt = np.unique(lv, return_index=True, return_counts=True)
+    k = np.ceil(q * cnt).astype(int) - 1
+    return dict(zip(uq.tolist(), vv[start + np.clip(k, 0, cnt - 1)].tolist()))
+
+
+def disc(y, x, r, H, W):
+    rr, cc = np.mgrid[max(y - int(np.ceil(r)), 0):min(y + int(np.ceil(r)) + 1, H), max(x - int(np.ceil(r)), 0):min(x + int(np.ceil(r)) + 1, W)]
+    m = np.hypot(rr - y, cc - x) <= r
+    return rr[m], cc[m]
+
+
+def purity_image(stem, xfile, bdir, rows, status_key="fail_0.30"):
+    import phase7m_L as ML
+    B = ML.read(bdir, stem)
+    with np.load(Path(bdir) / f"{stem}.npz") as z:
+        s1 = z["region/s1_units"].astype(np.int64)
+    Z = np.load(xfile)
+    x, c = Z["x"].astype(np.float64), Z["c"].astype(np.float64)
+    n = B["n"].astype(np.float64)
+    reg = B["regions"]
+    el = ML.eligible(B["masks"])
+    lI = CM.log_I(stem).astype(np.float64)
+    gI = lI @ G3
+    gL = (x[0][..., None] * n + x[1][..., None] * G3) @ G3
+    H, W = reg.shape
+    uniq = np.unique(reg[el])
+    cg = {int(u): float(c[k] @ G3) for k, u in enumerate(uniq)}
+    q_el = order_stat(gI[el], s1[el], 0.95)
+    valid = np.all(np.isfinite(lI), -1)
+    q_all = order_stat(gI[valid], s1[valid], 0.95)
+    uq = lambda u: q_el.get(u, q_all.get(u, float("nan")))
+    flat_u, flat_r = s1.ravel(), reg.ravel()
+    _, first = np.unique(flat_u, return_index=True)
+    unit_region = dict(zip(flat_u[first].tolist(), flat_r[first].tolist()))
+    region_max = {}
+    for u, r_ in unit_region.items():
+        v = uq(u)
+        if np.isfinite(v):
+            region_max[r_] = max(region_max.get(r_, -np.inf), v)
+    out = []
+    for r in rows:
+        if r["image"] != stem or r["kind"] != "m" or not r["elig_0.30"]:
+            continue
+        ends = []
+        for (y, x_, rad) in ((int(r["ay"]), int(r["ax"]), r["ar"]), (int(r["by"]), int(r["bx"]), r["br"])):
+            u, g = int(s1[y, x_]), int(reg[y, x_])
+            dr, dc = disc(y, x_, rad, H, W)
+            gap = cg.get(g, float("nan")) - uq(u)
+            ends.append(dict(unit=u, region=g, gap=gap, I=float(np.median(gI[dr, dc])), L=float(gL[dr, dc].mean()),
+                             brighter=bool(region_max.get(g, -np.inf) - uq(u) > 0.30)))
+        dk, lt = (0, 1) if ends[0]["I"] < ends[1]["I"] else (1, 0)
+        pos = lambda v: max(v, 0.0) if np.isfinite(v) else float("nan")
+        out.append(dict(id=r["id"], image=stem, fail=bool(r[status_key]), gap_a=ends[0]["gap"], gap_b=ends[1]["gap"],
+                        impure=bool(max(ends[0]["gap"], ends[1]["gap"]) > 0.30), brighter=ends[0]["brighter"] or ends[1]["brighter"],
+                        pred=pos(ends[dk]["gap"]) - pos(ends[lt]["gap"]), obs=ends[lt]["L"] - ends[dk]["L"]))
+    return out
+
+
+def purity_summary(P):
+    import scipy.stats as ST
+    def sh(rows, k):
+        return (sum(r[k] for r in rows) / len(rows)) if rows else None
+    out = {}
+    for st in ("fail", "pass"):
+        rows = [r for r in P if r["fail"] == (st == "fail")]
+        ok = [r for r in rows if np.isfinite(r["pred"]) and np.isfinite(r["obs"])]
+        out[st] = dict(n=len(rows), impure_share=sh(rows, "impure"), brighter_share=sh(rows, "brighter"),
+                       pearson=float(ST.pearsonr([r["pred"] for r in ok], [r["obs"] for r in ok])[0]) if len(ok) > 2 else None,
+                       spearman=float(ST.spearmanr([r["pred"] for r in ok], [r["obs"] for r in ok])[0]) if len(ok) > 2 else None)
+    ok = [r for r in P if np.isfinite(r["pred"]) and np.isfinite(r["obs"])]
+    out["all_pearson"] = float(ST.pearsonr([r["pred"] for r in ok], [r["obs"] for r in ok])[0]) if len(ok) > 2 else None
+    return out
+
+
+def cmd_purity(a):
+    stems = a.stems
+    rf, rb = load_rows("frozen")["rows"], load_rows("pb_both")["rows"]
+    res = {}
+    for arm, rows, xd, bd in (("frozen", rf, x_dir("frozen"), C3B), ("pb_both", rb, x_dir("pb_both"), EOUT / "bundles" / "pb_both")):
+        P = [x for s in stems for x in purity_image(s, xd / f"{s}.npz", bd, rows)]
+        res[arm] = dict(per_image={s: purity_summary([r for r in P if r["image"] == s]) for s in stems}, pooled=purity_summary(P), pairs=P)
+    if a.all60:
+        snap = load_rows("snapshot_60")
+        cls = {}
+        P = []
+        for s in snap["stems"]:
+            with np.load(C3B / f"{s}.npz") as z:
+                s1, gid = z["region/s1_units"], z["group_ids"]
+            for r in snap["rows"]:
+                if r["image"] == s and r["kind"] == "m":
+                    A, Bp = (int(r["ay"]), int(r["ax"])), (int(r["by"]), int(r["bx"]))
+                    cls[r["id"]] = "s1_internal" if s1[A] == s1[Bp] else "merger_join" if gid[A] == gid[Bp] else "not_a_merge"
+            P += purity_image(s, SNAP / f"{s}.npz", C3B, snap["rows"])
+        for p_ in P:
+            p_["cls"] = cls[p_["id"]]
+        res["snapshot_60"] = dict(pooled=purity_summary(P), by_class={c: purity_summary([r for r in P if r["cls"] == c]) for c in ("s1_internal", "merger_join", "not_a_merge")})
+    out = dict(header=HEADER, **{k: {kk: vv for kk, vv in v.items() if kk != "pairs"} for k, v in res.items()})
+    (OUT / "partd_purity.json").write_text(json.dumps(dict(out, pairs={k: v.get("pairs") for k, v in res.items()}), indent=1, default=float))
+    print(json.dumps(out, indent=1, default=float))
+
+
+def cmd_partd_regions(a):
+    snap, cls, fail = part_a_class(a.stems)
+    rec = {}
+    for s in a.stems:
+        with np.load(EOUT / "bundles" / "pb_both" / f"{s}.npz") as z:
+            gid, s1b = z["group_ids"].astype(np.int64), z["region/s1_units"].astype(np.int64)
+        with np.load(C3B / f"{s}.npz") as z:
+            s1 = z["region/s1_units"].astype(np.int64)
+        units, same_unit = [], 0
+        for i in fail:
+            r = snap[i]
+            if r["image"] != s:
+                continue
+            ua, ub = int(s1b[int(r["ay"]), int(r["ax"])]), int(s1b[int(r["by"]), int(r["bx"])])
+            same_unit += ua == ub
+            for u in (ua, ub):
+                if u not in units:
+                    units.append(u)
+        iso = gid.copy()
+        nxt = int(gid.max()) + 1
+        for u in units:
+            iso[s1b == u] = nxt
+            nxt += 1
+        for arm, R_ in (("pd_isolate", iso), ("pd_nomerge", s1)):
+            (OUT / "regions_partd" / arm).mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(OUT / "regions_partd" / arm / f"{s}.npz", regions=R_)
+        rec[s] = dict(isolated_units=len(units), pairs_same_unit=int(same_unit), isolated_px=int(np.isin(s1b, units).sum()),
+                      regions_both=int(len(np.unique(gid))), regions_isolate=int(len(np.unique(iso))), regions_nomerge=int(len(np.unique(s1))))
+    (OUT / "regions_partd.json").write_text(json.dumps(dict(header=HEADER, images=rec), indent=1))
+    print(json.dumps(rec, indent=1))
+
+
+def cmd_partd_report(a):
+    snap, cls, fail = part_a_class(a.stems)
+    arms = ("frozen", "pd_isolate", "pd_nomerge", "pd_rangesplit", "pd_largeanchor")
+    R = {arm: {r["id"]: r for r in load_rows(arm)["rows"]} for arm in arms}
+    comp = {r["id"]: r["comp"] for r in json.loads((OUT / "partd_composition.json").read_text())["pairs_3"]}
+
+    def er(rows, k, t):
+        e = [r for r in rows if r["kind"] == k and r[f"elig_{t}"]]
+        return (sum(r[f"fail_{t}"] for r in e) / len(e)) if e else float("nan")
+    per = {}
+    for s in a.stems:
+        F = [i for i in fail if snap[i]["image"] == s]
+        rows = {arm: [r for r in R[arm].values() if r["image"] == s] for arm in arms}
+        d = dict(n_failing=len(F), split={arm: {t: [(er(rows[arm], "i", t) + er(rows[arm], "m", t)) / 2, er(rows[arm], "m", t), er(rows[arm], "i", t)]
+                                               for t in ("0.30", "0.10")} for arm in arms})
+        for arm in arms[1:]:
+            d[arm] = dict(fixed_by_class={c: dict(n=sum(cls[i] == c for i in F), fixed=sum(cls[i] == c and not R[arm][i]["fail_0.30"] for i in F))
+                                          for c in ("s1_internal", "merger_join", "not_a_merge")})
+            fl = {}
+            for t in ("0.10", "0.30"):
+                for k in ("m", "i"):
+                    ids = [i for i, r in R["frozen"].items() if r["image"] == s and r["kind"] == k and r[f"elig_{t}"] and r[f"fail_{t}"] != R[arm][i][f"fail_{t}"]]
+                    fl[f"{k}_{t}"] = dict(fixed=sum(R["frozen"][i][f"fail_{t}"] for i in ids), broken=sum(not R["frozen"][i][f"fail_{t}"] for i in ids))
+            FL = lambda Z: {i for i, r in Z.items() if r["image"] == s and r["kind"] == "m" and r["fail_0.30"] and r["bin_0.30"] == "full_leak"}
+            d[arm].update(flips=fl, full_leak_left=len(FL(R["frozen"]) - FL(R[arm])), full_leak_entered=len(FL(R[arm]) - FL(R["frozen"])))
+        per[s] = d
+    nf = sum(not R["pd_isolate"][i]["fail_0.30"] for i in fail)
+    fx = lambda arm, ids: sum(not R[arm][i]["fail_0.30"] for i in ids)
+    rs = [i for i in fail if comp.get(i) == "range_separable"]
+    su = [i for i in fail if comp.get(i) == "small_unit_set"]
+    pred = dict(isolate_fixes=f"{nf}/{len(fail)}", share=nf / len(fail), prediction_holds=bool(nf / len(fail) >= 0.5),
+                nomerge_fixes_report_only=f"{fx('pd_nomerge', fail)}/{len(fail)}",
+                rangesplit_fixes_range_separable=f"{fx('pd_rangesplit', rs)}/{len(rs)}",
+                rangesplit_prediction_holds=bool(rs and fx("pd_rangesplit", rs) / len(rs) >= 0.7),
+                largeanchor_fixes_small_unit_set=f"{fx('pd_largeanchor', su)}/{len(su)}",
+                largeanchor_prediction_holds=bool(su and fx("pd_largeanchor", su) / len(su) >= 0.7),
+                fixes_by_composition={arm: {k: f"{fx(arm, [i for i in fail if comp.get(i) == k])}/{sum(comp.get(i) == k for i in fail)}"
+                                            for k in ("pure", "range_separable", "small_unit_set", "ambiguous")} for arm in arms[1:]},
+                all_failing_fixed={arm: f"{fx(arm, fail)}/{len(fail)}" for arm in arms[1:]})
+    out = dict(header=HEADER + " pd_nomerge, pd_rangesplit and pd_largeanchor: " + CONFIG_HEADER, prediction=pred, per_image=per)
+    (OUT / "partd_report.json").write_text(json.dumps(out, indent=1, default=float))
+    print(json.dumps(pred, indent=1))
+
+
+# ---------------------------------------------------------------- Part D amendment 1
+CONFIG_HEADER = "CONFIGURATION, NOT ORACLE: these arms take no grader input; grader pairs are used only to evaluate them."
+SMALL_PX = 256
+
+
+def absN(stem):
+    j = json.loads((CM.EDGE / "outputs" / "phase8d_rev" / "rho" / f"{stem}.json").read_text())
+    rho = j["rho_K1"][0] if isinstance(j["rho_K1"], list) else j["rho_K1"]
+    return abs(float(rho)) * float(np.asarray(j["n_med"]) @ G3), float(rho)
+
+
+def glossy_of():
+    sp = json.loads((CM.METRICS / "splits" / "split100.json").read_text())["images"]
+    return {r["stem"]: bool(r.get("glossy_pool")) for r in sp}
+
+
+def composition_image(stem, xfile, rows, cls):
+    import phase7m_L as ML
+    B = ML.read(C3B, stem)
+    with np.load(C3B / f"{stem}.npz") as z:
+        s1 = z["region/s1_units"].astype(np.int64)
+    c = np.load(xfile)["c"].astype(np.float64)
+    reg, el = B["regions"], ML.eligible(B["masks"])
+    gI = CM.log_I(stem).astype(np.float64) @ G3
+    H, W = reg.shape
+    uniq = np.unique(reg[el])
+    cg = {int(u): float(c[k] @ G3) for k, u in enumerate(uniq)}
+    q_el = order_stat(gI[el], s1[el], 0.95)
+    q_all = order_stat(gI.ravel(), s1.ravel(), 0.95)
+    uq = lambda u: q_el.get(u, q_all.get(u, float("nan")))
+    area = np.bincount(s1.ravel())
+    rq = order_stat(gI[el], reg[el], 0.95)
+    N, rho = absN(stem)
+    out = []
+    for r in rows:
+        if r["image"] != stem or r["kind"] != "m" or not (r["elig_0.30"] and r["fail_0.30"]):
+            continue
+        E = []
+        for (y, x_, rad) in ((int(r["ay"]), int(r["ax"]), r["ar"]), (int(r["by"]), int(r["bx"]), r["br"])):
+            dr, dc = disc(y, x_, rad, H, W)
+            E.append((y, x_, float(np.median(gI[dr, dc]))))
+        y, x_, _ = min(E, key=lambda e: e[2])
+        u, g = int(s1[y, x_]), int(reg[y, x_])
+        gap = cg.get(g, float("nan")) - uq(u)
+        top = el & (reg == g) & (gI >= rq.get(g, np.inf))
+        tu = s1[top]
+        small_share = float((area[tu] < SMALL_PX).mean()) if tu.size else float("nan")
+        small = bool(small_share > 0.5)
+        if not np.isfinite(gap):
+            k = "undefined"
+        elif gap <= 0.30:
+            k = "pure"
+        elif gap > N + 0.30:
+            k = "range_separable"
+        elif small:
+            k = "small_unit_set"
+        else:
+            k = "ambiguous"
+        out.append(dict(id=r["id"], image=stem, part_a=cls.get(r["id"]), gap=gap, absN=N, small_share=small_share, small_flag=small, comp=k))
+    return out
+
+
+def comp_summary(P, glossy):
+    from collections import Counter as Cn
+    n = len(P)
+    return dict(n=n, shares={k: v / n for k, v in Cn(r["comp"] for r in P).items()} if n else {}, counts=dict(Cn(r["comp"] for r in P)),
+                small_flag_share=(sum(r["small_flag"] for r in P) / n) if n else None,
+                glossy_pairs=sum(glossy.get(r["image"], False) for r in P))
+
+
+def cmd_composition(a):
+    glossy = glossy_of()
+    snap, cls, fail = part_a_class(a.stems)
+    P3 = [x for s in a.stems for x in composition_image(s, x_dir("frozen") / f"{s}.npz", load_rows("frozen")["rows"], cls)]
+    S = dict(header=HEADER, absN={s: absN(s) for s in a.stems}, glossy={s: glossy.get(s) for s in a.stems},
+             per_image={s: comp_summary([r for r in P3 if r["image"] == s], glossy) for s in a.stems},
+             by_part_a={c: comp_summary([r for r in P3 if r["part_a"] == c], glossy) for c in ("s1_internal", "merger_join", "not_a_merge")},
+             pooled_3=comp_summary(P3, glossy))
+    if a.all60:
+        sn = load_rows("snapshot_60")
+        cls60 = {}
+        for st in sn["stems"]:
+            with np.load(C3B / f"{st}.npz") as z:
+                s1, gid = z["region/s1_units"], z["group_ids"]
+            for r in sn["rows"]:
+                if r["image"] == st and r["kind"] == "m":
+                    A, Bp = (int(r["ay"]), int(r["ax"])), (int(r["by"]), int(r["bx"]))
+                    cls60[r["id"]] = "s1_internal" if s1[A] == s1[Bp] else "merger_join" if gid[A] == gid[Bp] else "not_a_merge"
+        P60 = [x for st in sn["stems"] for x in composition_image(st, SNAP / f"{st}.npz", sn["rows"], cls60)]
+        S["all_60"] = dict(pooled=comp_summary(P60, glossy),
+                           by_part_a={c: comp_summary([r for r in P60 if r["part_a"] == c], glossy) for c in ("s1_internal", "merger_join", "not_a_merge")},
+                           glossy_vs_not={str(gv): comp_summary([r for r in P60 if glossy.get(r["image"], False) == gv], glossy) for gv in (True, False)})
+    (OUT / "partd_composition.json").write_text(json.dumps(dict(S, pairs_3=P3), indent=1, default=float))
+    print(json.dumps(S, indent=1, default=float))
+
+
+def cmd_partd2_inputs(a):
+    import phase7m_L as ML
+    rec = {}
+    for s in a.stems:
+        B = ML.read(C3B, s)
+        with np.load(C3B / f"{s}.npz") as z:
+            s1 = z["region/s1_units"].astype(np.int64)
+        reg, el = B["regions"].astype(np.int64), ML.eligible(B["masks"])
+        gI = CM.log_I(s).astype(np.float64) @ G3
+        N, rho = absN(s)
+        lit = order_stat(gI[el], reg[el], 0.95)
+        q_el, q_all = order_stat(gI[el], s1[el], 0.95), order_stat(gI.ravel(), s1.ravel(), 0.95)
+        flat_u, flat_r = s1.ravel(), reg.ravel()
+        _, first = np.unique(flat_u, return_index=True)
+        unit_region = dict(zip(flat_u[first].tolist(), flat_r[first].tolist()))
+        out = reg.copy()
+        nxt = int(reg.max()) + 1
+        split_units = []
+        for u, g in sorted(unit_region.items()):
+            qu = q_el.get(u, q_all.get(u))
+            if g in lit and qu is not None and qu < lit[g] - (N + 0.30):
+                out[s1 == u] = nxt
+                nxt += 1
+                split_units.append(u)
+        area = np.bincount(s1.ravel())
+        small = area[s1] < SMALL_PX
+        for arm, kw in (("pd_rangesplit", dict(regions=out)), ("pd_largeanchor", dict(small_units=small))):
+            (OUT / "regions_partd" / arm).mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(OUT / "regions_partd" / arm / f"{s}.npz", **kw)
+        rec[s] = dict(absN=N, rho=rho, units_split=len(split_units), px_split=int(np.isin(s1, split_units).sum()),
+                      small_units=int((area[1:] < SMALL_PX).sum()), small_px=int(small.sum()), eligible_removed=int((small & el).sum()))
+    (OUT / "partd2_inputs.json").write_text(json.dumps(dict(header=CONFIG_HEADER, images=rec), indent=1))
+    print(json.dumps(rec, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report", "unrelax_inputs", "partc_inspect", "partc_report"])
+    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report", "unrelax_inputs", "partc_inspect", "partc_report", "purity", "partd_regions", "partd_report", "composition", "partd2_inputs"])
     ap.add_argument("--all60", action="store_true")
+    ap.add_argument("--rpad", type=int, default=None)
     ap.add_argument("--arm")
     ap.add_argument("--arms", nargs="*")
     ap.add_argument("--stems", nargs="*", default=None)
@@ -554,7 +880,9 @@ def main():
     ap.add_argument("--full", action="store_true")
     a = ap.parse_args()
     dict(solve=cmd_solve, grade=cmd_grade, coverage=cmd_coverage, compare=cmd_compare, parta=cmd_parta, partb_report=cmd_partb_report,
-         unrelax_inputs=cmd_unrelax_inputs, partc_inspect=cmd_partc_inspect, partc_report=cmd_partc_report)[a.cmd](a)
+         unrelax_inputs=cmd_unrelax_inputs, partc_inspect=cmd_partc_inspect, partc_report=cmd_partc_report,
+         purity=cmd_purity, partd_regions=cmd_partd_regions, partd_report=cmd_partd_report,
+         composition=cmd_composition, partd2_inputs=cmd_partd2_inputs)[a.cmd](a)
 
 
 if __name__ == "__main__":

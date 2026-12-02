@@ -8429,3 +8429,76 @@ stand in for a method result.
   - `rows/frozen.json`: `028bb97ce8b04c77eaac508569b7152f7ce2889ae12c9a410230fcefa9894ef5`
   - `rows/pb_both.json`: `e8c4ce2481135de08db20cf76e0a82c265f8954e91654c81c922864bfb1da826`
   - `rows/pc_unrelax.json`: `b036792de0dacfc27fd53e055d4ee83031434db911051247f7af50f5438ae221`
+
+## 2026-12-01: Grader-pair oracle, Part D: impure regions (DIAGNOSTIC UPPER BOUND; the configuration arms are CONFIGURATION, NOT ORACLE; branch training)
+
+**DIAGNOSTIC UPPER BOUND.** The oracle source is the grader's own annotations, so this can never feed selection or
+stand in for a method result. The no-merge, range-split and large-unit-anchor arms take no grader input: those are
+configurations, not oracles, and grader pairs only evaluate them.
+
+- **Registered** before computing: Part D (d15ee03) and amendment 1 (6ea2487). The amendment was registered while
+  Part D's two arms were already solving, before any amendment item was computed.
+- **Code fact:** pinball(log R − c) at q 0.95: R below the anchor costs 0.05 per unit, above it 0.95
+  (training/training/loss.py:73-74; pd_param.py:183-184). Smoothness costs N·w/Wsum per link per unit step
+  (pd_param.py:58, 70-71, 181): 0.45–0.59 at w = 1 and 0.023–0.029 at w = 0.05 on the 3 images.
+- **Purity** (frozen; "both" is similar):
+
+  | Set | Failing: impurity gap > 0.30 / brighter unit / r(pred, obs) | Passing: the same |
+  |---|---|---|
+  | 3 images | 0.82 / 0.90 / 0.72 (n 194) | 0.52 / 0.68 / 0.14 (n 62) |
+  | All 60 | 0.62 / 0.77 / 0.58 (n 851) | 0.50 / 0.63 / 0.22 (n 688) |
+
+  - The pred / obs pair is the predicted against the observed L step. On the 3 images: r 0.54 / 0.67 / 0.65 on
+    failing pairs, per image.
+  - **On all 60, merger joins** are impure 0.70, with a brighter unit 0.985. S1-internal pairs have predicted
+    step 0 by construction, since both endpoints share one unit.
+- **Anchor composition** (darker endpoint; |N| = |ρ_K1|·(n_med·g) = 3.10 / 3.20 / 4.17 on the 3 images):
+  - **3 images** (194): ambiguous 124, pure 37, range-separable 29, small-unit set 4.
+  - **All 60** (851): ambiguous 0.458, pure 0.383, range-separable 0.135, small-unit set 0.005, undefined 0.019.
+    - Glossy images (340 pairs): range-separable 0.082. Non-glossy (511): 0.170.
+  - **By Part A class, all 60:** S1-internal pure 0.63; merger join ambiguous 0.54, pure 0.31, range-separable
+    0.15.
+- **Arms** (3 images; failing pairs fixed at τ\*, of 194):
+
+  | Arm | Fixed | Prediction |
+  |---|---|---|
+  | isolate (oracle) | 36 (pure 7/37, range-separable 1/29, small-unit 2/4, ambiguous 26/124) | ≥ 50%: **fails** (0.186) |
+  | no-merge (configuration) | 29 | report only |
+  | range split (configuration) | 3 (range-separable 1/29) | ≥ 70% of range-separable: **fails** |
+  | large-unit anchor (configuration) | 3 (small-unit 2/4) | ≥ 70% of small-unit set: **fails** |
+
+  - **Per image:**
+
+    | Image | Split τ\* frozen | isolate | no-merge | range split | large-unit anchor |
+    |---|---|---|---|---|---|
+    | baskar_akilan_047 | 0.554 | 0.561 | 0.648 | 0.609 | 0.554 |
+    | acharya_mrudula_076 | 0.424 | 0.451 | 0.649 | 0.526 | 0.427 |
+    | taiwei_cui_097 | 0.387 | 0.341 | 0.513 | 0.441 | 0.387 |
+
+  - **The dappled-light risk:** shows on every region-splitting arm. Shadow failure rises at τ\* for:
+    - no-merge: 0.125 → 0.328, 0.162 → 0.676, 0.089 → 0.489;
+    - range split: 0.250, 0.338, 0.178;
+    - isolate: 0.203, 0.294, 0.200.
+    - No-merge breaks 19, 35 and 19 shadow pairs at τ\*.
+  - The large-unit anchor is nearly inert (Split τ\* unchanged on 2 images; +0.003 on the third).
+- **Reading (mine):**
+  - Impurity is associated with failure (0.82 against 0.52, and the predicted L step tracks the observed one, r 0.72),
+    but removing it does not fix most pairs.
+  - Giving each failing pair's endpoint units their own regions fixes 19%. Every label-free split costs more in
+    shadow pairs than it gains in material pairs.
+  - So on these images the region anchor's impurity is not the main cause of the remaining failures.
+- **Deviation (flagged):** the no-merge arm has 1,069 and 543 eligible regions on acharya_mrudula_076 and
+  taiwei_cui_097, over the compiled solver's padding R_PAD 384 (pd_solver.py:302, :313-314).
+  - Those two were solved with R_PAD raised to 1,280 in the solve process only. pd_solver.padded_data documents the
+    padding as inert, and no file was edited.
+  - baskar_akilan_047 (281 regions) was solved at 384. The value is recorded in each solve's json.
+- **Outputs** (SHA-256; training/outputs/oracle_headroom/):
+  - `partd_purity.json`: `4fb9857fa9e35946d291aaaaf109991790cdc0baec80cae7241514df97f4a4f6`
+  - `partd_composition.json`: `e73ddf0c617b13e81f5a590f760d7be967be598b3b2cf67ef799ca80036d0602`
+  - `partd_report.json`: `5d13affdb7c6dcfd9e5e876fa040d0b949991cd5b1e5013d89b3faab8324c80b`
+  - `regions_partd.json`: `b6c69c26298a143f86edc76c14a01dac6ef792e70e41e149995845996805c84e`
+  - `partd2_inputs.json`: `12ceb2a1d6d56e9c4419dedd49d53a5f226111f743b5ab2ab9b2db3acac4d7aa`
+  - `rows/pd_isolate.json`: `3eaefc3a8978fe1b4cc31082e9e4edb089f3cbebfa0dffceca409b5c35819579`
+  - `rows/pd_nomerge.json`: `0e949c6679a608bc8d1b24fa16c87122c0610cd5b70e098745342d38d9a746b6`
+  - `rows/pd_rangesplit.json`: `897d543ff91ff210c868286c64500a1181abc86ab7d24a7abab94ada53f55575`
+  - `rows/pd_largeanchor.json`: `90a77367c114288735a5c7d8f48f0789120bd332569d70af9c28bcf34e8746cc`
