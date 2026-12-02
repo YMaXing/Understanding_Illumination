@@ -3106,3 +3106,33 @@ boundary set) to choose a single scalar on train only, as the earlier percentile
     bundles at the passing arm's settings;
   - val solves at cap 20,000, against configuration 3's 20k snapshot on val.
 - **If nothing passes, stop and report.** Each verdict is written to DECISIONS.md.
+
+### SAM arms: severity breakdown (owner, 2026-12-02; registered before computing)
+
+**Header for every report and output:** POST-HOC ANALYSIS of existing train solves. Adoption still requires a
+registered rule and val confirmation. No new solve: the existing solves are regraded only to carry the grader's
+per-pair norms.
+
+- **Arms** (all 60 train images, existing solves): configuration 3 (the 20k snapshot), SAM hard veto (the
+  no-tie-breaker SAM-regions run), and soft β = 22.1 (β\*), 49.5 and 76.2 (β95).
+- **Pairs:** grader material (kind m) and shadow (kind i) pairs eligible at τ\* 0.30 (the Split population; pairs used
+  in the loss are excluded). The norms are the grader's own endpoint statistics: nI = ‖ΔℓI‖, nL = ‖ΔℓL‖, nR = ‖ΔℓR‖
+  (metrics/core/pair_metrics.py rec).
+- **Definitions:**
+  - **material leak fraction** = min(nL / nI, 1): 0 = R holds the whole step, 1 = full leak;
+  - **shadow residual fraction** = min(nR / nI, 1);
+  - **severity Split (primary)** = mean(mean material leak fraction, mean shadow residual fraction), each mean pooled
+    over the set's pairs;
+  - **secondary:** the same with absolute magnitudes, min(nL, 1.0) and min(nR, 1.0).
+- **Reported per arm:**
+  - severity Split, primary and secondary, with a paired 95% image-bootstrap CI on arm − configuration 3 (2000
+    resamples, rng 0; per-image sums, as sweep_grade.paired_split_diff does for failure rates); the 42 and the 38
+    separately;
+  - histograms (bins of 0.1) of the material leak fraction and the shadow residual fraction;
+  - for every pair that flips at τ\* against configuration 3, its severity before and after;
+  - full-leak counts (grader bin_wide "full_leak" on failing eligible material pairs at τ\*), every arm.
+- **Proposal threshold (verbatim; for the owner to take to Yueren and Prof. Maxwell, not an adoption):** an arm
+  qualifies if severity Split improves by ≥ 0.02 on train with the CI excluding zero, and with the same sign on the
+  42 and the 38.
+  - "Improves" = configuration 3 − arm ≥ 0.02 (lower severity is better).
+- **Then stop and report.**
