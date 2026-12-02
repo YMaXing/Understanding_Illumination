@@ -8561,3 +8561,44 @@ pairs only evaluate them.
   - `rows/pe_norelax.json`: `da02566e9836390bc3ea892d64eab9063766fbdb707f0c2df26544730d8f7655`
   - `rows/pe_median.json`: `c29bc3ee40b497a5e79263049963516642c796ca7ba50585973415393b493149`
   - `rows/pe_both.json`: `30a9464213b822c6c02103cfc9be38f0669b6d56c3c0dae43346648ec6e12fe1`
+
+## 2026-12-01: Part F: tie-breaker on region boundaries (CONFIGURATION, NOT ORACLE; branch training)
+
+**Header:** CONFIGURATION, NOT ORACLE. The arms take no grader input; grader pairs only evaluate them.
+
+- **Registered** before running (9447f6a).
+- **Mechanism:** in the solve process only, links whose two pixels lie in different regions get weight 1. The
+  constructor's derived quantities (Wsum, ax / ay, kq, L_f) are recomputed by its own expressions, and no file is
+  edited.
+  - Links changed (cross-region links with min(w) < 1), on the 3 images:
+    - frozen regions: 2,793 of 7,690; 11,241 of 48,404; 9,979 of 19,376;
+    - range-split regions: 13,618 of 22,300; 15,038 of 54,043; 11,675 of 22,603.
+- **Predictions (verbatim):**
+  - "range split + tie-breaker fixes ≥ 70% of the 29 range-separable failing pairs": **fails**, 4/29 (0.14);
+  - "frozen + tie-breaker fixes ≤ 10% of the merger-join failing pairs": **holds**, 0/125.
+- **All 194 failing pairs:** frozen + tie-breaker fixes 0; range split + tie-breaker fixes 6, against range split
+  alone 3.
+  - The 6 fixed pairs' frozen energy-audit classes: loss prefers leak 4, near-tie 1, no leak step 1.
+- **Per image** (Split τ\* / 0.10):
+
+  | Image | Frozen | Frozen + tie-breaker | Range split | Range split + tie-breaker |
+  |---|---|---|---|---|
+  | baskar_akilan_047 | 0.554 / 0.836 | 0.554 / 0.836 (no flip) | 0.609 / 0.898 | 0.593 / 0.914 |
+  | acharya_mrudula_076 | 0.424 / 0.664 | 0.416 / 0.664 | 0.526 / 0.739 | 0.530 / 0.735 |
+  | taiwei_cui_097 | 0.387 / 0.654 | 0.387 / 0.629 | 0.441 / 0.682 | 0.441 / 0.682 |
+
+  - **Frozen + tie-breaker:** at most 1 shadow flip at τ\*, and 3 material pairs fixed at τ 0.10 on taiwei_cui_097.
+  - **Range split + tie-breaker:**
+    - material: +3 / −0, +2 / −3, +1 / −2 at τ\*;
+    - shadow: +3 / −11, +0 / −14, +0 / −4 at τ\*;
+    - full leaks: 36 → 34, 27 → 19, 10 → 10.
+- **Reading (mine):**
+  - The first half of the owner's reading holds on these images: on merged regions, cross-region relaxation is not
+    what lets the leak through (0 changes).
+  - The second half does not: keeping region boundaries unrelaxed on range-split regions frees only 4 of 29
+    range-separable pairs, and the split still costs shadow pairs as before.
+- **Outputs** (SHA-256; training/outputs/oracle_headroom/):
+  - `partf_report.json`: `d33f14ea9793df8e03298c875df9a6ac6eade4c0eb5f734c32f2151244428403`
+  - `arms_partf.json`: `bc00144841d54a477de5513daa7148b1f5fe4730ac26bdb49f02c838b745a93d`
+  - `rows/pf_tb_frozen.json`: `d80f3abc0237b5ec98d674664c18045657264e8b92990011c937f051bc70057e`
+  - `rows/pf_tb_range.json`: `3b52aa0fa52f7c49db41f2aadcbab84f66b6c778ac72b2e8a047eeb061faa8af`

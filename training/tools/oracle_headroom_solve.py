@@ -54,7 +54,7 @@ def stems48():
 def bundle_dir(arm):
     if arm in ("pd_isolate",):
         return EOUT / "bundles" / "pb_both"
-    if arm in ("pd_nomerge", "pd_rangesplit", "pd_largeanchor", "pe_norelax", "pe_median", "pe_both"):
+    if arm in ("pd_nomerge", "pd_rangesplit", "pd_largeanchor", "pe_norelax", "pe_median", "pe_both", "pf_tb_frozen", "pf_tb_range"):
         return C3B
     if arm == "pc_unrelax":
         return EOUT / "bundles" / "pb_both"
@@ -78,10 +78,32 @@ def loss_inputs(arm, stem):
     if arm == "pd_largeanchor":
         small = np.load(OUT / "regions_partd" / arm / f"{stem}.npz")["small_units"]
         return dict(w=w, n=R["n"], regions=R["regions"], eligible=ML.eligible(R["masks"]) & ~small, content_hash=R["content_hash"])
-    if arm in ("pd_isolate", "pd_nomerge", "pd_rangesplit"):
-        regions = np.load(OUT / "regions_partd" / arm / f"{stem}.npz")["regions"].astype(np.int64)
+    if arm in ("pd_isolate", "pd_nomerge", "pd_rangesplit", "pf_tb_range"):
+        src = "pd_rangesplit" if arm == "pf_tb_range" else arm
+        regions = np.load(OUT / "regions_partd" / src / f"{stem}.npz")["regions"].astype(np.int64)
         return dict(w=w, n=R["n"], regions=regions, eligible=ML.eligible(R["masks"]), content_hash=R["content_hash"])
     return dict(w=w, n=R["n"], regions=R["regions"], eligible=ML.eligible(R["masks"]), content_hash=R["content_hash"])
+
+
+def apply_tiebreak(P, regions):
+    """Part F: every link whose two pixels lie in different regions gets weight 1; then the constructor's own derived
+    quantities (pd_param.py:58, 70-71, 77, 79-82) are recomputed. Returns the count of links changed."""
+    import torch
+    reg = torch.as_tensor(regions, dtype=torch.int64, device=P.wx.device)
+    cx = reg[:, 1:] != reg[:, :-1]
+    cy = reg[1:, :] != reg[:-1, :]
+    changed = int(((P.wx < 1) & cx).sum().item() + ((P.wy < 1) & cy).sum().item())
+    one = torch.ones((), dtype=P.wx.dtype, device=P.wx.device)
+    P.wx = torch.where(cx, one, P.wx)
+    P.wy = torch.where(cy, one, P.wy)
+    P.Wsum = float(max((P.wx.sum() + P.wy.sum()).item(), 1.0))
+    P.ax = P.N * P.wx / P.Wsum
+    P.ay = P.N * P.wy / P.Wsum
+    P.kq = 2.0 * P.N * P.delta / P.Wsum
+    wmax = float(torch.maximum(P.wx.max(), P.wy.max()).item())
+    b2 = P.basis_norm2()
+    P.L_f = P.kq * wmax * 8 * b2 + P.ke * (1.0 if P.eta_on == "coef" else max(b2, 1.0))
+    return dict(links_changed=changed, cross_links=int(cx.sum().item() + cy.sum().item()))
 
 
 def cmd_solve(a):
@@ -114,10 +136,14 @@ def cmd_solve(a):
         args = (CM.log_I(stem).transpose(2, 0, 1), li["n"].transpose(2, 0, 1), li["w"], li["regions"], li["eligible"], q_arm, 1.0, DELTA, ETA)
         Pf = PP.ParamProblem(*args, kind="an_bg", device="cuda", dtype=torch.float32)
         Pg = Pp = PP.ParamProblem(*args, kind="an_bg", device="cuda")
+        tb = None
+        if arm in ("pf_tb_frozen", "pf_tb_range"):
+            tb = apply_tiebreak(Pf, li["regions"])
+            apply_tiebreak(Pg, li["regions"])
         t0 = time.time()
         r = PF.solve("an_bg", Pf, Pg, Pp, li["regions"], s=S, tol=PD.TOL, cap=CAP, alt_every=None, snap=None)
         rec = dict(stem=stem, arm=arm, cap=CAP, it=r["it"], converged=r["converged"], gap_rel=r["gap"]["rel"], seconds=r["seconds"],
-                   wall=time.time() - t0, content_hash=li["content_hash"], r_pad=PD.R_PAD, q=q_arm, w_sha256=hashlib.sha256(np.ascontiguousarray(li["w"]).tobytes()).hexdigest(), env=env)
+                   wall=time.time() - t0, content_hash=li["content_hash"], r_pad=PD.R_PAD, q=q_arm, tiebreak=tb, w_sha256=hashlib.sha256(np.ascontiguousarray(li["w"]).tobytes()).hexdigest(), env=env)
         np.savez_compressed(d / f"{stem}.npz", x=r["x"].float().cpu().numpy(), c=(r["ct"] * Pg.isq[:, None]).float().cpu().numpy())
         (d / f"{stem}.json").write_text(json.dumps(rec, indent=1, default=float))
         print(k + 1, len(stems), arm, stem, "it", r["it"], "gap %.2e" % r["gap"]["rel"], "%.0fs" % rec["wall"], flush=True)
@@ -1000,9 +1026,34 @@ def cmd_arms_report(a):
     print(json.dumps(tot, indent=1))
 
 
+def cmd_partf_report(a):
+    from collections import Counter as Cn
+    snap, cls, fail = part_a_class(a.stems)
+    comp = {r["id"]: r["comp"] for r in json.loads((OUT / "partd_composition.json").read_text())["pairs_3"]}
+    ecls = {r["id"]: r["cls"] for r in json.loads((OUT / "parte_energy.json").read_text())["pairs"]["frozen"]}
+    arms = ("pf_tb_frozen", "pf_tb_range")
+    R = {arm: {r["id"]: r for r in load_rows(arm)["rows"]} for arm in ("frozen",) + arms}
+    rs = [i for i in fail if comp.get(i) == "range_separable"]
+    mj = [i for i in fail if cls[i] == "merger_join"]
+    fx = lambda arm, ids: [i for i in ids if not R[arm][i]["fail_0.30"]]
+    links = {arm: {s: json.loads((x_dir(arm) / f"{s}.json").read_text())["tiebreak"] for s in a.stems} for arm in arms}
+    pred = dict(range_tb_fixes_range_separable=f"{len(fx('pf_tb_range', rs))}/{len(rs)}",
+                range_tb_prediction_holds=bool(len(fx("pf_tb_range", rs)) / len(rs) >= 0.7),
+                frozen_tb_fixes_merger_join=f"{len(fx('pf_tb_frozen', mj))}/{len(mj)}",
+                frozen_tb_prediction_holds=bool(len(fx("pf_tb_frozen", mj)) / len(mj) <= 0.10),
+                all_failing_fixed={arm: f"{len(fx(arm, fail))}/{len(fail)}" for arm in arms})
+    fixed = {arm: [dict(id=i, image=snap[i]["image"], part_a=cls[i], composition=comp.get(i), energy_class_frozen=ecls.get(i))
+                   for i in fx(arm, fail)] for arm in arms}
+    out = dict(header=CONFIG_HEADER, prediction=pred, links_changed=links,
+               fixed_energy_classes={arm: dict(Cn(f["energy_class_frozen"] for f in fixed[arm])) for arm in arms},
+               fixed_pairs=fixed)
+    (OUT / "partf_report.json").write_text(json.dumps(out, indent=1, default=float))
+    print(json.dumps({k: v for k, v in out.items() if k != "fixed_pairs"}, indent=1, default=float))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report", "unrelax_inputs", "partc_inspect", "partc_report", "purity", "partd_regions", "partd_report", "composition", "partd2_inputs", "energy", "arms_report"])
+    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report", "unrelax_inputs", "partc_inspect", "partc_report", "purity", "partd_regions", "partd_report", "composition", "partd2_inputs", "energy", "arms_report", "partf_report"])
     ap.add_argument("--all60", action="store_true")
     ap.add_argument("--rpad", type=int, default=None)
     ap.add_argument("--header", default=None)
@@ -1016,7 +1067,7 @@ def main():
     dict(solve=cmd_solve, grade=cmd_grade, coverage=cmd_coverage, compare=cmd_compare, parta=cmd_parta, partb_report=cmd_partb_report,
          unrelax_inputs=cmd_unrelax_inputs, partc_inspect=cmd_partc_inspect, partc_report=cmd_partc_report,
          purity=cmd_purity, partd_regions=cmd_partd_regions, partd_report=cmd_partd_report,
-         composition=cmd_composition, partd2_inputs=cmd_partd2_inputs, energy=cmd_energy, arms_report=cmd_arms_report)[a.cmd](a)
+         composition=cmd_composition, partd2_inputs=cmd_partd2_inputs, energy=cmd_energy, arms_report=cmd_arms_report, partf_report=cmd_partf_report)[a.cmd](a)
 
 
 if __name__ == "__main__":
