@@ -3031,3 +3031,41 @@ Outputs: `edge_pipeline/outputs/sam_regions/`, `training/outputs/sam_regions/`.
   images, and differ by one pixel on gade_surabhi_003 and taiwei_cui_076 with identical mask counts. That deviation
   is recorded in DECISIONS.md and accepted as immaterial.
   - Step 0 runs as registered, with the re-dump gate reported, not stopping.
+
+### SAM soft penalty (owner, 2026-12-01; registered before computing)
+
+**Header for every report and output:** CONFIGURATION, NOT ORACLE. The step-1 check reads grader pairs only to
+evaluate.
+
+- **Step 1, gate check (no new solve):** configuration 3's 20k snapshot against the SAM-regions train run (no
+  tie-breaker, floor 0.1%), on all 60 train images.
+  - **Pairs:** material pairs fixed at τ\* (fail → pass) and shadow pairs broken at τ\* (pass → fail).
+  - **The boundary:** on each pair's segment (sampled every 0.5 px from A to B, rounded), the object-partition
+    boundary pixels (the 0.1% partition). Of these, the one nearest the segment's midpoint is taken.
+    - A pair whose segment meets no object boundary is counted and left out.
+  - **The logit there:** the frozen contour score (outputs/phase8f/cscores) of the step contour the merger's own vote
+    would read at that pixel. That is the contour (cues.contours(step.raw)) whose nearest pixel lies within 2 px,
+    regions_v5.step_logit_term's radius.
+    - A boundary pixel with no step contour within 2 px is counted and left out.
+  - **AUC:** P(logit of a fixed-material boundary > logit of a broken-shadow boundary), ties counted half. Reported
+    pooled over the 60 (the gate) and for the 42's and the 38's train images separately, with image-cluster bootstrap
+    95% CIs (2000 resamples, rng 0).
+  - **Secondary:** full-leak counts (grader bin_wide "full_leak" on failing eligible material pairs at τ\*),
+    configuration 3 against SAM regions, on all 60. Adoption is still by Split.
+  - **Gate (verbatim):** run step 2 only if the AUC ≥ 0.80. Otherwise stop and report.
+- **Step 2, soft arm (only if the gate passes):**
+  - The object-partition S1 barrier is kept (the SAM-regions S1 units).
+  - **The veto is replaced by a penalty:** β × [the two units' dominant objects differ] is added to each RAG row's soft
+    term T before the merge (c = A − 4·R − 0.5·(T + penalty)).
+    - "Differ" = both units have a dominant object (≥ 80% of their pixels), and the two differ.
+    - In the build process only: a copy of step_logit_term's output plus the penalty. No file is edited.
+  - **β** ∈ {the 50th, 75th, 90th percentile of |T|} over the term-carrying RAG rows (T ≠ 0) of configuration 3 on the
+    60 train images.
+    - **Reading (mine):** rows with T = 0 are left out of the percentiles; with them in, the 50th percentile would be 0.
+  - **Smoke** at the middle β on the 3 images, as a wiring check only:
+    - only region/\* and group_ids differ from configuration 3;
+    - the penalty reaches the merger: the rows penalised and the merges changed are reported.
+  - **Then all 60 train images at all three β.** β is selected by Split at τ\*.
+  - **Adoption (the existing rule):** adopt only if Split at τ\* improves by ≥ 0.02 with material failure down; then
+    confirm on val (with and without taiwei_cui_084), same sign on the 42 and the 38.
+  - Each verdict is written to DECISIONS.md.
