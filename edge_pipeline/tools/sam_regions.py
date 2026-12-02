@@ -260,7 +260,9 @@ def _build_one(job):
     if arm in ("sam", "sam_merge_empty"):
         units_new = np.load(OUT / "s1" / f"{stem}.npz")["units"].astype(np.int32) if arm == "sam" else None
         lab = np.load(OUT / "partition" / f"{stem}.npz")["label"]
-        orig = RE.load_s1
+        if not hasattr(RE, "_orig_load_s1"):
+            RE._orig_load_s1 = RE.load_s1
+        orig = RE._orig_load_s1
 
         def hooked(stem_, prm, inputs, root=None):
             units, key = orig(stem_, prm, inputs, root)
@@ -405,13 +407,126 @@ def cmd_gate1(a):
     print(json.dumps(res, indent=1, default=float))
 
 
+# ---------------------------------------------------------------- SAM soft penalty, step 2
+def unit_dominant(units, lab):
+    """Per unit id: the object holding >= 80% of its pixels, else 0."""
+    K = int(units.max())
+    M = int(lab.max()) + 1
+    uo = np.zeros(K + 1, np.int64)
+    kk, kc = np.unique(units.ravel().astype(np.int64) * M + lab.ravel(), return_counts=True)
+    area = np.bincount(units.ravel(), minlength=K + 1)
+    for u_, o_, c_ in zip(kk // M, kk % M, kc):
+        if o_ > 0 and c_ >= 0.8 * area[u_]:
+            uo[u_] = o_
+    return uo
+
+
+def _t_rows(job):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import oracle_headroom as OH
+    setname, stem = job
+    _, st, _ = OH._build(("frozen", setname, stem, None, 0))
+    T = st["T"]
+    return stem, np.abs(T[T != 0]).tolist()
+
+
+def cmd_beta(a):
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    sn = {s: st for st, s in SRC.jobs_42() + SRC.jobs_38()}
+    train = [s for st, s in SRC.jobs_42() + SRC.jobs_38() if SRC.split_of(s) == "train"]
+    with ProcessPoolExecutor(10, mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = list(ex.map(_t_rows, [(sn[s], s) for s in train]))
+    allT = np.concatenate([np.asarray(v) for _, v in res])
+    b = dict(zip(("b50", "b75", "b90"), np.percentile(allT, [50, 75, 90]).tolist()))
+    out = dict(header=HEADER, n_rows=int(len(allT)), n_images=len(res), beta=b)
+    (OUT / "beta.json").write_text(json.dumps(out, indent=1))
+    print(json.dumps(out, indent=1))
+
+
+def _soft_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline import config as CF
+    from edge_pipeline import pipeline as PL
+    from edge_pipeline import regions as RE
+    from edge_pipeline import regions_v5 as R5
+    from edge_pipeline import writer as WR
+    arm, beta, setname, stem, out_dir = job
+    R5.CSCORES = SRC.OUT / "phase8f" / "cscores"
+    units_new = np.load(OUT / "s1" / f"{stem}.npz")["units"].astype(np.int32)
+    lab = np.load(OUT / "partition" / f"{stem}.npz")["label"]
+    rec = {}
+    if not hasattr(RE, "_orig_load_s1"):                  # always wrap the original (a pool worker runs several jobs)
+        RE._orig_load_s1 = RE.load_s1
+    orig_s1 = RE._orig_load_s1
+
+    def hooked_s1(stem_, prm, inputs, root=None):
+        units, key = orig_s1(stem_, prm, inputs, root)
+        return units_new, key
+    RE.load_s1 = hooked_s1
+    if not hasattr(R5, "_orig_step_logit_term"):
+        R5._orig_step_logit_term = R5.step_logit_term
+    orig_t = R5._orig_step_logit_term
+
+    def hooked_t(units, R, extra, sha):
+        T, info = orig_t(units, R, extra, sha)
+        uo = unit_dominant(units, lab)
+        ou, ov = uo[R[:, 0].astype(np.int64)], uo[R[:, 1].astype(np.int64)]
+        differ = (ou > 0) & (ov > 0) & (ou != ov)
+        rec.update(rows=int(len(R)), rows_penalised=int(differ.sum()), beta=float(beta))
+        rec["_R"], rec["_differ"] = R[:, :2].copy(), differ.copy()
+        return T + beta * differ, info
+    R5.step_logit_term = hooked_t
+    cfg = CF.load(C3CFG)
+    run = PL.run(cfg, setname, stem)
+    b = WR.bundle_from_run(run, cfg, created=CREATED)
+    b.write(out_dir)
+    with np.load(Path(out_dir) / f"{stem}.npz") as z:
+        na = {k: z[k] for k in z.files}
+    with np.load(C3B / f"{stem}.npz") as z:
+        oa = {k: z[k] for k in z.files}
+    same = lambda k: k in na and k in oa and na[k].dtype == oa[k].dtype and na[k].shape == oa[k].shape and na[k].tobytes() == oa[k].tobytes()
+    differ_k = sorted(k for k in set(na) | set(oa) if not same(k))
+    region = lambda k: k.startswith("region/") or k == "group_ids"
+    s1n, s2n = na["region/s1_units"], na["region/s2"]
+    K = int(s1n.max())
+    reg = np.zeros(K + 1, np.int64)
+    reg[s1n.ravel()] = s2n.ravel()
+    Rr, dif = rec.pop("_R"), rec.pop("_differ")
+    merged = reg[Rr[:, 0]] == reg[Rr[:, 1]]
+    rec.update(penalised_rows_merged=int((dif & merged).sum()), penalised_rows_split=int((dif & ~merged).sum()))
+    return dict(arm=arm, stem=stem, unexpected=[k for k in differ_k if not region(k)], w_identical=all(k not in differ_k for k in W_SET),
+                n_regions=int(len(np.unique(na["group_ids"]))), n_units=K, record=rec, px_in_object=float((lab > 0).mean()))
+
+
+def cmd_soft(a):
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    sn = {s: st for st, s in SRC.jobs_42() + SRC.jobs_38()}
+    B = json.loads((OUT / "beta.json").read_text())["beta"]
+    betas = {"soft_b0": 0.0, **{f"soft_{k}": v for k, v in B.items()}}
+    arms = a.arms or list(betas)
+    jobs = [(arm, betas[arm], sn[s], s, str(OUT / "bundles" / arm)) for arm in arms for s in a.stems]
+    with ProcessPoolExecutor(min(10, len(jobs)), mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = list(ex.map(_soft_one, jobs))
+    gate = all(not r["unexpected"] and r["w_identical"] for r in res)
+    out = dict(header=HEADER, betas=betas, gate_only_regions_differ=gate, rows=res)
+    (OUT / f"soft_{a.tag}.json").write_text(json.dumps(out, indent=1))
+    for r in res:
+        print(r["arm"], r["stem"], "regions", r["n_regions"], "unexpected", r["unexpected"], r["record"])
+    print("gate", gate)
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["step0", "partition", "bundles", "gate1"])
+    ap.add_argument("cmd", choices=["step0", "partition", "bundles", "gate1", "beta", "soft"])
+    ap.add_argument("--arms", nargs="*", default=None)
+    ap.add_argument("--tag", default="smoke")
     ap.add_argument("--stems", nargs="*", default=list(SMOKE))
     a = ap.parse_args()
-    dict(step0=cmd_step0, partition=cmd_partition, bundles=cmd_bundles, gate1=cmd_gate1)[a.cmd](a)
+    dict(step0=cmd_step0, partition=cmd_partition, bundles=cmd_bundles, gate1=cmd_gate1, beta=cmd_beta, soft=cmd_soft)[a.cmd](a)
 
 
 if __name__ == "__main__":

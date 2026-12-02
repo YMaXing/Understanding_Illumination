@@ -8761,3 +8761,49 @@ and gate it.
 - **Caveat (mine):** 42% of the fixed material pairs have no step contour at their boundary, so they carry no logit;
   the AUC describes only the boundaries the soft term can see.
 - **Output:** edge_pipeline/outputs/sam_regions/gate1.json `792c95199375e01e58f17e93c61db9dff95cbf6a6ee7df7c485190de689dd21f`.
+
+## 2026-12-02: SAM soft penalty, step 2: NOT ADOPTED (best β improves Split at τ\* by 0.0096, under the 0.02 bar) (CONFIGURATION, NOT ORACLE; branch training)
+
+**Header:** CONFIGURATION, NOT ORACLE.
+
+- **Arm:** the SAM-regions S1 barrier kept. The merger veto is replaced by β × [the units' dominant objects differ],
+  added to each RAG row's soft term T before the merge. Floor 0.1%.
+- **β** (percentiles of |T| over configuration 3's 42,180 term-carrying rows on the 60 train images): 50th 8.81, 75th
+  23.20, 90th 49.50.
+- **Wiring smoke (middle β, 3 images): passes.**
+  - Only region/\* and group_ids differ from configuration 3; w is identical.
+  - The penalty reaches the merger. Penalised unit pairs that still merge, at β = 0 → 23.2: 162 → 154, 162 → 95,
+    90 → 58.
+  - Regions: 42 → 44, 413 → 427, 124 → 133 (the hard veto gave 67, 462, 163).
+- **Correction (mine):** the first 60-image bundle build failed with a shape error. My hooks chained across jobs in a
+  pool worker, the same bug as the earlier wiring check; the hooks now always wrap the module's original function.
+  - The rerun smoke is identical to the first.
+  - Rebuilding the 60 SAM-regions bundles with the fixed code reproduced all 60 byte for byte, so that verdict
+    stands.
+- **Train, 60 images** (configuration 3's snapshot → soft arm; paired image-bootstrap 95% CI on the Split change):
+
+  | β | Split τ\* | ER_m τ\* | ER_i τ\* | Split τ 0.10 |
+  |---|---|---|---|---|
+  | 8.81 | 0.368 → 0.368 (−0.0005 [−0.012, +0.010]) | 0.553 → 0.563 | 0.184 → 0.173 | 0.674 → 0.668 |
+  | 23.20 | 0.368 → 0.362 (−0.0065 [−0.019, +0.004]) | 0.553 → 0.551 | 0.184 → 0.173 | 0.674 → 0.669 |
+  | **49.50 (selected)** | 0.368 → 0.359 (−0.0096 [−0.022, +0.003]) | 0.553 → 0.537 | 0.184 → 0.180 | 0.674 → 0.669 |
+
+  - **At the selected β:** the 42 0.359 → 0.351 (−0.008), the 38 0.405 → 0.388 (−0.016). The same sign on both.
+- **β selected by Split at τ\*:** 49.50.
+- **Adoption rule (verbatim: "adopt only if Split at τ\* improves by ≥ 0.02 with material failure down ..."):
+  fails.** Material failure is down (−0.016), but the Split gain is 0.0096, under 0.02. Not adopted; val is not run.
+- **Reading (mine):**
+  - The soft penalty keeps most of the hard veto's shadow safety: ER_i is flat to lower, against +0.103 under the
+    veto.
+  - But it gives back most of the material gain: −0.016 ER_m, against −0.077.
+  - Split improves monotonically with β over the three values tried.
+- **Outputs** (SHA-256):
+  - training/outputs/oracle_headroom/sam_eval_soft_b50_60.json `5be6295b636351a19d15a35f13e19187e6647e61dfc37559be1e27c5f5af4775`;
+  - sam_eval_soft_b75_60.json `e9639b0009345455fc3418cc20306722daadb02f49e62cc799625a9a492e632f`;
+  - sam_eval_soft_b90_60.json `a4970369e7534ea56f4ba093fe9d440c6ec09e213d0a601df5a7d904c58d4b4a`;
+  - rows/soft_b50_60.json `47d78dce0abc7aee651a2cd68cb930c8925eda5744fea35eb729cd96e3a0160b`;
+  - rows/soft_b75_60.json `017a4c8bc8b00a0552e1d4a7e5fb22af74fd8b632cd6aec65de111af1d6c1c52`;
+  - rows/soft_b90_60.json `fda51bfab3e1ee18f1b7c0f986afe4f5da48e4ee3dc94e64e85f024dd0dc780a`;
+  - edge_pipeline/outputs/sam_regions/beta.json `e783b0e53a3e4d0389321d5934ca225bab8112d04f471537c45bd766d0506990`;
+  - soft_smoke.json `51725c1a37f7b8da45556f17691f1f717b9db32a1ee5cf63e2f3e7ba58b591a0`;
+  - soft_train60.json `e7e3feb136b080801d57f7a7c7d321690158b0a7910c9fde669aa0a6231d3f66`.
