@@ -2922,3 +2922,31 @@ are CONFIGURATION, NOT ORACLE: they take no grader input, and grader pairs only 
   - **Reported per image:** material and shadow failure; every flip at τ\* and 0.10 against frozen; full-leak
     changes; Split at τ\* and 0.10.
 - **Then stop and report.**
+
+### Detection headroom oracle, Part F: tie-breaker on region boundaries (owner, 2026-12-01; registered before running)
+
+**Header for every report and output:** CONFIGURATION, NOT ORACLE. The arms take no grader input; grader pairs only
+evaluate them. Smoke test only, on the 3 Part B images.
+
+- **Tested reading (owner):** impure regions make the leak optimal, and boundaries between separate regions are a
+  near-tie.
+- **Tie-breaker:** every 4-neighbour link whose two pixels lie in different regions (the arm's group ids) gets link
+  weight 1. Every link inside a region keeps min(w_p, w_q), configuration 3's rule. Everything else is frozen.
+  - **Mechanism (diagnostic; no file edited):** in the solve process only, after pd_param.ParamProblem is built, its
+    link weights wx and wy are overridden on both the float32 and float64 problems.
+  - The quantities the constructor derives from them are then recomputed by the constructor's own expressions:
+    Wsum = Σ links, ax / ay = N·w/Wsum, kq = 2Nδ/Wsum, and L_f (pd_param.py:56-79).
+  - The number of links changed (cross-region links with min(w) < 1) is reported per image.
+- **Arms:**
+  - **frozen + tie-breaker:** configuration 3's regions and w;
+  - **range split + tie-breaker:** Part D's range-split regions (the same definition and the same files), with
+    configuration 3's w and eligibility.
+- **Predictions (verbatim):**
+  - range split + tie-breaker fixes ≥ 70% of the 29 range-separable failing pairs;
+  - frozen + tie-breaker fixes ≤ 10% of the merger-join failing pairs.
+  - "Fixes" = passes at τ\*. The classes are Part D amendment 1's (range-separable: 29) and Part A's (merger join: 125).
+- **Reported per image** (against frozen):
+  - material and shadow failure, every flip at τ\* and 0.10, full-leak changes, Split at τ\* and 0.10;
+  - for each fixed pair, its Part E energy-audit class under frozen;
+  - the links changed.
+- **Then stop and report.**
