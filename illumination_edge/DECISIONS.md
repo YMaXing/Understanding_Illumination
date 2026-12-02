@@ -8738,3 +8738,26 @@ and gate it.
   - s1/s1.json (60) `18273de0262f7b2d8f5d32e584c2b16533f49d9bfb5df9f4ef03375b8ee8ea92`;
   - partition/partition.json (60) `0454a5d8883387235350003565bef52f98e3bc2c17c51bb9eb776420dd9edaf6`.
   - The smoke-run bundle record is kept as bundles_smoke.json.
+
+## 2026-12-01: SAM soft penalty, step 1: the logit-AUC gate passes (0.880) (CONFIGURATION, NOT ORACLE; branch training)
+
+**Header:** CONFIGURATION, NOT ORACLE. The check reads grader pairs only to evaluate.
+
+- **Registered** before computing (f9c38ea).
+- **Pairs on the 60 train images** (configuration 3's snapshot → SAM regions, at τ\*): 203 material pairs fixed and
+  309 shadow pairs broken.
+  - Left out, as registered:
+    - no object boundary on the segment: 24 material, 37 shadow;
+    - no step contour within 2 px of the boundary pixel: 61 material, 21 shadow.
+  - **Kept:** 118 material, 251 shadow, on 47 images.
+- **AUC of the frozen step logit at the object boundary,** fixed-material against broken-shadow (image-cluster
+  bootstrap 95% CI):
+  - **pooled 0.880 [0.795, 0.938]**;
+  - the 42: 0.877 [0.776, 0.944] (101 material / 174 shadow);
+  - the 38: 0.899 [0.726, 0.997] (17 / 77).
+  - Median logit: material +0.03, shadow −2.56.
+- **Full leaks** (failing eligible material pairs at τ\*, all 60): configuration 3 212, SAM regions 135. Secondary only.
+- **Gate (verbatim: "run step 2 only if the AUC ≥ 0.80"): passes.** Step 2 runs as registered.
+- **Caveat (mine):** 42% of the fixed material pairs have no step contour at their boundary, so they carry no logit;
+  the AUC describes only the boundaries the soft term can see.
+- **Output:** edge_pipeline/outputs/sam_regions/gate1.json `792c95199375e01e58f17e93c61db9dff95cbf6a6ee7df7c485190de689dd21f`.

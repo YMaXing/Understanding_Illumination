@@ -312,13 +312,106 @@ def cmd_bundles(a):
     print("gate", out["gate"])
 
 
+# ---------------------------------------------------------------- SAM soft penalty, step 1: logit-AUC gate (no solve)
+TROWS = SRC.CODEBASE / "training" / "outputs" / "oracle_headroom" / "rows"
+
+
+def auc(pos, neg):
+    pos, neg = np.asarray(pos, float), np.asarray(neg, float)
+    if not len(pos) or not len(neg):
+        return float("nan")
+    gt = (pos[:, None] > neg[None, :]).sum() + 0.5 * (pos[:, None] == neg[None, :]).sum()
+    return float(gt / (len(pos) * len(neg)))
+
+
+def cmd_gate1(a):
+    from scipy import ndimage as ndi
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import cues as CU
+    sn = {s: st for st, s in SRC.jobs_42() + SRC.jobs_38()}
+    S = {r["id"]: r for r in json.loads((TROWS / "snapshot_60.json").read_text())["rows"]}
+    A = {r["id"]: r for r in json.loads((TROWS / "sam_notb_60.json").read_text())["rows"]}
+    T = "0.30"
+    sel = []
+    for i, r in S.items():
+        if i not in A or not r[f"elig_{T}"]:
+            continue
+        if r["kind"] == "m" and r[f"fail_{T}"] and not A[i][f"fail_{T}"]:
+            sel.append((i, "fixed_material"))
+        elif r["kind"] == "i" and not r[f"fail_{T}"] and A[i][f"fail_{T}"]:
+            sel.append((i, "broken_shadow"))
+    CS = SRC.OUT / "phase8f" / "cscores"
+    out = []
+    by_img = {}
+    for i, k in sel:
+        by_img.setdefault(S[i]["image"], []).append((i, k))
+    for s, items in sorted(by_img.items()):
+        with np.load(OUT / "partition" / f"{s}.npz") as z:
+            B = z["boundary"].astype(bool)
+        ev, _, _ = AD.load(sn[s], s)
+        lab, _ = CU.contours(ev.get("step.raw"))
+        with np.load(CS / f"{s}.npz") as z:
+            logit = dict(zip(z["ids"].tolist(), z["logit"].tolist()))
+        d, (ir, ic) = ndi.distance_transform_edt(lab == 0, return_indices=True)
+        near_c = np.where(d <= 2.0, lab[ir, ic], 0)
+        H, W = B.shape
+        for i, k in items:
+            r = S[i]
+            a_ = np.array([r["ay"], r["ax"]], float)
+            b_ = np.array([r["by"], r["bx"]], float)
+            L = float(np.linalg.norm(b_ - a_))
+            t = np.arange(0, L + 1e-9, 0.5)
+            pts = np.rint(a_[None] + t[:, None] * (b_ - a_)[None] / max(L, 1e-9)).astype(int)
+            pts[:, 0] = np.clip(pts[:, 0], 0, H - 1)
+            pts[:, 1] = np.clip(pts[:, 1], 0, W - 1)
+            on = B[pts[:, 0], pts[:, 1]]
+            rec = dict(id=i, image=s, kind=k, set="the 38" if sn[s] == SRC.FRESH_SET else "the 42")
+            if not on.any():
+                rec["status"] = "no object boundary on segment"
+            else:
+                j = np.flatnonzero(on)[np.argmin(np.abs(t[on] - L / 2))]
+                c = int(near_c[pts[j, 0], pts[j, 1]])
+                if c == 0 or c not in logit:
+                    rec["status"] = "no step contour within 2 px"
+                else:
+                    rec.update(status="ok", contour=c, logit=float(logit[c]))
+            out.append(rec)
+
+    def auc_ci(rows):
+        ok = [r for r in rows if r["status"] == "ok"]
+        pos = [r["logit"] for r in ok if r["kind"] == "fixed_material"]
+        neg = [r["logit"] for r in ok if r["kind"] == "broken_shadow"]
+        imgs = sorted({r["image"] for r in ok})
+        rng = np.random.default_rng(0)
+        bs = []
+        for _ in range(2000):
+            pick = rng.choice(imgs, len(imgs), replace=True)
+            P_, N_ = [], []
+            for im in pick:
+                P_ += [r["logit"] for r in ok if r["image"] == im and r["kind"] == "fixed_material"]
+                N_ += [r["logit"] for r in ok if r["image"] == im and r["kind"] == "broken_shadow"]
+            if P_ and N_:
+                bs.append(auc(P_, N_))
+        return dict(auc=auc(pos, neg), ci95=np.percentile(bs, [2.5, 97.5]).tolist() if bs else None, n_material=len(pos), n_shadow=len(neg),
+                    n_images=len(imgs), median_logit_material=float(np.median(pos)) if pos else None, median_logit_shadow=float(np.median(neg)) if neg else None)
+    from collections import Counter as Cn
+    res = dict(header=HEADER + " The check reads grader pairs only to evaluate.",
+               counts=dict(Cn((r["kind"], r["status"]) for r in out)) and {f"{k} | {st}": v for (k, st), v in Cn((r["kind"], r["status"]) for r in out).items()},
+               pooled=auc_ci(out), the_42=auc_ci([r for r in out if r["set"] == "the 42"]), the_38=auc_ci([r for r in out if r["set"] == "the 38"]))
+    fl = lambda R: sum(1 for r in R.values() if r["kind"] == "m" and r[f"elig_{T}"] and r[f"fail_{T}"] and r.get(f"bin_{T}") == "full_leak")
+    res["full_leaks_60"] = dict(configuration_3=fl(S), sam_regions=fl(A))
+    res["gate"] = dict(threshold=0.80, auc=res["pooled"]["auc"], step2_runs=bool(res["pooled"]["auc"] >= 0.80))
+    (OUT / "gate1.json").write_text(json.dumps(dict(res, pairs=out), indent=1, default=float))
+    print(json.dumps(res, indent=1, default=float))
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["step0", "partition", "bundles"])
+    ap.add_argument("cmd", choices=["step0", "partition", "bundles", "gate1"])
     ap.add_argument("--stems", nargs="*", default=list(SMOKE))
     a = ap.parse_args()
-    dict(step0=cmd_step0, partition=cmd_partition, bundles=cmd_bundles)[a.cmd](a)
+    dict(step0=cmd_step0, partition=cmd_partition, bundles=cmd_bundles, gate1=cmd_gate1)[a.cmd](a)
 
 
 if __name__ == "__main__":
