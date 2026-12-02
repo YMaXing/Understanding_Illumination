@@ -8602,3 +8602,32 @@ pairs only evaluate them.
   - `arms_partf.json`: `bc00144841d54a477de5513daa7148b1f5fe4730ac26bdb49f02c838b745a93d`
   - `rows/pf_tb_frozen.json`: `d80f3abc0237b5ec98d674664c18045657264e8b92990011c937f051bc70057e`
   - `rows/pf_tb_range.json`: `3b52aa0fa52f7c49db41f2aadcbab84f66b6c778ac72b2e8a047eeb061faa8af`
+
+## 2026-12-01: SAM object regions: the re-dump gate stops step 0 (2 of 49 label maps differ by one pixel) (CONFIGURATION, NOT ORACLE; branch training)
+
+**Header:** CONFIGURATION, NOT ORACLE. A method candidate on configuration 3; grader pairs and labels only evaluate
+and gate it.
+
+- **Registered** before any run (a56f8ca): the partition, the step-0 gate, the arms, and the signal and adoption rules.
+- **Why a re-dump:** the cached Phase 8j base-plus masks keep only the painted label map, in which each pixel carries
+  the smallest kept mask. The registered area floors need each mask's full area, and pixels whose smallest mask falls
+  under the floor need the next mask.
+  - So tools/sam_dump.py re-runs tools/phase8i_sam.py's generator, line for line (checked by diff; one line of
+    box_nms that I had first dropped was restored before the run), and also saves every kept mask.
+  - Same PNGs, same model (facebook/sam2.1-hiera-base-plus @ b7320756), CPU, 16 threads.
+- **Gate (registered: "a mismatch stops"): fails.**
+  - 47 of 49 label maps are byte-identical.
+  - gade_surabhi_003 and taiwei_cui_076 differ by exactly 1 pixel each (of 783,360 and 785,664), with the same mask
+    counts: 668 / 57 and 573 / 98 kept / after NMS, equal to the cached records.
+  - **Reading (mine):** a CPU floating-point difference at one pixel, most likely from the thread count, which the
+    original run did not record (only the Phase 8a cap of 28 threads is recorded). I did not search thread counts for
+    a match.
+- **Not computed:** the coverage, overlays, shadow-split count and the step-0 gate. No solve was made.
+- **Also counted:** 2,831 kept masks over the 49 images, of which 1,024 have stability below 0.95 (the SAM library
+  default), i.e. masks a 0.95 threshold would remove.
+- **For the owner:** accept the two 1-pixel differences (a tolerance, or the re-dump as the partition source), or
+  have the two images re-dumped at another thread count, or rule otherwise.
+- **Outputs** (SHA-256; edge_pipeline/outputs/sam_regions/, not in git):
+  - `step0.json`: `206096bd28a05d1c9cffa29ed0c6992d8a7e3eb013f02daf386056b9cbdc890d`
+  - `dump/jobs.json`: `77d9574684d69d0c4b39cfa1063d9750d63c41440005eb62dbc3ae3060e820d3`
+  - The 49 dumps, in dump/.
