@@ -8860,7 +8860,7 @@ confirmation.
 - **Registered** before computing (40d8e2f). No new solve.
   - The five arms were regraded only to carry the grader's nR. Their pass/fail and bin outcomes are identical to the
     recorded rows (checked on configuration 3, the hard veto and soft 49.5).
-- **Pairs:** 3,252 eligible material and shadow pairs at τ\* on the 60 train images (nI > 0).
+- **Pairs:** 3,791 eligible material and shadow pairs at τ\* on the 60 train images (nI > 0).
 - **Severity Split** (primary: fractions; improvement = configuration 3 − arm; paired image-bootstrap 95% CI):
 
   | Arm | Severity Split | Improvement | The 42 / the 38 | Secondary (absolute) | Full leaks |
