@@ -8502,3 +8502,62 @@ configurations, not oracles, and grader pairs only evaluate them.
   - `rows/pd_nomerge.json`: `0e949c6679a608bc8d1b24fa16c87122c0610cd5b70e098745342d38d9a746b6`
   - `rows/pd_rangesplit.json`: `897d543ff91ff210c868286c64500a1181abc86ab7d24a7abab94ada53f55575`
   - `rows/pd_largeanchor.json`: `90a77367c114288735a5c7d8f48f0789120bd332569d70af9c28bcf34e8746cc`
+
+## 2026-12-01: Grader-pair oracle, Part E: the leak is what the loss wants on merged regions, a near-tie on S1 units (step 1 DIAGNOSTIC; step 2 CONFIGURATION, NOT ORACLE; branch training)
+
+**Header:** step 1 is DIAGNOSTIC: grader pairs choose the audited pairs. Step 2's arms take no grader input; grader
+pairs only evaluate them.
+
+- **Registered** before computing (043770a).
+- **Code facts: configuration 3's loss, complete** (kind an_bg; N·P = S + λM + NδQ + NηE, the solver's units):
+  - **S, the Charbonnier smoothness on log L:** per link, weight N·w_link/Wsum with w_link = min(w_p, w_q), ε 1e-3
+    (training/training/pd_param.py:57-58, 70-71, 179-181).
+  - **λM, the pinball material term:** λ = 1, q 0.95, on log R − c_r per channel at eligible pixels
+    (pd_param.py:144-145, 183-184, 192; loss.py:73-74). The λ = 1 is in tools/oracle_headroom_solve.py's call, and
+    Q 0.95 is in tools/phase7l_runs.py:27.
+  - **NδQ, the quadratic smoothness of log L:** δ 1e-4, the same link weights, ‖Δ log L‖²/Wsum (pd_param.py:168-171;
+    phase7l_runs.py:27).
+  - **NηE, the coefficient ridge:** η 1e-6, the mean over pixels of a² + b² (pd_param.py:165-166, 171;
+    phase7l_runs.py:27).
+  - **μP⊥:** the free kind only, so μ = 0 here (pd_param.py:41-42). There is no other term.
+- **w_illum_term** is T(R_i), the illumination relaxation term of the bundle (edge_pipeline/policy.py:520-524;
+  bundle.py:7, "diagnostic; the evaluation harness reads it").
+  - No loss term reads it: the solver reads only w (training/tools/phase7m_L.py:66).
+  - With geometry_term false, w = clip(T(R_i), 0.05, 1) = w_illum_term, byte-identical on the 3 images. 21–25% of
+    pixels have w < 1, and 14–17% have w < 0.5.
+- **Energy audit** (194 failing material pairs; the alternative raises log L on the leak basin by the observed step and
+  resets the touched region's anchor):
+
+  | Arm | Loss prefers leak | Near-tie | Solver state | No leak step | No basin | Median gap G |
+  |---|---|---|---|---|---|---|
+  | frozen | 142 | 38 | 0 | 13 | 1 | 455 |
+  | no-merge (S1 units) | 6 | 160 | 0 | 20 | 8 | 944 |
+
+  - **Frozen, "loss prefers leak":** median ΔE +15,361, of which ΔM is +13,958 and ΔS +1,627. The median basin is
+    86,521 px, with a median step of 2.28.
+    - So lifting L on the dark side of a merged region costs pinball far beyond the gap.
+    - By class: merger join 119 of 125; S1-internal 11 of 21; not-a-merge 12 of 48 (25 of 48 are near-ties).
+  - **No-merge:** 160 of 194 are near-ties (median ΔE +125 against G ≈ 944; median basin 2,025 px). None is a solver
+    state.
+- **Arms** (configuration 3's regions; failing pairs fixed at τ\*, of 194):
+  - no relaxation: 21; median anchor: 2; both: 5. **Neither hypothesis (≥ 50%) holds.**
+  - **No relaxation**, Split τ\*: 0.554 → 0.538, 0.424 → 0.583, 0.387 → 0.350.
+    - On acharya_mrudula_076 shadow failure rises 0.162 → 0.544 (27 shadow pairs broken).
+    - Merger joins fixed: 0/55, 1/39 and 4/31.
+  - **Median anchor**, Split τ\*: 0.554 → 0.492, 0.424 → 0.466, 0.387 → 0.498.
+    - Shadow failure falls (0.125 → 0.000, 0.162 → 0.103; at τ 0.10, 0.703 → 0.031 on baskar_akilan_047).
+    - Material failure rises: 21 and 13 material pairs broken at τ\* on the last two images.
+  - **Both:** Split τ\* 0.500, 0.488 and 0.431.
+- **Reading (mine):**
+  - On configuration 3's merged regions the leak is what the loss wants, through the pinball term. Even with no
+    relaxation anywhere, merger joins stay failed: the region's anchor makes R flat across the edge, so L must carry
+    the step.
+  - When the regions are S1 units, the leak and no-leak states are within the duality gap of each other: a near-tie
+    that 20,000 iterations do not resolve. That fits Part D's isolate (19%) and no-merge (15%) results.
+  - The median anchor trades material for shadow failures.
+- **Outputs** (SHA-256; training/outputs/oracle_headroom/):
+  - `parte_energy.json`: `6541357e4d17570088b3c82bb5c3cd177c5a7772c52731853a794bbf7488d361`
+  - `arms_parte.json`: `9f8383948ef0101ab4f09cc5cf682ed03cc3ff61d533010206c73585307587bb`
+  - `rows/pe_norelax.json`: `da02566e9836390bc3ea892d64eab9063766fbdb707f0c2df26544730d8f7655`
+  - `rows/pe_median.json`: `c29bc3ee40b497a5e79263049963516642c796ca7ba50585973415393b493149`
+  - `rows/pe_both.json`: `30a9464213b822c6c02103cfc9be38f0669b6d56c3c0dae43346648ec6e12fe1`

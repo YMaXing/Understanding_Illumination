@@ -54,7 +54,7 @@ def stems48():
 def bundle_dir(arm):
     if arm in ("pd_isolate",):
         return EOUT / "bundles" / "pb_both"
-    if arm in ("pd_nomerge", "pd_rangesplit", "pd_largeanchor"):
+    if arm in ("pd_nomerge", "pd_rangesplit", "pd_largeanchor", "pe_norelax", "pe_median", "pe_both"):
         return C3B
     if arm == "pc_unrelax":
         return EOUT / "bundles" / "pb_both"
@@ -73,6 +73,8 @@ def loss_inputs(arm, stem):
         w = np.load(EOUT / "relax" / f"{stem}.npz")["w"]
     if arm == "pc_unrelax":
         w = np.load(OUT / "unrelax" / f"{stem}.npz")["w"]
+    if arm in ("pe_norelax", "pe_both"):
+        w = np.ones_like(w)
     if arm == "pd_largeanchor":
         small = np.load(OUT / "regions_partd" / arm / f"{stem}.npz")["small_units"]
         return dict(w=w, n=R["n"], regions=R["regions"], eligible=ML.eligible(R["masks"]) & ~small, content_hash=R["content_hash"])
@@ -108,13 +110,14 @@ def cmd_solve(a):
         if (d / f"{stem}.json").exists():
             continue
         li = loss_inputs(arm, stem)
-        args = (CM.log_I(stem).transpose(2, 0, 1), li["n"].transpose(2, 0, 1), li["w"], li["regions"], li["eligible"], Q, 1.0, DELTA, ETA)
+        q_arm = 0.5 if arm in ("pe_median", "pe_both") else Q
+        args = (CM.log_I(stem).transpose(2, 0, 1), li["n"].transpose(2, 0, 1), li["w"], li["regions"], li["eligible"], q_arm, 1.0, DELTA, ETA)
         Pf = PP.ParamProblem(*args, kind="an_bg", device="cuda", dtype=torch.float32)
         Pg = Pp = PP.ParamProblem(*args, kind="an_bg", device="cuda")
         t0 = time.time()
         r = PF.solve("an_bg", Pf, Pg, Pp, li["regions"], s=S, tol=PD.TOL, cap=CAP, alt_every=None, snap=None)
         rec = dict(stem=stem, arm=arm, cap=CAP, it=r["it"], converged=r["converged"], gap_rel=r["gap"]["rel"], seconds=r["seconds"],
-                   wall=time.time() - t0, content_hash=li["content_hash"], r_pad=PD.R_PAD, w_sha256=hashlib.sha256(np.ascontiguousarray(li["w"]).tobytes()).hexdigest(), env=env)
+                   wall=time.time() - t0, content_hash=li["content_hash"], r_pad=PD.R_PAD, q=q_arm, w_sha256=hashlib.sha256(np.ascontiguousarray(li["w"]).tobytes()).hexdigest(), env=env)
         np.savez_compressed(d / f"{stem}.npz", x=r["x"].float().cpu().numpy(), c=(r["ct"] * Pg.isq[:, None]).float().cpu().numpy())
         (d / f"{stem}.json").write_text(json.dumps(rec, indent=1, default=float))
         print(k + 1, len(stems), arm, stem, "it", r["it"], "gap %.2e" % r["gap"]["rel"], "%.0fs" % rec["wall"], flush=True)
@@ -867,11 +870,142 @@ def cmd_partd2_inputs(a):
     print(json.dumps(rec, indent=1))
 
 
+# ---------------------------------------------------------------- Part E: energy audit (DIAGNOSTIC)
+def terms(P, x, ct):
+    """The solver's objective in N·P units, by term."""
+    zx, zy = P.K1(x)
+    _, Qv = P.f_val(x)
+    S_ = float(P.charb(zx, zy))
+    M_ = float(P.lam * P.pinball_sum(P.K2(x, ct)))
+    Q_ = float(P.N * P.delta * Qv)
+    E_ = float(P.N * P.eta * P.E(x))
+    return dict(S=S_, M=M_, Q=Q_, E=E_, total=S_ + M_ + Q_ + E_)
+
+
+def cmd_energy(a):
+    import torch
+    from scipy import ndimage as ndi
+    from training import loss as LS
+    from training import pd_param as PP
+    from phase7l_runs import DELTA, ETA, Q
+    snap, cls, fail = part_a_class(a.stems)
+    out = {}
+    for arm in ("frozen", "pd_nomerge"):
+        recs = []
+        for s in a.stems:
+            li = loss_inputs(arm, s)
+            P = PP.ParamProblem(CM.log_I(s).transpose(2, 0, 1), li["n"].transpose(2, 0, 1), li["w"], li["regions"], li["eligible"],
+                                Q, 1.0, DELTA, ETA, kind="an_bg", device="cpu", dtype=torch.float64)
+            Z = np.load(x_dir(arm) / f"{s}.npz")
+            x = torch.as_tensor(Z["x"], dtype=torch.float64)
+            c = torch.as_tensor(Z["c"], dtype=torch.float64)
+            ct = c / P.isq[:, None]
+            E0 = terms(P, x, ct)
+            gap_rel = json.loads((x_dir(arm) / f"{s}.json").read_text())["gap_rel"]
+            G = gap_rel * abs(E0["total"])
+            n = li["n"].astype(np.float64)
+            gI = CM.log_I(s).astype(np.float64) @ G3
+            X = Z["x"].astype(np.float64)
+            gL = (X[0][..., None] * n + X[1][..., None] * G3) @ G3
+            reg = li["regions"]
+            H, W = reg.shape
+            el_idx = P.idx.numpy()
+            lab_full = np.full(H * W, -1, np.int64)
+            lab_full[el_idx] = P.lab.numpy()
+            for i in fail:
+                r = snap[i]
+                if r["image"] != s:
+                    continue
+                E = []
+                for (y, x_, rad) in ((int(r["ay"]), int(r["ax"]), r["ar"]), (int(r["by"]), int(r["bx"]), r["br"])):
+                    dr, dc = disc(y, x_, rad, H, W)
+                    E.append(dict(y=y, x=x_, I=float(np.median(gI[dr, dc])), L=float(gL[dr, dc].mean())))
+                dk, lt = sorted(E, key=lambda e: e["I"])
+                d = lt["L"] - dk["L"]
+                rec = dict(id=i, image=s, part_a=cls[i], d=d, gap_abs=G, gap_rel=gap_rel)
+                if d <= 0:
+                    rec["cls"] = "no leak step"
+                    recs.append(rec)
+                    continue
+                Rg = reg[dk["y"], dk["x"]]
+                M = (reg == Rg) & (gL < lt["L"] - 0.15)
+                if not M[dk["y"], dk["x"]]:
+                    rec["cls"] = "no basin"
+                    recs.append(rec)
+                    continue
+                lb, _ = ndi.label(M)
+                basin = lb == lb[dk["y"], dk["x"]]
+                x2 = x.clone()
+                x2[1][torch.as_tensor(basin)] += d
+                ct2 = ct.clone()
+                aff = np.unique(lab_full[np.flatnonzero(basin.ravel())])
+                aff = aff[aff >= 0]
+                if len(aff):
+                    Rpix = P.b - P.Lmap(x2).reshape(P.C, -1)[:, P.idx].T
+                    cq = LS.region_order_stat(Rpix, P.lab, P.R, P.q)
+                    a_t = torch.as_tensor(aff)
+                    ct2[a_t] = cq[a_t] * torch.sqrt(P.Nr[a_t])[:, None]
+                E1 = terms(P, x2, ct2)
+                dE = {k: E1[k] - E0[k] for k in E0}
+                rec.update(basin_px=int(basin.sum()), regions_reset=int(len(aff)), dE=dE,
+                           cls="loss prefers leak" if dE["total"] > G else "solver state" if dE["total"] < -G else "near-tie")
+                recs.append(rec)
+            print(arm, s, "NP", round(E0["total"], 1), "gap", round(G, 2), flush=True)
+        from collections import Counter as Cn
+        summ = {}
+        for s in a.stems + ["all 3"]:
+            rows = [r for r in recs if s == "all 3" or r["image"] == s]
+            cnt = Cn(r["cls"] for r in rows)
+            summ[s] = dict(n=len(rows), shares={k: v / len(rows) for k, v in cnt.items()}, counts=dict(cnt),
+                           median_dE={k: {t: float(np.median([r["dE"][t] for r in rows if r["cls"] == k])) for t in ("S", "M", "Q", "E", "total")}
+                                      for k in cnt if k in ("loss prefers leak", "solver state", "near-tie")},
+                           median_gap=float(np.median([r["gap_abs"] for r in rows])))
+        out[arm] = dict(summary=summ, pairs=recs)
+    res = dict(header="DIAGNOSTIC: grader pairs choose the pairs audited.", **{k: v["summary"] for k, v in out.items()})
+    (OUT / "parte_energy.json").write_text(json.dumps(dict(res, pairs={k: v["pairs"] for k, v in out.items()}), indent=1, default=float))
+    print(json.dumps(res, indent=1, default=float))
+
+
+def cmd_arms_report(a):
+    """Against frozen, on the Part A failing set: fixes, every flip, full-leak changes, Split, per image (Part E arms)."""
+    snap, cls, fail = part_a_class(a.stems)
+    arms = ["frozen"] + list(a.arms)
+    R = {arm: {r["id"]: r for r in load_rows(arm)["rows"]} for arm in arms}
+
+    def er(rows, k, t):
+        e = [r for r in rows if r["kind"] == k and r[f"elig_{t}"]]
+        return (sum(r[f"fail_{t}"] for r in e) / len(e)) if e else float("nan")
+    per = {}
+    for s in a.stems:
+        F = [i for i in fail if snap[i]["image"] == s]
+        rows = {arm: [r for r in R[arm].values() if r["image"] == s] for arm in arms}
+        d = dict(n_failing=len(F), split={arm: {t: [(er(rows[arm], "i", t) + er(rows[arm], "m", t)) / 2, er(rows[arm], "m", t), er(rows[arm], "i", t)]
+                                               for t in ("0.30", "0.10")} for arm in arms})
+        for arm in arms[1:]:
+            fl = {}
+            for t in ("0.10", "0.30"):
+                for k in ("m", "i"):
+                    ids = [i for i, r in R["frozen"].items() if r["image"] == s and r["kind"] == k and r[f"elig_{t}"] and r[f"fail_{t}"] != R[arm][i][f"fail_{t}"]]
+                    fl[f"{k}_{t}"] = dict(fixed=sum(R["frozen"][i][f"fail_{t}"] for i in ids), broken=sum(not R["frozen"][i][f"fail_{t}"] for i in ids))
+            FL = lambda Z: {i for i, r in Z.items() if r["image"] == s and r["kind"] == "m" and r["fail_0.30"] and r["bin_0.30"] == "full_leak"}
+            d[arm] = dict(fixed=sum(not R[arm][i]["fail_0.30"] for i in F),
+                          fixed_by_class={c: f"{sum(cls[i] == c and not R[arm][i]['fail_0.30'] for i in F)}/{sum(cls[i] == c for i in F)}"
+                                          for c in ("s1_internal", "merger_join", "not_a_merge")},
+                          flips=fl, full_leak_left=len(FL(R["frozen"]) - FL(R[arm])), full_leak_entered=len(FL(R[arm]) - FL(R["frozen"])),
+                          full_leaks=[len(FL(R["frozen"])), len(FL(R[arm]))])
+        per[s] = d
+    tot = {arm: f"{sum(not R[arm][i]['fail_0.30'] for i in fail)}/{len(fail)}" for arm in arms[1:]}
+    out = dict(header=a.header or CONFIG_HEADER, fixed_total=tot, per_image=per)
+    (OUT / f"arms_{a.tag}.json").write_text(json.dumps(out, indent=1, default=float))
+    print(json.dumps(tot, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report", "unrelax_inputs", "partc_inspect", "partc_report", "purity", "partd_regions", "partd_report", "composition", "partd2_inputs"])
+    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report", "unrelax_inputs", "partc_inspect", "partc_report", "purity", "partd_regions", "partd_report", "composition", "partd2_inputs", "energy", "arms_report"])
     ap.add_argument("--all60", action="store_true")
     ap.add_argument("--rpad", type=int, default=None)
+    ap.add_argument("--header", default=None)
     ap.add_argument("--arm")
     ap.add_argument("--arms", nargs="*")
     ap.add_argument("--stems", nargs="*", default=None)
@@ -882,7 +1016,7 @@ def main():
     dict(solve=cmd_solve, grade=cmd_grade, coverage=cmd_coverage, compare=cmd_compare, parta=cmd_parta, partb_report=cmd_partb_report,
          unrelax_inputs=cmd_unrelax_inputs, partc_inspect=cmd_partc_inspect, partc_report=cmd_partc_report,
          purity=cmd_purity, partd_regions=cmd_partd_regions, partd_report=cmd_partd_report,
-         composition=cmd_composition, partd2_inputs=cmd_partd2_inputs)[a.cmd](a)
+         composition=cmd_composition, partd2_inputs=cmd_partd2_inputs, energy=cmd_energy, arms_report=cmd_arms_report)[a.cmd](a)
 
 
 if __name__ == "__main__":
