@@ -7,6 +7,7 @@ count, and the registered gate.
 """
 
 import csv
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -84,10 +85,12 @@ def cmd_step0(a):
         with np.load(CACHED / f"{s}.npz") as z:
             c = z["label"]
         gate[s] = bool(D["label"].dtype == c.dtype and D["label"].shape == c.shape and D["label"].tobytes() == c.tobytes())
-    gate_ok = all(gate.values())
+    ACCEPTED = {"gade_surabhi_003", "taiwei_cui_076"}          # ruling 1: one-pixel differences accepted as immaterial
+    gate_ok = all(v or s in ACCEPTED for s, v in gate.items())
     stab95 = {s: int((load_dump(s)["stab"] < 0.95).sum()) for s in stems}
     n_masks = {s: int(len(load_dump(s)["areas"])) for s in stems}
-    res = dict(header=HEADER, redump_gate=dict(ok=gate_ok, equal=sum(gate.values()), n=len(gate), mismatched=[s for s, v in gate.items() if not v]),
+    res = dict(header=HEADER, redump_gate=dict(ok=gate_ok, equal=sum(gate.values()), n=len(gate), mismatched=[s for s, v in gate.items() if not v],
+                                           accepted_by_ruling_1=sorted(ACCEPTED)),
                masks=dict(n_total=sum(n_masks.values()), below_stab_095=sum(stab95.values())))
     if not gate_ok:
         (OUT / "step0.json").write_text(json.dumps(res, indent=1))
@@ -157,12 +160,165 @@ def cmd_step0(a):
     print(json.dumps({k: v for k, v in res.items() if k != "coverage"} | dict(coverage={f: {k: v for k, v in d.items() if k != "table"} for f, d in res["coverage"].items()}), indent=1, default=float))
 
 
+# ---------------------------------------------------------------- smoke: partition export, object-veto merger, bundles
+C3NAME = "illum_only_regions_v3_soft_b4_g0.5"
+C3CFG = SRC.ROOT / "configs" / "phase8f" / "C" / f"{C3NAME}.yaml"
+C3B = SRC.OUT / "phase7m" / "bundles" / C3NAME
+CREATED = "2026-11-28T00:00:00"
+W_SET = ("w", "w_illum_term", "mask/unresolved")
+
+
+def cmd_partition(a):
+    st = json.loads((OUT / "step0.json").read_text())
+    floor = float(st["gate"]["chosen_floor"])
+    d = OUT / "partition"
+    d.mkdir(parents=True, exist_ok=True)
+    rec = {}
+    for s in a.stems:
+        lab, nk = partition(load_dump(s), floor)
+        np.savez_compressed(d / f"{s}.npz", label=lab, boundary=boundary(lab))
+        rec[s] = dict(floor=floor, objects=nk, px_in_object=float((lab > 0).mean()), sha256=file_sha256(d / f"{s}.npz"))
+    (d / "partition.json").write_text(json.dumps(dict(header=HEADER, images=rec), indent=1))
+    print(json.dumps(rec, indent=1))
+
+
+def gaec_objveto(units, R, im, prm, base=None, T=None, unit_obj=None, rec=None):
+    """regions.merge_gaec, line for line, plus a veto: a contraction is refused when the two regions carry different
+    dominant objects (a region carries the dominant objects of its units; a unit with none carries nothing)."""
+    import heapq
+    from edge_pipeline import regions as RE
+    K = int(units.max())
+    st = dict(base) if base is not None else RE.unit_stats(units, im, prm)
+    AR = RE.gaec_weights(R, st, prm, T)
+    adj = {k: {} for k in range(1, K + 1)}
+    for (u, v), row in zip(R[:, :2], AR):
+        u, v = int(u), int(v)
+        adj[u][v] = list(row)
+        adj[v][u] = adj[u][v]
+    if T is None:
+        cost = lambda e: e[0] - prm.beta * e[1]
+    else:
+        cost = lambda e: e[0] - prm.beta * e[1] - prm.score_gamma * e[2]
+    obj = {k: ({int(unit_obj[k])} if unit_obj[k] > 0 else set()) for k in range(1, K + 1)}
+    vetoed, pairs_vetoed = 0, set()
+    ver = {k: 0 for k in range(1, K + 1)}
+    heap = [(-cost(e), u, v, 0, 0) for u in range(1, K + 1) for v, e in adj[u].items() if u < v and cost(e) > 0]
+    heapq.heapify(heap)
+    rep = np.arange(K + 1)
+    members = {k: [k] for k in range(1, K + 1)}
+    log, step = [], 0
+    while heap:
+        nc, a, b, va, vb = heapq.heappop(heap)
+        if a not in ver or b not in ver or ver[a] != va or ver[b] != vb:
+            continue
+        if obj[a] and obj[b] and obj[a] != obj[b]:
+            vetoed += 1
+            pairs_vetoed.add((a, b))
+            continue
+        log.append((step, a, b, -nc, 0))
+        step += 1
+        keep_r, drop_r = min(a, b), max(a, b)
+        del adj[keep_r][drop_r]
+        for x, e in adj.pop(drop_r).items():
+            if x == keep_r:
+                continue
+            del adj[x][drop_r]
+            if x in adj[keep_r]:
+                f = adj[keep_r][x]
+                for j in range(len(f)):
+                    f[j] += e[j]
+            else:
+                adj[keep_r][x] = list(e)
+                adj[x][keep_r] = adj[keep_r][x]
+        members[keep_r] += members.pop(drop_r)
+        for m in members[keep_r]:
+            rep[m] = keep_r
+        obj[keep_r] |= obj.pop(drop_r)
+        del ver[drop_r]
+        ver[keep_r] += 1
+        for x in sorted(adj[keep_r]):
+            c = cost(adj[keep_r][x])
+            if c > 0:
+                lo_, hi_ = min(keep_r, x), max(keep_r, x)
+                heapq.heappush(heap, (-c, lo_, hi_, ver[lo_], ver[hi_]))
+    if rec is not None:
+        rec.update(vetoed_pops=vetoed, vetoed_region_pairs=len(pairs_vetoed), units_with_object=int((unit_obj[1:] > 0).sum()))
+    return rep, np.array(log, np.float64).reshape(-1, 5), dict(merge=len(log), cannot_link=0, appearance_veto=0)
+
+
+def _build_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline import config as CF
+    from edge_pipeline import pipeline as PL
+    from edge_pipeline import regions as RE
+    from edge_pipeline import regions_v5 as R5
+    from edge_pipeline import writer as WR
+    arm, setname, stem, out_dir = job
+    R5.CSCORES = SRC.OUT / "phase8f" / "cscores"
+    rec = {}
+    if arm in ("sam", "sam_merge_empty"):
+        units_new = np.load(OUT / "s1" / f"{stem}.npz")["units"].astype(np.int32) if arm == "sam" else None
+        lab = np.load(OUT / "partition" / f"{stem}.npz")["label"]
+        orig = RE.load_s1
+
+        def hooked(stem_, prm, inputs, root=None):
+            units, key = orig(stem_, prm, inputs, root)
+            return (units_new if units_new is not None else units), key
+        RE.load_s1 = hooked
+
+        def merge_hook(units, R, im, prm, base=None, T=None):
+            K = int(units.max())
+            uo = np.zeros(K + 1, np.int64)
+            if arm == "sam":                              # a unit's dominant object: the object holding >= 80% of its pixels
+                M = int(lab.max()) + 1
+                kk, kc = np.unique(units.ravel().astype(np.int64) * M + lab.ravel(), return_counts=True)
+                area = np.bincount(units.ravel(), minlength=K + 1)
+                for u_, o_, c_ in zip(kk // M, kk % M, kc):
+                    if o_ > 0 and c_ >= 0.8 * area[u_]:
+                        uo[u_] = o_
+            return gaec_objveto(units, R, im, prm, base, T, uo, rec)
+        RE.merge_gaec = merge_hook
+    cfg = CF.load(C3CFG)
+    run = PL.run(cfg, setname, stem)
+    b = WR.bundle_from_run(run, cfg, created=CREATED)
+    b.write(out_dir)
+    with np.load(Path(out_dir) / f"{stem}.npz") as z:
+        na = {k: z[k] for k in z.files}
+    with np.load(C3B / f"{stem}.npz") as z:
+        oa = {k: z[k] for k in z.files}
+    same = lambda k: k in na and k in oa and na[k].dtype == oa[k].dtype and na[k].shape == oa[k].shape and na[k].tobytes() == oa[k].tobytes()
+    differ = sorted(k for k in set(na) | set(oa) if not same(k))
+    region = lambda k: k.startswith("region/") or k == "group_ids"
+    allowed = (lambda k: False) if arm == "sam_merge_empty" else region
+    return dict(arm=arm, stem=stem, differ=differ, unexpected=[k for k in differ if not allowed(k)], w_identical=all(k not in differ for k in W_SET),
+                relaxed_sha256=hashlib.sha256(np.ascontiguousarray(run.out.relaxed).tobytes()).hexdigest(), record=rec,
+                n_regions=int(len(np.unique(na["group_ids"]))), n_units=int(na["region/s1_units"].max()))
+
+
+def cmd_bundles(a):
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    sn = {s: st for st, s in SRC.jobs_42() + SRC.jobs_38()}
+    jobs = [(arm, sn[s], s, str(OUT / "bundles" / arm)) for arm in ("sam_merge_empty", "sam") for s in a.stems]
+    with ProcessPoolExecutor(min(6, len(jobs)), mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = list(ex.map(_build_one, jobs))
+    ok_empty = all(not r["differ"] for r in res if r["arm"] == "sam_merge_empty")
+    ok_sam = all(not r["unexpected"] and r["w_identical"] for r in res if r["arm"] == "sam")
+    out = dict(header=HEADER, gate=dict(empty_copy_equals_configuration_3=ok_empty, sam_only_regions_differ=ok_sam, pass_=bool(ok_empty and ok_sam)), rows=res)
+    (OUT / "bundles.json").write_text(json.dumps(out, indent=1))
+    for r in res:
+        print(r["arm"], r["stem"], "unexpected", r["unexpected"], "w same", r["w_identical"], "regions", r["n_regions"], "units", r["n_units"], r["record"])
+    print("gate", out["gate"])
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["step0"])
+    ap.add_argument("cmd", choices=["step0", "partition", "bundles"])
+    ap.add_argument("--stems", nargs="*", default=list(SMOKE))
     a = ap.parse_args()
-    dict(step0=cmd_step0)[a.cmd](a)
+    dict(step0=cmd_step0, partition=cmd_partition, bundles=cmd_bundles)[a.cmd](a)
 
 
 if __name__ == "__main__":

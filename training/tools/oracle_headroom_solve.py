@@ -52,6 +52,8 @@ def stems48():
 
 
 def bundle_dir(arm):
+    if arm in ("sam_tb", "sam_notb"):
+        return CM.EDGE / "outputs" / "sam_regions" / "bundles" / "sam"
     if arm in ("pd_isolate",):
         return EOUT / "bundles" / "pb_both"
     if arm in ("pd_nomerge", "pd_rangesplit", "pd_largeanchor", "pe_norelax", "pe_median", "pe_both", "pf_tb_frozen", "pf_tb_range"):
@@ -137,7 +139,7 @@ def cmd_solve(a):
         Pf = PP.ParamProblem(*args, kind="an_bg", device="cuda", dtype=torch.float32)
         Pg = Pp = PP.ParamProblem(*args, kind="an_bg", device="cuda")
         tb = None
-        if arm in ("pf_tb_frozen", "pf_tb_range"):
+        if arm in ("pf_tb_frozen", "pf_tb_range", "sam_tb"):
             tb = apply_tiebreak(Pf, li["regions"])
             apply_tiebreak(Pg, li["regions"])
         t0 = time.time()

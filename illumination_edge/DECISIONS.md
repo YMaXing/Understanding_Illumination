@@ -8644,3 +8644,58 @@ and gate it.
   - The 1,024 of 2,831 masks under 0.95 stay in. 0.95 is the SAM library's default, which is not this generator's.
 - **Recorded** in METRICS.md "SAM object regions, ruling 1" before step 0. Step 0 then runs as registered, and the
   smoke test only if its gate passes.
+
+## 2026-12-01: SAM object regions: step-0 gate passes at floor 0.1%; smoke test meets the positive signal; better arm = no tie-breaker (CONFIGURATION, NOT ORACLE; branch training)
+
+**Header:** CONFIGURATION, NOT ORACLE. A method candidate on configuration 3; grader pairs and labels only evaluate
+and gate it.
+
+- **Step 0 verdict: gate passes at 0.1%** (re-dump gate reported, with the two accepted 1-px images).
+  - Coverage of non-clutter labelled contour length within 2 px of an object boundary:
+    - at 0.5%: material 0.429, shadow 0.223 (fails on material);
+    - at 0.1%: material 0.577, shadow 0.245 (passes; margin 0.333). **Chosen floor: 0.1%.**
+  - The 42 / the 38 at 0.1%, non-clutter: material 0.586 / 0.566, shadow 0.320 / 0.132.
+  - Clutter contours, at 0.1%: material 0.052, shadow 0.042.
+  - **Shadow-split risk at 0.1%:** 9 of 64, 13 of 69 and 19 of 45 shadow pairs have their endpoints in different
+    objects on baskar_akilan_047, acharya_mrudula_076 and taiwei_cui_097. Pixels in an object: 0.986, 0.953, 0.725.
+- **Arms built:**
+  - **S1 rebuilt** with the object-boundary pixels at fmax (tools/sam_s1.py, s1_worker's h-loop copied line for line,
+    checked by diff). With no extra ridge it reproduces the cached units byte for byte on all 3 images. Units: 303 →
+    354, 1,217 → 1,245, 583 → 612.
+  - **Merger:** GAEC copy with the dominant-object veto. The empty-veto copy equals configuration 3's bundle byte for
+    byte; the SAM bundles differ only in region/\* and group_ids (w and the relaxed set identical).
+    - Regions: 43 → 67, 424 → 462, 121 → 163.
+    - Vetoed merges (distinct region pairs / contraction attempts): 224 / 1,272, 240 / 937, 187 / 670.
+  - **Solves** at R_PAD 1,280 in the solve process (padding inert; as Part D's no-merge arm). The tie-breaker arm
+    uses Part F's mechanism.
+- **Smoke results** (against frozen; Split τ\* / 0.10; ER_m and ER_i at τ\*):
+
+  | Image | Frozen | SAM + tie-breaker | SAM, no tie-breaker |
+  |---|---|---|---|
+  | baskar_akilan_047 | 0.554 / 0.836; ER_m 0.984, ER_i 0.125 | 0.521 / 0.867; 0.871, 0.172 | 0.514 / 0.867; 0.871, 0.156 |
+  | acharya_mrudula_076 | 0.424 / 0.664; 0.686, 0.162 | 0.436 / 0.661; 0.579, 0.294 | 0.422 / 0.661; 0.564, 0.279 |
+  | taiwei_cui_097 | 0.387 / 0.654; 0.685, 0.089 | 0.280 / 0.608; 0.315, 0.244 | 0.289 / 0.642; 0.333, 0.244 |
+
+  - **Material flips at τ\*:** tie-breaker +7 / −0, +29 / −14, +24 / −4; no tie-breaker +7 / −0, +31 / −14, +24 / −5.
+  - **Shadow flips at τ\*:** +1 / −4, +4 / −13, +3 / −10; and +1 / −3, +4 / −12, +3 / −10.
+  - **Full leaks at τ\*:** 36 → 18, 27 → 17, 10 → 3 (tie-breaker); 36 → 18, 27 → 17, 10 → 2.
+  - **Failing material pairs fixed:** 60 / 194 and 62 / 194.
+- **Positive signal (verbatim: "material failure at τ\* drops by ≥ 0.10 on at least 2 of 3 images and Split at τ\*
+  improves on at least 2 of 3"): met by both arms.**
+  - ER_m drops on 3 of 3 in both arms.
+  - Split improves on 2 of 3 (tie-breaker) and 3 of 3 (no tie-breaker).
+- **Better arm** (registered: the larger mean Split gain at τ\*): **no tie-breaker**, +0.047, against +0.043.
+- **Risk shown:** shadow failure at τ\* rises on all 3 images in both arms (the dappled-light risk the shadow-split
+  count foresaw).
+- **Next, as registered:** the no-tie-breaker arm on all 60 train images.
+  - **Reading (mine):** the train baseline is configuration 3's 20k snapshot, the frozen per-image optimum at the cap,
+    as Part L2 used. On the 3 smoke images the fresh frozen solve equals the snapshot's outcomes exactly.
+- **Outputs** (SHA-256):
+  - edge_pipeline/outputs/sam_regions/step0.json `6f0557905ce62cf60d91619a2bb88cf6ef7bc2de47f4197f48ab29baec53019c`;
+  - partition/partition.json `af7179699bf64a5ff1ed7eacfe8e7b454f4c3e0842213c5fd0e649c7f45eb892`;
+  - s1/s1.json `1680396e2791079f2d3af803ef195a021d831e734bea943bd208f8e885d89182`;
+  - bundles.json `a0e98b4f17486339f18cf1dfb598cde81096a810933cc02b24d5cbb76542ac00`;
+  - training/outputs/oracle_headroom/arms_sam_smoke.json
+    `6f07f0f2e13fa5c10b22d57e7c51e93b21f2d3e532abbe33bab4c419f0908983`;
+  - rows/sam_tb.json `764ffb8c6975b89b61a5d67b883958758cf9cb053e93c64040d2e2504b56b77b`;
+  - rows/sam_notb.json `a213ed1321331f5c6b88d958a1c97f9dbf2fd7c5b19f9035ac686331268e7ae0`.
