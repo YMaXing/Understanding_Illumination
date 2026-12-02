@@ -3069,3 +3069,40 @@ evaluate.
   - **Adoption (the existing rule):** adopt only if Split at τ\* improves by ≥ 0.02 with material failure down; then
     confirm on val (with and without taiwei_cui_084), same sign on the 42 and the 38.
   - Each verdict is written to DECISIONS.md.
+
+### SAM soft penalty, finish (owner, 2026-12-02; registered before any run)
+
+**Header for every report and output:** CONFIGURATION, NOT ORACLE. The β\* derivation reads grader pairs (step 1's
+boundary set) to choose a single scalar on train only, as the earlier percentiles chose β from label-free rows.
+
+- **Adoption rule (unchanged):** Split at τ\* improves by ≥ 0.02 on train with material failure down. Then confirm
+  on val (with and without taiwei_cui_084), with the same sign on the 42 and the 38.
+- **Step A: two more β on all 60 train images.**
+  - **β\*:** from step 1's boundary set, every fixed-material and broken-shadow pair whose segment meets an object
+    boundary (179 material and 272 shadow).
+    - **The row:** the SAM-S1 unit pair (u, v) whose crack the segment crosses nearest that boundary pixel,
+      within ±2 px along the segment. A pair with no such crossing is counted and left out.
+    - **The row's cost:** c = A − 4·R − 0.5·T in the merger's own terms (regions.gaec_weights on configuration 3's
+      unit statistics for the SAM-S1 units, and T from step_logit_term with the frozen cache), with no penalty.
+    - **Blocked at β:** 0.5·β ≥ c (rows with c ≤ 0 do not merge at row level and count as blocked at every β).
+    - **β\*** maximises (share of material rows blocked) − (share of shadow rows blocked) over β ≥ 0, with ties going
+      to the smallest β.
+    - **Reading (mine), flagged:** this is a row-level proxy. GAEC contracts regions, whose edges sum their rows'
+      A, R and T.
+  - **β95:** the 95th percentile of |T| over the term-carrying RAG rows of configuration 3 on the 60 train images,
+    the same population as the earlier percentiles.
+  - **The arms:** the soft arm (SAM-S1 barrier, penalty β × [dominant objects differ] in T) at β\* and β95. 49.5 is
+    the existing run.
+  - **β is selected among 49.5, β\* and β95 by Split at τ\*.**
+  - If the selected β passes the rule, go to val and skip step B.
+- **Step B, only if step A's best Split improvement is between 0.010 and 0.020:**
+  - **q = 0.75 alone:** configuration 3's regions, w and eligibility, with the solver's pinball q = 0.75.
+  - **q = 0.75 with the soft penalty at the step-A β:** the soft-arm bundles at that β, with q = 0.75.
+  - Same adoption rule.
+- **Reported for every arm:** material and shadow failure, Split at τ\* and 0.10, and full leaks (grader bin_wide
+  "full_leak" on failing eligible material pairs at τ\*), on the 60, the 42 and the 38.
+- **Val (only if an arm passes the train rule):**
+  - the 20 val images' SAM masks (the same generator; re-dump against the cache), partitions, SAM-S1 units and
+    bundles at the passing arm's settings;
+  - val solves at cap 20,000, against configuration 3's 20k snapshot on val.
+- **If nothing passes, stop and report.** Each verdict is written to DECISIONS.md.
