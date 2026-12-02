@@ -8699,3 +8699,42 @@ and gate it.
     `6f07f0f2e13fa5c10b22d57e7c51e93b21f2d3e532abbe33bab4c419f0908983`;
   - rows/sam_tb.json `764ffb8c6975b89b61a5d67b883958758cf9cb053e93c64040d2e2504b56b77b`;
   - rows/sam_notb.json `a213ed1321331f5c6b88d958a1c97f9dbf2fd7c5b19f9035ac686331268e7ae0`.
+
+## 2026-12-01: SAM object regions, train run: NOT ADOPTED (Split at τ\* worse; shadow failure up) (CONFIGURATION, NOT ORACLE; branch training)
+
+**Header:** CONFIGURATION, NOT ORACLE.
+
+- **Run:** the better smoke arm (SAM regions, no tie-breaker; floor 0.1%) on all 60 train images, cap 20,000, R_PAD
+  1,280 in the solve process.
+  - **Gates:**
+    - Re-dumped label maps: 58 of 60 byte-identical to the cache, the 2 differing being ruling 1's.
+    - S1 rebuild with no extra ridge reproduces the cached units on 60 of 60.
+    - Bundles: the empty-veto copy equals configuration 3 on 60 of 60; the SAM bundles differ only in region/\* and
+      group_ids.
+    - The 3 smoke bundles rebuilt byte-identical.
+  - **Baseline:** configuration 3's 20k snapshot (train Split τ\* 0.368, as Part M recorded).
+- **Train, 60 images** (configuration 3 → SAM regions; paired image-bootstrap 95% CI on SAM − configuration 3):
+
+  | | Split τ\* | ER_m τ\* | ER_i τ\* | Split τ 0.10 |
+  |---|---|---|---|---|
+  | All 60 | 0.368 → 0.381 (+0.013 [−0.012, +0.041]) | 0.553 → 0.476 | 0.184 → 0.287 | 0.674 → 0.676 (+0.002 [−0.015, +0.021]) |
+  | The 42 (32) | 0.359 → 0.370 (+0.010) | 0.530 → 0.447 | 0.189 → 0.292 | 0.643 → 0.641 |
+  | The 38 (28) | 0.405 → 0.426 (+0.022) | 0.635 → 0.577 | 0.174 → 0.276 | 0.748 → 0.760 |
+
+- **Adoption rule (verbatim: "adopt only if Split at τ\* improves by ≥ 0.02 on train with material failure down, then
+  confirm on val ..."): fails.**
+  - Material failure is down (−0.077), but Split at τ\* is worse by 0.013, not better by ≥ 0.02.
+  - Not adopted. Val is not run.
+- **Reading (mine):**
+  - The object partition does what it was meant to on material edges: −0.077 ER_m on train, and the smoke images'
+    full leaks halved.
+  - It costs more on shadows (+0.103 ER_i): SAM masks follow cast shadows, the risk step 0's shadow-split count showed.
+  - The net Split is slightly worse, in both sets.
+- **Outputs** (SHA-256):
+  - training/outputs/oracle_headroom/sam_eval_sam_notb_60.json
+    `a6b48429b46d620f1c37767d73acd74d21be450fee88be3d2c6beff5eedef780`;
+  - rows/sam_notb_60.json `ceaf50d8548aaaefd86baa317eedfc5f5be038a2ae83a318a189170d8445b885`;
+  - edge_pipeline/outputs/sam_regions/bundles.json (60) `e2b0389459e529ccf0dd4031191d8fb2193f1637f56347b9daf04b9bfff0ab2b`;
+  - s1/s1.json (60) `18273de0262f7b2d8f5d32e584c2b16533f49d9bfb5df9f4ef03375b8ee8ea92`;
+  - partition/partition.json (60) `0454a5d8883387235350003565bef52f98e3bc2c17c51bb9eb776420dd9edaf6`.
+  - The smoke-run bundle record is kept as bundles_smoke.json.

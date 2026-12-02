@@ -159,11 +159,16 @@ def cmd_grade(a):
     import phase7m_L as ML
     arm = a.arm
     d = x_dir(arm)
-    pool = set(CM.stems("train")) if (a.all60 or a.stems) else set(stems48())
+    if a.val:
+        pool = set(CM.stems("val"))
+    elif a.all60 or a.stems:
+        pool = set(CM.stems("train"))
+    else:
+        pool = set(stems48())
     stems = sorted(p.stem for p in d.glob("*.npz") if p.stem in pool)
     if a.stems:
         stems = [s for s in stems if s in set(a.stems)]
-    g = P7.grader("train", TAUS, images=stems)
+    g = P7.grader("val" if a.val else "train", TAUS, images=stems)
     P = {}
     for s in g.stems:
         x = np.load(d / f"{s}.npz")["x"].astype(np.float64)
@@ -181,7 +186,7 @@ def cmd_grade(a):
                          **{f"fail_{k}": bool(not J[k]["exclusions"] and not J[k]["pass_wide"]) for k in J},
                          **{f"bin_{k}": J[k].get("bin_wide") for k in J}))
     (OUT / "rows").mkdir(parents=True, exist_ok=True)
-    (OUT / "rows" / f"{arm}{'_60' if a.all60 else ''}.json").write_text(json.dumps(dict(arm=arm, stems=g.stems, rows=rows)))
+    (OUT / "rows" / f"{arm}{'_60' if a.all60 else '_val' if a.val else ''}.json").write_text(json.dumps(dict(arm=arm, stems=g.stems, rows=rows)))
     print(arm, len(g.stems), "images", len(rows), "pairs")
 
 
@@ -1053,12 +1058,52 @@ def cmd_partf_report(a):
     print(json.dumps({k: v for k, v in out.items() if k != "fixed_pairs"}, indent=1, default=float))
 
 
+def cmd_sam_eval(a):
+    """SAM object regions: the arm against configuration 3's snapshot on a split (rows <arm>_<tag> vs snapshot_<tag>):
+    Split, ER_m, ER_i at τ* and 0.10, with paired image-bootstrap CIs; the 42 and the 38; val also without 084."""
+    import sweep_grade as SG
+    A = load_rows(f"{a.arm}_{a.tag}")
+    B = load_rows(f"snapshot_{a.tag}")
+    P5 = json.loads((CM.EDGE / "outputs" / "sizing" / "records.json").read_text())
+    set_of = {x["stem"]: ("the 38" if x["set"] == "draw54" else "the 42") for x in P5}
+    rA, rB = {r["id"]: r for r in A["rows"]}, {r["id"]: r for r in B["rows"]}
+    ids = [i for i in rB if i in rA]
+
+    def er(rows, k, t):
+        e = [r for r in rows if r["kind"] == k and r[f"elig_{t}"]]
+        return (sum(r[f"fail_{t}"] for r in e) / len(e)) if e else float("nan")
+
+    def block(sel_img):
+        imgs = sorted({rB[i]["image"] for i in ids if sel_img(rB[i]["image"])})
+        RA = [rA[i] for i in ids if sel_img(rA[i]["image"])]
+        RB = [rB[i] for i in ids if sel_img(rB[i]["image"])]
+        out = dict(n_images=len(imgs))
+        for t in ("0.30", "0.10"):
+            f = lambda rows: [dict(image=r["image"], kind=r["kind"], eligible=r[f"elig_{t}"], fail=r[f"fail_{t}"]) for r in rows]
+            sA = (er(RA, "i", t) + er(RA, "m", t)) / 2
+            sB = (er(RB, "i", t) + er(RB, "m", t)) / 2
+            out[t] = dict(split=[sB, sA], ER_m=[er(RB, "m", t), er(RA, "m", t)], ER_i=[er(RB, "i", t), er(RA, "i", t)],
+                          paired_split_diff=SG.paired_split_diff(f(RA), f(RB), imgs, seed=0, B=2000))
+        return out
+    res = dict(header=CONFIG_HEADER, arm=a.arm, split_name=a.tag, all=block(lambda s: True),
+               the_42=block(lambda s: set_of[s] == "the 42"), the_38=block(lambda s: set_of[s] == "the 38"))
+    if a.tag == "val":
+        res["without_084"] = block(lambda s: s != "taiwei_cui_084")
+    al = res["all"]["0.30"]
+    gain = al["split"][0] - al["split"][1]
+    res["train_rule"] = dict(split_gain_tau_star=gain, er_m_change=al["ER_m"][1] - al["ER_m"][0],
+                             passes=bool(gain >= 0.02 and al["ER_m"][1] < al["ER_m"][0])) if a.tag == "60" else None
+    (OUT / f"sam_eval_{a.arm}_{a.tag}.json").write_text(json.dumps(res, indent=1, default=float))
+    print(json.dumps(res, indent=1, default=float))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report", "unrelax_inputs", "partc_inspect", "partc_report", "purity", "partd_regions", "partd_report", "composition", "partd2_inputs", "energy", "arms_report", "partf_report"])
+    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report", "unrelax_inputs", "partc_inspect", "partc_report", "purity", "partd_regions", "partd_report", "composition", "partd2_inputs", "energy", "arms_report", "partf_report", "sam_eval"])
     ap.add_argument("--all60", action="store_true")
     ap.add_argument("--rpad", type=int, default=None)
     ap.add_argument("--header", default=None)
+    ap.add_argument("--val", action="store_true")
     ap.add_argument("--arm")
     ap.add_argument("--arms", nargs="*")
     ap.add_argument("--stems", nargs="*", default=None)
@@ -1069,7 +1114,7 @@ def main():
     dict(solve=cmd_solve, grade=cmd_grade, coverage=cmd_coverage, compare=cmd_compare, parta=cmd_parta, partb_report=cmd_partb_report,
          unrelax_inputs=cmd_unrelax_inputs, partc_inspect=cmd_partc_inspect, partc_report=cmd_partc_report,
          purity=cmd_purity, partd_regions=cmd_partd_regions, partd_report=cmd_partd_report,
-         composition=cmd_composition, partd2_inputs=cmd_partd2_inputs, energy=cmd_energy, arms_report=cmd_arms_report, partf_report=cmd_partf_report)[a.cmd](a)
+         composition=cmd_composition, partd2_inputs=cmd_partd2_inputs, energy=cmd_energy, arms_report=cmd_arms_report, partf_report=cmd_partf_report, sam_eval=cmd_sam_eval)[a.cmd](a)
 
 
 if __name__ == "__main__":
