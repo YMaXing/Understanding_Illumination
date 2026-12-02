@@ -54,7 +54,7 @@ def stems48():
 def bundle_dir(arm):
     if arm in ("sam_tb", "sam_notb"):
         return CM.EDGE / "outputs" / "sam_regions" / "bundles" / "sam"
-    if arm in ("soft_b50", "soft_b75", "soft_b90"):
+    if arm in ("soft_b50", "soft_b75", "soft_b90", "soft_bstar", "soft_b95"):
         return CM.EDGE / "outputs" / "sam_regions" / "bundles" / arm
     if arm in ("pd_isolate",):
         return EOUT / "bundles" / "pb_both"

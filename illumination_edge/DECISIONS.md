@@ -8807,3 +8807,47 @@ and gate it.
   - edge_pipeline/outputs/sam_regions/beta.json `e783b0e53a3e4d0389321d5934ca225bab8112d04f471537c45bd766d0506990`;
   - soft_smoke.json `51725c1a37f7b8da45556f17691f1f717b9db32a1ee5cf63e2f3e7ba58b591a0`;
   - soft_train60.json `e7e3feb136b080801d57f7a7c7d321690158b0a7910c9fde669aa0a6231d3f66`.
+
+## 2026-12-02: SAM soft penalty, finish: step A selects β 49.5 (gain 0.0096), NOT ADOPTED; step B not run (gain under 0.010); stop (CONFIGURATION, NOT ORACLE; branch training)
+
+**Header:** CONFIGURATION, NOT ORACLE. β\* reads grader pairs on train only, to choose one scalar.
+
+- **Registered** before any run (39398f4).
+- **β95** = 76.21, the 95th percentile of |T| over the same 42,180 rows. The recomputed 50th, 75th and 90th
+  percentiles reproduce exactly.
+- **β\*** = 22.10 from step 1's boundary rows (156 material, 258 shadow; 23 / 14 had no unit crossing within 2 px).
+  - At β\*: 58.3% of material rows and 7.8% of shadow rows are blocked (margin 0.506).
+  - At 49.5: 66.0% and 24.4%.
+  - Median β needed: material 6.75, shadow 120.1.
+- **Train, 60 images** (configuration 3's snapshot → soft arm; paired 95% CI on the Split change):
+
+  | β | Split τ\* | ER_m τ\* | ER_i τ\* | Split τ 0.10 | Full leaks τ\* |
+  |---|---|---|---|---|---|
+  | configuration 3 | 0.368 | 0.553 | 0.184 | 0.674 | 212 |
+  | β\* 22.10 | 0.363 (−0.0059 [−0.018, +0.005]) | 0.552 | 0.173 | 0.669 | 205 |
+  | **49.50 (selected)** | 0.359 (−0.0096 [−0.022, +0.003]) | 0.537 | 0.180 | 0.669 | 193 |
+  | β95 76.21 | 0.370 (+0.0011 [−0.014, +0.017]) | 0.537 | 0.202 | 0.669 | 187 |
+
+  - The 42 / the 38, Split τ\*: β\* 0.357 / 0.388; 49.5 0.351 / 0.388; β95 0.359 / 0.406.
+- **Selection** among 49.5, β\* and β95 by Split at τ\*: **49.5**.
+- **Adoption rule (verbatim):** fails. The gain is 0.0096 < 0.02, with ER_m down by 0.016.
+- **Step B** ("only if step A's best Split improvement is between 0.010 and 0.020"): **not run**. The best is 0.0096,
+  under 0.010.
+- **Nothing passes: stopped and reported**, as registered. Val is not run.
+- **Process note:** the β\* solve process hung on visaria_keval_018 for 30 minutes (CPU busy, GPU idle) after 55 of 60
+  images. It was stopped by PID and the 5 remaining images were rerun.
+  - visaria_keval_018 then solved in 164 s with relative gap 0.10, the poorest convergence in the arm. The other 4
+    solved normally.
+  - Every one of the 60 images was solved once, at the same cap and settings.
+- **Reading (mine):**
+  - Split improves with β up to about 49.5, then worsens: shadow failure rises from β95 on.
+  - The soft penalty's best is a 0.0096 gain, and its CI includes 0.
+- **Outputs** (SHA-256):
+  - training/outputs/oracle_headroom/sam_eval_soft_bstar_60.json `bc6286d535f79ac82447186cb9d28a344ea8f819de8023ca3413e662b9fe049d`;
+  - sam_eval_soft_b95_60.json `d6121c68354cee7cb22cf36691a81d55228d9a71cb23d71225ca2fc2a7536784`;
+  - rows/soft_bstar_60.json `c558f7b7ac51a828ed3235837775e027196d0d45e09c1f8078fd52be29867069`;
+  - rows/soft_b95_60.json `b675bb72ec1c6a45ac2332f4fec2ce8e2c76e01b8bbce9b31c1899f11c138c08`;
+  - edge_pipeline/outputs/sam_regions/betastar.json `dbed2896ee5f8725a35fea32995e2e62907ba41320257b0feaa0d5094d45b461`;
+  - beta.json (with β95) `bb725ca0a2670ee1a225789d61ddb6184603ef18b15be492b85109020dde0048`; the first version is
+    kept as beta_v1.json;
+  - soft_stepA60.json `c6df4e12b476a5df6ed0a7887fe64266607a7bc3ab313105cb374d44d45408a1`.

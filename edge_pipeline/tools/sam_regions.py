@@ -438,7 +438,7 @@ def cmd_beta(a):
     with ProcessPoolExecutor(10, mp_context=multiprocessing.get_context("spawn")) as ex:
         res = list(ex.map(_t_rows, [(sn[s], s) for s in train]))
     allT = np.concatenate([np.asarray(v) for _, v in res])
-    b = dict(zip(("b50", "b75", "b90"), np.percentile(allT, [50, 75, 90]).tolist()))
+    b = dict(zip(("b50", "b75", "b90", "b95"), np.percentile(allT, [50, 75, 90, 95]).tolist()))
     out = dict(header=HEADER, n_rows=int(len(allT)), n_images=len(res), beta=b)
     (OUT / "beta.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
@@ -506,6 +506,8 @@ def cmd_soft(a):
     sn = {s: st for st, s in SRC.jobs_42() + SRC.jobs_38()}
     B = json.loads((OUT / "beta.json").read_text())["beta"]
     betas = {"soft_b0": 0.0, **{f"soft_{k}": v for k, v in B.items()}}
+    if (OUT / "betastar.json").exists():
+        betas["soft_bstar"] = json.loads((OUT / "betastar.json").read_text())["beta_star"]
     arms = a.arms or list(betas)
     jobs = [(arm, betas[arm], sn[s], s, str(OUT / "bundles" / arm)) for arm in arms for s in a.stems]
     with ProcessPoolExecutor(min(10, len(jobs)), mp_context=multiprocessing.get_context("spawn")) as ex:
@@ -518,15 +520,111 @@ def cmd_soft(a):
     print("gate", gate)
 
 
+def _rows_one(job):
+    """SAM-S1 units, configuration 3's merger inputs (no penalty): per RAG row (u, v, A, R, T, c)."""
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline import config as CF
+    from edge_pipeline import pipeline as PL
+    from edge_pipeline import regions as RE
+    from edge_pipeline import regions_v5 as R5
+    setname, stem = job
+    R5.CSCORES = SRC.OUT / "phase8f" / "cscores"
+    units_new = np.load(OUT / "s1" / f"{stem}.npz")["units"].astype(np.int32)
+    if not hasattr(RE, "_orig_load_s1"):
+        RE._orig_load_s1 = RE.load_s1
+    if not hasattr(RE, "_orig_merge_gaec"):
+        RE._orig_merge_gaec = RE.merge_gaec
+    o1, om = RE._orig_load_s1, RE._orig_merge_gaec
+    cap = {}
+
+    def h1(stem_, prm, inputs, root=None):
+        u, k = o1(stem_, prm, inputs, root)
+        return units_new, k
+
+    def hm(units, R, im, prm, base=None, T=None):
+        AR = RE.gaec_weights(R, base if base is not None else RE.unit_stats(units, im, prm), prm, T)
+        cap.update(R=R[:, :2].copy(), AR=AR.copy(), beta=prm.beta, gamma=prm.score_gamma, units=units.copy())
+        return om(units, R, im, prm, base, T)
+    RE.load_s1, RE.merge_gaec = h1, hm
+    PL.run(CF.load(C3CFG), setname, stem)
+    AR = cap["AR"]
+    T = AR[:, 2] if AR.shape[1] > 2 else np.zeros(len(AR))
+    c = AR[:, 0] - cap["beta"] * AR[:, 1] - cap["gamma"] * T
+    return stem, dict(R=cap["R"], c=c, gamma=cap["gamma"], units=cap["units"])
+
+
+def cmd_betastar(a):
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    G = json.loads((OUT / "gate1.json").read_text())["pairs"]
+    S = {r["id"]: r for r in json.loads((TROWS / "snapshot_60.json").read_text())["rows"]}
+    use = [g for g in G if g["status"] != "no object boundary on segment"]
+    sn = {s: st for st, s in SRC.jobs_42() + SRC.jobs_38()}
+    stems = sorted({g["image"] for g in use})
+    with ProcessPoolExecutor(10, mp_context=multiprocessing.get_context("spawn")) as ex:
+        RW = dict(ex.map(_rows_one, [(sn[s], s) for s in stems]))
+    recs = []
+    for g in use:
+        s = g["image"]
+        r = S[g["id"]]
+        W_ = RW[s]
+        units = W_["units"]
+        H, W = units.shape
+        with np.load(OUT / "partition" / f"{s}.npz") as z:
+            B = z["boundary"].astype(bool)
+        a_ = np.array([r["ay"], r["ax"]], float)
+        b_ = np.array([r["by"], r["bx"]], float)
+        L = float(np.linalg.norm(b_ - a_))
+        t = np.arange(0, L + 1e-9, 0.5)
+        pts = np.rint(a_[None] + t[:, None] * (b_ - a_)[None] / max(L, 1e-9)).astype(int)
+        pts[:, 0] = np.clip(pts[:, 0], 0, H - 1)
+        pts[:, 1] = np.clip(pts[:, 1], 0, W - 1)
+        on = B[pts[:, 0], pts[:, 1]]
+        j = np.flatnonzero(on)[np.argmin(np.abs(t[on] - L / 2))]
+        uu = units[pts[:, 0], pts[:, 1]]
+        ch = np.flatnonzero(uu[1:] != uu[:-1])
+        rec = dict(id=g["id"], image=s, kind=g["kind"], set=g["set"])
+        if not len(ch):
+            rec["status"] = "no unit crossing"
+        else:
+            k = ch[np.argmin(np.abs(t[ch] + 0.25 - t[j]))]
+            if abs(t[k] + 0.25 - t[j]) > 2.0:
+                rec["status"] = "no unit crossing within 2 px"
+            else:
+                u, v = sorted((int(uu[k]), int(uu[k + 1])))
+                idx = np.flatnonzero((W_["R"][:, 0] == u) & (W_["R"][:, 1] == v))
+                if not len(idx):
+                    rec["status"] = "crossing not a RAG row"
+                else:
+                    c = float(W_["c"][idx[0]])
+                    rec.update(status="ok", c=c, beta_needed=max(0.0, c / W_["gamma"]))
+        recs.append(rec)
+    ok = [r for r in recs if r["status"] == "ok"]
+    m = np.array([r["beta_needed"] for r in ok if r["kind"] == "fixed_material"])
+    sh = np.array([r["beta_needed"] for r in ok if r["kind"] == "broken_shadow"])
+    cand = np.unique(np.concatenate([[0.0], m, sh]))
+    obj = np.array([(m <= b).mean() - (sh <= b).mean() for b in cand])
+    k = int(np.flatnonzero(obj == obj.max())[0])
+    from collections import Counter as Cn
+    out = dict(header=HEADER + " beta* reads grader pairs on train only, to choose one scalar.",
+               beta_star=float(cand[k]), objective=float(obj[k]), blocked_material=float((m <= cand[k]).mean()), blocked_shadow=float((sh <= cand[k]).mean()),
+               n_material=int(len(m)), n_shadow=int(len(sh)), counts={f"{a_} | {b_}": v for (a_, b_), v in Cn((r["kind"], r["status"]) for r in recs).items()},
+               at_49_5=dict(blocked_material=float((m <= 49.5).mean()), blocked_shadow=float((sh <= 49.5).mean())),
+               median_beta_needed=dict(material=float(np.median(m)), shadow=float(np.median(sh))))
+    (OUT / "betastar.json").write_text(json.dumps(dict(out, rows=recs), indent=1, default=float))
+    print(json.dumps(out, indent=1, default=float))
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["step0", "partition", "bundles", "gate1", "beta", "soft"])
+    ap.add_argument("cmd", choices=["step0", "partition", "bundles", "gate1", "beta", "soft", "betastar"])
     ap.add_argument("--arms", nargs="*", default=None)
     ap.add_argument("--tag", default="smoke")
     ap.add_argument("--stems", nargs="*", default=list(SMOKE))
     a = ap.parse_args()
-    dict(step0=cmd_step0, partition=cmd_partition, bundles=cmd_bundles, gate1=cmd_gate1, beta=cmd_beta, soft=cmd_soft)[a.cmd](a)
+    dict(step0=cmd_step0, partition=cmd_partition, bundles=cmd_bundles, gate1=cmd_gate1, beta=cmd_beta, soft=cmd_soft, betastar=cmd_betastar)[a.cmd](a)
 
 
 if __name__ == "__main__":
