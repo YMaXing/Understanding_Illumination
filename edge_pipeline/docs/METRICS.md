@@ -2950,3 +2950,74 @@ evaluate them. Smoke test only, on the 3 Part B images.
   - for each fixed pair, its Part E energy-audit class under frozen;
   - the links changed.
 - **Then stop and report.**
+
+## SAM object regions: a method candidate (owner, 2026-12-01; registered before any run)
+
+**Header for every report and output:** CONFIGURATION, NOT ORACLE. It is a method candidate on top of configuration
+3; grader pairs and labels only evaluate it and gate it. The frozen edge detector is not edited. Code:
+`edge_pipeline/tools/sam_regions.py`, `edge_pipeline/tools/sam_dump.py`, `training/tools/sam_regions_solve.py`.
+Outputs: `edge_pipeline/outputs/sam_regions/`, `training/outputs/sam_regions/`.
+
+### The object partition
+
+- **Masks:** the existing SAM 2.1 base-plus masks of the Phase 8j features (prep outputs/phase8j/sam_bplus, made by
+  tools/phase8i_sam.py, facebook/sam2.1-hiera-base-plus @ b7320756).
+  - Its settings: a 32 × 32 point grid; predicted IoU ≥ 0.8; stability ≥ 0.92; box NMS at 0.7; masks ≥ 100 px.
+  - Its cache keeps only the painted label map, in which each pixel carries the smallest kept mask covering it.
+- **Reading (mine), the stability threshold:** "the generator's default threshold" = that generator's own registered
+  value, 0.92. Every kept mask already meets it.
+  - Also reported: how many masks a 0.95 threshold (the SAM library generator's default) would remove.
+- **Re-dump:** each mask's full area cannot be read from the label map, so the same generator is run again on the same
+  8-bit PNGs (prep outputs/phase8i/sam/png). It uses the same code path (sam_dump.py copies phase8i_sam.run, line for
+  line) and the same model on CPU, and also saves each kept mask (packed bits), its area, IoU score and stability.
+  - **Gate:** the re-dump's painted label map equals the cached label map byte for byte on every image. A mismatch
+    stops.
+- **Partition at floor A** (as a fraction of H·W): each pixel goes to the smallest kept mask containing it whose area
+  is ≥ A. A pixel in no such mask belongs to no object (label 0).
+  - Object-partition boundary pixels: pixels with a 4-neighbour of a different label, label 0 included.
+
+### Step 0: gate before any solve
+
+- **(a)** Overlays of the partition (each floor) on baskar_akilan_047, acharya_mrudula_076 and taiwei_cui_097, with
+  the grader's material and shadow pairs drawn on top.
+- **(b)** On the owner's labelled contours (material and shadow only; cues.contours(step.raw) pixels): the fraction of
+  material and of shadow contour length (pooled pixels) within 2 px of an object-partition boundary.
+  - Reported at floors 0.5% and 0.1%, by clutter bin (Phase 8o's primary decile), for the 42's and the 38's images
+    separately and pooled.
+- **(c)** On the 3 images: the number of grader shadow pairs (kind i) whose endpoint pixels fall in different objects
+  (different labels, 0 included). This is the shadow-split risk, diagnostic only.
+- **Gate (verbatim):** run the smoke test only if, at the chosen floor, material coverage is at least 0.50 and shadow
+  coverage at most 0.25 on non-clutter contours. Choose the floor that passes with the larger material-minus-shadow
+  margin. If neither floor passes, stop and report.
+  - **Reading (mine):** "on non-clutter contours" = the non-cluttered labelled contours pooled over the 42 and the 38
+    (pooled length).
+
+### Arms (on top of configuration 3; at the chosen floor)
+
+- **SAM regions + tie-breaker:**
+  - The object-partition boundary pixels join S1's forced-max (ridge) set. S1 is rebuilt by tools/s1_worker.py's own
+    functions with the extra ridge (h 0.5, min_marker_area 16), and nothing else changes in S1.
+  - **The merger** (configuration 3's GAEC, replaced in the build process by a copy with a veto check) refuses to
+    join two regions whose units have different dominant objects.
+    - A unit's dominant object is the object holding ≥ 80% of its pixels, else none. A unit with none is never
+      vetoed.
+    - A region carries the dominant objects of its units, and a contraction is refused if the two regions carry
+      different objects.
+  - Links between different final regions keep w = 1, and relaxation acts only inside regions: Part F's tie-breaker,
+    the same mechanism.
+- **SAM regions, no tie-breaker:** the same, without the stiff inter-region links.
+- **Bundle gate:** w, w_illum_term and mask/unresolved are byte-identical to configuration 3's. The relaxed set is
+  unchanged; only region/\* and group_ids may differ.
+
+### Smoke test, then a full run only on a signal
+
+- **Smoke:** both arms against frozen on the 3 images. Per image:
+  - material and shadow failure, every flip, full-leak changes, Split at τ\* and 0.10;
+  - the fraction of pixels in an object;
+  - the number of vetoed merges.
+- **Positive signal (verbatim):** material failure at τ\* drops by ≥ 0.10 on at least 2 of 3 images and Split at τ\*
+  improves on at least 2 of 3. If not met, stop and report.
+- **If met:** the better arm (the larger mean Split gain at τ\* over the 3) runs on all 60 train images.
+  - **Adoption rule (verbatim):** adopt only if Split at τ\* improves by ≥ 0.02 on train with material failure down,
+    then confirm on val (with and without taiwei_cui_084), same sign on the 42 and the 38.
+  - Each verdict is written to DECISIONS.md.
