@@ -3021,3 +3021,13 @@ Outputs: `edge_pipeline/outputs/sam_regions/`, `training/outputs/sam_regions/`.
   - **Adoption rule (verbatim):** adopt only if Split at τ\* improves by ≥ 0.02 on train with material failure down,
     then confirm on val (with and without taiwei_cui_084), same sign on the 42 and the 38.
   - Each verdict is written to DECISIONS.md.
+
+### SAM object regions, ruling 1 (owner, 2026-12-01; recorded before step 0)
+
+- **Stability:** "stability at or above the generator's default threshold" = the generator's own 0.92 (tools/
+  phase8i_sam.py STAB_T, the setting that produced the 8j masks). Every kept mask meets it, so none is removed by
+  stability.
+- **Re-dump gate:** the re-dump is the partition source (owner, option 1). Its label maps match the cache on 47 of 49
+  images, and differ by one pixel on gade_surabhi_003 and taiwei_cui_076 with identical mask counts. That deviation
+  is recorded in DECISIONS.md and accepted as immaterial.
+  - Step 0 runs as registered, with the re-dump gate reported, not stopping.

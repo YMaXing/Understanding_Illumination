@@ -8631,3 +8631,16 @@ and gate it.
   - `step0.json`: `206096bd28a05d1c9cffa29ed0c6992d8a7e3eb013f02daf386056b9cbdc890d`
   - `dump/jobs.json`: `77d9574684d69d0c4b39cfa1063d9750d63c41440005eb62dbc3ae3060e820d3`
   - The 49 dumps, in dump/.
+
+## 2026-12-01: SAM object regions: owner ruling on the re-dump gate (deviation) and the stability reading (branch training)
+
+- **Deviation from the registered re-dump gate ("a mismatch stops"), owner ruling (option 1):** the re-dump is accepted
+  as the partition source.
+  - Two images differ by one pixel each, gade_surabhi_003 and taiwei_cui_076, with identical mask counts. This is
+    attributed to CPU thread-count variation and accepted as immaterial.
+  - The other 47 of 49 are byte-identical to the cached label maps.
+- **Stability threshold (owner):** "the generator's default" means the generator's own 0.92, the setting that produced
+  the 8j masks. Every kept mask meets it.
+  - The 1,024 of 2,831 masks under 0.95 stay in. 0.95 is the SAM library's default, which is not this generator's.
+- **Recorded** in METRICS.md "SAM object regions, ruling 1" before step 0. Step 0 then runs as registered, and the
+  smoke test only if its gate passes.
