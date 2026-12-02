@@ -8851,3 +8851,62 @@ and gate it.
   - beta.json (with β95) `bb725ca0a2670ee1a225789d61ddb6184603ef18b15be492b85109020dde0048`; the first version is
     kept as beta_v1.json;
   - soft_stepA60.json `c6df4e12b476a5df6ed0a7887fe64266607a7bc3ab313105cb374d44d45408a1`.
+
+## 2026-12-02: SAM arms, severity breakdown: the hard veto meets the proposal threshold on the primary measure (POST-HOC ANALYSIS; not an adoption; branch training)
+
+**Header:** POST-HOC ANALYSIS of existing train solves. Adoption still requires a registered rule and val
+confirmation.
+
+- **Registered** before computing (40d8e2f). No new solve.
+  - The five arms were regraded only to carry the grader's nR. Their pass/fail and bin outcomes are identical to the
+    recorded rows (checked on configuration 3, the hard veto and soft 49.5).
+- **Pairs:** 3,252 eligible material and shadow pairs at τ\* on the 60 train images (nI > 0).
+- **Severity Split** (primary: fractions; improvement = configuration 3 − arm; paired image-bootstrap 95% CI):
+
+  | Arm | Severity Split | Improvement | The 42 / the 38 | Secondary (absolute) | Full leaks |
+  |---|---|---|---|---|---|
+  | configuration 3 | 0.317 | – | – | – | 212 |
+  | **SAM hard veto** | 0.293 | **+0.025 [+0.001, +0.046]** | +0.027 / +0.015 | −0.002 [−0.023, +0.017] | 135 |
+  | soft β 22.1 | 0.312 | +0.005 [−0.002, +0.013] | +0.004 / +0.013 | +0.004 [−0.003, +0.012] | 205 |
+  | soft β 49.5 | 0.303 | +0.014 [+0.006, +0.023] | +0.014 / +0.019 | +0.010 [+0.002, +0.018] | 193 |
+  | soft β 76.2 | 0.304 | +0.014 [+0.003, +0.025] | +0.016 / +0.011 | +0.007 [−0.003, +0.017] | 187 |
+
+  - **Means:** under the hard veto the material leak fraction falls 0.521 → 0.416 and the shadow residual fraction
+    rises 0.114 → 0.169. Soft 49.5: 0.496 and 0.110.
+- **Histograms** (10 bins of 0.1, 0 → 1; counts):
+  - **Material leak fraction:**
+    - configuration 3 [362, 142, 115, 78, 77, 65, 70, 56, 102, 472];
+    - hard veto [424, 217, 141, 107, 79, 74, 66, 59, 82, 290];
+    - soft 49.5 [365, 170, 112, 91, 92, 55, 66, 69, 92, 427].
+  - **Shadow residual fraction:**
+    - configuration 3 [1720, 226, 86, 47, 20, 24, 31, 27, 28, 43];
+    - hard veto [1456, 252, 165, 69, 55, 42, 33, 53, 36, 91];
+    - soft 49.5 [1715, 233, 103, 35, 28, 33, 22, 24, 13, 46].
+  - The hard veto empties the top material bin (472 → 290) and fills the shadow tail.
+- **Pairs that flip at τ\* against configuration 3** (median severity before → after):
+  - **Hard veto:**
+    - material fixed 203: 0.90 → 0.16, of which 33 were full leaks before;
+    - material broken 84: 0.17 → 0.65;
+    - shadow fixed 77: 0.26 → 0.08;
+    - shadow broken 309: 0.04 → 0.39.
+  - **Soft 49.5:** material fixed 103 (0.69 → 0.23), material broken 79 (0.17 → 0.64), shadow fixed 67 (0.32 →
+    0.07), shadow broken 59 (0.05 → 0.22).
+  - **Reading (mine):** the fixed material pairs were mostly heavy leaks (median 0.90 under the hard veto). The
+    broken shadow pairs were clean before (median 0.04), and after are moderate (0.39), not marginal.
+- **Proposal threshold (verbatim: "an arm qualifies if severity Split improves by ≥ 0.02 on train with the CI excluding
+  zero, and with the same sign on the 42 and the 38"):**
+  - **the SAM hard veto qualifies** on the primary measure: +0.025, CI lower bound +0.001, the same sign on both
+    sets;
+  - **no soft arm qualifies** (best +0.014).
+  - **Caveats (mine):**
+    - the CI's lower bound is close to zero;
+    - the secondary (absolute) measure shows no gain for the hard veto;
+    - the pass/fail Split, the registered adoption metric, was worse for it (+0.013).
+  - This is a proposal for the owner to take to Yueren and Prof. Maxwell, not an adoption. Stopped as registered.
+- **Outputs** (SHA-256; training/outputs/oracle_headroom/):
+  - `severity.json` `70f996b0ecfeef6de7792224e2338fac29a4fdb0d68666422482465e33a3ecc5`;
+  - rows/snapshot_60_sev.json `b9ae9a5daa57a6e485672b489d9ddd55294f932c93988d2912f69f17190d90b8`;
+  - rows/sam_notb_60_sev.json `afd7a5138339cb02f1097dfd177b9bd05a9f5b9acc04a2b15f8f74da0158bfa8`;
+  - rows/soft_bstar_60_sev.json `c6a951b22e750e2115e3be732a25c99b070163c29caba17f5351dcc48741a242`;
+  - rows/soft_b90_60_sev.json `31fe520e8e2d654d9cc49a11735c21eaa866114fd531e4290bc918ad70e5c480`;
+  - rows/soft_b95_60_sev.json `c4fb4a0e17a0b3f30f94a084973bf5df0b968948cb16289b93c68accfa252482`.

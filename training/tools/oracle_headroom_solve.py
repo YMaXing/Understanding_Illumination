@@ -183,12 +183,12 @@ def cmd_grade(a):
         if r["used_in_loss"]:
             continue
         J = {f"{t:.2f}": P7.J(p, t) for t in TAUS}
-        rows.append(dict(id=r["id"], image=r["image"], kind=r["kind"], ax=r["ax"], ay=r["ay"], bx=r["bx"], by=r["by"], ar=r["ar"], br=r["br"], nI=r["nI"], nL=r["nL"], alpha=r["alpha"],
+        rows.append(dict(id=r["id"], image=r["image"], kind=r["kind"], ax=r["ax"], ay=r["ay"], bx=r["bx"], by=r["by"], ar=r["ar"], br=r["br"], nI=r["nI"], nL=r["nL"], nR=r["nR"], alpha=r["alpha"],
                          **{f"elig_{k}": not J[k]["exclusions"] for k in J},
                          **{f"fail_{k}": bool(not J[k]["exclusions"] and not J[k]["pass_wide"]) for k in J},
                          **{f"bin_{k}": J[k].get("bin_wide") for k in J}))
     (OUT / "rows").mkdir(parents=True, exist_ok=True)
-    (OUT / "rows" / f"{arm}{'_60' if a.all60 else '_val' if a.val else ''}.json").write_text(json.dumps(dict(arm=arm, stems=g.stems, rows=rows)))
+    (OUT / "rows" / f"{arm}{'_60' if a.all60 else '_val' if a.val else ''}{a.suffix}.json").write_text(json.dumps(dict(arm=arm, stems=g.stems, rows=rows)))
     print(arm, len(g.stems), "images", len(rows), "pairs")
 
 
@@ -1099,13 +1099,97 @@ def cmd_sam_eval(a):
     print(json.dumps(res, indent=1, default=float))
 
 
+# ---------------------------------------------------------------- severity breakdown (POST-HOC ANALYSIS)
+SEV_HEADER = ("POST-HOC ANALYSIS of existing train solves; adoption still requires a registered rule and val confirmation.")
+SEV_ARMS = (("configuration_3", "snapshot_60_sev"), ("sam_hard_veto", "sam_notb_60_sev"), ("soft_22.1", "soft_bstar_60_sev"),
+            ("soft_49.5", "soft_b90_60_sev"), ("soft_76.2", "soft_b95_60_sev"))
+
+
+def cmd_severity(a):
+    P5 = json.loads((CM.EDGE / "outputs" / "sizing" / "records.json").read_text())
+    set_of = {x["stem"]: ("the 38" if x["set"] == "draw54" else "the 42") for x in P5}
+    R = {nm: {r["id"]: r for r in load_rows(f)["rows"]} for nm, f in SEV_ARMS}
+    base = R["configuration_3"]
+    ids = [i for i, r in base.items() if r["kind"] in ("m", "i") and r["elig_0.30"] and r["nI"] > 0 and all(i in R[nm] for nm, _ in SEV_ARMS)]
+
+    def sev(r, absolute=False):
+        v = r["nL"] if r["kind"] == "m" else r["nR"]
+        return min(v, 1.0) if absolute else min(v / r["nI"], 1.0)
+
+    def per_image(arm, sel, absolute):
+        P = {}
+        for i in ids:
+            r = R[arm][i]
+            if not sel(r["image"]):
+                continue
+            x = P.setdefault(r["image"], [0.0, 0, 0.0, 0])
+            j = 0 if r["kind"] == "m" else 2
+            x[j] += sev(r, absolute)
+            x[j + 1] += 1
+        return P
+
+    def split_of(X):
+        S = X.sum(0)
+        return (S[0] / S[1] + S[2] / S[3]) / 2
+
+    def compare(arm, sel, absolute):
+        A, B = per_image(arm, sel, absolute), per_image("configuration_3", sel, absolute)
+        imgs = sorted(B)
+        XA = np.array([A[s] for s in imgs], float)
+        XB = np.array([B[s] for s in imgs], float)
+        idx = np.random.default_rng(0).integers(0, len(imgs), (2000, len(imgs)))
+        bs = np.array([split_of(XB[k]) - split_of(XA[k]) for k in idx])
+        return dict(base=split_of(XB), arm=split_of(XA), improvement=split_of(XB) - split_of(XA), ci95=np.percentile(bs, [2.5, 97.5]).tolist(),
+                    mat_mean=[XB[:, 0].sum() / XB[:, 1].sum(), XA[:, 0].sum() / XA[:, 1].sum()],
+                    shadow_mean=[XB[:, 2].sum() / XB[:, 3].sum(), XA[:, 2].sum() / XA[:, 3].sum()], n_images=len(imgs))
+    out = dict(header=SEV_HEADER, n_pairs=len(ids), arms={})
+    bins = np.linspace(0, 1, 11)
+    for nm, _ in SEV_ARMS:
+        rec = dict()
+        for key, absl in (("primary", False), ("secondary", True)):
+            rec[key] = {st: compare(nm, sel, absl) for st, sel in (("all", lambda s: True), ("the_42", lambda s: set_of[s] == "the 42"),
+                                                                   ("the_38", lambda s: set_of[s] == "the 38"))}
+        rec["hist_material_leak"] = np.histogram([sev(R[nm][i]) for i in ids if R[nm][i]["kind"] == "m"], bins)[0].tolist()
+        rec["hist_shadow_residual"] = np.histogram([sev(R[nm][i]) for i in ids if R[nm][i]["kind"] == "i"], bins)[0].tolist()
+        rec["full_leaks"] = sum(1 for r in R[nm].values() if r["kind"] == "m" and r["elig_0.30"] and r["fail_0.30"] and r.get("bin_0.30") == "full_leak")
+        fl = []
+        for i in ids:
+            b, x = base[i], R[nm][i]
+            if b["fail_0.30"] != x["fail_0.30"]:
+                fl.append(dict(id=i, image=b["image"], kind=b["kind"], change="fixed" if b["fail_0.30"] else "broken",
+                               severity_before=sev(b), severity_after=sev(x), bin_before=b.get("bin_0.30"), bin_after=x.get("bin_0.30")))
+        rec["flips"] = fl
+        summ = {}
+        for k in ("m", "i"):
+            for ch in ("fixed", "broken"):
+                v = [f for f in fl if f["kind"] == k and f["change"] == ch]
+                summ[f"{k} {ch}"] = dict(n=len(v), median_before=float(np.median([f["severity_before"] for f in v])) if v else None,
+                                         median_after=float(np.median([f["severity_after"] for f in v])) if v else None,
+                                         full_leak_before=sum(f["bin_before"] == "full_leak" for f in v))
+        rec["flip_summary"] = summ
+        p = rec["primary"]
+        rec["qualifies"] = bool(p["all"]["improvement"] >= 0.02 and p["all"]["ci95"][0] > 0
+                                and np.sign(p["the_42"]["improvement"]) == np.sign(p["the_38"]["improvement"]) == np.sign(p["all"]["improvement"]))
+        out["arms"][nm] = rec
+    (OUT / "severity.json").write_text(json.dumps(out, indent=1, default=float))
+    for nm, rec in out["arms"].items():
+        p, q = rec["primary"], rec["secondary"]
+        print(nm, "| primary all %.4f -> %.4f (impr %+.4f [%.4f, %.4f]) 42 %+.4f 38 %+.4f | secondary impr %+.4f [%.4f, %.4f] | full leaks %d | qualifies %s" % (
+            p["all"]["base"], p["all"]["arm"], p["all"]["improvement"], *p["all"]["ci95"], p["the_42"]["improvement"], p["the_38"]["improvement"],
+            q["all"]["improvement"], *q["all"]["ci95"], rec["full_leaks"], rec["qualifies"]))
+        print("   mat leak mean %.3f -> %.3f, shadow residual mean %.3f -> %.3f" % (*p["all"]["mat_mean"], *p["all"]["shadow_mean"]))
+        print("   hist material leak", rec["hist_material_leak"], "| hist shadow residual", rec["hist_shadow_residual"])
+        print("   flips", {k: v for k, v in rec["flip_summary"].items()})
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report", "unrelax_inputs", "partc_inspect", "partc_report", "purity", "partd_regions", "partd_report", "composition", "partd2_inputs", "energy", "arms_report", "partf_report", "sam_eval"])
+    ap.add_argument("cmd", choices=["solve", "grade", "coverage", "compare", "parta", "partb_report", "unrelax_inputs", "partc_inspect", "partc_report", "purity", "partd_regions", "partd_report", "composition", "partd2_inputs", "energy", "arms_report", "partf_report", "sam_eval", "severity"])
     ap.add_argument("--all60", action="store_true")
     ap.add_argument("--rpad", type=int, default=None)
     ap.add_argument("--header", default=None)
     ap.add_argument("--val", action="store_true")
+    ap.add_argument("--suffix", default="")
     ap.add_argument("--arm")
     ap.add_argument("--arms", nargs="*")
     ap.add_argument("--stems", nargs="*", default=None)
@@ -1116,7 +1200,7 @@ def main():
     dict(solve=cmd_solve, grade=cmd_grade, coverage=cmd_coverage, compare=cmd_compare, parta=cmd_parta, partb_report=cmd_partb_report,
          unrelax_inputs=cmd_unrelax_inputs, partc_inspect=cmd_partc_inspect, partc_report=cmd_partc_report,
          purity=cmd_purity, partd_regions=cmd_partd_regions, partd_report=cmd_partd_report,
-         composition=cmd_composition, partd2_inputs=cmd_partd2_inputs, energy=cmd_energy, arms_report=cmd_arms_report, partf_report=cmd_partf_report, sam_eval=cmd_sam_eval)[a.cmd](a)
+         composition=cmd_composition, partd2_inputs=cmd_partd2_inputs, energy=cmd_energy, arms_report=cmd_arms_report, partf_report=cmd_partf_report, sam_eval=cmd_sam_eval, severity=cmd_severity)[a.cmd](a)
 
 
 if __name__ == "__main__":
