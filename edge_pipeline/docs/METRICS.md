@@ -2882,3 +2882,43 @@ so this can never feed selection or stand in for a method result. The no-merge a
     - "Fixes" = passes at τ\*. The denominators are the 3 images' failing pairs in that class (step 1's classes).
   - **Also reported:** every shadow and material flip, full-leak changes, and Split at τ\* and 0.10 against frozen,
     so the dappled-light risk shows; per image and per Part A class.
+
+### Detection headroom oracle, Part E: is the leak what the loss wants, a solver state, or a near-tie? (owner, 2026-12-01; registered before computing)
+
+**Header for every report and output:** step 1 is DIAGNOSTIC (grader pairs choose the pairs audited). Step 2's arms
+are CONFIGURATION, NOT ORACLE: they take no grader input, and grader pairs only evaluate them.
+
+- **Step 1, energy audit on the existing solves** (frozen and no-merge; no new solve):
+  - **Energy:** the solver's own objective, in its N·P units (pd_param.ParamProblem, float64 on CPU, the run's own
+    loss inputs), split into its terms:
+    - S, the Charbonnier term;
+    - λM, the pinball term;
+    - NδQ, the quadratic term;
+    - NηE, the coefficient ridge.
+    - The solved state is the run's saved x and c (ct = c·√N_r).
+  - **Pairs:** the Part A failing material pairs on the 3 images (194). The darker endpoint is the one with the lower
+    median g·log I over its disc.
+  - **Leak basin:** the 4-connected component, containing the darker endpoint's pixel, of the pixels in the darker
+    endpoint's region (that arm's regions) where g·log L < g·log L_light − 0.15.
+    - g·log L_light is the mean over the lighter endpoint's disc.
+    - An empty basin (the endpoint pixel does not qualify) is class "no basin".
+  - **Alternative state:** on the basin, log L is raised by d = g·(log L_light − log L_dark) (disc means), the
+    observed L step, as b += d (the grey coefficient: log L = a·n + b·g).
+    - R follows. Each region the basin touches has its c reset to the 0.95-quantile of its new log R over its
+      eligible pixels, per channel (loss.region_order_stat, the solver's rule). Every other region keeps its solved c.
+    - A pair with d ≤ 0 is class "no leak step".
+  - **ΔE** = alternative − solved, per term and in total, against the solve's absolute duality gap G = gap_rel·|NP|
+    (pd_param.gap_tight's definition, the run's recorded gap_rel):
+    - loss prefers leak: ΔE > G;
+    - solver state: ΔE < −G;
+    - near-tie: |ΔE| ≤ G.
+  - **Reported:** shares per image, frozen against no-merge; the per-term ΔE medians per class.
+- **Step 2, smoke arms** (3 images; configuration 3's regions, n and eligibility; same solver and cap):
+  - **no relaxation:** w = 1 at every pixel;
+  - **median anchor:** pinball q = 0.5 (the solver's q, which also sets the anchor's start);
+  - **both:** w = 1 and q = 0.5.
+  - **Competing hypotheses (report only):** no relaxation fixes ≥ 50% of the 194 failing material pairs; the median
+    anchor fixes ≥ 50%. "Fixes" = passes at τ\*.
+  - **Reported per image:** material and shadow failure; every flip at τ\* and 0.10 against frozen; full-leak
+    changes; Split at τ\* and 0.10.
+- **Then stop and report.**
