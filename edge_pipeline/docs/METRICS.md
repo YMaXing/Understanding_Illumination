@@ -3136,3 +3136,45 @@ per-pair norms.
   42 and the 38.
   - "Improves" = configuration 3 − arm ≥ 0.02 (lower severity is better).
 - **Then stop and report.**
+
+### Logit-gated SAM veto (owner, 2026-12-02; registered before any run)
+
+**Header for every report and output:** CONFIGURATION, NOT ORACLE. t is chosen from step 1's boundary set (grader
+pairs, train only), as β\* was.
+
+- **Code fact:** the soft term is length-weighted.
+  - T_row = ℓ_s × logit(c) (regions_v5.py:185). ℓ_s is the row's count of Γ pixels within 2 px of a relaxed node
+    (:166, :176); c is the contour most of those pixels vote for (:180-183).
+  - GAEC's cost is c = A − 4·R − 0.5·T (regions.py:509), and region-to-region edges sum T over their rows (regions.py:531).
+  - The gate below uses a length-independent mean logit instead.
+- **Rule:** the object-partition S1 barrier is kept.
+  - When two regions carrying different dominant objects would be contracted (Part "SAM regions" veto, same
+    definitions), the contraction is vetoed unless the mean frozen step logit on their shared boundary is below t.
+    Below t, the contraction is decided as in configuration 3 (by its cost).
+  - **Mean logit on the shared boundary:** over the Γ pixels of every RAG row between the two regions, the frozen
+    logit (outputs/phase8f/cscores) of the step contour each pixel's merger vote reads (the nearest cues.contours
+    pixel within 2 px, regions_v5's rule), averaged over the pixels that have one.
+    - Sums and counts add on contraction, like A, R and T.
+    - A boundary with no such pixel has no logit and stays vetoed.
+  - **Mechanism:** a build-process copy of GAEC (as before), with the hooks always wrapping the module's originals.
+    No file is edited.
+- **t, from step 1's boundary set** (the 179 material-fixing and 272 shadow-breaking pair boundaries with an object
+  boundary on the segment; each with the logit of the contour at that boundary pixel, or none):
+  - a boundary counts as vetoed at t iff its logit is ≥ t or it has none;
+  - **t_J** maximises (share of material-fixing boundaries vetoed) − (share of shadow-breaking boundaries vetoed), over
+    t at the observed logits. Ties go to the smallest t, the one that vetoes more;
+  - **t_85** = the largest t that still vetoes ≥ 85% of the material-fixing boundaries.
+  - **Reading (mine), flagged:** the pair-level logit, one contour at the boundary pixel, stands in for the rule's
+    mean over the shared boundary.
+- **Wiring gates** (bundles, before any solve):
+  - at t = +∞ the bundles equal the SAM hard-veto bundles byte for byte;
+  - at t = −∞ they equal the SAM-S1 no-penalty bundles (soft β 0);
+  - only region/\* and group_ids differ from configuration 3. Checked on the 3 smoke images.
+- **Smoke at t_J on the 3 images:** the wiring check, plus the vetoes counted and the vetoes lifted by the gate.
+- **Then all 60 train images at t_J and t_85,** cap 20,000, R_PAD 1,280 in the solve process. t is selected by
+  pass/fail Split at τ\*.
+- **Adoption (unchanged):** Split at τ\* improves by ≥ 0.02 with material failure down; then val (with and without
+  taiwei_cui_084), with the same sign on the 42 and the 38.
+- **Secondary, outside the rule:** severity Split, relative and absolute (2e2ff99's definitions), and full leaks, for
+  both t.
+- Each verdict is written to DECISIONS.md.
