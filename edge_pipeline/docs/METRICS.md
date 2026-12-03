@@ -3095,3 +3095,108 @@ non-clutter contours pooled, with the same sign on the 42 and the 38. Otherwise 
   changes.
 - **Step 4:** the φ_lit correction is a new DECISIONS.md entry. The old Phase 8p entry is not edited. The medians of
   φ_lit and of α − φ_lit are stated separately, as an add-on to the Phase 8p report.
+
+## Phase 8s (parallel): noise-matched texture continuity on the labelled hard contours
+
+Registered 2026-12-02, before any labelled computation. CPU only; no decomposition runs. The frozen edge detector and
+its consumers are not touched. Worktree codebase-prep-8r, branch prep-8s from prep-8r (0f55e27). Code:
+`edge_pipeline/texture_8s.py`, `tools/phase8s.py`. Outputs: `outputs/phase8s/`.
+
+### Noise model per image (label-free)
+
+- **Data: [flag]** "the linear raw data" is read as the frozen loader's linear uint16 image (common.load_rgb).
+  - No camera raw files exist in image_data (only TIFF, PNG, npz).
+  - The adapters' "raw" npz holds the detector's raw illum / material masks, not sensor data.
+  - Valid pixels: common.valid_mask (0 < I < SAT in every channel).
+- **Flat patches:**
+  - The image is cut into non-overlapping 8 × 8 tiles (64 px) on a grid from (0, 0). A tile is a candidate iff all 64
+    of its pixels are valid.
+  - **Structure:** s = the tile's mean of |∇(G_σ2 ∗ ℓY)|, with ℓY = log of the channel mean, G_σ2 a Gaussian with
+    σ = 2 (scipy gaussian_filter, mode nearest) and central differences (np.gradient). Smoothing first keeps the
+    selection from following pixel noise.
+  - **Low gradient:** candidates are put in 20 log-spaced bins of tile mean Y over the image's candidate range. In each
+    bin, the flat tiles are those with s ≤ the bin's 20th percentile. Bins with fewer than 20 flat tiles are dropped.
+- **Per flat tile and channel c:**
+  - Ī = the tile mean of I_c;
+  - v = Σ r² / (64 − 3), with r the residual of a least-squares plane fit to I_c over the tile. The plane removes
+    residual shading.
+- **Fit, var(I_c) = a_c·Ī + b_c:**
+  - Per bin: Ī_bin = median of Ī, v_bin = median of v.
+  - (a_c, b_c) is a weighted least-squares fit to the bin points, with relative weights (rows scaled by 1/v_bin),
+    constrained a_c, b_c ≥ 0 (scipy nnls).
+- **Residual:** per channel, the median over bins of |v_bin − (a_c Ī_bin + b_c)| / (a_c Ī_bin + b_c).
+- **A fit is bad** if the residual exceeds 0.30 in any channel, or if fewer than 5 bins remain.
+  - **Step 1** stops and reports on any bad fit.
+  - **Later steps:** the contours of an image with a bad fit are counted and left out of the evaluated set.
+- **Recorded per image:**
+  - a_c, b_c, the residuals, and the numbers of bins and flat tiles;
+  - for reference, common.estimate_noise_robust's (g_c, r²_c), the 8l model, and the ratio of the two models'
+    predicted variance at the image's median valid intensity.
+
+### Sides (label-free)
+
+- **Phase 8r's 8o recipe:**
+  - Valid pixels 3 ≤ d ≤ 12 px from the nearest pixel of any step contour (step.raw components ≥ 16 px; EDT) are
+    assigned to that contour.
+  - A pixel is bright if (p − q)·∇L4(q) > 0, with q its nearest contour pixel.
+  - At least 20 px per side, otherwise every new statistic is missing.
+
+### Texture statistics (label-free)
+
+- **[flag, mine]** "log I" is read as ℓY, the log of the linear channel mean, as in Phase 8l. This gives one texture
+  signal per side, and the per-channel fits combine into its noise:
+  - **Local means:** Ī_c(p) = (G_σ2 ∗ I_c)(p) and Ȳ(p) = mean_c Ī_c(p).
+  - **Predicted log-noise variance at p:** n(p) = Σ_c (a_c Ī_c(p) + b_c) / 9 / Ȳ(p)². This is (a·Ī + b)/Ī² for the
+    channel mean, with channels independent.
+- **Texture signal per side:**
+  - hp = ℓY − G_σ2 ∗ ℓY;
+  - v_raw = the variance (ddof 1) of hp over the side's pixels;
+  - N_side = the mean of n(p) over the side's pixels;
+  - v = max(v_raw − N_side, 0).
+  - **[flag]** The registered subtraction ignores the high-pass filter's noise gain κ, the share of pixel-noise
+    variance that survives (δ − G_σ2). It is about 0.94 for white noise and lower for demosaic-correlated noise. κ is
+    measured on the flat tiles in step 1 as the median of var(hp) / mean n over each tile, as a diagnostic only.
+- **Statistic 1:** |log max(v_b, ε) − log max(v_d, ε)|, with ε = 0.01 · (N_b + N_d)/2. A side with no texture above
+  noise sits at 1% of the noise level.
+- **Statistic 2:** the chi-square distance between local ternary pattern (LTP) histograms.
+  - On ℓY, at each side pixel whose 8 neighbours (3 × 3) are all valid and in the image, each neighbour gives +1 if
+    ℓY(n) − ℓY(p) > t, −1 if < −t, and 0 otherwise.
+  - **Threshold:** t = 2 · sqrt(N_side), twice the side's predicted noise σ.
+  - The upper (+1) and lower (−1) binary patterns give two 256-bin histograms. They are concatenated (512 bins) and
+    normalised to sum 1 per side.
+  - χ² = ½ Σ (h_b − h_d)² / (h_b + h_d) over bins with h_b + h_d > 0.
+  - At least 20 centre pixels per side, otherwise missing.
+- **Coverage:** both sides have texture SNR = sqrt(v) / sqrt(N_side) ≥ 2.
+- **Baseline:** Phase 8l Part 1's tex_dist, reproduced by cues_8l.texture_features with common.estimate_noise_robust,
+  as Phase 8l ran it.
+  - **Gate:** it must equal the cached outputs/phase8l/features value on every labelled contour, to 1e-9. On failure,
+    stop and report.
+  - Its sides keep 8l's own pixel rule, which also needs valid 4-neighbours, so that it reproduces exactly.
+- **Direction:** higher = material for all three statistics.
+
+### Labels, sets, reporting
+
+- **Labels:** the owner's 200 (outputs/phase8j/annotation_queue/labels_yueren_2026-11-30.csv, SHA-256 `58fb7298…`).
+  - Material (positive) vs shadow; "both" and "unsure" are excluded and counted.
+  - Group (the 42 / the 38) and the primary-decile clutter flag are read from Phase 8p's labelled.csv (SHA-256
+    `0ba2756e…`): Phase 8o Part 2b's registered proxy, cut over the 200.
+- **Evaluated set:** labelled material / shadow contours on images with a good noise fit, on which statistic 1,
+  statistic 2 and the baseline are all defined. Exclusions are counted by reason.
+- **Step 2, AUC** of each statistic and the baseline, with an image-clustered bootstrap 90% CI (2000 resamples,
+  harness.boot_index, percentile):
+  - pooled; not cluttered; cluttered; the 42 and the 38 (all, and not cluttered);
+  - within the coverage set, not cluttered (and pooled);
+  - coverage counts by label and bin.
+
+### Decision rule (verbatim)
+
+TEXTURE USABLE if a statistic reaches AUC ≥ 0.65 on non-clutter contours with an image-clustered bootstrap 90% lower
+bound > 0.55, the same sign on the 42 and the 38, and coverage ≥ 50% of non-clutter material contours. Otherwise
+TEXTURE NOT USABLE.
+
+- **Readings:**
+  - "a statistic" = statistic 1 or statistic 2, not the baseline;
+  - "AUC … on non-clutter contours" = over every evaluated not-cluttered contour, not only the coverage set;
+  - "the same sign on the 42 and the 38" = that statistic's AUC is > 0.5 on the 42's and on the 38's not-cluttered
+    contours alike;
+  - "coverage" = the share of evaluated not-cluttered material contours in the coverage set.

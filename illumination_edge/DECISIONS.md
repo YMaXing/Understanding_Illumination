@@ -9050,3 +9050,30 @@ manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before a
 - **The conclusion is unchanged:** the grey margin is the size of the ISD's uncertainty, as the hypothesis states.
   Phase 8p's verdict (COLOUR AT CEILING) does not change.
 - The same medians are in Phase 8r's results.md, "Add-on to the Phase 8p report".
+
+## 2026-12-02: Phase 8s (parallel): noise-matched texture continuity: scope and registration (recorded before the first labelled computation)
+
+- **Owner request:** two texture-continuity statistics with explicit noise matching, against Phase 8l's tex_dist, on
+  the labelled hard contours.
+  - Statistic 1: the log ratio of noise-corrected high-pass variances.
+  - Statistic 2: the chi-square distance between local-ternary-pattern histograms at a 2σ noise threshold.
+  - Decision rule, registered verbatim: TEXTURE USABLE or TEXTURE NOT USABLE.
+- **Location:** codebase-prep-8r, branch prep-8s from prep-8r (0f55e27).
+  - prep-8s was free. No METRICS entry used the name, and nothing had touched that worktree since 2026-12-01.
+  - The one busy peer session was running a Phase 7m batch in the main checkout.
+- **Registered** in METRICS.md "Phase 8s (parallel)".
+- **Readings (mine, flagged there):**
+  - **"Linear raw data"** is the linear uint16 image. No camera raw exists, and the adapters' "raw" npz holds detector
+    masks.
+  - **"Flat patches":** 8 × 8 tiles in the lowest 20% of smoothed log-gradient within each intensity bin, with a plane
+    removed before the variance is taken.
+  - **"log I"** is the log of the channel mean, as in Phase 8l, with the per-channel fits combined.
+  - **Noise subtraction** follows the request, without the high-pass noise gain. That gain, κ, is measured on flat tiles
+    as a diagnostic.
+  - **"Same sign"** means AUC > 0.5 on both groups' not-cluttered contours.
+  - **"Coverage"** is the share of not-cluttered material contours.
+- **Gates:**
+  - Phase 8l's tex_dist must reproduce on every labelled contour.
+  - Step 1 stops on any noise-fit residual above 30%.
+- **Isolation:** CPU only, with modest worker counts while the peer's batch runs. The frozen detector and its
+  consumers are not touched.
