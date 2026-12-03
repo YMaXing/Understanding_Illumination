@@ -9162,3 +9162,109 @@ confirmation.
   - detcache.json `c84e13bad4b37af2672e4008ee26efd6d3831eca9a64a17c370b2e551e88e3ae`;
   - canonical_cache_manifest.txt `f7a3d15c7eb76c8b6c2c2cb107b8dbacfb6a9d02431c58e3ab262aa7a1b42382`.
 - **Next:** Part L2 as registered, at cap 20,000.
+
+## 2026-12-03: Phase 7m Part L2: nothing selected; configuration 3 stays (seven stage-1 configurations; stage 2 not triggered) (CONFIGURATION, NOT ORACLE; branch training)
+
+- **Registered:** METRICS.md "Phase 7m, Part L2", "Part L2 at the frozen cap", "Part L2, addendum 1 / 2". Train and val
+  only; the test split was not read.
+- **Base:** configuration 3's 20k snapshot (training/outputs/phase7m/M/iters_cfg3/cap_20000), not re-solved.
+- **Every new configuration** was solved on all 80 at cap 20,000: an_bg, λ_m 1, q 0.95, s 0.25, tolerance 1e-3.
+- **Inputs and gates:**
+  - **The floor / strip inputs** (edge_pipeline/tools/phase7m_l2_inputs.py):
+    - the gate passes on all 80: at f 0.05 and b 2, the recomputed w and mask/band equal the stored ones bitwise;
+    - inputs/gate.json `62b3f87de7671ef9c06bb916ab7adca3d4625524ac1c12ae44c9470ad64cbe42`.
+  - **The prep bundles** O, S, G and R, plus a control: ../codebase-prep-l2, branch prep-7m-l2 (from prep-8r 0f55e27),
+    tool commit d79961a, run 1 and run 2 in independent pools.
+    - **Control:** equal to configuration 3 on all 80 (recorded digest 8661086b…).
+    - **Every configuration:** all 80 read back, the env hash is the lock, determinism holds (run 1 = run 2), and only
+      the registered arrays differ (none unexpected).
+    - **What changed:**
+
+      | Configuration | w changed on | Regions changed on |
+      |---|---|---|
+      | O, occlusion evidence | 69 | 67 |
+      | S, the 8j score | 0 | 80 |
+      | G, short-contour gating | 80 | 80 |
+      | R, glossy release | the 17 glossy only | 12 |
+
+    - On R's 63 non-glossy images only graph/meta changed, as amended (4504fed).
+    - bundles.json `12a3d3e460e7b51d1f8173db18415d62e321707f555329a4c4e89dcef9a8854b`.
+  - **The first build attempt hung:** its forked pool workers deadlocked before writing any bundle. The tool now uses
+    spawned, single-threaded workers, as phase8b_regions.pool does (d79961a). Nothing had been written, so nothing was
+    discarded.
+- **taiwei_cui_084 for configuration 3** (check084_groups.py material --config cfg3), by how the material term
+  treats each pair's ends. The 97 shadow pairs:
+  - dark end excluded: 50 pairs, 47 failures at τ\*, 0.96 of the step left in R;
+  - own anchored region: 14 pairs, 6 failures, 0.09;
+  - lit end's region, included: 33 pairs, 2 failures, 0.04.
+  - material_cfg3.json `b4b6c1bcec8b7bb153211511495c0ab979e6dd71de41fa900346b32fe145a5ee`.
+- **Split at τ\*** (lower is better):
+
+  | Configuration | Train | Val | Val without 084 | Paired val diff vs base [95% CI] | Same, without 084 |
+  |---|---|---|---|---|---|
+  | base (configuration 3) | 0.368 | 0.353 | 0.343 | | |
+  | f0.02_b2 | 0.376 | 0.359 | 0.351 | +0.0062 [+0.0001, +0.0150] | +0.0076 [+0.0006, +0.0169] |
+  | f0.05_b1 | 0.381 | 0.372 | 0.354 | +0.0192 [+0.0044, +0.0337] | +0.0104 [+0.0018, +0.0175] |
+  | f0.02_b1 | 0.382 | 0.379 | 0.365 | +0.0263 [+0.0108, +0.0382] | +0.0213 [+0.0068, +0.0333] |
+  | O, occlusion evidence | 0.366 | 0.360 | 0.349 | +0.0072 [−0.0031, +0.0176] | +0.0055 [−0.0049, +0.0183] |
+  | S, the 8j score | 0.366 | 0.351 | 0.335 | −0.0020 [−0.0186, +0.0126] | −0.0088 [−0.0224, +0.0042] |
+  | G, short-contour gating | 0.368 | 0.374 | 0.373 | +0.0216 [+0.0015, +0.0463] | +0.0296 [+0.0081, +0.0514] |
+  | R, glossy release | 0.367 | 0.353 | 0.343 | +0.0000 [+0.0000, +0.0000] | +0.0000 [+0.0000, +0.0000] |
+
+- **Selection** (the registered rule):
+  - the pick (lowest train Split at τ\*) is S, at 0.0020 below the base, against the required 0.01;
+  - its paired val CI includes 0, on all 20 and without 084;
+  - so nothing is selected, and configuration 3 stays.
+  - **Stage 2** (λ_m 0.5 and 2) was not run: no configuration lowers train Split by 0.01.
+- **What each one did** (from the report's ER columns):
+  - **Lower floor / half strip:** worse everywhere. The half strip (b 1) raises material failures, train ER_m τ\*
+    0.553 → 0.592–0.596, more than it lowers shadow failures (0.184 → 0.169–0.170).
+  - **O:** a wash on train (−0.002); val +0.007, mainly from the non-glossy images (0.369 → 0.383).
+  - **S:** small gains on train, val, val without 084, non-glossy train, and glossy val. The largest is on glossy
+    val (0.305 → 0.284), where ER_i and ER_m are both lower at 0.10. S is worse on glossy train (0.364 → 0.367)
+    and on non-glossy val (0.369 → 0.374). The CI resolves none of these.
+  - **G** trades shadow for material failures: train ER_i τ\* 0.184 → 0.218, ER_m 0.553 → 0.519; on val the
+    shadow cost dominates (+0.022).
+  - **R:** acts on the 17 glossy images only. Train glossy 0.364 → 0.361; train non-glossy is unchanged.
+    - On the 4 glossy val images the solution changes (max |Δx| 1.9–13.3), but no val pair's pass/fail changes at τ\*
+      or 0.10, hence the zero difference.
+    - The median material step in L moves 0.232 → 0.230.
+- **Glossy against non-glossy:** train has 13 glossy and 47 non-glossy images, val 4 and 16; all values are in
+  report.md. On glossy val (4 images) S is the best, at 0.284 against the base's 0.305; there the CIs are about 0.3
+  wide.
+- **taiwei_cui_084's four pair groups:** failures at τ\* / pairs, and the median share of the step left in R:
+
+  | Configuration | Upper rail line | Lower rail band | Wall cast shadow | Steps |
+  |---|---|---|---|---|
+  | base | 48 / 51, 0.97 | 6 / 33, 0.04 | 1 / 6, 0.09 | 0 / 7, −0.02 |
+  | f0.05_b1 | 44 / 51, 0.66 | 9 / 33, 0.04 | 2 / 6, 0.08 | 0 / 7, −0.03 |
+  | f0.02_b1 | 44 / 51, 0.72 | 9 / 33, 0.04 | 2 / 6, 0.09 | 0 / 7, −0.03 |
+  | f0.02_b2 | 48 / 51, 0.97 | 7 / 33, 0.04 | 1 / 6, 0.09 | 0 / 7, −0.03 |
+  | O | 48 / 51, 0.97 | 10 / 33, 0.05 | 2 / 6, 0.06 | 0 / 7, −0.02 |
+  | S | 50 / 51, 0.98 | 6 / 33, 0.05 | 6 / 6, −0.16 | 0 / 7, −0.02 |
+  | G | 48 / 51, 0.97 | 6 / 33, 0.04 | 1 / 6, 0.10 | 0 / 7, 0.00 |
+  | R | 48 / 51, 0.97 | 6 / 33, 0.04 | 1 / 6, 0.09 | 0 / 7, −0.02 |
+
+  - **Only the half strip moves the upper rail line:** 48 → 44 failures; the share left in R falls 0.97 → 0.66–0.72.
+    That is consistent with the excluded dark end being the cause (Part L follow-up), but it is not enough to pass.
+  - **S fails all 6 wall cast-shadow pairs** (base 1), over-correcting them (−0.16 left in R). So its val gain
+    without 084 (−0.009) is larger than with it (−0.002).
+- **Convergence** (gap stop reached, of 80): f0.02_b2 3, f0.05_b1 5, f0.02_b1 3, O 6, S 3, G 9, R 5. The base's
+  snapshot has 5.
+- **Code:**
+  - training/tools/phase7m_L2.py (f5298f8; the 084 groups from the val grade's rows, b88f740);
+  - edge_pipeline/tools/phase7m_l2_inputs.py (f5298f8);
+  - ../codebase-prep-l2 edge_pipeline/tools/phase7m_l2_bundles.py (d79961a).
+- **Outputs** (training/outputs/phase7m/L2/, SHA-256):
+  - report.md `802a14efc88c55d177ed378250ac44b74ebc0e2a445ea610c60626632b4f7616`;
+  - select.json `02574935befc7f471653b09e5898e794e77d0e60d98c777149672a5299bf814d`;
+  - grades/base.json `55c1461537451b2622e5f3e6e13f11f645632fc60a5fd129800bfda7d07d4a7a`;
+  - grades/f0.02_b2.json `9477b7eec3dd4a263c3e3deda76c9d3be70a9b650602d9e91396d2a082089e69`;
+  - grades/f0.05_b1.json `051807100bf224df7244f0847e37a7d5eacb2f6ec6666560d789165251e42aa3`;
+  - grades/f0.02_b1.json `5a9f25445bd9e440a90ac593709b2628a71d298669b7159c4f50a3c020c01daf`;
+  - grades/l2_O_occlusion.json `b9b8251377aaf46217aaad7313c5dba0479ff5c67b6ad21d4b99aa4861178fb4`;
+  - grades/l2_S_score8j.json `514b2e0feaf7443a4df78bc7544a7353471645caba7f7eb893e6b73f347c4758`;
+  - grades/l2_G_minlen16.json `204d2bf9377ca4f5eaba2c03e2e7cff321661b8be08f7bc5cbe59aadbf9fe0a4`;
+  - grades/l2_R_glossy.json `09a49c1a7b3034d18ba5e9947346dd7a3b07289cdae04cb232d00d41845f25a6`.
+- **The frozen method is unchanged:** configuration 3 at cap 20,000.
+- **Next:** owner's call. Parts E and F continue; the test split stays untouched.
