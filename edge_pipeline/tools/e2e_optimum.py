@@ -119,7 +119,7 @@ def redirect(P, stem, setname):
     P8D.RHO, P8D.V1B = P["rho"], P["bundle_v1"]
     P["v1b"].mkdir(parents=True, exist_ok=True)
     link = P["v1b"] / "working_default_regions_v1"            # phase8f reads V1B / "working_default_regions_v1" for the ISD
-    if not link.exists():
+    if not (link.is_symlink() or link.exists()):          # a dangling link (an interrupted run) also counts as present
         link.symlink_to(P["bundle_v1"])
     P8F.CS, P8F.V1B = P["cscores"], P["v1b"]
 
