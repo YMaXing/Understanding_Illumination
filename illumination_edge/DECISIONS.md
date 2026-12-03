@@ -9052,3 +9052,113 @@ confirmation.
   - training/outputs/oracle_headroom/severe_lg/ctx.json `937491b7af3dbcf95ce972174e10c5f618236d1a30688899dd813d18657244ea`;
   - report.json `957d884c11363ab3fc74da2c7fc8ccdb8003696a4c4f4a3f44826450de529d9e`.
 - Code: edge_pipeline/tools/severe_lg.py, training/tools/severe_lg_report.py.
+
+## 2026-12-03: Part M rulings carried out: batch-mode timing, determinism, detector caches, canonical cache (branch training)
+
+- **Scope:** METRICS.md "Part M rulings", items 2–4, on the 80 train and val images, at the frozen cap 20,000.
+  Configuration 3 only. No test image was read.
+- **Batch mode** (edge_pipeline/tools/e2e_batch.py and e2e_batch_worker.py, commit e77396e; link fix 612ad82):
+  - one process per stage, in the stage's own environment; each model is loaded once and the solver compiled once;
+    then a loop over the 80;
+  - warm time per image = the call's time minus the solver's compile; start-up = the stage's wall time minus the sum
+    of warm times.
+- **Timing** (seconds; 4 CPU threads; work folder on /mnt/f):
+
+  | Stage | Device | Warm median | Warm p90 | Start-up |
+  |---|---|---|---|---|
+  | ISD | GPU | 2.71 | 3.68 | 71.8 |
+  | Step detector | CPU | 1.68 | 2.36 | 5.1 |
+  | Candidates | CPU | 2.31 | 2.92 | 9.8 |
+  | Probe | CPU | 3.06 | 4.44 | 4.3 |
+  | Geometry (DA3 + GeoCalib, stage B) | GPU | 0.61 | 1.02 | 179.7 |
+  | Export | CPU | 15.87 | 20.33 | 10.2 |
+  | S1 units | CPU | 2.83 | 3.38 | 10.7 |
+  | Regions-v1 bundle | CPU | 6.52 | 9.83 | 13.4 |
+  | ρ (6a) | CPU | 3.32 | 4.61 | 7.9 |
+  | Contour scores (6b) | CPU | 3.70 | 4.90 | 9.7 |
+  | Configuration-3 bundle | CPU | 5.10 | 6.46 | 6.3 |
+  | Solve, pass A | GPU | 18.49 | 25.43 | 189.5 |
+  | Solve, pass B | GPU | 17.72 | 25.15 | 136.2 |
+
+  - **Totals:** the stage medians add up to 66 s per image warm. Start-up adds up to about 520 s once per batch
+    (with pass A's solve).
+  - **The solve's warm time:**
+    - iterations, median 13.7 s (13.8 in pass B), matching the iteration study's 13.9 s;
+    - setup, 0.7 s;
+    - the rest is the objective check and writing the .npz and the two float32 TIFFs.
+    - 5 of 80 reach the gap stop in both passes, as in the study.
+  - **The first image's solve** (acharya_mrudula_039) is the slowest: 90 s warm in A, 67 s in B. The compile timer
+    misses part of the first-call warm-up, so the definition counts that part as warm. It moves the maximum, not the
+    median or the p90.
+- **Clean timing:**
+  - a 20-s monitor logged CPU and GPU use (batch_cfg3_contention.log); phase7m_M.py contention (commits 617bf9c,
+    1d9f284) flags any other process with ≥ 20% CPU, or on the GPU, inside a stage's window.
+  - **The first pass was not clean:**
+    - ISD, step detector, candidates and probe ran on 2026-12-01 with no monitor;
+    - geometry overlapped another session's phase8s.py feat (prep-8r), and export its severe_lg.py classify
+      --workers 8.
+  - Those six stages were re-run on a quiet machine on 2026-12-02 (21:46–22:28). All twelve stages are now clean.
+  - **The table is the clean set.** The first pass is kept in batch_timing_first_pass.json.
+    - On the quiet machine ISD, the step detector and the candidates were slower than in the unmonitored first pass
+      (ISD 2.71 against 1.47 s median).
+    - So run-to-run spread on this machine is of that order, and contention does not explain it.
+    - Geometry's first-pass p90 was 12.4 s under contention, against 1.0 s clean.
+- **Batch against the per-image runner** (phase7m_M.py batchcmp; reported only):
+  - every pre-solve stage is bitwise equal on all 80, apart from the step detector's meta and the export's JSON;
+  - the step detector file differs only in meta runtime_s;
+  - the export JSON differs only in its five input paths (the work-folder name);
+  - the bundle arrays are equal on all 80, but its content_hash differs on all 80, through the export JSON's hash in
+    its provenance.
+  - **The solve:** x is bitwise equal to the iteration study's 20,000 snapshot on none. The max |Δ log R| is
+    8.1e-4, within the 1e-3 tolerance on all 80.
+- **Determinism** (ruling 3; phase7m_M.py determinism; A = batch_cfg3, B = batch_cfg3_B, the same bundles):
+  - x is bitwise equal on none of the 80;
+  - max |Δ log R| over all pixels and images: 7.7e-5 (median over images 1.6e-5);
+  - pass/fail flips: none, at τ\* (train 5,550 eligible pairs, val 1,627) or at 0.10 (train 5,909, val 1,702), in any
+    kind;
+  - added to methods_optimum.md §8, with the cap change.
+- **Detector caches** (ruling 4; phase7m_M.py detcache; the runner's raw step file against each set's saved cache):
+  - 55 of 80 identical (draw54 38, glossy 12, glossy_confirm 5).
+  - **25 differ in their key sets only; every shared array is equal.**
+    - **heldout, 15:** the saved files carry an extra w_union. heldout/det/run.json records geom_dir, and
+      candidates.py writes w_union only with --geom-dir (candidates.py:30, 311, 418). The runner does not pass it.
+    - **dev, 10:** the saved files lack ambiguous, soft and w_illum. They are dated 2026-11-08, before the detector's
+      first commit bed0b5a (2026-11-09), so an earlier detector version wrote them.
+  - **Downstream:** the edge pipeline reads only illum from this file (edge_pipeline/edge_pipeline/adapters.py:89), and
+    illum is equal on all 80. So the difference changes no bundle array, but it does change the bundle's content hash
+    through the raw file's hash.
+- **Canonical cache, from now on:** the runner's pre-solve outputs of the 80 (training/outputs/phase7m/M/e2e_cfg3/,
+  folders isd, det, probe, geom, export, regions, bundle_v1, rho, cscores, bundle).
+  - canonical_cache_manifest.txt: 3,600 files, each with its SHA-256;
+  - its own SHA-256 is `f7a3d15c7eb76c8b6c2c2cb107b8dbacfb6a9d02431c58e3ab262aa7a1b42382`.
+- **Incidents** (none changed a result):
+  - **A branch in another session's worktree:** on 2026-12-01 I checked out a new branch (prep-7m-l2) in
+    ../codebase-prep-8a while another session was on prep-8o there. Reverted at once: back to prep-8o, the branch
+    deleted, no file changed (same commit). The L2 builds moved to their own worktree ../codebase-prep-l2
+    (DECISIONS 2026-12-01, the build-location amendment).
+  - **A misplaced batch root:** a relative --root resolved under edge_pipeline/ (run.sh changes directory). Killed;
+    only the stray edge_pipeline/training/ folder was deleted. The driver now refuses relative roots (f5298f8).
+  - **Two session exits** ended the batch run. Finished stages were kept in batch_timing.json, and the run resumed
+    stage by stage.
+  - The second resume failed on a dangling working_default_regions_v1 link left by an interrupted run. Fixed in
+    e2e_optimum.redirect (612ad82).
+  - **Monitors that did not stop:** they matched their own command line, so they kept logging after the runs ended.
+    Stopped by hand; the analysis uses only each stage's window.
+  - **A lost write:** batch_cfg3/taiwei_cui_075/probe/taiwei_cui_075_step.npz, written by the re-time, had 144 bytes
+    zeroed at offset 13,633,905 (a CRC failure in member ori_8). Every other byte matched the runner's copy.
+    - Regenerated alone: the new file is identical to the runner's (`0e060fc03128cd21116e263c30284f53015d202ae4a93aa6cf3dc143ad03e611`).
+    - Its 80-image timing records were kept. The corrupt copy is in M/_keep_probe_timing/.
+    - The re-timed export read the file at 22:20 and recorded the good file's hash (export JSON inputs.step_probe
+      `0e060fc0…`). So the content it saw was intact, and the zeros reached the disk later. The later stages had read
+      the first-pass file, so nothing else was affected.
+    - A zip check of every .npz in batch_cfg3 and e2e_cfg3 found no other bad file.
+- **Outputs** (training/outputs/phase7m/M/, SHA-256):
+  - batch_cfg3/batch_timing.json `245f39f82a182fcfb71beed9d18e52fc69ea5005c13cd0ff2fceaf8884379090`;
+  - batch_cfg3_B/batch_timing.json `e1f2c3887622c179b240eed1b772f1b0e44d1f99b9bb3973ee4415279a4c6a55`;
+  - batch_timing_first_pass.json `e26660af1e715c1d776940433789301cedc372af77b2e421b2f482b356a47689`;
+  - batch_contention.json `0f230c762a09f406da33d3f2f23d63302ae3d7919a0f30ddc1940552e5b1e2a1`;
+  - batchcmp_cfg3.json `3dd9f74fdfcbef932f622de2214a1900563c201ed5d02d151cf27e551bdeafcb`;
+  - determinism_cfg3.json `d5b1c6181d95cf1ab6ce976b0b188f0854df13a7c9f91bee5583c8e216fd5862`;
+  - detcache.json `c84e13bad4b37af2672e4008ee26efd6d3831eca9a64a17c370b2e551e88e3ae`;
+  - canonical_cache_manifest.txt `f7a3d15c7eb76c8b6c2c2cb107b8dbacfb6a9d02431c58e3ab262aa7a1b42382`.
+- **Next:** Part L2 as registered, at cap 20,000.
