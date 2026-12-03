@@ -9,7 +9,7 @@ Train + val only.
 
 Configurations (stage 1): base = configuration 3's 20k snapshot (training/outputs/phase7m/M/iters_cfg3/cap_20000, not
 re-solved); f0.02_b2, f0.05_b1, f0.02_b1 = configuration 3's loss inputs with w at floor f and / or the band at width b
-(tools/phase7m_l2_inputs.py, gated); O, S, G, R = the prep bundles (../codebase-prep-8a/edge_pipeline/outputs/phase7m_l2/
+(tools/phase7m_l2_inputs.py, gated); O, S, G, R = the prep bundles (../codebase-prep-l2/edge_pipeline/outputs/phase7m_l2/
 bundles/<name>, read in place, read-only; their gate must have passed and the set digest must equal bundles.json's).
 Stage 2: λ_m 0.5 and 2 on the best stage-1 configuration (only if the registered trigger fires). Solver: an_bg, q 0.95,
 δ 1e-4, η 1e-6, s 0.25, tolerance pd_solver.TOL, cap 20,000, no alternation. Writes training/outputs/phase7m/L2/.
@@ -32,7 +32,7 @@ OUT = CM.OUT / "phase7m" / "L2"
 C3B = CM.EDGE / "outputs" / "phase7m" / "bundles" / "illum_only_regions_v3_soft_b4_g0.5"
 BASE_X = CM.OUT / "phase7m" / "M" / "iters_cfg3" / "cap_20000"
 INPUTS = OUT / "inputs"
-PREP_L2 = CM.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase7m_l2"
+PREP_L2 = CM.CODEBASE.parent / "codebase-prep-l2" / "edge_pipeline" / "outputs" / "phase7m_l2"
 CAP = 20000
 X084 = "taiwei_cui_084"
 G3 = np.ones(3) / np.sqrt(3)

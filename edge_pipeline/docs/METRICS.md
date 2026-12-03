@@ -2331,15 +2331,21 @@ validates the runner. Items 2–4 apply to configuration 3.
     - It acts first on w, through the subtraction. It reaches configuration 3's regions only through the relaxed
       set.
     - It adds no cannot-link.
-- **Build,** in the prep repository, on branch prep-7m-l2 from prep-8o HEAD 1ea45ac.
-  - **Amended before any build:** a live prep session has since moved the prep worktree to prep-8o. Its checkout is
-    therefore not switched.
-    - The branch lives in a separate linked worktree, ../codebase-prep-l2, which holds the configs and the tool.
-    - The tool imports the prep worktree's own edge_pipeline package, checked clean at 1ea45ac first. It writes only
-      to the prep worktree's outputs/phase7m_l2/.
-  - **The edge_pipeline package** at 1ea45ac is file-identical, for the policy, pipeline, regions, regions_v4,
-    regions_v5, aux_inputs, writer, config, h35sb and h35sb_glossy modules, both to the recorded commit d66d4e5 and
-    to this branch.
+- **Build,** in the prep repository, on branch prep-7m-l2 from prep-8r 0f55e27.
+  - **Amended twice before any build:**
+    - First: a live prep session had moved the prep worktree to prep-8o, so its checkout is not switched.
+    - Then, 2026-12-02: the owner rule of 2026-12-01 says new prep branches are cut from prep-8r and codebase-prep-8a
+      stays idle.
+  - **The branch** (configs and tool cherry-picked; the earlier cut is kept as tag prep-7m-l2-from-8o) lives in its
+    own linked worktree, ../codebase-prep-l2.
+    - It is wired as codebase-prep-8r is: the same 105 input symlinks.
+    - Its edge_pipeline/outputs/ is a real folder whose children link to the shared prep outputs, read only. Its own
+      outputs/phase7m_l2/ is real.
+  - **The tool** imports that worktree's committed package, checked clean and descended from prep-8r first. It writes
+    only to that worktree's outputs/phase7m_l2/.
+  - **The edge_pipeline package** at prep-8r is file-identical to the recorded commit d66d4e5 and to this branch.
+    This holds for the policy, pipeline, regions, regions_v4, regions_v5, aux_inputs, writer, config, adapters,
+    h35sb and h35sb_glossy modules.
   - **The config:** configuration 3's config with the component's line added verbatim, as configs/phase7m_l2/.
   - **The tool:** tools/phase7m_l2_bundles.py. It uses configuration 3's build path (load the config, run the pipeline,
     write with created 2026-11-28T00:00:00) and 4 workers.
