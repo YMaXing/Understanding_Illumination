@@ -22,6 +22,8 @@ Build path: configuration 3's (phase8f._bundle_one: load the config, run the pip
 import argparse
 import hashlib
 import json
+import multiprocessing
+import os
 import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -137,7 +139,11 @@ def build(workers):
     runs = {}
     for tag, root in (("run1", OUT / "bundles"), ("run2", OUT / "bundles_run2")):
         jobs = [(n, st, s, str(root / n), bool(tab[s]["glossy_pool"])) for n in CONFIGS for st, s in jobs80]
-        with ProcessPoolExecutor(workers) as ex:                   # a fresh pool per run: run 2 is independent of run 1
+        # a fresh pool per run (run 2 is independent of run 1); spawned, single-threaded workers as in phase8b_regions.pool
+        # (forked workers deadlocked on a lock inherited from the threaded parent, 2026-12-03)
+        for k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+            os.environ[k] = "1"
+        with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as ex:
             runs[tag] = list(ex.map(_one, jobs))
         print(tag, "done", len(runs[tag]), flush=True)
     r2 = {(r["config"], r["stem"]): r for r in runs["run2"]}
