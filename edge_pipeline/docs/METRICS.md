@@ -3200,3 +3200,32 @@ TEXTURE NOT USABLE.
   - "the same sign on the 42 and the 38" = that statistic's AUC is > 0.5 on the 42's and on the 38's not-cluttered
     contours alike;
   - "coverage" = the share of evaluated not-cluttered material contours in the coverage set.
+
+### Amendment 1 (owner, 2026-12-02): the noise model is Phase 8l's estimate_noise_robust
+
+- **Why:** step 1 stopped. All three smoke images failed the registered flat-tile fit (worst channel residuals 2.11,
+  165.8 and 0.99).
+  - The "flat" tiles, selected by gradient after σ-2 smoothing, are mostly fine texture: per-bin v/Ī spans 0.2 to
+    about 1,400 within one image.
+  - A symmetric log-space refit of the same points still leaves residuals of 0.71–0.95.
+- **Registered after step 1's smoke statistics on the 3 images had been printed. No other labelled computation has
+  been made.**
+- **Replaces "Noise model per image"** (the flat-tile fit is superseded and not used):
+  - (a_c, b_c) = common.estimate_noise_robust(img) = (g_c, r²_c), for var(I_c) = a_c·Ī + b_c on the linear uint16
+    image (common.load_rgb).
+  - **Its data:** common.noise_floor_bins. Per channel, the 3 × 3 high-pass residual's local variance over a 7 × 7
+    window (/0.889) is taken, and its 5th percentile / 0.75 per log-spaced bin of the 7 × 7 local mean Ī (30 edges;
+    bins with > 2000 px).
+  - **Its fit:** log space, one-sided trimming of bins more than log 1.5 above the fit, g ≥ 0, r² ≥ 1.
+  - This is the model Phase 8l used. **Gate:** the recomputed (g_c, r²_c) must equal Phase 8l's cached noise
+    (outputs/phase8l/features) for every image, exactly.
+- **Fit gate (owner's formula):** per channel, the median over all floor bins of |log(floor / model)| must be ≤ log 1.3
+  (0.262). Otherwise the fit is bad.
+  - **[flag]** common.noise_fit_residual, the function's own check, is a signed median over bins with Ī < 4000. It is
+    reported alongside for reference only.
+  - Step 1 stops and reports on any bad fit. In later steps, a bad-fit image's contours are counted and excluded, as
+    registered.
+- **κ is dropped.** It was measured on the flat tiles, which this amendment shows to be textured.
+- **Consequence:** the baseline tex_dist and the new statistics now share one noise model.
+- Everything else in "Phase 8s (parallel)" is unchanged: n(p) from G_σ2 local means, sides, both statistics,
+  coverage, labels, sets and the decision rule.
