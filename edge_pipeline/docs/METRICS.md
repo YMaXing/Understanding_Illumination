@@ -3178,3 +3178,13 @@ pairs, train only), as β\* was.
 - **Secondary, outside the rule:** severity Split, relative and absolute (2e2ff99's definitions), and full leaks, for
   both t.
 - Each verdict is written to DECISIONS.md.
+- **Correction to the wiring gates** (2026-12-02; found at the smoke build, before any solve): the two reference
+  statements above were mine, and wrong.
+  - Under the rule ("vetoed unless the mean logit is below t"), t = −∞ lifts nothing, so it is the hard veto; t = +∞
+    lifts every boundary that has a logit, while boundaries with none stay vetoed. So t = +∞ has no existing reference
+    bundle.
+  - **Corrected gates:**
+    - at t = −∞ the bundles equal the SAM hard-veto bundles byte for byte;
+    - at t = +∞ no veto is applied to a boundary that has a logit (vetoes only where the count is 0);
+    - only region/\* and group_ids differ from configuration 3.
+  - The rule and the two t values are unchanged.
