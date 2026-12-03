@@ -616,15 +616,202 @@ def cmd_betastar(a):
     print(json.dumps(out, indent=1, default=float))
 
 
+# ---------------------------------------------------------------- logit-gated SAM veto
+def cmd_tgate(a):
+    G = json.loads((OUT / "gate1.json").read_text())["pairs"]
+    use = [g for g in G if g["status"] != "no object boundary on segment"]
+    m = [g.get("logit") for g in use if g["kind"] == "fixed_material"]
+    sh = [g.get("logit") for g in use if g["kind"] == "broken_shadow"]
+    vet = lambda L, t: np.mean([(x is None) or (x >= t) for x in L])
+    cand = sorted({x for x in m + sh if x is not None})
+    obj = [vet(m, t) - vet(sh, t) for t in cand]
+    best = max(obj)
+    tJ = min(t for t, o in zip(cand, obj) if o == best)
+    ok85 = [t for t in cand if vet(m, t) >= 0.85]
+    t85 = max(ok85)
+    out = dict(header=HEADER + " t is chosen from step-1 boundaries (grader pairs, train only).",
+               n_material=len(m), n_shadow=len(sh), material_without_logit=sum(x is None for x in m), shadow_without_logit=sum(x is None for x in sh),
+               t_J=tJ, at_t_J=dict(material_vetoed=vet(m, tJ), shadow_vetoed=vet(sh, tJ), objective=best),
+               t_85=t85, at_t_85=dict(material_vetoed=vet(m, t85), shadow_vetoed=vet(sh, t85), objective=vet(m, t85) - vet(sh, t85)))
+    (OUT / "tgate.json").write_text(json.dumps(out, indent=1))
+    print(json.dumps(out, indent=1))
+
+
+def row_logits(units, R, raw, logits):
+    """Per RAG row: (sum, count) of the frozen logit over its Γ pixels that have a step contour within 2 px."""
+    from scipy import ndimage as ndi
+    from edge_pipeline import cues as CU
+    from edge_pipeline import regions as RE
+    lab, _ = CU.contours(raw)
+    T = RE.gamma_triples(units)
+    uv, inv = np.unique(T[:, :2], axis=0, return_inverse=True)
+    inv = inv.ravel()
+    if not np.array_equal(uv, R[:, :2]):
+        raise ValueError("Γ edges differ from the RAG")
+    if (lab > 0).any():
+        d, (ir, ic) = ndi.distance_transform_edt(lab == 0, return_indices=True)
+        near_c = np.where(d <= 2.0, lab[ir, ic], 0).ravel()
+    else:
+        near_c = np.zeros(units.size, np.int64)
+    K = int(lab.max()) + 1
+    lv = np.full(K, np.nan)
+    for c, v in logits.items():
+        if c < K:
+            lv[c] = v
+    c = near_c[T[:, 2]]
+    val = np.where(c > 0, lv[np.clip(c, 0, K - 1)], np.nan)
+    ok = np.isfinite(val)
+    lsum = np.bincount(inv[ok], weights=val[ok], minlength=len(R))
+    lcnt = np.bincount(inv[ok], minlength=len(R)).astype(float)
+    return lsum, lcnt
+
+
+def gaec_logitveto(units, R, im, prm, base=None, T=None, unit_obj=None, lsum=None, lcnt=None, t=np.inf, rec=None):
+    """regions.merge_gaec, line for line, plus the object veto lifted when the shared boundary's mean logit < t."""
+    import heapq
+    from edge_pipeline import regions as RE
+    K = int(units.max())
+    st = dict(base) if base is not None else RE.unit_stats(units, im, prm)
+    AR = RE.gaec_weights(R, st, prm, T)
+    AR = np.c_[AR, lsum, lcnt]
+    adj = {k: {} for k in range(1, K + 1)}
+    for (u, v), row in zip(R[:, :2], AR):
+        u, v = int(u), int(v)
+        adj[u][v] = list(row)
+        adj[v][u] = adj[u][v]
+    if T is None:
+        cost = lambda e: e[0] - prm.beta * e[1]
+    else:
+        cost = lambda e: e[0] - prm.beta * e[1] - prm.score_gamma * e[2]
+    obj = {k: ({int(unit_obj[k])} if unit_obj[k] > 0 else set()) for k in range(1, K + 1)}
+    vetoed, lifted, pairs_vetoed = 0, 0, set()
+    ver = {k: 0 for k in range(1, K + 1)}
+    heap = [(-cost(e), u, v, 0, 0) for u in range(1, K + 1) for v, e in adj[u].items() if u < v and cost(e) > 0]
+    heapq.heapify(heap)
+    rep = np.arange(K + 1)
+    members = {k: [k] for k in range(1, K + 1)}
+    log, step = [], 0
+    while heap:
+        nc, a, b, va, vb = heapq.heappop(heap)
+        if a not in ver or b not in ver or ver[a] != va or ver[b] != vb:
+            continue
+        if obj[a] and obj[b] and obj[a] != obj[b]:
+            e = adj[a][b]
+            if e[4] > 0 and e[3] / e[4] < t:
+                lifted += 1
+            else:
+                vetoed += 1
+                pairs_vetoed.add((a, b))
+                continue
+        log.append((step, a, b, -nc, 0))
+        step += 1
+        keep_r, drop_r = min(a, b), max(a, b)
+        del adj[keep_r][drop_r]
+        for x, e in adj.pop(drop_r).items():
+            if x == keep_r:
+                continue
+            del adj[x][drop_r]
+            if x in adj[keep_r]:
+                f = adj[keep_r][x]
+                for j in range(len(f)):
+                    f[j] += e[j]
+            else:
+                adj[keep_r][x] = list(e)
+                adj[x][keep_r] = adj[keep_r][x]
+        members[keep_r] += members.pop(drop_r)
+        for m in members[keep_r]:
+            rep[m] = keep_r
+        obj[keep_r] |= obj.pop(drop_r)
+        del ver[drop_r]
+        ver[keep_r] += 1
+        for x in sorted(adj[keep_r]):
+            c = cost(adj[keep_r][x])
+            if c > 0:
+                lo_, hi_ = min(keep_r, x), max(keep_r, x)
+                heapq.heappush(heap, (-c, lo_, hi_, ver[lo_], ver[hi_]))
+    if rec is not None:
+        rec.update(vetoed_pops=vetoed, vetoed_region_pairs=len(pairs_vetoed), lifted_by_gate=lifted)
+    return rep, np.array(log, np.float64).reshape(-1, 5), dict(merge=len(log), cannot_link=0, appearance_veto=0)
+
+
+def _lg_one(job):
+    import cv2
+    cv2.setNumThreads(1)
+    from edge_pipeline import adapters as AD
+    from edge_pipeline import config as CF
+    from edge_pipeline import pipeline as PL
+    from edge_pipeline import regions as RE
+    from edge_pipeline import regions_v5 as R5
+    from edge_pipeline import writer as WR
+    arm, t, setname, stem, out_dir = job
+    R5.CSCORES = SRC.OUT / "phase8f" / "cscores"
+    units_new = np.load(OUT / "s1" / f"{stem}.npz")["units"].astype(np.int32)
+    lab = np.load(OUT / "partition" / f"{stem}.npz")["label"]
+    ev, _, _ = AD.load(setname, stem)
+    raw = ev.get("step.raw")
+    with np.load(R5.CSCORES / f"{stem}.npz") as z:
+        logits = dict(zip(z["ids"].tolist(), z["logit"].tolist()))
+    rec = {}
+    if not hasattr(RE, "_orig_load_s1"):
+        RE._orig_load_s1 = RE.load_s1
+    o1 = RE._orig_load_s1
+
+    def h1(stem_, prm, inputs, root=None):
+        u, k = o1(stem_, prm, inputs, root)
+        return units_new, k
+
+    def hm(units, R, im, prm, base=None, T=None):
+        uo = unit_dominant(units, lab)
+        ls, lc = row_logits(units, R, raw, logits)
+        return gaec_logitveto(units, R, im, prm, base, T, uo, ls, lc, t, rec)
+    RE.load_s1, RE.merge_gaec = h1, hm
+    cfg = CF.load(C3CFG)
+    run = PL.run(cfg, setname, stem)
+    b = WR.bundle_from_run(run, cfg, created=CREATED)
+    b.write(out_dir)
+    with np.load(Path(out_dir) / f"{stem}.npz") as z:
+        na = {k: z[k] for k in z.files}
+    with np.load(C3B / f"{stem}.npz") as z:
+        oa = {k: z[k] for k in z.files}
+    same = lambda k: k in na and k in oa and na[k].dtype == oa[k].dtype and na[k].shape == oa[k].shape and na[k].tobytes() == oa[k].tobytes()
+    differ = sorted(k for k in set(na) | set(oa) if not same(k))
+    region = lambda k: k.startswith("region/") or k == "group_ids"
+    return dict(arm=arm, t=t, stem=stem, unexpected=[k for k in differ if not region(k)], w_identical=all(k not in differ for k in W_SET),
+                n_regions=int(len(np.unique(na["group_ids"]))), record=rec, sha256=file_sha256(Path(out_dir) / f"{stem}.npz"))
+
+
+def cmd_lgveto(a):
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    sn = {s: st for st, s in SRC.jobs_42() + SRC.jobs_38()}
+    tg = json.loads((OUT / "tgate.json").read_text())
+    ts = {"lg_inf": float("inf"), "lg_ninf": float("-inf"), "lg_tJ": tg["t_J"], "lg_t85": tg["t_85"]}
+    arms = a.arms or list(ts)
+    jobs = [(arm, ts[arm], sn[s], s, str(OUT / "bundles" / arm)) for arm in arms for s in a.stems]
+    with ProcessPoolExecutor(min(10, len(jobs)), mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = list(ex.map(_lg_one, jobs))
+    gates = dict(only_regions_differ=all(not r["unexpected"] and r["w_identical"] for r in res))
+    ref = {"lg_inf": "sam", "lg_ninf": "soft_b0"}
+    for arm, rd in ref.items():
+        rows = [r for r in res if r["arm"] == arm]
+        if rows:
+            gates[f"{arm}_equals_{rd}"] = all(r["sha256"] == file_sha256(OUT / "bundles" / rd / f"{r['stem']}.npz") for r in rows)
+    out = dict(header=HEADER, t=ts, gates=gates, rows=res)
+    (OUT / f"lgveto_{a.tag}.json").write_text(json.dumps(out, indent=1, default=float))
+    for r in res:
+        print(r["arm"], r["stem"], "regions", r["n_regions"], "unexpected", r["unexpected"], r["record"])
+    print("gates", gates)
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["step0", "partition", "bundles", "gate1", "beta", "soft", "betastar"])
+    ap.add_argument("cmd", choices=["step0", "partition", "bundles", "gate1", "beta", "soft", "betastar", "tgate", "lgveto"])
     ap.add_argument("--arms", nargs="*", default=None)
     ap.add_argument("--tag", default="smoke")
     ap.add_argument("--stems", nargs="*", default=list(SMOKE))
     a = ap.parse_args()
-    dict(step0=cmd_step0, partition=cmd_partition, bundles=cmd_bundles, gate1=cmd_gate1, beta=cmd_beta, soft=cmd_soft, betastar=cmd_betastar)[a.cmd](a)
+    dict(step0=cmd_step0, partition=cmd_partition, bundles=cmd_bundles, gate1=cmd_gate1, beta=cmd_beta, soft=cmd_soft, betastar=cmd_betastar, tgate=cmd_tgate, lgveto=cmd_lgveto)[a.cmd](a)
 
 
 if __name__ == "__main__":

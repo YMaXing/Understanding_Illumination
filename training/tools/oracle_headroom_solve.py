@@ -54,7 +54,7 @@ def stems48():
 def bundle_dir(arm):
     if arm in ("sam_tb", "sam_notb"):
         return CM.EDGE / "outputs" / "sam_regions" / "bundles" / "sam"
-    if arm in ("soft_b50", "soft_b75", "soft_b90", "soft_bstar", "soft_b95"):
+    if arm in ("soft_b50", "soft_b75", "soft_b90", "soft_bstar", "soft_b95", "lg_tJ", "lg_t85"):
         return CM.EDGE / "outputs" / "sam_regions" / "bundles" / arm
     if arm in ("pd_isolate",):
         return EOUT / "bundles" / "pb_both"
@@ -1108,9 +1108,10 @@ SEV_ARMS = (("configuration_3", "snapshot_60_sev"), ("sam_hard_veto", "sam_notb_
 def cmd_severity(a):
     P5 = json.loads((CM.EDGE / "outputs" / "sizing" / "records.json").read_text())
     set_of = {x["stem"]: ("the 38" if x["set"] == "draw54" else "the 42") for x in P5}
-    R = {nm: {r["id"]: r for r in load_rows(f)["rows"]} for nm, f in SEV_ARMS}
+    arms_ = SEV_ARMS if not a.sev_arms else (("configuration_3", "snapshot_60_sev"),) + tuple(tuple(x.split("=")) for x in a.sev_arms)
+    R = {nm: {r["id"]: r for r in load_rows(f)["rows"]} for nm, f in arms_}
     base = R["configuration_3"]
-    ids = [i for i, r in base.items() if r["kind"] in ("m", "i") and r["elig_0.30"] and r["nI"] > 0 and all(i in R[nm] for nm, _ in SEV_ARMS)]
+    ids = [i for i, r in base.items() if r["kind"] in ("m", "i") and r["elig_0.30"] and r["nI"] > 0 and all(i in R[nm] for nm, _ in arms_)]
 
     def sev(r, absolute=False):
         v = r["nL"] if r["kind"] == "m" else r["nR"]
@@ -1144,7 +1145,7 @@ def cmd_severity(a):
                     shadow_mean=[XB[:, 2].sum() / XB[:, 3].sum(), XA[:, 2].sum() / XA[:, 3].sum()], n_images=len(imgs))
     out = dict(header=SEV_HEADER, n_pairs=len(ids), arms={})
     bins = np.linspace(0, 1, 11)
-    for nm, _ in SEV_ARMS:
+    for nm, _ in arms_:
         rec = dict()
         for key, absl in (("primary", False), ("secondary", True)):
             rec[key] = {st: compare(nm, sel, absl) for st, sel in (("all", lambda s: True), ("the_42", lambda s: set_of[s] == "the 42"),
@@ -1171,7 +1172,7 @@ def cmd_severity(a):
         rec["qualifies"] = bool(p["all"]["improvement"] >= 0.02 and p["all"]["ci95"][0] > 0
                                 and np.sign(p["the_42"]["improvement"]) == np.sign(p["the_38"]["improvement"]) == np.sign(p["all"]["improvement"]))
         out["arms"][nm] = rec
-    (OUT / "severity.json").write_text(json.dumps(out, indent=1, default=float))
+    (OUT / f"severity{a.suffix}.json").write_text(json.dumps(out, indent=1, default=float))
     for nm, rec in out["arms"].items():
         p, q = rec["primary"], rec["secondary"]
         print(nm, "| primary all %.4f -> %.4f (impr %+.4f [%.4f, %.4f]) 42 %+.4f 38 %+.4f | secondary impr %+.4f [%.4f, %.4f] | full leaks %d | qualifies %s" % (
@@ -1190,6 +1191,7 @@ def main():
     ap.add_argument("--header", default=None)
     ap.add_argument("--val", action="store_true")
     ap.add_argument("--suffix", default="")
+    ap.add_argument("--sev-arms", nargs="*", default=None)
     ap.add_argument("--arm")
     ap.add_argument("--arms", nargs="*")
     ap.add_argument("--stems", nargs="*", default=None)

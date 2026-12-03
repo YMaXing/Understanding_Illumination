@@ -8910,3 +8910,62 @@ confirmation.
   - rows/soft_bstar_60_sev.json `c6a951b22e750e2115e3be732a25c99b070163c29caba17f5351dcc48741a242`;
   - rows/soft_b90_60_sev.json `31fe520e8e2d654d9cc49a11735c21eaa866114fd531e4290bc918ad70e5c480`;
   - rows/soft_b95_60_sev.json `c4fb4a0e17a0b3f30f94a084973bf5df0b968948cb16289b93c68accfa252482`.
+
+## 2026-12-02: Logit-gated SAM veto: t_J selected (Split gain 0.0125), NOT ADOPTED; severity secondary +0.026 (CONFIGURATION, NOT ORACLE; branch training)
+
+**Header:** CONFIGURATION, NOT ORACLE. t was chosen from step 1's boundary set (grader pairs, train only).
+
+- **Registered** before any run (d242c11).
+  - **Correction (mine)** before any solve (37bb36c): my registered wiring gates had their two reference points
+    swapped. Under the rule, t = −∞ is the hard veto, and t = +∞ lifts every boundary with a logit; there is no
+    reference bundle for it. The owner's rule and the t values are unchanged.
+- **Code fact:** the merger's soft term is length-weighted. T_row = ℓ_s × logit (regions_v5.py:185; ℓ_s from :166 and
+  :176), and region edges sum T (regions.py:509, :531). The gate uses the length-independent mean logit.
+- **t from step 1's boundaries** (179 material-fixing, 272 shadow-breaking; 61 / 21 without a logit, always vetoed):
+  - t_J = −1.396 (vetoes 92.7% of material, 27.2% of shadow);
+  - t_85 = −1.053 (86.0% / 23.5%).
+- **Wiring (3 smoke images; corrected gates): passes.**
+  - t = −∞ equals the hard-veto bundles byte for byte on all 3. Only region/\* and group_ids differ from
+    configuration 3.
+  - At t_J the gate lifts 138, 34 and 38 contraction attempts; regions 73 / 480 / 172.
+  - The 60-image bundles at both t: only region/\* and group_ids differ.
+- **Train, 60 images** (configuration 3's snapshot → arm; paired 95% CI on the Split change):
+
+  | Arm | Split τ\* | ER_m τ\* | ER_i τ\* | Split τ 0.10 | Full leaks |
+  |---|---|---|---|---|---|
+  | configuration 3 | 0.368 | 0.553 | 0.184 | 0.674 | 212 |
+  | **t_J −1.40 (selected)** | 0.356 (−0.0125 [−0.030, +0.004]) | 0.513 | 0.199 | 0.658 | 165 |
+  | t_85 −1.05 | 0.359 (−0.0090 [−0.023, +0.005]) | 0.517 | 0.202 | 0.661 | 176 |
+
+  - The 42 / the 38, Split τ\*: t_J 0.349 / 0.386 (−0.010 / −0.018); t_85 0.351 / 0.393.
+- **Selection** by pass/fail Split at τ\*: **t_J**.
+- **Adoption rule (verbatim):** fails. The gain is 0.0125 < 0.02, with ER_m down by 0.040. Not adopted; val is not run.
+- **Secondary, outside the rule** (2e2ff99's severity definitions; improvement = configuration 3 − arm; paired CI):
+
+  | Arm | Severity Split (relative) | The 42 / the 38 | Absolute | Material leak / shadow residual (mean) |
+  |---|---|---|---|---|
+  | configuration 3 | 0.317 | – | – | 0.521 / 0.114 |
+  | t_J | 0.291, +0.026 [+0.010, +0.043] | +0.028 / +0.024 | +0.016 [+0.002, +0.029] | 0.459 / 0.123 |
+  | t_85 | 0.294, +0.023 [+0.009, +0.037] | +0.026 / +0.020 | +0.014 [+0.002, +0.026] | 0.462 / 0.126 |
+
+  - **Flips at τ\* against configuration 3, t_J** (median severity before → after):
+    - material fixed 150: 0.86 → 0.16, 21 full leaks before;
+    - material broken 89: 0.22 → 0.59;
+    - shadow fixed 71: 0.31 → 0.09;
+    - shadow broken 104: 0.04 → 0.37.
+- **Reading (mine):**
+  - The logit gate keeps most of the hard veto's material gain (ER_m −0.040, against −0.077) at a fraction of its
+    shadow cost (ER_i +0.015, against +0.103).
+  - It is the best SAM arm on pass/fail Split so far, but under the bar.
+  - On the post-hoc severity measure, both t would meet the earlier proposal threshold (+0.026 and +0.023, CI above
+    zero, the same sign on both sets). Unlike the hard veto, the absolute measure also improves.
+  - That threshold is not this part's rule; reported for the owner.
+- **Outputs** (SHA-256):
+  - training/outputs/oracle_headroom/sam_eval_lg_tJ_60.json `9645ecb31fbdc4366e4a725274a8ddcc62df8ea836e080c9782417a4eca6bfed`;
+  - sam_eval_lg_t85_60.json `ddded67ff7b9ddcaa869d82e79b9fce6fd2382636f8d6334d07c8d1db23f419b`;
+  - rows/lg_tJ_60.json `bea139654d78109b5466b410f963fb6ee20bb7c0734d80b0ddc1d538bdb03a77`;
+  - rows/lg_t85_60.json `de6ca194844c628e06f3b05c0e5c9cc569a9522cbd935622761fdff011eb75a0`;
+  - severity_lg.json `1791e7e7af13437a47a2d04de3fa28c64589258572b93642eb6c45cc1229b07d`;
+  - edge_pipeline/outputs/sam_regions/tgate.json `daf7c85c1597a79ebfd1a27fb9983cb94dcd1210bc8bcb7d57d53d4efe0339fb`;
+  - lgveto_smoke.json `a957ed691987f9335492364890d3b8a9efb2bb5dd1556f55677a47362d6f3ba9`;
+  - lgveto_train60.json `1940e196ef399b6843333f44267b328ef5393b265289e446db926fc42ec0ed95`.
