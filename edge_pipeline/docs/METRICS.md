@@ -3194,3 +3194,82 @@ pairs, train only), as β\* was.
     - at t = +∞ no veto is applied to a boundary that has a logit (vetoes only where the count is 0);
     - only region/\* and group_ids differ from configuration 3.
   - The rule and the two t values are unchanged.
+
+## Severe material failures under the logit-gated veto (owner, 2026-12-02; registered before computing)
+
+**Header for every report and output:** ANALYSIS of existing train solves (grader pairs used to select and describe).
+No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classification, edge env) and
+`training/tools/severe_lg_report.py` (endpoint intensities, report, contact sheets; grader env). Outputs:
+`edge_pipeline/outputs/sam_regions/severe_lg/`, `training/outputs/oracle_headroom/severe_lg/`.
+
+- **Inputs:** the logit-gated veto at t_J = −1.396 (bundles edge_pipeline/outputs/sam_regions/bundles/lg_tJ, solves
+  training/outputs/oracle_headroom/runs/lg_tJ, rows rows/lg_tJ_60.json); configuration 3's 20k snapshot
+  (rows/snapshot_60_sev.json) for the comparison count.
+- **Population:** grader material pairs (kind m), eligible and failing at τ\* 0.30 under t_J, on the 60 train images.
+  Pairs used in the loss are excluded, as in every grading so far.
+  - **Severe:** relative leak fraction min(nL / nI, 1) ≥ 0.5 (2e2ff99's definition).
+  - The same count under configuration 3.
+  - **Disclosure:** I saw the two severe counts (611 under t_J, 707 under configuration 3) while checking the row
+    files' fields, before this registration. Nothing else was computed.
+- **Endpoints:** the grader's endpoint pixels (ax, ay) and (bx, by) (metrics/core/pair_metrics.py:91, as Part A).
+- **Units, objects and regions:**
+  - S1 units = the lg_tJ bundle's region/s1_units (the SAM-S1 units; checked equal to outputs/sam_regions/s1).
+  - Final regions = its group_ids.
+  - Objects = the 0.1% partition (outputs/sam_regions/partition, label). A unit's dominant object is
+    sam_regions.unit_dominant (≥ 80% of its pixels, else none), the veto's own definition.
+- **Survival reason, first match in this order:**
+  1. **S1-internal:** both endpoints in one S1 unit.
+  2. **No SAM separation:** the endpoints' units have the same dominant object, or at least one has none.
+     - **Reading (mine), flagged:** "endpoint in no object" is read at the unit level, as the veto sees it (a unit
+       with no dominant object is never vetoed). The endpoint pixels' own object labels are also recorded.
+     - **Sub-floor flag:** some kept SAM mask (the re-dump; every kept mask is ≥ 100 px) with area below the floor
+       contains exactly one of the two endpoint pixels.
+     - **Reading (mine), flagged:** the task says "below the 0.5% floor", but step 0 chose 0.1%, and the partition
+       in use is at 0.1%. Masks between 0.1% and 0.5% are already in it. So the flag reads "below the floor in
+       use, 0.1%": the masks the partition dropped.
+  3. **Gated through:** the units' dominant objects differ (both present), the endpoints share a final region, and
+     the contraction that first joined their two regions was lifted by the gate.
+     - **Replay:** the bundle's region/merge_log is replayed on region/s1_units, carrying each region's object set
+       (as gaec_logitveto does) and the per-row logit sums and counts (sam_regions.row_logits on region/rag).
+     - A contraction is lifted iff both regions carry objects and their sets differ. Its mean boundary logit is the
+       summed rows' sum / count.
+  4. **Separated but leaking:** endpoints in different final regions.
+  5. **Other:** the rest (different objects, same final region, first joined by a contraction that was not lifted).
+  - **Replay gates (a failure stops and is reported):**
+    - the replayed partition equals group_ids on every image;
+    - the lifted contractions per image equal lgveto_train60.json's lifted_by_gate;
+    - every lifted contraction's mean logit is < t_J.
+- **Per pair, also:**
+  - **Lightness-like:** Phase 5's Study 1 class (outputs/sizing/records.json, joined by "t=" + t, as Part A). An
+    unclassified pair counts as not lightness-like and is counted.
+  - **‖Δ log I‖:** the grader's nI.
+  - **Darker side's log intensity:** min over the two endpoints of the channel mean of the grader's endpoint patch
+    median of ℓI (rec PA_I, PB_I). It comes from a regrade of the t_J solves, gated: nI, nL, nR and the τ\* flags
+    equal rows/lg_tJ_60.json on every pair.
+  - **Clutter bin:** Phase 8o's clutter value of the pair's crossing contour. That contour is the Phase 8g record's
+    cid (prep outputs/phase8g/records; "the majority contour of the step pixels within 3 px of the edge point"), and
+    the value is from prep outputs/phase8o/features (manifest checked against results.json).
+    - Cluttered = value ≥ the primary cut (part2b cuts.primary, the 90th percentile over the 200) and > 0.
+    - A pair with no cid is "no contour".
+  - **Glossy image:** metrics/splits/split100.json glossy_pool.
+  - **The 42 or the 38:** Phase 5's set.
+  - **Depth step:** |ln D_A − ln D_B|, with D = geom.D (Depth Anything 3 metric depth, network resolution). Each
+    endpoint reads its nearest network pixel (regions.upsample_nearest's mapping). It is none where D is not finite
+    or ≤ 0.
+  - Image id.
+- **Report:**
+  - counts and shares by survival reason, the lightness-like share within each; all 60, the 42 and the 38
+    separately; the sub-floor flag's count within "no SAM separation";
+  - medians of the context values per reason, cluttered and glossy shares;
+  - **concentration:** severe pairs per image, and the share in the top 5 and the top 10 images.
+- **Contact sheet:** one PNG per survival reason, up to 6 crops, at most 2 per image.
+  - **Choice:** by leak fraction descending, then nI descending, then id.
+  - **A crop:** a square centred on the segment midpoint, side max(64, 4 × segment length) px, clipped to the image,
+    shown at 256 px (nearest).
+  - **Panels:** original (exp ℓI), R (exp ℓR) and L (exp ℓL). Each is scaled by its image-wide 99.5th percentile and
+    shown at display gamma 1/2.2.
+  - **Drawn on every panel:** S1 unit boundaries (thin grey), final region boundaries (yellow), SAM partition
+    boundaries (cyan), the segment, and endpoints A (red) and B (green).
+  - The PNGs go under training/outputs/oracle_headroom/severe_lg/sheets/; their paths and SHA-256 are listed in
+    DECISIONS.md.
+- **Then a summary entry in DECISIONS.md, stop and report.**
