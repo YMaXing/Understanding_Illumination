@@ -512,8 +512,21 @@ def cmd_contention(a):
             if "," in line and "MiB" in line:
                 cur["gpu"].append(line.strip())
             elif len(parts) == 4 and parts[1].replace(".", "").isdigit():
-                cur["procs"].append(dict(pid=parts[0], cpu=float(parts[1]), args=parts[3]))
-    mine = ("e2e_batch", "claude", "torch/_inductor", "compile_worker")
+                cur["procs"].append(dict(pid=parts[0], cpu=float(parts[1]), el=parts[2], args=parts[3]))
+    mine = ("e2e_batch", "claude", "torch/_inductor", "compile_worker", "nvidia-smi")
+    # The log cuts each ps line at 220 characters, so a worker whose interpreter path is long loses the script name;
+    # such a line is ours when its pid is ever seen next to e2e_batch, or when the process started (sample time −
+    # elapsed) within 30 s of the stage start with an absolute script path (the driver starts the worker that way).
+    # Two monitors appended to the same log for part of the run, so some lines are fragments: a fragment whose pid is
+    # one of ours is ours.
+    ours = {p["pid"] for smp in samples for p in smp["procs"] if "e2e_batch" in p["args"]}
+
+    def elapsed(e):
+        d, _, hms = e.rpartition("-")
+        x = [int(v) for v in hms.split(":")]
+        while len(x) < 3:
+            x.insert(0, 0)
+        return (int(d) if d else 0) * 86400 + x[0] * 3600 + x[1] * 60 + x[2]
     out = {}
     for st, v in T.items():
         end = (root / f"_timing_{st}.json").stat().st_mtime
@@ -525,6 +538,14 @@ def cmd_contention(a):
             ts = dt.datetime.combine(day, dt.time(hh, mm, ss)).timestamp()
             if start <= ts <= end:
                 for p in smp["procs"]:
+                    try:
+                        born = ts - elapsed(p["el"])
+                    except ValueError:
+                        born = None
+                    worker = (born is not None and -2 <= born - start <= 30 and " /mnt/f/" in p["args"]
+                              and p["args"].startswith("/mnt/f/"))
+                    if p["pid"] in ours or worker:
+                        continue
                     if p["cpu"] >= 20 and not any(m in p["args"] for m in mine):
                         hits.setdefault(p["args"][:140], set()).add(smp["t"])
                 for g in smp["gpu"]:
