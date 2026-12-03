@@ -495,6 +495,50 @@ def cmd_detcache(a):
     print(json.dumps({k: (v if k != "groups" else {g: d["n"] for g, d in v.items()}) for k, v in R.items() if k != "per_image"}, indent=1))
 
 
+def cmd_contention(a):
+    """Batch timing (ruling 2): per stage, the other processes the 20-s monitor log (batch_cfg3_contention.log) shows
+    with ≥ 20% CPU (ps lifetime average) or on the GPU inside the stage's window (end = its timing file's mtime, start
+    = end − wall). Our own processes (the batch driver, its workers and their children) are left out."""
+    import datetime as dt
+    root = Path(a.root)
+    T = json.loads((root / "batch_timing.json").read_text())["stages"]
+    samples, cur = [], None
+    for line in (OUT / "batch_cfg3_contention.log").read_text().splitlines():
+        if len(line) == 8 and line[2] == ":" and line[5] == ":":
+            cur = dict(t=line, procs=[], gpu=[])
+            samples.append(cur)
+        elif cur is not None and line.strip() and not line.strip().startswith("PID"):
+            parts = line.split(None, 3)
+            if "," in line and "MiB" in line:
+                cur["gpu"].append(line.strip())
+            elif len(parts) == 4 and parts[1].replace(".", "").isdigit():
+                cur["procs"].append(dict(pid=parts[0], cpu=float(parts[1]), args=parts[3]))
+    mine = ("e2e_batch", "claude", "torch/_inductor", "compile_worker")
+    out = {}
+    for st, v in T.items():
+        end = (root / f"_timing_{st}.json").stat().st_mtime
+        start = end - v["wall_seconds"]
+        day = dt.date.fromtimestamp(end)
+        hits = {}
+        for smp in samples:
+            hh, mm, ss = map(int, smp["t"].split(":"))
+            ts = dt.datetime.combine(day, dt.time(hh, mm, ss)).timestamp()
+            if start <= ts <= end:
+                for p in smp["procs"]:
+                    if p["cpu"] >= 20 and not any(m in p["args"] for m in mine):
+                        hits.setdefault(p["args"][:140], set()).add(smp["t"])
+                for g in smp["gpu"]:
+                    if not any(m in g for m in mine):
+                        hits.setdefault("GPU: " + g, set()).add(smp["t"])
+        out[st] = dict(start=dt.datetime.fromtimestamp(start).strftime("%H:%M:%S"), end=dt.datetime.fromtimestamp(end).strftime("%H:%M:%S"),
+                       n_samples=sum(start <= dt.datetime.combine(day, dt.time(*map(int, s["t"].split(":")))).timestamp() <= end for s in samples),
+                       foreign={k: sorted(v) for k, v in hits.items()})
+        out[st]["status"] = "not monitored" if not out[st]["n_samples"] else ("clean" if not hits else "contended")
+    (OUT / "batch_contention.json").write_text(json.dumps(out, indent=1))
+    for st, v in out.items():
+        print(f"{st:9s} {v['start']}-{v['end']} samples {v['n_samples']:3d} {v['status']} {'; '.join(list(v['foreign'])[:3])}")
+
+
 def cmd_canon(a):
     """Item 4: the canonical cache = the runner's pre-solve outputs of the 80; manifest of (relative path, SHA-256)."""
     import hashlib
@@ -514,7 +558,7 @@ def main():
     global C
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["five", "repro", "time80", "batch", "iters", "check5k", "grade_iters", "posthoc", "batchcmp",
-                                    "determinism", "detcache", "canon"])
+                                    "determinism", "detcache", "canon", "contention"])
     ap.add_argument("--config", choices=sorted(CFGS), default="cfg3")
     ap.add_argument("--root", default=None, help="batchcmp: the batch-mode root")
     ap.add_argument("--a", default=None, help="determinism: run A's root")
@@ -526,7 +570,7 @@ def main():
         print(five())
         return
     dict(repro=cmd_repro, time80=cmd_time80, batch=cmd_batch, iters=cmd_iters, check5k=cmd_check5k, grade_iters=cmd_grade_iters,
-         posthoc=cmd_posthoc, batchcmp=cmd_batchcmp, determinism=cmd_determinism, detcache=cmd_detcache, canon=cmd_canon)[a.cmd](a)
+         posthoc=cmd_posthoc, batchcmp=cmd_batchcmp, determinism=cmd_determinism, detcache=cmd_detcache, canon=cmd_canon, contention=cmd_contention)[a.cmd](a)
 
 
 if __name__ == "__main__":
