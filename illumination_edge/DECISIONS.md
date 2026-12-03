@@ -8969,3 +8969,86 @@ confirmation.
   - edge_pipeline/outputs/sam_regions/tgate.json `daf7c85c1597a79ebfd1a27fb9983cb94dcd1210bc8bcb7d57d53d4efe0339fb`;
   - lgveto_smoke.json `a957ed691987f9335492364890d3b8a9efb2bb5dd1556f55677a47362d6f3ba9`;
   - lgveto_train60.json `1940e196ef399b6843333f44267b328ef5393b265289e446db926fc42ec0ed95`.
+
+## 2026-12-02: Severe material failures under the logit-gated veto (t_J): 46% have no SAM separation, 29% are separated but still leak, 16% are S1-internal, 10% gated through (ANALYSIS; branch training)
+
+**Header:** ANALYSIS of existing train solves (grader pairs used to select and describe). No solve and no rebuild.
+
+- **Registered** before computing (7b6e627).
+  - **Disclosure:** the two severe counts below (611 and 707) were seen while checking the row files' fields,
+    before registering.
+- **Gates: all pass.**
+  - The lg_tJ bundles' S1 units equal outputs/sam_regions/s1.
+  - The merge-log replay reproduces group_ids on all 60 images.
+  - Lifted contractions per image equal lgveto_train60.json's lifted_by_gate, and every one has a mean logit < t_J.
+  - The Phase 8o feature manifest matches; every pair joins Phase 5's class.
+  - The t_J regrade (for the endpoint ℓI medians) equals rows/lg_tJ_60.json on all 6,454 pairs (norm difference 0,
+    no flag mismatch).
+- **Population** (grader material pairs failing at τ\*, 60 train images; severe = min(nL / nI, 1) ≥ 0.5):
+  - **t_J:** 790 failing, **611 severe** (77%); 165 of them full leaks.
+  - **Configuration 3:** 851 failing, 707 severe (83%).
+- **Survival reasons** (first match; share of severe; lightness-like share within):
+
+  | Reason | All 60 | Lightness-like | The 42 (464) | The 38 (147) |
+  |---|---|---|---|---|
+  | S1-internal | 95 (15.5%) | 0.66 | 80 (17.2%), 0.68 | 15 (10.2%), 0.60 |
+  | No SAM separation | 281 (46.0%) | 0.77 | 204 (44.0%), 0.79 | 77 (52.4%), 0.71 |
+  | Gated through | 60 (9.8%) | 0.97 | 56 (12.1%), 0.96 | 4 (2.7%), 1.00 |
+  | Separated but leaking | 174 (28.5%) | 0.68 | 123 (26.5%), 0.69 | 51 (34.7%), 0.65 |
+  | Other | 1 (0.2%) | 1.00 | 1 | 0 |
+  | All severe | 611 | 0.75 | 0.77 | 0.69 |
+
+  - For comparison, the 179 non-severe failing pairs are 56% lightness-like.
+  - **No SAM separation (281):**
+    - 140 have an endpoint unit with no dominant object; 141 have the same dominant object at both ends.
+    - A sub-0.1% mask would separate the endpoint pixels in only 21.
+    - At pixel level, 122 have endpoint pixels in different objects and 116 have an endpoint pixel in no object.
+      The 80% unit rule loses those.
+    - 113 still share a final region; 168 are in different final regions.
+  - **Gated through (60):**
+    - concentrated: 31 are on baskar_akilan_047, and 16 images in all;
+    - large steps: median nI 1.68, against 0.76–0.89 for the other reasons;
+    - 29 of the 60 are full leaks;
+    - the median mean logit of the joining contraction is −2.22 (t_J −1.40).
+  - **Other (1):** baskar_akilan_068 t=1794268841080. Its endpoint units hold objects 1 and 2, but they were first
+    joined by a contraction that was not lifted (mean logit −1.21). So both regions already carried the same object
+    set from earlier lifts.
+- **Context** (medians, all 60):
+
+  | Reason | nI | Darker side ℓI | Depth step (share ≥ 0.1) | Cluttered / no crossing contour | Glossy-image share |
+  |---|---|---|---|---|---|
+  | S1-internal | 0.89 | 7.86 | 0.013 (9%) | 5 / 49 | 0.56 |
+  | No SAM separation | 0.80 | 7.90 | 0.022 (10%) | 7 / 100 | 0.44 |
+  | Gated through | 1.68 | 8.13 | 0.012 (8%) | 1 / 5 | 0.15 |
+  | Separated but leaking | 0.76 | 7.99 | 0.023 (13%) | 3 / 51 | 0.33 |
+
+  - Only 16 of 611 cross a cluttered contour (Phase 8o primary cut 0.118).
+  - 206 (34%) have no crossing step contour (Phase 8g cid 0), including half the S1-internal ones.
+  - No image of the 38 is in the glossy pool, so the glossy shares come from the 42 alone.
+- **Concentration:** 56 of the 60 images hold a severe pair.
+  - Top 5 hold 34.5%: baskar_akilan_047 59, acharya_mrudula_076 51, acharya_mrudula_048 43, taiwei_cui_088 30,
+    acharya_mrudula_113 28.
+  - Top 10 hold 51.9%. Two of the three smoke images are the top two.
+- **Reading (mine):**
+  - **The largest group is not a gate problem.** The SAM barrier never sees 46% of the severe leaks: their units
+    straddle objects (no ≥ 80% object) or the two sides lie in one object. Lowering the mask floor reaches few (21).
+  - **29% are separated by the final regions and still leak.** That is consistent with the earlier oracle finding
+    (Parts C–E) that region separation alone does not fix most leaks.
+  - **Gated through is small and narrow:** large, nearly all lightness-like steps, half on one image, with boundary
+    logits well below t_J. A different t would mainly move baskar_akilan_047.
+  - Depth (DA3) steps are small across every reason (about 90% under 0.1 in ln depth), so occlusion depth does not
+    separate these pairs.
+  - Clutter is not a driver. A third of the pairs have no step contour at the edge, so detection is missing there.
+- **Contact sheets** (training/outputs/oracle_headroom/severe_lg/sheets/; 6 crops per reason, at most 2 per image;
+  original | R | L; S1 grey, SAM cyan, final regions yellow, A red, B green):
+  - s1_internal.png `86e62e4221b9180507c013c57e716084c9b7ba5f1b3aa6518b6c6aa0645ddb59`;
+  - no_sam_separation.png `07b058b352671626f0346035c2cbe89738815644b1619f8929f5179e5255b260`;
+  - gated_through.png `91362965e4c00b8df43e64f416c4bd48c339f59a6cacdbf3e1013666df504445`;
+  - separated_but_leaking.png `8d34f79ed2ca9e75f41ede5bd18b2eea4d9c4642a603f1884321b840f3c16b79`;
+  - other.png (1 crop) `45d47bb15c50c77b6e5538f67579ae4941cd18f698d72a2a67accd278ab06ea1`;
+  - sheets.json `c9b763cce3025c1dd50af6f096b0672a1669640e2edd12fc11c7753c1814dd89`.
+- **Outputs** (SHA-256):
+  - edge_pipeline/outputs/sam_regions/severe_lg/pairs.json `5e38afe9b820763c0daaca64f525ea77eb973ef78c6db20ad5abfd58a19d487d`;
+  - training/outputs/oracle_headroom/severe_lg/ctx.json `937491b7af3dbcf95ce972174e10c5f618236d1a30688899dd813d18657244ea`;
+  - report.json `957d884c11363ab3fc74da2c7fc8ccdb8003696a4c4f4a3f44826450de529d9e`.
+- Code: edge_pipeline/tools/severe_lg.py, training/tools/severe_lg_report.py.
