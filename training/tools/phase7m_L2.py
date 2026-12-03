@@ -119,11 +119,11 @@ def x_dir(name, lam):
     return BASE_X if name == "base" else OUT / "runs" / run_name(name, lam)
 
 
-def groups084(g, P):
-    """taiwei_cui_084's four pair groups: n, failures at τ*, median share of the step left in R (1 − α)."""
+def groups084(val_rows):
+    """taiwei_cui_084's four pair groups: n, failures at τ*, median share of the step left in R (1 − α). From the val
+    grade's rows (the val grader needs every val image's prediction, so 084 is not graded alone)."""
     import check084_groups as G8
-    import phase7m_unetgrade as UG
-    rows = [r for r in UG.rows_of(g.grade({X084: P[X084]})) if r["rec"]["kind"] == "i"]
+    rows = [r for r in val_rows if r["rec"]["image"] == X084 and r["rec"]["kind"] == "i"]
     out = {}
     for gn in G8.GROUPS:
         R = [r for r in rows if G8.group_of((r["rec"]["ax"] + r["rec"]["bx"]) / 2, (r["rec"]["ay"] + r["rec"]["by"]) / 2) == gn]
@@ -159,7 +159,7 @@ def cmd_grade(a):
             res["continuous"][k] = UG.continuous(sub)
         res[f"diff_rows_{sp}"] = {f"{t:.2f}": LG.diff_rows(rows, t) for t in (0.10, 0.30)}
         if sp == "val":
-            res["groups084"] = groups084(g, P)
+            res["groups084"] = groups084(rows)
     conv = [json.loads((xd / f"{s}.json").read_text()) for s in CM.stems("train") + CM.stems("val")] if name != "base" else []
     res["convergence"] = dict(n=len(conv), converged=sum(bool(c["converged"]) for c in conv)) if conv else None
     (OUT / "grades").mkdir(parents=True, exist_ok=True)
