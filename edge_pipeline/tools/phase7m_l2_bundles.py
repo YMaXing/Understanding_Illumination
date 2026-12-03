@@ -3,13 +3,14 @@
 plus one Phase 8j combined-bundle component (O occlusion evidence, G short-contour gating, R glossy release) or with the
 deployable Phase 8j score in the soft merger (S); and the control (configuration 3 itself, rebuilt). CPU only.
 
-Branch prep-7m-l2 (this worktree, ../codebase-prep-l2) from prep-8o 1ea45ac. The prep worktree ../codebase-prep-8a, used
-by a live prep session, is not checked out or edited: this tool imports its edge_pipeline package (clean at 1ea45ac,
-checked first; the policy / pipeline / regions / resolver files are identical to the recorded commit d66d4e5) and writes
-only into its outputs/phase7m_l2/.
+Branch prep-7m-l2 from prep-8r 0f55e27 (owner rule 2026-12-01: new prep branches from prep-8r), in its own worktree
+../codebase-prep-l2, wired as codebase-prep-8r is (the same input symlinks; edge_pipeline/outputs/ a real folder whose
+children link to the shared prep outputs, read only; its own outputs/phase7m_l2/ real). No other worktree is checked out
+or edited. The tool imports this worktree's committed edge_pipeline package (clean, checked first; the policy / pipeline /
+regions / resolver / adapter files are identical to the recorded commit d66d4e5).
 
-    taskset -c 0-3 ../codebase-prep-8a/edge_pipeline/run_cpu.sh $PWD/edge_pipeline/tools/phase7m_l2_bundles.py precheck
-    taskset -c 0-3 ../codebase-prep-8a/edge_pipeline/run_cpu.sh $PWD/edge_pipeline/tools/phase7m_l2_bundles.py build [--workers 4]
+    taskset -c 0-3 edge_pipeline/run_cpu.sh tools/phase7m_l2_bundles.py precheck
+    taskset -c 0-3 edge_pipeline/run_cpu.sh tools/phase7m_l2_bundles.py build [--workers 4]
 
 build: run 1 into outputs/phase7m_l2/bundles/<name>/, run 2 (a second, independent pool) into
 outputs/phase7m_l2/bundles_run2/<name>/, the gate against configuration 3's bundles
@@ -28,14 +29,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 MY_ROOT = HERE.parents[2]                                         # ../codebase-prep-l2
-PREP = MY_ROOT.parent / "codebase-prep-8a"
-BASE_COMMIT = "1ea45ac"
-sys.path[:0] = [str(PREP / "edge_pipeline")]
+BASE_COMMIT = "0f55e27"                                           # prep-8r
+sys.path[:0] = [str(MY_ROOT / "edge_pipeline")]
 import numpy as np  # noqa: E402
 from edge_pipeline import sources as SRC  # noqa: E402
 from edge_pipeline.hashing import array_sha256, file_sha256  # noqa: E402
 
-assert SRC.ROOT == PREP / "edge_pipeline", SRC.ROOT
+assert SRC.ROOT == MY_ROOT / "edge_pipeline", SRC.ROOT
 CFG_DIR = MY_ROOT / "edge_pipeline" / "configs"
 CREATED = "2026-11-28T00:00:00"                                  # tools/phase8f.py CREATED (configuration 3's build)
 OUT = SRC.OUT / "phase7m_l2"
@@ -54,29 +54,30 @@ CONFIGS = {   # name: (config file, allowed-to-differ rule)
 W_SET = {"w", "w_illum_term", "mask/unresolved"}
 
 
-def git(*a, cwd=PREP):
+def git(*a, cwd=MY_ROOT):
     return subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
 
 
 def precheck():
     head = git("rev-parse", "--short", "HEAD")
-    dirty = git("status", "--porcelain", "--", "edge_pipeline/edge_pipeline", "edge_pipeline/tools", "edge_pipeline/env.lock")
-    mine = git("rev-parse", "--short", "HEAD", cwd=MY_ROOT)
+    dirty = git("status", "--porcelain")
+    mine = head
+    on_base = subprocess.run(["git", "merge-base", "--is-ancestor", BASE_COMMIT, "HEAD"], cwd=MY_ROOT).returncode == 0
     same = {}
     for f in ("policy.py", "aux_inputs.py", "pipeline.py", "regions.py", "regions_v4.py", "regions_v5.py", "writer.py", "config.py",
-              "resolvers/h35sb_glossy.py", "resolvers/h35sb.py"):
+              "resolvers/h35sb_glossy.py", "resolvers/h35sb.py", "adapters.py"):
         p = f"edge_pipeline/edge_pipeline/{f}"
-        same[f] = git("rev-parse", f"{BASE_COMMIT}:{p}") == git("rev-parse", f"d66d4e5:{p}")
+        same[f] = git("rev-parse", f"HEAD:{p}") == git("rev-parse", f"d66d4e5:{p}")
     tab = SRC.split_table()
     M = json.loads(SCORE8J.read_text())
     fold_splits = sorted({tab[s]["split"] for s in M["folds"]})
     th8j = json.loads((CS8J / "thresholds.json").read_text())
-    R = dict(prep_head=head, prep_clean=not dirty, prep_dirty=dirty.splitlines()[:20], my_head=mine, base_commit=BASE_COMMIT,
+    R = dict(prep_head=head, on_prep_8r=on_base, prep_clean=not dirty, prep_dirty=dirty.splitlines()[:20], my_head=mine, base_commit=BASE_COMMIT,
              files_equal_to_d66d4e5=same, score8j=dict(model=str(SCORE8J), sha256=file_sha256(SCORE8J), n_fold_images=len(M["folds"]),
                                                      fold_splits=fold_splits, train_only=fold_splits == ["train"],
                                                      cache_thresholds_sha256=file_sha256(CS8J / "thresholds.json"),
                                                      cache_n=len(th8j["npz_sha256"])))
-    R["ok"] = bool(head.startswith(BASE_COMMIT[:7]) and R["prep_clean"] and all(same.values()) and R["score8j"]["train_only"])
+    R["ok"] = bool(on_base and R["prep_clean"] and all(same.values()) and R["score8j"]["train_only"])
     return R
 
 
