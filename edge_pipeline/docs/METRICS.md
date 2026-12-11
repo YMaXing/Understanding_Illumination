@@ -3433,3 +3433,100 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
     which (084, 070, 075) were viewed in steps 4–5 (no parameter of sobel_fine's weight was set on them).
   - **Not used:** the |s(4)| pair weights and the edge zone Z(q). The owner's read-out is along the whole segment,
     unweighted.
+
+## Continuous base, Phase 1b: soft step detector (owner, 2026-12-11; registered before any labelled computation)
+
+- **Status:** sobel_fine stays not adopted (Phase 1 steps 5–6 verdict stands). Worktree ../codebase-cbase, branch
+  cbase-p1; the frozen default is untouched. Library edges/soft_step.py; drivers illumination_edge/cbase_p1b_*.py;
+  outputs illumination_edge/outputs/cbase_p1b/ (git-ignored; SHA-256 in DECISIONS.md).
+- **Idea:** keep the frozen step detector's evidence and replace each hard decision with a soft one. No NMS, no
+  hysteresis, no hard threshold, no distance test.
+- **Input:** as Phase 1 (`canny_edges.preprocess` with `StepConfig()` defaults; `smooth_and_gradient`; exact k_σ from
+  Phase 1 step 1). Every map is 0 at invalid pixels.
+
+### 1. Per-scale soft evidence (σ ∈ {2, 4, 8, 16})
+
+- From `smooth_and_gradient(L, valid, σ)`: mag_σ and n_σ = (g_row, g_col) / (|g| + 1e-12) (step_edges.py:148), at
+  that scale.
+- a = max(σ, 4), d = 3a (step_edges.py:150-151): (a, d) = (4, 12), (4, 12), (8, 24), (16, 48) for σ = 2, 4, 8, 16.
+  S_a = `smooth_and_gradient(L, valid, a)[0]`.
+- **g_σ** = logistic((mag_σ / k_σ − m_g) / 0.05), with m_g = 0.30 + Δ.
+- **dc_σ** = |S_a(p + d·n_σ) − S_a(p − d·n_σ)| (bilinear, `ndi.map_coordinates(order=1, mode="nearest")`). Not
+  maximised over other (a, d) pairs.
+- **t_σ** = logistic((dc_σ − m_t) / 0.05), with m_t = ln 1.4 + Δ.
+- **e_σ** = g_σ · t_σ. logistic(z) = 1 / (1 + exp(−z)). Δ = 0 is the default; Δ is swept in step 7 only.
+
+### 2. Soft fine-to-coarse exclusion and the base map
+
+- e'_2 = e_2. For σ > 2: e'_σ = e_σ · (1 − F_σ), where F_σ = the max filter, over a disk of radius 2σ
+  (dx² + dy² ≤ (2σ)², zero outside the image), of max_{σ' < σ} e'_σ'.
+- **s_soft** = max over σ of e'_σ.
+- The disk max filter is computed exactly as a max over row offsets of 1-D running maxima. Gate: it equals
+  `ndi.maximum_filter(footprint=disk, mode="constant", cval=0)` bit for bit on random arrays for r = 4, 8, 16, 32.
+
+### 3. Variant s_soft_r (ramp check)
+
+- Before step 2, each e_σ is multiplied by q_σ = clip(2 − dc2_σ / (dc_σ + 1e-3), 0, 1). dc2_σ = |S_a(p + 2d·n_σ) −
+  S_a(p − 2d·n_σ)|, with the same S_a and sampling.
+- Step 2 then runs on q_σ·e_σ. Base map **s_soft_r**.
+
+### 4. Weight (as Phase 1)
+
+- R_i = s · (1 − G), G = the frozen hard gate [dist_to(released material) ≤ 2] from the frozen runner.
+- Illumination weight w_I = 1 − 0.95·R_i (default transfer, γ 1). Combined w = clip(min(w_I, w_geom), 0.05, 1).
+- **Frozen default:** w_I = the exporter's `w_illum` (continuous); combined = `w_union`.
+- **sobel_fine (reference row only, no decision):** s = logistic((sobel_fine − 0.30) / 0.05), Phase 1.
+
+### 5. Sanity check (label-free; the 3 check images; information on the 80 in step 7)
+
+- Share of the frozen raw-step pixels (`step_raw` `illum`, before the material subtraction) with s > 0.5 at Δ = 0, for
+  s_soft and s_soft_r. Pooled over the images. A low share is reported as "the soft version does not reproduce the
+  frozen logic".
+
+### 6. Few-image check (taiwei_cui_084, 070, 075; label-free)
+
+- **Panels**, one PNG per image:
+  - row 1: the image, then e'_2, e'_4, e'_8, e'_16 of s_soft;
+  - row 2: the gate G, then e'_σ of s_soft_r;
+  - row 3: s_soft, s_soft_r, then w (combined) for the frozen default, s_soft and s_soft_r.
+- **Relaxed area:** the share of valid pixels (the step validity mask) with w_I < 0.5, pooled over the 3 images and
+  per image, for the frozen default, s_soft and s_soft_r at Δ = 0. Per scale: the share with 1 − 0.95·e'_σ·(1 − G)
+  < 0.5.
+- **Drop rule:** a variant whose pooled total relaxed area on the 3 images exceeds 2× the frozen default's is dropped.
+  If both are dropped, Phase 1b stops here and reports.
+
+### 7. Pair metrics (the 80 train + val images; surviving variants only)
+
+- **Images and frozen side:** as Phase 1 step 6 (outputs/cbase_p1/step6: frozen runner, exporter, G, w_geom, inputs;
+  gates passed there).
+- **Labels:** edge_pipeline/outputs/phase4b/labels.json (the Phase 4b v1.1 tables with the registered descriptors w4
+  and edge_pos; SHA-256 recorded).
+  - Gate: per image, its (t, type) set equals the i / b / m pairs of metrics/annotations at annotations-v1.1.
+- **Read-out (registered, "Common to both definitions"):**
+  - Edge zone Z(q) = `validation.band(q, shape, edge_pos)`, computed in the detector env.
+  - A pair is relaxed at threshold θ if some zone pixel has weight < θ, for θ ∈ {0.75, 0.5, 0.25}; 0.5 is the
+    registered pass/fail.
+  - Continuous: relax(q) = mean over Z(q) of (1 − weight).
+  - **Rates are |s(4)|-weighted ratios of sums (primary); unweighted alongside.** CIs: image bootstrap, 2000 resamples,
+    `default_rng(0)`, paired across arms.
+- **What each pair type reads:**
+  - **i (recall) and b (separately):** w_I.
+  - **m harm, with geometry:** combined w (registered no-exemption policy).
+  - **m harm, illumination only:** w_I.
+- **Arms:**
+  - frozen default (continuous w_I and w_union, never its mask);
+  - s_soft and s_soft_r at Δ ∈ {−0.10, −0.05, 0, +0.05, +0.10} (one Δ shifts m_g and m_t together);
+  - sobel_fine (reference, no decision).
+- **Also reported:**
+  - relaxed area (share of valid pixels with w_I < 0.5, pooled and per-image median);
+  - i recall at θ 0.5 by blur width: rise v2 on the A–B segment (Amendment 1) in bins ≤ 4, 4–8, 8–16, > 16 px;
+  - the raw-step sanity share on the 80.
+  - Scopes: the 42, the 38, val, val without taiwei_cui_084 (all 80 and train in the JSON).
+- **Decision rule (weighted rates, point estimates):**
+  - A variant qualifies at Δ if, in **both** the 42 and the 38: i recall (θ 0.5) ≥ the frozen default's, and m harm
+    with geometry (θ 0.5) ≤ the frozen default's + 0.02.
+  - A variant with at least one qualifying Δ is adopted, with that Δ as its default.
+  - **Filled in (mine; flagged):** if several Δ qualify, take the one with the lowest pooled relaxed area on the 80;
+    ties go to the Δ closest to 0.
+  - If both variants are adopted, prefer the one with the lower pooled relaxed area on the 80 at its chosen Δ.
+  - The outcome is reported either way. It is a development-data decision.

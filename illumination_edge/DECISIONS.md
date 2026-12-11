@@ -9441,3 +9441,26 @@ confirmation.
   - step56/pairs.jsonl `c943a39bb0452baf93e5f2384dd00e15f5eb011a20096cc20e02de511a12e136`;
   - step6/frozen_gates.json `ee78e89053ed14b36099c33365eb6b5bf758423bf5c9edbdcb938727da2372bd`.
 - **Stopped after step 6.** The frozen default is unchanged. Next: owner's call.
+
+## 2026-12-11: Continuous base Phase 1b: soft step detector (owner; REGISTRATION, before any labelled computation; branch cbase-p1)
+
+- **sobel_fine stays not adopted;** its Phase 1 verdict stands.
+- **Phase 1b:** keep the frozen step detector's evidence and replace each hard decision with a soft one.
+  - Per σ: a logistic on mag_σ/k_σ (midpoint 0.30) stands in for the hysteresis band.
+  - A logistic on the scale's own two-sided contrast (midpoint ln 1.4) stands in for the step test.
+  - A disk max filter of radius 2σ over the finer scales gives a soft fine-to-coarse exclusion.
+  - Variant s_soft_r adds a ramp check (contrast at ±2d against ±d) in place of NMS.
+- **Weight:** as Phase 1. The base map × (1 − the frozen hard material gate), then the default transfer, floor and γ;
+  the union with geometry is unchanged.
+- **Steps:**
+  - (5) raw-step sanity share;
+  - (6) few-image check, with a drop rule at 2× the frozen default's relaxed area;
+  - (7) pair metrics on the 80 with the registered edge-zone read-out (|s(4)| weights, Z(q)) on each arm's continuous
+    illumination weight, sweeping a joint midpoint shift Δ ∈ {−0.10, −0.05, 0, +0.05, +0.10}.
+- **Decision rule:** adopt a soft variant if at some Δ its i recall (θ 0.5) is ≥ the frozen default's and its m harm with
+  geometry (θ 0.5) is ≤ frozen + 2 points, in both the 42 and the 38; that Δ becomes its default. If both qualify,
+  prefer the lower relaxed area.
+  - Filled in and flagged: weighted rates decide (the registered primary); among several qualifying Δ, the lowest
+    pooled relaxed area on the 80 wins.
+- **Definitions:** edge_pipeline/docs/METRICS.md, "Continuous base, Phase 1b".
+- **Stop after step 7.**
