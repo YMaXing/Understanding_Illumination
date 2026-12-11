@@ -9749,3 +9749,91 @@ confirmation.
   - Panels: up to 5 per cause.
 - No detector change and no decision.
 - **Definitions:** edge_pipeline/docs/METRICS.md, "Failure decomposition of the frozen default h29_h35sb".
+
+## 2026-12-11: Failure decomposition of the frozen default: material silent (lightness-like) and geometry-only dominate harm; gate miss next; the release rule is ~1 %; recall misses are few, and on the 38 they are wide-blur step misses (DIAGNOSTIC; branch cbase-p1)
+
+- **Gates:**
+  - rise v2 in this env equals Phase 1's on 2839 / 2839 i pairs;
+  - harmed ⇔ geometry relaxed or illumination relaxed on every m pair;
+  - every "subtracted" miss has all its zone raw pixels within 2 px of the released material;
+  - the totals match the registered rates (harm with geometry 0.691 / 0.788 weighted; i misses 4.5 % / 2.0 %
+    weighted).
+- **1. Harmed m pairs** (counts; shares of all m pairs, unweighted | weighted):
+
+  | Cause | the 42 (1985 m) | the 38 (622 m) |
+  |---|---|---|
+  | harmed (all) | 1195 (60.2 % \| 69.1 %) | 423 (68.0 % \| 78.8 %) |
+  | a. geometry-only | 340 (17.1 % \| 14.9 %) | 183 (29.4 % \| 32.7 %) |
+  | b. released | 18 (0.9 % \| 1.1 %) | 5 (0.8 % \| 1.3 %) |
+  | c. gate miss | 227 (11.4 % \| 12.9 %) | 62 (10.0 % \| 11.0 %) |
+  | d. material silent | 610 (30.7 % \| 40.2 %) | 173 (27.8 % \| 33.8 %) |
+  | overlap (geometry and illumination) | 353 (17.8 % \| 24.9 %) | 160 (25.7 % \| 32.9 %) |
+
+- **2. Photometry r = |d⊥|/|d|** (share of the cause's pairs, unweighted | weighted; bins [0, .1) / [.1, .25) /
+  [.25, .5) / ≥ .5; undefined ≤ 0.2 %):
+
+  | Group | the 42 | the 38 |
+  |---|---|---|
+  | all m (reference) | 24 / 26 / 22 / 27 % \| 32 / 28 / 21 / 18 % | 25 / 33 / 25 / 17 % \| 32 / 36 / 23 / 9 % |
+  | harmed (all) | 31 / 28 / 19 / 22 % \| 42 / 27 / 16 / 14 % | 30 / 33 / 23 / 14 % \| 35 / 36 / 21 / 8 % |
+  | geometry-only | 7 / 21 / 27 / 44 % \| 8 / 28 / 30 / 34 % | 14 / 31 / 32 / 23 % \| 14 / 43 / 30 / 13 % |
+  | released | 0 / 78 / 17 / 0 % (1 undefined) | 0 / 100 / 0 / 0 % |
+  | gate miss | 3 / 31 / 33 / 33 % \| 5 / 36 / 31 / 26 % | 8 / 40 / 39 / 13 % \| 11 / 40 / 40 / 9 % |
+  | material silent | 56 / 28 / 10 / 6 % \| 68 / 22 / 6 / 3 % | 55 / 31 / 8 / 6 % \| 65 / 26 / 6 / 4 % |
+
+  - **Material silent is the lightness-like class:** 56 % of these pairs (68 % weighted) have r < 0.1, against
+    24–25 % of all m pairs. Gate-miss pairs are chromatic (r ≥ 0.25 for 66 % / 52 %), so the detector does see a
+    material edge there, just not within 2 px.
+- **3. Thin-structure flag** (opposite-polarity raw step within 6 px; share of the cause's pairs, unweighted |
+  weighted; undefined = no raw step on the segment):
+
+  | Cause | the 42 | the 38 |
+  |---|---|---|
+  | geometry-only | 1.8 % \| 2.2 % (158 undefined) | 5.5 % \| 7.1 % (44 undefined) |
+  | released | 11 % \| 8 % (1 undefined) | 0 % (0 undefined) |
+  | gate miss | 19 % \| 24 % (22 undefined) | 21 % \| 22 % (3 undefined) |
+  | material silent | 11 % \| 13 % (44 undefined) | 7.5 % \| 8.0 % (10 undefined) |
+
+- **4. Missed i and b pairs** (shares of all pairs of that type, unweighted | weighted):
+
+  | Group | the 42 | the 38 |
+  |---|---|---|
+  | i missed | 129 (6.8 % \| 4.5 %) of 1900 | 47 (5.0 % \| 2.0 %) of 939 |
+  | i step miss | 87 (4.6 % \| 1.8 %) | 42 (4.5 % \| 1.3 %) |
+  | — by blur ≤ 4 / 4–8 / 8–16 / > 16 px | 19 / 21 / 19 / 28 | 2 / 0 / 4 / 36 |
+  | — glossy / non-glossy | 56 / 31 (glossy images hold 974 of 1900 i) | 0 / 42 (the 38 has no glossy image) |
+  | i subtracted | 42 (2.2 % \| 2.6 %) | 5 (0.5 % \| 0.7 %) |
+  | — by r [0, .1) / [.1, .25) / [.25, .5) / ≥ .5 | 9 / 27 / 6 / 0 | 4 / 1 / 0 / 0 |
+  | — glossy / non-glossy | 33 / 9 | 0 / 5 |
+  | b missed | 40 (12.2 % \| 11.8 %) of 328 | 10 (4.6 % \| 2.9 %) of 217 |
+  | b step miss | 16 (4.9 % \| 2.3 %); blur 6 / 3 / 2 / 2, 3 not measured; glossy 7 / 9 | 4 (1.8 % \| 1.1 %); blur 0 / 0 / 3 / 1 |
+  | b subtracted | 24 (7.3 % \| 9.5 %); r 6 / 12 / 5 / 1; glossy 12 / 12 | 6 (2.8 % \| 1.8 %); r 5 / 0 / 1 / 0 |
+
+  - Weighted counts per bin are in results.json.
+- **5. Panels:** 5 pairs per cause (all eight causes have ≥ 5), the highest w4 first. The top material-silent pairs are
+  lightness-only boundaries (white window frame against a dark window or shutter, car panels; r 0.04–0.06), where
+  M0 is empty and the raw step relaxes the boundary.
+- **Reading (descriptive):**
+  - **Harm** (69 % / 79 % weighted) has two main parts:
+    - material silent, 40 % / 34 % weighted: mostly lightness-like crossings that the chromaticity-based material
+      detector cannot see by design;
+    - geometry-only, 15 % / 33 %: the geometry term, which no material-side change touches.
+  - Gate misses (13 % / 11 %) are the part a better gate could address. They are chromatic, and a fifth are
+    thin-structure crossings.
+  - The release rule accounts for about 1 %.
+  - **Recall misses are small** (weighted 4.5 % / 2.0 %). On the 42 they split between step misses (spread over
+    blur widths, 2 / 3 on glossy images) and subtractions (mostly glossy, low r). On the 38 they are almost all step
+    misses with blur > 16 px.
+- **Code:** illumination_edge/cbase_diag.py.
+- **Outputs** (illumination_edge/outputs/cbase_diag/, not in git, SHA-256):
+  - results.json `5e40ddca2cd0ee1085c8906a069e7cb3deb16371862c4514b5ce05895b832355`;
+  - pairs.jsonl `06a004a3a8624986500b9c221002c9d8accb346b79607535595601859ba9f757`;
+  - panels/m_geometry-only.png `46de70c38fd0774906c34c943ed51d1c1c193882789cb18936d91a9c9ffd2a2d`;
+  - panels/m_released.png `5e7d9c8924e30feb47508c6c1962497f902ea46a7ea98cb8f1f0a5a62fbd29b5`;
+  - panels/m_gate_miss.png `870462a7424cbf19bdc131cf368c135862b6544d4a686230ae4dfb34877d511c`;
+  - panels/m_material_silent.png `66d202ef2b1b0b22eba307201473e9e450373ec6552ff6aca2371488a6b72124`;
+  - panels/i_step_miss.png `e8749c13fb7e5a78e3e34fa1c1ba0049b0416c038badf64fbd1751fc25401345`;
+  - panels/i_subtracted.png `91f8fe13ff343821f6907bb6a1866815e08d97f007df341ca4c356f5c41a7681`;
+  - panels/b_step_miss.png `f31b941098488c2820280e543c01e5f481de6a0372944d79d63810fcc2402da2`;
+  - panels/b_subtracted.png `4dbd36e92613165a52c59a9a1baa14ee64ec81eba6e3b4bf99872a86b1f22b66`.
+- **Stopped.** No detector change.
