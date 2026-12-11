@@ -9545,3 +9545,23 @@ confirmation.
   - check/panels/taiwei_cui_075.png `7a3ebfd98ffc7279a110010b229b6d0d3e230d33a537c031ad54bed5eaf41522`;
   - check/panels/taiwei_cui_084.png `c1aeb213a8c58891a7e64e0238fe07a80b979ec78be6f626b93f97126fc73206`.
 - **Stopped after step 7.** The frozen default is unchanged. Next: owner's call.
+
+## 2026-12-11: Phase 2a: confidence-weighted material subtraction on the frozen step edges (owner; REGISTRATION, before any labelled computation; branch cbase-p1)
+
+- **Idea:** keep the frozen raw step mask and the frozen distance fall-off. Replace only the hard material decision
+  (within 2 px of the released material) with a soft confidence.
+  - A soft material evidence s_mat mirrors the frozen material path, with logistics at the frozen midpoints shifted
+    by Δm. The fine pass is at 2, the coarse support at 3 (dilated 7 × 7) and the strong-fine skip at 8.
+  - conf(p) = 1 − (max of s_mat within 2 px). The release rule stays hard: raw pixels the frozen release rescued keep
+    conf 1.
+  - e(x) = max_p conf(p)·g(|x − p|) with the frozen fall-off. The remap, floor, γ and the union with geometry are
+    unchanged.
+- **Order:**
+  - (4) parity gate first: binary conf must reproduce the frozen default bit for bit on all 80, else stop;
+  - (5) few-image check at Δm = 0;
+  - (6) pair metrics on the 80 with the registered edge-zone read-out, Δm ∈ {−1, −0.5, 0, +0.5, +1}.
+- **Decision rule:** as Phase 1b. Adopt if at some Δm, in both the 42 and the 38, i recall (θ 0.5) ≥ frozen and m harm
+  with geometry (θ 0.5) ≤ frozen + 2 points. The improvement-with-CIs statement is reported separately (definition in
+  METRICS.md, flagged as my reading).
+- **Definitions:** edge_pipeline/docs/METRICS.md, "Phase 2a".
+- **Stop after step 6.**

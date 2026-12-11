@@ -3530,3 +3530,73 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
     ties go to the Δ closest to 0.
   - If both variants are adopted, prefer the one with the lower pooled relaxed area on the 80 at its chosen Δ.
   - The outcome is reported either way. It is a development-data decision.
+
+## Phase 2a: confidence-weighted material subtraction on the frozen step edges (owner, 2026-12-11; registered before any labelled computation)
+
+- **Where:** worktree ../codebase-cbase, branch cbase-p1. Code illumination_edge/cbase_p2a.py (log_chromaticity env;
+  cv2). Outputs illumination_edge/outputs/cbase_p2a/ (git-ignored; SHA-256 in DECISIONS.md). The frozen default is
+  untouched; its runner, exporter and inputs are reused from Phase 1 step 6 (outputs/cbase_p1/step6).
+- **Idea:** keep the frozen raw step mask and the frozen distance fall-off. Replace only the hard material decision
+  (within 2 px of the released material) with a soft confidence.
+
+### 1. Soft material evidence s_mat (Δm shifts all three midpoints)
+
+- From `material_edges.detect(img, isd)` at its defaults, as frozen:
+  - D_fine = `fine_strength` (radius 4, guard 1.5);
+  - D_coarse = `coarse_strength` (the half-resolution pass upsampled to full resolution, as the detector thresholds
+    it).
+- **f** = logistic((D_fine − (2 + Δm)) / 0.5): soft fine pass (frozen lo 2).
+- **c** = 7 × 7 box max filter of logistic((D_coarse − (3 + Δm)) / 0.5): soft coarse support (frozen hysteresis 2/4,
+  then a 7 × 7 dilation). `cv2.dilate` with a 7 × 7 ones kernel, border replicate.
+- **h** = logistic((D_fine − (8 + Δm)) / 1.0): soft strong-fine skip (frozen H29 8 = 2·hi).
+- **s_mat** = f · max(c, h); 0 at invalid pixels (the detector's `valid`).
+- No NMS, hysteresis or length / component pruning. logistic(z) = 1 / (1 + exp(−z)).
+
+### 2. Confidence on the raw step pixels
+
+- Raw step = the frozen `step_raw` `illum` mask (step6/inputs/raw).
+- conf(p) = 1 − max of s_mat over the disk |q − p| ≤ 2.0 (integer offsets with dx² + dy² ≤ 4).
+- **Release rule stays hard:** on raw pixels within 2 px of the pre-release material (frozen runner arm h29,
+  `material`) but not within 2 px of the released material (arm h29_h35sb, `material`), conf(p) = 1. Distances use
+  `common.dist_to`.
+
+### 3. Illumination edge-ness and weight
+
+- e(x) = max over raw step pixels p of conf(p)·g(|x − p|), with g the frozen fall-off (candidates_v2.py:51-57):
+  g(d) = exp(−max(d − 2, 0)² / 2) for d ≤ 5, else 0, evaluated in float32 with the frozen expression.
+- **Offset distances:** |x − p| for integer offsets within radius 5 is taken from `cv2.distanceTransform(DIST_L2,
+  DIST_MASK_PRECISE)` of a single seed pixel. So with binary conf, e(x) = g(the frozen EDT distance to {conf = 1}).
+- **After e, unchanged:** w_I = (1 − 0.95·e) in float32, combined w = clip(min(w_geom, w_I), 0.05, 1) (exporter op
+  order). An image with no raw pixel of positive conf gets e = 0.
+
+### 4. Parity gate (first; label-free; all 80)
+
+- With binary conf(p) = 1 − [dist(p, released material) ≤ 2.0], w_I and the combined w must equal the frozen
+  exporter's `w_illum` and `w_union` bit for bit on all 80 images. A failure stops Phase 2a and is reported.
+
+### 5. Few-image check (taiwei_cui_084, 070, 075; Δm = 0; label-free)
+
+- **Panels**, one PNG per image (cv2): the image, s_mat, conf on raw pixels (colour; non-raw pixels dark), w
+  (combined) for Phase 2a and for the frozen default.
+- **Relaxed area:** the share of valid pixels with w_I < 0.5, per image and pooled, for both. Valid = the step
+  detector's validity (any channel ≥ 0.98·65535 is invalid).
+
+### 6. Pair metrics (the 80 train + val images)
+
+- **Labels, zones, read-out, weights and bootstrap:** as Phase 1b step 7 (phase4b labels, cbase_p1b/zones;
+  |s(4)|-weighted primary, unweighted alongside).
+  - i (recall) and b read w_I. m harm reads the combined w (with geometry; registered no-exemption) and w_I
+    (illumination only).
+  - Thresholds 0.75 / 0.5 / 0.25, and the continuous relax.
+- **Arms:** the frozen default (baseline) and Phase 2a at Δm ∈ {−1, −0.5, 0, +0.5, +1}.
+- **Reported:** every rate, with the 95 % paired image-bootstrap CI of its difference against the frozen default
+  (2000, `default_rng(0)`, weighted); relaxed area (w_I < 0.5; pooled and per-image median). Scopes: the 42, the 38,
+  val, val without taiwei_cui_084 (all 80 and train in the JSON).
+- **Decision rule (as Phase 1b; weighted, point estimates):**
+  - adopt if at some Δm, in **both** the 42 and the 38, i recall (θ 0.5) ≥ frozen and m harm with geometry (θ 0.5)
+    ≤ frozen + 0.02;
+  - several qualifying Δm: the lowest pooled relaxed area on the 80, ties to the Δm closest to 0.
+- **Improvement statement (separate; reading mine, flagged):** a Δm "improves on frozen in both sets with CIs
+  excluding zero" if, in both the 42 and the 38, at least one of the two θ = 0.5 differences (i recall, m harm with
+  geometry) has a CI wholly on the favourable side (recall above 0, harm below 0), and neither has a CI wholly on the
+  unfavourable side.
