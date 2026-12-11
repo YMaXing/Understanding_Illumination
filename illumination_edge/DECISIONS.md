@@ -9565,3 +9565,67 @@ confirmation.
   METRICS.md, flagged as my reading).
 - **Definitions:** edge_pipeline/docs/METRICS.md, "Phase 2a".
 - **Stop after step 6.**
+
+## 2026-12-11: Phase 2a results: NOT ADOPTED. Soft material confidence cuts harm at every Δm (−2 to −15 points) but costs recall at every Δm (−2 to −16 points; every CI excludes zero), in both sets (DEVELOPMENT DATA, REGISTERED RULE; branch cbase-p1)
+
+- **Gates:**
+  - (step 4) binary conf reproduces the frozen `w_illum` and `w_union` bit for bit on 80 / 80 images (max |Δ| 0);
+  - the frozen arm's rates equal Phase 1b's frozen arm exactly (same pairs and read-out).
+- **Step 5** (Δm 0; relaxed area w_I < 0.5):
+  - pooled 0.067 against frozen 0.121. Per image: 084 0.067 / 0.119; 070 0.036 / 0.049; 075 0.098 / 0.197.
+  - Mean conf on raw step pixels is 0.39 / 0.58 / 0.35 (084 / 070 / 075). The frozen default keeps 0.67 / 0.75 / 0.59
+    of them.
+  - In the panels, the soft gate mostly removes short step fragments in clutter (leaf litter, railing texture); long
+    shadow edges keep their relaxation.
+- **Step 6, decision (weighted, θ 0.5; points vs frozen, recall [CI] / harm with geometry [CI]):**
+
+  | Δm | the 42 | the 38 | Pooled area (80) |
+  |---|---|---|---|
+  | −1.0 | −16.4 [−21.9, −11.6] / −14.9 [−19.6, −11.1] | −13.5 [−22.5, −6.3] / −8.0 [−10.9, −5.2] | 0.070 |
+  | −0.5 | −9.7 [−13.7, −6.4] / −12.8 [−17.1, −9.3] | −9.5 [−16.8, −3.8] / −6.5 [−9.5, −3.8] | 0.089 |
+  | 0 | −5.7 [−8.8, −3.2] / −9.9 [−13.3, −7.0] | −5.4 [−10.3, −1.7] / −5.6 [−8.2, −3.1] | 0.106 |
+  | +0.5 | −3.3 [−6.0, −1.3] / −7.4 [−10.3, −5.0] | −3.7 [−6.8, −1.2] / −3.3 [−5.4, −1.4] | 0.119 |
+  | +1.0 | −2.0 [−4.2, −0.4] / −5.9 [−8.3, −3.9] | −2.6 [−5.2, −0.7] / −2.3 [−4.2, −0.5] | 0.130 |
+
+  - Frozen pooled area on the 80: 0.156.
+  - **Decision: not adopted.** Recall is below frozen at every Δm in both sets.
+  - **Improvement with CIs excluding zero (registered reading): none.** At every Δm and in both sets, the harm CI is
+    wholly favourable, but the recall CI is wholly unfavourable.
+- **Weighted rates** (i < .75 / .5 / .25, cont | b < .5 | m harm with geometry < .75 / .5 / .25, cont | m
+  illumination-only < .5 | area). CIs for every difference and the unweighted rates are in pairs_results.json.
+
+  | Scope | Arm | i | b | m harm (geo) | m illum | area |
+  |---|---|---|---|---|---|---|
+  | 42 | frozen | .960 / .955 / .949, .889 | .882 | .730 / .691 / .631, .588 | .542 | .170 |
+  | 42 | Δm 0 | .927 / .899 / .850, .811 | .736 | .657 / .592 / .479, .501 | .357 | .116 |
+  | 42 | Δm +1 | .949 / .935 / .912, .861 | .817 | .692 / .633 / .544, .543 | .428 | .143 |
+  | 38 | frozen | .981 / .980 / .977, .904 | .971 | .830 / .788 / .710, .700 | .461 | .141 |
+  | 38 | Δm 0 | .944 / .926 / .875, .831 | .882 | .796 / .733 / .633, .652 | .274 | .095 |
+  | 38 | Δm +1 | .964 / .954 / .940, .872 | .920 | .814 / .765 / .659, .674 | .351 | .116 |
+  | val | frozen | .969 / .966 / .957, .890 | .925 | .810 / .768 / .724, .673 | .505 | .157 |
+  | val | Δm 0 | .921 / .895 / .840, .798 | .799 | .732 / .671 / .575, .588 | .326 | .106 |
+  | val | Δm +1 | .949 / .939 / .911, .851 | .871 | .761 / .709 / .636, .624 | .388 | .131 |
+  | val − 084 | frozen | .972 / .968 / .957, .892 | .934 | .791 / .747 / .702, .650 | .523 | .159 |
+  | val − 084 | Δm 0 | .950 / .928 / .875, .829 | .803 | .707 / .643 / .538, .557 | .354 | .108 |
+  | val − 084 | Δm +1 | .971 / .963 / .941, .876 | .878 | .734 / .681 / .605, .595 | .416 | .133 |
+
+  - val without 084, Δm +1: recall −0.5 [−1.1, 0.0], harm −6.6 [−11.6, −2.8]. This is the closest to a free harm
+    reduction, but it is not a decision scope.
+  - b pairs lose 6.5–31 points at θ 0.5 (42) across Δm. The confidence also removes b-pair relaxation.
+- **Reading:**
+  - The sweep moves along a recall-for-harm trade-off: from Δm 0 to +1, recall loss halves and harm reduction shrinks.
+    It does not reach recall parity within the registered range.
+  - The frozen material detector keeps most pixels out of the gate through its NMS, hysteresis and length pruning,
+    not its thresholds alone. On 084, the fine strength's median over valid pixels is 2.3 (Phase 1 audit), above the
+    fine midpoint 2.
+  - So a logistic on the unthinned D map, dilated by 2 px, puts material evidence next to many true shadow
+    edges in textured regions.
+- **Code:** illumination_edge/cbase_p2a.py.
+- **Outputs** (illumination_edge/outputs/cbase_p2a/, not in git, SHA-256):
+  - pairs_results.json `1b901dbb2e48caa6a2485c3484cf24ab401801dd9cdb7e4ca7f216b33e41a071`;
+  - gate.json `bb751463cac5c8ae7d41d1f2f5ad945c2fc877287a08afce3781360a3b7542e7`;
+  - check.json `882fe4526f82ddb8fe4174824ef39b34e179f66d59d9e8e0a5a178bd5d18e771`;
+  - check/taiwei_cui_070.png `d14be130a243297f83cc6cdc8605032fbc4dc3f2d48883c03a8b22befc19b6da`;
+  - check/taiwei_cui_075.png `2c0109b266d36cc83077b7ae34f37e9a2bf63939515b269bcb8b47642b1c8e75`;
+  - check/taiwei_cui_084.png `5bdefc80f9281e10147d526c839a578aa852218e0290c2078298305cdbad8f9b`.
+- **Stopped after step 6.** The frozen default is unchanged. Next: owner's call.
