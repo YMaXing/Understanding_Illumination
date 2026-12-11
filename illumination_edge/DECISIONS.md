@@ -9268,3 +9268,95 @@ confirmation.
   - grades/l2_R_glossy.json `09a49c1a7b3034d18ba5e9947346dd7a3b07289cdae04cb232d00d41845f25a6`.
 - **The frozen method is unchanged:** configuration 3 at cap 20,000.
 - **Next:** owner's call. Parts E and F continue; the test split stays untouched.
+
+## 2026-12-11: Continuous base edge detector, Phase 1: base swap only, material side unchanged (owner, after Prof. Maxwell; REGISTRATION, before any image or labelled computation; branch cbase-p1)
+
+- **Decision (owner):** the illumination side's base becomes a Sobel-like continuous measure with soft measures
+  instead of hard thresholds.
+  - The base is the step detector's per-σ Sobel magnitude mag/k (edges/canny_edges.py:231 → edges/step_edges.py:145),
+    with k replaced by the measured peak of an ideal unit log step.
+  - Dropped from the step path: NMS, hysteresis, the ln 1.4 step test and the fine-to-coarse exclusion.
+- **Phase 1 swaps the base only.** The material detector (H29), H35-SB and the 2 px gate G stay exactly as frozen. The
+  edge-ness becomes R_i = s_E·(1 − G), with s_E a logistic of a continuous map E. It replaces the edge-ness built
+  from the hard illum mask (candidates_v2.w_illum, :51-57). The transfer T, the 0.05 floor, γ and the min with
+  geometry are unchanged.
+- **Frozen default untouched:** h29_h35sb, its code, its params and its caches are not modified; the comparison
+  weight is produced by the frozen exporter into Phase 1's own outputs folder.
+- **Definitions** (maps, τ, logistic, weight, step-4 measures and the parity gates): edge_pipeline/docs/METRICS.md,
+  "Continuous base edge detector, Phase 1".
+- **Worktree:** ../codebase-cbase, branch cbase-p1 from training 09a94d3. Read-only inputs are symlinks into the main
+  checkout (the same 81 targets as ../codebase-prep-l2, edge_pipeline/outputs excluded).
+- **Stop after step 4** (three images: taiwei_cui_084, 070, 075) and report. No pair metric, no adoption.
+
+## 2026-12-11: Continuous base edge detector, Phase 1, steps 1–4: τ = 0.152; sobel_fine is the only map with a low background floor; all three variants give s ≈ 1 at the seams and at the thin-shadow failures (FEW-IMAGE CHECK, NOT AN ADOPTION; branch cbase-p1)
+
+- **Step 1, exact k** (peak of the Sobel magnitude on an ideal unit log step, discrete skimage Gaussian):
+  - σ 2: k 1.50204 (asymptotic 1.59577 was +6.24 % high);
+  - σ 4: 0.78564 (+1.56 %); σ 8: 0.39741 (+0.39 %); σ 16: 0.19929 (+0.09 %).
+  - A step of height 0.5 reads 0.500000 at every σ. The 45° step reads 1.0009 (σ 2) and 1.0001 (σ ≥ 4).
+  - The continuous-Φ formula gives 1.48832 at σ 2: edges/README.md's "7.2 %" is against that formula; against the
+    kernel actually used, the error is 6.2 %.
+- **Gates:**
+  - (1) the exporter's illum equals the frozen runner's illum (3/3);
+  - (2) the Phase 1 code path, fed the frozen R_i, reproduces the exporter's w_union bit for bit (max |Δ| 0, 3/3);
+  - the frozen runner's manifest check passed; `git diff` is empty under illumination_edge/frozen/; the runner's
+    outputs equal outputs/study1/_frozen_runner bit for bit.
+  - No valid pixel has an exactly zero σ = 2 gradient, so n is a unit vector at every valid pixel.
+- **τ** = 0.15206 (pooled p90 of sobel_fine on 889,253 background pixels; per image 0.158 / 0.156 / 0.128 for
+  084 / 070 / 075).
+- **Noise floor on the background pixels, pooled median / p90 (log units):**
+  - sobel_fine 0.050 / 0.152;
+  - sobel_max 0.158 / 0.324;
+  - dc 0.235 / 0.755 (075: 0.331 / 1.501);
+  - step_soft 0.074 / 0.285 (075: 0.104 / 0.492).
+  - Background share with s > 0.5: sobel_fine 1.7–2.0 %; sobel_max 8.7–22.0 %; step_soft 6.6–20.3 % (highest in 075).
+  - **Reading:** dc, maximised over d up to 48 px along a noise-driven n, picks up texture and large-scale shading
+    away from any edge, and tanh(sobel_fine/τ) does not suppress it enough (τ sits at the floor's p90).
+- **Transition width (FWHM of 1 − w, px; peak 0.95 at every site for every weight):**
+
+  | Site | Image, pair | A → B (x, y) | Rise v1 / v2 | Frozen | sobel_fine | sobel_max | step_soft |
+  |---|---|---|---|---|---|---|---|
+  | sharp 1 | 075 t=1794166005052 | (198, 591) → (223, 562) | 5.6 / 3.75 | 7.25 | 10.25 | ≥ 68.25 | 13.5 |
+  | sharp 2 | 075 t=1794166026794 | (10, 549) → (31, 519) | 5.1 / 4.0 | 8.0 | 9.75 | ≥ 66.75 | 15.5 |
+  | soft 1 | 070 t=1794165624689 | (176, 358) → (177, 432) | 35.6 / 22.75 | 13.25 | 18.5 | 74.5 | 42.5 |
+  | soft 2 | 084 t=1794169391558 | (108, 678) → (122, 709) | 18.7 / 11.5 | 7.0 | 14.75 | ≥ 64.25 | 27.0 |
+  | soft 3 | 084 t=1794169400765 | (364, 527) → (383, 557) | 17.7 / 11.5 | 6.75 | 16.25 | ≥ 65.75 | 27.0 |
+  | soft 4 | 070 t=1794165616551 | (430, 376) → (430, 421) | 15.1 / 12.0 | 7.25 | 15.75 | 72.5 | 28.25 |
+  | soft 5 | 075 t=1794166430035 | (980, 465) → (965, 476) | 8.7 / 8.25 | 9.0 | 9.0 | ≥ 48.75 | ≥ 32.0 |
+
+  - **Sharp class:** under the registered rise (v1), 0 of 27 geometry-free i pairs qualified, even at ≤ 4 px.
+    Amendment 1 (METRICS.md; level-crossing rise v2, registered before any sharp width was computed) let 3 qualify
+    at ≤ 4 px (fallback); all 3 are in 075, so the per-image cap of 2 leaves **2 sharp sites (fewer than the 3–5
+    asked)**. The sharpest geometry-free shadow in the three images has a 10–90 % rise of 3.75 px.
+  - **Reading:** sobel_fine's width follows the edge's own blur (about 10 px sharp, 15–18 px soft) and is 1.3–2.5×
+    the frozen band. step_soft is about 2× wider than sobel_fine. sobel_max's σ = 16 halo makes it 50–75 px wide.
+- **Peak s on the named pairs (max over the A–B segment; R_i = s·(1 − G)):**
+
+  | Pair | Gate on segment | Frozen R_i | s / R_i sobel_fine | sobel_max | step_soft |
+  |---|---|---|---|---|---|
+  | 075 m t=1794171590032 (seam) | yes | 1.00 | 1.000 / 1.000 | 1.000 / 1.000 | 1.000 / 1.000 |
+  | 075 m t=1794171588342 (seam) | yes | 1.00 | 1.000 / 1.000 | 1.000 / 1.000 | 0.996 / 0.996 |
+  | 075 m t=1794166135247 (seam) | yes | 1.00 | 1.000 / 1.000 | 1.000 / 1.000 | 0.999 / 0.999 |
+  | 070 i t=1794176887209 (thin shadow) | no | 1.00 | 1.000 / 1.000 | 1.000 / 1.000 | 1.000 / 1.000 |
+  | 075 i t=1794166338440 (thin shadow) | yes | 0.73 | 1.000 / 1.000 | 1.000 / 1.000 | 1.000 / 1.000 |
+  | 075 i t=1794166046021 (thin shadow) | no | 0.43 | 1.000 / 1.000 | 1.000 / 1.000 | 1.000 / 1.000 |
+
+  - Peak E on the seams: sobel_fine 0.75–1.47, step_soft 0.58–0.70. All are far above E0 = 0.30, so the logistic
+    saturates. The gate touches every seam segment but leaves ungated seam pixels at s ≈ 1.
+  - The frozen default already relaxes all three seams fully (R_i 1.00), and fully relaxes the 070 thin-shadow pair.
+    The continuous base raises the two 075 thin-shadow pairs from 0.73 and 0.43 to 1.00.
+  - **Reading:** at these six pairs the base swap changes nothing on the material side (seams stay relaxed) and closes
+    the partial relaxation of the two 075 thin shadows. Peak s alone cannot separate seams from shadows: both are
+    strong log-luma steps.
+- **Code** (uncommitted on branch cbase-p1 at the time of this entry): edges/continuous_base.py,
+  illumination_edge/cbase_p1.py, illumination_edge/cbase_p1_frozen.py.
+- **Outputs** (illumination_edge/outputs/cbase_p1/, not in git, SHA-256):
+  - results.json `000b208fddcfcfa7f326957fb5f8be72cb49efa1c2826b0c86da0b8bc524dfa3`;
+  - panels/taiwei_cui_070.png `bce76debd012d4e29be68c222456d11dacd1042c4144175e4c062b0a48e49282`;
+  - panels/taiwei_cui_075.png `82fead9d58c99758bb5f357e82fde62a11c0adbea453f14fdaa9b557ed7aace2`;
+  - panels/taiwei_cui_084.png `7d87740b5741ecfd3c3834fb27c9ca9f2321c220cb12064aaeae1a4e39a16708`;
+  - maps/taiwei_cui_070.npz `e88b3e48bab5531f8fa1dcfca82acdc0dc5404c888b0d7d2b0d2e23d0adc0527`;
+  - maps/taiwei_cui_075.npz `5e2f5f6a4aa8511c8da864963ac744be6a5cbd7c99fa5d31d130fe56146a8e85`;
+  - maps/taiwei_cui_084.npz `96fc1d1145b452754593cf8d3bc16fa363d0a727e3797381fc069377c156a7f4`;
+  - frozen/gate1.json `e68e8bd1d488d017229f084e71bd8021547744267bfae3d7e82e4453be5858bf`.
+- **Stopped after step 4.** The frozen default and its caches are unchanged. Next: owner's call.

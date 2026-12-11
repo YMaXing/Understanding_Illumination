@@ -3273,3 +3273,103 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - The PNGs go under training/outputs/oracle_headroom/severe_lg/sheets/; their paths and SHA-256 are listed in
     DECISIONS.md.
 - **Then a summary entry in DECISIONS.md, stop and report.**
+
+## Continuous base edge detector, Phase 1 (owner, after Prof. Maxwell: a Sobel-like base with soft measures instead of hard thresholds; registered 2026-12-11, before any image or labelled computation)
+
+- **Where:** worktree ../codebase-cbase, branch cbase-p1 (from training 09a94d3). Library edges/continuous_base.py;
+  driver illumination_edge/cbase_p1.py (edges env) and illumination_edge/cbase_p1_frozen.py (log_chromaticity env).
+  Outputs under illumination_edge/outputs/cbase_p1/ (git-ignored; SHA-256 in DECISIONS.md).
+- **Scope (Phase 1 = base swap only):** the illumination edge-ness built from the hard step mask is replaced by a
+  continuous one. The material detector (H29), H35-SB, the 2 px gate and everything after the edge-ness stay exactly as
+  frozen (frozen/h29_h35sb). No frozen file, frozen output or cache is written.
+- **Stops after step 4 (few-image check).** No pair metric, no grade, no adoption.
+
+### Step 1: exact k
+
+- **Ideal unit log step:** a 512 × 512 all-valid float64 plane, L = 0 for col < 256 and L = 1 for col ≥ 256.
+- **k_σ** = the maximum of `canny_edges.smooth_and_gradient(L, valid, σ)` magnitude over rows 128–383 (away from the
+  border), for σ ∈ {2, 4, 8, 16}. Then mag/k_σ reads h on an ideal step of log height h (linearity).
+- **Checks (reported):** k_σ against the asymptotic 8/(σ√2π) and against 4[Φ(1.5/σ) − Φ(−0.5/σ)]; mag/k_σ on a step of
+  height 0.5 reads 0.5; the 45° diagonal step's peak / k_σ (information only, not used).
+
+### Step 2: dense continuous maps (log-ratio units, float32, (H, W))
+
+- **Input:** the step detector's own preprocessing, unchanged: `canny_edges.load_tiff` → `preprocess` with
+  `StepConfig()` defaults (Rec.709 luma, L = log(max(Y, 0) + 1e-3·p99), validity: any channel ≥ 0.98·65535 is
+  invalid). Smoothing is `smooth_and_gradient` (mask-normalised Gaussian, mode constant, truncate 4, then Sobel).
+- **No NMS, hysteresis, threshold, morphology or length / component pruning anywhere.** The only masking: every map is
+  set to 0 at invalid pixels (no evidence where the pixel is unknown). Skimage Canny's 1 px mask erosion is not applied.
+- **sobel_fine** = mag_2 / k_2.
+- **sobel_max** = max over σ ∈ {2, 4, 8, 16} of mag_σ / k_σ (reference only; halos around sharp edges are expected).
+- **dc** = max over (a, d) ∈ {(4, 12), (8, 24), (16, 48)} of |S_a(p + d·n) − S_a(p − d·n)|, at every pixel.
+  - S_a = `smooth_and_gradient(L, valid, a)[0]`; bilinear sampling, `ndi.map_coordinates(order=1, mode="nearest")`, as
+    step_edges.py:150-156.
+  - n = (g_row, g_col) / (√(g_row² + g_col²) + 1e-12) from the σ = 2 Sobel, step_edges.py:148's own expression. Where
+    |g| ≫ 1e-12 (every valid pixel in practice) n is a unit vector, also in flat areas, where it follows the noise
+    gradient. Where |g| = 0 exactly, n = 0 and dc = 0. No cutoff on dc.
+- **step_soft** = dc · tanh(sobel_fine / τ).
+- **τ** = the 90th percentile of sobel_fine pooled over the background pixels of the three check images
+  (taiwei_cui_084, 070, 075).
+  - Background = valid pixels whose Euclidean distance (`common.dist_to`, cv2 DIST_L2 PRECISE) to the frozen default's
+    illumination ∪ material edges is ≥ 20 px. Illumination = the h29_h35sb arm's `illum`; material = its released
+    material (`material`), both from the frozen runner (`glossy_h35sb.py run`), run into the outputs folder above.
+  - Computed once, then fixed for Phase 1.
+
+### Step 3: soft illumination edge-ness and the Phase 1 weight
+
+- **Logistic:** s_E = 1 / (1 + exp(−(E − 0.30) / 0.05)), for E ∈ {sobel_fine, sobel_max, step_soft}. E = 0.30 is a
+  log ratio of about 1.35.
+- **Gate:** G = [dist_to(released material) ≤ 2.0], exactly the frozen gate (glossy_h35sb.py:96).
+- **Edge-ness:** R_i = s_E · (1 − G). It replaces R_i = k(d to illum) of candidates_v2.w_illum (:51-57; r0 2, σ 1).
+  s_E is dense, so no spatial kernel is applied to it.
+- **After R_i, unchanged (working_default policy, γ = 1):** T(R_i) = 1 − (1 − 0.05)·R_i, then
+  w = clip(min(T(R_i), w_geom), 0.05, 1), with w_geom = the stored geom_v1_1 `w`.
+- **Frozen default weight (comparison):** `export_weights.py run --arms default` (w_union), run into the outputs folder.
+- **Parity gates (a failure stops and is reported):**
+  - the exporter's `illum` equals the frozen runner's h29_h35sb `illum` on all three images;
+  - the Phase 1 code path, fed the frozen R_i = k(d to illum), reproduces the exporter's w_union bit for bit;
+  - `git status` shows no change under illumination_edge/frozen/, and the runner's own frozen-manifest check passes.
+
+### Step 4: few-image check (taiwei_cui_084, 070, 075 only; no pair metrics)
+
+- **Panels**, one PNG per image: sobel_fine, sobel_max, dc, step_soft (each on a fixed 0–1 log-unit scale), and w for
+  the three variants beside the frozen default's w (0.05–1, grey), plus the tone-mapped image.
+- **Noise floor:** median and 90th percentile of sobel_fine, sobel_max, dc and step_soft over the background pixels
+  (as for τ), per image and pooled.
+- **Transition width:** FWHM of p = 1 − w across the edge, for each variant and the frozen default.
+  - **Profile:** the straight line through a pair's endpoint centres A and B, extended 15 px beyond each; u = signed
+    distance from the segment midpoint, step 0.25 px; w sampled bilinearly.
+  - **FWHM:** the peak is max p on the A–B segment; the width is the length of the contiguous run of samples around it
+    with p ≥ peak / 2. A run that reaches a profile end is reported as "≥ width". Peak < 0.05: "no transition".
+  - **Sites (labelled; type-i pairs of the three images, metrics/annotations, file SHA-256 recorded):**
+    - Excluded: the three named recall failures below.
+    - Edge sharpness = the rise width of L along the A–B segment: L smoothed at σ = 1 (`smooth_and_gradient`),
+      g = |dL/du|, rise width = the distance between the 10th and 90th percentiles of the cumulative ∫g over the
+      segment.
+    - Kept only if the geometry term is inactive along the whole profile (w_geom ≥ 0.999 at every sample).
+    - **Sharp:** rise width ≤ 3 px, sharpest first. **Soft:** rise width ≥ 8 px, softest first.
+    - At most 2 per image per class; a site whose segment midpoint is within 30 px of an already chosen site's is
+      skipped; up to 5 per class. If fewer than 3 qualify in a class, its bound relaxes once (sharp ≤ 4, soft ≥ 6),
+      and that is reported.
+  - Reported per site: image, pair id, A and B (x, y), rise width, and for each of the four weights the peak and FWHM.
+- **Peak s at named pairs:** the maximum over the A–B segment (step 0.25 px, bilinear) of s_E for each E, and of
+  R_i = s_E·(1 − G) (G read at the nearest pixel); for the frozen default, the maximum of its R_i = k(d to illum).
+  - Manhole-cover seams, m pairs in 075: t=1794171590032, t=1794171588342, t=1794166135247.
+  - Thin-shadow recall failures, i pairs: 070 t=1794176887209; 075 t=1794166338440, t=1794166046021.
+- **Then an entry in DECISIONS.md, stop and report.**
+
+### Amendment 1 to Phase 1 step 4: sharp-site rise width (registered 2026-12-11, after the registered rule selected no sharp site, before any sharp-site width was computed)
+
+- **Why:** the registered rise width (10th–90th percentile of the cumulative ∫|dL/du| over the A–B segment) integrates
+  noise along the whole segment. No geometry-free i pair of the three images had a rise ≤ 4 px (0 of 27), and the
+  soft class's rise widths (8.7–35.6 px) are inflated by the same effect. The soft class keeps its registered selection
+  and results.
+- **Sharp class only, rise width v2 (level crossings):**
+  - S1 = L smoothed at σ = 1 (`smooth_and_gradient`), sampled along the A–B segment (step 0.25 px, bilinear).
+  - Plateaus: the medians of S1 over the segment's first and last quarter; dark = the lower, lit = the higher, Δ = lit
+    − dark. Oriented from the dark end to the lit end, c(u) = the running maximum of S1.
+  - u10, u90 = the first u where c ≥ dark + 0.1Δ, dark + 0.9Δ; rise width v2 = u90 − u10. A pair with Δ < ln 1.1 is
+    not a candidate.
+  - Sharp: v2 ≤ 3 px, sharpest first; same exclusions, geometry condition, per-image cap, 30 px spacing and fallback
+    (≤ 4 px) as registered.
+- **Information only:** the v2 rise width of each selected soft site is reported beside its registered rise width.
