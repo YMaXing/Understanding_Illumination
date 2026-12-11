@@ -9464,3 +9464,84 @@ confirmation.
     pooled relaxed area on the 80 wins.
 - **Definitions:** edge_pipeline/docs/METRICS.md, "Continuous base, Phase 1b".
 - **Stop after step 7.**
+
+## 2026-12-11: Continuous base Phase 1b results: NEITHER SOFT VARIANT ADOPTED (no Δ passes in both the 42 and the 38); s_soft recovers soft-shadow recall but trades recall against harm no better than the frozen default (DEVELOPMENT DATA, REGISTERED RULE; branch cbase-p1)
+
+- **Gates:**
+  - the exact disk max filter equals `ndi.maximum_filter(footprint=disk)` for r = 4, 8, 16, 32;
+  - label gate: phase4b/labels.json's (t, type) sets equal annotations-v1.1's i / b / m pairs on 80 / 80 images
+    (i 2839, b 545, m 2607; no empty zone);
+  - **read-out parity (added check):** the frozen arm's combined recall over i + b reproduces Phase 4b's
+    working_default baseline exactly. The 42: pf 0.96959 weighted / 0.94749 unweighted, cont 0.90098 / 0.87599. The
+    38: 0.98225 / 0.95415, cont 0.90817 / 0.86756.
+  - The frozen side is reused from Phase 1 step 6 (gates 80 / 80 and 48 / 48 there).
+- **Step 5, raw-step sanity** (share of frozen raw-step pixels with s > 0.5, Δ 0):
+  - 3 check images: s_soft 0.913, s_soft_r 0.719;
+  - all 80: s_soft 0.92, s_soft_r 0.72.
+  - s_soft reproduces the frozen logic on most raw-step pixels. **s_soft_r does not (28 % of raw-step pixels fall
+    below 0.5):** its ramp check also suppresses real step edges.
+- **Step 6, few-image check** (pooled relaxed area, w_I < 0.5):
+  - frozen 0.121; s_soft 0.088 (0.73×); s_soft_r 0.071 (0.59×). Neither is dropped.
+  - Per scale (s_soft): σ 2 0.087, σ 4 0.0002, σ 8 0.0001, σ 16 0.0011. Nearly all relaxation comes from σ = 2. The
+    coarse scales act only on wide penumbrae that σ = 2 does not cover (the panels).
+- **Step 7, decision (weighted, θ 0.5; points vs the frozen default, recall / harm with geometry):**
+
+  | Arm | the 42 | the 38 | Qualifies |
+  |---|---|---|---|
+  | s_soft Δ −0.10 | +1.71 / +6.01 | +0.10 / +2.34 | no (harm) |
+  | s_soft Δ −0.05 | +1.33 / +3.72 | −0.70 / +1.45 | no |
+  | s_soft Δ 0 | +0.33 / +1.69 | −1.54 / +0.83 | no (38 recall) |
+  | s_soft Δ +0.05 | −0.31 / +0.15 | −2.08 / −0.27 | no |
+  | s_soft Δ +0.10 | −0.97 / −1.24 | −3.90 / −1.65 | no |
+  | s_soft_r Δ −0.10 … +0.10 | −2.85 … −4.88 / +2.07 … −3.86 | −4.74 … −9.31 / +1.09 … −2.60 | no (recall at every Δ) |
+
+  - **No Δ works for s_soft in both sets:** the 42's harm needs Δ ≥ 0, and the 38's recall needs Δ ≤ −0.10, where the
+    38's harm misses by 0.34 points.
+- **Weighted rates by scope** (i recall < .75 / .5 / .25, cont; b < .5; m harm with geometry < .75 / .5 / .25, cont;
+  m illumination-only < .5; relaxed area pooled). The full tables (unweighted, all Δ, all scopes, CIs) are in
+  pairs_results.json.
+
+  | Scope | Arm | i | b | m harm (geo) | m illum | area |
+  |---|---|---|---|---|---|---|
+  | 42 | frozen | .960 / .955 / .949, .889 | .882 | .730 / .691 / .631, .588 | .542 | .170 |
+  | 42 | s_soft Δ0 | .972 / .959 / .940, .864 | .918 | .754 / .708 / .642, .539 | .538 | .124 |
+  | 42 | s_soft_r Δ0 | .946 / .914 / .859, .792 | .892 | .732 / .681 / .587, .508 | .485 | .100 |
+  | 42 | sobel_fine (ref) | .975 / .968 / .956, .887 | .928 | .796 / .763 / .706, .582 | .610 | .195 |
+  | 38 | frozen | .981 / .980 / .977, .904 | .971 | .830 / .788 / .710, .700 | .461 | .141 |
+  | 38 | s_soft Δ0 | .984 / .965 / .938, .876 | .955 | .841 / .797 / .709, .677 | .486 | .092 |
+  | 38 | s_soft_r Δ0 | .974 / .916 / .784, .775 | .885 | .826 / .781 / .690, .664 | .441 | .072 |
+  | 38 | sobel_fine (ref) | .976 / .962 / .948, .877 | .956 | .876 / .839 / .774, .717 | .561 | .181 |
+  | val | frozen | .969 / .966 / .957, .890 | .925 | .810 / .768 / .724, .673 | .505 | .157 |
+  | val | s_soft Δ0 | .976 / .946 / .897, .851 | .917 | .816 / .779 / .728, .631 | .509 | .106 |
+  | val − 084 | frozen | .972 / .968 / .957, .892 | .934 | .791 / .747 / .702, .650 | .523 | .159 |
+  | val − 084 | s_soft Δ0 | .983 / .948 / .891, .852 | .926 | .799 / .759 / .703, .604 | .550 | .107 |
+
+- **i recall by blur width** (θ 0.5, weighted, all 80; pairs per bin 758 / 887 / 686 / 508):
+
+  | Arm | ≤ 4 px | 4–8 px | 8–16 px | > 16 px |
+  |---|---|---|---|---|
+  | frozen | .973 | .963 | .964 | .941 |
+  | sobel_fine | .991 | .979 | .978 | .835 |
+  | s_soft Δ −0.10 | .986 | .975 | .980 | .941 |
+  | s_soft Δ 0 | .975 | .969 | .971 | .876 |
+  | s_soft_r Δ 0 | .936 | .950 | .937 | .704 |
+
+  - The coarse scales recover most of sobel_fine's soft-shadow loss: > 16 px goes .835 → .876 at Δ 0, and to .941
+    (= frozen) at Δ −0.10.
+- **Reading:**
+  - s_soft at Δ 0 is close to the frozen default on the 42 (+0.3 recall, +1.7 harm). It uses 27–35 % less relaxed area
+    (pooled on the 80: 0.108 against 0.156).
+  - On the 38 it loses 1.5 points of recall. Its trade-off curve over Δ runs at or slightly below the frozen default's
+    point on both sets; it does not dominate it.
+  - The ramp check (s_soft_r) removes real steps (raw-step sanity 0.72) and loses recall at every Δ. It is not a
+    workable stand-in for NMS in this form.
+- **Code:** edges/soft_step.py, illumination_edge/cbase_p1b_check.py, illumination_edge/cbase_p1b_zones.py,
+  illumination_edge/cbase_p1b_pairs.py.
+- **Outputs** (illumination_edge/outputs/cbase_p1b/, not in git, SHA-256):
+  - pairs_results.json `839255453eff2704e602a062feba812b6c29848ce2f5b0b2b7ba81083ae197a9`;
+  - zones.json `92129e5a955c65a708c654512e5f92835fd9ca2c56b9ad72754ec104228d1797`;
+  - check/results.json `d6a119f8250a003a33c4ca5c16376a7badb1e94925001c39678fff70aeb88b71`;
+  - check/panels/taiwei_cui_070.png `c5c47e6e8b2a83ec56d621d8b6d53ae7a81575a829c98159c1af9a94cd724afa`;
+  - check/panels/taiwei_cui_075.png `7a3ebfd98ffc7279a110010b229b6d0d3e230d33a537c031ad54bed5eaf41522`;
+  - check/panels/taiwei_cui_084.png `c1aeb213a8c58891a7e64e0238fe07a80b979ec78be6f626b93f97126fc73206`.
+- **Stopped after step 7.** The frozen default is unchanged. Next: owner's call.
