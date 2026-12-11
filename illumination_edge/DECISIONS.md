@@ -9649,3 +9649,90 @@ confirmation.
   - The bootstrap, interpolation and closeness details are filled in and flagged in METRICS.md.
 - **Definitions:** edge_pipeline/docs/METRICS.md, "Phase 2b".
 - **Stop after step 5.**
+
+## 2026-12-11: Phase 2b results: NEITHER SOFT ARM ADOPTED. Soft-calibrated lies below the hard curve on the 42 (−2.1 points of harm at frozen recall, CI [−4.8, +0.1]); on the 38 the hard curve spans only 0.7 points of recall, and every soft point falls outside it (DEVELOPMENT DATA, REGISTERED RULE; branch cbase-p1)
+
+- **Gates:**
+  - (step 1) hard Δ 0 reproduces, bit for bit on 80 / 80 images, the frozen pre-release material, released material,
+    `w_illum` and `w_union`. Its pair cells equal the frozen arm's.
+- **Step 2, soft-calibrated: mean conf on raw step pixels vs the frozen keep share:**
+  - 80 images (frozen keep share 0.734): Δm +1 0.629, +1.5 0.671, +2 0.706, +3 0.761;
+  - 3 check images (frozen 0.635): 0.501 / 0.548 / 0.589 / 0.659.
+  - Δm ≈ +2.5 matches the frozen keep share.
+- **Step 3, soft-structured sanity:**
+  - The candidates cover 100 % of the frozen pre-release and released material pixels (80 images; 575,040 contours).
+  - The share of raw step pixels with conf < 0.5 is 0.416 / 0.414 / 0.409 / 0.399 / 0.386 for Δs −1 … +1. The frozen
+    subtracted share is 0.266.
+  - **The structured arm subtracts more than frozen, and Δs barely moves it.** The permissive candidates join into
+    long networks whose mean fine strength is far above 2 + Δs, so their confidence saturates near 1 (see the panels).
+- **Step 4** (relaxed area, 3 check images, pooled):
+  - frozen 0.121;
+  - hard 0.111 – 0.139 (Δ −1 … +2);
+  - soft-calibrated 0.090 – 0.120 (Δm +1 … +3);
+  - soft-structured 0.096 – 0.099.
+- **Step 5, decision (weighted, θ 0.5; harm = m with geometry; pair-resampling CIs):**
+
+  | Point | the 42: recall / harm; soft − hard-interp [CI] | the 38: recall / harm; status |
+  |---|---|---|
+  | frozen (= hard Δ 0) | .9554 / .6912 | .9801 / .7882 |
+  | hard curve, Δ −1 … +2 | recall .9475 – .9697, harm .6782 – .7288 | recall .9788 – .9860, harm .7757 – .8130 |
+  | cal Δm +1.0 | .9351 / .6327; outside hard range | .9537 / .7652; outside range |
+  | cal Δm +1.5 | .9437 / .6492; outside hard range | .9613 / .7720; outside range |
+  | cal Δm +2.0 | .9536 / .6654; −2.06 [−4.81, +0.13] | .9694 / .7831; outside range |
+  | cal Δm +3.0 | .9636 / .6967; −1.66 [−3.49, +0.92] | .9752 / .8031; outside range |
+  | str Δs −1 … +1 | .9313 – .9417 / .6561 – .6634; outside hard range | .9705 – .9719 / .7647 – .7671; outside range |
+
+  - **Not adopted.** No soft point qualifies in either set: the two inside the 42's hard range have CIs reaching zero,
+    and none lies inside the 38's.
+  - On the 38 the hard curve is nearly vertical: recall moves 0.7 points while harm moves 3.7 points. Every soft point
+    sits 0.5 – 2.6 points of recall to its left. So the interpolation rule cannot be applied there.
+  - The extrapolated 38 differences (JSON) are not interpretable, because the end segment is almost vertical.
+- **Recall-vs-harm plot** (recall_harm.png):
+  - On the 42, both soft arms lie below and left of the hard curve.
+  - On the 38, they lie left of and below the curve's lower end. Lowering Δ trades harm against recall more cheaply
+    there than either soft arm does near frozen: hard Δ −1 gives −1.3 harm for −0.1 recall; str Δs +1 gives −2.1 harm
+    for −0.8 recall.
+- **Weighted rates by scope** (i < .75 / .5 / .25, cont | b < .5 | m harm with geometry < .75 / .5 / .25, cont | m
+  illumination-only < .5 | area | Δ vs frozen at θ 0.5 with image-bootstrap CI). All points, unweighted rates and
+  every CI are in results.json.
+
+  | Scope | Arm | i | b | m harm (geo) | m illum | area | Δ recall | Δ harm |
+  |---|---|---|---|---|---|---|---|---|
+  | 42 | frozen | .960 / .955 / .949, .889 | .882 | .730 / .691 / .631, .588 | .542 | .170 | — | — |
+  | 42 | hard Δ −1 | .952 / .947 / .941, .880 | .855 | .719 / .678 / .609, .569 | .512 | .159 | −0.8 [−1.5, −0.2] | −1.3 [−2.3, −0.4] |
+  | 42 | hard Δ +1 | .967 / .963 / .959, .897 | .921 | .746 / .711 / .654, .610 | .574 | .179 | +0.7 [0.0, +1.4] | +2.0 [+1.0, +3.1] |
+  | 42 | cal Δm +2 | .966 / .954 / .938, .884 | .878 | .724 / .665 / .588, .575 | .483 | .160 | −0.2 [−1.3, +0.9] | −2.6 [−4.3, −1.0] |
+  | 42 | cal Δm +3 | .972 / .964 / .954, .896 | .905 | .748 / .697 / .620, .601 | .537 | .171 | +0.8 [−0.6, +2.4] | +0.5 [−1.5, +2.6] |
+  | 42 | str Δs 0 | .944 / .933 / .918, .859 | .829 | .709 / .657 / .571, .543 | .479 | .141 | −2.2 [−3.2, −1.4] | −3.4 [−4.8, −2.2] |
+  | 38 | frozen | .981 / .980 / .977, .904 | .971 | .830 / .788 / .710, .700 | .461 | .141 | — | — |
+  | 38 | hard Δ −1 | .981 / .979 / .974, .900 | .943 | .826 / .776 / .697, .686 | .433 | .132 | −0.1 [−0.5, +0.3] | −1.3 [−2.4, −0.4] |
+  | 38 | hard Δ +1 | .983 / .982 / .979, .906 | .977 | .835 / .798 / .730, .712 | .500 | .148 | +0.2 [0.0, +0.5] | +1.0 [+0.4, +1.9] |
+  | 38 | cal Δm +2 | .977 / .969 / .958, .890 | .957 | .830 / .783 / .688, .692 | .423 | .130 | −1.1 [−2.6, +0.2] | −0.5 [−2.0, +0.8] |
+  | 38 | cal Δm +3 | .983 / .975 / .969, .900 | .962 | .847 / .803 / .716, .710 | .486 | .140 | −0.5 [−1.9, +0.9] | +1.5 [+0.3, +2.7] |
+  | 38 | str Δs 0 | .977 / .970 / .960, .886 | .906 | .824 / .765 / .679, .675 | .406 | .115 | −1.0 [−1.7, −0.3] | −2.3 [−3.5, −1.2] |
+  | val | frozen | .969 / .966 / .957, .890 | .925 | .810 / .768 / .724, .673 | .505 | .157 | — | — |
+  | val | hard Δ −1 | .967 / .964 / .955, .886 | .918 | .804 / .761 / .710, .659 | .481 | .146 | −0.2 [−0.7, 0.0] | −0.7 [−1.4, −0.3] |
+  | val | cal Δm +2 | .960 / .953 / .937, .873 | .938 | .790 / .731 / .660, .651 | .446 | .147 | −1.3 [−4.1, +0.7] | −3.7 [−6.8, −1.0] |
+  | val | str Δs 0 | .957 / .942 / .927, .859 | .918 | .796 / .738 / .678, .635 | .450 | .131 | −2.4 [−4.5, −0.6] | −3.0 [−4.2, −1.9] |
+  | val − 084 | frozen | .972 / .968 / .957, .892 | .934 | .791 / .747 / .702, .650 | .523 | .159 | — | — |
+  | val − 084 | hard Δ −1 | .969 / .966 / .954, .888 | .927 | .784 / .739 / .688, .636 | .502 | .148 | −0.2 [−0.9, 0.0] | −0.8 [−1.5, −0.3] |
+  | val − 084 | cal Δm +2 | .976 / .971 / .958, .891 | .935 | .767 / .703 / .628, .623 | .473 | .149 | +0.2 [−0.4, +0.9] | −4.4 [−7.5, −1.2] |
+  | val − 084 | str Δs 0 | .961 / .946 / .930, .864 | .927 | .777 / .716 / .652, .609 | .473 | .132 | −2.2 [−4.7, −0.1] | −3.2 [−4.5, −1.8] |
+
+- **Reading:**
+  - Calibrating the Phase 2a gate (Δm +2) brings recall back to frozen on the 42 and on val without 084. It keeps
+    a harm reduction (−2.6 on the 42, −4.4 on val − 084, CIs below zero against the frozen point). On the 38 it
+    loses 1.1 recall for −0.5 harm.
+  - Against the hard curve (the registered comparison), the 42's gain does not clear the CI, and the 38 cannot be
+    judged inside the curve's range.
+  - The structured arm reproduces the frozen thinning too permissively. Its confidence saturates, so it behaves
+    like a fixed, heavier subtraction.
+- **Code:** illumination_edge/cbase_p2b.py.
+- **Outputs** (illumination_edge/outputs/cbase_p2b/, not in git, SHA-256):
+  - results.json `c5005000f2525a07186fb753874caf981f5d2c6885174ed67a0268526e52998e`;
+  - gate.json `7282afa4a8415e5796352cc2b70267fbf69729114fe32da02b54a2f8498dcc3e`;
+  - recall_harm.png `77b590699fea255d2f7dce88ed3cc1a2a18ccf1c855a4bbf767c7616e131fc9a`;
+  - check/taiwei_cui_070.png `bd930240d7ab2df6faa486c1ca4f60fc2953f29fe0d972d795a4da5ade8bf4d5`;
+  - check/taiwei_cui_075.png `ab0fc6a81d36695bc1cf89ef24f359d9731bbff533cf3f840f3e41ce65d0250b`;
+  - check/taiwei_cui_084.png `d31f9a7e5706554941ac047d9121f055fae0d0d5b4f310500d39a75e712ecd2f`.
+- **Stopped after step 5.** The frozen default is unchanged. Next: owner's call.
