@@ -3373,3 +3373,63 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - Sharp: v2 ≤ 3 px, sharpest first; same exclusions, geometry condition, per-image cap, 30 px spacing and fallback
     (≤ 4 px) as registered.
 - **Information only:** the v2 rise width of each selected soft site is reported beside its registered rise width.
+
+### Phase 1, steps 5–6 (owner, 2026-12-11; registered before computing; includes the owner's amendment to step 6)
+
+- **Base:** sobel_fine only. step_soft, sobel_max and dc are dropped. The logistic is unchanged (midpoint 0.30, width
+  0.05). Phase 1 weight as registered: illumination weight w_I = 1 − 0.95·s·(1 − G), s = logistic(sobel_fine),
+  G = [dist_to(released material) ≤ 2] from the frozen runner on the same image.
+- **Frozen default's illumination weight:** the frozen exporter's default-arm `w_illum` = 1 − 0.95·k(d to illum)
+  (r0 2, σ 1). It is read as a continuous weight; its binary mask is never read.
+- **Both are taken after the material gate and before the union with geometry (γ 1, the default transfer).**
+
+#### Step 5: soft-shadow height (the 7 step-4 sites: 5 soft, 2 sharp)
+
+- Along each site's step-4 profile (the A–B line extended 15 px each side, step 0.25 px, bilinear), for sobel_fine
+  and for the frozen default:
+  - peak s (frozen: peak k(d to illum));
+  - min w (the combined w; geometry is inactive on these profiles, w_geom ≥ 0.999, so it equals min w_I);
+  - relaxed length = (number of profile samples with w < 0.5) × 0.25 px;
+  - for sobel_fine, also peak E = sobel_fine.
+  - Reported next to each site's rise width (v1, v2) and plateau step Δ (v2).
+- **Synthetic sweep (label-free):** an all-valid 512 × 512 plane with L = h·Φ((col − 256)/σ_b), σ_b = r / 2.5631 (so
+  the 10–90 % rise is r px), for r ∈ {2, 4, 8, 12, 16, 24, 32, 48} and h ∈ {0.1, 0.2, 0.3, 0.5, 0.7, 1.0, 1.5, 2.0}.
+  Report the peak sobel_fine (rows 128–383) and the peak s.
+- **Information (from step 6's pairs):** i-pair share with min w_I < 0.5, for both detectors, by rise-v2 bin
+  (≤ 4, 4–8, 8–16, > 16 px; plus "not measured" where Δ < ln 1.1). Rise v2 as Amendment 1, on the A–B segment.
+
+#### Step 6: pair metrics, sobel_fine against the frozen default (owner's amendment applied)
+
+- **Images:** the 80 train + val images: the 42 (`sources.jobs_42`) and the 38 (`sources.jobs_38`). Per image, the
+  inputs (image, ISD, raw step, geom_v1_1) are those of `sources.set_config` for its set. The frozen runner and
+  exporter are run into outputs/cbase_p1/step6/ through per-stem input symlinks.
+  - Gate: where outputs/study1/_frozen_runner/h29_h35sb/<stem>.npz or edge_pipeline/outputs/fresh38/frozen_runner/
+    h29_h35sb/<stem>.npz exists, the runner's illum and material equal it. Gate 1 (exporter illum = runner illum) on
+    every image.
+- **Pairs:** metrics/annotations at tag annotations-v1.1 (`git show`, as `labels.v11_file`), the "pairs" list. The type
+  filter is the registered one: i, b, m scored; s, d excluded by name; any other type refused. There is no other
+  filter.
+- **Read-out, identical for both detectors:** m_I(q) = min over the A–B segment (centre to centre, step 0.25 px,
+  bilinear) of the illumination weight w_I.
+- **Geometry (registered "combined" policy, no exemption):** an m pair relaxed only by geometry counts as harm. For
+  harm, m pairs read m_C(q) = min(m_I(q), min over the segment of w_geom). That is the min of the combined weight
+  before the 0.05 clip, which does not affect the thresholds. i and b pairs read m_I only (no credit from geometry).
+- **Reported per pair type (unweighted: every pair counts once):**
+  - **i (recall):** mean m_I (lower is better); share with m_I < 0.75 / 0.5 / 0.25 (higher is better).
+  - **m (harm):** share with m_C < 0.75 / 0.5 / 0.25 (lower is better); mean m_C (higher is better). Also, as
+    information, mean m_I and the m_I shares.
+  - **b:** as i, separately.
+  - **Scopes:** all 80, the 42, the 38, train, val, val without taiwei_cui_084.
+  - **CIs (information):** image bootstrap, 2000 resamples, `numpy.random.default_rng(0)`, paired across the
+    detectors, on each share and its difference.
+- **Relaxed area:** the fraction of valid pixels (the step detector's validity mask) with w_I < 0.5, for both detectors,
+  per scope. Pooled (Σ relaxed / Σ valid) and the per-image median.
+- **Decision rule (registered before computing):** adopt sobel_fine as the Phase 1 base iff, in **both** the 42 and the
+  38:
+  - the i-pair recall share (m_I < 0.5) is strictly higher than the frozen default's, and
+  - the m-pair harm share (m_C < 0.5) is at most 2 points (0.02) higher than the frozen default's.
+  - Point estimates decide; the CIs are reported but do not enter the rule.
+  - The outcome is reported either way. It is a development-data decision on the 80 train + val images, three of
+    which (084, 070, 075) were viewed in steps 4–5 (no parameter of sobel_fine's weight was set on them).
+  - **Not used:** the |s(4)| pair weights and the edge zone Z(q). The owner's read-out is along the whole segment,
+    unweighted.

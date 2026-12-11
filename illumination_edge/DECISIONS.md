@@ -9360,3 +9360,21 @@ confirmation.
   - maps/taiwei_cui_084.npz `96fc1d1145b452754593cf8d3bc16fa363d0a727e3797381fc069377c156a7f4`;
   - frozen/gate1.json `e68e8bd1d488d017229f084e71bd8021547744267bfae3d7e82e4453be5858bf`.
 - **Stopped after step 4.** The frozen default and its caches are unchanged. Next: owner's call.
+
+## 2026-12-11: Continuous base Phase 1, steps 5–6: sobel_fine only; decision rule registered (owner; REGISTRATION, before computing; branch cbase-p1)
+
+- **Owner rulings:**
+  - Both flagged step-4 choices are correct: sharp sites are sharp shadow edges from labelled i pairs with geometry
+    inactive; the gate and the background use the material edges after the release rule.
+  - Phase 1 continues with **sobel_fine** as the base. step_soft and sobel_max are dropped; no further work on dc.
+    The logistic stays at midpoint 0.30, width 0.05 in this phase.
+- **Step 5:** soft-shadow height at the 7 step-4 sites, plus a label-free synthetic sweep of blurred steps.
+- **Step 6 (with the owner's amendment):**
+  - Read-out for both detectors: the min illumination weight (after the material gate, before the union with
+    geometry) along each pair's segment. The frozen default is read through its continuous w_illum, never its mask.
+  - i pairs give recall, m pairs give harm (geometry-covered m pairs count as harm, as registered), b pairs are
+    reported separately. Relaxed area = fraction of valid pixels with illumination weight < 0.5.
+- **Decision rule (registered before computing):** adopt sobel_fine if, in both the 42 and the 38, i-pair recall at
+  weight < 0.5 rises and m-pair harm at weight < 0.5 rises by ≤ 2 points. Point estimates decide. The outcome is
+  reported either way.
+- **Definitions:** edge_pipeline/docs/METRICS.md, "Phase 1, steps 5–6".
