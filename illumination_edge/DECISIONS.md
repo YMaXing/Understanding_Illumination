@@ -9378,3 +9378,66 @@ confirmation.
   weight < 0.5 rises and m-pair harm at weight < 0.5 rises by ≤ 2 points. Point estimates decide. The outcome is
   reported either way.
 - **Definitions:** edge_pipeline/docs/METRICS.md, "Phase 1, steps 5–6".
+
+## 2026-12-11: Continuous base Phase 1, steps 5–6: sobel_fine NOT ADOPTED (recall does not rise, harm +15 / +12 points in the 42 / the 38); soft shadows are under-relaxed beyond a ~16 px rise (DEVELOPMENT DATA, REGISTERED RULE; branch cbase-p1)
+
+- **Gates:**
+  - frozen runner and exporter on the 80: gate 1 (exporter illum = runner illum) 80 / 80;
+  - runner illum and material equal an existing frozen run on 48 / 48 images that have one;
+  - the step-4 annotation files equal annotations-v1.1 for 084, 070 and 075.
+- **Decision (registered rule, point estimates): NOT ADOPTED.**
+
+  | Scope | Recall (i, m_I < 0.5): frozen → sobel_fine | Harm (m, m_C < 0.5): frozen → sobel_fine | Rule |
+  |---|---|---|---|
+  | the 42 | 0.950 → 0.946 (−0.4 pt) | 0.702 → 0.850 (+14.8 pt) | fails both |
+  | the 38 | 0.969 → 0.914 (−5.5 pt) | 0.794 → 0.916 (+12.2 pt) | fails both |
+
+  - Paired image-bootstrap 95 % CIs of the difference (information only):
+    - recall: 42 [−0.035, +0.021], 38 [−0.113, −0.011];
+    - harm: 42 [+0.104, +0.199], 38 [+0.084, +0.166].
+- **Pair tables (unweighted; i / b read m_I, m harm reads m_C):**
+
+  | Scope (images) | Detector | i mean m_I | i < .75 / .5 / .25 | b < .5 | m harm < .75 / .5 / .25 | m mean m_C | m_I-only harm < .5 | relaxed area pooled / median |
+  |---|---|---|---|---|---|---|---|---|
+  | all 80 | frozen | 0.091 | 0.961 / 0.956 / 0.950 | 0.960 | 0.752 / 0.724 / 0.682 | 0.319 | 0.578 | 0.156 / 0.144 |
+  | all 80 | sobel_fine | 0.113 | 0.958 / 0.936 / 0.907 | 0.985 | 0.913 / 0.866 / 0.803 | 0.185 | 0.799 | 0.189 / 0.174 |
+  | the 42 | frozen | 0.098 | 0.955 / 0.950 / 0.942 | 0.936 | 0.727 / 0.702 / 0.655 | 0.342 | 0.561 | 0.170 / 0.167 |
+  | the 42 | sobel_fine | 0.102 | 0.966 / 0.946 / 0.922 | 0.985 | 0.901 / 0.850 / 0.782 | 0.201 | 0.779 | 0.195 / 0.192 |
+  | the 38 | frozen | 0.078 | 0.972 / 0.969 / 0.967 | 0.995 | 0.833 / 0.794 / 0.765 | 0.245 | 0.635 | 0.141 / 0.123 |
+  | the 38 | sobel_fine | 0.136 | 0.941 / 0.914 / 0.879 | 0.986 | 0.952 / 0.916 / 0.870 | 0.137 | 0.865 | 0.181 / 0.156 |
+  | val (20) | frozen | 0.079 | 0.975 / 0.972 / 0.963 | 0.986 | 0.781 / 0.754 / 0.719 | 0.289 | 0.595 | 0.157 / 0.141 |
+  | val (20) | sobel_fine | 0.132 | 0.959 / 0.915 / 0.860 | 0.966 | 0.919 / 0.879 / 0.831 | 0.173 | 0.810 | 0.177 / 0.153 |
+  | val − 084 (19) | frozen | 0.075 | 0.981 / 0.976 / 0.966 | 0.993 | 0.740 / 0.710 / 0.672 | 0.328 | 0.588 | 0.159 / 0.143 |
+  | val − 084 (19) | sobel_fine | 0.143 | 0.955 / 0.904 / 0.839 | 0.965 | 0.903 / 0.856 / 0.799 | 0.193 | 0.820 | 0.179 / 0.170 |
+
+  - Pair counts on the 80: i 2839, b 545, m 2607. The train scope (60) is in results.json.
+- **Where recall moves (i pairs, all 80, share with m_I < 0.5, by rise v2 on the A–B segment):**
+  - ≤ 4 px (758 pairs): 0.966 → 0.992;
+  - 4–8 px (887): 0.953 → 0.983;
+  - 8–16 px (686): 0.965 → 0.969;
+  - > 16 px (508): **0.937 → 0.722**.
+  - Every i pair had Δ ≥ ln 1.1 (no "not measured" bin).
+- **Step 5 (soft-shadow height):**
+  - At the 7 step-4 sites, sobel_fine relaxes fully: peak s ≥ 0.9998 and min w 0.050 everywhere.
+    - Peak E is 0.72 at the two softest sites (rise v2 22.75 and 11.5 px) and 0.92–2.05 elsewhere.
+    - Relaxed length along the profile: sobel_fine 14.5–33 px, frozen 6.75–24.75 px.
+    - These are strong shadows (Δ 0.79–2.33 log units), so they do not test the question.
+  - **Synthetic blurred steps** (peak s, sobel_fine): s ≥ 0.5 needs about
+    - h ≥ 0.31 at a 2 px rise; h ≈ 0.45 at 4 px; h ≈ 0.55 at 8 px; h ≈ 0.75 at 12 px; h ≈ 0.95 at 16 px;
+    - h ≈ 1.4 at 24 px; h ≈ 1.8 at 32 px; above 2.0 at 48 px.
+    - That is about h / rise ≥ 0.06 log units per px once the rise exceeds ~8 px.
+  - **Answer:** yes, soft shadows are under-relaxed by sobel_fine. A blur wider than ~16 px pushes the σ = 2 gradient
+    below the logistic's midpoint unless the step is very large. On the 80 this costs 21 points of recall on the 508
+    i pairs with a rise above 16 px, while sharp shadows gain 3 points.
+- **Reading:**
+  - Harm rises because sobel_fine relaxes every log-luma edge that is not within 2 px of a detected material edge.
+    m_I-only harm rises 0.578 → 0.799 on the 80. The frozen default's step test and hysteresis removed much of
+    that. Relaxed area grows 2.5–4 points per scope.
+  - The segment-min read-out is lenient for recall (frozen 0.95–0.97) and strict for harm (frozen 0.70–0.79 before
+    any change).
+- **Code:** illumination_edge/cbase_p1_step6_frozen.py, illumination_edge/cbase_p1_step56.py.
+- **Outputs** (illumination_edge/outputs/cbase_p1/, not in git, SHA-256):
+  - step56/results.json `116931db08a53f7ab8d90e04281d1a40f898cbf82e4ff5f8b1852641d9869211`;
+  - step56/pairs.jsonl `c943a39bb0452baf93e5f2384dd00e15f5eb011a20096cc20e02de511a12e136`;
+  - step6/frozen_gates.json `ee78e89053ed14b36099c33365eb6b5bf758423bf5c9edbdcb938727da2372bd`.
+- **Stopped after step 6.** The frozen default is unchanged. Next: owner's call.
