@@ -3600,3 +3600,89 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   excluding zero" if, in both the 42 and the 38, at least one of the two θ = 0.5 differences (i recall, m harm with
   geometry) has a CI wholly on the favourable side (recall above 0, harm below 0), and neither has a CI wholly on the
   unfavourable side.
+
+## Phase 2b: calibrated and structured confidence weighting for the material subtraction (owner, 2026-12-11; registered before any labelled computation)
+
+- **Where:** worktree ../codebase-cbase, branch cbase-p1. Code illumination_edge/cbase_p2b.py (log_chromaticity env).
+  Outputs illumination_edge/outputs/cbase_p2b/ (git-ignored; SHA-256 in DECISIONS.md). The frozen default is
+  untouched; Phase 1 step 6's frozen runner, exporter and inputs are reused. Phase 2a stays not adopted.
+- **Shared material-path quantities, computed once per image exactly as the frozen code computes them:**
+  - noise = `ME.estimate_noise(img)`;
+  - fine (S, T) = `ME.boundary_strength(img, isd, 4.0, 8, 0.06, 0.03, guard=1.5, noise=noise)`;
+  - the coarse pass of `ME.detect`: an INTER_AREA half-resolution image and ISD, `boundary_strength(…, 6.0, 8, 0.06,
+    0.03, guard=1.0, noise=[(g/4, r2/4)])`, then Sc (INTER_LINEAR upsampled strength) and Tc (the doubled-angle
+    upsampled orientation), as material_edges.py:184-190;
+  - fine NMS as candidates_v2.py:68-73;
+  - f16 = S rounded to float16.
+
+### 1. Hard reference curve (Δ ∈ {−1, −0.5, 0, +0.5, +1, +2})
+
+- material_Δ = fine NMS > 2 + Δ, AND (7 × 7 dilation of `ME.thin_edges(Sc, Tc, 2 + Δ, 4 + Δ, 10)` OR f16 ≥ 8 + Δ),
+  then 8-connected pieces ≥ 10 px.
+- Then the frozen release rule on material_Δ: `glossy_h35sb.sb_material(img, isd, raw, material_Δ,
+  make_benchmark.geom_regions(w_geom))`.
+- Then illum = raw & ~(dist_to(released) ≤ 2); w_I = `candidates_v2.w_illum(illum, 2, 1, 0.05)`; combined
+  w = clip(min(w_geom, w_I), 0.05, 1).
+- **Gate (first; all 80):** at Δ = 0, the pre-release material equals the frozen runner's h29 `material`, the released
+  material equals its h29_h35sb `material`, and w_I and the combined w equal the exporter's `w_illum` / `w_union` bit for
+  bit. A failure stops Phase 2b and is reported.
+
+### 2. Arm soft-calibrated
+
+- The Phase 2a gate unchanged (s_mat from `ME.detect`'s fine / coarse strengths, conf with the hard release rule,
+  frozen fall-off), at Δm ∈ {+1, +1.5, +2, +3}.
+- **Reported:** mean conf on raw step pixels per Δm, next to the frozen keep share (the share of raw pixels not within
+  2 px of the released material); pooled over the 80 and over the 3 check images.
+
+### 3. Arm soft-structured (Δs ∈ {−1, −0.5, 0, +0.5, +1})
+
+- **Candidates** (the frozen thinning at permissive settings): fine NMS > 1.0, AND (7 × 7 dilation of
+  `ME.thin_edges(Sc, Tc, 1.0, 2.0, 0)` OR f16 ≥ 6). No minimum length anywhere.
+- **Contours** = the 8-connected components of the candidates.
+- **Contour confidence** = logistic((mean S over the contour − (2 + Δs)) / 0.5) · logistic((pixel count − 10) / 3).
+- **s_mat** = the contour confidence on contour pixels, 0 elsewhere.
+- **Then exactly as Phase 2a:**
+  - conf(p) = 1 − max of s_mat over the disk |q − p| ≤ 2 on raw step pixels;
+  - the hard release rule: raw pixels within 2 px of the frozen pre-release material but not of the frozen released
+    material keep conf 1;
+  - e(x) = max_p conf(p)·g(|x − p|), then w_I = 1 − 0.95·e and the combined w.
+- **Sanity (reported):**
+  - the share of frozen material pixels (pre-release h29 and released h29_h35sb) covered by the candidates, pooled
+    over the 80;
+  - the share of raw step pixels with conf < 0.5 (each Δs), next to the frozen subtracted share (raw pixels within
+    2 px of the released material).
+
+### 4. Few-image check (084, 070, 075; label-free)
+
+- **Panels**, one PNG per image:
+  - the image;
+  - the frozen material masks (pre-release in grey, released in white);
+  - s_mat of soft-calibrated at Δm +2;
+  - s_mat of soft-structured at Δs 0.
+- **Relaxed area** (valid pixels with w_I < 0.5), per image and pooled, for every sweep point of all three arms.
+
+### 5. Pair metrics (the 80 train + val images)
+
+- **Read-out and reporting:** as Phase 2a for every arm point.
+  - Registered edge zone, |s(4)|-weighted primary and unweighted alongside; thresholds 0.75 / 0.5 / 0.25 and
+    continuous.
+  - i recall and b read w_I; m harm with geometry (combined w) and illumination only (w_I).
+  - 95 % image-bootstrap CIs (2000, `default_rng(0)`) on every difference vs the frozen default (= hard Δ 0).
+  - Relaxed area. Scopes: the 42, the 38, val, val without taiwei_cui_084.
+- **Plot:** recall (x) vs harm with geometry (y), both weighted at θ 0.5. One panel per set (the 42, the 38): the hard
+  curve as a line through its points in Δ order, the two soft arms as point series, the frozen point marked. A PNG
+  drawn with cv2.
+- **Decision rule (owner):**
+  - A soft arm is adopted if, in **both** the 42 and the 38, some point of it with recall in [frozen − 3, frozen + 3]
+    points has lower harm than the hard curve linearly interpolated at the same recall.
+  - The 95 % bootstrap CI of that harm difference (soft − interpolated hard) must exclude zero (upper bound < 0).
+  - The point must be the same arm and parameter in both sets.
+  - **Filled in (mine; flagged):**
+    - **Bootstrap:** resampling pairs within the set, i and m pairs resampled separately with replacement; 2000
+      resamples, `default_rng(0)`; one index draw shared by all arms. Rates are |s(4)|-weighted; each replicate
+      recomputes the hard curve and the soft point.
+    - **Interpolation:** the hard curve is the piecewise-linear path through its points in Δ order. At recall r it is
+      the lowest harm among segments whose recall interval contains r.
+      - A point whose recall lies outside the hard curve's recall range (point estimate) is not eligible.
+      - In a replicate where it falls outside, the nearest end segment is extended linearly.
+    - **"Closest to frozen recall"** = the smallest mean over the 42 and the 38 of |recall − frozen recall|.

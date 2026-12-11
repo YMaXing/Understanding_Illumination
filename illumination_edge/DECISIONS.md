@@ -9629,3 +9629,23 @@ confirmation.
   - check/taiwei_cui_075.png `2c0109b266d36cc83077b7ae34f37e9a2bf63939515b269bcb8b47642b1c8e75`;
   - check/taiwei_cui_084.png `5bdefc80f9281e10147d526c839a578aa852218e0290c2078298305cdbad8f9b`.
 - **Stopped after step 6.** The frozen default is unchanged. Next: owner's call.
+
+## 2026-12-11: Phase 2b: calibrated and structured confidence weighting for the material subtraction (owner; REGISTRATION, before any labelled computation; branch cbase-p1)
+
+- **Owner:** Phase 2a stays not adopted; the CI reading used there is accepted.
+- **Phase 2b compares two soft arms against a hard reference curve,** not against the single frozen point:
+  - **hard curve:** the frozen material path with all its thresholds shifted together, Δ ∈ {−1, −0.5, 0, +0.5, +1,
+    +2}. Everything else is frozen (support, min length, release rule, 2 px subtraction, fall-off). Δ = 0 must
+    reproduce the frozen default bit for bit, else stop.
+  - **soft-calibrated:** the Phase 2a gate at Δm ∈ {+1, +1.5, +2, +3}.
+  - **soft-structured:** candidate contours from the frozen thinning at permissive settings (NMS > 1, hysteresis 1/2,
+    no minimum length, skip at 6). Each contour gets a confidence from its mean fine strength (midpoint 2 + Δs) and
+    its length (midpoint 10 px), Δs ∈ {−1, −0.5, 0, +0.5, +1}. Then the Phase 2a confidence, release rule and fall-off.
+- **Decision rule (owner):**
+  - A soft arm is adopted if, in both the 42 and the 38, some point with recall within ±3 points of frozen has lower
+    harm (with geometry, θ 0.5) than the hard curve interpolated at the same recall.
+  - The pair-resampling 95 % CI of that difference must exclude zero.
+  - Among several, the one closest to frozen recall wins.
+  - The bootstrap, interpolation and closeness details are filled in and flagged in METRICS.md.
+- **Definitions:** edge_pipeline/docs/METRICS.md, "Phase 2b".
+- **Stop after step 5.**
