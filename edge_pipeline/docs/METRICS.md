@@ -3686,3 +3686,78 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
       - A point whose recall lies outside the hard curve's recall range (point estimate) is not eligible.
       - In a replicate where it falls outside, the nearest end segment is extended linearly.
     - **"Closest to frozen recall"** = the smallest mean over the 42 and the 38 of |recall − frozen recall|.
+
+## Failure decomposition of the frozen default h29_h35sb (owner, 2026-12-11; diagnostic, no decision rule; registered before computing)
+
+- **Where:** worktree ../codebase-cbase, branch cbase-p1. Code illumination_edge/cbase_diag.py (log_chromaticity env).
+  Outputs illumination_edge/outputs/cbase_diag/ (git-ignored; SHA-256 in DECISIONS.md). No detector code changes.
+- **Inputs (Phase 1 step 6 frozen side, gated there):**
+  - raw step (`step_raw` `illum`);
+  - pre-release material M0 (frozen runner arm h29, `material`) and released material M1 (arm h29_h35sb);
+  - the final illumination pixels F = raw & ~(dist_to(M1) ≤ 2);
+  - the exporter's w_I (`w_illum`) and combined w (`w_union`); w_geom (geom_v1_1 `w`).
+  - Labels, zones and weights as Phase 1b step 7 (phase4b labels, |s(4)| = w4, Z(q) = `validation.band`).
+- **Read-out:** the registered edge zone Z(q). Failure means some zone pixel's weight is < 0.5. Distances use
+  `common.dist_to`.
+- **Reporting:** the 42 and the 38 separately; weighted (Σ w4) and unweighted counts, and their shares of all pairs of
+  that type in the set.
+
+### 1. Harmed m pairs (no-exemption: some zone pixel has w < 0.5)
+
+- Flags on Z(q): geometry relaxed G = some zone pixel with w_geom < 0.5. Illumination relaxed I = some zone pixel with
+  w_I < 0.5. Check: harmed ⇔ G or I.
+- **Responsible step pixels** R(q) = the pixels p ∈ F for which some zone pixel x with w_I(x) < 0.5 has
+  1 − 0.95·g(|x − p|) < 0.5, with g the frozen fall-off in float32 (that is, |x − p| < 3.13 px).
+- **Cause, the first that applies:**
+  - a. **geometry-only:** G and not I.
+  - b. **released:** I, and some p ∈ R(q) has dist_to(M0)(p) ≤ 2. Since p ∈ F, it is > 2 px from M1, so the release
+    rule freed it.
+  - c. **gate miss:** I, not b, and some zone pixel is in M0.
+  - d. **material silent:** I, not b, and no zone pixel is in M0.
+- **Overlap (reported):** harmed pairs with both G and I. They are assigned to b–d by the order.
+
+### 2. Photometry of the crossing (harmed m pairs per cause; all m pairs as the reference)
+
+- **Patches:** squares (2r + 1)² around A and B, with r the endpoint's radius (half_a, half_b), clipped to the image;
+  valid pixels only (0 < I < 65000 in every channel).
+- **d** = mean over patch A of log(max(I, 1)) minus the same over patch B (3-vector).
+- **ISD:** u = the raw ISD map sampled bilinearly at the located edge point a + edge_pos·(B − A)/|B − A|, normalised.
+- d∥ = (d·u)·u, d⊥ = d − d∥. **r = |d⊥| / |d|**.
+- **Bins:** [0, 0.1), [0.1, 0.25), [0.25, 0.5), ≥ 0.5; "undefined" if a patch has no valid pixel or |d| = 0.
+
+### 3. Thin-structure flag (harmed m pairs)
+
+- **Band:** pixels within 1 px of the A–B segment over its whole length (`validation.band`'s geometry without the
+  edge_pos window), each with its position t along A → B.
+- **Polarity of a pixel:** sign of ∇G·(B − A)/|B − A|, where G = cv2.GaussianBlur(L, σ 2) and ∇ = `np.gradient`.
+  L = log(max(Y, 0) + 1e-3·p99(Y over valid pixels)), with Y = Rec.709 luma of linear RGB and valid = no channel
+  ≥ 0.98·65535 (the step detector's preprocessing).
+- **Main crossing:** the raw band pixels inside Z(q). If there are none, the raw band pixel nearest edge_pos.
+  - Its polarity = sign of the summed projections; its position t_main = their mean t.
+- **Flag:** some raw band pixel with |t − t_main| ≤ 6 has the opposite polarity. Reported per cause, plus the count
+  with no raw band pixel at all (flag undefined).
+
+### 4. Missed i and b pairs (no zone pixel with w_I < 0.5)
+
+- **Cause:**
+  - a. **step miss:** no raw step pixel in Z(q);
+  - b. **subtracted:** raw step pixels in Z(q), all within 2 px of M1 (checked).
+- **Splits:**
+  - (a) by blur width — rise v2 on the A–B segment (Amendment 1), bins ≤ 4, 4–8, 8–16, > 16 px; "not measured" where
+    Δ < ln 1.1 — and by glossy image (split100.json `glossy_pool`);
+  - (b) by r (the bins of item 2) and by glossy image.
+- **Rise v2 in this env:** L smoothed at σ 1 as `smooth_and_gradient`: the mask-normalised `ndi.gaussian_filter(mode
+  "constant", truncate 4)`, which is what skimage's gaussian calls.
+  - Gate: on every i pair of the 80, rise v2 equals Phase 1 step 6's pairs.jsonl value (|Δ| ≤ 1e-6, the same NaN
+    pattern).
+
+### 5. Panels
+
+- **Per cause** (m: a–d; i: a, b; b: a, b): up to 5 harmed or missed pairs over the 80, the highest w4 first.
+- **One PNG per cause.** One row per pair: a square crop centred on the segment midpoint, side max(64, 4 × segment
+  length), clipped, shown at 256 px (nearest). Four tiles:
+  - the image (tone-mapped) with the segment (yellow), A (red), B (green) and Z(q) (cyan);
+  - the raw step (white) with F (cyan);
+  - the material (M0 grey, M1 white);
+  - the final w (grey).
+- Each row is labelled with the image, pair id, set, w4 and r.

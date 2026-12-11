@@ -9736,3 +9736,16 @@ confirmation.
   - check/taiwei_cui_075.png `ab0fc6a81d36695bc1cf89ef24f359d9731bbff533cf3f840f3e41ce65d0250b`;
   - check/taiwei_cui_084.png `d31f9a7e5706554941ac047d9121f055fae0d0d5b4f310500d39a75e712ecd2f`.
 - **Stopped after step 5.** The frozen default is unchanged. Next: owner's call.
+
+## 2026-12-11: Failure decomposition of the frozen default (owner; diagnostic, no decision rule; REGISTRATION, before computing; branch cbase-p1)
+
+- **What:** decompose the frozen default's (h29_h35sb) failures on the 80 train + val images with the registered
+  edge-zone read-out (failure = weight < 0.5 in the zone).
+  - **Harmed m pairs:** each gets one cause, in order — geometry-only, released, gate miss, material silent — with
+    the geometry–illumination overlap counted.
+  - Photometry r = |d⊥|/|d| per cause.
+  - A thin-structure flag (an opposite-polarity raw step within 6 px along the segment).
+  - **Missed i and b pairs:** step miss (split by blur width and glossy) or subtracted (split by r and glossy).
+  - Panels: up to 5 per cause.
+- No detector change and no decision.
+- **Definitions:** edge_pipeline/docs/METRICS.md, "Failure decomposition of the frozen default h29_h35sb".
