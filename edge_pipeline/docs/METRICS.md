@@ -4690,3 +4690,94 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **Also:** M1 crossed, the calls crossed for (ρ 1.5, k 2), and F crossed.
 - **084 "upper rail line" and "wall cast shadow"** i and m: n, the medians of c_imp at x, and the shares crossed by M1
   and by the calls (ρ 1.5, k 2).
+
+## Material-detector ISD allowance sweep (owner; diagnostic only; registered 2026-12-11, before any labelled computation)
+
+- **Where:** branch sobel-base. Code illumination_edge/cone_sweep.py (log_chromaticity env).
+  - All new masks and results go to illumination_edge/outputs/cone_sweep/ (git-ignored; SHA-256 in DECISIONS.md).
+  - The frozen default, its code (frozen/, material_edges.py, candidates_v2.py, glossy_h35sb.py), its caches, the
+    loss, the weights and the optimum are not touched. No test image is read. **Nothing is adopted; no setting is
+    picked.**
+- **Scopes:** the 42, the 38, train, val, val without taiwei_cui_084 (all 80 as information).
+- **Bootstrap:** image bootstrap throughout (2000, numpy default_rng(0), paired for differences). Shares are ratios of
+  sums over images.
+
+### 0. The parameterised pipeline, parity and timing
+
+- **The colour score's cone factor a** replaces 0.06 in material_edges.boundary_strength, both in the fine pass (r 4)
+  and in the coarse pass (half resolution, r 6), through its `alpha` argument. a = tan φ, except at the current point,
+  where a = 0.06 exactly (φ = arctan 0.06 = 3.4336°, listed as 3.43°).
+- **Hysteresis scale h** multiplies the three detector thresholds: coarse lo 2 → 2h, coarse hi 4 → 4h, fine NMS lo
+  2 → 2h.
+- **Unchanged:** H29's fine-skip threshold 8.0 (not one of the three); the minimum length 10; the 7 × 7 support; noise
+  estimation; floor 0.03; radii; orientations.
+- **H35-SB is unchanged.** glossy_h35sb.sb_material is called as frozen, and its own D keeps a = 0.06 and τ = 2.
+- **Subtraction:** illum = raw & ~(common.dist_to(m1) ≤ 2.0). raw is the stored raw step; m1 is the released material.
+- **Implementation:** the module replicates candidates_v2.material_h29 and material_edges.detect's coarse /
+  hysteresis steps by calling material_edges' own functions (estimate_noise, boundary_strength, thin_edges). The
+  strengths are computed once per (image, a) and the thresholds applied per h.
+- **Parity gate (stop if it fails):** at a = 0.06 and h = 1, on all 80 images:
+  - the H29 material equals the frozen runner's `h29` arm `material`;
+  - the released material equals the `h29_h35sb` arm's `material`;
+  - the illumination equals its `illum`;
+  - all bit for bit (outputs/cbase_p1/step6/runner).
+- **Timing:** one image end to end, all six a at h = 1 (and the extra h at threshold cost), to estimate the full grid.
+
+### 1. Grids and stages
+
+- φ ∈ {1.0°, 1.5°, 2.0°, 2.5°, 3.0°, 3.43°} and h ∈ {1.0, 1.25, 1.5}.
+- **Stage 1:** all φ at h = 1.0.
+- **Stage 2:** h ∈ {1.25, 1.5} at the two φ with the largest train reduction in the m-pair false-relaxation rate,
+  among those whose train i-recall loss is under 5 points.
+  - **If the timing estimates all 18 settings at under 45 minutes** (with the workers used), the full grid runs
+    instead, and this is said.
+
+### 2. Readouts per setting (labelled)
+
+- **Pairs:** annotations-v1.1, types i, m and b.
+- **Crossing:** pairs_score.near_segment's centre rule (within 1 px of the A–B centre segment), the failure review's
+  definition.
+- **Material level,** against the frozen released material M1_0 (runner `h29_h35sb` `material`):
+  - recovered misses = among m pairs not crossed by M1_0, the share crossed by the setting's m1;
+  - new false material = among i pairs not crossed by M1_0, the share crossed by m1;
+  - b pairs: the same share among b not crossed by M1_0;
+  - information: lost crossings, i.e. the share of m (and i) pairs crossed by M1_0 but not by m1.
+- **Downstream:** against the frozen illumination F_0:
+  - Δ i-pair recall = the share of i pairs crossed by the setting's illum minus by F_0;
+  - Δ m-pair false-relaxation rate = the same for m pairs;
+  - b recall change separately. Paired image-bootstrap CIs.
+- **Primary readout (fixed now):** on val, both downstream changes at every setting, with train beside it. Also on val
+  without 084, the 42 and the 38.
+- **Train frontier:** settings not beaten on both changes (Δ recall ↑, Δ false-relaxation ↓; dominated when another
+  setting is at least as good on both and strictly better on one), with val beside it. No pick.
+
+### 3. Where the gains and costs land (h = 1.0, every φ)
+
+- **Per image:** Δ m false-relaxation (images with ≥ 1 m pair) and Δ i recall (images with ≥ 1 i pair), each as the
+  image's rate under the setting minus under F_0.
+- **Groups:**
+  - α terciles with the last run's cuts: < 4.70°, 4.70–7.20°, ≥ 7.20°;
+  - physics groups: < 3.1°, 3.1–6°, ≥ 6°.
+  - α = the image's median-map-ISD angle from grey (shadow_isd.json `alpha_map`).
+  - Group Δs are ratios of sums, with paired CIs.
+- **Spearman:** per-image Δ m false-relaxation against α; per-image Δ i recall against the map ISD error (∠(n_med,
+  i-pair ISD), shadow_isd results.json, validation only). Each with an image-bootstrap CI.
+- **Separate rows:**
+  - the 16 images whose map ISD is > 3° off (that table);
+  - the 16 images with α < 3.1°;
+  - taiwei_cui_084.
+- **One scatter per φ** (PNG, cv2): α against per-image Δ m false-relaxation, with marker shape by map ISD error
+  (> 3° against ≤ 3°, or unknown).
+
+### 4. Region outcomes (information, if cheap)
+
+- Only if edge_pipeline's region builder can be rerun from new material masks in reasonable time; otherwise skipped,
+  with the reason.
+
+### 5. Spot checks (every φ, h = 1.0)
+
+- **Pairs:** 075 t=1794166422173, t=1794166444532, t=1794171635191, t=1794171617879, t=1794171590032,
+  t=1794171588342 and t=1794166135247; 070 t=1794176887209 and t=1794165897383.
+- **084 groups:** "upper rail line" and "wall cast shadow", i and m.
+- **Read out:** whether m1 crosses the pair, and whether the illumination edge crosses it (kept) or not (removed).
+  For the 084 groups, the shares.

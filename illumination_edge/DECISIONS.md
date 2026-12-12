@@ -10524,3 +10524,16 @@ confirmation.
   - alpha_vs_m_false_relax.png `5ab9fc189d7903d7b286fcd2df641d30f6993c8eec1b9c66bd7c5c1f7ae90963`;
   - cimp/ (80 npz: the per-centre c_imp and guard ratio).
 - **Stopped.** No setting picked; nothing downstream changed.
+
+## 2026-12-11: Material-detector ISD allowance sweep (owner; REGISTRATION, before any labelled computation; branch sobel-base)
+
+- **Definitions, grids, stage rule and readouts:** METRICS.md "Material-detector ISD allowance sweep", items 0–5.
+- **The sweep:** the cone factor a = tan φ (φ ∈ {1.0, 1.5, 2.0, 2.5, 3.0, 3.43}°) and the hysteresis scale
+  h ∈ {1.0, 1.25, 1.5}. All new masks go to outputs/cone_sweep/; frozen files and caches are untouched.
+- **Choices of mine, registered:**
+  - the current point uses a = 0.06 exactly (tan 3.43° = 0.05994 would not reproduce the default);
+  - h scales the coarse lo / hi and the fine lo only. H29's skip threshold 8.0 stays (it is not one of the three);
+  - H35-SB stays fully frozen (its own D uses a = 0.06, τ = 2);
+  - the strengths are computed once per (image, a) and reused for every h.
+- **Parity gate first;** any mismatch stops the run.
+- **No setting is picked.** Stop and report.
