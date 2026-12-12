@@ -10126,3 +10126,87 @@ confirmation.
 - **The decisive number** for "do the profile cues add to colour" is the val AUC of combined − colour only, with a
   paired image-bootstrap CI. No threshold is attached to it; it is reported.
 - **Nothing here** changes the default, the loss, the weights or the optimum. **Stop and report.**
+
+## 2026-12-11: Edge-profile cue, rerun: the old full-shadow estimator is kept; the profile cues add nothing to colour on val (+0.005, CI [−0.033, +0.038]); softness holds on steps; the gated band rule catches m but keeps few thin shadows (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Code:** edges/edge_profile.py `candidates` / `d_peak` (+ test), illumination_edge/edge_profile_v2.py.
+  - dpeak.json was written and hashed (2026-12-11 21:35) before the labelled step.
+  - Gates pass: the old estimator recomputed from the candidates equals dfull.json on 80 / 80, and every descriptor
+    other than q equals the first run's pairs.jsonl.
+- **D_peak** (label-free): median 3.92, range 1.47–7.40; prominence median 5.71.
+- **Validation** (Spearman / median estimator ÷ reference):
+
+  | scope | n | old vs i median | old vs i P75 | peak vs i median | peak vs i P75 |
+  |---|---|---|---|---|---|
+  | the 42 | 42 | 0.477 / 1.50 | 0.556 / 1.30 | 0.310 / 1.33 | 0.430 / 1.16 |
+  | the 38 | 36 | 0.701 / 1.32 | 0.731 / 1.17 | 0.678 / 1.12 | 0.725 / 1.03 |
+  | train | 59 | 0.657 / 1.37 | 0.712 / 1.22 | 0.588 / 1.21 | 0.663 / 1.09 |
+  | val | 19 | 0.416 / 1.56 | 0.405 / 1.40 | 0.396 / 1.28 | 0.405 / 1.16 |
+  | val − 084 | 18 | 0.441 / 1.58 | 0.420 / 1.40 | 0.434 / 1.32 | 0.432 / 1.16 |
+
+- **Adoption (registered rule, train): D_peak is NOT adopted; D_old is kept.**
+  - The Spearman condition fails: 0.588 < 0.657.
+  - The ratio condition passes: 1.21 ∈ [0.8, 1.25].
+  - D_peak is better calibrated (its ratio to the i-pair P75 is 1.03–1.16) but ranks images worse.
+- **Five worst images** (|log(estimator ÷ i median)|), the same five for both estimators:
+  - gade_surabhi_046: ×4.44 (old), ×4.75 (peak);
+  - adke_neel_074: ×3.69 / ×3.42;
+  - adke_neel_096: ×2.92 / ×2.85;
+  - adke_neel_037 (glossy): ×2.62 / ×2.78;
+  - visaria_keval_025 (glossy): ×2.46 / ×2.50.
+  - Their peak prominence is 3.4–4.7, against a median of 5.7: prominence does not flag them.
+- **Colour versus profile** (logistic, fit on all train i / m, n 4255, none dropped; val AUC [image-bootstrap CI]):
+
+  | eval | pairs | n i / m | colour | profile | combined | combined − colour |
+  |---|---|---|---|---|---|---|
+  | val | all | 564 / 627 | 0.829 [0.780, 0.886] | 0.721 [0.653, 0.791] | 0.834 [0.779, 0.895] | **+0.005 [−0.033, +0.038]** |
+  | val − 084 | all | 467 / 527 | 0.844 | 0.740 | 0.861 | +0.017 [−0.010, +0.047] |
+  | val ∩ 42 | all | 389 / 451 | 0.827 | 0.713 | 0.831 | +0.004 [−0.045, +0.050] |
+  | val ∩ 38 | all | 175 / 176 | 0.850 | 0.745 | 0.866 | +0.015 [−0.039, +0.066] |
+  | val | strict | 413 / 194 | 0.705 [0.584, 0.830] | 0.720 | 0.756 | +0.052 [+0.002, +0.104] |
+  | val − 084 | strict | 340 / 183 | 0.762 | 0.736 | 0.807 | +0.045 [−0.007, +0.106] |
+  | train (in-sample) | all | 2275 / 1980 | 0.827 | 0.839 | 0.900 | +0.073 [+0.054, +0.093] |
+
+  - **Combined coefficients** (standardised / original units): log θ +0.250 / +0.224; log d_perp −1.696 / −1.503;
+    log r −0.363 / −1.396; β −0.660 / −2.821; log q −0.136 / −0.249; |log q| −1.356 / −2.669; intercept +0.257 /
+    −0.924.
+    - Colour only: log θ −1.289, log d_perp −0.377. In the combined model the sign of log θ flips: log d_perp ≈ log|v|
+      + log sin θ, and the profile features take up |v|.
+  - **The strict subset is not colour-blind:** θ ≤ α holds for 80 % of i and 37 % of m pairs, and colour still has a
+    val AUC of 0.705 inside it (0.762 without 084).
+- **Softness:**
+  - ρ(log r, β) = +0.47 to +0.54 in every scope: band-like profiles read sharper.
+  - −r AUC on steps only (β < 0.5): 0.765 [0.716, 0.812] (42), 0.687 [0.610, 0.752] (38), 0.742 (train), 0.715 (val),
+    0.716 (val − 084). **Softness is real on steps.**
+  - On bands: 0.697 (42), 0.392 [0.310, 0.487] (38, reversed), 0.560 (val).
+- **Thin bands** (β ≥ 0.5, W ≤ 8), tolerance 1.5. Shares shadow-consistent i / m; the gated rule's thin-i recall and
+  thin-m catch:
+
+  | scope | thin i / m | consistent i / m | gated recall i [CI] | gated catch m [CI] |
+  |---|---|---|---|---|
+  | the 42 | 325 / 996 | 0.48 / 0.13 | 0.48 [0.27, 0.68] | 0.87 [0.84, 0.90] |
+  | the 38 | 143 / 301 | 0.23 / 0.25 | 0.23 [0.14, 0.34] | 0.75 [0.69, 0.82] |
+  | train | 292 / 1001 | 0.30 / 0.15 | 0.30 | 0.85 |
+  | val | 176 / 296 | 0.57 / 0.19 | 0.57 [0.21, 0.81] | 0.81 [0.74, 0.87] |
+  | val − 084 | 114 / 250 | 0.33 / 0.19 | 0.33 [0.14, 0.51] | 0.81 [0.73, 0.87] |
+
+  - No band prior: recall 1, catch 0. Ungated: recall 0, catch 1.
+  - At tolerance 1.25 / 2 (all 80): consistent i 0.21 / 0.56, m 0.09 / 0.29.
+- **Spot checks** (D_old adopted, so the descriptors, q and the plots equal the first run's; spot_hashes.txt is
+  identical):
+  - 070 thin shadow: W 9.0, so it is **not** in the thin stratum. It is shadow-consistent (q 0.95), and strict
+    (θ 0.84° < α 2.48°).
+  - Manhole seam t=1794166135247: thin and shadow-consistent, so the gated rule would keep it as illumination. The
+    other two seams fail on q (0.53, 0.65).
+  - The painted lines fail on polarity.
+  - Postbox t=1794171635191: consistent (q 1.32), but a step, not thin.
+  - **084 upper rail line:**
+    - i: 51 / 51 thin and consistent (q 0.81).
+    - m: 10 % consistent; median θ 19.2° against 7.0° for i.
+- **Outputs** (git-ignored), illumination_edge/outputs/edge_profile_v2/:
+  - dpeak.json `472a90e51220b0d33aba054b72d0b74d47cda1c2a697d015452024fd77216141`;
+  - results.json `cdfd40f5d2b99e1463e7b68ef001d45a30001f397223105b94643be7c845322c`;
+  - pairs.jsonl `7fabd4cb5d282ce5b826f698fa00d08489f5d0ecb6112da5ee97f5ec1ec07b56`;
+  - tables.md `d9c1c0cfef832e5d11b108fae5825553c8bbc1e1b9409d916a61a8b1a30db309`;
+  - spot_hashes.txt `198ef7483d165f24e21381d3f6d9a5ea12520a0c8a70d4c1d3179a7497c210ee`.
+- **Stopped.** Nothing downstream changed.
