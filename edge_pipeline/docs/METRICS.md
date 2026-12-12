@@ -4102,3 +4102,104 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   change it does (unit test).
 - **Nothing else changes.** The weighted quantile is as registered, the first c at which the cumulative weight
   reaches 0.75 of the total. A wrong expectation in the test (not the code) was corrected.
+
+## Edge-profile cue, rerun: a peak full-shadow depth, colour versus profile, softness on steps, a gated band rule (owner; cache-only; registered 2026-12-11, before any labelled computation)
+
+- **Where:** branch sobel-base. Library edges/edge_profile.py (adds `candidates` and `d_peak`); driver
+  illumination_edge/edge_profile_v2.py (log_chromaticity env).
+  - Outputs: illumination_edge/outputs/edge_profile_v2/ (git-ignored; SHA-256 in DECISIONS.md).
+- **Scope:** no change to the default, the loss, the weights or the optimum. The 80 train + val images; no test image.
+- **Inherited unchanged** from "Edge-profile cue on the Sobel-base caches" (with Amendment 1): the profile, the
+  descriptors (L, R, c, β, polarity, W, w_e, r), the k = 7 argmax pixel, the pairs (annotations-v1.1), the image
+  bootstrap (2000 resamples, numpy default_rng(0)) and the numpy logistic regression (L2, C = 1, unpenalised
+  intercept, standardised by the training mean and population SD).
+- **Scopes:** the 42, the 38, train, val, val without taiwei_cui_084, all 80 (information).
+
+### 1. Full-shadow depth by peak (label-free; computed and hashed before any annotation file is opened)
+
+- **Candidates:** exactly those of the first run (top decile of finite k = 7 cosθ, β < 0.5, w_e ≥ 4 px), with depth c
+  and weight |v|_{k=7}.
+  - Gate: the first run's estimator, recomputed from these candidates, equals dfull.json's D_full bit for bit on
+    all 80.
+- **Peak estimator D_peak:**
+  - x = log c over candidates with c > 0 (any with c = 0 are counted and dropped).
+  - Bandwidth by Silverman's rule on x, unweighted: h = 0.9·min(SD, IQR/1.34)·n^(−1/5), with SD the sample SD (ddof
+    1), IQR = P75 − P25 (numpy linear) and n the number of candidates.
+  - Density: f(g) = Σ_i w_i φ((g − x_i)/h) / (h Σ_i w_i), with w_i = |v|_{k=7}, on 4096 equally spaced points g from
+    min x − 3h to max x + 3h.
+  - D_peak = exp(g\*), where g\* is the grid point with the highest density (the first, if tied).
+- **Confidence, recorded per image:**
+  - prominence = f(g\*) / (the mean of f over the grid points within [min x, max x]);
+  - n candidates, h, and the local maxima of f (positions and heights).
+- **Written** to dpeak.json and hashed before the labelled step.
+- **Validation (labelled), per scope, for both estimators (D_old = the first run's D_full, and D_peak):**
+  - **References:** per image, over its i pairs, the median and the 75th percentile (numpy linear) of diff = (patch
+    mean lit − patch mean dark)·n̄, exactly as the first run's validation. Images without i pairs are omitted.
+  - **Reported:** the Spearman ρ of the estimator with each reference, and the median over images of
+    estimator / reference.
+  - **Five worst images per estimator:** the largest |log(estimator / i-pair median)| over all images with ≥ 1 i pair,
+    with n_i shown.
+- **Adoption rule (decided on train only, i.e. the 60 train images that have i pairs):** D_peak replaces D_old for
+  items 2–5 if and only if, on train:
+  - Spearman(D_peak, i-pair median) ≥ Spearman(D_old, i-pair median), **and**
+  - median(D_peak / i-pair median) ∈ [0.8, 1.25].
+  - Otherwise D_old is kept, and that is stated.
+  - Val is reported and is not used to decide.
+- **q** = c / D_adopted everywhere below.
+
+### 2. Do the profile cues add to colour direction? (labelled)
+
+- **Population:** all i and m pairs of each scope, at the k = 7 argmax pixel. b pairs are reported separately
+  (counts and the medians of each feature).
+- **Colour features** at the argmax, from the Sobel-base k = 7 cache:
+  - θ = atan2(d_perp, d_par). This equals arccos(cosθ) but stays finite near 0. A pair with d_perp = 0 exactly has θ
+    = 0 and is excluded from any model that uses log θ (counted).
+  - The features are [log θ, log d_perp].
+- **Profile features:** [log r, β, log q, |log q|].
+- **Models:** colour only, profile only, and combined (both sets). Each is fitted on all train i and m pairs with
+  finite features (i = 1, m = 0), standardised on train.
+- **Scored on:** val, val without 084, val ∩ the 42 and val ∩ the 38 (and train in-sample, as information), each on:
+  - all pairs with finite features in all three models (the same pairs for every model);
+  - the **strictly colour-ambiguous subset** (information only): θ ≤ α.
+    - α = the image's angle between grey (1, 1, 1)/√3 and n̄_img, the normalised mean of the unit ISD over all its
+      pixels (the Sobel-base build's `isd_mean`).
+    - The models are not refitted on the subset.
+- **Reported:**
+  - the AUC of each model, with an image-bootstrap CI;
+  - **the decisive number:** combined − colour only, with a paired image-bootstrap CI (the same resamples for both
+    models);
+  - the combined model's coefficients, standardised and in original units.
+- **Information:** the share of i and m pairs in the strict subset, per scope.
+
+### 3. Softness without the band effect (labelled)
+
+- The Spearman ρ between log r and β over all i and m pairs, per scope (and with b added, as information).
+- The i-vs-m AUC of −r, per scope, on steps only (β < 0.5) and on bands only (β ≥ 0.5), all i and m pairs, with
+  image-bootstrap CIs.
+
+### 4. Gated band rule for thin bands (labelled)
+
+- **Thin bands:** β ≥ 0.5 and W ≤ 8 px, W not censored, among all i and m pairs.
+- **Shadow-consistent(t):** polarity −1 and q ∈ [1/t, t]. The registered tolerance is t = 1.5; t = 1.25 and t = 2 are
+  reported as information.
+- **Per scope:** the number of thin i and thin m, and the fraction of each that is shadow-consistent.
+- **The three rules, on thin pairs only.** Each rule is scored on its own decision; colour's later decision is not
+  modelled.
+
+  | rule | thin i kept as illumination | thin m treated as material |
+  |---|---|---|
+  | no band prior: every thin band is left to colour | all (recall 1) | none (catch 0) |
+  | ungated band prior: every thin band is material | none (recall 0) | all (catch 1) |
+  | gated band prior: material unless shadow-consistent | the shadow-consistent i (recall = their share) | the non-consistent m (catch = their share) |
+
+  - Thin-i recall = the share of thin i kept as illumination. Thin-m catch = the share of thin m treated as material.
+- CIs: image bootstrap, for the gated rule's recall and catch.
+
+### 5. Spot checks (with D_adopted)
+
+- The pairs of the first run's item 7: 070 t=1794176887209 and t=1794165897383; 075 t=1794166422173,
+  t=1794166444532, t=1794171590032, t=1794171588342, t=1794166135247, t=1794171635191 and t=1794171617879; 084
+  "upper rail line" i and m.
+- **Reported:** all descriptors including r, plus θ, α, q with D_adopted, and shadow-consistent(1.5).
+- **Plots:** profile plots with the full-shadow line max(L, R) − D_adopted; the two 084 grids.
+- **Gate:** the descriptors other than q equal the first run's pairs.jsonl for every pair.

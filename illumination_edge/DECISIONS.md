@@ -10113,3 +10113,16 @@ confirmation.
   - spot/: 9 named-pair plots and the two 084 upper-rail-line grids. Their full hashes are listed in spot_hashes.txt
     `198ef7483d165f24e21381d3f6d9a5ea12520a0c8a70d4c1d3179a7497c210ee`.
 - **Stopped.** No adoption, and nothing downstream changed.
+
+## 2026-12-11: Edge-profile cue, rerun (owner; REGISTRATION, before any labelled computation; branch sobel-base)
+
+- **Definitions and the adoption rule:** METRICS.md "Edge-profile cue, rerun", items 1–5.
+- **The only adoption decision** is which full-shadow depth estimator items 2–5 use: the |v|-weighted KDE peak of log c
+  (Silverman bandwidth, the owner's pick) or the first run's |v|-weighted 75th percentile.
+  - It is decided on train only, by the registered rule: Spearman with the i-pair median ≥ the old one's, and median
+    ratio in [0.8, 1.25].
+  - Val is reported only.
+- **Order:** both estimators are computed and dpeak.json is hashed before any annotation file is opened.
+- **The decisive number** for "do the profile cues add to colour" is the val AUC of combined − colour only, with a
+  paired image-bootstrap CI. No threshold is attached to it; it is reported.
+- **Nothing here** changes the default, the loss, the weights or the optimum. **Stop and report.**
