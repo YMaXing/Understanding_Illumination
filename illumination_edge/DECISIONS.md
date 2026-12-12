@@ -10788,3 +10788,87 @@ confirmation.
   - the cone branch: pass, and fail on mismatch;
   - the variant branch: tol2_cap passes; finetau4's detector against finetau3's masks fails; tol4_cap (3+ px
     subtraction) and tol2_now (identical to frozen) are refused.
+
+## 2026-12-12: Rescue run results: the pair-level train top three (tolerance and texture cap) do not hold on val, through 084; corroborated and fine-only rescue hold on val; at region level only the α rule φ 1.5° / αc 4.7° holds on val; the fine-only path over-segments regions; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Gates:**
+  - the frozen rebuild equals the runner on 80 / 80;
+  - every variant export (tol2_cap, finetau3; all 80, every 2b / 2c chain) passed its registered gate;
+  - export gate tests: 4 passed.
+- **Stage 1** (pair level, percentage points against frozen; net = Δ i recall − Δ m false-relaxation; train / val /
+  val − 084):
+  - **1a:**
+    - tol3_now +3.3 / +2.4 / +4.5;
+    - tol4_now +4.8 / +2.8 / +6.2;
+    - tol2_cap +2.1 / +2.2 / +1.4;
+    - tol3_cap +6.5 / +0.3 / +5.4;
+    - tol4_cap +8.5 [+5.4, +11.5] / +3.3 [−6.0, +10.8] / +9.0 [+6.1, +11.6].
+  - **The cap's own effect:** recovered misses 17.9 % train and 27.9 % val; new false material 3.2 % and 5.5 %.
+  - **1b, directional:** every setting is worse than isotropic matching on val (val nets −3.2 to −11.5).
+    - At ω 15°, Δ m false-relaxation rises by +4.7 to +8.4 on train.
+    - The best on train is d6_w30_cap at +1.5 [−1.5, +4.4].
+  - **1b diagnosis** (515 stage-7 misses, all 80):
+    - median signed offset −2.0 px, IQR [−3.7, +2.6]; 0.40 on the bright side;
+    - median |offset| 3.1 px; median angle 18°;
+    - the reading is "spread (tolerance problem)" in every scope.
+  - **1c, fine-only:**
+    - finetau3 +4.8 / +3.9 [+1.0, +6.7] / +4.2 (new false material 25.9 % train);
+    - finetau4 +3.6 / +3.4 [+1.8, +4.9] / +3.4;
+    - finetau5 +2.5 / +2.1;
+    - finetau6 +1.5 / +2.0.
+  - **1c, corroborated:**
+    - corr_w1.0_either +4.0 / +4.1 [+1.8, +6.4] / +4.1;
+    - corr_w1.5_either +3.9 / +4.1 [+2.0, +6.3] / +4.2;
+    - corr_w1.0_sam +3.7 / +3.2;
+    - depth-only +0.3 to +0.9.
+  - **Strict missed m no longer relaxed** (train): up to 17.7 % (tol4_cap), 12.7 % (finetau3) and 11.9 %
+    (corr_w1.0_either).
+  - **The 075 painted lines:** no configuration crosses either one with material; both stay relaxed.
+  - **Top three by train net:** tol4_cap, tol3_cap and tol4_now. None holds on val (every val CI spans 0). All three
+    hold on val − 084.
+    - At 084, tol4_cap keeps 0.02 of the upper-rail i pairs, against 0.82 when frozen.
+  - **These hold on val:** finetau3 to finetau6, corr_*_sam and corr_*_either. They are not in the train top three.
+  - **The two distinct mask-changing configurations** with the highest train net: tol4_cap (texture-cap masks, run as
+    tol2_cap because export subtracts 2 px) and finetau3.
+- **Stage 2** (region level, net = Δ m separated + Δ i together; frozen regions per image: train 212, val 216).
+  - Everything ran (about 25 min estimated, under 90).
+
+    | arm | train net | val net | val − 084 | regions train / val |
+    |---|---|---|---|---|
+    | 2a φ1.5 / αc 4.7 | +2.1 [−0.1, +4.6] | **+3.1 [+0.2, +7.2]** | +3.6 [+0.1, +8.6] | 211 / 220 |
+    | 2a φ1.5 / αc 6.0 | +1.9 [−0.5, +4.4] | +2.8 [−0.7, +7.2] | +3.3 | 208 / 244 |
+    | 2a φ2.5 / αc 4.7 | +0.9 [+0.1, +1.9] | +1.9 [−0.5, +5.3] | +2.3 | 212 / 216 |
+    | 2b frozen, depth default | +2.1 [+0.6, +3.7] | +1.5 [−0.2, +4.0] | +2.2 [+0.3, +4.7] | 237 / 240 |
+    | 2b frozen, depth w < 0.25 | +0.9 [−0.3, +2.5] | −1.2 | +0.1 | 244 / 272 |
+    | 2b frozen, depth w < 0.5 | +1.2 [−0.3, +3.1] | −1.7 | +0.4 | 254 / 272 |
+    | 2b tol2_cap, default / 0.25 / 0.5 | +1.1 / −0.3 / −0.0 | −2.1 / −4.1 / −3.9 | −0.5 / −2.8 / −2.3 | 227–252 (train) |
+    | 2b finetau3, default / 0.25 / 0.5 | −7.9 / −8.7 / −8.6 | −9.3 / −9.9 / −9.8 | −6.8 / −7.6 / −7.4 | 518–528 (train) |
+    | 2c tol2_cap | −0.5 [−3.0, +1.8] | −3.2 [−7.4, +2.0] | −1.7 | 210 / 234 |
+    | 2c finetau3 | −8.6 [−13.6, −3.7] | −9.6 [−17.1, −2.1] | −7.5 | **508** / 422 |
+
+  - **Readouts for 2b frozen, depth default:**
+    - Δ m separated +2.9 [+1.7, +4.5], Δ i together −0.9;
+    - m separated only by depth 3.0 %, i split by depth 1.3 % (train);
+    - the 42 +1.0 [−0.2, +2.4], the 38 +4.8 [+2.3, +8.0].
+  - **2a φ1.5 / αc 4.7:** the 42 +3.0 [+0.8, +5.4]; the 38 +0.4 [−1.7, +3.3].
+  - **Same-material together** (train): frozen 42.6 %; 2c finetau3 22.3 %; 2c tol2_cap 39.8 %.
+  - **2a pair level:** φ1.5 / αc 6.0 nets train +1.8 [+0.1, +3.8] and val +1.5 [+0.0, +3.7]. The others are +0.1 to +1.6 on
+    train.
+  - **Top three by train region net:**
+    - 2a_phi1.5_ac4.7 holds on val;
+    - 2b_frozen_depth_default does not (the val CI reaches −0.2);
+    - 2a_phi1.5_ac6.0 does not.
+  - **Spot checks:** 075, 070 and 084 are unchanged by all three region arms.
+- **Outputs** (git-ignored; SHA-256 prefixes):
+  - illumination_edge/outputs/material_variants/:
+    - results.json `58d0cddf0167237e739c`;
+    - pairs.jsonl `f1a5c40014755a204c65`;
+    - diag.jsonl `2854c03dcf7b7c162ba8`;
+    - tables.md `3adae959bc0930e92d7c`;
+    - masks_sha256.txt `fbc2561d3852444d84ad`.
+  - edge_pipeline/outputs/region_variants/:
+    - results.json `0497111c7f55bc35a5fc`;
+    - pairs.jsonl `f8e85f7bcd3075c4c68f`;
+    - tables.md `dc76dff32a0ccde95ba5`.
+  - Bundle digests: tol2_cap `932ba22291d6e8a0`, finetau3 `96361c569d7be478`.
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
