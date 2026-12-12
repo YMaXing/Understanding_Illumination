@@ -10464,3 +10464,63 @@ confirmation.
   - a SAM boundary is a 4-neighbour label change;
   - the reading rule for "failures concentrate at low α".
 - **Nothing here** changes the frozen default, the loss, the weights or the optimum. **Stop and report.**
+
+## 2026-12-11: Three uses of α: the α-scaled lightness channel fires on noise and costs i recall at every setting; low α concentrates material failures in the 42 (Spearman −0.43) but not cleanly; nothing picked (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Code:** edges/lightness_channel.py and its tests (3 pass; commit 9f4aaa2); illumination_edge/alpha_run.py.
+  - Gate: F == raw & ~(dist_to(M1) ≤ 2) on 80 / 80.
+- **Lightness channel** (all edge centres, median 216,000 per image):
+  - **It fires everywhere:** median calls per image range from 31,600 (ρ 3, k 3) to 117,000 (ρ 1.1, k 0).
+  - The cause: c_imp divides by sin α. At α ≈ 6° a 0.01 log-unit flank difference along u reads as c_imp ≈ 0.1 ≥
+    ln 1.1, and the registered rule has no edge-strength floor.
+- **Results** (train / val, non-refused, floor 3.1°; shares in %):
+
+  | setting | recovered misses | new false material | Δ i recall | Δ m false-relaxation |
+  |---|---|---|---|---|
+  | ρ 1.1, k 0 | 96.9 / 97.4 | 92.9 / 93.0 | −52.3 / −57.3 | −35.2 / −32.5 |
+  | ρ 1.5, k 2 | 83.7 / 90.8 | 69.5 / 70.1 | −16.8 / −30.4 | −26.7 / −25.6 |
+  | ρ 3.0, k 3 | 49.4 / 66.0 | 31.5 / 40.0 | −7.6 / −19.3 | −17.6 / −18.7 |
+
+  - Every one of the 60 settings lowers i recall with a CI below 0, on train and on val.
+  - **Frontier:** 16 of 20 (ρ, k) are not dominated on train at floors 2.0 and 3.1, and 14 at 4.0. It is a monotone
+    trade-off with no knee.
+  - At ρ 1.5, k 2, floor 3.1: the 42 −21.8 / −25.9, the 38 −12.6 / −28.6, val − 084 −20.2 / −27.8 (Δ recall /
+    Δ false-relaxation).
+  - **084:** its handrail i pairs read c_imp = 11.1 (median; the map ISD is 5.8° off), so the channel erases them: F
+    crosses 0.82 of them, F new 0.00.
+- **"Don't know" flag** (α_img < floor): 5 / 16 / 20 images at 2.0 / 3.1 / 4.0°. The full table is in tables.md.
+  - Floor 3.1°: adke_neel_026, adke_neel_099, baskar_akilan_004, visaria_keval_018, visaria_keval_017,
+    baskar_akilan_051, baskar_akilan_068, taiwei_cui_070, adke_neel_008, taiwei_cui_079, adke_neel_028,
+    gade_surabhi_013 (glossy), amir_adnan_066, acharya_mrudula_094, gade_surabhi_046, amir_adnan_096. That is 9 from
+    the 38 and 7 from the 42; 6 are val.
+- **Fallback evidence on the flagged images** (floor 3.1°; shares crossed, m / i):
+  - depth channel 0.112 / 0.016;
+  - geometric weight w < 0.5: 0.531 / 0.179;
+  - SAM boundary 0.704 / 0.381;
+  - any of the three: 0.820 / 0.497;
+  - existing material M1: 0.551 / 0.104.
+- **By α** (frozen default; physics cuts < 3.1 / 3.1–6 / ≥ 6°):
+
+  | measure | < 3.1° | 3.1–6° | ≥ 6° |
+  |---|---|---|---|
+  | i recall | 92.9 | 96.6 | 91.6 |
+  | m false-relaxation | 49.0 [42.7, 55.9] | 59.6 [49.0, 69.3] | 40.4 [35.3, 45.8] |
+  | colour AUC (all) | 0.758 | 0.818 | 0.858 |
+  | configuration 3 m fail at τ 0.10 (train) | 0.814 | 0.845 | 0.682 |
+
+  - Terciles (cuts 4.70°, 7.20°): m false-relaxation 56.4 / 47.3 / 38.5; colour AUC 0.796 / 0.807 / 0.876.
+  - Spearman(α_img, m false-relaxation): all 80 −0.302 [−0.499, −0.086]; the 42 −0.431 [−0.650, −0.175]; the 38
+    −0.243 [−0.553, +0.107].
+  - **Registered reading:** holds on all 80 (the lowest group exceeds the highest, and the CI is below 0). It is not
+    monotone: the middle group is highest. In the 38 the CI includes 0.
+- **Spot checks:**
+  - 075 painted lines: c_imp −0.04 and +0.23.
+  - Postbox: +4.13 and +3.73 (called at every ρ). Two seams: +1.19 / +1.25 (called); the third: 0.00.
+  - 070 thin shadow: c_imp −0.08 at x, but crossed by calls from nearby centres. 070 b: −7.63.
+- **Outputs** (git-ignored), illumination_edge/outputs/alpha/:
+  - results.json `203f6090c8f4c3f29a1e5843d4b5f8f97822d9a1eb921afe8d8369389ddd0bd4`;
+  - pairs.jsonl `541b91f753d32c7961ea039d5ba55f52fe6bc28bda100f014b580775c1e981b5`;
+  - tables.md `5b4b565942274f48866e6d8282ff055ec50a31e4b8faa78e4159c4ea0ef17d55`;
+  - alpha_vs_m_false_relax.png `5ab9fc189d7903d7b286fcd2df641d30f6993c8eec1b9c66bd7c5c1f7ae90963`;
+  - cimp/ (80 npz: the per-centre c_imp and guard ratio).
+- **Stopped.** No setting picked; nothing downstream changed.
