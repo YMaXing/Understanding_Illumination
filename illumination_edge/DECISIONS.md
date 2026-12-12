@@ -10223,3 +10223,59 @@ confirmation.
 - **Sampling choice for the tangent-averaged variant:** nearest-neighbour remap. The sign of v is arbitrary per pixel,
   and bilinear mixing could cancel opposite-signed vectors.
 - **Nothing here** changes the default, the loss, the weights or the optimum. **Stop and report.**
+
+## 2026-12-11: Signed lightness cue: it adds nothing measurable to colour (primary Δ +0.002, CI [−0.006, +0.012]); nothing adopted (none was to be decided in this run) (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Code:** edges/signed_lightness.py and its tests (26 pass; commit 863db78), illumination_edge/signed_lightness_run.py
+  (this commit).
+- **Gates:**
+  - the colour baseline's val AUC on all val pairs reproduces 0.829 (0.82936);
+  - θ recomputed from the cache equals the rerun's to within 5.1e-8;
+  - no pair has sin α < 1e-6 (0 NaN);
+  - |ℓ| > 3 (clipped for the models): i 1.6 %, m 16.9 %, b 2.4 %.
+- **Decision summary** (Δ = colour + signed − colour; thresholds read as point ≥ t / CI low ≥ t / share of resamples
+  ≥ t):
+
+  | comparison | n i / m | Δ | CI | t = 0 | t = 0.01 | t = 0.02 | t = 0.03 | t = 0.05 |
+  |---|---|---|---|---|---|---|---|---|
+  | **primary: val, strict** | 413 / 194 | +0.0021 | [−0.006, +0.012] | Y / n / 0.69 | n / n / 0.06 | n / n / 0.00 | n / n / 0.00 | n / n / 0.00 |
+  | secondary: val, all | 564 / 627 | −0.0015 | [−0.011, +0.009] | n / n / 0.42 | n / n / 0.01 | n / n / 0.00 | n / n / 0.00 | n / n / 0.00 |
+  | primary, val − 084 | 340 / 183 | +0.0067 | [−0.000, +0.014] | Y / n / 0.97 | n / n / 0.16 | n / n / 0.00 | n / n / 0.00 | n / n / 0.00 |
+  | secondary, val − 084 | 467 / 527 | +0.0039 | [−0.003, +0.010] | Y / n / 0.88 | n / n / 0.03 | n / n / 0.00 | n / n / 0.00 | n / n / 0.00 |
+
+  - **Nothing is adopted;** by registration no adoption decision is made in this run.
+- **AUC, val:**
+  - all pairs: colour 0.829, colour + signed 0.828, interaction 0.837 (+0.008 [−0.027, +0.042]);
+  - strict subset: 0.705 / 0.707 / 0.757 (interaction +0.052 [+0.003, +0.105]).
+  - val ∩ the 42 and val ∩ the 38 behave the same way (signed − colour −0.003 to +0.002).
+- **Univariate, strict subset:** −ℓ AUC 0.68 (42), 0.68 (38), 0.65 (val); −c_out 0.63, 0.66, 0.57.
+- **ℓ medians, strict subset (all 80):** i 0.10 [IQR −0.15, 0.42]; m 0.47 [0.11, 0.73]; b 0.23.
+  - On all pairs: i 0.13, m 0.87, b 0.29.
+- **α terciles** (per-image median α; cuts 4.70°, 7.19°), Δ on val all:
+  - lowest +0.005 [−0.006, +0.012] (10 images);
+  - middle +0.012 [−0.003, +0.033] (5);
+  - highest −0.016 [−0.025, +0.003] (5).
+  - The predicted rise with α is not seen. taiwei_cui_084 (α 8.3°) is in the highest tercile.
+- **Coefficients, colour + signed** (standardised / original units): log θ −1.034 / −0.925; log d_perp −0.387 /
+  −0.343; ℓ −0.291 / −0.241; c_out −0.411 / −4.954; intercept +0.126 / −3.122.
+  - Colour only: log θ −1.289 / −1.154, log d_perp −0.377 / −0.334, intercept +0.209 / −3.950.
+- **Tangent-averaged variant:**
+  - val all: 0.834 → 0.832 (Δ −0.002 [−0.014, +0.011]);
+  - val strict: 0.708 → 0.710 (+0.003 [−0.009, +0.014]).
+- **Spot checks** (ℓ at x):
+  - painted line: +0.44 and +0.34 (not ≈ 1);
+  - postbox: +0.42 and +1.00;
+  - seams: +0.25, +0.82 and +0.78;
+  - 070 thin shadow: −0.35 (α 2.4°);
+  - 070 b: +0.06, with the largest c_out of the set (0.13).
+  - **084 upper rail line:** i ℓ median 0.76 [0.57, 0.94], θ 7.0° at α 6.6°: the handrail shadow reads as a lightness
+    edge. m ℓ 0.66 [−4.76, 1.58].
+- **Reading (mine):**
+  - ℓ = sin ε / sin α for an ISD error ε. Where α is a few degrees, an ISD error of about 1° moves ℓ by about 0.3–0.4.
+    That is the size of the i–m separation in the strict subset, so the signed cue is swamped by ISD error.
+  - θ and d_perp already carry what ℓ separates.
+- **Outputs** (git-ignored), illumination_edge/outputs/signed_lightness/:
+  - results.json `569904972d8a3eb9f9250fc2001bcb91b59c01860ab6e20408bc7c977a554729`;
+  - pairs.jsonl `e54041f512258332a00a67b01f0ae965e749153548fb5fba03a0b8ad7450f9a5`;
+  - tables.md `b0f5214b7fc3846060597ccb4e61d7d0dec29320b66a8f30ef80f41fdda47f9b`.
+- **Stopped.** Nothing downstream changed.
