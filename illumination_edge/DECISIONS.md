@@ -10655,3 +10655,94 @@ confirmation.
 - **Bundle pinning:** for non-default cones the bundle uses e2e_optimum's own unpinned-image route, a work-folder
   manifest and config copy naming the recomputed contour-score file. No tracked config is edited.
 - **Parity at 3.43° is gated first.** Nothing is adopted.
+
+## 2026-12-12: What blocks missed material edges (Part A) and region outcomes for narrower cones (Part B): misses stop below threshold or sit > 2 px from the step; the subtraction tolerance is the largest single lever; narrower cones trade i continuity for m separation about 1 : 1 except at low α; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Part A gates:** the replica's fine and coarse D and θ equal material_edges.boundary_strength bit for bit. mat29, m1
+  and illum equal the frozen runner (current cone) and the cone sweep (2.0°). m1 ⊆ mat29. All on 80 / 80.
+- **A1, the 075 painted lines:**
+  - Both stop at stage 3 (below thresholds / no support), at both cones.
+  - **At the step crossing** they are lightness edges: |d_par| 0.96–2.3 log units against d_mu 0.07–0.13, a ratio of
+    about 3.2°, inside the 3.43° cone. The gap is 0.013–0.05 and D 0.42–1.7, under lo = 2.
+  - **At 2.0°** the best colour point reaches D 2.03 (fine, an NMS maximum), but the coarse score is 0.89 and there is
+    no support.
+  - **Texture is not involved:** N sits at its floor, 0.03.
+  - The panels are in outputs/material_trace/panels/.
+- **A2, attribution of missed m pairs** (all 80; current cone / 2.0°):
+
+  | stage | current cone | 2.0° |
+  |---|---|---|
+  | 1 cone | 0 % | 0 % |
+  | 2 texture | 0 % | 0 % |
+  | 3 below thresholds / no support | 48.1 % | 39.8 % |
+  | 4 NMS | 2.0 % | 2.1 % |
+  | 5 component < 10 | 6.3 % | 8.6 % |
+  | 6 H35-SB | 1.0 % | 1.6 % |
+  | 7 material present, > 2 px from the relaxing step | 42.6 % | 47.8 % |
+
+  - n = 1,209 / 1,110.
+  - Strict subset (current cone): stage 3 62.4 %, stage 7 30.8 %.
+  - The 42 has more at stage 3 (52.2 %); the 38 more at stage 7 (54.1 %).
+  - Stages 1 and 2 never decide: the best candidate is the furthest-progressing band pixel, and some band pixel always
+    has a non-zero gap. Cone suppression shows up as a reduced gap, which falls under stage 3.
+- **Cost side** (i pairs, current cone, all 80):
+  - best-candidate stages: stage 3 80.8 %, stage 7 11.2 %;
+  - 317 i pairs are crossed by m1. All of them by the colour route (none texture-only); 279 via coarse support and 38
+    via the H29 skip only. 79 of them have their illumination removed.
+- **A3, single-stage relaxations** (train / val; Δ i recall / Δ m false-relaxation, percentage points):
+  - **texture cap at the median:** −0.6 / −2.6 and −0.7 / −2.9 (recovered misses 17.9 % / 27.9 %);
+  - texture cap at P75: −0.2 / −1.4 and +0.2 / −1.3;
+  - hysteresis × 0.75: −1.1 / −2.7 and −0.7 / −2.1;
+  - hysteresis × 0.5: −3.1 / −4.5 and −3.0 / −3.8 (new false material 19–21 %);
+  - minimum length 7 or 5: ≤ 0.4 either way;
+  - **subtraction tolerance 3 px:** −1.3 / −4.5 and −3.0 / −5.4 (val without 084: −0.9 / −5.3);
+  - **subtraction tolerance 4 px:** −2.6 / −7.5 and −6.6 / −9.4 (val without 084: −2.4 / −8.5).
+  - The tolerance is the largest lever, consistent with 43 % of misses being stage 7.
+- **Part B timing:** one image through every stage takes 61 s including start-ups (export 23.5 s, s1 12.1 s,
+  in-process 25.0 s).
+  - The estimate was 25 min for the full grid (under 60), so **all five cones ran**.
+  - Actual: 11.2 min at 3.43° and 8.0–8.5 min at each other cone. The export runs set by set.
+- **Part B exports:** every image passed its gate at every cone (*_equals_registered at the four new cones).
+- **Part B parity at 3.43° (80 / 80):** the export arrays equal the canonical cache's, and so do group_ids, region/s2
+  and region/s1_units.
+- **B5, regions** (configuration 3; no linking, so regions = groups; depth edges do not bound regions).
+  Δ m separation / Δ i continuity against 3.43°, percentage points:
+
+  | cone | val | train | val − 084 | the 42 | the 38 |
+  |---|---|---|---|---|---|
+  | 1.5° | +5.7 / −8.0 | +6.6 / −7.4 | +7.2 / −5.8 | +6.3 / −8.4 | +6.6 / −5.8 |
+  | 2.0° | +4.3 / −5.5 | +4.8 / −4.1 | +5.7 / −4.5 | +4.3 / −4.1 | +6.1 / −4.9 |
+  | 2.5° | +2.6 / −2.7 | +2.9 / −2.2 | +3.4 / −2.6 | +2.6 / −2.4 | +3.4 / −2.0 |
+  | 3.0° | +1.1 / −1.8 | +2.1 / −2.0 | +1.3 / −1.1 | +1.6 / −1.5 | +2.6 / −2.9 |
+
+  - **The equal-weight sum:** −2.2 to −0.1 on val and −0.8 to +0.8 on train; every CI spans 0.
+  - **α terciles** (sum): < 4.70° +8.4 [+3.5, +13.1] at 1.5° and +4.0 [+1.0, +7.2] at 2.5°; 4.70–7.20° −7.8 at 1.5°;
+    ≥ 7.20° −3.6 at 1.5°.
+  - At the current cone the share of separated m pairs is 50.5 % in the lowest α tercile against 74.2 % in the
+    highest.
+  - **Over-segmentation:** the median regions per image rise from 212 to 231 (train) and from 216 to 269 (val) at
+    1.5°. The median region size is about unchanged.
+  - **Other pair types** (val, 1.5°): lit–lit together 88.5 % (current 88.5 %); dark–dark 69.4 % (80.2 %);
+    same-material 35.7 % (40.2 %).
+- **B6, spot checks:**
+  - the 075 painted lines are in the same region at every cone;
+  - the postbox and seam pairs are split at every cone;
+  - the 070 thin shadow stays together; 070 b is together at 2.0–2.5° only;
+  - **084 upper rail line i together:** 0.35 → 0.10 at 1.5°, so narrower cones split the handrail shadows;
+  - 084 wall cast shadow i together: 0.33 → 0.50.
+- **Outputs** (git-ignored):
+  - illumination_edge/outputs/material_trace/:
+    - gates.json `a84c43ecbc9dba6de77b7346313dc2031671e24578ce3e9bf17de91c9d28eef7`;
+    - results.json `39e7e1d4a29e41e9617ba39193f6169afd85fa7f6bc286ff562e5232b044bee0`;
+    - pairs.jsonl `63b33914ae411bff6bb8e7344f388fc0ceefe791cf1e4442439681173970dd55`;
+    - tables.md `74e9e548dc9da2b6b66793d6949d2f98b12788f5b0739cd35b5d387a45bc1cf0`;
+    - panels (4) `1005e507…`, `2ee9d085…`, `db1c81bb…`, `ed74bc4f…`.
+  - edge_pipeline/outputs/region_sweep/:
+    - parity.json `4cf5b61aff17d7aebe8ee4814c0794d7446524c6e14a57f157761ae2555c078d`;
+    - results.json `83f3687fd820b2241a8e1de5ddb545b07a72b3157eb98953f51a586aa40c47bb`;
+    - pairs.jsonl `330bcf3236a98748c390730742f2e7cda27986ef4d2b5707eb8ac319c8ad183d`;
+    - tables.md `317f3f4b531579f9643500bc94f680bf0af74c42aa2fe0cc7c772af6dd7771f3`;
+    - bundle digests (SHA-256 of the sorted per-file SHA-256 list): φ 1.5 `3920d4bb…`, 2.0 `d3448a62…`,
+      2.5 `c89ce292…`, 3.0 `dca2214f…`, 3.43 `537f1176…`.
+  - The canonical cache, outputs/phase8f and outputs/phase8d_rev were read through symlinks only.
+- **Stopped.** Nothing adopted; the frozen default, its caches, the loss, the weights and the optimum are untouched.
