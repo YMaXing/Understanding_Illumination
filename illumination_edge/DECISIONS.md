@@ -11084,3 +11084,20 @@ confirmation.
   - restricting the plotted pixel to the ring. The registered rule did not exclude pixels within 2 px of the capped
     material; those are reported as "no guard applies".
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: What creates material on thin shadows under tolerance 4 + cap, and a targeted veto (owner; REGISTRATION, before any labelled computation of this run; branch sobel-base)
+
+- **Definitions:** METRICS.md "What creates material on thin shadows under tolerance 4 + texture cap, and a targeted
+  veto". Decision scope: val without 084 (c49faf1).
+- **Grids (owner):** w ∈ {8, 12}; τ ∈ {none, 0.3, 0.5}; scope ∈ {cap-added, all}. That is 12 configurations, plus the
+  conditional single-stage variant under the fixed 80 % rule.
+- **Choices of mine, registered:**
+  - the causing step pixel and material pixel (nearest midpoint; offset search);
+  - the location bins (≤ 1, 1–2, 2–4 px);
+  - the stage order A–E, with "first stage where the capped pass admits q and the frozen pass does not";
+  - the "material pixel's own gradient direction" = the k = 7 e_angle at the material pixel, as in G3;
+  - the 80 % rule for "a single creating stage";
+  - "the cap alone flips" = erased under tol4_cap but not under tol4_now.
+- **Structural note:** the texture term Dtex has no normaliser, so the cap can only add material through the colour
+  term Dmu = gap / N.
+- **Nothing is adopted. Stop and report.**

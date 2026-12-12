@@ -5294,3 +5294,92 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
     hit by the pair's segment (1 px band) and nearest the segment midpoint.
   - The plot shows |v| (k = 3) along p → q and the r × min lines for r 0.5 and 0.7, with G2's P and G3's (pol, β, W) in
     the caption.
+
+## What creates material on thin shadows under tolerance 4 + texture cap, and a targeted veto (owner; diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** branch sobel-base. illumination_edge/thin_veto.py (log_chromaticity env); outputs in
+  illumination_edge/outputs/thin_veto/. They are git-ignored, with SHA-256 in DECISIONS.md.
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image.
+  - **Nothing is adopted.**
+- **Decision scope:** val without 084 (c49faf1). Val with 084 is reported beside it. Choices are made on train and
+  confirmed on val without 084.
+- **Bootstrap:** image bootstrap, 2000 resamples, rng 0, paired against the frozen configuration.
+- **Masks:** tol4_cap = the rescue run's masks (manifest `fbc2561d…`). The frozen configuration = the runner.
+  tol4_cap + G3 w 8 = the guard run's masks (manifest `1ac11f46…`).
+
+### Part 1: trace (labelled; information)
+
+- **Pairs:**
+  - 084 i pairs in "upper rail line" and "wall cast shadow" (SBR.group_of);
+  - baskar_akilan_013 t=1794681574492; visaria_keval_069 t=1794797672852, t=1794797675015 and t=1794797684631;
+    amir_adnan_071 t=1795414174161.
+- **Erased** = crossed by the frozen illumination edges and not by tol4_cap's (near_segment, centre rule).
+- **The causing step pixel s\*:** the pixel of F_frozen & ~F_tol4cap hit by the pair's segment (1 px band) nearest
+  the segment midpoint.
+- **The causing material pixel q:** the tol4_cap m1 pixel nearest s\* (offset search, ties to the smallest (distance,
+  dy, dx)).
+- **Location of q:** by d = |s\* q|: on the step edge (d ≤ 1), near (1 < d ≤ 2) or ring (2 < d ≤ 4).
+- **The stage that creates q,** from the material-trace replica run twice (frozen and capped; the capped m1 is gated
+  equal to the registered tol4_cap m1):
+  - **present at frozen:** q is also in the frozen m1, so the tolerance alone erases the pair;
+  - **otherwise (cap-added)**, the first stage where the capped pass admits q and the frozen pass does not, in this
+    order:
+    - (A) fine candidate (NMS & S > lo);
+    - (B) coarse support;
+    - (C) H29 shortcut (f16 ≥ 8 without support);
+    - (D) piece length (an 8-connected piece ≥ 10);
+    - (E) H35-SB release.
+  - Also recorded: the capped pass's admission path (support or shortcut).
+- **Recorded at q, under both passes:** d_mu (the off-ISD component of the mean difference), d_par, the angle to the
+  map ISD = atan2(d_mu, |d_par|), the gap, N (before and after the cap), Dmu, Dtex, S, support, skip, pre, mat29 and m1.
+  - **Structural fact, stated before computation:** the cap divides only Dmu = gap / N. Dtex has no normaliser, so the
+    cap cannot create material through the texture term.
+- **"The cap alone flips the pair":** the pair is erased under tol4_cap and not under tol4_now (same tolerance,
+  without the cap).
+- **For 084 also with the oracle-corrected ISD (global):**
+  - the oracle run's d_global_s3 masks (tol 4 + cap, corrected ISD) define erasure;
+  - the replica is run twice on the corrected ISD for the stage;
+  - frozen = the runner on the map ISD, as before.
+- **Table:** erased pairs by creating stage and location, and the cap-alone flips.
+
+### Part 2: targeted veto (label-free masks, then labelled readouts)
+
+- **The veto test at a material pixel m** (m in the tol4_cap m1):
+  - edges.edge_profile.sample_profiles(SB.log_image(img), m, k = 7 e_angle at m), projected on the unit map ISD at m,
+    then descriptors;
+  - veto iff polarity = −1, β ≥ 0.5 and W ≤ w, with w ∈ {8, 12} px;
+  - optional extra condition: P(shadow) ≥ τ, τ ∈ {none, 0.3, 0.5}. This is the signed-lightness colour-only logistic
+    (frozen, `569904972d8a…`) at m from the k = 7 v and the map ISD, as in the guard run's G2.
+- **Veto scope** ∈ {cap-added (m in the capped m1 and not in the frozen m1), all}.
+- **Configuration:** m1' = tol4_cap m1 minus the vetoed pixels; illum = raw & ~(dist_to(m1') ≤ 4). Everything else is
+  as tol4_cap.
+- **The grid:** 2 × 3 × 2 = 12 configurations. Ids: veto_w<w>_t<τ|none>_<capadded|all>.
+- **Comparison:** tol4_cap unguarded and tol4_cap + G3 (w 8).
+- **The single-stage variant (conditional, rule fixed now):**
+  - If, in Part 1, at least 80 % of the erased pairs whose q is cap-added share one creating stage S (A to E), add
+    veto_w<w>_stage<S> at each w (τ none).
+  - It applies the veto only to cap-added pixels attributed to S by the same per-pixel rule, computed for every pixel.
+  - If no stage reaches 80 %, no variant is added, and this is said.
+- **Registration:** the masks are written label-free with a SHA-256 manifest. The configuration jsons are in
+  illumination_edge/detector_configs/thin_veto/. The masks are pair-level only (4 px subtraction), as in the guard run.
+
+### Part 2 readouts
+
+- **Against the frozen configuration:** Δ i recall, Δ m false relaxation and net, with paired CIs. Scopes: train;
+  **val without 084 (decision)**; val with 084; the 42; the 38.
+- **Thin-shadow erasure:** i pairs with β ≥ 0.5 and W ≤ 10 at the argmax (edge_profile_v2 pairs). Erased relative to
+  the frozen configuration, as in the guard run.
+- **m gain given back against tol4_cap unguarded:**
+  - Δ m false relaxation (configuration − tol4_cap), with a paired CI.
+  - The given-back m pairs are those relaxed under the configuration and not under tol4_cap. Their count, and how many
+    are dark thin bands (pol −1, β ≥ 0.5, W ≤ 10 at the argmax, stored descriptors; "seams, joints, cracks").
+  - The status of the 075 seam pairs (t=1794171590032, t=1794171588342, t=1794166135247).
+- **The train frontier,** with val without 084 beside it. **The top three by train net,** and whether each holds on
+  val without 084 and on val with 084 (net > 0 with the CI excluding 0).
+- **Spot checks:**
+  - 084 upper rail line and wall cast shadow, i and m;
+  - 070 t=1794176887209 and t=1794165897383;
+  - 075 postbox t=1794171635191 and t=1794171617879, the seams above, and the painted lines t=1794166422173 and
+    t=1794166444532;
+  - the five Part 1 pairs outside 084.
