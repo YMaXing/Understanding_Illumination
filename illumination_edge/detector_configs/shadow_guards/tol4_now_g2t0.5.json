@@ -1,0 +1,24 @@
+{
+ "id": "shadow_guard_tol4_now_g2t0.5",
+ "params": {
+  "alpha": 0.06,
+  "tex": "now",
+  "subtract": {
+   "kind": "isotropic",
+   "tol": 4,
+   "ring_guard": "g2t0.5",
+   "ring": [
+    2,
+    4
+   ]
+  }
+ },
+ "base_manifest_sha256": "fbc2561d3852444d84adc51cd65f8473567d89f9a13a5c6609a6c5c9552714a5",
+ "colour_model_sha256_prefix": "569904972d8a3eb9f925",
+ "reference": {
+  "kind": "registered guard masks (illum)",
+  "masks_dir": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/shadow_guards/masks/tol4_now_g2t0.5",
+  "manifest": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/shadow_guards/masks_sha256.txt",
+  "manifest_sha256": "1ac11f46103b938f2258a22ffa226c834892012080a971df42baf9a08a7dd184"
+ }
+}
