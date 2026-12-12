@@ -11009,3 +11009,78 @@ confirmation.
     every guard identical to the frozen configuration. It is corrected in METRICS.md to (raw & ~(d ≤ t)) ∪
     (ring & keep), which is what the run brief describes.
   - A one-image label-free test of the masks caught it: the "none" guard did not equal its base.
+
+## 2026-12-12: Shadow guards: no guard beats its unguarded base on train or on val without 084; tol4_cap unguarded leads and holds in the decision scope (+9.0 [+6.1, +11.6]); G3 restores thin shadows and makes tol4_cap hold on val with 084, at a train cost; the combined region arm holds (+6.7 [+2.0, +13.2]); nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Code:**
+  - illumination_edge/shadow_guards.py and the 60 configurations in detector_configs/shadow_guards/ (commit d0b7fc5);
+  - edge_pipeline/tools/combined_region.py.
+- **Gates:**
+  - All 80 images: the frozen illum is rebuilt equal; the base masks equal the registered ones; each "none" guard equals
+    its base; the offset-search distance equals cv2's.
+  - Frozen bit-equality tests: 4 passed. The guards are pair-level only (subtraction > 2 px); no export consumes them.
+  - Timing: masks 1.6 min and readouts 1 min. All 60 ran together.
+- **Decision scope:** val without 084. Net in percentage points; train / **val − 084** / val:
+  - **tol3_now:** none +3.3 / **+4.5** / +2.4. Best guard on train g2t0.7: +3.2 / +3.9 / +1.8. g1r0.5: +2.9 / +4.1 /
+    +3.2.
+  - **tol4_now:** none +4.8 / **+6.2** / +2.8. Best guard on train g2t0.7: +4.6 / +5.4 / +1.9. g1r0.5: +4.1 / +5.6 /
+    +4.7 [+2.1, +7.9].
+  - **tol3_cap:** none +6.5 / **+5.4** / +0.3. Best guard on train g2t0.7: +6.3 / +4.7 / −0.3. g3w8: +4.8 / +3.3 /
+    +4.4 [+1.1, +7.0].
+  - **tol4_cap:** none +8.5 / **+9.0 [+6.1, +11.6]** / +3.3 [−6.0, +10.8].
+    - g2t0.7: +8.0 / +6.8 / +1.6;
+    - g1r0.5: +7.3 / +7.7 / +2.6;
+    - g3w8: +5.7 / +4.9 / **+6.5 [+2.9, +9.6]**;
+    - g3w12: +5.8 / +4.7 / +6.5 [+2.7, +10.0].
+  - **Every guard lowers the train net and the decision net against its own base.**
+- **Give-back** (train m false relaxation against the base's none; share of the base's m gain):
+  - G1 0.03–0.20; G2 0.06–0.32; G3 0.21–0.36; G1∨G2 0.09–0.45; G1∨G3 0.23–0.47.
+  - For tol4_cap: g3w8 +3.3 pp (0.26), g2t0.7 +1.6 (0.13), g1r0.5 +1.3 (0.10).
+- **Thin-shadow i pairs** (β ≥ 0.5, W ≤ 10; share of those relaxed by the frozen configuration that are erased):
+  - tol4_cap none erases train 6.1 %, val − 084 8.4 %, val 32.3 %, the 42 20.3 % and the 38 2.2 %. The val share is
+    mostly 084: 53 pairs in val against 9 in val − 084.
+  - G3 cuts it: tol4_cap g3w12 erases train 1.9 %, val − 084 5.6 % and val 6.7 %. G2 t0.5 cuts train to 1.9 % but val
+    only to 25.6 %. G1 barely moves it (30.5 %).
+  - 72 thin i pairs are erased by tol4_cap none. On 7 of them, every erased pixel lies within 2 px of the capped
+    material, where no guard applies.
+- **Top three by train net:** tol4_cap_none, tol4_cap_g2t0.7 and tol4_cap_g2t0.5.
+  - All hold on val without 084: +9.0 [+6.1, +11.6], +6.8 [+3.8, +9.3] and +6.2 [+3.4, +8.6].
+  - None holds on val with 084.
+- **Combined region arm** (α rule + depth default; 27 of 80 images on cone 1.5°). Net = Δ m separated + Δ i together;
+  train / **val − 084** / val:
+  - α rule alone: +2.1 [−0.1, +4.6] / **+3.6 [+0.1, +8.6]** / +3.1;
+  - depth default alone: +2.1 [+0.6, +3.7] / **+2.2 [+0.3, +4.7]** / +1.5;
+  - **combined:** +3.3 [+0.9, +6.0] / **+6.7 [+2.0, +13.2]** / +5.3 [+1.1, +10.9].
+  - All three hold in the decision scope, and combined holds with 084 too.
+  - Combined, train: m separated +5.5, i together −2.2, lit-lit −1.1, dark-dark −2.1, same-material −3.4; regions 238
+    against 212.
+  - The 42: +3.2. The 38: +5.5.
+  - The spot-check pairs and the 084 groups are unchanged by every arm.
+- **Spot checks:**
+  - **084 upper rail i** (share relaxed): frozen 0.82; tol3_now 0.59, tol4_now 0.37, tol3_cap 0.12, tol4_cap 0.02;
+    tol4_cap g2t0.7 0.06, g2t0.5 0.18.
+  - **075:** every base and top-three guard un-relaxes the postbox m (t=…635191) and the seam t=…135247. tol3/4_now
+    keep t=…617879 relaxed. The painted lines and the seams t=…590032 and t=…588342 stay relaxed everywhere.
+  - **070:** the b pair under the car is un-relaxed by every base. The thin shadow t=…887209 is not relaxed even when
+    frozen.
+  - **Five most-often-erased thin pairs:** all 084, and all erased by all 15 tol4_cap configurations. Four of them have
+    no ring pixel on the pair (erased within 2 px of the capped material). The fifth has G1 ratio 1.04, P 0.22, pol
+    +1.
+  - **Without 084 (information):** baskar_akilan_013, visaria_keval_069 ×3 and amir_adnan_071, all erased by all 15.
+    - Three have no ring pixel on the pair.
+    - The two with one show a single |v| peak between p and q (G1 ratio 2.13 and 1.34), P 0.17 and 0.24, and
+      polarity +1.
+  - Plots: illumination_edge/outputs/shadow_guards/profiles/.
+- **Outputs** (git-ignored; SHA-256 prefixes):
+  - illumination_edge/outputs/shadow_guards/:
+    - results.json `0c01fca5c324f0e8d938`;
+    - pairs.jsonl `b65aabd0d3f60537354f`;
+    - tables.md `74cfd6e1c123e86c2c07`;
+    - masks_sha256.txt `1ac11f46103b938f2258`;
+    - mask_stats.json `d9243a887d1a442890e6`.
+  - edge_pipeline/outputs/combined_region/: results.json `0776bc1c5b33a2a6f879`, tables.md `844570ebceaa151d49ff`.
+- **Unregistered additions** (information):
+  - the "five without 084" list;
+  - restricting the plotted pixel to the ring. The registered rule did not exclude pixels within 2 px of the capped
+    material; those are reported as "no guard applies".
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.

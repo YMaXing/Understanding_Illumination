@@ -240,14 +240,17 @@ def eval_one(job):
                  thin=bool(thin.get(p["id"], False)), F={k: bool(PS.near_segment(q, f)) for k, f in F.items()})
         rows.append(r)
         if r["type"] == "i" and r["thin"] and r["F"]["frozen"] and not r["F"]["tol4_cap_none"]:
-            hits = MC.seg_hits(q, F["frozen"] & ~F["tol4_cap_none"])
-            if not len(hits):
-                continue
-            mid = np.array([(q["a_row"] + q["b_row"]) / 2, (q["a_col"] + q["b_col"]) / 2])
-            j = int(np.argmin(np.hypot(hits[:, 0] - mid[0], hits[:, 1] - mid[1])))
             if D is None:
                 D = image_data(stem)
                 m1 = np.load(MV / "masks" / "tol4_cap" / f"{stem}.npz")["m1"].astype(bool)
+                dcap = C.dist_to(m1)
+            hits = MC.seg_hits(q, F["frozen"] & ~F["tol4_cap_none"] & (dcap > 2.0))
+            if not len(hits):
+                n_in2 = len(MC.seg_hits(q, F["frozen"] & ~F["tol4_cap_none"]))
+                prof.append(dict(image=stem, id=p["id"], no_ring_pixel=True, n_erased_within_2px_of_capped_material=n_in2))
+                continue
+            mid = np.array([(q["a_row"] + q["b_row"]) / 2, (q["a_col"] + q["b_col"]) / 2])
+            j = int(np.argmin(np.hypot(hits[:, 0] - mid[0], hits[:, 1] - mid[1])))
             V = guard_values(hits[j:j + 1, 0], hits[j:j + 1, 1], m1, D["vmag3"], D["v7"], D["e7"], D["isdu"], D["logI"], colour_model())
             prof.append(dict(image=stem, id=p["id"], p=hits[j].tolist(), q=V["q"][0].tolist(), K=int(V["K"][0]),
                              samples=V["samples"][0][:int(V["K"][0]) + 1].tolist(), g1=float(V["g1"][0]), P=float(V["P"][0]),
@@ -373,24 +376,33 @@ def evaluate(workers):
             pairs.append(dict(image=s, id=i, type=r["type"], **{k: r["F"][k] for k in ["frozen"] + show}))
     t4 = [c for c in cfg_ids() if c.startswith("tol4_cap_")]
     cand = [r for s in allst for r in recs[s] if r["type"] == "i" and r["thin"] and r["F"]["frozen"] and not r["F"]["tol4_cap_none"]]
-    cand = sorted(cand, key=lambda r: -sum(not r["F"][c] for c in t4))[:5]
+    cand_all = sorted(cand, key=lambda r: -sum(not r["F"][c] for c in t4))
     (OUT / "profiles").mkdir(parents=True, exist_ok=True)
-    five = []
-    for r in cand:
-        pr = next((p for p in profs if p["image"] == r["image"] and p["id"] == r["id"]), None)
-        path = None
-        if pr:
-            path = OUT / "profiles" / f"{r['image']}_{r['id'].replace('=', '')}.png"
-            plot_profile(pr, path)
-        five.append(dict(image=r["image"], id=r["id"], split=split[r["image"]], n_tol4cap_erasing=sum(not r["F"][c] for c in t4),
-                         kept_by=[c[len("tol4_cap_"):] for c in t4 if r["F"][c]], profile=pr, plot=str(path) if path else None))
-    res["spot"] = dict(shown=show, g084=g, pairs=pairs, five=five)
+    res_five = {}
+    for key, cl in (("five", cand_all[:5]), ("five_without_084_information", [r for r in cand_all if r["image"] != "taiwei_cui_084"][:5])):
+        res_five[key] = five_rows(cl, profs, t4, split)
+    res["spot"] = dict(shown=show, g084=g, pairs=pairs, **res_five,
+                       n_thin_erased_tol4cap=len(cand_all),
+                       n_without_ring_pixel=sum(1 for p in profs if p.get("no_ring_pixel")))
     with open(OUT / "pairs.jsonl", "w") as f:
         for s in allst:
             for r in recs[s]:
                 f.write(json.dumps(r) + "\n")
     (OUT / "results.json").write_text(json.dumps(res, indent=1, default=float))
     print("top3:", [(t["id"], t["holds_decision"]) for t in res["top3"]])
+
+
+def five_rows(cl, profs, t4, split):
+    five = []
+    for r in cl:
+        pr = next((p for p in profs if p["image"] == r["image"] and p["id"] == r["id"]), None)
+        path = None
+        if pr and not pr.get("no_ring_pixel"):
+            path = OUT / "profiles" / f"{r['image']}_{r['id'].replace('=', '')}.png"
+            plot_profile(pr, path)
+        five.append(dict(image=r["image"], id=r["id"], split=split[r["image"]], n_tol4cap_erasing=sum(not r["F"][c] for c in t4),
+                         kept_by=[c[len("tol4_cap_"):] for c in t4 if r["F"][c]], profile=pr, plot=str(path) if path else None))
+    return five
 
 
 # ---------------------------------------------------------------- tables
@@ -440,15 +452,28 @@ def tables():
           "|---|---|---|---|" + "---|" * len(sp["shown"])]
     for r in sp["pairs"]:
         L.append(f"| {r['image'][-3:]} | {r['id']} | {r['type']} | {int(r['frozen'])} | " + " | ".join(str(int(r[k])) for k in sp["shown"]) + " |")
-    L += ["", "## Five thin-shadow i pairs most often erased by tol4_cap", "",
-          "| image | split | id | tol4_cap configs erasing (of 15) | G1 ratio | G2 P | G3 pol / β / W | kept by | plot |", "|---|---|---|---|---|---|---|---|---|"]
-    for f_ in sp["five"]:
+    L += ["", f"Thin-shadow i pairs erased by tol4_cap_none: {sp['n_thin_erased_tol4cap']}; of those, erased only within 2 px of the capped material "
+          f"(no ring pixel on the pair, so no guard can apply): {sp['n_without_ring_pixel']}."]
+    for key, title in (("five", "Five thin-shadow i pairs most often erased by tol4_cap (registered)"),
+                       ("five_without_084_information", "The same ranking without 084 (information, not registered)")):
+        L += ["", f"## {title}", "",
+              "| image | split | id | tol4_cap configs erasing (of 15) | G1 ratio | G2 P | G3 pol / β / W | kept by | plot |", "|---|---|---|---|---|---|---|---|---|"]
+        L += five_table(sp[key])
+    (OUT / "tables.md").write_text("\n".join(L) + "\n")
+    print(f"wrote {OUT / 'tables.md'}")
+
+
+def five_table(rows):
+    L = []
+    for f_ in rows:
         p = f_["profile"] or {}
+        if p.get("no_ring_pixel"):
+            L.append(f"| {f_['image']} | {f_['split']} | {f_['id']} | {f_['n_tol4cap_erasing']} | erased within 2 px of the capped material (no guard applies) | | | | – |")
+            continue
         L.append(f"| {f_['image']} | {f_['split']} | {f_['id']} | {f_['n_tol4cap_erasing']} | {p.get('g1', float('nan')):.2f} | {p.get('P', float('nan')):.2f} | "
                  f"{p.get('pol', float('nan')):+.0f} / {p.get('beta', float('nan')):.2f} / {p.get('W', float('nan')):.1f} | {', '.join(f_['kept_by']) or '–'} | "
                  f"{Path(f_['plot']).name if f_['plot'] else '–'} |")
-    (OUT / "tables.md").write_text("\n".join(L) + "\n")
-    print(f"wrote {OUT / 'tables.md'}")
+    return L
 
 
 def main():
