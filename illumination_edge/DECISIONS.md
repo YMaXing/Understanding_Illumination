@@ -10362,3 +10362,25 @@ confirmation.
   - pairs.jsonl `fc7f4bd34d94952bf067ed48d0418c4b8e4bceb2bedd82225d06656d8baf2e5a`;
   - tables.md `2cc242977d73485aeaf97bed2c34d337a383a8e74319467fc6e8518062ecfab9`.
 - **Stopped.** Nothing adopted; nothing downstream changed.
+
+## 2026-12-11: Shadow-selective ISD recalibration (owner, generalising Maxwell et al. 2019 §3.2; REGISTRATION, before any labelled computation; branch sobel-base)
+
+- **Why a retry:** the last mean shift ran on the strongest edges near the map ISD, which are mostly lightness and
+  material edges, and locked toward grey on 49 of 80 images. This version selects shadow-like candidates first: soft,
+  uniform-flanked steps darker in every channel, away from grey, within 5° of the map.
+- **Definitions, filter values and the primary comparison:** METRICS.md "Shadow-selective ISD recalibration",
+  items 1–6.
+  - **Primary:** selective − colour on all val pairs.
+  - **Secondary:** the same on the val strictly ambiguous subset.
+  - **Nothing is adopted.**
+- **Choices of mine, registered:**
+  - the edge-centre tie rule (> behind, ≥ ahead along e);
+  - the weighted median for the start;
+  - D_sel = NaN under fallback;
+  - the cap as a 5° rotation toward the estimate;
+  - **the correction applied as a rotation of the per-pixel map** (n_map → n_sel). Fallback images then keep the
+    baseline features exactly, so every change comes from images actually corrected. The last run's global form is
+    reported as information.
+  - In the local variant the near-grey rule applies image-wide.
+- **Order:** shadow_isd.json is written and hashed before any annotation file is opened.
+- **Nothing here** changes the default, the loss, the weights or the optimum. **Stop and report.**

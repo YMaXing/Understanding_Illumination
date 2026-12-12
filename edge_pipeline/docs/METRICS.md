@@ -4433,3 +4433,137 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - 070 t=1794176887209 and t=1794165897383;
   - 084 groups "upper rail line" and "wall cast shadow" (check084_groups.group_of, verbatim), i and m: n and the medians
     (IQR) of the same features. Also 084's per-image ∠ values from item 2.
+
+## Shadow-selective ISD recalibration (owner, generalising Maxwell et al. 2019 §3.2; cache-only diagnostic; registered 2026-12-11, before any labelled computation)
+
+- **Where:** branch sobel-base.
+  - Library: edges/shadow_isd.py (numpy + OpenCV), with tests in edges/tests/test_shadow_isd.py.
+  - Driver: illumination_edge/shadow_isd_run.py (log_chromaticity env).
+  - Outputs: illumination_edge/outputs/shadow_isd/ (git-ignored; SHA-256 in DECISIONS.md).
+- **Scope:** no change to the default, the loss, the weights or the optimum. The 80 train + val images; no test image.
+  **Nothing is adopted.**
+- **Inherited unchanged:**
+  - the pairs, the k = 7 argmax pixel x, and the colour baseline [log θ, log d_perp] (θ against the per-pixel map ISD
+    at x);
+  - the strictly ambiguous subset (map-based θ ≤ α_img);
+  - the logistic regression (numpy, L2, C = 1, standardised on train), fitted on all train i and m pairs;
+  - the image bootstrap (2000, rng 0, paired);
+  - the scopes;
+  - the edge-profile sampler and descriptors (edges/edge_profile.py, with Amendment 1).
+- **Notation:**
+  - n_map(p) = the per-pixel unit map ISD;
+  - n_map = the image's median map ISD (the component-wise median over all pixels, normalised; as in the last run);
+  - g = (1, 1, 1)/√3;
+  - ∠ in degrees.
+- **All values below are the owner's picks,** fixed before computing.
+
+### 1. Candidates per image (annotation-free)
+
+- **Edge centres:** pixels p with finite |v|_7(p) > 0 that are local maxima along e = (cos t_e, sin t_e), with t_e =
+  the k = 7 `e_angle`.
+  - Test: |v|(p) > |v|(p − e) and |v|(p) ≥ |v|(p + e). The neighbours are sampled with cv2.remap(INTER_LINEAR,
+    BORDER_REFLECT_101). The > / ≥ pair breaks ties.
+  - If there are more than 20,000 centres, a subsample of 20,000 is taken with numpy default_rng(0).choice (no
+    replacement).
+- **Profile:** the edge-profile sampler at p (3-channel P(t), t ∈ [−12, 12] step 0.5, p(t) = P(t)·n_map(p)).
+- **Filters,** applied in order:
+  - **F1, steps only:** β < 0.5 (the edge-profile β of p(t)).
+  - **F2, uniform flanks:** with flank windows t ∈ [−12, −6] and [6, 12] (13 samples each), per channel 1.4826·MAD of
+    P over the window is ≤ 0.05 in both windows.
+  - **F3, a real darkening:** Δ = median P over the brighter flank − median P over the darker flank, per channel. The
+    brighter flank is the one whose channel-mean of the flank medians is larger. Every channel of Δ must be ≥ 0.3.
+  - **F4, not near grey:** Δ̂·g ≤ 0.9985 (drop if > 0.9985).
+  - **F5, prior cone:** ∠(Δ̂, n_map) ≤ 5°.
+- **Weight:** w = s·|Δ|, with s = clip((1.83 − r)/0.83, 0, 1) and r = |v|_3/|v|_9 at p (1.83 = the synthetic sharp
+  step's r).
+
+### 2. Estimate
+
+- **3D mean shift** on the candidates' Δ vectors (Euclidean, log units):
+  - Gaussian kernel exp(−‖Δ_i − M‖²/(2h²)), h = 0.15, weights w;
+  - start M_0 = n_map × the w-weighted median of |Δ| (the first |Δ|, ascending, at which the cumulative weight
+    reaches half);
+  - iterate M ← Σ w K Δ / Σ w K until the step is < 1e-9 or after 1000 iterations.
+  - Results: n_sel_raw = M/‖M‖, D_sel = ‖M‖.
+- **Inliers:** ‖Δ_i − M‖ ≤ 2h.
+- **Confidence:** the inlier count, and the inlier share of the total weight.
+- **Fallback ("no correction": n_sel = n_map, D_sel = NaN)** if any of:
+  - fewer than 50 candidates;
+  - zero total weight, or the kernel weight vanishing at the start;
+  - inlier share < 0.3;
+  - ∠(n_map, g) ≤ 3.1°.
+- **Cap:** if ∠(n_map, n_sel_raw) > 5°, n_sel = n_map rotated toward n_sel_raw by exactly 5° (in their common plane).
+  Otherwise n_sel = n_sel_raw.
+- **Applying the correction (my registered choice):**
+  - R = the rotation taking n_map to n_sel about the axis n_map × n_sel (Rodrigues; the identity under fallback).
+  - The corrected per-pixel ISD is R·n_map(p). θ_sel = atan2(d_perp, d_par) of v at x against R·n_map(x), and
+    d_perp_sel likewise.
+  - This keeps the map's spatial variation, and leaves the features identical to the baseline where there is no
+    correction.
+  - Information: the global form, θ against n_sel itself.
+- **Information, 2D variant:**
+  - direction-only mean shift on Δ̂ on the sphere: von Mises with σ = 1° (κ = 1/σ²), weights w, start n_map;
+  - inliers: ∠ ≤ 2°;
+  - the same fallback, cap and rotation.
+- **Information, local variant:**
+  - 256 × 256 tiles, stride 128 (last tile aligned to the far edge);
+  - per tile, the same candidates (those inside the tile) and the same 3D mean shift, started at the image-level M;
+  - the tile uses its own direction if it has ≥ 50 candidates and passes the inlier-share rule, else the image-level
+    n_sel;
+  - the cap is 5° from n_map; the near-grey rule applies to the whole image;
+  - the tile directions are blended bilinearly on the tile-centre grid and renormalised. The per-pixel corrected ISD
+    is the rotation n_map → blend(p) applied to n_map(p).
+- **Written** to shadow_isd.json (per image: n_map, n_sel, n_sel_raw, the correction size, the candidate counts after
+  each filter, the inlier count and share, D_sel, the fallback reason, the 2D result and the tile results), and hashed
+  before any annotation file is opened.
+
+### 3. Validation (labelled; annotations never feed the estimate)
+
+- **Candidate selectivity:** at each pair's x, the filters of item 1, without the subsample, with r at x.
+  - The cascade's pass shares (edge centre; + F1; + F2; + F3) for i, m and b.
+  - The softness-weighted share Σ s·pass / n.
+  - As information, the shares after also F4 and F5.
+  - Per scope.
+- **ISD error:**
+  - per image, the i-pair ISD n_i = normalise(Σ_q v_o(x_q)) over its i pairs, oriented to n_map(x_q), as in the last
+    run;
+  - the angle to n_i of n_map, n_sel, the 2D variant's direction, and the local variant (the |v|-weighted mean of its
+    corrected ISD at the i points).
+  - Per scope: the medians; the number of images improved (angle < n_map's) and worsened (>); and the same split by
+    map quality, "map off" = ∠(n_map, n_i) > 3° against the rest.
+- **Full-shadow depth:**
+  - D_sel (images without fallback) against the i-pair median and 75th-percentile depths (the rerun's references);
+  - Spearman and median ratio per scope, beside D_old on the same images.
+
+### 4. Models (fit on all train i and m pairs; scored on val)
+
+| model | features | role |
+|---|---|---|
+| colour (baseline) | [log θ, log d_perp] | check: val AUC 0.829 |
+| selective | [log θ_sel, log d_perp_sel] | |
+| 2D | [log θ_2D, log d_perp_2D] | information |
+| local | [log θ_loc, log d_perp_loc] | information |
+| global | [log θ_glob, log d_perp_glob] (against n_sel itself) | information |
+| colour + depth | [log θ, log d_perp, log q_sel, \|log q_sel\|], q_sel = c / D_sel, with D_old where D_sel is NaN | information |
+
+- **Evaluation pairs:** finite in every feature of every model. Scopes: val, val without 084, val ∩ the 42, val ∩ the
+  38; train in-sample as information.
+
+### 5. Decision summary (no adoption)
+
+- **Primary,** fixed now: selective − colour on **all val pairs**.
+- **Secondary:** the same on the **val strictly ambiguous subset**.
+- Each also on val without 084.
+- **For each:** Δ, its paired 95 % CI, and for each t ∈ {0, +0.01, +0.02, +0.03, +0.05}: Δ ≥ t, CI low ≥ t, and
+  the share of resamples with Δ ≥ t.
+- **Information:** selective − colour on all val pairs, separately for val images with "map off" (item 3) and the
+  rest, with paired CIs.
+
+### 6. Spot checks
+
+- **Pairs:** 075 t=1794166422173, t=1794166444532, t=1794171635191, t=1794171617879, t=1794171590032,
+  t=1794171588342 and t=1794166135247; 070 t=1794176887209 and t=1794165897383.
+- **084 groups:** "upper rail line" and "wall cast shadow", i and m.
+- **Per pair:** θ (map), θ_sel, θ_loc, and whether the image's correction applied (and its fallback reason).
+- **Images:** gade_surabhi_003, visaria_keval_094 and amir_adnan_005 (they locked onto grey last time). For each, the
+  angles to the i-pair ISD of n_map, the last run's n_emp, n_sel, the 2D variant and the local variant.
