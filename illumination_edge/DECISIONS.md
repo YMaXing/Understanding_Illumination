@@ -11004,3 +11004,8 @@ confirmation.
 - **Export gate:** the guards change only the subtraction (> 2 px), which export refuses. They are pair-level only and
   SHA-pinned, as the rescue run's tol 3 / 4 configurations were. The frozen bit-equality test is rerun.
 - **Nothing is adopted. Stop and report.**
+- **Correction (before any labelled computation):**
+  - The registered formula read illum = (raw & ~(d ≤ 2)) ∪ (ring & keep). That keeps the whole ring, which makes
+    every guard identical to the frozen configuration. It is corrected in METRICS.md to (raw & ~(d ≤ t)) ∪
+    (ring & keep), which is what the run brief describes.
+  - A one-image label-free test of the masks caught it: the "none" guard did not equal its base.

@@ -5215,7 +5215,8 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - m1 = the base's released material (tex now = frozen; tex cap = capped).
   - d = C.dist_to(m1) (cv2 exact Euclidean distance); the base's illum = raw & ~(d ≤ t), t ∈ {3, 4}.
 - **Ring:** raw step pixels with 2 < d ≤ t.
-- **A guarded configuration:** illum = (raw & ~(d ≤ 2)) ∪ (ring & keep), where keep is the guard's test. Within 2 px
+- **A guarded configuration:** illum = (raw & ~(d ≤ t)) ∪ (ring & keep), where keep is the guard's test. (Corrected
+  2026-12-12 before any labelled computation: the first text read "~(d ≤ 2)", which would keep the whole ring.) Within 2 px
   the subtraction is exactly the frozen one.
 
 ### 2. Guards (evaluated at each ring pixel p)
