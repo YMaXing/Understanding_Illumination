@@ -10768,3 +10768,23 @@ confirmation.
   entry below once it is written. It is run for every variant that feeds the region builder. Pair-level-only variants
   are recorded by registered configurations with SHA-pinned masks: no export consumes them.
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Export gate extension: registered detector variants (owner request for this run; CODE CHANGE to illumination_edge/export_fields.py; branch sobel-base)
+
+- **Reason:** the region runs (Stage 2b, 2c) need exports from mask-changing detector variants (texture-normaliser
+  cap, H29 skip threshold, corroborated weak colour). The owner's rule is that every detector variant passes the
+  versioned gate and that the frozen configuration still passes bit-equality.
+- **The change:**
+  - The registered branch now accepts variant parameters. material_fields delegates to
+    material_variants.export_material_fields (the gated replica), which builds the same field keys. The gate compares
+    with the variant's registered masks (manifest `fbc2561d…`).
+  - The refusal rule is now "parameters identical to the frozen configuration" (previously "the frozen alpha"), so
+    variants at the frozen cone are allowed.
+  - A configuration whose subtraction is not the frozen 2 px is refused. Export always applies 2 px, and subtraction
+    rules never change the material.
+- **Unchanged:** the default path (no --detector-config) and its gate.
+- **Tests** (illumination_edge/tests/test_export_gate.py), 4 passed:
+  - the frozen branch's export arrays equal the canonical configuration-3 export (taiwei_cui_075);
+  - the cone branch: pass, and fail on mismatch;
+  - the variant branch: tol2_cap passes; finetau4's detector against finetau3's masks fails; tol4_cap (3+ px
+    subtraction) and tol2_now (identical to frozen) are refused.

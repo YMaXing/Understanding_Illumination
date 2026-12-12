@@ -35,8 +35,10 @@ exactly as before (bit-equality with glossy_h35sb.run_image). With --detector-co
 reference {masks_dir, manifest, manifest_sha256}) the material detector runs with that alpha through the same public
 functions, H35-SB and the subtraction stay frozen, and the gate compares the H29 / released material / illumination with
 the masks registered for that configuration (<masks_dir>/<stem>.npz keys m29, m1, illum), whose SHA-256 must appear in
-the registered manifest, itself pinned by manifest_sha256. A configuration file whose alpha is the frozen one is refused
-(use the default).
+the registered manifest, itself pinned by manifest_sha256. A configuration identical to the frozen one is refused (use
+the default), and so is one whose subtraction is not the frozen 2 px. Registered variants (material_variants.py:
+texture-normaliser cap, H29 skip threshold, corroborated weak colour; 2026-12-12) build the material fields through
+material_variants.export_material_fields.
 """
 
 import argparse
@@ -78,14 +80,19 @@ def param_hash(params):
 
 
 def load_detector_config(path):
-    """FROZEN_CONFIG if path is None; else the registered configuration, checked (alpha differs from the frozen one; the
-    reference manifest's SHA-256 equals the registered one)."""
+    """FROZEN_CONFIG if path is None; else the registered configuration, checked (it is not identical to the frozen one; it
+    uses the frozen 2 px subtraction; the reference manifest's SHA-256 equals the registered one)."""
     if path is None:
         return dict(FROZEN_CONFIG, param_hash=param_hash(FROZEN_CONFIG["params"]))
     cfg = json.loads(Path(path).read_text())
-    a = float(cfg["params"]["alpha"])
-    if a == FROZEN_ALPHA:
-        raise SystemExit("a detector configuration with the frozen alpha must use the default (frozen) gate")
+    prm = dict(cfg["params"])
+    sub = prm.pop("subtract", {"kind": "isotropic", "tol": 2})
+    if sub != {"kind": "isotropic", "tol": 2}:
+        raise SystemExit("export_fields applies the frozen 2 px subtraction: register the variant's masks with it")
+    if prm.get("tex") == "now":
+        prm.pop("tex")
+    if prm == FROZEN_CONFIG["params"]:
+        raise SystemExit("a detector configuration identical to the frozen one must use the default (frozen) gate")
     ref = cfg["reference"]
     if sha(ref["manifest"]) != ref["manifest_sha256"]:
         raise SystemExit(f"{ref['manifest']}: SHA-256 differs from the registered manifest_sha256")
@@ -190,7 +197,11 @@ def step_fields(img, raw, probe):
     return out, checks
 
 
-def material_fields(img, isd, alpha=FROZEN_ALPHA):
+def material_fields(img, isd, alpha=FROZEN_ALPHA, variant=None, stem=None, geom_p=None):
+    if variant is not None:
+        import material_variants as MV
+        if MV.is_variant(variant):            # registered variant (tex cap / skip_tau / corr): material_variants' path
+            return MV.export_material_fields(img, isd, stem, geom_p, variant)
     import candidates_v2 as CV
     import walkthrough as WK
     ME = C.ME
@@ -282,7 +293,7 @@ def _one(job):
     else:
         m29_ref, m_ref, il_ref = registered_masks(dcfg, stem)
     st_, st_chk = step_fields(img, raw, probe)
-    mt_, mt_chk, mat29 = material_fields(img, isd, float(dcfg["params"]["alpha"]))
+    mt_, mt_chk, mat29 = material_fields(img, isd, float(dcfg["params"]["alpha"]), None if frozen else dcfg["params"], stem, geom_p)
     h_, h_chk = h35_fields(img, isd, raw, mat29, gw)
     sfx = "run_image" if frozen else "registered"
     gate = {f"illum_equals_{sfx}": bool(np.array_equal(h_["illum_final"], il_ref)),

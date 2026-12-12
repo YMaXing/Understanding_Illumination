@@ -64,3 +64,22 @@ def test_registered_branch_pass_and_fail(tmp_path):
     (tmp_path / "bad").mkdir()
     stem, ok, bad = EF._one(job(tmp_path / "bad", wrong))
     assert not ok and any(k.endswith("_registered") for k in bad)
+
+
+VAR = HERE / "detector_configs" / "variants"
+
+
+def test_variant_branch(tmp_path):
+    with pytest.raises(SystemExit):
+        EF.load_detector_config(VAR / "tol4_cap.json")                # not the frozen 2 px subtraction: refused
+    with pytest.raises(SystemExit):
+        EF.load_detector_config(VAR / "tol2_now.json")                # identical to the frozen configuration: refused
+    d = EF.load_detector_config(VAR / "tol2_cap.json")
+    (tmp_path / "cap").mkdir()
+    stem, ok, bad = EF._one(job(tmp_path / "cap", d))
+    assert ok, bad
+    d3 = EF.load_detector_config(VAR / "finetau3.json")
+    wrong = dict(d3, params=dict(d3["params"], skip_tau=4))          # finetau4's detector against finetau3's masks
+    (tmp_path / "bad").mkdir()
+    stem, ok, bad = EF._one(job(tmp_path / "bad", wrong))
+    assert not ok and any(k.endswith("_registered") for k in bad)

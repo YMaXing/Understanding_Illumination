@@ -406,3 +406,51 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# ---------------------------------------------------------------- export path (export_fields' registered-variant gate)
+def is_variant(params):
+    return params.get("tex", "now") == "cap" or "skip_tau" in params or "corr" in params
+
+
+def export_material_fields(img, isd, stem, geom_p, params):
+    """export_fields.material_fields' outputs for a registered variant (tex cap / skip_tau / corr): (fields, checks, mat29).
+    Built with material_trace's gated replica; H29's coarse-support rule as frozen except for the variant's change."""
+    ME = C.ME
+    H, W = img.shape[:2]
+    noise = ME.estimate_noise(img)
+    small = cv2.resize(img.astype(np.float32), (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+    small_isd = cv2.resize(isd.astype(np.float32), (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+    cnoise = [(g / 4, r2 / 4) for g, r2 in noise]
+    a = float(params.get("alpha", 0.06))
+    fine = MT.bs_diag(img, isd, 4.0, 8, a, 0.03, 1.5, noise)
+    coarse = MT.bs_diag(small, small_isd, 6.0, 8, a, 0.03, 1.0, cnoise)
+    checks = {}
+    if params.get("tex", "now") == "cap":
+        caps = (float(np.median(fine["N"][fine["valid"]])), float(np.median(coarse["N"][coarse["valid"]])))
+        fine = MT.bs_diag(img, isd, 4.0, 8, a, 0.03, 1.5, noise, caps[0])
+        coarse = MT.bs_diag(small, small_isd, 6.0, 8, a, 0.03, 1.0, cnoise, caps[1])
+    else:
+        bs = ME.boundary_strength(img, isd, 4.0, 8, a, 0.03, guard=1.5, noise=noise)
+        checks["replica_fine_D_equals_boundary_strength"] = bool(np.array_equal(bs["strength"], fine["strength"]))
+    st = MT.stages(fine, coarse, img, isd, None, None, need_m1=False)
+    S, T = fine["strength"], fine["theta"]
+    fcand = st["nms"] & (S > st["lo"])
+    f16 = S.astype(np.float16).astype(np.float32)
+    pre = fcand & (st["support"] | (f16 >= float(params.get("skip_tau", CS.SKIP))))
+    if "corr" in params:
+        c = params["corr"]
+        B = dict(sam=lambda: sam_boundary(stem, S.shape), depth=lambda: depth_boundary(geom_p, S.shape))
+        b = B["sam"]() | B["depth"]() if c["source"] == "either" else B[c["source"]]()
+        pre = pre | (st["nms"] & (S >= float(c["tau_w"])) & (C.dist_to(b) <= 2.0))
+    mat29 = comps(pre)
+    edges_sm = ME.thin_edges(S, T, st["lo"], st["lo"], 0) & st["support"]
+    lab, n = ndi.label(edges_sm, structure=np.ones((3, 3)))
+    if n:
+        edges_sm &= (np.bincount(lab.ravel(), minlength=n + 1) >= 10)[lab] & (lab > 0)
+    up = lambda x: cv2.resize(x.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
+    out = dict(fine_D=S.astype(np.float32), fine_theta=T.astype(np.float32), fine_Dmu=fine["Dmu"].astype(np.float32),
+               fine_Dtex=fine["Dtex"].astype(np.float32), coarse_D=st["Sc"].astype(np.float32), coarse_Dmu=up(coarse["Dmu"]),
+               coarse_Dtex=up(coarse["Dtex"]), fine_nms=fcand, coarse_edges=st["coarse_edges"].astype(bool), coarse_support=st["support"],
+               h29_skip=mat29 & ~st["support"], edges_sm=edges_sm.astype(bool), edges_h29=mat29.astype(bool))
+    return out, checks, mat29
