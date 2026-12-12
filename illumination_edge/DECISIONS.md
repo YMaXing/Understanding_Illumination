@@ -10384,3 +10384,62 @@ confirmation.
   - In the local variant the near-grey rule applies image-wide.
 - **Order:** shadow_isd.json is written and hashed before any annotation file is opened.
 - **Nothing here** changes the default, the loss, the weights or the optimum. **Stop and report.**
+
+## 2026-12-11: Shadow-selective ISD recalibration: it falls back on 60 of 80 images and, where it applies, mostly moves the ISD away from the i-pair ISD; primary Δ +0.002 [−0.000, +0.006]; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Code:** edges/shadow_isd.py and its tests (5 pass; commit 6622ffd); illumination_edge/shadow_isd_run.py.
+  - shadow_isd.json was hashed (23:12) before the labelled step.
+  - The colour baseline reproduces val AUC 0.82936.
+- **Unit-test finding** (the test was loosened, documented): with h = 0.15, a lightness cluster 6.5° from the shadow
+  direction at |Δ| ≈ 1.2 lies inside one bandwidth and pulls the mode by about 0.7°. h separates the two only for
+  deeper steps (about 2h = 0.3 at |Δ| ≈ 3).
+- **Candidates** (medians per image):
+  - 216,000 edge centres, subsampled to 20,000;
+  - F1 5,795; F2 1,343; F3 117; F4 84; F5 **26.5**.
+- **Fallback on 60 of 80 images:** 37 too few candidates, 16 map near grey (≤ 3.1°), 7 inlier share < 0.3.
+  - The 20 corrections are 0.17–3.32° (median 0.94°); none hit the 5° cap.
+  - **084 falls back** ("too few candidates": F3 leaves 6 and F5 leaves 1), so its 5.8° map error stays.
+- **Candidate selectivity at the pairs' argmax** (share passing edge centre + F1–F3; soft-weighted in brackets):
+  - the 42: i 0.138 (0.074), m 0.047 (0.010), b 0.040;
+  - the 38: i 0.067 (0.034), m 0.051 (0.008), b 0.060;
+  - val: i 0.092 (0.050), m 0.041 (0.005).
+  - The filters prefer i, by 3× in the 42 and 1.3× in the 38. Softness weighting raises that to about 7× and 4×. But
+    they pass ≤ 14 % of i pairs.
+- **ISD error** (median angle to the i-pair ISD; improved / worsened against n_map):
+
+  | scope | map | selective | 2D | local |
+  |---|---|---|---|---|
+  | all 80 | 1.50 | 1.68 (6 / 14) | 1.57 (10 / 15) | 1.61 (37 / 41) |
+  | the 42 | 1.32 | 1.23 (6 / 9) | 1.12 (10 / 10) | 1.47 (21 / 21) |
+  | the 38 | 1.51 | 1.82 (0 / 5) | 1.80 (0 / 5) | 1.76 (16 / 20) |
+  | val | 1.21 | 1.41 (0 / 2) | 1.21 (1 / 3) | 1.59 (9 / 10) |
+
+  - Map off (> 3°, 16 images): selective 2 / 2. Map ok: 4 / 12.
+  - **Information, not registered:** against the per-pixel map at the i points (median 1.49°), the selective
+    correction improves 4 and worsens 16 of the 20 corrected images (median change +0.55°). The local variant
+    improves 4, worsens 17 and leaves 57 equal.
+  - Item 3's local column is compared with the image-median map, so in fallback images it partly measures
+    per-pixel against median map.
+- **The three images that locked toward grey last run** (gade_surabhi_003, visaria_keval_094, amir_adnan_005) fall
+  back here and stay at the map's 2.67° / 0.66° / 0.44°. Last run they reached 8.42° / 7.73° / 7.20°.
+- **Full-shadow depth** (the 20 corrected images):
+  - D_sel against the i-pair median: Spearman 0.25, median ratio 1.03;
+  - D_old on the same images: 0.63, 1.57.
+  - Against the i-pair P75: D_sel 0.35 / 0.94; D_old 0.63 / 1.39.
+  - D_sel is calibrated but ranks the images poorly (n 20; val has only 2).
+- **Decision summary** (selective − colour; then point / CI-low / share at t = 0 and 0.01):
+  - **primary, val all: +0.0019 [−0.000, +0.006]**, Y/n/0.81 and n/n/0.00;
+  - secondary, val strict: +0.0044 [−0.002, +0.016], Y/n/0.73 and n/n/0.12;
+  - without 084: +0.0017 [−0.001, +0.006] and +0.0030 [−0.004, +0.014].
+  - Map split (val): map off (4 images, no corrections) +0.0001; map ok (16) +0.0019 [−0.001, +0.007].
+- **Information models (val all / strict, minus colour):** 2D +0.001 / +0.008; local +0.001 / +0.002; global −0.007 /
+  −0.000; colour + depth (q_sel) −0.000 / +0.007.
+- **Coefficients** (standardised): selective log θ_sel −1.333, log d_perp_sel −0.384 (colour: −1.289, −0.377).
+- **Spot checks:** every named 075 and 070 pair is in a fallback image (075 too few candidates; 070 map near grey),
+  so θ_sel = θ. The 084 groups are unchanged.
+- **Outputs** (git-ignored), illumination_edge/outputs/shadow_isd/:
+  - shadow_isd.json `c4d1661a0bcf82b1192cd0f31c1ae2f6f320ebe68edb3bcca99cc4aad83694f9`;
+  - results.json `03a777ac02378b1d6277a138c32ca50b59dd874aba5ccc0b2547df9c8f80c6d9`;
+  - pairs.jsonl `57fa018939b41bf571d1d139580c08c397745853109227e28b1343f8a0198795`;
+  - tables.md `147cfdfed442c320b90163ef7431f58bcf451da8c5381ea4e03699209cabb223`.
+- **Stopped.** Nothing adopted; nothing downstream changed.
