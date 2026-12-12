@@ -10746,3 +10746,25 @@ confirmation.
       2.5 `c89ce292…`, 3.0 `dca2214f…`, 3.43 `537f1176…`.
   - The canonical cache, outputs/phase8f and outputs/phase8d_rev were read through symlinks only.
 - **Stopped.** Nothing adopted; the frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Material detector confirmation and rescue run, plus the depth-edge region policy (owner; REGISTRATION, before any labelled computation; branch sobel-base)
+
+- **Definitions, grids and readouts:** METRICS.md "Material detector: confirmation and rescue run, plus the depth-edge
+  region policy".
+  - Stage 1: 28 configurations (1a 6, 1b 12, 1c 10).
+  - Stage 2: 2a with 12 α rules; 2b with three depth-boundary variants; 2c with the top two mask-changing
+    configurations.
+- **Choices of mine, registered:**
+  - **net** = Δ i recall − Δ m false-relaxation at pair level, and Δ m separation + Δ i continuity at region level;
+  - fine_tau replaces H29's skip threshold;
+  - corr uses NMS & D ≥ τw near a SAM or depth boundary;
+  - **directional matching:** the step normal is the Sobel-base k = 7 e_angle; the material orientation is the fine
+    θ; positions are sampled on the normal at 0.5 px steps, rounded;
+  - **the 1b offset's sign** is set by the channel-mean log I at p ± 2n;
+  - **the reading rule** for "localisation bias against spread";
+  - **2b threshold variants** supply depth_w_net < τ as the occlusion mask by overriding pipeline.region_inputs in the
+    driver process. The option's own default uses geom.depth_edge_mask.
+- **Export gate:** export_fields gets a registered-variant path for tex cap / fine_tau / corr, recorded in the change
+  entry below once it is written. It is run for every variant that feeds the region builder. Pair-level-only variants
+  are recorded by registered configurations with SHA-pinned masks: no export consumes them.
+- **Nothing is adopted. Stop and report.**

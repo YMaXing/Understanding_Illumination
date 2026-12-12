@@ -4959,3 +4959,120 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **Pairs:** 075 painted lines t=1794166422173 and t=1794166444532; postbox t=1794171635191 and t=1794171617879;
   seams t=1794171590032, t=1794171588342 and t=1794166135247; 070 t=1794176887209 and t=1794165897383.
 - **084 groups:** "upper rail line" and "wall cast shadow", i and m: the share in the same region.
+
+## Material detector: confirmation and rescue run, plus the depth-edge region policy (owner; diagnostic only; registered 2026-12-12, before any labelled computation)
+
+- **Where:** branch sobel-base.
+  - Stage 1: illumination_edge/material_variants.py (log_chromaticity env); masks in
+    illumination_edge/outputs/material_variants/.
+  - Stage 2: edge_pipeline/tools/region_variants.py (metrics env; reuses region_sweep.py); work root
+    edge_pipeline/outputs/region_variants/.
+  - All outputs are git-ignored, with SHA-256 in DECISIONS.md.
+- **Scope:** no change to the frozen default, its caches, the loss, the weights or the optimum. No test image.
+  **Nothing is adopted.** Any later choice is made on train and confirmed on val.
+- **Scopes:** train, val, val without 084, the 42, the 38 (all 80 as information).
+- **Bootstrap:** image bootstrap (2000, numpy default_rng(0), paired against the frozen configuration). Shares are
+  ratios of sums over images.
+- **The frozen configuration F_0** = the cone sweep's φ 3.43 / h 1 masks, which equal the frozen runner bit for bit.
+
+### Configurations (registered: illumination_edge/detector_configs/variants/<id>.json)
+
+- **Mask-producing building blocks,** all at the current cone (a = 0.06), with the material-trace replica's stages
+  (gated bit for bit against the frozen detector):
+  - **tex = now:** the frozen texture normaliser. **tex = cap:** N ← min(N, the image's median N at the winning
+    orientation over valid pixels), per pass (fine and coarse), as material-trace A3.
+  - **fine_tau τf ∈ {3, 4, 5, 6}:** the H29 skip threshold 8 is replaced by τf. pre = fcand & (support | f16 ≥ τf);
+    everything else frozen.
+  - **corr τw ∈ {1.0, 1.5} × source ∈ {sam, depth, either}:** pre = H29's pre ∪ (NMS & D ≥ τw &
+    dist_to(B) ≤ 2 px). The fine score is used without the coarse support.
+    - B (sam) = Phase 8i SAM 2.1 label maps, where a pixel's label differs from a 4-neighbour's.
+    - B (depth) = geom_v1_1 `depth_w_net` < 0.5, bilinearly resized to full resolution.
+    - B (either) = their union.
+  - Then 8-connected pieces ≥ 10 px → mat29, H35-SB (frozen) → m1.
+- **Subtraction rules** (from m1 and the raw step):
+  - **isotropic tolerance t:** illum = raw & ~(dist_to(m1) ≤ t);
+  - **directional (d, ω):** a raw step pixel p is removed iff some m1 pixel q has |∠(n_p, θ_q) mod 180°| ≤ ω and lies
+    on p's normal within d px.
+    - n_p = the Sobel-base k = 7 e_angle at p (the gradient / normal direction); θ_q = the detector's fine θ at q (the
+      half-disk normal; the NMS direction).
+    - "On the normal within d": q = round(p + t·n_p) for some t ∈ {−d, −d + 0.5, …, d}.
+- **1a** (6): t ∈ {2, 3, 4} px × tex ∈ {now, cap}. t 2 with tex now is the frozen configuration.
+- **1b** (12): directional d ∈ {3, 4, 6} px × ω ∈ {15°, 30°} × tex ∈ {now, cap}.
+- **1c** (10): fine_tau τf ∈ {3, 4, 5, 6} (4) and corr τw ∈ {1.0, 1.5} × source ∈ {sam, depth, either} (6). Both at
+  tex now, with the 2 px isotropic subtraction.
+- **Registration:**
+  - Each configuration json holds id, params, param_hash and reference (masks_dir, manifest, manifest_sha256).
+  - The masks (m29, m1, illum per image) are written label-free first, with a SHA-256 manifest. The json pins it
+    before any labelled readout.
+- **The versioned export gate:**
+  - The frozen configuration must still pass bit-equality (the default path).
+  - The gate runs for every variant whose masks feed the region builder (Stage 2c and 2b); export_fields gains a
+    registered-variant path for tex cap / fine_tau / corr.
+  - A pair-level-only variant has no export consumer, so its registered configuration and SHA-pinned masks are its
+    record. Subtraction rules never change the material masks.
+
+### Stage 1, pair level (labelled)
+
+- **Crossing:** the centre rule (near_segment), annotations-v1.1.
+- **Readouts per configuration against F_0:**
+  - recovered missed m (m pairs not crossed by M1_0, crossed by m1);
+  - new false material (i pairs not crossed by M1_0, crossed by m1);
+  - Δ i recall and Δ m false-relaxation (the illumination edges' crossing);
+  - **net = Δ i recall − Δ m false-relaxation** (positive is better), with a paired CI.
+- **1b diagnosis:**
+  - For each missed m pair whose material-trace attribution at the current cone is stage 7: the relaxing step pixel p
+    (the F_0 band pixel closest to the continuous segment; ties nearest the midpoint) and the nearest m1 pixel q
+    (Euclidean).
+  - The signed offset (q − p)·n_p, with n_p oriented toward the brighter side. The side is chosen by the channel-mean
+    log I sampled bilinearly at p ± 2n.
+  - The orientation angle |∠(n_p, θ_q)| folded to [0°, 90°].
+  - Histograms per scope: offset bins of 1 px from −10 to 10 (with overflow); angle bins of 10°.
+  - **Reading rule:** a localisation bias if |median offset| ≥ 2 px and ≥ 70 % of the offsets have the same sign;
+    otherwise spread (a tolerance problem).
+- **1c extra:** the share of the missed strict-subset m pairs (relaxed by F_0, θ ≤ α_img) that are no longer relaxed,
+  and whether the 075 painted lines are crossed by m1 and still relaxed.
+- **Train frontier:** not beaten on (Δ recall ↑, Δ false-relaxation ↓); val beside it.
+
+### Stage 2, region level (regions = configuration-3 group_ids; patch region = the mode label, as the region sweep)
+
+- **Readouts:**
+  - m and b separated; i together; lit–lit, dark–dark and same-material together;
+  - regions per image (median) and the median region size;
+  - net = Δ m separation + Δ i continuity against the frozen regions (the region sweep's φ 3.43), with a paired CI.
+- **2a, α-dependent cone:**
+  - Rule (φn, αc): an image with α_img < αc takes cone φn, else 3.43° (α_img = shadow_isd.json `alpha_map`).
+  - φn ∈ {1.5°, 2.0°, 2.5°} × αc ∈ {3.1°, 4.0°, 4.7°, 6.0°}: 12 rules.
+  - Regions are the region sweep's bundles; the pair-level Δs come from the cone sweep's illum masks for the same
+    choice.
+- **2b, depth edges bound regions** (configuration 3's `depth_edges_bound_regions`, off when frozen):
+  - When on, regions.covered_mask / covered_v2 count RAG edges within r_b of the occlusion mask as covered. The
+    pipeline's occlusion mask is geom.depth_edge_mask (the depth channel's accepted edges, network resolution,
+    nearest-upsampled).
+  - **Variants:** the option's own default (depth_edge_mask); and occlusion = geom_v1_1 `depth_w_net` < 0.25 or < 0.5,
+    nearest-upsampled like the default.
+  - The two threshold variants replace the occlusion mask that pipeline.region_inputs hands the builder, in the driver
+    process only (no tracked file is edited). The option is switched on in a work-folder copy of the
+    configuration-3 config.
+  - Only the bundle stage reruns; it reuses the region sweep's φ 3.43 work folders for the frozen detector, and the 2c
+    work folders for detector variants.
+  - Run at the frozen detector, and at the two mask-changing Stage 1 configurations with the best train net, if they
+    beat the frozen one on train.
+  - **Extra readouts** (against the same detector with the option off):
+    - the share of m pairs separated only because of the depth boundary (separated on, together off);
+    - the share of i pairs split by it (together off, separated on).
+- **2c:** the two mask-changing Stage 1 configurations with the best train net, at the frozen region settings, with
+  the full chain (versioned export, s1, v1bundle, rho, cscore, bundle; the unpinned score route). Same readouts.
+- **Timing:** one region build is timed first. If Stage 2 is estimated at over 90 minutes, 2a and 2b at the frozen
+  detector run first, and this is said.
+
+### Decision summary (no adoption)
+
+- Every configuration and rule: train and val readouts with paired CIs against the frozen configuration, and the train
+  frontier with val beside it.
+- At each level (pair, region): the top three by train net, and whether each holds on val (val net > 0 with the CI
+  excluding 0).
+- **Spot checks for each top-three item:**
+  - 075 t=1794166422173, t=1794166444532, t=1794171635191, t=1794171617879, t=1794171590032, t=1794171588342 and
+    t=1794166135247; 070 t=1794176887209 and t=1794165897383;
+  - 084 "upper rail line" and "wall cast shadow", i and m.
+  - Pair level: material crossed and illumination kept. Region level: same region.
