@@ -10015,3 +10015,101 @@ confirmation.
   (L2, C = 1). Node is not installed, so the dataviz palette validator could not be run; the scatter uses the
   reference palette's validated categorical slots 1 and 2 plus a marker-shape encoding.
 - **No decision rule. Stop and report.**
+
+## 2026-12-11: Edge-profile cue: edge softness r and depth-near-cap |log q| carry signal (AUC about 0.65–0.77). The cap and polarity do not, and band shape points the other way (m pairs are the bands). D_full reads about 1.4× high (DIAGNOSTIC, DEVELOPMENT DATA, NO DECISION RULE; branch sobel-base)
+
+- **Code:** edges/edge_profile.py and edges/tests/test_edge_profile.py (7 tests; commit 54a61f8, with Amendment 1);
+  illumination_edge/edge_profile_run.py (this commit).
+  - Only the 80 train + val images were read. The default, loss, weights and optimum are untouched.
+- **Order kept:** dfull.json was written and hashed (`604ad189…`, 2026-12-11 19:52) before the labelled step opened any
+  annotation file.
+  - The pair step's argmax pixel equals the Sobel-base pairs.jsonl `at7` on every pair (gate).
+  - The scatter plots were redrawn once, to fix a label collision; tables.md was byte-identical after the re-run.
+- **Synthetic calibration (synth.json):**
+  - steps: β 0.17–0.31;
+  - equal-flank dark bands: β 0.90–1.00, polarity −1, W within 0.1 px of the band width for edges ≤ 2 px;
+  - w_e: 1.6 px on a sharp step, 6.6 px on an 8 px penumbra (an underestimate, monotone);
+  - r: 1.83 on a sharp step, 1.07 at 8 px.
+- **D_full** (label-free): median 4.31 along n, range 2.16–6.96, no NaN. A median of 21,900 candidates per image; the
+  top-decile cosθ cutoff has a median of 0.998.
+- **D_full validation** against m_i, the median lit − dark along n over an image's i pairs:
+
+  | scope | n | Pearson | Spearman | median D_full / m_i | Phase 8d \|ρ\| vs m_i (Spearman) |
+  |---|---|---|---|---|---|
+  | the 42 | 42 | 0.47 | 0.48 | 1.50 | 0.39 |
+  | the 38 | 36 | 0.71 | 0.70 | 1.32 | 0.55 |
+  | all 80 | 78 | 0.56 | 0.58 | 1.40 | 0.39 |
+
+  - D_full ranks the images better than Phase 8d's ρ, but reads about 1.4× high. Glossy images read higher: a median
+    ratio of 1.61 (17 images) against 1.38 (61 non-glossy).
+  - Largest ratios: gade_surabhi_046 4.44 (m_i 1.10), adke_neel_074 3.69 (m_i 1.18, 9 i pairs), adke_neel_096 2.92
+    (m_i 0.83), then four glossy images at 2.24–2.62, and amir_adnan_023, acharya_mrudula_039 and baskar_akilan_068
+    at 2.22–2.34.
+  - No i pairs: amir_adnan_069 and baskar_akilan_056. One i pair: visaria_keval_003.
+- **Colour-ambiguous subset** (k = 7 cosθ ≥ the scope's median m cosθ):
+  - i / m: the 42 1776 / 993; the 38 854 / 311; train 2108 / 990; val 525 / 314; val − 084 437 / 264.
+  - Information, not registered: cosθ itself still has an i-vs-m AUC of 0.71–0.74 inside every subset.
+- **AUC, i positive, oriented as BIDR predicts** (CI: image bootstrap):
+
+  | score | the 42 | the 38 | train | val | val − 084 |
+  |---|---|---|---|---|---|
+  | −r (softer) | 0.765 [0.723, 0.804] | 0.692 [0.629, 0.747] | 0.757 | 0.679 [0.605, 0.751] | 0.712 [0.634, 0.779] |
+  | +w_e | 0.471 [0.414, 0.530] | 0.588 [0.521, 0.657] | 0.527 | 0.480 | 0.531 |
+  | +β (no prediction) | 0.231 [0.181, 0.279] | 0.166 [0.116, 0.223] | 0.197 | 0.293 | 0.262 |
+  | −polarity, β ≥ 0.5 | 0.566 [0.509, 0.620] | 0.478 [0.378, 0.584] | 0.519 | 0.581 | 0.528 |
+  | −\|log q\| | 0.701 [0.639, 0.762] | 0.642 [0.558, 0.717] | 0.697 | 0.625 [0.492, 0.741] | 0.589 [0.457, 0.709] |
+  | −max(0, log q) | 0.509 [0.478, 0.539] | 0.512 [0.477, 0.548] | 0.508 | 0.526 | 0.522 |
+
+  - **Subset medians, i against m:**
+    - r: 1.47 / 1.76 (42), 1.51 / 1.75 (38);
+    - β: 0.29 / 0.54 and 0.28 / 0.53;
+    - q: 0.75 / 0.55 and 0.81 / 0.65.
+  - **b pairs, reported separately:** medians r 1.63 / 1.59, β 0.38 / 0.34, q 0.88 / 0.84 (42 / 38). They lie between
+    i and m, nearer to i.
+- **Logistic bound** (fit on train, n 3098, none dropped; standardised):
+  - coefficients: log r −0.603, w_e +0.065, β −0.732, β·polarity −0.016, log q −0.966, |log q| −1.557,
+    intercept +0.992;
+  - the same in original units: −2.4025, +0.0199, −3.2515, −0.0345, −1.9774, −3.4880, +4.0840.
+  - AUC: train 0.844; val 0.721; val − 084 0.734; val ∩ the 42 0.726; val ∩ the 38 0.761.
+- **Thin stratum** (β ≥ 0.5, W ≤ 8 px, uncensored; all pairs).
+  - Shares are pol −1 / |log q| ≤ log 1.5 / q < 1/1.5 / BIDR-consistent:
+
+    | scope | i (n) | i shares | m (n) | m shares |
+    |---|---|---|---|---|
+    | the 42 | 325 | .70 / .64 / .35 / .64 | 996 | .57 / .24 / .75 / .54 |
+    | the 38 | 143 | .64 / .33 / .67 / .63 | 301 | .73 / .37 / .61 / .68 |
+    | train | 292 | .63 / .46 / .53 / .57 | 1001 | .61 / .25 / .74 / .58 |
+    | val | 176 | .77 / .68 / .31 / .75 | 296 | .59 / .34 / .65 / .56 |
+    | val − 084 | 114 | .64 / .51 / .47 / .61 | 250 | .63 / .34 / .64 / .59 |
+
+  - q > 1.5 is ≤ 3 % everywhere, for i and m alike.
+  - Thin m bands have w_e of 6.2–6.9 px against W of 3.3–3.7 px. So the soft-and-shallow clause (w_e ≥ W/2) admits
+    almost every shallow thin m band.
+  - **Answer to the question:** in the 42, thin i bands are mostly dark and near the cap, while thin m bands are mostly
+    shallow. In the 38 that does not hold: thin i bands are mostly shallow too, and thin m bands are dark as often as i.
+    The registered consistency rule separates i from m by at most 0.19 (val) and is reversed in the 38.
+- **Spot checks** (k = 7 argmax):
+  - 070 t=1794176887209 (i, thin shadow): dark band, β 0.87, W 9.0, w_e 2.0, q 0.95, r 1.72. A textbook full-depth
+    shadow.
+  - 070 t=1794165897383 (b in annotations-v1.1): step, β 0.35, q 1.41, c 5.37. The profile runs into the car's dark
+    underside.
+  - 075 t=1794166422173 and t=1794166444532 (painted line): bright bands (polarity +1), β 0.86–0.88, q 0.58–0.61.
+    They break the polarity rule.
+  - 075 manhole seams (t=1794166135247, t=1794171588342, t=1794171590032): dark thin bands, W 1.9–2.6, q 0.53–0.84,
+    r 1.78–2.16. They pass the registered rule: profile-wise they are ambient-occluded crevices.
+  - 075 postbox (t=1794171617879, t=1794171635191): steps, β 0.28–0.30, q 1.01–1.32. An occlusion boundary that looks
+    like a full-shadow step.
+  - **084 upper rail line:**
+    - i (51): every pair a thin dark band (polarity −1 100 %, β 0.86, W 4.0, q 0.81 [0.76, 0.84]).
+    - m (49): polarity −1 24 %, band 57 %, q 0.70 [0.46, 0.94].
+- **Outputs** (git-ignored; SHA-256), illumination_edge/outputs/edge_profile/:
+  - dfull.json `604ad1894bd885c3e9f3d9d99dc056c6583df4d82f715da288c06f288f11149d`;
+  - synth.json `4ace30bcd126d6f6cfba7890eb53dd52bf455667750a89aefba8e88bb6de280d`;
+  - results.json `75678ab95910fe5222cf383f2229f312fb5f897e709421075c7dc8a788992391`;
+  - pairs.jsonl `1c49424588b67ed51c63067bf8edb335a67ab4433a9dd7c2e888724d3698f200`;
+  - tables.md `7847a2cae09efd43df57f347779793060ec9e3df895fa35dfea8ab254e27b886`;
+  - scatter/scatter_{the42, the38, train, val, val_without_084, all80}.png `a60becf0…`, `9eebc53b…`, `11d2bf05…`,
+    `3814553a…`, `f0856420…`, `4a1509b1…`;
+  - spot/: 9 named-pair plots and the two 084 upper-rail-line grids. Their full hashes are listed in spot_hashes.txt
+    `198ef7483d165f24e21381d3f6d9a5ea12520a0c8a70d4c1d3179a7497c210ee`.
+- **Stopped.** No adoption, and nothing downstream changed.
