@@ -5075,4 +5075,120 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - 075 t=1794166422173, t=1794166444532, t=1794171635191, t=1794171617879, t=1794171590032, t=1794171588342 and
     t=1794166135247; 070 t=1794176887209 and t=1794165897383;
   - 084 "upper rail line" and "wall cast shadow", i and m.
+
+## Oracle ISD correction on badly-mapped images, with tolerance 4 px and the texture cap; image-only trigger search (owner; diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Caveat (owner):** this is an **oracle upper bound, not a method**.
+  - Images are selected by their map-ISD error against the i-pair ISD, which uses the annotations. The readouts answer
+    "if bad maps were found and fixed".
+  - The corrected ISDs themselves come from the image alone: the earlier non-selective recalibration.
+- **Where:** branch sobel-base.
+  - illumination_edge/isd_oracle.py (log_chromaticity env); outputs in illumination_edge/outputs/isd_oracle/.
+  - The arm-b region chain is in edge_pipeline/tools/isd_oracle_regions.py (metrics env; reuses region_sweep.py and
+    region_variants.py), work root edge_pipeline/outputs/isd_oracle/.
+  - Outputs are git-ignored, with SHA-256 in DECISIONS.md.
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image.
+  - **Nothing is adopted.**
+- **Bootstrap:** image bootstrap, 2000 resamples, numpy default_rng(0), paired against arm a. Shares are ratios of sums
+  over images.
+
+### 1. Selection and correction
+
+- **Map-ISD error E_map(I):**
+  - the "map at i points" angle from the image-recalibrated ISD run: illumination_edge/outputs/isd_texture/results.json
+    `9b81bf49…`, isd_table[].val.ang_map_at_i;
+  - that is, the angle between the |v|-weighted sum of the per-pixel map ISD at the image's i-pair points and the i-pair
+    ISD.
+  - It is reused as stored and not recomputed. The two images without i pairs (amir_adnan_069, baskar_akilan_056) have
+    no E_map and are never selected.
+- **Selected set:** S_s = {I : E_map(I) > s}, with s ∈ {3°, 4°}. Each is listed with set, split and glossy status.
+- **Correction variants** v ∈ {global, local}, from isd_emp.json `cd9ea9d9…` (reused; the empirical ISDs are not
+  recomputed):
+  - **global:** the image's n_emp at every pixel;
+  - **local:** edges.isd_recal.local_at(tile_modes, cy, cx) at every pixel. This is the stored 256 × 256 / stride 128
+    tile modes, bilinearly blended and renormalised, as in that run.
+  - The corrected map is written as a float32 three-channel TIFF in the map files' own format: R, G, B order under cv2
+    I/O, and unit vector × 65535, which is the norm the map files carry. It is read back and checked equal.
+  - On images in S_s the corrected map replaces the ISD map for every stage that reads an ISD. All other images keep the
+    map.
+- **ISD error after correction:** the same table's ang_emp (global) and ang_local (local). These are the same i-pair
+  ISD and the same |v| weighting as E_map.
+
+### 2. Arms, per (s, v)
+
+- **(a)** frozen detector, map ISD: the frozen runner's masks (baseline).
+- **(b)** frozen detector, corrected ISD on S_s. The material-trace replica is gated bit for bit against the runner on
+  the map ISD: tolerance 2 px, tex now.
+- **(c)** tolerance 4 px + texture cap, map ISD. These are the rescue run's tol4_cap masks (manifest `fbc2561d…`),
+  reused.
+- **(d)** tolerance 4 px + texture cap, corrected ISD on S_s.
+  - The cap = the image's median N at the winning orientation over valid pixels, per pass. It is computed under the
+    corrected ISD.
+- **Outside S_s:** (b) = (a) and (d) = (c).
+- **Masks:** built label-free for S_3 (the superset). The s = 4 arms use them on S_4 only.
+- **Registered configurations:** illumination_edge/detector_configs/isd_oracle/<arm>_<v>_s<s>.json, eight in all.
+  - Each holds params (alpha 0.06; isd = {kind: oracle_emp_<v>, selection s, source isd_emp.json SHA-256}; for d, tex cap
+    and subtract tol 4) and a SHA-pinned mask manifest covering all 80 images.
+- **The versioned export gate:**
+  - It runs for b_global_s3 and b_local_s3, the region chain's inputs, on S_3. The export reads the corrected TIFF from
+    the work folder.
+    - These configurations take export_fields' existing frozen code path: the isd key is not a detector-variant key,
+      so the material is the frozen detector on the given ISD.
+    - The gate compares with the registered masks.
+  - The frozen configuration's bit-equality test is rerun.
+  - The d configurations (4 px subtraction) are refused by export, as in the rescue run. They are pair-level only and
+    SHA-pinned, and no export consumes them.
+
+### 3. Readouts
+
+- **Pair level** (failure-review definitions: pairs_score.near_segment, the centre rule), each arm against arm a:
+  - Δ i recall (i pairs crossed by the illumination edges), Δ m false relaxation (m pairs crossed), and the equal-weight
+    net = Δ i recall − Δ m false relaxation;
+  - paired CIs.
+- **Scopes:**
+  - train, val, val without 084, the 42, the 38;
+  - selected (S_s, all splits), selected ∩ val, and rest (the 80 minus S_s).
+- **The question:**
+  - Does (d) hold on val including 084 (val net > 0, CI excluding 0)?
+  - The ISD fix alone: net(b), net(b) / net(d) (point), and net(d) − net(c) with a paired CI, on train and val.
+- **Region level, arm b on the selected images (information only):**
+  - m separated, b separated, i together (patch mode label, as in the region sweep) against the frozen regions
+    (region_sweep phi3.43 bundles); the median region count per image;
+  - per v, on S_3 and S_4;
+  - image-bootstrap CIs.
+  - Chain: versioned export (b config), s1, v1bundle, rho, cscore, bundle (the unpinned score route). Work folders link
+    every input to the canonical configuration-3 cache except isd, which holds the corrected TIFF.
+
+### 4. Image-only trigger signals (information only; label-free; all 80)
+
+- **T1:** angle(map median ISD n_med, n_emp): angle_emp_med, as stored.
+- **T2:** map spread. The median over pixels (a stride-4 grid) of the angle between the per-pixel map ISD and n_med.
+- **T3:** local-versus-map disagreement. The median over the same grid of the angle between local_at(p) and the
+  per-pixel map ISD.
+- **T3b:** max_tile_angle (the largest tile mode's angle from n_emp), as stored.
+- **T4a:** the empirical mode's prominence: rel_density, as stored.
+- **T4b:** the empirical mode's angle from grey relative to the map's α: alpha_emp / alpha_med, as stored.
+- **T5:** the share of strong edges near the map ISD.
+  - Among pixels with finite |v| ≥ the image's P90 of |v| and |v| > 0 (Sobel-base k = 7 cache), the share whose
+    sign-oriented direction is within 1° of the per-pixel map ISD.
+- **AUC:**
+  - AUC = P(signal of a selected image > signal of a rest image), ties ½, for S_3 against the rest (images with E_map);
+    train and val separately.
+  - The separation is max(AUC, 1 − AUC), with its direction.
+  - The train CI is a stratified image bootstrap (2000, rng 0).
+- **"Separates well enough to use as a trigger"** iff all of the following hold:
+  - the separation is ≥ 0.85 on train and on val, in the same direction;
+  - the train CI low end is ≥ 0.70;
+  - at the train Youden threshold, val sensitivity ≥ 0.8 with specificity ≥ 0.8.
+  - Otherwise no trigger is proposed.
+- **Scatter:** each signal against E_map (OpenCV-drawn PNGs), with S_3 marked and train / val as distinct markers.
+
+### 5. Spot checks, per arm
+
+- **084:** "upper rail line" and "wall cast shadow", i and m: the share still relaxed (crossed by the illumination
+  edges).
+- **Every other image in S_3:** the three worst i pairs under (c), with their status under every arm.
+  - Worst = i pairs not crossed under (c). Those crossed under (a), lost by (c), come first, then the rest, each in
+    annotation order.
   - Pair level: material crossed and illumination kept. Region level: same region.

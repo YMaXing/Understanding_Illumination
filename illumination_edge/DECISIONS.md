@@ -10872,3 +10872,25 @@ confirmation.
     - tables.md `dc76dff32a0ccde95ba5`.
   - Bundle digests: tol2_cap `932ba22291d6e8a0`, finetau3 `96361c569d7be478`.
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Oracle ISD correction on badly-mapped images, plus the image-only trigger search (owner; REGISTRATION, before any labelled computation of this run; branch sobel-base)
+
+- **Definitions, arms and readouts:** METRICS.md "Oracle ISD correction on badly-mapped images, with tolerance 4 px and
+  the texture cap; image-only trigger search". The owner's caveat is stated there: an oracle upper bound, not a method.
+- **Disclosure:** before writing the registration I listed S_3 and S_4 from the stored isd_texture table. That table is
+  the earlier run's labelled output, which already reported "16 images with the map off by > 3°". No new labelled
+  quantity was computed, and the definitions below were not changed after seeing it.
+- **Choices of mine, registered:**
+  - The corrected TIFF keeps the map files' format (R, G, B under cv2 I/O; unit × 65535). The map files carry that
+    norm.
+  - The corrected ISD replaces the map for every ISD-reading stage on the selected images: detector, H35-SB, export and
+    region builder. The raw step edges read no ISD, so they are unchanged.
+  - Arm d's cap is recomputed under the corrected ISD, because the cap is the image median of N under whatever ISD the
+    detector sees.
+  - Arm-b configurations take export_fields' frozen code path: the isd key is not a detector-variant key. No change to
+    export_fields is needed.
+  - Region outcomes are built once on S_3 and restricted to S_4. S_4's masks are identical in the two configurations.
+  - The trigger criterion (separation ≥ 0.85 on train and val in the same direction, train CI low ≥ 0.70, and val
+    sensitivity and specificity ≥ 0.8 at the train Youden threshold) is mine.
+  - The "worst i pairs" ordering for the spot checks is mine.
+- **Nothing is adopted. Stop and report.**
