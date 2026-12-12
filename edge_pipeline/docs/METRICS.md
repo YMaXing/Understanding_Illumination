@@ -4781,3 +4781,102 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **084 groups:** "upper rail line" and "wall cast shadow", i and m.
 - **Read out:** whether m1 crosses the pair, and whether the illumination edge crosses it (kept) or not (removed).
   For the 084 groups, the shares.
+
+## What blocks missed material edges, Part A (owner; diagnostic only; registered 2026-12-12, before any labelled computation)
+
+- **Where:** branch sobel-base. Code illumination_edge/material_trace.py (log_chromaticity env).
+  - Outputs: illumination_edge/outputs/material_trace/ (git-ignored; SHA-256 in DECISIONS.md).
+  - The frozen default, its code and caches, the loss, the weights and the optimum are not touched. No test image.
+    **Nothing is adopted.**
+- **Scopes and bootstrap:** the 42, the 38, train, val, val without taiwei_cui_084, all 80. Image bootstrap (2000,
+  numpy default_rng(0)); shares are ratios of sums over images.
+- **Cones:** the current cone (a = 0.06) and φ = 2.0° (a = tan 2°), with h = 1. The 2.0° masks are the cone sweep's
+  (outputs/cone_sweep/masks/phi2.0_h1.0).
+
+### A0. Diagnostic replica (gated)
+
+- **The replica:** material_trace.bs_diag copies material_edges.boundary_strength line for line, but also keeps the
+  values at the winning orientation:
+  - d_par, d_mu;
+  - the colour score gap = max(0, d_mu − a|d_par|);
+  - the texture normaliser N = √(0.03² + (T_L + T_R)/4);
+  - the normalised colour score D_mu = gap/N;
+  - the texture term D_tex;
+  - the combined score D;
+  - the orientation θ.
+  - It uses material_edges' own helpers (half_disk_kernels, conv, _side, _inplane_trace, IU, estimate_noise).
+- **Pipeline stages, rebuilt as in the cone sweep's parameterised pipeline:**
+  - fine pass (r 4) and coarse pass (half resolution, r 6, upsampled);
+  - coarse NMS + hysteresis (lo 2, hi 4, length 10) → coarse_edges → 7 × 7 support;
+  - fine NMS along θ; fcand = NMS & D > lo;
+  - H29 skip f16 ≥ 8; pre = fcand & (support | skip);
+  - 8-connected components ≥ 10 px → mat29;
+  - H35-SB (glossy_h35sb.sb_material, frozen) → m1;
+  - illum = raw & ~(dist_to(m1) ≤ 2).
+- **Gates (stop if any fails):**
+  - D and θ from bs_diag equal material_edges.boundary_strength's strength and theta bit for bit (fine and coarse) on
+    all 80 at a = 0.06;
+  - mat29, m1 and illum equal the frozen runner's on all 80 at a = 0.06;
+  - at 2.0°, mat29, m1 and illum equal the cone-sweep masks on all 80.
+
+### A1. The two painted lines (075 m t=1794166422173 and t=1794166444532), at both cones
+
+- **Points:**
+  - P_col = the pixel of the pair's band (m_confusion.seg_hits centre rule, within 1 px of the A–B segment) with the
+    largest raw colour score gap (first, if tied);
+  - P_step = the band pixel in the raw step mask that is closest to the continuous segment (ties: nearest the segment
+    midpoint). "None" if no raw step pixel is in the band.
+- **Dump at each point, in pipeline order:**
+  - d_par, d_mu, gap, θ (orientation index and angle), N, D_mu, D_tex, D;
+  - the fine class (D > hi = 4 / lo < D ≤ hi / D ≤ lo);
+  - fine NMS survival; the coarse upsampled score Sc and its class; coarse_edges (hysteresis-linked); support; skip
+    (f16 ≥ 8); pre;
+  - the component length of pre at the point (0 if not in pre); mat29; m1 (H35-SB released: mat29 & ~m1);
+  - the distance to the nearest raw step pixel and to the nearest m1 pixel.
+- **Panels** (cv2 PNG, one per pair per cone): an 80 × 80 crop centred on the segment midpoint, shown at 4×.
+  - Tiles: tone-mapped log I channel mean, d_mu, d_par, N, D (each on its own fixed scale: 0–1 log units for
+    d_mu / d_par, 0–0.3 for N, 0–8 for D), m1 (with mat29 in grey), and the raw step edges.
+  - The A / B patches, the segment, P_col and P_step are drawn on every tile.
+
+### A2. Gate attribution (labelled; all 80)
+
+- **Missed m pair:** an m pair that the cone's illumination edges cross (near_segment centre rule): the frozen F_0 for
+  the current cone, the cone sweep's illum for 2.0°.
+- **Stage reached by a band pixel p** (the first failing stage in pipeline order; lo = 2):
+  1. **cone:** gap(p) = 0 and D(p) ≤ lo;
+  2. **texture normalisation:** gap(p) > 0, gap(p)/0.03 > lo (it would pass with no texture), and D(p) ≤ lo;
+  3. **below thresholds otherwise:** D(p) ≤ lo (any remaining case), or D(p) > lo but neither support (coarse
+     hysteresis) nor skip (f16 ≥ 8) holds;
+  4. **NMS:** passes 3, but is not an NMS maximum along θ;
+  5. **component:** in pre, but its 8-connected component is < 10 px;
+  6. **add-on rule:** in mat29 but not in m1 (released by H35-SB, or dropped after the release);
+  7. **material present:** p ∈ m1.
+- **The best candidate point of a pair:** the band pixel with the highest stage reached; ties go to the larger D.
+- **A missed m pair's attribution:** the stage of its best candidate. Stage 7 means "material edge present on the band
+  but > 2 px from the relaxing raw step pixels". It is a missed pair, so some crossing raw step pixel survives the
+  2 px subtraction.
+- **Tables:** counts and shares per stage, for all missed m pairs and for the missed m pairs in the strictly ambiguous
+  subset (θ ≤ α_img; the signed-lightness run's `strict`), per scope and per cone.
+- **Cost side (i pairs):**
+  - (a) the same trace on every i pair, as the distribution of the best candidate's stage. The i pairs stopped at
+    stage k are the ones a relaxation of stage k puts at risk; stage 7 means material on the band.
+  - (b) For the false-material i pairs (crossed by m1): the route their m1 band pixels took:
+    - colour (gap > 0) against texture only (gap = 0);
+    - via coarse support against via the H29 skip only;
+    - and whether their illumination edge was removed (F no longer crosses).
+  - Per scope and cone.
+
+### A3. Single-stage relaxations (information; each alone at the current cone, everything else frozen)
+
+- **Texture normaliser cap:** N ← min(N, c), with c = the image's median / 75th percentile of N at the winning
+  orientation over valid pixels.
+  - The cap is computed separately for the fine and the coarse pass from the frozen run, and applied to every
+    orientation inside the replica.
+- **Hysteresis thresholds × 0.75 / × 0.5:** coarse lo / hi and fine lo, as the cone sweep's h.
+- **Minimum length 7 / 5:** the coarse hysteresis length and the H29 piece filter. H35-SB's own length 10 is frozen.
+- **Subtraction tolerance 3 / 4 px:** illum = raw & ~(dist_to(m1) ≤ 3 or 4).
+- **For each:**
+  - recovered misses (m pairs not crossed by M1_0, crossed now);
+  - new false material (i pairs not crossed by M1_0, crossed now);
+  - Δ i recall and Δ m false-relaxation against F_0, with paired CIs;
+  - train, val, val without 084, the 42, the 38.

@@ -10594,3 +10594,22 @@ confirmation.
   - masks_sha256.txt (the 1,440 mask files) `ad9fe6d6eda93175ab48e3d54b563e2e6d691a049639e83041a19e91d1caa5dd`;
   - scatter_sha256.txt `667faa308c77673b52b5276eaca91e5953f1931fbeb1c03e1d8bf5e0b7122163`.
 - **Stopped.** Frozen files and caches untouched; nothing picked.
+
+## 2026-12-12: What blocks missed material edges, Part A (owner; REGISTRATION, before any labelled computation; branch sobel-base)
+
+- **Definitions, the attribution rule and the readouts:** METRICS.md "What blocks missed material edges, Part A",
+  items A0–A3.
+- **Part B** (region outcomes, with the export-gate change) is registered separately, before its labelled
+  computation, once the export and region code paths are mapped.
+- **Choices of mine, registered:**
+  - **"Best candidate point"** = the band pixel that gets furthest through the pipeline (ties: larger D). The
+    attribution is that pixel's first failing stage.
+  - **Stage 2** means "would pass without texture" (gap/0.03 > lo) but D ≤ lo.
+  - **Stage 3** includes failing the coarse hysteresis support with no H29 skip.
+  - **Stage 7** is "material on the band but > 2 px from the relaxing step".
+  - **The cost side** is the same trace applied to all i pairs, plus the route taken by false-material i pairs:
+    passing i pairs have no failing stage, so the requested "same attribution" is read this way.
+  - **The normaliser cap** is per pass, from the frozen run's winning-orientation N.
+  - **Minimum length** relaxes the detector's own two length filters, not H35-SB's.
+- **The frozen detector is not edited.** The replica is gated bit for bit against it.
+- **Stop and report** after Part B.
