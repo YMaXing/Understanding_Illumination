@@ -11169,3 +11169,24 @@ confirmation.
   - masks_sha256.txt `2b0e16e4eef43eee0833`;
   - mask_stats.json `2eafc8d12772d1afb961`.
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Continuous Sobel-base relaxation screened against the discrete pipelines (owner; REGISTRATION, before any labelled computation of this run; branch sobel-base)
+
+- **Definitions:** METRICS.md "Continuous Sobel-base relaxation, with and without a material term, screened against
+  the discrete pipelines at pair level". Decision scope: val without 084 (c49faf1).
+- **Grids (owner):**
+  - k ∈ {7, 9}; σ ∈ {0.05, 0.10, 0.20}; g ∈ {cos¹⁰⁰, cos²³⁰, cos⁴⁶⁰, P(shadow)};
+  - material arms {none, frozen, candidate} × {hard 2, hard 4, soft 2, soft 3}.
+  - That is 216 configurations.
+- **Choices of mine, registered:**
+  - **The discrete candidate's native weight:** configuration 3's own tube, remap and floor on the candidate's
+    illumination mask. This is justified by a check made before registration: configuration 3's relaxed node set
+    equals the runner's illumination mask, and its band is the fixed EDT kernel (r0 2, σ 1, γ 1, w_min 0.05). It is
+    gated on all 80 by reproducing the bundle's w_illum_term bit for bit.
+  - **The candidate is not run through export:** export refuses a 4 px subtraction. Regions are not rerun (as the brief
+    says).
+  - **The candidate's operating point** for the matched comparison is ρ = 0.5.
+  - **The "holds" definitions:** for AUC, a paired difference against the candidate; for matched, Δ < 0.
+  - P(shadow) is applied unchanged to k = 9.
+  - The geometry combination uses max(relaxation, 1 − w_geom_term).
+- **Nothing is adopted. Stop and report.**

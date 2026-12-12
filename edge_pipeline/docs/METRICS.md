@@ -5383,3 +5383,86 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - 075 postbox t=1794171635191 and t=1794171617879, the seams above, and the painted lines t=1794166422173 and
     t=1794166444532;
   - the five Part 1 pairs outside 084.
+
+## Continuous Sobel-base relaxation, with and without a material term, screened against the discrete pipelines at pair level (owner; diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** branch sobel-base.
+  - edge_pipeline/tools/discrete_weights.py (metrics env): the discrete weights, label-free.
+  - illumination_edge/continuous_screen.py (log_chromaticity env): the continuous maps and readouts.
+  - Outputs are in illumination_edge/outputs/continuous_screen/ (git-ignored; SHA-256 in DECISIONS.md).
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image. Regions are not
+    rerun.
+  - **Nothing is adopted.**
+- **Decision scope:** val without 084 (c49faf1), with val with 084 beside it.
+- **Bootstrap:** image bootstrap, 2000 resamples, rng 0.
+
+### Discrete pipelines (native illumination weights)
+
+- **Frozen configuration 3:** relaxation = 1 − w_illum_term of the canonical configuration-3 bundle
+  (../codebase/training/outputs/phase7m/M/e2e_cfg3/<stem>/bundle).
+  - Its policy is band fixed, r0 2, σ 1, γ 1, w_min 0.05, r_sub 2, with no lift or extra material.
+  - Its relaxed node set equals the runner's illumination mask (checked on taiwei_cui_070 before registration).
+  - So w_illum_term = T(R) with R = policy.illum_relaxation_edt(illum, 2, 1) and T = policy.transfer(·, 1, 0.05).
+- **The discrete candidate** (tol 4 + cap + stage-A veto w 8): relaxation = 1 − T(illum_relaxation_edt(F_cand, 2,
+  1)), where F_cand = the thin-veto run's veto_w8_stageA illum (manifest `2b0e16e4…`). That is the same tube, remap
+  and floor on the candidate's illumination mask.
+- **Gate (all 80):** the same function on the runner's illumination mask reproduces the bundle's w_illum_term bit for
+  bit.
+
+### Continuous maps (from the Sobel-base caches; grids from the owner)
+
+- **Inputs:** k ∈ {7, 9}; |v| = the cache's vmag; n = the unit map ISD at the pixel.
+  - θ = arctan2(d_perp, |v·n|), with d_perp = ‖v − (v·n) n‖, as the signed-lightness run's colour_of.
+- **Magnitude gate:** m = |v|² / (|v|² + σ²), σ ∈ {0.05, 0.10, 0.20}.
+- **Alignment g** ∈ {cosⁿθ, n ∈ {100, 230, 460}; P(shadow)}.
+  - P(shadow) is the signed-lightness colour-only logistic (results.json `569904972d8a…`, frozen, no refit) on
+    (log θ, log d_perp).
+  - It was fitted on k = 7 values; for k = 9 it is applied as is (stated).
+- **R = m · g;** weight = max(1 − R, 0.05); relaxation = 1 − weight = min(R, 0.95). There is no tube.
+- **Material arms:** none (Maxwell's pure form); frozen material (the runner's m1); the candidate's material (veto_w8_stageA
+  m1). d = C.dist_to(mask).
+  - **hard t ∈ {2, 4}:** R = 0 where d ≤ t;
+  - **soft σd ∈ {2, 3}:** R × (1 − exp(−d² / 2σd²)).
+- **Grid:** 24 base maps × 9 = 216 configurations. Ids: k<k>_s<σ>_<cos100|cos230|cos460|pshadow>_<none|frozen|cand>_<hard2|hard4|soft2|soft3>.
+- **Timing:** one image is timed first. If all 216 are estimated at over 60 minutes, k = 7 runs first, and this is said.
+
+### Readouts (pair level)
+
+- **Per pair:** the max relaxation over the pixels within 1 px of the A–B centre segment (m_confusion.seg_hits on an
+  all-true mask; the band of the centre rule). Taken before any geometry.
+- **Threshold-free:** the i-vs-m AUC of that value (ties ½), with a CI.
+  - **Holds:** the paired AUC difference against the discrete candidate on val without 084 is > 0, with the CI
+    excluding 0.
+- **At ρ ∈ {0.3, 0.5, 0.7}:**
+  - i recall = the share of i pairs with max relaxation ≥ ρ; m false relaxation = the same for m pairs;
+  - net = Δ i recall − Δ m false relaxation against frozen configuration 3 at the same ρ, with paired CIs.
+- **Matched comparison:**
+  - r0 = the discrete candidate's i recall at ρ = 0.5 (its operating point).
+  - The continuous configuration's threshold = the (1 − r0) linear quantile of its i pairs' max relaxation. Its m false
+    relaxation is the share of m pairs at or above that threshold.
+  - Δ = that − the candidate's m false relaxation at 0.5. r0 and the threshold are recomputed in each bootstrap
+    resample.
+  - Negative means the continuous configuration dominates. **Holds:** Δ < 0 on val without 084 with the CI excluding
+    0.
+- **Information only:** with geometry combined as the loss sees it: relaxation = max(relaxation, 1 − w_geom_term), with
+  w_geom_term from the frozen bundle. AUC and matched comparison.
+- **Scopes:** train; **val without 084 (decision)**; val with 084; the 42; the 38.
+- **Thin-shadow i pairs** (β ≥ 0.5, W ≤ 10 at the argmax; edge_profile_v2): the share relaxed at each ρ.
+- **Train frontier:** AUC ↑ and matched Δ ↓.
+- **Top three by train AUC and top three by train matched Δ,** each with its val-without-084 readout and holds flag.
+- **Does the material term help?**
+  - Per base map: the paired train and val-without-084 AUC and matched Δ of the frozen and candidate arms against
+    none, summarised as the median over the 24 base maps.
+  - The best configuration of each arm.
+- **Pure form's best grid point:** the material-none configuration with the best train AUC.
+
+### Spot checks
+
+- **Configurations:** the top three (by AUC and by matched Δ), the pure form's best, frozen configuration 3 and the
+  discrete candidate.
+- **Pairs:** the max relaxation at 084 "upper rail line" and "wall cast shadow" (i, m; means), 070 t=1794176887209
+  and t=1794165897383, the 075 postbox, seams and painted lines (as before), and the five outside-084 thin shadows.
+- **Panels:** one per spot-check image (084, 070, 075, baskar_akilan_013, visaria_keval_069, amir_adnan_071). Each
+  shows the illumination weight map of the top train-AUC configuration and of the discrete candidate, side by side
+  (OpenCV), in illumination_edge/outputs/continuous_screen/panels/.
