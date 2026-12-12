@@ -5075,6 +5075,7 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - 075 t=1794166422173, t=1794166444532, t=1794171635191, t=1794171617879, t=1794171590032, t=1794171588342 and
     t=1794166135247; 070 t=1794176887209 and t=1794165897383;
   - 084 "upper rail line" and "wall cast shadow", i and m.
+  - Pair level: material crossed and illumination kept. Region level: same region.
 
 ## Oracle ISD correction on badly-mapped images, with tolerance 4 px and the texture cap; image-only trigger search (owner; diagnostic only; registered 2026-12-12, before any labelled computation of this run)
 
@@ -5191,4 +5192,104 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **Every other image in S_3:** the three worst i pairs under (c), with their status under every arm.
   - Worst = i pairs not crossed under (c). Those crossed under (a), lost by (c), come first, then the rest, each in
     annotation order.
-  - Pair level: material crossed and illumination kept. Region level: same region.
+
+## Shadow guards for the wider subtraction tolerance, plus the combined region arm (owner; diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** branch sobel-base.
+  - illumination_edge/shadow_guards.py (log_chromaticity env); outputs in illumination_edge/outputs/shadow_guards/.
+  - The combined region arm is in edge_pipeline/tools/combined_region.py (metrics env; reuses region_sweep and
+    region_variants), with depth bundles in the region sweep's work folders.
+  - Outputs are git-ignored, with SHA-256 in DECISIONS.md.
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image.
+  - **Nothing is adopted.**
+- **Decision scope (Yueren, DECISIONS.md 2026-12-12):** val without 084. Val with 084 is reported beside it. Choices
+  are made on train and confirmed on val without 084.
+- **Bootstrap:** image bootstrap, 2000 resamples, numpy default_rng(0), paired against the frozen configuration. Shares
+  are ratios of sums over images.
+
+### 1. Bases
+
+- **The four bases:** tol3_now, tol4_now, tol3_cap and tol4_cap. These are the rescue run's registered masks (manifest
+  `fbc2561d…`), reused.
+  - m1 = the base's released material (tex now = frozen; tex cap = capped).
+  - d = C.dist_to(m1) (cv2 exact Euclidean distance); the base's illum = raw & ~(d ≤ t), t ∈ {3, 4}.
+- **Ring:** raw step pixels with 2 < d ≤ t.
+- **A guarded configuration:** illum = (raw & ~(d ≤ 2)) ∪ (ring & keep), where keep is the guard's test. Within 2 px
+  the subtraction is exactly the frozen one.
+
+### 2. Guards (evaluated at each ring pixel p)
+
+- **Nearest material pixel q:** the m1 pixel at the smallest Euclidean distance from p, found by numpy offset search.
+  Ties go to the smallest (distance, dy, dx).
+- **G1, two peaks or one (r ∈ {0.5, 0.7}):**
+  - Sample |v| from the Sobel-base k = 3 cache (vmag) along the straight segment p → q at K + 1 equally spaced points,
+    with K = ceil(|pq| / 0.5) (step ≤ 0.5 px). Sampling is cv2.remap INTER_LINEAR, BORDER_REFLECT_101.
+  - The end peaks are |v| at p and at q (the first and last samples).
+  - Keep (distinct edges) iff the minimum over the interior samples is < r × min(end peaks).
+- **G2, shadow probability (τ ∈ {0.5, 0.7}):**
+  - The signed-lightness run's colour-only logistic (illumination_edge/outputs/signed_lightness/results.json
+    `569904972d8a…`, models.colour: features log θ and log d_perp, standardised with the stored mean and sd). The
+    coefficients are frozen, with no refit.
+  - It is evaluated at p from the k = 7 cache's v and the unit map ISD at p, with θ and d_perp as that run's
+    colour_of. Keep iff P(shadow) ≥ τ.
+  - **G2's train numbers are in-sample:** the model was fitted on train pairs.
+- **G3, dark thin band (w ∈ {8, 12} px):**
+  - The edge-profile sampler at p: edges.edge_profile.sample_profiles(SB.log_image(img), p, k = 7 e_angle at p),
+    projected on the unit map ISD at p, then descriptors.
+  - Keep iff polarity = −1, β ≥ 0.5 and W ≤ w.
+- **Combinations:** G1 ∨ G2 for every (r, τ) and G1 ∨ G3 for every (r, w).
+- **Per base:** none, G1 ×2, G2 ×2, G3 ×2, G1∨G2 ×4 and G1∨G3 ×4 = 15. That is **60 configurations**.
+- **Registration:** the masks are written label-free with a SHA-256 manifest, and each configuration json
+  (illumination_edge/detector_configs/shadow_guards/<id>.json) pins it before any labelled readout.
+- **The versioned export gate:**
+  - The guarded configurations change only the subtraction (t > 2). Export refuses those, as in the rescue run, so they
+    are pair-level only and SHA-pinned; no export or region build consumes them.
+  - The region arm's detectors (frozen; cone φ 1.5) use exports that already passed the gate in the region sweep.
+  - The frozen bit-equality test is rerun.
+
+### 3. Readouts (pair level, failure-review definitions: pairs_score.near_segment, the centre rule)
+
+- **Against the frozen configuration:** Δ i recall, Δ m false relaxation and net = Δ i recall − Δ m false relaxation,
+  with paired CIs.
+  - Scopes: train; **val without 084 (decision)**; val with 084; the 42; the 38.
+- **Give-back:** for each guarded configuration, m false relaxation (guard) − m false relaxation (its base's none), with
+  a paired CI. The share of the base's m gain given back = that difference / (FR frozen − FR base none), as a point
+  value.
+- **Thin-shadow i pairs:** i pairs with β ≥ 0.5 and W ≤ 10 px at the argmax point. These are the descriptor's own
+  values, as stored in illumination_edge/outputs/edge_profile_v2/pairs.jsonl.
+  - Erased = crossed by the frozen illumination edges and not by the configuration's.
+  - Share erased = erased / (thin-shadow i pairs crossed by the frozen edges), per scope, with a CI.
+- **The train frontier** (Δ i recall ↑, Δ m false relaxation ↓) with val without 084 beside it.
+- **The top three by train net,** and whether each holds on val without 084 (net > 0 with the CI excluding 0). Val with
+  084 is shown beside.
+
+### 4. Combined region arm
+
+- **The α rule:** cone φ 1.5° for images with α_map < 4.7° (shadow_isd.json alpha_map, as in the rescue run's 2a),
+  else 3.43°. **Combined** = that rule with depth edges bounding regions, at the option's own default
+  (geom.depth_edge_mask).
+  - Images on 1.5° use new bundle-only rebuilds in the region sweep's phi1.5 work folders, with the option on in a copy
+    of the work folder's own config.
+  - The other images use the existing phi3.43 bundle_depth_default.
+- **Readouts:** as in the region sweep, against the frozen regions:
+  - m and b separated; i, lit-lit, dark-dark and same-material together; the median regions per image and the median
+    region size;
+  - net = Δ m separated + Δ i together.
+  - Each arm alone is shown beside: 2a_phi1.5_ac4.7 and 2b_frozen_depth_default.
+  - Scopes as in item 3, with val without 084 as the decision scope.
+
+### 5. Spot checks
+
+- **084:** "upper rail line" and "wall cast shadow", i and m: the share relaxed, per base and for the top three guarded
+  configurations.
+- **070 and 075 pairs:** 070 t=1794176887209 and t=1794165897383; 075 t=1794171635191, t=1794171617879,
+  t=1794171590032, t=1794171588342, t=1794166135247, t=1794166422173 and t=1794166444532. For each: relaxed or not,
+  per base and top-three guard.
+- **The five thin-shadow i pairs most often erased by tol4_cap:**
+  - Among thin-shadow i pairs erased by tol4_cap_none, rank by the number of the 15 tol4_cap configurations that erase
+    them, descending, then annotation order.
+  - For each, G1's profile plot (OpenCV-drawn) at the erased ring pixel. That is the pixel of F_frozen & ~F_tol4cap_none
+    hit by the pair's segment (1 px band) and nearest the segment midpoint.
+  - The plot shows |v| (k = 3) along p → q and the r × min lines for r 0.5 and 0.7, with G2's P and G3's (pol, β, W) in
+    the caption.

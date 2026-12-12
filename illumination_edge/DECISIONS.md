@@ -10982,3 +10982,25 @@ confirmation.
 - **Applies from** the shadow-guard run (registered next) onward. Earlier entries keep the scope they were registered
   with.
 - Nothing is adopted by this entry.
+
+## 2026-12-12: Shadow guards for the wider subtraction tolerance, plus the combined region arm (owner; REGISTRATION, before any labelled computation of this run; branch sobel-base)
+
+- **Definitions, grids and readouts:** METRICS.md "Shadow guards for the wider subtraction tolerance, plus the combined
+  region arm". Decision scope: val without 084 (entry above).
+- **Grids (owner):** r ∈ {0.5, 0.7}; τ ∈ {0.5, 0.7}; w ∈ {8, 12} px. 15 configurations per base and 60 in all.
+- **Choices of mine, registered:**
+  - **G1:**
+    - the nearest material pixel by numpy offset search (no scipy on image data), ties to the smallest (distance, dy,
+      dx);
+    - K = ceil(|pq| / 0.5) equal steps with bilinear cv2.remap;
+    - the end peaks are the end samples, compared with the interior minimum.
+  - **G2:** θ and d_perp at the ring pixel itself (k = 7 v, map ISD), as the signed-lightness run's colour_of at the
+    argmax point.
+  - **G3:** the profile at the ring pixel along its own k = 7 e_angle.
+  - **Thin-shadow erasure:** "erased" is relative to the frozen configuration's crossings.
+  - **"Most often erased":** the count over the 15 tol4_cap configurations.
+  - **Combined arm:** the depth option is switched on in a copy of the phi1.5 work folder's own (re-pinned) config, as
+    region_variants does for variant detectors.
+- **Export gate:** the guards change only the subtraction (> 2 px), which export refuses. They are pair-level only and
+  SHA-pinned, as the rescue run's tol 3 / 4 configurations were. The frozen bit-equality test is rerun.
+- **Nothing is adopted. Stop and report.**
