@@ -70,3 +70,10 @@ def test_weighted_quantile():
     assert EP.weighted_quantile([3, 1, 2], [1, 1, 2], 0.75) == 2
     assert EP.weighted_quantile([3, 1, 2], [1, 1, 2], 0.8) == 3
     assert EP.weighted_quantile([3, 1, 2], [1, 1, 2], 0.5) == 2
+
+
+def test_d_peak_finds_the_spike():
+    rng = np.random.default_rng(2)
+    c = np.r_[np.exp(rng.normal(np.log(3.0), 0.03, 2000)), np.exp(rng.uniform(np.log(0.5), np.log(8.0), 4000))]
+    d = EP.d_peak(c, np.ones(len(c)))
+    assert abs(d["D_peak"] - 3.0) < 0.1 and d["prominence"] > 2

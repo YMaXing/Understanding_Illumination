@@ -146,3 +146,39 @@ def d_full(logI, isd, cache7) -> dict:
     val = weighted_quantile(D["c"][cand], wv[cand], 0.75)
     return dict(D_full=val, cos_cutoff=cut, n_pool=int(len(rows)), n_cand=int(cand.sum()), weight_sum=float(wv[cand].sum()),
                 median_c_cand=float(np.median(D["c"][cand])) if cand.any() else float("nan"))
+
+
+def candidates(logI, isd, cache7) -> tuple[np.ndarray, np.ndarray, float]:
+    """The D_full candidates (top-decile finite k=7 cos, beta < 0.5, w_e >= 4 px): (c, |v|_7 weights, cos cutoff)."""
+    cos = cache7["cos"]
+    fin = np.isfinite(cos)
+    cut = float(np.percentile(cos[fin], 90))
+    rows, cols = np.nonzero(fin & (cos >= cut))
+    P = sample_profiles(logI, rows, cols, cache7["e_angle"][rows, cols])
+    D = descriptors(project(P, isd[rows, cols]))
+    cand = (D["beta"] < 0.5) & (D["w_e"] >= 4.0)
+    return D["c"][cand], cache7["vmag"][rows, cols].astype(np.float64)[cand], cut
+
+
+def d_peak(c, w, n_grid=4096) -> dict:
+    """Rerun item 1: the highest peak of the w-weighted Gaussian KDE of log c, Silverman bandwidth (unweighted) on log c."""
+    c, w = np.asarray(c, float), np.asarray(w, float)
+    pos = c > 0
+    x, w = np.log(c[pos]), w[pos]
+    n = len(x)
+    if n < 2:
+        return dict(D_peak=float("nan"), n=n, n_dropped=int((~pos).sum()))
+    q75, q25 = np.percentile(x, [75, 25])
+    h = 0.9 * min(np.std(x, ddof=1), (q75 - q25) / 1.34) * n ** (-0.2)
+    g = np.linspace(x.min() - 3 * h, x.max() + 3 * h, n_grid)
+    f = np.zeros(n_grid)
+    for s in range(0, n_grid, 256):
+        z = (g[s:s + 256, None] - x[None, :]) / h
+        f[s:s + 256] = (np.exp(-0.5 * z * z) * w[None, :]).sum(1)
+    f /= h * np.sqrt(2 * np.pi) * w.sum()
+    k = int(np.argmax(f))
+    inside = (g >= x.min()) & (g <= x.max())
+    loc = np.flatnonzero((f[1:-1] > f[:-2]) & (f[1:-1] >= f[2:])) + 1
+    return dict(D_peak=float(np.exp(g[k])), log_peak=float(g[k]), h=float(h), n=n, n_dropped=int((~pos).sum()),
+                prominence=float(f[k] / f[inside].mean()),
+                local_maxima=[dict(D=float(np.exp(g[i])), f=float(f[i])) for i in loc[np.argsort(-f[loc])][:5]])
