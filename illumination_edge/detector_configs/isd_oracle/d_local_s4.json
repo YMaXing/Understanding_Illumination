@@ -1,0 +1,33 @@
+{
+ "id": "isd_oracle_d_local_s4",
+ "params": {
+  "alpha": 0.06,
+  "isd": {
+   "kind": "oracle_emp_local",
+   "selection": "map ISD error > 4 deg (oracle)",
+   "source_sha256": "cd9ea9d98846c06ca716aaa8ac0003b820e420a23abf7dcf28180377d48024d3"
+  },
+  "tex": "cap",
+  "subtract": {
+   "kind": "isotropic",
+   "tol": 4
+  }
+ },
+ "selected": [
+  "adke_neel_037",
+  "adke_neel_074",
+  "adke_neel_096",
+  "adke_neel_097",
+  "amir_adnan_023",
+  "amir_adnan_027",
+  "baskar_akilan_013",
+  "gade_surabhi_046",
+  "taiwei_cui_084"
+ ],
+ "reference": {
+  "kind": "registered oracle-ISD masks",
+  "masks_dir": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/isd_oracle/masks/d_local_s4",
+  "manifest": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/isd_oracle/masks_sha256.txt",
+  "manifest_sha256": "075791f1bb1e92573f0c468a3d5d07df44a3cc6a5b85cacc962bb2a24656ccfe"
+ }
+}
