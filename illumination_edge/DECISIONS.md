@@ -10279,3 +10279,19 @@ confirmation.
   - pairs.jsonl `e54041f512258332a00a67b01f0ae965e749153548fb5fba03a0b8ad7450f9a5`;
   - tables.md `b0f5214b7fc3846060597ccb4e61d7d0dec29320b66a8f30ef80f41fdda47f9b`.
 - **Stopped.** Nothing downstream changed.
+
+## 2026-12-11: Image-recalibrated ISD and texture continuity (owner; REGISTRATION, before any labelled computation; branch sobel-base)
+
+- **Definitions:** METRICS.md "Image-recalibrated ISD and texture continuity", items 1–8.
+- **Co-primary comparisons, fixed now,** on the val strictly ambiguous subset: **A.** recal − colour; **B.** colour +
+  texture − colour. Secondary: the same on all val pairs. Both again without 084.
+- **Nothing is adopted in this run.**
+- **Choices of mine, registered:**
+  - the image's map ISD is the component-wise median of the per-pixel map, normalised;
+  - the relative mode density uses a ≤ 2000-candidate subsample (rng 0);
+  - the mean shift stops below a 1e-9 rad step (≤ 1000 iterations);
+  - the local map is a bilinear blend of tile modes on the tile-centre grid;
+  - geometry-covered is geom_v1_1 `w` < 0.5 at the argmax pixel (the project's `edge_thr`);
+  - texture uses cv2.Sobel with scale 1/8 on the 0.5-px residual grid; the angle is mod 180°.
+- **Order:** isd_emp.json is written and hashed before any annotation file is opened.
+- **Nothing here** changes the default, the loss, the weights or the optimum. **Stop and report.**

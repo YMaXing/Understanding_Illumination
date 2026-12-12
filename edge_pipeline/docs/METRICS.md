@@ -4298,3 +4298,138 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - 070 t=1794176887209 (thin shadow) and t=1794165897383 (b, under the car).
   - At x: α (per pixel), α_img, θ, ℓ and c_out, single-point and tangent-averaged.
 - **084 upper rail line** i and m groups: n, and the quantiles (25, 50, 75) of α, θ, ℓ and c_out.
+
+## Image-recalibrated ISD and texture continuity (owner; cache-only diagnostic; registered 2026-12-11, before any labelled computation)
+
+- **Where:** branch sobel-base.
+  - Library: edges/isd_recal.py (mean shift on the sphere, tiles) and edges/texture.py (flank windows), numpy +
+    OpenCV; tests in edges/tests/.
+  - Driver: illumination_edge/isd_texture_run.py (log_chromaticity env).
+  - Outputs: illumination_edge/outputs/isd_texture/ (git-ignored; SHA-256 in DECISIONS.md).
+- **Scope:** no change to the default, the loss, the weights or the optimum. The 80 train + val images; no test image.
+  **Nothing is adopted in this run.**
+- **Inherited unchanged from the last two runs:**
+  - the pairs, the k = 7 argmax pixel x, and the colour baseline [log θ, log d_perp] (θ = atan2(d_perp, d_par) at x
+    against the per-pixel map ISD);
+  - the strictly ambiguous subset θ ≤ α_img (map-based);
+  - the profile features (log r, β, log q with D_old, |log q|);
+  - the logistic regression (numpy, L2, C = 1, standardised on train), fitted on all train i and m pairs with finite
+    features;
+  - the image bootstrap (2000, default_rng(0), paired);
+  - the scopes.
+- **Notation:** v = the k = 7 cache's vector, |v| its norm, n_map(p) = the per-pixel unit map ISD (sobel_base.load_isd,
+  float64-renormalised), g = (1, 1, 1)/√3.
+- **Orientation:** v_o = v·sign(v·n) toward the reference n in use (sign 0 → +1).
+- **Angle:** ∠(a, b) = arccos of the clipped dot product of unit vectors, in degrees.
+
+### 1. ISD recalibrated from the image (label-free; computed and hashed before any annotation file is opened)
+
+- **Candidates:** pixels p with
+  - finite |v|(p) ≥ the image's 90th percentile of |v| (numpy linear, over all pixels), and
+  - ∠(v_o(p), n_map(p)) ≤ 10°.
+  - Each gives the unit direction d_p = v_o/|v| (oriented to n_map(p)) and the weight |v|(p).
+- **Start:** n_0 = the component-wise median of n_map over all pixels of the image, normalised ("the median map ISD",
+  n_med).
+- **Mean shift on the unit sphere:**
+  - von Mises kernel K(d, m) = exp(κ (d·m − 1)), κ = 1/σ² with σ = 1° in radians (κ ≈ 3283);
+  - m ← normalise(Σ_p |v|_p K(d_p, m) d_p), until the step is < 1e-9 rad or after 1000 iterations;
+  - n_emp = the converged m.
+- **Reported per image:**
+  - ∠(n_emp, n_med);
+  - ∠(n_emp, g) and α_med = ∠(n_med, g);
+  - the number of candidates and the iterations;
+  - the relative mode density f(n_emp) / f̄. Here f(m) = Σ |v| K(d, m) / Σ |v|, and f̄ is the |v|-weighted mean of f
+    over a random subsample of ≤ 2000 candidates (numpy default_rng(0)), whose f is computed against all candidates.
+- **Flags:**
+  - moved: ∠(n_emp, n_med) > 5°;
+  - toward grey: α_med − ∠(n_emp, g) > α_med/2.
+- **Local version (information only):**
+  - tiles of 256 × 256 px with stride 128 (the last tile on each axis is aligned to the far edge);
+  - the same candidate rule, with the mean shift started at n_emp if the tile has ≥ 200 candidates, else n_emp;
+  - each tile mode is placed at its tile centre. The per-pixel local map is the bilinear blend of the four
+    neighbouring tile modes on the centre grid (clamped outside it), renormalised.
+  - Tile modes and centres are stored; the map is rebuilt at the needed pixels.
+- **Written to** isd_emp.json and hashed before the labelled step.
+
+### 2. ISD validation (labelled; annotations never feed n_emp)
+
+- **i-pair ISD of an image:** n_i = normalise(Σ_q v_o(x_q)) over the image's i pairs q at their argmax x_q, with v
+  oriented to n_map(x_q). This is the |v|-weighted mean of the unit oriented directions.
+- **Per image (with ≥ 1 i pair):**
+  - ∠(n_med, n_i);
+  - ∠(n_map at i, n_i), with n_map at i = normalise(Σ_q |v|_q n_map(x_q));
+  - ∠(n_emp, n_i);
+  - ∠(local n_emp at i, n_i), the |v|-weighted mean of the local map at the x_q.
+- **Medians of each over images, per scope.**
+
+### 3. Recalibrated colour features
+
+- θ_emp = atan2(‖v − (v·n_emp) n_emp‖, |v·n_emp|) at x, and d_perp_emp = |v| sin θ_emp.
+- Local: the same with the local map at x (θ_loc, d_perp_loc).
+
+### 4. Texture continuity across the edge
+
+- **Brightness:** b = log I · g (log I = sobel_base.log_image).
+- **Two flank windows at x,** with e = (cos t_e, sin t_e) (the k = 7 `e_angle`) and e⊥ = (−sin t_e, cos t_e):
+  - the near-side windows t ∈ [6, 16] and t ∈ [−16, −6] along e;
+  - s ∈ [−8, 8] along e⊥;
+  - a grid with 0.5 px spacing (21 × 33 samples), sampled with cv2.remap(INTER_LINEAR, BORDER_REFLECT_101).
+- **Per window:**
+  - subtract the least-squares plane a0 + a1 t + a2 s;
+  - energy E = 1.4826·median(|res − median(res)|);
+  - orientation histogram: cv2.Sobel 3 × 3 (dx = 1 and dy = 1 separately, CV_32F, scale 1/8, BORDER_REFLECT_101) on
+    the residual grid; angle mod 180° in 8 bins of 22.5°, magnitude-weighted, L1-normalised;
+  - the mean b of the window.
+- **Features:**
+  - T_E = |log(E_left / E_right)|, NaN if either E is 0;
+  - T_O = 1 − (h_l·h_r)/(‖h_l‖ ‖h_r‖), NaN if either histogram is all 0.
+  - A shadow should give both ≈ 0.
+- **Noise check:** the Spearman ρ between T_E and the darker window's mean b, over i pairs, per scope.
+
+### 5. Geometry overlap (information only)
+
+- The geom_v1_1 stored full-resolution combined weight `w` (Phase 1 step 6's inputs/geom/<stem>.npz, float16 read as
+  float32).
+- **Geometry-covered:** w(x) < 0.5 at the argmax pixel, the project's binary geometric-edge rule (`edge_thr`).
+- **Reported:** the covered fraction for i and m (and b), on all pairs and on the strictly ambiguous subset, per
+  scope.
+
+### 6. Models (fit on all train i and m pairs; scored on val)
+
+| model | features | role |
+|---|---|---|
+| colour (baseline) | [log θ, log d_perp] | |
+| recal | [log θ_emp, log d_perp_emp] | |
+| colour + texture | [log θ, log d_perp, T_E, T_O] | |
+| recal + texture + profile | [log θ_emp, log d_perp_emp, T_E, T_O, log r, β, log q, \|log q\|] | information |
+| local recal | [log θ_loc, log d_perp_loc] | information |
+
+- **Evaluation pairs:** those with finite values for every feature of all five models. The same pairs serve every
+  model, on all pairs and on the strict subset.
+- **Check:** the colour baseline's val AUC reproduces 0.829 on the last runs' evaluation set; any pair this run drops is
+  counted.
+- **Scopes:** val, val without 084, val ∩ the 42, val ∩ the 38; train in-sample as information.
+- **Reported:** each AUC with an image-bootstrap CI, and each model minus colour with a paired CI.
+
+### 7. Decision summary (no adoption in this run)
+
+- **Co-primary** (fixed now), each on the **val strictly ambiguous subset:**
+  - **A.** recal − colour;
+  - **B.** colour + texture − colour.
+- **Secondary:** A and B on all val pairs.
+- Each also on val without 084.
+- **For each:** Δ, its paired 95 % CI, and for each t ∈ {0, +0.01, +0.02, +0.03, +0.05}: Δ ≥ t, CI low ≥ t, and
+  the share of resamples with Δ ≥ t.
+
+### 8. Also reported
+
+- **Univariate AUCs** (i positive), strict subset per scope, with CIs:
+  - −θ_emp against −θ;
+  - −T_E and −T_O, on steps (β < 0.5) and on bands (β ≥ 0.5).
+- **The models' coefficients,** standardised and in original units.
+- **Spot checks:** θ, θ_emp, θ_loc, T_E, T_O and geometry-covered, with the window means and E, for:
+  - 075 t=1794166422173, t=1794166444532, t=1794171635191, t=1794171617879, t=1794171590032, t=1794171588342 and
+    t=1794166135247;
+  - 070 t=1794176887209 and t=1794165897383;
+  - 084 groups "upper rail line" and "wall cast shadow" (check084_groups.group_of, verbatim), i and m: n and the medians
+    (IQR) of the same features. Also 084's per-image ∠ values from item 2.
