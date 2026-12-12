@@ -10295,3 +10295,70 @@ confirmation.
   - texture uses cv2.Sobel with scale 1/8 on the 0.5-px residual grid; the angle is mod 180°.
 - **Order:** isd_emp.json is written and hashed before any annotation file is opened.
 - **Nothing here** changes the default, the loss, the weights or the optimum. **Stop and report.**
+
+## 2026-12-11: Image-recalibrated ISD and texture continuity: recalibration hurts overall (A −0.19 on the val strict subset) but fixes 084's map; texture adds nothing (B +0.002); nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Code:** edges/isd_recal.py, edges/texture.py and their tests (5 pass; commit ccf2c60);
+  illumination_edge/isd_texture_run.py.
+  - isd_emp.json was hashed (22:43) before the labelled step.
+  - The colour baseline reproduces val AUC 0.82936. No feature is non-finite on any i or m pair.
+- **Empirical ISD (label-free):**
+  - n_emp moved a median of 3.8° from the median map ISD (max 8.3°); every mean shift had support.
+  - **Flags:** moved > 5° on 23 images; toward grey (by > α/2) on **49 of 80**; both on 21.
+  - The median α is 6.2° (map) against 1.6° (n_emp) on the grey-flagged images, and 5.0° against 3.9° on the rest.
+- **ISD validation** (median angle to the i-pair ISD, in degrees):
+
+  | scope | map median | map at i points | n_emp | local |
+  |---|---|---|---|---|
+  | the 42 | 1.32 | 1.27 | 2.56 | 1.62 |
+  | the 38 | 1.51 | 1.57 | 2.27 | 1.84 |
+  | train | 1.52 | 1.56 | 2.60 | 1.70 |
+  | val | 1.21 | 1.17 | 2.27 | 1.22 |
+
+  - n_emp is closer than the map on only 27 of 78 images.
+  - **Where the map is off by > 3° (16 images), n_emp is closer on 12.** Examples: 084 4.59 → 0.74 (local 0.57);
+    baskar_akilan_013 4.55 → 0.40; adke_neel_074 4.06 → 0.11; adke_neel_096 9.20 → 1.84; amir_adnan_080 3.74 → 0.76.
+  - **Where the map is good, n_emp locks toward grey.** Examples: gade_surabhi_003 2.05 → 8.42; visaria_keval_094
+    0.67 → 7.73; amir_adnan_005 0.42 → 7.20.
+  - The i-pair ISD's own α has a median of 4.3° on the grey-flagged images: between the map's 6.2° and n_emp's 1.6°.
+- **Decision summary** (Δ, CI; then point / CI-low / share at t = 0 and 0.01):
+  - **A, recal − colour:**
+    - co-primary, val strict: **−0.191 [−0.334, −0.049]**, n/n/0.00 at t = 0;
+    - secondary, val all: −0.079 [−0.166, −0.018];
+    - without 084: −0.256 [−0.369, −0.134] and −0.118 [−0.191, −0.058].
+  - **B, colour + texture − colour:**
+    - co-primary, val strict: **+0.0022 [−0.005, +0.009]**, Y/n/0.75 at t = 0 and n/n/0.01 at 0.01;
+    - secondary, val all: +0.0023 [−0.002, +0.008];
+    - without 084: +0.0034 [−0.002, +0.010] and +0.0044 [+0.001, +0.009]. The last is the only CI above 0; every
+      share at t = 0.01 is ≤ 0.03.
+- **Information models (val):**
+  - local recal: −0.083 all, −0.167 strict;
+  - recal + texture + profile: −0.049 all, +0.009 strict (train in-sample +0.037 / +0.127).
+- **Univariate, strict subset (all 80):**
+  - −θ 0.716, −θ_emp 0.463, −θ_loc 0.491;
+  - −T_E on steps 0.595, on bands 0.379; −T_O on steps 0.596, on bands 0.430.
+  - −T_E on steps differs by set: 0.535 (42) against 0.739 (38).
+- **Geometry-covered** (w < 0.5 at x), all pairs:
+  - i 0.185 / 0.075 (42 / 38); m 0.316 / 0.523; val i 0.223, m 0.415;
+  - the strict subset is similar.
+  - 084 upper rail line: i 0.90 and m 0.90 covered. Wall cast shadow: i 0.00, m 1.00.
+- **Noise check:** Spearman(T_E, the darker window's mean b) on i pairs is +0.16 (42) and −0.09 (38). There is no
+  consistent dark-side noise effect.
+- **Coefficients** (standardised):
+  - colour: log θ −1.289, log d_perp −0.377;
+  - recal: log θ_emp −0.625, log d_perp_emp −0.011;
+  - colour + texture: log θ −1.327, log d_perp −0.323, T_E −0.042, T_O −0.128.
+  - Original units are in tables.md.
+- **Degenerate T_E:** two 075 m pairs (t=1794171617879, t=1794166351099) have one flat flank window (E ≈ 0, a clipped
+  region). T_E is about 32 instead of NaN, because the registered NaN rule is for E exactly 0.
+- **Spot checks:**
+  - 075 painted lines: θ_loc 0.19° / 0.54°, so the local map makes them look like shadows. T_E 1.3 / 2.7.
+  - 070 thin shadow: θ 0.84 → θ_emp 1.68, θ_loc 2.02. T_E 2.27 (the dark side is 10× rougher).
+  - 084 upper rail line: i θ 7.0 → θ_emp 2.3 / θ_loc 2.0, m about 19 throughout. **The recalibration fixes 084's
+    handrail shadows.**
+- **Outputs** (git-ignored), illumination_edge/outputs/isd_texture/:
+  - isd_emp.json `cd9ea9d98846c06ca716aaa8ac0003b820e420a23abf7dcf28180377d48024d3`;
+  - results.json `9b81bf4956dcd8bb6efe3567467621625f8d2eb9aacbddcb134039f3db9133ae`;
+  - pairs.jsonl `fc7f4bd34d94952bf067ed48d0418c4b8e4bceb2bedd82225d06656d8baf2e5a`;
+  - tables.md `2cc242977d73485aeaf97bed2c34d337a383a8e74319467fc6e8518062ecfab9`.
+- **Stopped.** Nothing adopted; nothing downstream changed.
