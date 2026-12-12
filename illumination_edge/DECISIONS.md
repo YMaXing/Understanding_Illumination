@@ -10537,3 +10537,60 @@ confirmation.
   - the strengths are computed once per (image, a) and reused for every h.
 - **Parity gate first;** any mismatch stops the run.
 - **No setting is picked.** Stop and report.
+
+## 2026-12-11: Material-detector ISD allowance sweep: narrowing the cone trades i recall for m false relaxation at about 1 : 2 at φ 2–2.5°, about 1 : 1 at φ 1°; raising h only adds false relaxation; the changes do not localise by α or ISD error; nothing picked (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Code:** illumination_edge/cone_sweep.py and cone_sweep_eval.py (commits ccb95d5 and the eval commit).
+- **Parity:** at a = 0.06 and h = 1, the H29 material, the released material and the illumination equal the frozen
+  runner's bit for bit on **80 / 80**.
+- **Timing:** one image end to end takes 11.1 s (median; single thread): strengths 6.8 s, thresholds 0.24 s,
+  H35-SB 4.1 s.
+  - The full-grid estimate was 11.4 min with 16 workers, under 45 min, so **the full 18-setting grid ran instead of
+    stages 1–2**.
+  - Actual wall time: 11.5 min.
+- **Downstream changes** (percentage points, Δ i recall / Δ m false-relaxation; h = 1.0):
+
+  | φ | train | val | val − 084 | the 42 | the 38 |
+  |---|---|---|---|---|---|
+  | 1.0° | −6.1 / −6.7 | −4.4 / −4.5 | −5.1 / −4.9 | −6.6 / −6.0 | −3.9 / −6.8 |
+  | 1.5° | −3.8 / −5.2 | −2.3 / −4.8 | −3.4 / −5.3 | −3.9 / −5.2 | −2.7 / −4.8 |
+  | 2.0° | −2.1 / −3.9 | −0.9 / −3.5 | −1.5 / −3.6 | −1.9 / −4.2 | −1.8 / −2.4 |
+  | 2.5° | −1.0 / −2.4 | +0.2 / −2.2 | −0.2 / −2.5 | −0.9 / −2.6 | −0.5 / −1.8 |
+  | 3.0° | −0.7 / −1.1 | +0.0 / −0.8 | +0.0 / −0.8 | −0.5 / −1.4 | −0.7 / +0.0 |
+  | 3.43° | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+  - The CIs are in tables.md. On val the Δ false-relaxation CI excludes 0 for φ ≤ 2.5°; the Δ recall CI excludes 0
+    only at φ 1.0°.
+- **Material level** (train, h = 1):
+  - recovered misses: φ 1.0 24.5 %, 2.0 15.1 %, 2.5 9.6 %;
+  - new false material: 15.3 %, 6.1 %, 3.5 %.
+  - Most recovered crossings do not remove a relaxing step pixel: the downstream gain is far smaller than the
+    recovered share.
+- **Hysteresis scale** h = 1.25 / 1.5 shrinks the material (median 15,056 px → 12,542 / 10,709 at φ 3.43°). It adds
+  m false relaxation (+2.2 / +3.9 train), for little recall (+0.5 / +1.1).
+- **Train frontier** (11 settings): φ 1.0, 1.5, 2.0, 2.5, 3.0 and 3.43 at h 1; φ 1.0 and 1.5 at h 1.25; φ 3.43
+  at h 1.25; φ 3.0 and 3.43 at h 1.5. Val is in tables.md. **No setting is picked.**
+- **Localisation (h = 1):**
+  - Spearman(per-image Δ m false-relaxation, α) is +0.02 to +0.12 across φ (every CI spans 0).
+  - Spearman(per-image Δ i recall, map ISD error) is −0.10 to +0.11 (every CI spans 0).
+  - The gains are not concentrated at α > φ, and the losses are not concentrated where the map ISD is off.
+  - At φ 2.0°: α < 3.1° −1.8 / −3.4; map off > 3° −0.9 / −1.7; 084 +2.1 / −3.0.
+- **Spot checks** (h = 1):
+  - the 075 painted lines are never crossed by the material detector, at any φ;
+  - postbox t=1794171617879 is crossed at φ 2.0–3.0° (its illumination removed), but not at 1.0–1.5° or 3.43°;
+  - seam t=1794166135247's illumination is removed at φ ≤ 2.0°;
+  - postbox t=1794171635191's illumination is removed at φ ≤ 2.5°;
+  - the 070 thin shadow is unchanged (the raw step misses it); 070 b is unchanged;
+  - 084 upper rail line: i F 0.82 → 0.84–0.88, m F 0.27 → 0.22–0.24.
+- **Region outcomes (item 4): skipped.** Rebuilding regions needs export_fields per setting. Its gate is bit-equality
+  with the frozen run_image, which a changed detector fails by design. The regions-v1 bundle would then follow. Not
+  cheap, and it would mean changing gate code.
+- **Outputs** (git-ignored), illumination_edge/outputs/cone_sweep/:
+  - parity.json `bd2c8b9f9f486642d1c1a4dc95ea9bd3f390d4d4aad1390e66625e6158aab3d2`;
+  - results.json `e6eaa37eb411949af0abb7a9ce9aa021bb23233ede826b7a1a1fb1d6f20555ab`;
+  - pairs.jsonl `a3b75992d2d892fb50b88ec56448600f93d6a9848e814613bcdc4c3a84cb7b0b`;
+  - tables.md `aa6002e9d1a30805c0596afc864b08c0b94d1a1e04f22cbf2f48cd8bcf5905dc`;
+  - masks_log.json `4fc26c37434176b0c73b953ab9984aa850aa895d36f4e0462e74f72accda4efb`;
+  - masks_sha256.txt (the 1,440 mask files) `ad9fe6d6eda93175ab48e3d54b563e2e6d691a049639e83041a19e91d1caa5dd`;
+  - scatter_sha256.txt `667faa308c77673b52b5276eaca91e5953f1931fbeb1c03e1d8bf5e0b7122163`.
+- **Stopped.** Frozen files and caches untouched; nothing picked.
