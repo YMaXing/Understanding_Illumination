@@ -11414,3 +11414,60 @@ confirmation.
   - the continuous clip after suppression;
   - the per-base "confidence against binary" comparison set (best by train AUC and best by train matched).
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Confidence-weighted suppression: on the discrete base it beats the binary candidate on AUC (val without 084 0.865 against 0.767, Δ +0.098 [+0.059, +0.141]) but not at the candidate's operating point (matched +3.4, CI spans 0); on the continuous base it ties the binary soft mask; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch confidence-sub)
+
+- **Code:** illumination_edge/confidence_sub.py. It reuses continuous_screen.eval_cfg for the read-out.
+- **Gates:** on all 80, the frozen replica's m1 equals the runner and the capped replica's m1 equals tol4_cap.
+  431,834 of 1,145,101 stage-A ridge pixels are vetoed.
+- **Timing:** pair values 3.8 min and readouts 2.6 min. All 144 configurations ran.
+- **Reproduction:** none. No arm repeats Phase 2a / 2b; see the registration.
+- **AUC** (train / **val − 084** / val; the 42 / the 38):
+  - references: discrete frozen 0.697 / **0.699** / 0.695; discrete candidate 0.747 / **0.767** / 0.759; continuous
+    + candidate soft 3 0.834 / **0.828** / 0.790.
+  - **Discrete + confidence:**
+    - best frozen D2 s1.0 coarse σd 3: 0.833 / **0.865** / 0.797; 0.810 / 0.863;
+    - capveto D4 s1.0 coarse σd 3: 0.829 / **0.866** / **0.833**; 0.817 / 0.864.
+  - **Continuous + confidence:** best frozen D2 s1.0 coarse σd 3: 0.840 / 0.827 / 0.772.
+  - **Holds (AUC against the candidate on val − 084):** the discrete top three by AUC and by matched (+0.090 to
+    +0.099, CIs above 0); none of the continuous ones.
+- **Matched** (pp; val − 084 / val):
+  - discrete frozen D2 s1 coarse σd 3 +3.4 [−1.4, +13.3] / +33.2;
+  - discrete frozen D4 s1 coarse σd 2 +2.5 / +28.5;
+  - **discrete capveto D4 s1 coarse σd 3 −0.6 [−5.2, +7.3] / +4.8 [−3.6, +9.7];**
+  - continuous best +9.7 to +10.1.
+  - **None holds (matched).** The capveto discrete arm ties the candidate at its operating point, including with 084.
+- **ρ 0.5** (i recall / m false relaxation %, net against configuration 3; val − 084 / val):
+  - candidate 96.6 / 46.9, +14.1 / 92.9 / 45.1, +13.3;
+  - discrete capveto D4 s1 coarse σd 3: 98.1 / 55.6, +6.8 [+3.3, +10.7] / 94.7 / 54.4, +5.8;
+  - discrete frozen D2: 97.9 / 59.4, +2.8 / 87.2 / 60.4, −7.7.
+- **Thin-shadow i relaxed at ρ 0.5** (val − 084 / val): candidate 94.6 / 84.6; discrete capveto 96.1 / 90.3; discrete
+  frozen D2 94.6 / 68.7; continuous ≈ 66 / 46.
+- **Confidence against binary** (paired; val − 084):
+  - **discrete:** frozen D2: ΔAUC +0.098 [+0.059, +0.141], Δmatched +3.4 [−0.8, +13.6]; frozen D4 σd 2: +0.090
+    [+0.046, +0.137], +2.5 [−4.0, +13.2];
+  - **continuous:** frozen D2: −0.001 [−0.010, +0.008], +0.6; frozen D3 s0.25: −0.002, +0.2.
+  - **Confidence beats binary on ranking for the discrete base only.** Neither base beats its binary reference at the
+    candidate's operating point.
+- **Grid trends:**
+  - The best arms all have the coarse factor and s 1.0 (soft slopes).
+  - On the discrete base, the frozen normaliser leads on train AUC. Capveto matches it on val − 084 and is far more
+    robust with 084 (val AUC 0.833 against 0.797; matched +4.8 against +33.2).
+- **Frontiers:** discrete 2 configurations and continuous 3 (tables.md).
+- **Spot checks** (mean max relaxation):
+  - **084 upper rail i:** discrete frozen-confidence 0.25–0.50 against candidate 0.52 and frozen 0.89. Continuous
+    0.03–0.04.
+  - **075 postbox m:** 0.29–0.62 against candidate 0.00 and frozen 0.95. Seams 0.75–0.91 (discrete) against 0.95.
+    Painted lines about 0.92–0.95.
+  - **Five outside-084 thin shadows:** discrete confidence 0.37–0.93; the candidate erases 2 of 5 (0.00).
+  - Panels: illumination_edge/outputs/confidence_sub/panels/<stem>.png (6 images). Each has the discrete top arm
+    beside the candidate, and the continuous top arm beside its soft binary reference.
+- **Outputs** (git-ignored, in ../codebase-confsub/illumination_edge/outputs/confidence_sub/; SHA-256 prefixes):
+  - pair_values.npz `a50c87a74cb669edf227`;
+  - pair_meta.json `a42d585f0b249a473712`;
+  - results.json `66c5a1274281544b5f5a`;
+  - tables.md `961ffc9b274d1bcae1c6`;
+  - gates.json `2c0c0de318c7cddc6d3a`;
+  - timing.json `f165111b6dff61a80c41`.
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+  sobel-base's working tree was not touched.
