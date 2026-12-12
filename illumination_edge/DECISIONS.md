@@ -10210,3 +10210,16 @@ confirmation.
   - tables.md `d9c1c0cfef832e5d11b108fae5825553c8bbc1e1b9409d916a61a8b1a30db309`;
   - spot_hashes.txt `198ef7483d165f24e21381d3f6d9a5ea12520a0c8a70d4c1d3179a7497c210ee`.
 - **Stopped.** Nothing downstream changed.
+
+## 2026-12-11: Signed lightness cue (owner; REGISTRATION, before any labelled computation; branch sobel-base)
+
+- **Idea:** a pure lightness change lies along g, at angle α from the ISD n, toward the projected grey axis u. A shadow
+  lies along n. Oriented bright minus dark (v·n ≥ 0), a lightness edge lands at ℓ ≈ +1 and a shadow at 0. θ and
+  d_perp are blind to that direction and sign.
+- **Definitions, models, decision summary:** METRICS.md "Signed lightness cue on the Sobel-base caches", items 1–5.
+- **No adoption decision in this run** (owner). The decision summary has a fixed primary (Δ colour + signed − colour,
+  val strictly ambiguous subset) and secondary (all val pairs), each with Δ, its paired CI and the threshold table.
+  The owner decides after reading it.
+- **Sampling choice for the tangent-averaged variant:** nearest-neighbour remap. The sign of v is arbitrary per pixel,
+  and bilinear mixing could cancel opposite-signed vectors.
+- **Nothing here** changes the default, the loss, the weights or the optimum. **Stop and report.**

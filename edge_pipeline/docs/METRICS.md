@@ -4203,3 +4203,98 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **Reported:** all descriptors including r, plus θ, α, q with D_adopted, and shadow-consistent(1.5).
 - **Plots:** profile plots with the full-shadow line max(L, R) − D_adopted; the two 084 grids.
 - **Gate:** the descriptors other than q equal the first run's pairs.jsonl for every pair.
+
+## Signed lightness cue on the Sobel-base caches (owner; cache-only; registered 2026-12-11, before any labelled computation)
+
+- **Where:** branch sobel-base. Library edges/signed_lightness.py (numpy); tests edges/tests/test_signed_lightness.py;
+  driver illumination_edge/signed_lightness_run.py (log_chromaticity env).
+  - Outputs: illumination_edge/outputs/signed_lightness/ (git-ignored; SHA-256 in DECISIONS.md).
+- **Scope:** no change to the default, the loss, the weights or the optimum. The 80 train + val images; no test image.
+- **Inherited unchanged from "Edge-profile cue, rerun":**
+  - the pairs, the type filter and the k = 7 argmax pixel x (its pairs.jsonl `at`);
+  - θ = atan2(d_perp, d_par), log d_perp, log r, β, log q (D_old, kept by the rerun's adoption rule), |log q| and
+    polarity;
+  - the strictly ambiguous subset (θ ≤ α_img, with α_img the image's mean-ISD angle from grey);
+  - the logistic regression (numpy, L2, C = 1, standardised on train, unpenalised intercept), fitted on all train i
+    and m pairs with finite features;
+  - the image bootstrap (2000, numpy default_rng(0), paired across models);
+  - the scopes.
+
+### 1. Definitions
+
+- **Frame,** g = (1, 1, 1)/√3 and n = the per-pixel unit ISD at x (sobel_base.load_isd, renormalised in float64):
+  - α = arccos(n·g);
+  - u = (g − (g·n) n)/‖·‖, the projected grey axis;
+  - w = n × u.
+  - Where sin α < 1e-6, u is undefined: ℓ and c_out are NaN, and the count is reported.
+- **Vectors at x** (k = 7 cache): v (3-vector) and |v| = ‖v‖ (float64).
+  - Oriented vector: v_o = s·v, with s = sign(v·n), and s = +1 where v·n = 0 exactly.
+- **Signed lightness** ℓ = (v_o·u) / (|v| sin α). It is 1 for a pure lightness change (v ∥ g), 0 for a shadow (v ∥ n),
+  and sin ε / sin α for v = n cos ε + u sin ε.
+- **Chromatic component** c_out = |v_o·w| / |v|. It is 0 inside the lightness–shadow plane and 1 along w.
+- Both are NaN where |v| = 0. For the models ℓ is clipped to [−3, 3]; the share clipped is reported. Quantiles use the
+  unclipped ℓ.
+- **Unit tests** (must pass before any image computation):
+  - v = c·g gives ℓ = 1 and c_out = 0, for c > 0 and c < 0;
+  - v = c·n gives ℓ = 0;
+  - v = c·(n cos ε + u sin ε) gives ℓ = sin ε / sin α;
+  - v ∥ w gives ℓ = 0 and c_out = 1;
+  - −v gives the same ℓ and c_out as v;
+  - sin α < 1e-6 gives NaN.
+
+### 2. Models (fit on all train i and m pairs, scored on val)
+
+- **colour (baseline):** [log θ, log d_perp], identical to the rerun's. Check: its val AUC on all val pairs reproduces
+  0.829.
+- **colour + signed:** [log θ, log d_perp, ℓ, c_out].
+- **interaction (information only; it can trigger nothing):** [log θ, log d_perp, ℓ, c_out, log r, β, log q, |log q|,
+  log r·(1 − β), polarity·β, |log q|·(1 − β)].
+- **Evaluation pairs:** those with finite values for every feature of the three models (the same pairs for every
+  model), all pairs and the strictly ambiguous subset.
+- **Evaluation scopes:** val, val without 084, val ∩ the 42 and val ∩ the 38; train in-sample as information.
+- **Reported:** each model's AUC with an image-bootstrap CI, and each model minus colour with a paired CI.
+
+### 3. Decision summary (fixed now; no adoption decision in this run)
+
+- **Primary:** Δ = AUC(colour + signed) − AUC(colour), single-point features, on the **val strictly ambiguous subset**.
+- **Secondary:** the same Δ on **all val pairs**.
+- Both again on **val without 084**.
+- **For each:** Δ, its paired image-bootstrap 95 % CI, and for each t ∈ {0, +0.01, +0.02, +0.03, +0.05}:
+  - whether Δ ≥ t;
+  - whether the CI lower bound ≥ t;
+  - the share of bootstrap resamples with Δ ≥ t.
+- **Everything else is information only:** the interaction model, the tangent-averaged variant, the α terciles and the
+  other scopes.
+- **Nothing is adopted in this run.** The decision is the owner's, after reading this table.
+
+### 4. Further read-outs (information only)
+
+- **Univariate, on the strictly ambiguous subset per scope:** the AUC of −ℓ and of −c_out (i positive), with
+  image-bootstrap CIs.
+- **Distribution of ℓ** (unclipped; quantiles 5, 10, 25, 50, 75, 90, 95) for i, m and b, on all pairs and on the
+  strictly ambiguous subset, per scope. Also reported: the NaN count and the share outside [−3, 3].
+- **α terciles:**
+  - per image, the median over all its pixels of the per-pixel α (label-free);
+  - the 80 images are split at the 33.33rd and 66.67th percentiles of that median;
+  - on the val images of each tercile: Δ (colour + signed − colour), with a paired CI, on all pairs and on the strict
+    subset. The models are not refitted.
+- **Tangent-averaged variant:**
+  - e⊥ = (−sin t_e, cos t_e), with t_e the k = 7 `e_angle` at x, which is the edge tangent.
+  - Samples at x + s·e⊥ for s ∈ {−3, −2.5, …, 3} (13): the cache's v and |v| are read with cv2.remap, INTER_NEAREST
+    and BORDER_REFLECT_101. Nearest-neighbour is used because the sign of v is arbitrary per pixel, and bilinear
+    mixing could cancel opposite-signed neighbours.
+  - Each sample is oriented with the ISD at x, v_o,s = sign(v_s·n_x)·v_s.
+  - v̄ = Σ |v|_s v_o,s / Σ |v|_s.
+  - From v̄ and n_x: θ̄ = atan2(d_perp, d_par), d_perp, ℓ̄ and c_out (as item 1, with |v̄|).
+  - The colour and colour + signed models are refitted on train with the averaged features and scored on val (all
+    pairs and the strict subset). Reported: both AUCs and their paired difference.
+
+### 5. Spot checks
+
+- **Pairs:**
+  - 075 painted line t=1794166422173 and t=1794166444532;
+  - 075 postbox t=1794171635191 and t=1794171617879;
+  - 075 seams t=1794171590032, t=1794171588342 and t=1794166135247;
+  - 070 t=1794176887209 (thin shadow) and t=1794165897383 (b, under the car).
+  - At x: α (per pixel), α_img, θ, ℓ and c_out, single-point and tangent-averaged.
+- **084 upper rail line** i and m groups: n, and the quantiles (25, 50, 75) of α, θ, ℓ and c_out.
