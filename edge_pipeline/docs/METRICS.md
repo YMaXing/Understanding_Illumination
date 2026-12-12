@@ -5569,3 +5569,179 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - the 084 groups;
 - the five fold-crossing m pairs and five fold-crossing i pairs whose same-region status changes in the most of the
   18 fold arms, with panel crops (regions of the candidate and of the top arm, 160 × 160 px around the pair).
+
+## Illumination ceiling for bright lightness-like material edges (owner; diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** branch sobel-base.
+  - Library: edges/ceiling.py (numpy + OpenCV), tests in edges/tests/test_ceiling.py.
+  - Driver: illumination_edge/ceiling_run.py (log_chromaticity env); outputs in illumination_edge/outputs/ceiling/.
+  - Regions: edge_pipeline/tools/ceiling_regions.py (metrics env; the fold run's bundle-only mechanism); outputs in
+    edge_pipeline/outputs/ceiling_regions/.
+  - Outputs are git-ignored, with SHA-256 in DECISIONS.md.
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image. All new outputs
+    in new folders.
+  - **Nothing is adopted.** Annotations never feed the rule: the dense masks are label-free and hashed before any
+    Stage 2 readout.
+- **Decision scope:** val without 084 (c49faf1), with val with 084 beside every number. Choices are made on train and
+  confirmed on val without 084. The 42 and the 38 are reported separately.
+- **Glossy images** (glossy_pool in metrics/splits/split100.json; 17 of the 80, 13 train and 4 val; 084 is not
+  flagged) are reported separately as extra scopes: glossy and not glossy (all 80), as information.
+- **Bootstrap:** image bootstrap, 2000 resamples, numpy default_rng(0). Shares are ratios of sums over images. Stage 2
+  differences are paired.
+
+### Physics (owner, registered)
+
+- A surface cannot be lit more brightly than full sun plus sky. Within a neighbourhood, a material's fully lit level is
+  its brightness ceiling.
+- If both sides of a bright band are that material at its lit level, a band brighter than the ceiling must have higher
+  reflectance: a lighter material.
+- A sunlit gap between two shadows also looks like a bright band, but its flanks are below the ceiling (shadowed) and
+  the band is at most the ceiling.
+- Colour is used only loosely, to pool same-material pixels, so ISD error barely matters.
+- Not applicable to dark lines (shadows can darken anything). Specular highlights are out of scope; glossy images are
+  reported separately.
+
+### 1. Quantities
+
+- **Inputs:** I = sobel_base.load_rgb (uint16 RGB); log I = sobel_base.log_image; n(p) = the unit per-pixel map ISD
+  (sobel_base.load_isd, normalised); the Sobel-base k = 7 cache's e_angle; |v| from the k = 3 and k = 9 caches (r only).
+- **Brightness:** b(p) = the mean of the three log channels.
+- **Chromaticity:** χ(p) = log I(p) − (log I(p)·n(p)) n(p), the projection onto the plane perpendicular to the
+  per-pixel map ISD. Kept as a 3-vector (each lies in its own pixel's plane, so it is 2D up to the map's spatial
+  variation); distances are Euclidean.
+- **Near-saturated pixels:** M = the image's raw maximum (the largest uint16 value over all pixels and channels). A
+  pixel is near-saturated if any channel ≥ 0.98 M.
+  - They are excluded from every pool.
+  - A profile sample is excluded from every level and from the reference χ if its bilinear support touches a
+    near-saturated pixel (cv2.remap of the float mask, INTER_LINEAR, BORDER_REFLECT_101, value > 0).
+  - Reported: near-saturated pixels per image; pair points with any excluded level sample; pair points with no decision
+    because a level window has no valid sample.
+- **Profile at a point x along e** (x = the pair's k = 7 argmax point in Stage 1, an edge centre in Stage 2):
+  - the edge-profile sampler (edges/edge_profile.sample_profiles: t ∈ [−12, 12] step 0.5, e = (cos, sin) of the k = 7
+    e_angle at x) gives the 3-channel P(t);
+  - b(t) = the channel mean of P(t); χ(t) = the χ image sampled the same way (3 channels).
+  - **Descriptors on b(t)** (my choice, registered): edge_profile.descriptors applied to b(t) gives β, polarity, t\*
+    and W, with the band's half-maximum run ends t_lo, t_hi (W = t_hi − t_lo; a run reaching ±12 is censored). The
+    stored descriptors were on p(t) = P(t)·n; agreement of β-class and polarity at the pair points is reported as
+    information.
+- **Classes:** bright band = β ≥ 0.5 and polarity +1; dark band = β ≥ 0.5 and polarity −1 (**not applicable**,
+  counted); step = β < 0.5; β not finite or polarity 0 → no decision.
+- **Levels** (medians over the valid samples of each window):
+  - **bands:** reference = the median b over both flanks pooled, t ∈ [−12, −8] ∪ [8, 12]; interior = the median b over
+    the central half of the band, |t − c| ≤ W/4 with c = (t_lo + t_hi)/2 (if no sample falls there, the sample nearest
+    c);
+  - **steps:** the two sides t ∈ [3, 8] and [−8, −3]; bright side = the one with the larger median b, dark side = the
+    other (ties: the + side is bright); reference = the dark side.
+  - A level window with no valid sample → no decision.
+- **Reference χ̄:** the mean of χ(t) over the reference window's valid samples.
+- **Pool:** pixels p with ‖p − x‖ ≤ Rp (pixel centres, inside the image), not near-saturated, outside the corridor, with
+  ‖χ(p) − χ̄‖ ≤ δ.
+  - **Corridor:** s = (p − x)·e. Bands: t_lo − 3 ≤ s ≤ t_hi + 3. Steps: −3 ≤ s ≤ 3. A straight strip along the
+    tangent at x, across the whole disc (my reading of "±3 px around the band or edge along its own direction").
+- **Lit level:** ℓ = the P-th percentile of b over the pool (numpy percentile, linear interpolation). Fewer than 200
+  pool pixels → no decision.
+- **Rules** (m1 the lit allowance, m2 the excess):
+  - **band** (bright band): material iff reference ≥ ℓ − m1 and interior ≥ ℓ + m2;
+  - **step:** material iff dark side ≥ ℓ − m1 and bright side ≥ ℓ + m2;
+  - computed as ℓ ≤ min(reference + m1, bright level − m2), which is the same condition.
+- **Calls:** material / not material / no decision (flat profile, empty level window, or pool < 200) / not applicable
+  (dark band).
+- **Grid (owner):** Rp ∈ {40, 80} px; P ∈ {75, 90}; δ ∈ {0.03, 0.06}; m1 ∈ {0.1, 0.2}; m2 ∈ {0.1, 0.2, 0.3}. That is
+  **48 settings**, ids R<Rp>_P<P>_d<δ>_a<m1>_b<m2>.
+
+### 2. Stage 1: pair points (labelled; all 48 settings)
+
+- **Pairs:** annotations-v1.1, types i, m and b, all 80 images. x = `at7` of illumination_edge/outputs/sobel_base/pairs.jsonl.
+- **Missed m pairs:** m pairs relaxed by the discrete candidate (tolerance 4 + cap + stage-A veto w 8: the thin-veto
+  run's veto_w8_stageA illum, near_segment centre rule; read from illumination_edge/outputs/thin_veto/pairs.jsonl).
+- **Per setting and scope:**
+  - share of missed m pairs called material ("caught");
+  - share of all m pairs called material;
+  - share of i pairs called material (false);
+  - share of b pairs called material, separately;
+  - no-decision and not-applicable shares, per type;
+  - split by class (bright band / step) and by polarity of b(t), per type.
+- **Scopes:** train; **val without 084 (decision)**; val with 084; the 42; the 38; glossy and not glossy (information).
+- **False-material i list:** every i pair called material at any of the top three settings, with image, split, glossy
+  status, class, polarity, levels, ℓ and the settings calling it.
+- **Choice rule (fixed now):** score = (share of missed m pairs caught) − (share of i pairs called material), on
+  train, equal weight. The top three settings by score; ties go to the larger caught share, then grid order. Their
+  val-without-084 numbers are reported (val with 084 beside).
+
+### 3. Stage 2: dense masks for the top three settings (label-free)
+
+- **Edge centres:** edges/shadow_isd.edge_centres on the k = 7 |v| and e_angle (the shadow-ISD run's local maxima of
+  |v| along e), every centre, no subsample.
+- **Mask:** C = the centres called material by the setting (single pixels).
+- **Implementation gate:** the dense code path applied to the Stage 1 pair points reproduces the Stage 1 calls for the
+  top three settings on every pair.
+- **Timing:** one image (taiwei_cui_075) is timed first. If all three settings × 80 images are estimated at over 4
+  hours with 28 workers, the pool is evaluated on a stride-2 pixel lattice (rows and columns even) with the minimum
+  scaled to 50, and this is said.
+- **Masks are written and hashed (SHA-256 manifest) before any Stage 2 readout.**
+
+#### 3a. Subtraction
+
+- m1' = m1_cand ∪ C, where m1_cand is the candidate's released material (veto_w8_stageA m1). The veto is not applied to
+  C.
+- illum = raw & ~(dist_to(m1') ≤ 4) (common.dist_to; raw = the step-6 raw illumination edges). Everything else is as
+  the candidate.
+- **Gate:** with C empty this reproduces the candidate's illum on all 80.
+- **Readouts against the discrete candidate:** Δ i recall, Δ m false relaxation, net = Δ i recall − Δ m false
+  relaxation, with paired CIs.
+  - Scopes: train; **val without 084 (decision)**; val with 084; the 42; the 38; glossy / not glossy (information).
+  - **Holds:** net > 0 on val without 084 with the CI excluding 0.
+- **Thin-shadow i pairs** (β ≥ 0.5, W ≤ 10 at the argmax; edge_profile_v2): of those relaxed by the candidate, the
+  share un-relaxed by the configuration, per scope, with a CI.
+- Mask size: centres and C pixels per image.
+
+#### 3b. Regions
+
+- **Base:** the region candidate (α rule + depth_edges_bound_regions at its default; the combined-region arm's
+  bundles and depth-on config copies).
+- **Mechanism:** C is OR-ed into the occlusion mask that pipeline.region_inputs hands the builder, in-process, as in
+  the fold run. Bundle-only rebuilds.
+- **Readouts as in the region sweep and fold run:** m and b separated; i, lit-lit, dark-dark and same-material
+  together; median regions per image; net = Δ m separated + Δ i together against the region candidate and against
+  frozen, with CIs. Scopes as in 3a. Holds as in 3a.
+
+#### 3c. Continuous base (information only)
+
+- The continuous screen's best configuration, k9 σ 0.1 cos⁴⁶⁰ with the candidate material soft σd 3, recomputed with
+  d = dist_to(m1_cand ∪ C) for each top setting.
+- **Per pair:** the max relaxation over the centre-rule band, as in that screen.
+- **Readouts:** i-vs-m AUC with a CI; the paired AUC difference against the same configuration without C; the matched
+  comparison against the discrete candidate's operating point (ρ 0.5), as registered there.
+- Scopes as in 3a.
+
+### 4. Paint in shadow (information only; at the top setting)
+
+- **Pairs:** i and m pairs at x that are bright bands or steps with ℓ defined (pool ≥ 200, levels valid) and
+  reference < ℓ − m1 (the reference side is not lit).
+- **Softness:** r = |v|_3 / |v|_9 at x (the stored edge_profile_v2 value). Paint edges are sharp; the edges of a
+  sunlit gap are penumbrae. AUC, m positive, higher r → m.
+- **Texture** (bright bands with W ≥ 6 px, not censored):
+  - Frame: s along e, u along the tangent (−sin, cos) of the k = 7 e_angle; samples on a 1 px grid, b sampled bilinearly
+    (cv2.remap), samples touching a near-saturated pixel excluded.
+  - Band window: n_s = max(3, round(0.6 W)) samples in s centred on c, × 13 samples u ∈ [−6, 6].
+  - Flank windows: the same size, centred at s = t_hi + 1 + 0.3 W and s = t_lo − 1 − 0.3 W.
+  - In each window: least-squares plane b ≈ a0 + a1 s + a2 u, residuals, robust std = 1.4826 × MAD. A window needs at
+    least 10 valid samples.
+  - Score = |log(σ_band / σ_flank)|, σ_flank = the mean of the two flank windows' robust std. Paint is smoother than
+    asphalt; a sunlit gap keeps the asphalt's texture. AUC, m positive, higher score → m.
+- Per scope, with counts and CIs.
+
+### 5. Spot checks (profile plot with ℓ, flank and interior levels, and the pool drawn on a crop)
+
+- **075:** painted lines t=1794166422173, t=1794166444532; postbox t=1794171635191, t=1794171617879; seams
+  t=1794171590032, t=1794171588342, t=1794166135247 (expected not applicable).
+- **070:** thin shadow t=1794176887209; under the car t=1794165897383.
+- **084:** "upper rail line" and "wall cast shadow" (SBR.group_of), i and m: the call shares at the top three settings
+  per group × type, and plots for the first three pairs of each group × type in annotation order.
+- **The five i pairs most often called material across the top three settings:** ranked by the number of top-three
+  settings calling them, then by the margin min(reference + m1, bright level − m2) − ℓ at the top setting
+  (descending), then annotation order.
+- Each named pair: its calls at the top three settings; one plot at the top setting: left, b(t) with the reference
+  window(s), the interior or bright side, ℓ, ℓ − m1 and ℓ + m2; right, the crop (2 Rp + 20 px square) with the pool
+  tinted, the corridor edges, x and e.

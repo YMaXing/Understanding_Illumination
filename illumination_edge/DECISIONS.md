@@ -11346,3 +11346,33 @@ confirmation.
   - edge_pipeline/outputs/fold_regions/: results.json `d27882e6908cf142e9d3`, tables.md `4608d51be9f62f87790e`,
     timing.json `29ee8afe4d7d3c3fe8f5`.
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Illumination ceiling for bright lightness-like material edges (owner; REGISTRATION, before any labelled computation of this run; branch sobel-base)
+
+- **Definitions, grids and readouts:** METRICS.md "Illumination ceiling for bright lightness-like material edges".
+  Decision scope: val without 084 (c49faf1), val with 084 beside every number.
+- **Physics (owner):** a material's fully lit level is its brightness ceiling within a neighbourhood. A bright band
+  above the ceiling with lit flanks must be a lighter material; a sunlit gap has shadowed flanks and is at most the
+  ceiling. Not applicable to dark lines. Specular highlights are out of scope; glossy images are reported separately.
+- **Grid (owner):** Rp ∈ {40, 80} px; P ∈ {75, 90}; δ ∈ {0.03, 0.06}; m1 ∈ {0.1, 0.2}; m2 ∈ {0.1, 0.2, 0.3}; 48 settings.
+- **Choices of mine, registered:**
+  - β, polarity, t\* and W are computed on the brightness profile b(t) (the channel mean of the sampler's P(t)), not on
+    the ISD projection, so the class agrees with the levels. Agreement with the stored descriptors is reported.
+  - χ is kept as a 3-vector in its pixel's own plane (Euclidean distance).
+  - Near-saturated profile samples: those whose bilinear support touches a near-saturated pixel.
+  - The corridor is a straight strip in s = (p − x)·e across the disc: [t_lo − 3, t_hi + 3] for bands, [−3, 3] for
+    steps.
+  - The interior falls back to the sample nearest the band centre when no sample lies in |t − c| ≤ W/4.
+  - Step sides: ties make the + side bright.
+  - ℓ by numpy's linear percentile; the rule is evaluated as ℓ ≤ min(reference + m1, bright − m2).
+  - "Missed" m pairs are read from the thin-veto run's stored crossings of veto_w8_stageA.
+  - The choice-rule tie-break (larger caught share, then grid order).
+  - Stage 2's timing image (075) and the fallback (stride-2 pool lattice, minimum 50) if over 4 hours.
+  - The ceiling mask is added to the candidate's material after the stage-A veto, without veto.
+  - Paint in shadow: the texture windows (1 px grid, 13 tangent samples, gap 1 px beyond the half-maximum band edges,
+    flank σ = mean of both sides, ≥ 10 valid samples) and r = the stored k3/k9 ratio at x.
+  - Spot checks: the first three pairs per 084 group × type are plotted; the five-i ranking tie-break.
+  - Glossy = glossy_pool (17 images; 084 is not flagged), as extra information scopes.
+- **Export gate:** no detector changes. The ceiling mask changes the subtraction (4 px, as the candidate) and the
+  region boundaries in-process only; no export consumes it. The frozen bit-equality test is rerun.
+- **Nothing is adopted. Stop and report.**
