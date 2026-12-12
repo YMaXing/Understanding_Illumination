@@ -10443,3 +10443,24 @@ confirmation.
   - pairs.jsonl `57fa018939b41bf571d1d139580c08c397745853109227e28b1343f8a0198795`;
   - tables.md `147cfdfed442c320b90163ef7431f58bcf451da8c5381ea4e03699209cabb223`.
 - **Stopped.** Nothing adopted; nothing downstream changed.
+
+## 2026-12-11: Three uses of α (owner, after Maxwell et al. 2019; REGISTRATION, before any labelled computation; branch sobel-base)
+
+- **Definitions, value grids and comparisons:** METRICS.md "Three uses of the ISD-to-grey angle α", items 0–5.
+  - 60 lightness-channel settings: ρ ∈ {1.1, 1.25, 1.5, 2.0, 3.0} × leak guard k ∈ {0, 1, 2, 3} × refusal floor ∈
+    {2.0°, 3.1°, 4.0°}.
+  - **No setting is picked in this run.** Any later choice is made on train and confirmed on val.
+- **Read-only findings, registered as context:**
+  - **The material detector cannot see a pure lightness edge where tan α ≤ 0.06 (α ≤ 3.43°).** Its in-plane gap
+    d_mu − 0.06·|d_par| is then ≤ 0. At α = 6° an untextured lightness edge needs c > 1.33 log units to pass lo = 2.
+  - The lightness channel is OR-ed into the released material mask m1, just before the 2 px subtraction.
+  - SAM 2.1 label maps exist for all 80 images (Phase 8i, codebase-prep-8a); the training branch's SAM partitions
+    cover the 60 train images only.
+  - Configuration 3's per-pair optimum grades exist for the 60 train images only (snapshot_60.json).
+- **Choices of mine, registered:**
+  - ε0 = 1.5205° (train only, from the shadow-ISD run's validation table);
+  - shares are ratios of sums over images;
+  - the depth channel is depth_w_net < 0.5, bilinearly upsampled;
+  - a SAM boundary is a 4-neighbour label change;
+  - the reading rule for "failures concentrate at low α".
+- **Nothing here** changes the frozen default, the loss, the weights or the optimum. **Stop and report.**

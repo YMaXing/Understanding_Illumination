@@ -4567,3 +4567,126 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **Per pair:** θ (map), θ_sel, θ_loc, and whether the image's correction applied (and its fallback reason).
 - **Images:** gade_surabhi_003, visaria_keval_094 and amir_adnan_005 (they locked onto grey last time). For each, the
   angles to the i-pair ISD of n_map, the last run's n_emp, n_sel, the 2D variant and the local variant.
+
+## Three uses of the ISD-to-grey angle α (owner, after Maxwell et al. 2019; diagnostic only; registered 2026-12-11, before any labelled computation)
+
+- **Where:** branch sobel-base.
+  - Library: edges/lightness_channel.py (numpy + OpenCV), with tests in edges/tests/test_lightness_channel.py.
+  - Driver: illumination_edge/alpha_run.py (log_chromaticity env).
+  - Outputs: illumination_edge/outputs/alpha/ (git-ignored; SHA-256 in DECISIONS.md).
+- **Scope:** no change to the frozen default, the loss, the weights or the optimum. The 80 train + val images; no test
+  image. **Nothing is adopted; no setting is picked.** Any later choice is made on train and confirmed on val.
+- **Notation:**
+  - g = (1, 1, 1)/√3;
+  - n(p) = the per-pixel unit map ISD;
+  - α(p) = ∠(n(p), g) and u(p) = normalise(g − (g·n) n);
+  - α_img = ∠(n_med, g), with n_med the image's component-wise median map ISD, normalised (= shadow_isd.json `alpha_map`).
+- **Bootstrap:** image-bootstrap CIs throughout (2000, numpy default_rng(0), paired where a difference is reported).
+- **Scopes:** the 42, the 38, train, val, val without taiwei_cui_084 (all 80 as information).
+
+### 0. Read-only findings (registered as context)
+
+- **Material detector rule** (log_chromaticity/material_edges.py boundary_strength :107-154; detect :174-201;
+  H29 = illumination_edge/candidates_v2.material_h29 :60-79):
+  - It compares two oriented half-disks of log RGB (noise-weighted means, radius 4 fine / 6 coarse, 8 orientations,
+    guard band).
+  - With dm = m_L − m_R: d_par = u·dm along the ISD; d_mu = √(‖dm‖² − d_par²), the in-plane gap.
+  - D_mu = max(0, d_mu − 0.06·|d_par|) / √(0.03² + (T_L + T_R)/4) (T = in-plane texture variance minus noise).
+  - D = hypot(D_mu, D_tex), maximised over orientations.
+  - Edges are kept by NMS plus hysteresis: coarse lo 2 / hi 4 (min length 10); fine NMS > 2 inside the coarse
+    support, or fine D ≥ 8 (H29); pieces ≥ 10 px.
+  - **Consequence:** for a pure lightness edge (dm = c·g), d_mu = c sin α and d_par = c cos α. The numerator is
+    c (sin α − 0.06 cos α), which is 0 for tan α ≤ 0.06, i.e. α ≤ 3.43°. Above that it is small: at α = 6° it is
+    0.045c, so with no texture D_mu > 2 needs c > 1.33 log units.
+- **Where a channel can be OR-ed in without touching the existing ones:** the released material mask m1 in
+  glossy_h35sb.run_image (:93-97), just before illum = raw & ~(dist_to(m1) ≤ 2.0). This is after H29 and H35-SB, so the
+  release rule never sees the new channel.
+- **SAM:**
+  - Phase 8i SAM 2.1 hiera-small label maps exist for all 80 images (codebase-prep-8a
+    edge_pipeline/outputs/phase8i/sam/masks/<stem>.npz, key `label` int32 in the stored frame, 0 = no mask).
+  - The training branch's SAM-regions partitions (codebase/edge_pipeline/outputs/sam_regions/partition/, keys
+    `label`, `boundary`) cover the 60 train images only.
+  - SAM is not run here.
+- **Configuration 3's per-image optimum pair metrics on disk:** training/outputs/oracle_headroom/rows/snapshot_60.json
+  (the 20,000-iteration snapshot graded on the 60 train images; per pair kind, elig_0.10 and fail_0.10). No full
+  val row set was found (the L2 grade files hold aggregates and differing rows only). The optimum is reported on
+  train only.
+
+### 1. α-scaled lightness channel (a new module; the existing detector is untouched)
+
+- **Edge centres:** shadow_isd.edge_centres on the k = 7 cache (|v| local maxima along e, > behind / ≥ ahead), all of
+  them (no subsample).
+- **Step:** at each centre, the edge-profile sampler gives P(t) (3 channels). Δ = median P over the brighter flank −
+  median P over the darker flank, with flanks t ∈ [−12, −6] and [6, 12]; the brighter flank is the one with the
+  larger channel-mean of its medians. So Δ is oriented bright minus dark (as shadow_isd.filters).
+- **Implied lightness contrast:** c_imp = (Δ·u(p)) / sin α(p). NaN where sin α(p) < 1e-6. It is kept as a continuous
+  map at the centres.
+- **Leak guard k:** Δ·u ≥ |Δ|·sin(k·ε0), for k ∈ {0 (off), 1, 2, 3}.
+  - ε0 = 1.5205°: the median over the 59 train images with i pairs of ∠(n_med, i-pair ISD), from
+    outputs/shadow_isd/results.json (`table[].val.ang_map`; SHA-256 `03a777ac…`). It is a train-only constant.
+- **Call at (ρ, k):** centre AND c_imp ≥ ln ρ AND guard k, for ρ ∈ {1.1, 1.25, 1.5, 2.0, 3.0}.
+- **Refusal floor f** ∈ {2.0°, 3.1°, 4.0°}: images with α_img < f get no calls ("don't know").
+- 5 × 4 × 3 = 60 settings.
+- **Material maps:**
+  - existing M1 = the frozen runner's h29_h35sb `material` (outputs/cbase_p1/step6/runner);
+  - new = M1 ∪ calls(ρ, k).
+  - Illumination: existing F = the runner's `illum`; new = raw & ~(dist_to(M1 ∪ calls) ≤ 2.0) (common.dist_to).
+  - **Gate:** F == raw & ~(dist_to(M1) ≤ 2.0) on all 80.
+
+### 2. Evaluation of the lightness channel (labelled)
+
+- **Pairs:** annotations-v1.1, types i, m and b.
+- **Crossing:** pairs_score.near_segment's centre rule (a True pixel within 1 px of the A–B centre segment), as in the
+  failure review.
+- **Per setting**, on the images of each scope that the setting's floor does not refuse:
+  - **recovered misses** = among m pairs not crossed by M1, the share crossed by the calls;
+  - **new false material** = among i pairs not crossed by M1, the share crossed by the calls;
+  - b pairs separately (the same share among b not crossed by M1);
+  - **i-pair recall** = the share of i pairs crossed by the illumination edges, new − existing;
+  - **m-pair false-relaxation rate** = the share of m pairs crossed by the illumination edges, new − existing.
+  - Shares are ratios of sums over images. The CIs are image bootstrap, with the differences paired.
+  - Information: the same downstream changes on all images of the scope, with refused images unchanged.
+- **Primary (fixed now; no pick):** on val, non-refused images, at every setting: the change in the m-pair
+  false-relaxation rate and in i-pair recall, with paired CIs. Also on val without 084, and on train.
+- **Frontier:** for each floor, the settings (ρ, k) not dominated on train in (recovered misses ↑, new false material
+  ↓). A setting is dominated when another is ≥ on recovered and ≤ on new false, and strictly better on one. The
+  frontier's val numbers are shown beside it.
+
+### 3. The "don't know" flag
+
+- **The per-image α table** (80 rows): α_img, flagged at each floor, set (42 / 38), split, glossy pool.
+- **On flagged images, per floor (information): the share of m and of i pairs crossed by:**
+  - (a) the depth channel: geom_v1_1 `depth_w_net` < 0.5, bilinearly resized to full resolution
+    (cv2.resize INTER_LINEAR, as the exporter does for w);
+  - (b) the full geometric weight `w` < 0.5;
+  - (c) SAM boundaries: Phase 8i labels, where a pixel's label differs from one of its 4-neighbours' (label 0
+    included);
+  - and the share crossed by any of (a)–(c).
+
+### 4. Metrics split by α
+
+- **Three views of α_img:**
+  - (a) physics cuts < 3.1°, 3.1–6°, ≥ 6°;
+  - (b) terciles over all 80 images (numpy percentiles 33.33 / 66.67);
+  - (c) continuous: a per-image scatter (PNG, cv2) of α_img against the image's m-pair false-relaxation rate under
+    F (images with ≥ 1 m pair). The Spearman ρ has an image-bootstrap CI.
+- **Per group,** for each of (a) and (b):
+  - images and i / m / b pairs;
+  - the frozen default's i-pair recall and m-pair false-relaxation rate (under F, with CIs);
+  - the Sobel-base colour baseline AUC, i vs m: the logistic [log θ, log d_perp] fitted on all train i and m pairs as
+    in earlier runs, scored on the group's pairs (all, and val only);
+  - configuration 3's optimum (train only, snapshot_60.json): the share failing at τ = 0.10 among eligible i and among
+    eligible m pairs.
+- **Reading rule (stated now):** "lightness-like failures concentrate at low α" holds if the m-pair false-relaxation
+  rate falls from the lowest to the highest physics group, and Spearman(α_img, m false-relaxation) < 0 with its CI
+  below 0.
+
+### 5. Spot checks
+
+- **Pairs:** 075 t=1794166422173, t=1794166444532, t=1794171635191, t=1794171617879, t=1794171590032,
+  t=1794171588342 and t=1794166135247; 070 t=1794176887209 and t=1794165897383.
+- **At the pair's k = 7 argmax x:** α_img, α(x), Δ and c_imp from the profile at x, the guard pass for each k, and the
+  call at x for each ρ (k = 2, floor 3.1° shown; all in the JSON).
+- **Also:** M1 crossed, the calls crossed for (ρ 1.5, k 2), and F crossed.
+- **084 "upper rail line" and "wall cast shadow"** i and m: n, the medians of c_imp at x, and the shares crossed by M1
+  and by the calls (ρ 1.5, k 2).
