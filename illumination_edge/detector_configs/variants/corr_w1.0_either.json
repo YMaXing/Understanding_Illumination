@@ -1,0 +1,22 @@
+{
+ "id": "variant_corr_w1.0_either",
+ "group": "1c",
+ "params": {
+  "alpha": 0.06,
+  "tex": "now",
+  "corr": {
+   "tau_w": 1.0,
+   "source": "either"
+  },
+  "subtract": {
+   "kind": "isotropic",
+   "tol": 2
+  }
+ },
+ "reference": {
+  "kind": "registered variant masks",
+  "masks_dir": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/material_variants/masks/corr_w1.0_either",
+  "manifest": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/material_variants/masks_sha256.txt",
+  "manifest_sha256": "fbc2561d3852444d84adc51cd65f8473567d89f9a13a5c6609a6c5c9552714a5"
+ }
+}
