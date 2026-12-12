@@ -11101,3 +11101,71 @@ confirmation.
 - **Structural note:** the texture term Dtex has no normaliser, so the cap can only add material through the colour
   term Dmu = gap / N.
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Thin-shadow material under tol 4 + cap is created at the fine-candidate stage (92 %), mostly 2–4 px from the shadow step; the cap sets the fine N to the 0.03 floor. The material-pixel veto without τ holds on val with and without 084, at a smaller train cost than G3; the τ-gated veto barely fires; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Code:** illumination_edge/thin_veto.py and 14 configurations in detector_configs/thin_veto/ (12 grid + 2 stage-A).
+  - Masks manifest `2b0e16e4…`.
+  - Gates: the capped replica's m1 equals the registered tol4_cap m1 (traced images, and all 80 for the stage
+    attribution); the frozen replica's m1 equals the runner on all 80; the unvetoed rebuild equals the tol4_cap illum.
+- **Part 1 (trace):**
+  - **Map ISD:** 62 pairs traced, 46 erased. By location, the causing material pixel q is on the edge in 4, near in 6
+    and in the ring in 36.
+  - **By stage:**
+    - fine candidate 36;
+    - H29 shortcut 3 (all visaria_keval_069);
+    - present at frozen 7 (six 084 pairs and amir_adnan_071, which the tolerance alone erases).
+  - **The cap alone flips 22 of 46.** The rest are also erased under tol4_now.
+  - **36 of 39 cap-added q (92 %) come from the fine candidate,** so the stage-A variant was added (registered 80 % rule).
+  - **084 (map):** 41 erased, all on the upper rail line; q in the ring 35 and near 6; never on the step itself.
+    - At the stage-A q: the frozen S is already above lo (median 11.5). The fine N falls from 0.108 to 0.030, and S
+      rises to 40.
+    - So the cap moves the NMS ridge onto the shadow's flank; it does not merely cross a threshold.
+    - The colour change there is far off the ISD (median 76°). Dtex is a median 0.78, unchanged by construction.
+  - **084 with the oracle global ISD:** 40 erased (37 rail, 3 wall). Fine candidate 32, coarse support 2, present at
+    frozen 6. The corrected ISD does not change the mechanism.
+  - **The fine-pass cap equals the 0.03 floor** on 084, baskar_akilan_013 and amir_adnan_071 (0.033 on 069). The
+    image's median N sits at the floor, so the cap removes the texture normalisation in the fine pass.
+  - **Outside 084:**
+    - baskar_akilan_013: q on the edge, fine candidate (shortcut path);
+    - visaria_keval_069 ×3: on the edge, H29 shortcut;
+    - amir_adnan_071: ring, present at frozen.
+    - Here the material sits on the shadow step itself.
+- **Part 2** (net, percentage points; train / **val − 084** / val):
+  - tol4_cap: +8.5 / **+9.0 [+6.1, +11.6]** / +3.3 [−6.0, +10.8];
+  - tol4_cap + G3 w8: +5.7 / **+4.9** / +6.5 [+2.9, +9.6];
+  - **veto w8, τ none, cap-added:** +7.6 [+4.8, +10.4] / **+7.3 [+4.2, +10.4]** / **+6.2 [+3.2, +9.4]**;
+  - **veto w8, stage A:** +8.2 [+5.1, +11.2] / **+7.8 [+4.5, +10.9]** / **+6.6 [+3.5, +10.0]**. w12 is about the same;
+  - veto τ none, all: +5.8 / +3.5 [−0.5, +7.1] (w8) and +5.5 / +1.8 (w12);
+  - veto τ 0.3: +8.2–8.3 / +8.2–8.8 / +2.8–3.3;
+  - veto τ 0.5: identical to tol4_cap within ±0.1. Few material pixels have P ≥ 0.5: 23,191 of 2.04 M.
+- **Top three by train net:** veto_w8_t0.5_capadded, veto_w8_t0.5_all and veto_w12_t0.5_capadded.
+  - All hold on val without 084 (+9.0); none holds on val with 084.
+  - They are near no-ops (tol4_cap ± 0.1).
+- **Thin-shadow erasure** (train / val − 084 / val, %):
+  - tol4_cap 6.1 / 8.4 / 32.3; G3 w8 2.6 / 6.5 / 7.9;
+  - veto τ none cap-added 5.8 / 8.4 / 17.1; stage A 6.1 / 8.4 / 17.7; veto τ none all 3.8 / 7.5 / 6.7.
+- **m give-back against tol4_cap** (train pp; given-back m pairs train / val − 084, with dark thin bands in
+  brackets):
+  - G3 w8: +3.3; 65 (50) / 25 (19);
+  - veto τ none cap-added: +0.9; 18 (16) / 10 (5);
+  - stage A: +0.3; 5 (3) / 6 (3);
+  - veto τ none all: +3.1; 62 (55) / 31 (24).
+  - Most given-back m pairs are dark thin bands.
+  - **075 seams:** …590032 and …588342 are relaxed in every configuration. …135247 (un-relaxed by tol4_cap) is relaxed
+    again only by the "all" τ-none vetoes.
+- **Spot checks:**
+  - **084, all 97 i** (share relaxed): frozen 0.88, tol4_cap 0.43, G3 w8 0.85; veto τ none cap-added 0.69, stage A
+    0.68; veto τ none all 0.94.
+  - **084 upper rail i** under the top three: 0.02, the same as tol4_cap.
+  - **The five outside-084 pairs:** stay erased under every veto except amir_adnan_071 under veto τ none all. Its q
+    is frozen material, which the "all" scope can veto.
+  - **070 and 075:** the same as tol4_cap for the top three. The 075 painted lines stay relaxed.
+- **Outputs** (git-ignored; SHA-256 prefixes), illumination_edge/outputs/thin_veto/:
+  - trace.json `de445d818d0fbc20baa4`;
+  - results.json `ca6a48498ec85a3592f7`;
+  - pairs.jsonl `fe16e68827e996932d11`;
+  - tables.md `149f6bf219d0e760fd1e`;
+  - masks_sha256.txt `2b0e16e4eef43eee0833`;
+  - mask_stats.json `2eafc8d12772d1afb961`.
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
