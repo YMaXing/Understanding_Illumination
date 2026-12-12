@@ -9837,3 +9837,21 @@ confirmation.
   - panels/b_step_miss.png `f31b941098488c2820280e543c01e5f481de6a0372944d79d63810fcc2402da2`;
   - panels/b_subtracted.png `4dbd36e92613165a52c59a9a1baa14ee64ec81eba6e3b4bf99872a86b1f22b66`.
 - **Stopped.** No detector change.
+
+## 2026-12-11: Sobel base detector: a continuous 7 × 7 / 9 × 9 OpenCV Sobel base (owner, after Prof. Maxwell; REGISTRATION, before any labelled computation; branch sobel-base)
+
+- **Request:** Prof. Maxwell asked for a fully continuous base edge detector on a 7 × 7 or 9 × 9 Sobel: no thresholds,
+  no hysteresis, no non-max suppression, no step test, and OpenCV only.
+- **Definitions:** METRICS.md "Sobel base detector", items 1–7.
+- **Branch:** worktree ../codebase-sobel, branch sobel-base, cut from cbase-p1 0e4e310. cbase-p1 carries the
+  continuous-base line (the 42 / 38 pair framework, the failure review). Its frozen default is training's
+  configuration 3, unchanged.
+- **Inputs:** the git-ignored inputs are symlinks into the main checkout, with the same targets as ../codebase-cbase.
+  outputs/cbase_p1 is a symlink to ../codebase-cbase's folder (read-only: the step-6 input links and the frozen runner's
+  masks).
+- **Scope:** the frozen default (h29_h35sb, configuration 3) stays the default and is not touched. No loss, smoothness
+  weight or per-image optimum is touched. Detector numbers come from the 80 train + val images only; test is untouched.
+- **Environment:** edges/.venv has no OpenCV. The detector runs in the log_chromaticity env and its tests in the
+  metrics env: both have OpenCV 5.0.0 (byte-identical cv2 binary) and numpy 2.5.4. Nothing was installed.
+- **No decision rule.** This builds and measures the detector; nothing is adopted.
+- **Then stop and report.**

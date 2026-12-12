@@ -3761,3 +3761,169 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - the material (M0 grey, M1 white);
   - the final w (grey).
 - Each row is labelled with the image, pair id, set, w4 and r.
+
+## Sobel base detector: a continuous 7 × 7 / 9 × 9 OpenCV Sobel base, setup and build (owner, after Prof. Maxwell; registered 2026-12-11, before any labelled computation)
+
+- **Where:** worktree ../codebase-sobel, branch sobel-base (from cbase-p1 0e4e310). Library edges/sobel_base.py
+  (OpenCV and numpy only); tests edges/tests/test_sobel_base.py (metrics env); driver illumination_edge/sobel_base_run.py
+  (log_chromaticity env); the step-detector loader's half of the parity check runs in the edges env
+  (illumination_edge/sobel_base_tiffhash.py).
+  - Caches: edge_pipeline/outputs/sobel_base/k{3,7,9}/<stem>.npz + <stem>.json.
+  - Reports and panels: illumination_edge/outputs/sobel_base/.
+  - Both are git-ignored; their SHA-256 go in DECISIONS.md.
+- **Scope:** a new detector, its caches and a threshold-free evaluation. The frozen default (h29_h35sb, configuration
+  3) stays the default and is not touched. Nothing here touches the loss, the smoothness weights or the per-image
+  optimum. There is no decision rule and nothing is adopted.
+- **Images:** the 80 train + val images (`sources.jobs_42`, `sources.jobs_38`), behind the split guard; no test image
+  is read. Each image's TIFF and ISD come from `sources.set_config` of its set, through Phase 1 step 6's per-stem input
+  links (outputs/cbase_p1/step6/inputs).
+- **No Pillow, scikit-image or imageio on image data** anywhere in the detector or the driver. Panels are written with
+  cv2.imwrite after explicit scaling to 8 bits and are never read back.
+
+### 1. Detector (label-free)
+
+- **Load:** cv2.imread(IMREAD_UNCHANGED) → uint16 BGR → cv2.cvtColor(COLOR_BGR2RGB). Linear RGB, black level 0: the
+  stored TIFFs are already black-subtracted and white-balanced.
+- **Log:** log I = log(max(I, 1)) per channel, the pipeline's `common.log_rgb` (float64), cast to float32.
+- **ISD:** the stored `<stem>_isd.tiff`, read with cv2 IMREAD_UNCHANGED. It is in R, G, B order under cv2 I/O, so
+  there is no channel swap. It is L2-normalised per pixel and oriented to a positive component sum, exactly as
+  `edge_pipeline.adapters.isd_field`. It is a per-pixel map.
+- **Gradients:** k ∈ {7, 9} are the candidates; k = 3 is a reference only. Per channel c:
+  - Gx_c = cv2.sepFilter2D(log I_c, CV_32F, kx, ky, BORDER_REFLECT_101), with (kx, ky) =
+    cv2.getDerivKernels(1, 0, k, normalize=True, ktype=CV_32F); Gy_c the same with getDerivKernels(0, 1, k).
+  - The normalised kernels have gain 1 on a unit ramp for every k. Gradients are in log units per pixel.
+- **Colour-change vector:** J = [Gx Gy] (3 × 2 per pixel), M = JᵀJ = [[a, b], [b, c]], computed in float64.
+  - λ_max = (a + c)/2 + hypot((a − c)/2, b).
+  - λ_min = det M / λ_max, with det M = |Gx × Gy|² (Lagrange identity, so exactly ≥ 0); 0 where λ_max = 0.
+  - e = (cos t, sin t), t = ½ atan2(2b, a − c). x = column, y = row; t in radians, (−π/2, π/2].
+  - v = J e (3-vector; its sign is irrelevant); |v| = √λ_max.
+- **ISD alignment,** with n the unit ISD at the pixel (renormalised in float64):
+  - d_par = |v·n|;
+  - d_perp = ‖v − (v·n) n‖;
+  - cosθ = d_par / ‖v‖, NaN only where ‖v‖ = 0 exactly.
+  - No threshold, no mask: noisy cosθ at tiny |v| is stored as computed.
+- **Cache, per image and per k ∈ {3, 7, 9}:** float32 `vmag` (H, W), `v` (H, W, 3), `cos`, `dperp`, `dpar`,
+  `e_angle`, `lam_min`, in an npz (savez_compressed).
+  - The sidecar .json holds: version 1.0, k, the OpenCV and numpy versions, the input SHA-256s and paths, and the npz
+    SHA-256.
+  - This is the export_fields convention that edge_pipeline's adapters read. `sobel_base.read_cache` checks the npz
+    SHA-256.
+- **No threshold, hysteresis, non-max suppression, step test, morphology or validity mask anywhere in the detector.**
+
+### 2. Setup checks (label-free)
+
+- **OpenCV version:** recorded.
+- **ksize tests,** float32 input, k ∈ {3, 7, 9}:
+  - cv2.Sobel(ksize=k) and getDerivKernels(normalize=True, CV_32F) + sepFilter2D both run.
+  - The unnormalised unit-ramp gain is 8, 2048 and 32768; the normalised gain is 1.
+  - Unnormalised sepFilter2D equals cv2.Sobel in the interior.
+  - A cv2.error or a wrong gain fails the test, with the installed version in the message.
+- **I/O audit (report only, no change):** every use of Pillow, scikit-image, imageio, tifffile or another non-OpenCV
+  reader on the raw-image path (load → linear → log) of the current detectors and the pipeline.
+- **Loader parity, all 80:** sobel_base.load_rgb must equal, bit for bit (dtype, shape, values):
+  - (a) the pipeline's loader `common.load_rgb` (cv2), in the same process;
+  - (b) the step detector's loader `canny_edges.load_tiff` (tifffile). This runs in the edges env, which has no cv2:
+    both sides hash dtype, shape and the C-order bytes with SHA-256, and the hashes are compared.
+  - **ISD:** sobel_base.load_isd must equal `adapters.isd_field(cv2.imread(IMREAD_UNCHANGED))` bit for bit.
+  - Any mismatch stops the run and is reported.
+
+### 3. Synthetic tests (label-free; k ∈ {3, 7, 9})
+
+- **Setup:** all-valid float32 planes, 256 × 256. The base log is (7, 8, 9). The colour direction is the fixed unit
+  vector n0 = (0.45, 0.60, 0.66)/‖·‖, also used as the ISD. Read-outs come from the interior (≥ 2k px from the border).
+- **(a) Ramp along n:** L = base + s·x·n0, s ∈ {0.01, 0.1, 0.5}. Report:
+  - max |(|v| − s)|/s;
+  - max |cosθ − 1|;
+  - max d_perp / s.
+- **(b) Step perpendicular to n:** a sharp step of height 0.5 along u = (n0 × (1, 0, 0))/‖·‖. On the edge pixels
+  (|v| ≥ half its maximum), report:
+  - max cosθ;
+  - max |d_perp − |v||.
+- **(c) Blurred step:** L = base + h·Φ(x′/σ_b)·n0 with h = 1, along a row. The penumbra width w is the 10–90 % rise,
+  σ_b = w / 2.5631, for w ∈ {2, 4, 8, 16}. w = 0 is the ideal step at a pixel boundary.
+  - The profile is |v| along a centre row.
+  - Report: peak; FWHM (the half-maximum crossings, linearly interpolated, in px); and Σ|v| over the row (≈ h, as a
+    check).
+- **(d) Anisotropy at 0°, 22.5° and 45°:**
+  - the ramp of (a) with s = 0.1: mean |v| / s over the interior;
+  - the blurred step of (c) for w ∈ {0, 2, 4}, rendered at angle φ by 8 × 8 supersampling of the pixel area (so w = 0
+    is anti-aliased). Report its peak (max over the interior) and the ratio to the 0° peak.
+
+### 4. Visual panels (label-free)
+
+- **Images:** taiwei_cui_070, 075 and 084, plus acharya_mrudula_072 (the first glossy stem of the 42, train) and
+  acharya_mrudula_094 (the first val stem of the 38). The last two were chosen by list order before viewing any
+  output.
+- **Tiles, one PNG per image (3 × 3):**
+  - tone-mapped image;
+  - log I (channel mean, scaled from its 1st to its 99th percentile);
+  - |v| for k = 7 and k = 9, on a shared scale from 0 to the 99.5th percentile of the two maps of that image pooled;
+  - cosθ for k = 7 and k = 9 on [0, 1], display-masked (grey) where |v| ≤ that map's median. Display only.
+  - d_perp for k = 7 and k = 9, on the same scale as |v|;
+  - the frozen default's illumination-edge mask (outputs/cbase_p1/step6/runner/h29_h35sb `illum`) in white on the dimmed
+    image.
+
+### 5. Threshold-free pair evaluation (labelled; the 80)
+
+- **Pairs:** metrics/annotations at tag annotations-v1.1 (`git show`), the "pairs" list, no other filter:
+  - i, m and b;
+  - s with lighting lit (lit–lit) and with lighting shadow (dark–dark);
+  - d with material = same (same-material).
+  - Other d pairs are counted and excluded.
+- **Sampler:** the frozen scorer's step − material crossing check, `pairs_score.near_segment`'s centre rule.
+  - Its pixel set is `m_confusion.seg_hits(q, all-True, tol 1.0)`: every pixel within 1 px of the continuous A–B centre
+    segment (a_row = A.y, a_col = A.x, b_row = B.y, b_col = B.x).
+  - **s(q, k)** = the max of |v|_k over these pixels. At the argmax (the first maximum in seg_hits' row-major order),
+    record cosθ, d_perp and d_par.
+- **Reference:** the raw step detector's binary crossing, `near_segment(q, raw step illum)`. Raw step = Phase 1 step 6's
+  inputs/raw `illum`.
+  - Information only: the frozen default's crossing, near_segment(q, runner h29_h35sb `illum`).
+- **Per pair type, per k ∈ {3, 7, 9} (k = 3 as a reference), per scope:**
+  - n;
+  - quantiles of s: min, 5, 10, 25, 50, 75, 90, 95, max.
+  - **Coverage** C(τ) = the share of pairs with s > τ, for τ in np.geomspace(0.005, 2.0, 40) (all 40 kept in the
+    JSON). Tabulated at τ ∈ {0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.5}.
+    - Next to it: the raw step crossing rate on the same pairs, and τ_eq, the τ at which C(τ) equals that rate
+      (log-linear interpolation; information).
+    - The curves are for i and b. m, s and d are shown as information.
+  - **i vs m separability at the argmax:** ROC AUC of cosθ and of −d_perp, with i positive and m negative.
+    - Mann–Whitney, ties count ½. Pairs with NaN cosθ are excluded and counted.
+    - Image bootstrap CI as information: 2000 resamples, numpy default_rng(0).
+    - Both are reported; no winner is picked.
+  - **b pairs separately:** quantiles of s, cosθ and d_perp, beside the same for i and m. b is never merged into i or
+    m.
+  - **Channel-order guard (information):** the i-vs-m AUC of cosθ recomputed with the ISD's channels reversed at the
+    same argmax pixel (v from the cache), and the median i-pair cosθ under both orders.
+- **Scopes:** the 42 and the 38 separately; train; val; val without taiwei_cui_084; all 80 (information).
+
+### 6. Noise floor (labelled patches)
+
+- **Patches:** every distinct (image, x, y, r) endpoint patch of the pairs in item 5 (all its types).
+  - A square (2r + 1)², clipped to the image; valid pixels only (0 < I < 65000 in every channel).
+  - The noise-floor statistics use the patch pixels' |v|. The kernel support reaches (k − 1)/2 px outside the patch.
+- **Bins:** by the patch's mean log I (the mean over its valid pixels and the 3 channels of log(max(I, 1))), with
+  edges (−∞, 5, 6, 7, 8, 9, 10, ∞) in ln DN.
+- **Per bin, per k:** the number of patches and of pixels; the median and the 90th percentile of |v|, pooled over the
+  bin's pixels.
+- **Two patch sources, both reported, neither primary:**
+  - all endpoint patches;
+  - the patches of s pairs only (both s kinds: they cross no boundary).
+- **Scopes:** the 42 and the 38 separately; all 80 (information).
+- **Trend (information):** the Spearman ρ between a patch's mean log I and its median |v|, per k and scope.
+  - "Larger in dark patches" is read as confirmed if ρ < 0 and the darkest populated bin's median exceeds the
+    brightest's, in both sets.
+  - Otherwise it is read as refuted, or as mixed if the sets disagree.
+
+### 7. Spot checks
+
+- **Named pairs,** per k ∈ {3, 7, 9}: s, cosθ, d_perp and d_par at the argmax; the argmax pixel; the raw step and the
+  frozen default's crossings.
+  - 070, i pair t=1794176887209 (the step detector's gap at a thin shadow);
+  - 075, m pairs t=1794166422173 and t=1794166444532 (asphalt against a painted road line).
+- **084:** check084_groups.py's verbatim rule `group_of(mx, my)` on the segment midpoint, for every i, m and b pair.
+  - "Blue-wall right segment" is read as the group **wall cast shadow** (mx ≥ 700, my < 360, below the rail band).
+  - "Thin shadow under the handrail" is read as the group **upper rail line**: on all 51 of its i pairs the dark end
+    lies inside the thin dark-blue line under the rail (DECISIONS 2026-11-30).
+  - Each pair in those two groups gets one row in the JSON. A summary per group × type gives n, and the median s,
+    cosθ and d_perp per k.
+  - The reading of the two names is mine; the owner may redefine them.
