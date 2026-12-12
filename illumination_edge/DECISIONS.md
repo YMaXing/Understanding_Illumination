@@ -9855,3 +9855,133 @@ confirmation.
   metrics env: both have OpenCV 5.0.0 (byte-identical cv2 binary) and numpy 2.5.4. Nothing was installed.
 - **No decision rule.** This builds and measures the detector; nothing is adopted.
 - **Then stop and report.**
+
+## 2026-12-11: Sobel base detector: built and measured. Magnitude does not separate i from m; ISD alignment gives an i-vs-m AUC of about 0.83, capped because the ISD lies about 6° from grey (DEVELOPMENT DATA, NO DECISION RULE; branch sobel-base)
+
+- **Code:**
+  - edges/sobel_base.py, edges/tests/test_sobel_base.py (registration commit a951a53);
+  - illumination_edge/sobel_base_run.py and sobel_base_tiffhash.py (this commit).
+  - The frozen default, the loss, the weights and the optimum are untouched. Only the 80 train + val images were read.
+- **OpenCV:** 5.0.0 (log_chromaticity and metrics envs; numpy 2.5.4).
+  - The ksize tests pass (50 tests, metrics env): cv2.Sobel and getDerivKernels + sepFilter2D both run for
+    k = 3, 7, 9.
+  - The unnormalised unit-ramp gain is 8, 2048 and 32768; the normalised gain is 1. Unnormalised sepFilter2D equals
+    cv2.Sobel.
+  - ksize 9 is outside the documented set, but works on 5.0.0. The test fails loudly on a version that breaks it.
+- **I/O audit (report only; nothing changed):**
+  - **The step detector:** edges/canny_edges.py:129 reads the raw TIFF with **tifffile** (+ imagecodecs).
+    - Its log luma is numpy.
+    - Its smoothing, Sobel, NMS and hysteresis run in **scikit-image** (skimage.feature.canny, skimage.filters.gaussian;
+      canny_edges.py:23-24, step_edges.py:29). This is on log-image data.
+    - edges/io.py:85 writes PNG masks with **imageio**; that is output only.
+  - **geom_v1_1:** geometry/dedicated/illum_baseline/io_tiff.py reads the raw TIFF with **tifffile**.
+  - **Everything else on the raw path uses cv2 + numpy:** common.load_rgb / log_rgb (the pipeline, the metrics
+    loader hooks, the material detector's runners, export_weights / export_fields, edge_pipeline), the ISD maker
+    (log_chroma_utils.load_tiff: cv2 + cvtColor) and the ISD readers.
+  - **No Pillow on any raw-image input path.** Pillow appears only in figure scripts (e.g. cbase_p1.py panels).
+- **Loader parity, all 80 (build.json):**
+  - sobel_base.load_rgb equals common.load_rgb bit for bit on 80 / 80 (dtype uint16, shape, values).
+  - It equals the step detector's tifffile loader on 80 / 80 (SHA-256 of dtype, shape and bytes).
+  - The ISD equals adapters.isd_field on 80 / 80, and log I equals common.log_rgb cast to float32 on 80 / 80.
+  - No TIFF has an Orientation tag.
+- **Channel order of the ISD:**
+  - The per-image mean unit ISD is about (0.62, 0.59, 0.51), so R > G > B, as expected for daylight.
+  - Reversing the channels at the same argmax pixel drops the i-vs-m AUC of cosθ to 0.43–0.53 in every scope,
+    against 0.73–0.84 with the stored order (item 5's guard).
+- **NaN cosθ (|v| exactly 0):**
+  - k = 3: 6,179 pixels over the 80; k = 7: 3,000; k = 9: 0.
+  - k = 3 has 4 per image: the corners. BORDER_REFLECT_101 makes the border-normal gradient exactly 0 on the
+    outermost row and column. At k = 7 and 9, rounding leaves it about 0.
+  - The rest are flat clipped regions (075, 080, 083).
+  - No pair's argmax has NaN cosθ.
+- **Synthetic (synth.json):**
+  - Ramp along n: |v| = s within 4e-5 (relative); cosθ = 1; d_perp/s ≤ 5e-5.
+  - Step ⊥ n: cosθ ≤ 1.2e-6 on edge pixels.
+  - Blurred step (h = 1), peak / FWHM in px:
+
+    | w | k = 3 | k = 7 | k = 9 |
+    |---|---|---|---|
+    | 0 | 0.500 / 2.00 | 0.3125 / 3.00 | 0.273 / 3.50 |
+    | 2 | 0.356 / 2.58 | 0.264 / 3.61 | 0.239 / 3.97 |
+    | 4 | 0.229 / 4.11 | 0.198 / 4.73 | 0.186 / 5.01 |
+    | 8 | 0.124 / 7.57 | 0.118 / 7.93 | 0.116 / 8.11 |
+    | 16 | 0.063 / 14.80 | 0.063 / 14.98 | 0.062 / 15.08 |
+
+    - Σ|v| across the edge is 1.0000 in every case.
+    - The FWHM follows the penumbra once w ≥ 4 (the automatic spreading). The kernel sets a floor of 2 / 3 / 3.5 px
+      for a sharp step.
+    - The peak falls about as 1/w: a 16 px penumbra of height 1 peaks at 0.06 log/px.
+  - Anisotropy (peak ratio to 0°):
+    - ramp: 1.0000 at every angle;
+    - sharp step, 22.5° / 45°: k = 3 1.075 / 1.061, k = 7 1.028 / 1.021, k = 9 1.021 / 1.016;
+    - w = 2–4: within 1 % for k = 7 and 9, within 3 % for k = 3.
+- **Panels:** outputs/sobel_base/panels/ (070, 075, 084, acharya_mrudula_072, acharya_mrudula_094).
+  - Above the median |v|, cosθ is near 1 almost everywhere: shadows, texture and material edges alike.
+- **Pairs** (annotations-v1.1). The 42: i 1900, m 1985, b 328, s lit 475, s shadow 369, d same 563. The 38: i 939,
+  m 622, b 217, s lit 325, s shadow 221, d same 344. 55 d pairs that are not same-material were excluded.
+  - **Median s** (log/px; k = 3 / 7 / 9):
+
+    | type | the 42 | the 38 |
+    |---|---|---|
+    | i | 0.83 / 0.60 / 0.55 | 0.67 / 0.44 / 0.39 |
+    | m | 0.73 / 0.44 / 0.38 | 0.84 / 0.51 / 0.45 |
+    | b | 1.14 / 0.75 / 0.66 | 0.90 / 0.61 / 0.55 |
+
+  - **Coverage against the raw step's crossing rate:**
+    - i: raw 0.951 (42) / 0.962 (38); C(τ) matches it at τ_eq = 0.12 / 0.12 (k = 7) and 0.12 / 0.10 (k = 9).
+    - b: raw 0.951 / 0.986; τ_eq = 0.28 / 0.16 (k = 7) and 0.26 / 0.15 (k = 9).
+    - m coverage is ≥ 0.97 up to τ = 0.1 (k = 7, 9), like i's. In the 38 it is above i's at every τ ≥ 0.15.
+      Magnitude alone does not separate i from m.
+  - **i vs m AUC at the argmax** (image-bootstrap CI), cosθ against −d_perp; no winner is picked:
+
+    | scope | k | cosθ | −d_perp |
+    |---|---|---|---|
+    | the 42 | 7 | 0.829 [0.790, 0.867] | 0.779 [0.730, 0.825] |
+    | the 42 | 9 | 0.837 [0.799, 0.874] | 0.780 [0.730, 0.827] |
+    | the 38 | 7 | 0.805 [0.758, 0.847] | 0.820 [0.766, 0.864] |
+    | the 38 | 9 | 0.822 [0.775, 0.863] | 0.833 [0.778, 0.877] |
+    | val | 9 | 0.831 [0.784, 0.885] | 0.802 [0.736, 0.885] |
+    | val − 084 | 9 | 0.843 [0.781, 0.897] | 0.845 [0.786, 0.899] |
+    | (k = 3, the 42 / the 38) | 3 | 0.781 / 0.731 | 0.770 / 0.773 |
+
+  - **Median cosθ at the argmax** (k = 7, 9): i 0.999, b 0.997–0.999, m 0.984–0.992.
+  - **The ISD is close to grey:** the angle between each image's mean ISD and grey is 0.9–12.8°, median 6.0°.
+    - A purely neutral reflectance change therefore has cosθ ≈ 0.995.
+    - So lightness-like material edges look ISD-aligned. This matches the failure decomposition's "material silent
+      (lightness-like)".
+- **Noise floor** (median |v| in annotated patches, k = 9):
+  - all patches: 0.030–0.038 (42), 0.041–0.052 (38);
+  - s patches: 0.019–0.046 (42), 0.032–0.060 (38).
+  - Spearman ρ with mean log I: −0.01 to −0.06.
+  - **Reading (registered rule):** "larger in dark patches" is **refuted** for s patches at every k and for all
+    patches at k = 9. It is mixed for all patches at k = 3 and 7 (the 38 agrees, the 42 does not).
+  - Caveat: annotators avoid near-black patches. Below ln DN 6 there are only 260 patches in the 42 and 23 in the 38,
+    so patch |v| reflects texture and kernel leakage more than sensor noise.
+- **Spot checks** (k = 7 / 9):
+  - 070 t=1794176887209 (i, thin shadow): s 0.94 / 0.83, cosθ 1.000, d_perp 0.014. The raw step and the frozen default
+    both miss it.
+  - 075 t=1794166422173 (m, asphalt / paint): s 0.66 / 0.59, cosθ 0.998 / 0.999, d_perp 0.036 / 0.032.
+  - 075 t=1794166444532 (m): s 0.68 / 0.60, cosθ 0.999, d_perp 0.032 / 0.030.
+  - Both 075 m pairs are crossed by the raw step and the frozen default. They are as ISD-aligned as the thin shadow.
+  - **084, upper rail line** (my reading of "thin shadow under the handrail"):
+    - i (51): s 0.97 / 0.85, cosθ 0.993 / 0.990, d_perp 0.115 / 0.112; raw step crosses 50, frozen 42.
+    - m (49): s 0.43 / 0.38, cosθ 0.945 / 0.941.
+  - **084, wall cast shadow** (my reading of "blue-wall right segment"):
+    - i (6): s 0.51 / 0.48, cosθ 0.975.
+    - m (5): s 0.22 / 0.19, cosθ 0.34 / 0.74; raw step crosses 0 of the 5.
+- **Outputs** (git-ignored; SHA-256), illumination_edge/outputs/sobel_base/:
+  - synth.json `ec7ec34a27ff3e6fed72883f335b5dc1c39f0ef71771d85607475c4e197bbfcf`;
+  - parity/tifffile_hashes.json `45449c014c537c81d437df85db7b19832998de1eacf097a4bfc938b3be635f17`;
+  - parity/build.json `aededfe7434a1979295dba574d551c66cb72ab0a48c89ce4237c84cac15cc3f9` (holds every cache npz
+    SHA-256);
+  - pairs_results.json `38330fe8cf7f21a561a656d49989957fd7691a58c7c936230c6bbc763135174d`;
+  - pairs.jsonl `79ab2e9e4df52b001b8529dba8bcad87cb48f4e142b7e4d9567a9a88280fbaf3`;
+  - tables.md `f43ceaf608947e8588c1aa56b672931df15c3b78e02afc707f5c3b5fa2ee37a5`;
+  - panels/panels.json `d2bcb65fc4f23d1dae751ab19466c07d0d2b195758b229bd62de6edd8ed93b2b`;
+  - panels/taiwei_cui_070.png `ac605d25df0fc2f8e9dd2baa067c73fac0a2fca5d654aa7fc99f8c9ae6b65f98`;
+  - panels/taiwei_cui_075.png `eb60953b453bdc2aa7a7fce1d68a76e55191637bac113392377c2afac51b7bee`;
+  - panels/taiwei_cui_084.png `dccb763e27a58b85d22e05a5707947fc20138b2a06f337f9fa38d416083fcfd0`;
+  - panels/acharya_mrudula_072.png `686a32d6b43a8b5530b712eb8d7bd373d37781c12a817a0af425d64f70749e36`;
+  - panels/acharya_mrudula_094.png `803904720dafd3c1dd4b124e5b0d12762257ed111e746bb0b3394848fd530487`.
+  - Caches: edge_pipeline/outputs/sobel_base/k{3,7,9}/ (240 npz + json, 6.1 GB).
+- **Stopped.** No adoption, and nothing downstream of the detector was changed.
