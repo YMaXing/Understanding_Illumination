@@ -1,0 +1,25 @@
+{
+ "id": "thin_veto_veto_w12_t0.3_all",
+ "params": {
+  "alpha": 0.06,
+  "tex": "cap",
+  "subtract": {
+   "kind": "isotropic",
+   "tol": 4
+  },
+  "material_veto": {
+   "test": "dark thin band at the material pixel (pol -1, beta >= 0.5, W <= w)",
+   "w": 12,
+   "tau": 0.3,
+   "scope": "all",
+   "stage": null
+  }
+ },
+ "base": "material_variants tol4_cap (manifest fbc2561d...)",
+ "reference": {
+  "kind": "registered veto masks",
+  "masks_dir": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/thin_veto/masks/veto_w12_t0.3_all",
+  "manifest": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/thin_veto/masks_sha256.txt",
+  "manifest_sha256": "2b0e16e4eef43eee0833db255e8f30e1d332fb3cb33e7b2c9faea3773f85e9ff"
+ }
+}
