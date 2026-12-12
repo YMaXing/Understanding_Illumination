@@ -5745,3 +5745,120 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - Each named pair: its calls at the top three settings; one plot at the top setting: left, b(t) with the reference
   window(s), the interior or bright side, ℓ, ℓ − m1 and ℓ + m2; right, the crop (2 Rp + 20 px square) with the pool
   tinted, the corridor edges, x and e.
+
+## Region merge threshold and a first material-linking layer (owner; diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** branch region-linking (from sobel-base 8c44b1c), worktree ../codebase-linking.
+  - Linking module: edge_pipeline/edge_pipeline/material_linking.py (label-free; OpenCV + numpy on image data; scipy
+    hierarchy on the per-region descriptor table only).
+  - Driver: edge_pipeline/tools/region_linking.py (metrics env).
+  - Outputs: edge_pipeline/outputs/region_linking/ (git-ignored; SHA-256 in DECISIONS.md). The sobel-base outputs
+    (region_sweep, combined_region, fold_regions) are read through read-only links and never written.
+- **Scope:** no change to the frozen default, its caches, the loss, the weights or the optimum. No test image.
+  **Nothing is adopted.**
+- **Decision scope:** val without 084 (c49faf1); val with 084 beside every number. Choices on train, confirmed on val
+  without 084.
+- **Scopes:** train; val without 084 (decision); val; the 42; the 38 (all 80 as information).
+- **Bootstrap:** image bootstrap, 2000 resamples, numpy default_rng(0), paired against the reference named in each
+  part. Shares are ratios of sums over images.
+- **Annotations never feed linking.** Group maps are written label-free with a SHA-256 manifest before any labelled
+  readout.
+
+### Common readout definitions (as the region sweep)
+
+- Pairs: annotations-v1.1, kinds m, b, i, s lit (lit-lit), s shadow (dark-dark), d with material = same
+  (same-material).
+- **A patch's label** at region level: the most frequent region label over its (2r + 1)² square (clipped; ties to the
+  smaller label). **At group level:** the region labels are mapped to their groups and the most frequent group label
+  is taken (pixel counts summed per group; ties to the smaller group label).
+- m and b: separated = the two patches' labels differ; i, lit-lit, dark-dark, same-material: together = equal. m + b
+  pooled is also reported.
+- **net** = Δ m separated + Δ i together (equal weight, the region sweep's net), with a paired CI.
+- Over-segmentation: median regions per image and median region size (px); at group level also median groups per
+  image, singleton share (regions in one-region groups / all regions, ratio of sums) and the median group size (number
+  of regions, pooled over all multi-region groups of the scope).
+
+### Part A: merge parameters
+
+- **The merge in configuration 3** is region builder v3's greedy additive edge contraction (GAEC, regions.merge_gaec;
+  the constrained merge with cannot-links was replaced in Phase 8b Part G) with the Phase 8f Part C soft score. On the
+  RAG of the S1 units it contracts the edge with the largest c = A − β·R − γ·T while c > 0. Its parameters:
+  - **β = 4.0** (`beta`): weight of the repulsion R_uv = covered boundary pixels (within r_b = 2 px of a material node
+    with p_mat ≥ 0.5, or of an occlusion edge when depth_edges_bound_regions is on);
+  - **γ = 0.5** (`score_gamma`): weight of the per-edge soft step-logit term T (the contour-score cache);
+  - **lo = 2.0** (`veto_threshold`): the appearance scale of the attraction A_uv = uncovered |Γ_uv| · max(0, 1 − d_uv /
+    lo), d_uv the ISD-aware level distance of the two units.
+  - Not merge parameters under GAEC (reported, not gridded): L_min 8 and φ 0.5 (keep_split, informational only),
+    appearance_veto (constrained merge only); alpha 0.06, floor 0.03 and the texture term of d_uv (the material
+    detector's D_μ form); h 0.5 and min_marker_area 16 (S1); r_b, tau_mat (coverage).
+- **Grid:** each of β, γ, lo × {0.75, 1.25, 1.5} of its value, one at a time (β 3, 5, 6; γ 0.375, 0.625, 0.75;
+  lo 1.5, 2.5, 3.0): 9 arms. 1.0 is the region candidate itself.
+- **Mechanism:** bundle-only rebuilds of the region candidate (α rule: cone 1.5° work folders if α_map < 4.7°, else
+  3.43°; depth_edges_bound_regions on), from each work folder's cfg_depth_default.yaml with the one parameter line
+  replaced, written to outputs/region_linking/merge/<arm>/.
+- **Parity (stop if it fails):** a ×1.0 rebuild by the same route equals the candidate's bundles (group_ids,
+  region/s2, region/s1_units) bit for bit on all 80.
+- **Readouts:** the common ones (regions = groups), against the region candidate at the default merge.
+- **Best merge setting** = the largest train net; ties to the smaller |multiplier − 1|, then β, γ, lo. It holds if its
+  net on val without 084 is > 0 with the CI excluding 0.
+
+### Part B: linking layer (tier 1)
+
+- **Place:** offline, after region building and before the loss. Every region gets a material group; unlinked regions
+  stay singleton groups (groups are non-connected labels, which the material loss already accepts).
+- **Inputs per image:** the region map (bundle group_ids); the canonical image (cv2 IMREAD_UNCHANGED, BGR → RGB) and
+  the canonical map ISD (unit, per pixel, positive component sum).
+- **Pixel fields:** valid = all channels in (0, 65000); ℓ = log max(I, 1); χ = ℓ − (ℓ·n) n with n the pixel's unit ISD
+  (3-vector in the pixel's own plane); b = channel mean of ℓ; g = |∇b| and θ = atan2(g_y, g_x) mod π from the k = 3
+  normalised Sobel kernels (cv2.getDerivKernels, BORDER_REFLECT_101) on the whole image.
+- **Interior:** valid pixels whose 5 × 5 window (Chebyshev radius 2, border replicated) holds one region label (the
+  region eroded by 2 px).
+- **Region descriptors (over the interior):** median ℓ (recorded, not used by tier 1); median χ (per component);
+  median b; σ_t = 1.4826 × MAD of g (floored at 1e-4); h = 8-bin histogram of θ on [0, π), weighted by g.
+- **Eligibility:** a region links only if its area (all pixels) ≥ A_min and it has ≥ 20 interior pixels (my
+  registered minimum); others stay singletons.
+- **Pair terms:** d_χ = ‖χ_a − χ_b‖; d_b = |b_a − b_b|; d_s = |log(σ_a / σ_b)|; d_h = 1 − cos(h_a, h_b) (1 if a
+  histogram is empty).
+- **Tier-1 candidate:** d_χ ≤ δχ and d_b ≤ δb and (if δt is set) d_s ≤ δt and d_h ≤ 0.3. δt none drops both texture
+  conditions. Links may join non-adjacent regions anywhere in the image.
+- **Grouping:** D = max(d_χ / δχ, d_b / δb, d_s / δt, d_h / 0.3) over the terms in use, so candidate ⇔ D ≤ 1.
+  Agglomerative clustering (scipy linkage, method average or complete) on D over the eligible regions; flat groups at
+  cophenetic distance ≤ 1 (fcluster, criterion distance, t = 1). Complete linkage: every pair in a group is a
+  candidate. Average linkage: every merge has mean D ≤ 1. No single linkage, no connected components.
+- **Grid:** δχ ∈ {0.02, 0.04}; δb ∈ {0.1, 0.2}; δt ∈ {none, 0.3, 0.6}; linkage ∈ {average, complete};
+  A_min ∈ {200, 500} px: 48 settings.
+- **Readouts (group level; every scope), against the region candidate without linking:** the common ones, plus
+  - **score = Δ same-material together + Δ (m + b) separated** (equal weight; shares; paired CI);
+  - information: the anchor shift. A region's anchor = the 95th percentile (numpy linear) of b (log I, the proxy for
+    log R) over its valid pixels; the group anchor = the same over the union of its regions' valid pixels. Per image,
+    the number of regions whose anchor moves by > 0.1 log units (median per image, total and share of regions).
+- **Choice rule (fixed now):** the top three tier-1 settings by train score; ties in grid order (δχ 0.02 before 0.04,
+  δb 0.1 before 0.2, δt 0.3, 0.6, none, complete before average, A_min 500 before 200). Each holds if its score on val
+  without 084 is > 0 with the CI excluding 0; val with 084 beside.
+- **Tier 2 (information only):** the top tier-1 setting with the brightness condition dropped. Per α tercile
+  (α_map < 4.70°, 4.70–7.20°, ≥ 7.20°; shadow_isd.json) and scope (train, val without 084, val, all 80): false links
+  (m + b pairs separated by the regions and together in groups), and Δ m + b separated, Δ i, Δ same-material,
+  Δ lit-lit, Δ dark-dark together, tier 1 beside tier 2.
+
+### Part C: linking on other region maps (cached maps only; nothing rebuilt)
+
+- **Region inputs:** the region candidate; frozen regions (region sweep φ 3.43 bundle); cone 1.5° everywhere and cone
+  2.0° everywhere (region sweep φ 1.5 / φ 2.0 bundles, depth option off as built); all folds τ 0.5 and concave folds
+  τ 0.5 (fold_regions all_t0.5_gnone / concave_t0.5_gnone); and Part A's best merge setting.
+- **Each** without linking and with each of Part B's top three settings.
+- **Readouts:** as Part B, against the region candidate without linking.
+
+### Spot checks
+
+- 075 painted lines t=1794166422173, t=1794166444532; postbox t=1794171635191, t=1794171617879; seams t=1794171590032,
+  t=1794171588342, t=1794166135247. 070 thin shadow t=1794176887209 and under the car t=1794165897383. 084 "upper rail
+  line" and "wall cast shadow", i and m: the share in the same group. Shown for the candidate unlinked and the top
+  three (Part B); per input at the top setting (Part C); per merge arm (Part A).
+- **The five m pairs most often falsely linked:** m pairs separated by the candidate's regions, ranked by the number
+  of the 48 tier-1 settings that put them in one group (descending; ties in image then annotation order).
+- **The five same-material pairs most often newly linked under the top setting:** same-material pairs separated by
+  the candidate's regions and together under the top setting, ranked by the same count.
+- **Crops** for those ten: 160 × 160 px around the pair midpoint (×2): the image (display only: /99th percentile,
+  γ 1/2.2), the candidate's regions, the top setting's groups; and the whole image with A's group red and B's blue
+  (magenta if the same). outputs/region_linking/B/crops/.
+- **Timing:** Part A one build timed first; linking wall time per image (fields, descriptors, linking) recorded.

@@ -11376,3 +11376,41 @@ confirmation.
 - **Export gate:** no detector changes. The ceiling mask changes the subtraction (4 px, as the candidate) and the
   region boundaries in-process only; no export consumes it. The frozen bit-equality test is rerun.
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Region merge threshold and a first material-linking layer (owner; REGISTRATION, before any labelled computation of this run; branch region-linking)
+
+- **Where:** branch region-linking, cut from sobel-base 8c44b1c, in worktree ../codebase-linking (two other runs use
+  sobel-base and confidence-sub; their working trees are not touched). Inputs outside git are symlinks with the same
+  targets as codebase-sobel's; sobel-base's own outputs (region_sweep, combined_region, fold_regions, …) are linked
+  read-only. This run writes only to edge_pipeline/outputs/region_linking/.
+- **Definitions, grids and readouts:** METRICS.md "Region merge threshold and a first material-linking layer".
+  Decision scope: val without 084 (c49faf1), val with 084 beside every number.
+- **Part A:** configuration 3's merge is GAEC (c = A − β·R − γ·T); its merge parameters are β 4.0, γ (score_gamma)
+  0.5 and lo (veto_threshold) 2.0. Each × {0.75, 1.25, 1.5}, one at a time, as bundle-only rebuilds of the region
+  candidate; a ×1.0 parity rebuild must equal the candidate bit for bit.
+- **Part B design (Yueren's planning notes):** region descriptors on the 2-px-eroded interior (median log RGB; χ
+  perpendicular to the per-pixel ISD; brightness b; texture σ of k = 3 |∇b| and an 8-bin orientation histogram).
+  Tier 1 requires d_χ ≤ δχ, d_b ≤ δb and texture (|log σ ratio| ≤ δt and 1 − cos ≤ 0.3); average or complete
+  linkage only. Grid (owner): δχ {0.02, 0.04} × δb {0.1, 0.2} × δt {none, 0.3, 0.6} × linkage × A_min {200, 500} = 48.
+- **Choice rule (fixed now):** top three tier-1 settings on train by score = Δ same-material together + Δ (m + b)
+  separated (equal weight), ties in grid order; reported on val without 084.
+- **Tier 2 (information only):** the top setting without the brightness condition; false links by α tercile.
+- **Part C:** the top three on cached region maps (candidate, frozen, cone 1.5° and 2.0° everywhere, all / concave
+  folds τ 0.5) and on Part A's best merge setting, against the candidate without linking.
+- **Choices of mine, registered:**
+  - The merge parameters gridded are β, γ and lo. L_min, φ and the appearance veto are inactive under GAEC; alpha,
+    floor and the texture term belong to the shared region distance (the cone line), h and min_marker_area to S1.
+  - Part A's best = the largest train net (Δ m separated + Δ i together); ties to the smaller |multiplier − 1|.
+  - χ is a 3-vector in the pixel's own plane, region median per component, Euclidean distance (as the ceiling run).
+  - The interior: a 5 × 5 single-label window on valid pixels. A region needs ≥ 20 interior pixels to link.
+  - σ_t = 1.4826 × MAD of |∇b| (floor 1e-4); the histogram is weighted by |∇b| on [0, π); an empty histogram counts as
+    1 − cos = 1.
+  - δt none drops both texture conditions (the σ ratio and the histogram).
+  - Grouping on D = the max of the normalised terms, flat groups at cophenetic distance ≤ 1, so complete linkage
+    keeps every in-group pair a tier-1 candidate; average linkage allows a non-candidate pair inside a group if the
+    mean D of each merge is ≤ 1.
+  - Anchor = 95th percentile of b (channel-mean log I) over valid pixels; moved = |group − region| > 0.1.
+  - Readouts at group level use the mode group label over each patch (region-sweep rule, lifted to groups).
+  - Spot-check ranking: the five m pairs by the number of the 48 settings that falsely link them; the five
+    same-material pairs among those newly linked by the top setting, by the same count.
+- **Nothing is adopted. Stop and report.**
