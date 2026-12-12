@@ -5569,3 +5569,75 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - the 084 groups;
 - the five fold-crossing m pairs and five fold-crossing i pairs whose same-region status changes in the most of the
   18 fold arms, with panel crops (regions of the candidate and of the top arm, 160 × 160 px around the pair).
+
+## Confidence-weighted material suppression on the discrete and continuous bases (owner; pair-level diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** worktree ../codebase-confsub, branch confidence-sub (off sobel-base aad7c0b).
+  - Code: illumination_edge/confidence_sub.py (log_chromaticity env).
+  - Outputs: illumination_edge/outputs/confidence_sub/ (git-ignored; SHA-256 in DECISIONS.md).
+  - The other outputs this run reads are linked read-only from ../codebase-sobel.
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image. Pair level only.
+  - **Nothing is adopted.**
+- **Decision scope:** val without 084 (c49faf1), with val with 084 beside it.
+- **Bootstrap:** image bootstrap, 2000 resamples, rng 0.
+- **The earlier attempt** (Phase 2a / 2b, cbase-p1) is summarised in DECISIONS.md, with how this run differs. No arm
+  here reproduces it exactly.
+
+### 1. Material confidence (owner's grids)
+
+- **Strength maps:** the material-trace replica (material_trace.pipeline), gated, run before any threshold:
+  - D_fine = the fine strength;
+  - D_coarse = the coarse strength upsampled to full resolution (stages' Sc);
+  - ridge = the fine pass's non-max-suppression mask (stages' nms) & valid.
+- **Normaliser:**
+  - **frozen:** the frozen replica.
+  - **cap+veto:** the capped replica, with the caps at the image medians of N, as tol4_cap. A ridge pixel is vetoed
+    (c = 0) iff it is a stage-A pixel and a dark thin band:
+    - stage A: a fine candidate under the cap but not under frozen, ((S·nms) > lo);
+    - dark thin band: the edge-profile sampler at the pixel along the k = 7 e_angle, on the unit map ISD, gives
+      polarity −1, β ≥ 0.5 and W ≤ 8.
+    - This is the discrete candidate's stage-A veto, applied to ridge pixels.
+- **Confidence on ridge pixels** (0 elsewhere): c = σ((D_fine − D0) / s), with D0 ∈ {2, 3, 4} and s ∈ {0.25, 0.5, 1.0}.
+  σ is the logistic.
+- **Coarse support** ∈ {none; c × σ((D_coarse − 2) / s)}.
+- **Spread:** c_spread(x) = max over ridge pixels y with |x − y| ≤ 3σd of c(y) · exp(−|x − y|² / 2σd²), σd ∈ {2, 3}
+  px (integer offsets).
+- **The grid:** 2 × 3 × 3 × 2 × 2 = 72 confidence maps. Ids: <frozen|capveto>_D<D0>_s<s>_<nocoarse|coarse>_sd<σd>.
+
+### 2. Bases (144 configurations)
+
+- **Discrete base:** relaxation = 0.95 · policy.kernel(dist_to(raw step), 2, 1). That is 1 − the configuration-3 weight
+  of the raw step mask with no subtraction: band r0 2, σ 1, floor 0.05. Then × (1 − c_spread).
+  - References: the discrete candidate (1 − w_cand, the continuous screen's discrete weights) and frozen configuration
+    3 (1 − w_illum_term).
+- **Continuous base:** relaxation = min(m · g · (1 − c_spread), 0.95), with k9, σ 0.1 and cos⁴⁶⁰ (the continuous screen's
+  definitions).
+  - Reference: k9_s0.1_cos460_cand_soft3, the same base with the candidate material's soft binary mask (σd 3).
+
+### 3. Readouts (as in the continuous screen; its code is reused)
+
+- **Per pair:** the max relaxation over the pixels within 1 px of the centre segment.
+- **AUC (i vs m)** with a CI, and its paired difference against the discrete candidate.
+- **ρ ∈ {0.3, 0.5, 0.7}:** i recall, m false relaxation, and the net against configuration 3, with paired CIs.
+- **Matched comparison:** at the discrete candidate's i recall at ρ 0.5, against the candidate's own m false relaxation
+  (negative = dominates).
+- **Thin-shadow i pairs relaxed.**
+- **Scopes:** train; **val without 084 (decision)**; val with 084; the 42; the 38.
+- **Train frontier** (AUC ↑, matched ↓) with val without 084 beside it.
+- **Top three per base, by train AUC and by train matched,** with the holds flags of the continuous screen:
+  - AUC: the difference against the candidate > 0 with the CI excluding 0;
+  - matched: < 0 with the CI excluding 0.
+- **Confidence against binary per base:**
+  - Take the best confidence configuration by train AUC and the best by train matched.
+  - Compare each with its base's binary reference: the discrete candidate for the discrete base, and
+    k9_s0.1_cos460_cand_soft3 for the continuous base.
+  - Paired image-bootstrap CI of the AUC difference and of the matched-Δ difference, on train and val without 084.
+
+### 4. Spot checks
+
+- **Configurations:** the top three per base, beside the references.
+- **Pairs:** 084 "upper rail line" and "wall cast shadow" (i, m); 070 t=1794176887209 and t=1794165897383; the 075
+  postbox, seams and painted lines; the five outside-084 thin shadows erased by tol4_cap.
+- **Panels:** per spot-check image, the weight map (1 − relaxation) of the top configuration per base (by train AUC),
+  beside its binary reference. Written to illumination_edge/outputs/confidence_sub/panels/.

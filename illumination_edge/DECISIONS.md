@@ -11346,3 +11346,71 @@ confirmation.
   - edge_pipeline/outputs/fold_regions/: results.json `d27882e6908cf142e9d3`, tables.md `4608d51be9f62f87790e`,
     timing.json `29ee8afe4d7d3c3fe8f5`.
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Confidence-weighted material suppression on the discrete and continuous bases (owner; REGISTRATION, before any labelled computation of this run; branch confidence-sub, worktree ../codebase-confsub)
+
+- **Worktree:** a new branch, confidence-sub, off sobel-base aad7c0b, in ../codebase-confsub. Another run is using
+  sobel-base, whose working tree is not touched.
+  - The environment links (log_chromaticity, metrics, image_data) and the output folders are linked read-only from
+    ../codebase-sobel.
+  - New outputs go only to illumination_edge/outputs/confidence_sub/.
+
+### Step 0: the earlier attempt, retrieved before any computation
+
+- **Phase 2a** (branch cbase-p1, worktree ../codebase-cbase):
+  - Registration commit 39811dc; results a4d705b, 2026-12-11.
+  - Code: illumination_edge/cbase_p2a.py. Outputs: ../codebase-cbase/illumination_edge/outputs/cbase_p2a/
+    (pairs_results.json `1b901dbb…`, gate.json `bb751463…`, check.json `882fe452…`, check/*.png).
+  - Definitions: METRICS.md "Phase 2a: confidence-weighted material subtraction on the frozen step edges".
+  - **Inputs:** material_edges.detect at its defaults; D_fine = fine_strength; D_coarse = coarse_strength
+    (upsampled). No NMS, hysteresis or length pruning.
+  - **The mapping:**
+    - s_mat = f · max(c, h);
+    - f = σ((D_fine − (2 + Δm)) / 0.5);
+    - c = the 7 × 7 box max of σ((D_coarse − (3 + Δm)) / 0.5);
+    - h = σ((D_fine − (8 + Δm)) / 1.0).
+  - **Where it was applied:**
+    - On the frozen raw step pixels: conf(p) = 1 − the max of s_mat over the 2 px disk.
+    - The H35-SB release rule was kept hard: conf = 1 on raw pixels near pre-release material that the release freed.
+    - Then e(x) = max over raw p of conf(p) · g(|x − p|) (the frozen fall-off), w_I = 1 − 0.95 e, and min with w_geom.
+  - **Settings:** Δm ∈ {−1, −0.5, 0, +0.5, +1}.
+  - **Read-out:** the Phase 1b pair labels and zones, |s(4)|-weighted, at θ ∈ {.75, .5, .25}. Harm was read with
+    geometry.
+  - **Gate:** binary conf reproduced w_illum and w_union bit for bit on 80 / 80.
+  - **Result: NOT ADOPTED.** At every Δm and in both the 42 and the 38, harm fell by 2–15 points but recall fell by
+    2–16 points (CIs exclude 0). For example, Δm 0, the 42: recall −5.7, harm −9.9.
+  - **Why:** the logistic on the unthinned D map, dilated 2 px, puts material evidence next to many true shadow edges in
+    texture. The frozen detector keeps pixels out through NMS, hysteresis and length pruning, not its thresholds
+    alone.
+- **Phase 2b** (cbase-p1; registration 872d576, results 5f5a787; code illumination_edge/cbase_p2b.py):
+  - It compared, against a hard reference curve (frozen thresholds shifted by Δ ∈ {−1 … +2}):
+    - **soft-calibrated:** the 2a gate at Δm ∈ {+1, +1.5, +2, +3};
+    - **soft-structured:** permissive thinned contours, with confidence from mean strength (midpoint 2 + Δs) and length
+      (midpoint 10 px).
+  - **Result: NEITHER ADOPTED.**
+    - Soft-calibrated Δm +2 lay below the hard curve on the 42: −2.1 harm at frozen recall [−4.8, +0.1].
+    - On the 38, every soft point fell outside the hard curve's recall range.
+    - Soft-structured subtracted more than frozen, because its confidence saturated on long networks.
+- **How this run differs:**
+  1. Confidence lives on the fine NMS ridges, so it is thinned, unlike 2a's unthinned map. There is no H29 skip term,
+     no hard release rule and no length pruning.
+  2. A Gaussian spread (σd 2 or 3) replaces 2a's hard 2 px disk max.
+  3. Suppression multiplies the relaxation map (R × (1 − c_spread)), instead of weighting raw step pixels before the
+     fall-off.
+  4. It adds the cap + stage-A veto normaliser and an optional coarse-support factor σ((D_coarse − 2) / s), against 2a's
+     7 × 7 box at midpoint 3 + Δm.
+  5. It applies to the continuous base as well.
+  6. It uses the continuous screen's pair read-out (segment max, AUC, ρ, matched against the discrete candidate). There
+     is no geometry, because configuration 3 has geometry_term false.
+  - **No arm reproduces Phase 2a or 2b exactly,** so no reproduction check applies. The closest is discrete, frozen
+    normaliser, D0 2, s 0.5, coarse on; it differs in points 1–3.
+- **Definitions:** METRICS.md "Confidence-weighted material suppression on the discrete and continuous bases".
+  Decision scope: val without 084.
+- **Choices of mine, registered:**
+  - the stage-A veto on ridge pixels (a fine candidate under the cap but not under frozen, plus a dark thin band,
+    w 8);
+  - the spread support 3σd;
+  - the discrete base = configuration 3's band on the raw step mask with no subtraction;
+  - the continuous clip after suppression;
+  - the per-base "confidence against binary" comparison set (best by train AUC and best by train matched).
+- **Nothing is adopted. Stop and report.**
