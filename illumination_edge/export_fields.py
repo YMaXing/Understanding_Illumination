@@ -27,6 +27,16 @@ Per image: <out>/<stem>.npz (arrays below) and <stem>.json (gate results, input 
 Gate per image (in <stem>.json, all must be true): illum_final and material_final equal glossy_h35sb.run_image's
 h29_h35sb output bit for bit; the copied release equals glossy_h35sb.release_sb; the mirror's fine D equals
 boundary_strength's; the replayed step fill-in equals the raw mask; the rebuilt H29 stages equal material_h29.
+
+Versioned detector configuration (owner, 2026-12-12; DECISIONS.md "Export gate: versioned detector configuration").
+Every export records detector_config = {id, params, param_hash} in its json. Without --detector-config the configuration
+is the frozen one (id frozen_h29_h35sb, the material detector's cone factor alpha 0.06): the code path and the gate are
+exactly as before (bit-equality with glossy_h35sb.run_image). With --detector-config FILE (json: id, params {alpha},
+reference {masks_dir, manifest, manifest_sha256}) the material detector runs with that alpha through the same public
+functions, H35-SB and the subtraction stay frozen, and the gate compares the H29 / released material / illumination with
+the masks registered for that configuration (<masks_dir>/<stem>.npz keys m29, m1, illum), whose SHA-256 must appear in
+the registered manifest, itself pinned by manifest_sha256. A configuration file whose alpha is the frozen one is refused
+(use the default).
 """
 
 import argparse
@@ -55,8 +65,46 @@ COPY_SOURCE = dict(file="illumination_edge/glossy_h35sb.py", function="release_s
                    block_sha256="c24986b807dc1ae5320a777c096dc01886ca0f0db0d951bb442ce21e7d1d908d")
 
 
+FROZEN_ALPHA = 0.06
+FROZEN_CONFIG = dict(id="frozen_h29_h35sb", params=dict(alpha=FROZEN_ALPHA), reference=dict(kind="glossy_h35sb.run_image"))
+
+
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def param_hash(params):
+    return hashlib.sha256(json.dumps(params, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def load_detector_config(path):
+    """FROZEN_CONFIG if path is None; else the registered configuration, checked (alpha differs from the frozen one; the
+    reference manifest's SHA-256 equals the registered one)."""
+    if path is None:
+        return dict(FROZEN_CONFIG, param_hash=param_hash(FROZEN_CONFIG["params"]))
+    cfg = json.loads(Path(path).read_text())
+    a = float(cfg["params"]["alpha"])
+    if a == FROZEN_ALPHA:
+        raise SystemExit("a detector configuration with the frozen alpha must use the default (frozen) gate")
+    ref = cfg["reference"]
+    if sha(ref["manifest"]) != ref["manifest_sha256"]:
+        raise SystemExit(f"{ref['manifest']}: SHA-256 differs from the registered manifest_sha256")
+    return dict(cfg, kind="registered", param_hash=param_hash(cfg["params"]))
+
+
+def registered_masks(dcfg, stem):
+    """The configuration's registered m29 / m1 / illum for stem; the file's SHA-256 must be listed in the manifest."""
+    ref = dcfg["reference"]
+    p = Path(ref["masks_dir"]) / f"{stem}.npz"
+    listed = {}
+    for line in Path(ref["manifest"]).read_text().splitlines():
+        h, _, name = line.partition("  ")
+        listed[name.strip()] = h
+    key = f"./{Path(ref['masks_dir']).name}/{stem}.npz"
+    if listed.get(key) != sha(p):
+        raise SystemExit(f"{p}: not the registered file (manifest entry {key})")
+    z = np.load(p)
+    return z["m29"].astype(bool), z["m1"].astype(bool), z["illum"].astype(bool)
 
 
 def check_copy_source():
@@ -142,19 +190,21 @@ def step_fields(img, raw, probe):
     return out, checks
 
 
-def material_fields(img, isd):
+def material_fields(img, isd, alpha=FROZEN_ALPHA):
     import candidates_v2 as CV
     import walkthrough as WK
     ME = C.ME
     H, W = img.shape[:2]
+    frozen = alpha == FROZEN_ALPHA
     noise = ME.estimate_noise(img)
-    fine = ME.boundary_strength(img, isd, 4.0, 8, 0.06, 0.03, guard=1.5, noise=noise)
-    r = ME.detect(img, isd)
-    mat29, mat0 = CV.material_h29(img, isd)
-    fD, fmu, ftex, _ = WK.strength_components(img, isd, 4.0, 8, 0.06, 0.03, 1.5, noise)
+    fine = ME.boundary_strength(img, isd, 4.0, 8, alpha, 0.03, guard=1.5, noise=noise)
+    r = ME.detect(img, isd) if frozen else ME.detect(img, isd, alpha=alpha)
+    if frozen:
+        mat29, mat0 = CV.material_h29(img, isd)
+    fD, fmu, ftex, _ = WK.strength_components(img, isd, 4.0, 8, alpha, 0.03, 1.5, noise)
     small = cv2.resize(img.astype(np.float32), (W // 2, H // 2), interpolation=cv2.INTER_AREA)
     small_isd = cv2.resize(isd.astype(np.float32), (W // 2, H // 2), interpolation=cv2.INTER_AREA)
-    cD, cmu, ctex, _ = WK.strength_components(small, small_isd, 6.0, 8, 0.06, 0.03, 1.0, [(g / 4, r2 / 4) for g, r2 in noise])
+    cD, cmu, ctex, _ = WK.strength_components(small, small_isd, 6.0, 8, alpha, 0.03, 1.0, [(g / 4, r2 / 4) for g, r2 in noise])
     up = lambda x: cv2.resize(x.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
     support = cv2.dilate(r["coarse_edges"].astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
     S, T = fine["strength"], fine["theta"]
@@ -168,6 +218,8 @@ def material_fields(img, isd):
     ln = np.bincount(lab.ravel(), minlength=n + 1)
     ln[0] = 0
     rebuilt29 = pre & (ln >= CV.PARAMS["min_len"])[lab]
+    if not frozen:                      # material_h29 has alpha 0.06 built in: its stages are the ones rebuilt above
+        mat29, mat0 = rebuilt29, r["edges"]
     out = dict(fine_D=S.astype(np.float32), fine_theta=T.astype(np.float32), fine_Dmu=fmu, fine_Dtex=ftex,
                coarse_D=r["coarse_strength"].astype(np.float32), coarse_Dmu=up(cmu), coarse_Dtex=up(ctex),
                fine_nms=fnms, coarse_edges=r["coarse_edges"].astype(bool), coarse_support=support,
@@ -221,15 +273,22 @@ def _one(job):
     gw = np.load(geom_p)["w"].astype(np.float32)
     probe_p = step_dir / f"{stem}_step.npz"
     probe = np.load(probe_p)
-    ref = GS.run_image(img, isd, raw, gw)
-    il_ref, m_ref, _ = ref["h29_h35sb"]
+    dcfg = job[8] if len(job) > 8 and job[8] else load_detector_config(None)
+    frozen = dcfg["id"] == FROZEN_CONFIG["id"]
+    if frozen:
+        ref = GS.run_image(img, isd, raw, gw)
+        il_ref, m_ref, _ = ref["h29_h35sb"]
+        m29_ref = ref["h29"][1]
+    else:
+        m29_ref, m_ref, il_ref = registered_masks(dcfg, stem)
     st_, st_chk = step_fields(img, raw, probe)
-    mt_, mt_chk, mat29 = material_fields(img, isd)
+    mt_, mt_chk, mat29 = material_fields(img, isd, float(dcfg["params"]["alpha"]))
     h_, h_chk = h35_fields(img, isd, raw, mat29, gw)
-    gate = dict(illum_equals_run_image=bool(np.array_equal(h_["illum_final"], il_ref)),
-                material_equals_run_image=bool(np.array_equal(h_["material_final"], m_ref)),
-                h29_equals_run_image=bool(np.array_equal(mat29, ref["h29"][1])),
-                **{k: v for k, v in {**st_chk, **mt_chk, **h_chk}.items() if isinstance(v, bool)})
+    sfx = "run_image" if frozen else "registered"
+    gate = {f"illum_equals_{sfx}": bool(np.array_equal(h_["illum_final"], il_ref)),
+            f"material_equals_{sfx}": bool(np.array_equal(h_["material_final"], m_ref)),
+            f"h29_equals_{sfx}": bool(np.array_equal(mat29, m29_ref)),
+            **{k: v for k, v in {**st_chk, **mt_chk, **h_chk}.items() if isinstance(v, bool)}}
     gate["raw_without_scale_zero"] = st_chk["raw_without_scale"] == 0
     arrays = {f"step.{k}": v for k, v in st_.items()} | {f"mat.{k}": v for k, v in mt_.items()} | \
              {(f"geom.{k}" if k == "surfaces" else f"h35.{k}"): v for k, v in h_.items()}
@@ -241,7 +300,8 @@ def _one(job):
                 input_paths=dict(image=str(img_p), isd=str(isd_p), raw=str(raw_p), geom=str(geom_p), step_probe=str(probe_p)),
                 code={p: sha(C.CODEBASE / p) for p in ("illumination_edge/export_fields.py", "illumination_edge/walkthrough.py",
                                                        "illumination_edge/importance.py", "illumination_edge/dperp/defs.py")},
-                copy_source=COPY_SOURCE, npz_sha256=sha(Path(out) / f"{stem}.npz"))
+                copy_source=COPY_SOURCE, npz_sha256=sha(Path(out) / f"{stem}.npz"),
+                detector_config=dict(id=dcfg["id"], params=dcfg["params"], param_hash=dcfg["param_hash"], reference=dcfg["reference"]))
     (Path(out) / f"{stem}.json").write_text(json.dumps(info, indent=1))
     return stem, info["gate_pass"], [k for k, v in gate.items() if not v]
 
@@ -270,12 +330,15 @@ def cmd_run(a):
     bad_req = [s for s in (a.stems or []) if s in excl]
     if bad_req:
         raise SystemExit(f"refused (network test split): {bad_req}")
+    dcfg = load_detector_config(a.detector_config)
+    jobs = [tuple(j) + (None,) * (8 - len(j)) + (dcfg,) for j in jobs]
     with ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn")) as ex:
         res = list(ex.map(_one, jobs))
     for s, ok, bad in res:
         print(s, "gate PASS" if ok else f"gate FAIL {bad}", flush=True)
     log = dict(at=dt.datetime.now().isoformat(timespec="seconds"), version=VERSION, n=len(res), n_pass=sum(ok for _, ok, _ in res),
-               stems=[s for s, _, _ in res], manifest_sha256=sha(HERE / "frozen" / "h29_h35sb" / "MANIFEST.json"))
+               stems=[s for s, _, _ in res], manifest_sha256=sha(HERE / "frozen" / "h29_h35sb" / "MANIFEST.json"),
+               detector_config=dict(id=dcfg["id"], param_hash=dcfg["param_hash"]))
     Path(a.out).mkdir(parents=True, exist_ok=True)
     (Path(a.out) / "run_log.json").write_text(json.dumps(log, indent=1))
     if log["n_pass"] != log["n"]:
@@ -297,6 +360,9 @@ def main():
         q.add_argument(f"--{k}", required=True)
     q.add_argument("--out", required=True)
     q.add_argument("--workers", type=int, default=6)
+    for sp in (r, q):
+        sp.add_argument("--detector-config", default=None,
+                        help="registered detector configuration json (default: the frozen detector and its gate)")
     a = ap.parse_args()
     {"run": cmd_run, "paths": cmd_run}[a.cmd](a)
 

@@ -4880,3 +4880,82 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - new false material (i pairs not crossed by M1_0, crossed now);
   - Δ i recall and Δ m false-relaxation against F_0, with paired CIs;
   - train, val, val without 084, the 42, the 38.
+
+## Material-region outcomes for narrower ISD cones, Part B (owner; diagnostic only; registered 2026-12-12, before any Part B labelled computation)
+
+- **Where:** branch sobel-base; all code needed is on this branch.
+  - The export step is illumination_edge/export_fields.py. The region builder is configuration 3:
+    configs/phase8f/C/illum_only_regions_v3_soft_b4_g0.5.yaml through tools/e2e_optimum.py's stage functions.
+  - Driver: edge_pipeline/tools/region_sweep.py (metrics env; export in the log_chromaticity env; S1 in the edges env).
+  - Work root: edge_pipeline/outputs/region_sweep/ (git-ignored; SHA-256 in DECISIONS.md).
+  - The canonical configuration-3 cache (codebase training/outputs/phase7m/M/e2e_cfg3) and outputs/phase8f (the pinned
+    contour-score manifest and the score model) are read through read-only symlinks and never written.
+- **Scope:** no change to the frozen default, its caches, the loss, the weights or the optimum. No test image.
+  **Nothing is adopted.**
+
+### B1. Export gate change (see DECISIONS.md "Export gate: versioned detector configuration")
+
+- **Every export records** detector_config = {id, params, param_hash}.
+- **No --detector-config:** the frozen configuration (alpha 0.06). The code path and the gate are unchanged
+  (bit-equality with glossy_h35sb.run_image).
+- **--detector-config FILE** (illumination_edge/detector_configs/cone_phi{1.5,2.0,2.5,3.0}.json; alpha = tan φ):
+  - the material detector runs with that alpha;
+  - H35-SB and the subtraction stay frozen;
+  - the gate compares the H29 / released material / illumination with the masks registered for that configuration:
+    the cone sweep's masks, each file's SHA-256 listed in masks_sha256.txt, which is pinned by its own SHA-256
+    `ad9fe6d6…`.
+  - A file carrying the frozen alpha is refused.
+- **Unit tests** (illumination_edge/tests/test_export_gate.py):
+  - config loading and its refusals;
+  - the frozen branch on taiwei_cui_075 (gate passes; every export array equals the canonical export's);
+  - the registered branch (φ 2.0 passes; a φ 1.5 detector against φ 2.0's masks fails).
+- **Input check (done before registering):** the canonical cache's image, ISD and geom files equal Phase 1 step 6's
+  inputs on all 80, and the raw step `illum` arrays are equal on all 80. So the registered masks are valid references
+  for the canonical inputs.
+
+### B2–B3. Timing and grid
+
+- **Timing first:** one image through export, s1, v1bundle, rho, cscore and bundle, at a non-default cone.
+- **Grid:** φ ∈ {1.5°, 2.0°, 2.5°, 3.0°, 3.43° (current)}; hysteresis, H29 skip, H35-SB and subtraction unchanged.
+  - If the full grid is estimated at over 60 minutes, {2.0°, 2.5°, 3.43°} run first, and this is said.
+- **Region-builder settings unchanged** (configuration 3):
+  - depth_edges_bound_regions: false;
+  - linking: none (link false), so there are no linked groups and the region map is the bundle's group_ids
+    (= region/s2).
+- **Per image and cone:** a work folder with the runner's layout (e2e_optimum.paths).
+  - images, isd, det, probe and geom are links to the canonical cache;
+  - export and regions are per-cone shared folders;
+  - the stages export (with the configuration), s1 (s1_worker, h 0.5, marker area 16), v1bundle, rho, cscore and
+    bundle.
+- **The bundle at 3.43°:** the committed configuration-3 config with the pinned manifest, as e2e_optimum.c3_config.
+- **The bundle at the other cones:** e2e_optimum's own route for an image outside the pinned manifest: a work-folder
+  manifest equal to the pinned one but with this image's recomputed contour-score SHA-256, and a work-folder copy of
+  the config whose score_cache_sha256 names it. Neither tracked file is edited.
+
+### B4. Parity (stop if it fails)
+
+- At 3.43°, on all 80: the export arrays equal the canonical export's, and the bundle's group_ids, region/s2 and
+  region/s1_units equal the canonical bundle's, bit for bit.
+
+### B5. Readouts per cone (labelled)
+
+- **Pairs:** annotations-v1.1.
+- **A patch's region:** the most frequent group_ids label over its (2r + 1)² square, clipped to the image (every pixel
+  has a label ≥ 1; ties go to the smaller label).
+- **Readouts:**
+  - m and b pairs: separated = the two patches' regions differ;
+  - i pairs: continuous = the same region;
+  - s lit (lit–lit), s shadow (dark–dark) and d with material = same (same-material): kept together = the same region;
+  - per image: the number of regions and the median region size (px), as an over-segmentation check.
+- **Shares** are ratios of sums over images, with image-bootstrap CIs (2000, rng 0).
+- **Primary (fixed now):**
+  - on val, against 3.43°: Δ m separation and Δ i continuity, with paired CIs, and their equal-weight sum Δsep + Δcont
+    (paired CI);
+  - train beside it; also val without 084, the 42 and the 38.
+- **Information:** the same Δs by α terciles (< 4.70°, 4.70–7.20°, ≥ 7.20°; per-image α as before).
+
+### B6. Spot checks (per cone; same region or not)
+
+- **Pairs:** 075 painted lines t=1794166422173 and t=1794166444532; postbox t=1794171635191 and t=1794171617879;
+  seams t=1794171590032, t=1794171588342 and t=1794166135247; 070 t=1794176887209 and t=1794165897383.
+- **084 groups:** "upper rail line" and "wall cast shadow", i and m: the share in the same region.

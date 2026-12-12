@@ -10613,3 +10613,45 @@ confirmation.
   - **Minimum length** relaxes the detector's own two length filters, not H35-SB's.
 - **The frozen detector is not edited.** The replica is gated bit for bit against it.
 - **Stop and report** after Part B.
+
+## 2026-12-12: Export gate: versioned detector configuration (owner request; CODE CHANGE to illumination_edge/export_fields.py; branch sobel-base)
+
+- **Reason:** measuring region outcomes for narrower material-detector cones (Part B) needs exports from a changed
+  detector. The old gate required bit-equality with the frozen run_image, which any other detector fails by design.
+  The owner asked for a deliberate, narrow change.
+- **The change:**
+  - Every export now records detector_config = {id, params, param_hash} in its json, and the run log records id and
+    param_hash.
+  - **Default (no --detector-config):** id frozen_h29_h35sb, alpha 0.06. The same calls (CV.material_h29, ME.detect
+    defaults) and the same gate keys and checks (bit-equality with glossy_h35sb.run_image). It must still pass exactly
+    as before.
+  - **--detector-config FILE:**
+    - the material detector's alpha is passed to boundary_strength, detect and the mirrors;
+    - H29's stages are the export's own rebuilt stages (material_h29 has 0.06 built in);
+    - H35-SB and the subtraction are frozen;
+    - the gate keys are *_equals_registered, comparing with the masks registered for that configuration (each file's
+      SHA-256 listed in a manifest pinned by its SHA-256);
+    - a configuration carrying the frozen alpha is refused.
+  - **Unchanged:** the export VERSION ("1.0"), the frozen-manifest check, the copy-source check and the test-split
+    refusal.
+- **Registered configurations:** illumination_edge/detector_configs/cone_phi{1.5,2.0,2.5,3.0}.json. alpha = tan φ, the
+  same float the cone sweep used. The reference is outputs/cone_sweep/masks/phi{φ}_h1.0 with manifest masks_sha256.txt
+  `ad9fe6d6…`.
+- **Tests:** illumination_edge/tests/test_export_gate.py, 3 passed (metrics env):
+  - config loading and its refusals;
+  - the frozen branch on taiwei_cui_075: gate passes, every export array equals the canonical configuration-3
+    export's;
+  - the registered branch: φ 2.0 passes; a φ 1.5 detector against φ 2.0's masks fails on the *_registered keys.
+- **Not changed:** e2e_optimum.py, e2e_batch_worker.py (they call the default path), the frozen files, every existing
+  export and cache.
+
+## 2026-12-12: Material-region outcomes for narrower cones, Part B (owner; REGISTRATION, before any Part B labelled computation; branch sobel-base)
+
+- **Definitions and the primary readout:** METRICS.md "Material-region outcomes for narrower ISD cones, Part B",
+  items B1–B6.
+- **The region builder:** configuration 3 with linking off (no groups) and depth edges not bounding regions, both as
+  frozen. All code is on this branch.
+- **Inputs:** the canonical configuration-3 cache and outputs/phase8f are reached through read-only symlinks.
+- **Bundle pinning:** for non-default cones the bundle uses e2e_optimum's own unpinned-image route, a work-folder
+  manifest and config copy naming the recomputed contour-score file. No tracked config is edited.
+- **Parity at 3.43° is gated first.** Nothing is adopted.
