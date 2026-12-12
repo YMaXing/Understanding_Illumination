@@ -5466,3 +5466,106 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **Panels:** one per spot-check image (084, 070, 075, baskar_akilan_013, visaria_keval_069, amir_adnan_071). Each
   shows the illumination weight map of the top train-AUC configuration and of the discrete candidate, side by side
   (OpenCV), in illumination_edge/outputs/continuous_screen/panels/.
+
+## Folds (convex / concave) as material-region boundaries on top of the region candidate (owner; diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** branch sobel-base.
+  - illumination_edge/fold_sign.py (Stage 1; log_chromaticity env);
+  - edge_pipeline/tools/fold_regions.py (Stage 2; metrics env; bundle-only rebuilds as region_variants.depth_one).
+  - Outputs are in illumination_edge/outputs/fold_sign/ and edge_pipeline/outputs/fold_regions/ (git-ignored; SHA-256
+    in DECISIONS.md).
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image.
+  - **Nothing is adopted.**
+- **Decision scope:** val without 084 (c49faf1), with val with 084 beside it.
+- **Bootstrap:** image bootstrap, 2000 resamples, rng 0.
+
+### Physics (owner, registered)
+
+- **Depth (occlusion) edges:** the near and far sides are different surfaces, usually of different materials.
+- **Folds:** two faces of one surface.
+  - Convex folds (outside corners) are usually one material.
+  - Concave folds (wall meets ground, curb meets road) are often junctions of two materials.
+- **Across any fold the direct-light angle changes,** so an ISD-aligned step there is expected shading. Material
+  evidence across a fold must be chromatic.
+
+### Channels (geom_v1_1, the step-6 inputs; 378 × 504 geometry grid, upsampled nearest to full resolution where needed)
+
+- **Depth edge** = depth_w_net < 0.5.
+  - The region option itself uses depth_edge_mask (bool, the accepted occlusion edges), unchanged in Stage 2.
+- **Fold pixel** = fold_w_net < 0.5, excluding depth edges. fold_w_net has floor 0.215, and there is no binary fold
+  output.
+- **Laplacian only** = laplacian_w_net < 0.5, not a depth edge and not a fold pixel.
+- **D** = the depth map (float32, same grid).
+
+### Stage 1a: fold sign
+
+- **The fold normal n at a fold pixel:** the dominant eigenvector of the structure tensor of fold_strength (cv2.Sobel
+  3 × 3; tensor smoothed with a Gaussian, σ = 2 grid px). The across-ridge direction.
+- **Chord test:**
+  - k ∈ {3, 6} full-resolution px, converted to the grid as k × 504 / W_full. ε ∈ {0.002, 0.005}.
+  - D± = D at x ± k n (cv2.remap, linear); mid = (D+ + D−) / 2.
+  - D(x) − mid > ε D(x) → **concave** (the fold line is farther); mid − D(x) > ε D(x) → **convex**; else
+    **undecided**. Also undecided if any of the three samples is non-finite.
+- **Per image:** the shares of fold pixels in each class, per (k, ε).
+- **Panels** (chosen now, label-free): taiwei_cui_075, taiwei_cui_070, and the train image (other than those two) with
+  the most fold pixels. Each panel is the image with the fold sign overlaid (concave red, convex blue, undecided
+  yellow), at the chosen (k, ε).
+
+### Stage 1b: composition
+
+- **Classes:** depth edge, concave fold, convex fold, undecided fold, Laplacian only.
+- **A pair crosses a class** iff near_segment (centre rule, 1 px) hits that class's full-resolution mask. The classes
+  are not exclusive.
+- **Per class and per (k, ε):** counts of m, b, i, s_lit, s_shadow and d_same pairs (region-sweep kinds), and the share
+  of m + b among m + b + i.
+- **Scopes:** train and val without 084. Rough: annotators chose where to place pairs.
+
+### Stage 1c: chroma across folds
+
+- **Pairs:** fold-crossing m + b and i pairs.
+- **Colour score at the crossing:** the max of the frozen detector's mat.fine_Dmu (the canonical configuration-3
+  export) over the pair's band pixels within 2 px of the crossed fold class.
+- **d_perp:** the max over the same pixels of ‖v − (v·n) n‖ from the Sobel-base k = 7 v and the unit map ISD.
+- **AUC (m + b against i)** of each, with a CI, for concave and convex separately, on train and val without 084.
+
+### Stage 1d: the choice rule (fixed now)
+
+- On train, choose the (k, ε) with the largest m + b share among concave-crossing pairs minus that among
+  convex-crossing pairs. Ties go to the smaller k, then the smaller ε.
+
+### Stage 2: region builds at the chosen (k, ε)
+
+- **The base is the region candidate:** the α rule (cone 1.5° if α_map < 4.7°, else 3.43°) + depth_edges_bound_regions
+  (the option's default). These are the combined-region-arm bundles.
+- **References:** frozen regions; the candidate with no folds.
+- **Fold boundary sets:** {concave, convex, all folds} × fold_w_net threshold τ ∈ {0.25, 0.5}.
+  - Folds are classified as in 1a.
+  - "All" = all fold pixels below τ, including undecided.
+- **Chroma gate g ∈ {none, 1, 2}:** a fold pixel bounds regions only if the arm's own export's mat.fine_Dmu there is
+  ≥ g (fold pixels upsampled nearest to full resolution).
+- **Information only:** Laplacian-only boundaries at τ ∈ {0.25, 0.5}.
+- **Mechanism:** the boundary mask is OR-ed into the occlusion mask that pipeline.region_inputs hands the builder,
+  in-process (as the rescue run's 2b), with depth_edges_bound_regions on. Covered = within r_b (2) of it.
+- **Arms:** 18 fold + 2 Laplacian. Bundle-only rebuilds from the candidate's work folders, using their depth-on
+  config copies.
+- **Timing:** one build is timed first. If all builds are estimated at over 90 minutes, the convex arms are dropped,
+  and this is said.
+- **Readouts (as in the region sweep):**
+  - m and b separated; i, lit-lit, dark-dark and same-material together; median regions per image;
+  - net = Δ m separated + Δ i together, against the candidate with no folds and against frozen, with CIs.
+- **Fold pairs:** pairs crossing any fold pixel (fold_w_net < 0.5, not depth): m + b separated and i together, per
+  arm.
+- **Scopes:** train; **val without 084 (decision)**; val with 084; the 42; the 38.
+- **Train frontier** (Δ m separated ↑, Δ i together ↑, against the no-fold candidate) with val without 084 beside it.
+  **The top three by train net** (against the no-fold candidate), and whether each holds on val without 084.
+- **Over-segmentation:** configuration 3 has no linking, so region counts and same-material together are reported
+  explicitly.
+
+### Spot checks (top three)
+
+- 075 pairs crossing a fold or depth edge (the curb and road-edge proxy; the pairs are listed);
+- 070 t=1794165897383 (under the car);
+- the 084 groups;
+- the five fold-crossing m pairs and five fold-crossing i pairs whose same-region status changes in the most of the
+  18 fold arms, with panel crops (regions of the candidate and of the top arm, 160 × 160 px around the pair).

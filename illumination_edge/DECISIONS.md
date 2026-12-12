@@ -11249,3 +11249,36 @@ confirmation.
   - timing.json `37c0e35dac28e05f5243`;
   - discrete/gate.json `b4fef6245bac067d66c8`.
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Folds as material-region boundaries on top of the region candidate (owner; REGISTRATION, before any labelled computation of this run; branch sobel-base)
+
+- **Step 0 (read before registering):**
+  - **The region option** depth_edges_bound_regions uses geom.depth_edge_mask: a boolean of accepted occlusion edges
+    on the 378 × 504 geometry grid, nearest-upsampled (pipeline.region_inputs). A region-graph boundary pixel within
+    r_b = 2 px of it counts as covered.
+  - **Channels:** geom_v1_1 stores, per channel, a soft weight and a strength, as float16 on the same grid.
+    - depth: depth_w_net (floor 0.05), depth_strength, depth_dZ, depth_q_over_s and the bool depth_edge_mask;
+    - fold: fold_w_net (floor 0.215), fold_strength in [0, 1] and fold_r_n;
+    - Laplacian: laplacian_w_net, laplacian_strength, laplacian_q and laplacian_L_over_rho;
+    - also n_hat, normal_valid, sigma_theta, the depth map D (float32), sky_mask, w_net = min(depth, fold) and the
+      full-resolution w.
+  - **There is no binary fold or Laplacian output,** so thresholds are on the w_net channels.
+  - **Label-free coverage (all 80, medians):** fold_w_net < 0.25 covers 3.8 % of pixels and < 0.5 covers 4.8 %; 70 of
+    80 images have folds. About 10 % of fold pixels are also depth edges. laplacian_w_net < 0.5 covers 19 %.
+- **Definitions:** METRICS.md "Folds (convex / concave) as material-region boundaries on top of the region
+  candidate". Decision scope: val without 084.
+- **Grids (owner):** k ∈ {3, 6} px and ε ∈ {0.2 %, 0.5 %}; {concave, convex, all} × τ {0.25, 0.5} × g {none, 1, 2}, plus
+  Laplacian-only at the two τ.
+- **Choices of mine, registered:**
+  - the fold normal from the fold_strength structure tensor (σ 2 grid px);
+  - k in full-resolution px, converted to the grid;
+  - fold and Laplacian pixel = w_net < 0.5, with depth excluded;
+  - the colour score = mat.fine_Dmu, the material detector's colour term after its normaliser;
+  - the 1c crossing pixels = band pixels within 2 px of the class;
+  - the 1a panel images: 075, 070, and the train image with the most fold pixels, chosen without pairs;
+  - the boundary mechanism: OR into the occlusion mask in-process;
+  - the 075 "curb / road edge" proxy: pairs crossing a fold or depth edge;
+  - the "changes most" spot-check rule.
+- **Export gate:** no detector changes in this run. The candidate's detectors (frozen; cone φ 1.5) use exports that
+  already passed the gate. The frozen bit-equality test is rerun.
+- **Nothing is adopted. Stop and report.**
