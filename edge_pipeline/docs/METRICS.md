@@ -3927,3 +3927,166 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - Each pair in those two groups gets one row in the JSON. A summary per group × type gives n, and the median s,
     cosθ and d_perp per k.
   - The reading of the two names is mine; the owner may redefine them.
+
+## Edge-profile cue on the Sobel-base caches: thin-shadow-aware, after cast-shadow physics (BIDR) (owner; cache-only diagnostic; registered 2026-12-11, before any labelled computation)
+
+- **Where:** branch sobel-base, worktree ../codebase-sobel. Library edges/edge_profile.py (OpenCV and numpy only on
+  image data); driver illumination_edge/edge_profile_run.py (log_chromaticity env).
+  - Outputs: illumination_edge/outputs/edge_profile/ (git-ignored; SHA-256 in DECISIONS.md).
+- **Scope:** the default, the loss, the weights and the optimum are not touched. The 80 train + val images only; no
+  decision rule, no adoption.
+- **Inputs:** the image (sobel_base.load_rgb, log I = log(max(I, 1)) float32), the unit ISD map (sobel_base.load_isd)
+  and the Sobel-base caches k = 3, 7, 9 (version 1.0, SHA-256 checked on read).
+- **Pair annotations never feed a descriptor or D_full.** They are read only after every D_full is computed and
+  written (D_full is computed in a separate, label-free step, `dfull`).
+
+### 1. Profile at a point x (pixel centre, row y, column x)
+
+- e = (cos t_e, sin t_e), with t_e = the k = 7 cache's `e_angle` at x (x = column, y = row). n = the unit ISD at x,
+  constant along the profile.
+- **Samples:** t ∈ {−12, −11.5, …, 12} px (49 samples) at (x + t·cos t_e, y + t·sin t_e).
+  - Each channel of log I is sampled with cv2.remap(INTER_LINEAR, BORDER_REFLECT_101), with float32 maps in chunks of
+    ≤ 30,000 points.
+  - cv2's bilinear remap quantises the sub-pixel position to 1/32 px.
+- **Profiles:** the 3-channel profile P(t) (kept), and the scalar profile p(t) = P(t)·n.
+- The sign of e is arbitrary. Every descriptor below is invariant to t → −t.
+
+### 2. Descriptors (continuous; no threshold in any of them)
+
+- **Flank levels:** L = the median of p over t ∈ [−12, −8] (9 samples); R = the median over [8, 12].
+- **Depth:** c = max p − min p over all 49 samples.
+- **Deviation:** ℓ(t) = (L + R)/2 + (R − L)·t/20, the straight line through (−10, L) and (10, R). δ(t) = p(t) − ℓ(t).
+  - t\* = the sample in |t| ≤ 8 with the largest |δ| (the first, if tied). D\* = δ(t\*).
+- **Band index:** β = |D\*| / (|D\*| + |R − L|). NaN only if both are exactly 0.
+  - Calibration, from the definition: a linear ramp gives 0, an equal-flank band gives 1, and an ideal sharp step at
+    t = 0 gives 1/3 (its foot deviates by |R − L|/2). The synthetic table (item 6) reports β for blurred steps and
+    bands.
+- **Polarity:** sign(D\*): −1 is a dark band (or dark foot), +1 a bright one. 0 only if D\* = 0.
+- **Band width W:** the FWHM of g(t) = sign(D\*)·δ(t) around t\*.
+  - Starting at t\*, the contiguous run of samples with g ≥ |D\*|/2, over the whole profile [−12, 12]. Both ends are
+    linearly interpolated at |D\*|/2.
+  - A run that reaches t = ±12 is censored, flagged and kept as a lower bound.
+  - It is computed everywhere and reported only where β ≥ 0.5 (an analysis filter).
+- **Edge width w_e:** the profile is split at t\* into two transitions.
+  - Left: from L to p(t\*) over [−12, t\*], amplitude a_l = |p(t\*) − L|. Right: from p(t\*) to R over [t\*, 12],
+    amplitude a_r = |R − p(t\*)|.
+  - **Width of one transition from level a to level b:**
+    - y = sign(b − a)·(p − a) along the transition, and m(t) = the running maximum of y from its start;
+    - u10, u90 = the first t at which m reaches 0.1·|b − a| and 0.9·|b − a|, linearly interpolated between samples (the
+      start sample if it is already there);
+    - the width is u90 − u10, in px. NaN if |b − a| = 0.
+  - **w_e = (a_l·w_l + a_r·w_r) / (a_l + a_r)**, the amplitude-weighted mean of the two transitions' widths.
+    - For a band with equal flanks it is the mean of both (a_l = a_r).
+    - For a step it is that step's own transition, because the deviation's extremum sits at the step's foot or
+      shoulder and the other side has (almost) no amplitude.
+    - NaN if a_l + a_r = 0.
+- **Depth ratio:** q = c / D_full of the image (item 3).
+- **Sharpness ratio:** r = |v|_{k=3}(x) / |v|_{k=9}(x), read from the caches at the pixel x. NaN if |v|_{k=9} = 0.
+  - Calibration (Sobel-base synthetic): 1.83 for an ideal sharp step, about 1 for a wide ramp.
+
+### 3. D_full per image (label-free, from the image and the caches only; the owner's picks, not tuned)
+
+- **Candidates:**
+  - every pixel with finite k = 7 cosθ at or above the image's 90th percentile of finite k = 7 cosθ (its top decile);
+  - whose profile (item 1) is step-like, β < 0.5;
+  - and has w_e ≥ 4 px (wide, cast-shadow-like).
+- **D_full** = the |v|_{k=7}-weighted 75th percentile of the candidates' depth c.
+  - Weighted percentile: sort c ascending; D_full is the first c at which the cumulative weight reaches 0.75 of the
+    total.
+  - NaN if there is no candidate.
+- **Written** to dfull.json (per image: D_full, the number of candidates, the cosθ cutoff, the weight sum) before any
+  annotation file is opened.
+- **Validation (labelled; validation only):**
+  - Per i pair (annotations-v1.1), with the lit end from the pair's `lit_end`:
+    - the patch means of log I over valid pixels (0 < I < 65000 in every channel) of the (2r + 1)² squares, clipped
+      to the image;
+    - n̄ = the normalised mean of the unit ISD over both patches' valid pixels;
+    - diff = (mean_lit − mean_dark)·n̄.
+  - Per image, m_i = the median diff over its i pairs, and the number of i pairs.
+  - Reported:
+    - the per-image table (D_full, m_i, n_i, set, split, glossy pool);
+    - Pearson and Spearman correlations of D_full with m_i over the images with both, for the 42 and the 38 and all 80;
+    - median log(D_full / m_i).
+  - **Information:** the same against |ρ_K1|, Phase 8d's label-free shadow depth (codebase-prep-8a
+    edge_pipeline/outputs/phase8d_rev/rho/<stem>.json, read-only, SHA-256 recorded).
+
+### 4. Pair evaluation (labelled; the 80)
+
+- **Pairs:** annotations-v1.1, types i, m and b.
+- **x:** the k = 7 argmax pixel of the Sobel-base sampler (m_confusion.seg_hits centre rule, first maximum).
+  - Gate: x equals `at7` of outputs/sobel_base/pairs.jsonl for every pair.
+  - All descriptors are computed at x.
+- **Colour-ambiguous subset:** i and m pairs with k = 7 cosθ at x ≥ the median k = 7 cosθ of that scope's m pairs.
+  - The median is per scope, so each scope has its own subset.
+  - b pairs are reported separately: all b pairs, and the b pairs at or above the same cutoff.
+- **AUC, i positive against m, on the subset per scope.**
+  - Each score is oriented as BIDR predicts, so AUC > 0.5 means the predicted way:
+
+    | score | predicted for i |
+    |---|---|
+    | −r | softer edges |
+    | +w_e | wider edges |
+    | −polarity, β ≥ 0.5 pairs only | dark bands |
+    | −\|log q\| | depth near the cap |
+    | −max(0, log q) | not deeper than the cap |
+    | +β | no prediction; raw |
+
+  - Mann–Whitney, ties count ½. NaN scores are excluded and counted.
+  - Image bootstrap CI: 2000 resamples, numpy default_rng(0).
+- **Logistic regression (a bound on what the descriptors carry jointly, not a detector):**
+  - Features: [log r, w_e, β, β·polarity, log q, |log q|]. Pairs with any non-finite feature are excluded and
+    counted.
+  - Standardised by the training subset's mean and SD (population SD, as StandardScaler).
+  - L2-penalised logistic regression with C = 1 and an unpenalised intercept, minimising ½‖w‖² + C·Σ log-loss (the
+    scikit-learn default objective). Solved by Newton's method to a gradient norm < 1e-10. scikit-learn is not
+    installed; this is numpy.
+  - Fit on the train scope's subset (i = 1, m = 0). AUC on the val, val-without-084, val ∩ the 42 and val ∩ the 38
+    subsets; the training AUC as information.
+  - Coefficients are reported standardised and in original units (w_j / sd_j; intercept b − Σ w_j·mean_j / sd_j).
+- **Scatter, one PNG per scope:**
+  - w_e (x) against log q (y), on the colour-ambiguous subset;
+  - i in blue #257de0, m in orange #f47230 (the reference palette's categorical slots 1 and 2);
+  - circle for a band (β ≥ 0.5), square for a step;
+  - a legend, a recessive grid, a dashed line at log q = 0. Drawn with cv2.
+  - Points with non-finite coordinates are dropped and counted in the title.
+- **Scopes:** the 42, the 38, train, val, val without taiwei_cui_084, all 80 (information).
+
+### 5. Thin stratum (analysis thresholds only)
+
+- **Thin:** β ≥ 0.5 and W ≤ 8 px, with W not censored.
+- Per scope, for i and m (all pairs, and the colour-ambiguous subset):
+  - counts;
+  - the quantiles (10, 25, 50, 75, 90) of r, w_e, β, W, c, q and log q;
+  - the shares with polarity −1, with q > 1.5, with |log q| ≤ log 1.5, and with q < 1/1.5.
+- **BIDR-consistent (analysis):**
+  - polarity −1, and
+  - either |log q| ≤ log 1.5 (a full shadow), or q < 1/1.5 with w_e ≥ W/2 (a shallow band whose edges take at least
+    half its width: soft, rounded).
+- Reported: its share among thin i and among thin m. A thin m band breaks it if it is bright (polarity +1), deeper than
+  1.5·D_full, or shallow with sharp edges.
+
+### 6. Synthetic calibration (label-free)
+
+- **Setup:** as Sobel base item 3, with ISD n0.
+- **Shapes:**
+  - steps of height 1 with 10–90 % width w ∈ {0, 2, 4, 8} px;
+  - dark bands of depth 1 with equal flanks: width (the FWHM of the band) ∈ {2, 4, 8} px, edge 10–90 % width ∈
+    {0, 2, 4} px;
+  - a step of height 1 plus such a band.
+- **At the profile centre:** β, polarity, W, w_e, c and r.
+
+### 7. Spot checks
+
+- **Pairs** (all descriptors, plus D_full and q):
+  - 070: i t=1794176887209 (thin shadow); t=1794165897383 (thin shadow under the car; type b in annotations-v1.1).
+  - 075: m t=1794166422173 and t=1794166444532 (asphalt against a painted line).
+  - 075: m t=1794171590032, t=1794171588342 and t=1794166135247 (manhole seams).
+  - 075: m t=1794171635191 and t=1794171617879 (postbox).
+  - 084: every i and m pair in check084_groups.py's group "upper rail line" (the verbatim group_of rule on the segment
+    midpoint).
+- **Profile plot,** one PNG per named pair and a grid per 084 group × type (cv2):
+  - p(t);
+  - L and R over their flank windows;
+  - the line ℓ(t);
+  - the full-shadow level max(L, R) − D_full;
+  - the descriptors in the title.

@@ -9985,3 +9985,33 @@ confirmation.
   - panels/acharya_mrudula_094.png `803904720dafd3c1dd4b124e5b0d12762257ed111e746bb0b3394848fd530487`.
   - Caches: edge_pipeline/outputs/sobel_base/k{3,7,9}/ (240 npz + json, 6.1 GB).
 - **Stopped.** No adoption, and nothing downstream of the detector was changed.
+
+## 2026-12-11: Edge-profile cue on the Sobel-base caches (owner; cache-only diagnostic; REGISTRATION, before any labelled computation; branch sobel-base)
+
+- **Why:** colour direction cannot separate lightness-like material edges from shadow edges here, because the ISDs lie
+  a median 6° from grey. This tests a non-colour cue instead: the 1D log-intensity profile across the edge, judged
+  against cast-shadow physics (BIDR):
+  - a depth cap D_full = log(1 + D/A) per image;
+  - sharp edges relative to the band width mean a full-depth shadow;
+  - a thin cast shadow is a dark band.
+- **Definitions:** METRICS.md "Edge-profile cue on the Sobel-base caches", items 1–7.
+- **ISD source (setup item 1; read-only check):**
+  - **How it is made:** the ViT ISD network (vit_12_linear.pth) runs on the linear image resized to 512 × 512
+    (INTER_AREA). Its output is L2-normalised per pixel (model_utils.predict), resized back with INTER_LINEAR,
+    renormalised (make_isd_and_logchroma.unit), and stored as unit × 65535 in float32.
+  - **No magnitude:** on all 80 maps the per-pixel norm is 65535.00 ± 0.01. The network's pre-normalisation norm is
+    discarded and was never stored. So the ISD map carries no magnitude and no full-shadow depth.
+  - **The one existing annotation-free image-level shadow depth** is Phase 8d's Q2 ρ (edge_pipeline/cues.py
+    point_steps / rho_fit):
+    - points every 8 px on raw-step contours, with patch steps at ± 12 px along the L4 gradient;
+    - ρ = the deeper component mean of a two-component Gaussian mixture over the darkening depths.
+    - Its cache for the 80 is in codebase-prep-8a edge_pipeline/outputs/phase8d_rev/rho/ (SHA-256 of the 80 json
+      hashes, sorted by name: `e0e423d47c1337cbf87128803e10c891d7e5a257bb8813a1de46161a5ea0eb6b`).
+    - It is used here only as an information column beside D_full, never in a descriptor.
+- **Annotations never feed a descriptor or D_full.** D_full is computed and written in a label-free step before any
+  annotation file is opened.
+- **Glossy pool flag:** split100.json `glossy_pool`.
+- **Environment:** no scikit-learn in any env; the logistic regression is numpy with the scikit-learn default objective
+  (L2, C = 1). Node is not installed, so the dataviz palette validator could not be run; the scatter uses the
+  reference palette's validated categorical slots 1 and 2 plus a marker-shape encoding.
+- **No decision rule. Stop and report.**
