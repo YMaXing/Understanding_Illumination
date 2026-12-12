@@ -10970,3 +10970,15 @@ confirmation.
   - edge_pipeline/outputs/isd_oracle/: regions_results.json `e2a0521ba418de23cd27`, regions_tables.md
     `84aaf6f8dd36672d5281`.
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Decision scope for the subtraction-tolerance line: val without taiwei_cui_084 (Yueren's decision; recorded before any computation of the shadow-guard run; branch sobel-base)
+
+- **Decision (Yueren):** the decision scope is **val without taiwei_cui_084**.
+- **Why:** 084 is accepted as a known loss. Its map ISD is about 5–6° off, and it is glossy. The oracle run showed that
+  the wider subtraction erases its handrail shadows even with the map fixed.
+- **How it applies:**
+  - Choices are made on train and confirmed on val without 084. "Holds" means net > 0 there, with the CI excluding 0.
+  - Val with 084 is still reported beside every number. The 42 and the 38, and train and val, are reported separately.
+- **Applies from** the shadow-guard run (registered next) onward. Earlier entries keep the scope they were registered
+  with.
+- Nothing is adopted by this entry.
