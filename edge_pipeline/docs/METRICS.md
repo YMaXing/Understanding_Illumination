@@ -4090,3 +4090,15 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - the line ℓ(t);
   - the full-shadow level max(L, R) − D_full;
   - the descriptors in the title.
+
+### Amendment 1 to the edge-profile cue (registered 2026-12-11, after the unit tests and before any image computation)
+
+- **Change to item 2's w_e:** each transition is traversed from its flank toward t\*.
+  - Left: from level L to level p(t\*), from t = −12 toward t\* (as registered).
+  - Right: from level R to level p(t\*), from t = 12 toward t\*. Registered was "from p(t\*) to R over [t\*, 12]".
+  - The running maximum, u10, u90 and the width |u90 − u10| are as registered, with t measured along the traversal.
+- **Why:** with the registered right transition, w_e was not invariant to t → −t. On random-walk profiles, reversed
+  profiles gave different w_e. The sign of e is arbitrary, so the invariance claimed in item 1 must hold. With this
+  change it does (unit test).
+- **Nothing else changes.** The weighted quantile is as registered, the first c at which the cumulative weight
+  reaches 0.75 of the total. A wrong expectation in the test (not the code) was corrected.
