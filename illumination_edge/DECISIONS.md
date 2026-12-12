@@ -10894,3 +10894,79 @@ confirmation.
     sensitivity and specificity ≥ 0.8 at the train Youden threshold) is mine.
   - The "worst i pairs" ordering for the spot checks is mine.
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Oracle ISD correction: even with the bad maps fixed, tolerance 4 + cap does not hold on val (net −0.3 to +1.7, CIs span 0); the fix alone is about neutral overall and negative on the selected images; 084's handrail loss is not caused by its map; no image-only signal finds the bad maps; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA, ORACLE UPPER BOUND; branch sobel-base)
+
+- **Code:**
+  - illumination_edge/isd_oracle.py and the 8 configurations in detector_configs/isd_oracle/ (commit 76044e1);
+  - edge_pipeline/tools/isd_oracle_regions.py.
+- **Gates:**
+  - Every selected image: the map rebuild equals the runner. The replica on the corrected ISD equals the frozen runner
+    (glossy_h35sb.run_image) on the corrected ISD in m29, m1 and illum. The corrected TIFF reads back equal.
+  - Arm-b export: 32 / 32 pass the registered gate, with the export's recorded ISD SHA-256 equal to the corrected
+    TIFF's.
+  - Frozen bit-equality tests: 4 passed.
+- **Selection:**
+  - S_3 has 16 images (train 11, val 5: gade_surabhi_046, taiwei_cui_084, amir_adnan_023, adke_neel_074,
+    visaria_keval_069), 5 of them glossy. S_4 has 9 (val 4).
+  - **ISD error before → after** (global / local):
+    - 084: 4.59 → 0.74 / 0.57;
+    - adke_neel_096: 9.20 → 1.84 / 2.60;
+    - gade_surabhi_046: 7.37 → 5.97 / 4.82.
+  - **Worse after the global correction on 3 images:** baskar_akilan_099 3.53 → 3.62, baskar_akilan_051 3.31 → 4.76,
+    taiwei_cui_080 3.14 → 3.92. The local correction improves 15 of 16 (baskar_akilan_051 3.31 → 3.97).
+- **Pair level against arm a** (net, percentage points; train / val / val − 084):
+
+  | (s, v) | (b) fix alone | (c) tol4 + cap, map | (d) tol4 + cap, fixed | (d) − (c), val |
+  |---|---|---|---|---|
+  | 3, global | +0.2 / −0.7 / −1.4 | +8.5 / +3.3 [−6.0, +10.8] / +9.0 | +8.5 / **−0.3 [−10.1, +9.0]** / +5.5 [+0.2, +10.2] | −3.6 [−7.2, +0.0] |
+  | 3, local | +0.1 / −0.2 / −1.2 | same | +8.0 / **+0.3 [−9.0, +9.0]** / +5.7 | −3.0 |
+  | 4, global | −0.4 / −0.9 / −1.6 | same | +7.9 / **+1.2 [−9.0, +9.7]** / +7.2 | −2.1 |
+  | 4, local | −0.5 / −0.4 / −1.4 | same | +7.4 / **+1.7 [−7.9, +9.8]** / +7.4 | −1.6 |
+
+  - **(d) does not hold on val** in any (s, v).
+  - **On the selected images:**
+    - (b) global nets −1.0 (s 3) and −6.5 [−16.0, −0.9] (s 4). The corrected ISD finds less material, so the m false
+      relaxation rises by +3.9 and +7.0.
+    - (d) nets −4.2 to −13.5, against (c) +1.2 / −1.0.
+  - **The rest:** (d) = (c) = +9.3 (s 3).
+  - **net(b) / net(d) on val:** not meaningful (both are near 0, with signs that differ). The fix alone contributes
+    nothing positive.
+- **084 spot checks** (share relaxed, a / c / b / d, global s 3):
+  - upper rail line, i: 0.82 / 0.02 / 0.96 / **0.10**; m: 0.27 / 0.10 / 0.35 / 0.20;
+  - wall cast shadow, i: 0.50 / 0.67 / 0.67 / 0.33.
+  - **The fix repairs 084 at the frozen tolerance, but tolerance 4 + cap still erases the handrail shadows.** The 084
+    loss comes from the subtraction and cap, not from the map.
+- **Other selected images:** the worst i pairs lost under (c) mostly stay lost under (d). In visaria_keval_069,
+  baskar_akilan_030 and 099, acharya_mrudula_072 and amir_adnan_080, one to three come back at s 3, but not at s 4: at s 4 those
+  images are outside S_4, so (d) = (c).
+- **Region level, arm b on the selected images** (information only; Δ percentage points against frozen):
+  - S_3 global: m separated −6.3 [−10.9, −1.6], b separated −10.5, i together −4.7; regions 198 against 188.
+  - S_3 local: m −8.2 [−13.3, −3.3], b −14.0 [−27.0, −3.0], i −0.3; regions 186.
+  - S_4 val: i together +7.7 (global) and +7.1 (local), with m −3.2 / −7.6.
+  - Region counts move by image: amir_adnan_023 goes from 352 to 210, and baskar_akilan_051 from 34 to 61.
+- **Trigger signals** (S_3 against the rest; train AUC / val AUC, with P(selected > rest)):
+  - T1 angle(map, n_emp): 0.71 [0.55, 0.85] / 0.73;
+  - T2 map spread: 0.56 / 0.74;
+  - T3 local versus map: 0.66 / 0.74;
+  - T3b max tile angle: 0.52 / 0.40;
+  - T4a mode prominence: 0.48 / 0.51;
+  - T4b α ratio: 0.35 / 0.43;
+  - T5 strong-edge share within 1° of the map: 0.33 [0.16, 0.51] / 0.29, so a lower share goes with a bad map.
+  - **No signal meets the registered criterion, so no trigger is proposed.** The best, T1, gives val sensitivity 0.60
+    and specificity 0.79 at its train threshold.
+  - Scatters: illumination_edge/outputs/isd_oracle/scatter/T*.png.
+- **Timing:**
+  - label-free masks 3.3 min; signals under 1 min;
+  - region chain per variant: export 161 / 243 s, s1 13 / 24 s, in-process stages 52 s.
+- **Outputs** (git-ignored; SHA-256 prefixes):
+  - illumination_edge/outputs/isd_oracle/:
+    - results.json `2fb235cbca4947141a1a`;
+    - pairs.jsonl `b7a990c6b8caf1b367b4`;
+    - tables.md `6fa00da765c4f674da79`;
+    - signals.json `2f9a03a8850f91e90bc1`;
+    - masks_sha256.txt `075791f1bb1e92573f0c`;
+    - masks_info.json `21e73c4aa9a0341ddc0f`.
+  - edge_pipeline/outputs/isd_oracle/: regions_results.json `e2a0521ba418de23cd27`, regions_tables.md
+    `84aaf6f8dd36672d5281`.
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
