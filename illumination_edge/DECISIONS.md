@@ -11282,3 +11282,67 @@ confirmation.
 - **Export gate:** no detector changes in this run. The candidate's detectors (frozen; cone φ 1.5) use exports that
   already passed the gate. The frozen bit-equality test is rerun.
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Folds as region boundaries: concave and convex folds do not differ in m + b share on train; concave-fold boundaries gain on train (+1.4 [+0.3, +2.9]) but not on val without 084 (−0.7); all folds and Laplacian boundaries split i pairs; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Code:** illumination_edge/fold_sign.py (Stage 1) and edge_pipeline/tools/fold_regions.py (Stage 2).
+- **Gates and timing:**
+  - Frozen bit-equality tests: 4 passed. No detector changed.
+  - One build takes 9.6 s; all 20 arms × 80 images took 11.7 min (estimated 21, under 90), so every arm ran,
+    convex included.
+- **1a, fold sign** (fold pixels: fold_w_net < 0.5, not depth; pooled concave / convex / undecided):
+  - k3 ε 0.2 %: 0.09 / 0.06 / 0.85;
+  - k3 ε 0.5 %: 0.03 / 0.02 / 0.95;
+  - k6 ε 0.2 %: 0.24 / 0.22 / 0.55;
+  - k6 ε 0.5 %: 0.13 / 0.09 / 0.78.
+  - **Most fold pixels are undecided.**
+  - Panels (chosen label-free): 075, 070 and amir_adnan_000. The 075 kiosk base and the curb line read as concave.
+    Some ridges show a concave / convex doublet across their width.
+- **1b, composition** (k6 ε 0.5 %; m + b share of m + b + i):
+  - train: depth 0.79; concave 0.79; convex 0.80; undecided 0.70; Laplacian only 0.68;
+  - val − 084: depth 0.80; concave 0.93; convex 0.76; undecided 0.71; Laplacian only 0.69.
+  - On train, concave and convex folds are not distinguishable by pair composition. Same-material pairs cross convex
+    folds more (112 d_same against 81 m on train).
+- **1c, chroma across folds** (AUC, m + b against i; train k6 ε 0.5 %):
+  - concave: colour score 0.652 [0.505, 0.789], d_perp 0.635;
+  - convex: 0.602 / 0.601.
+  - These are weak. Val − 084 has 3–9 i pairs per class (CIs from 0.07 to 1.00).
+- **1d, choice:** the train concave − convex m + b share is negative at every (k, ε): −0.007, −0.004, −0.012 and
+  −0.002. The registered rule takes the largest, **k6 ε 0.5 %**. The physics prediction (concave more material than
+  convex) is not seen on train.
+- **Stage 2** (net = Δ m separated + Δ i together, against the candidate with no folds; train / **val − 084** / val;
+  median regions on train, candidate 238, frozen 212):
+  - **concave:**
+    - τ 0.5 none: +1.4 [+0.3, +2.9] / **−0.7 [−2.4, +0.8]** / −0.4; 251 regions;
+    - τ 0.25 none: +1.2 [+0.1, +2.8] / −0.7 / −0.4; 245;
+    - the chroma gates g 1 and 2 shrink both the gain and the loss.
+  - **convex:** +0.1 to +0.3 / −0.3 to 0.0. Neutral, as the physics expects.
+  - **all folds:** τ 0.5 none −0.0 / −4.0 [−8.4, +0.2]; τ 0.5 g2 +1.3 / −2.9; 268–284 regions. Same-material
+    together drops from 39.2 % to 33.8 % (train).
+  - **Laplacian only:** τ 0.25 −1.3 / **−8.2 [−13.0, −3.3]**; τ 0.5 −2.5 / −9.4; 318–346 regions.
+  - **Against frozen,** every fold arm stays positive on val − 084 (+2.5 to +6.7). The candidate alone is +6.7.
+  - **The 42 / the 38** (concave τ 0.5): +1.2 / +0.3.
+- **Fold-crossing pairs** (Δ m + b separated / Δ i together against the candidate; train, 445 m + b and 191 i):
+  - concave τ 0.5: +7.9 / −4.2;
+  - all τ 0.5: +19.3 / −33.0;
+  - Laplacian τ 0.5: +7.9 / −12.6.
+  - Val − 084 (84 / 34 pairs): concave +3.6 / −5.9.
+- **Top three by train net:** concave τ 0.5 none, all τ 0.5 g2 and concave τ 0.25 none. **None holds on val without
+  084.**
+- **Spot checks:**
+  - **084 groups:** unchanged, except all τ 0.5 g2, which splits more upper-rail i (0.35 → 0.25 together).
+  - **070 under the car:** split in every arm.
+  - **075:** the fold- and depth-crossing pairs are unchanged by the top three, except the s_shadow pair t=…506781
+    (split by all τ 0.5 g2).
+  - **Most-changed fold pairs:** the m pairs (taiwei_cui_083 b, acharya_mrudula_076, taiwei_cui_076,
+    baskar_akilan_047, amir_adnan_005) become split. The i pairs (acharya_mrudula_113, 084 ×2, baskar_akilan_068,
+    acharya_mrudula_079) become split under the all-fold arm.
+  - Crops: edge_pipeline/outputs/fold_regions/crops/.
+- **Implementation note:** EO.build writes <out>/<stem>.npz directly, so the readout path was corrected after the
+  build (no rebuild).
+- **Outputs** (git-ignored; SHA-256 prefixes):
+  - illumination_edge/outputs/fold_sign/: signs.json `f977b08855f4b62045a1`, stage1.json `465ddaecbb1aa1c96301`,
+    pairs.jsonl `79b65427f409028822c1`, tables.md `4a74ef0487177fc35649`;
+  - edge_pipeline/outputs/fold_regions/: results.json `d27882e6908cf142e9d3`, tables.md `4608d51be9f62f87790e`,
+    timing.json `29ee8afe4d7d3c3fe8f5`.
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
