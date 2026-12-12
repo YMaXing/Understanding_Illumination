@@ -11190,3 +11190,62 @@ confirmation.
   - P(shadow) is applied unchanged to k = 9.
   - The geometry combination uses max(relaxation, 1 − w_geom_term).
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Continuous Sobel-base screen: the continuous base ranks i over m better than both discrete pipelines (AUC about 0.83 against 0.77 for the candidate and 0.70 for frozen, val without 084), but at the candidate's operating point (i recall 97 %) it relaxes more m (+5 to +14 pp); none holds against the candidate; the material term helps the continuous base in every base map; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Code:** edge_pipeline/tools/discrete_weights.py and illumination_edge/continuous_screen.py.
+- **Gates:** on all 80, configuration 3's EDT band on the runner's illumination mask reproduces the bundle's
+  w_illum_term bit for bit. The policy is fixed band, binary a, no lift.
+- **Timing:** discrete weights 0.5 min; pair values 0.9 min (all 216 + 2, both k); readouts 3 min. Everything ran.
+- **AUC** (i vs m on the pair max relaxation; train / **val − 084** / val; the 42 / the 38):
+  - discrete frozen 0.697 / **0.699** / 0.695; 0.703 / 0.671;
+  - discrete candidate 0.747 / **0.767** / 0.759; 0.757 / 0.721;
+  - pure form best (k9 σ 0.1 cos⁴⁶⁰): 0.817 / **0.779** / 0.747; 0.809 / 0.768;
+  - best overall (k9 σ 0.1 cos⁴⁶⁰ + candidate material, soft 3): 0.834 / **0.828** / 0.790; 0.822 / 0.824.
+  - **Against the candidate on val − 084:** +0.061 [−0.007, +0.127]. Only k9 σ 0.05 cos²³⁰ frozen soft 3 reaches a CI
+    low end of 0.000 (+0.061 [0.000, 0.124]); it is flagged as holding (AUC), at the boundary.
+- **Matched comparison** (the candidate's operating point: i recall 96.6 % and m false relaxation 46.9 % at ρ 0.5 on
+  val − 084):
+  - every continuous configuration relaxes more m at the same i recall: train +6.6 at best, val − 084 +5.3 at best,
+    with all CIs reaching or crossing 0 on the positive side;
+  - the pure form's best is +10.3 / +13.3;
+  - discrete frozen is +8.5 / +11.0.
+  - **No configuration dominates the candidate at its operating point.**
+- **ρ 0.5** (i recall / m false relaxation %, val − 084):
+  - discrete frozen 98.1 / 62.4;
+  - candidate 96.6 / 46.9 (net against frozen +14.1 [+10.2, +18.2]);
+  - best continuous k9 σ 0.1 cos⁴⁶⁰ cand soft 3: 77.3 / 31.9 (net +9.8 [−3.8, +22.2]);
+  - pure form 83.3 / 47.6 (net 0.0).
+  - The continuous maps sit at lower recall and lower false relaxation for the same ρ.
+- **Thin-shadow i relaxed at ρ 0.5** (val − 084 / val): frozen 96.1 / 95.9; candidate 94.6 / 84.6; best continuous
+  68.2 / 50.8; pure 75.2 / 56.4.
+- **The material term on the continuous base** (median over the 24 base maps, arm − none):
+  - AUC goes up in 100 % of base maps for every arm and form: train +0.003 to +0.020; val − 084 +0.008 to +0.060.
+  - Matched improves by 0.5–5.6 pp (train) and 2.6–8.6 pp (val − 084).
+  - Soft 3 is the strongest; the candidate and frozen masks are about equal.
+  - **The pure form is the weakest arm.**
+- **Frontier (train):** k9 σ 0.1 cos⁴⁶⁰ cand soft 3 and frozen soft 3.
+  - **Top three by AUC:** cand soft 3, frozen soft 3 and cand soft 2 (all k9 σ 0.1 cos⁴⁶⁰). None holds on val − 084.
+  - **Top three by matched:** k9 σ 0.05 cos⁴⁶⁰ frozen soft 2, k9 σ 0.1 cos⁴⁶⁰ frozen soft 3, and k9 σ 0.05 cos²³⁰ frozen
+    soft 3. None holds (matched); the last holds (AUC) at the boundary.
+  - k9 beats k7, and cos⁴⁶⁰ ≥ cos²³⁰ > P(shadow) ≈ cos¹⁰⁰.
+- **Geometry combined (information):** configuration 3 has geometry_term false, so w_geom_term = 1 everywhere. The
+  combined readouts equal the plain ones by construction.
+- **Spot checks** (mean max relaxation):
+  - **084 upper rail i:** continuous 0.08–0.19, against discrete frozen 0.89 and candidate 0.52. cos⁴⁶⁰ of the map's
+    about 5° error is about 0.2, so the continuous form never relaxes 084's shadows.
+  - **075 seams and painted lines:** continuous 0.26–0.85, against 0.95 discrete.
+  - **The five outside-084 thin shadows:** continuous 0.11–0.94 with candidate soft 3 (069 t=…684631 drops to 0.14 with
+    the candidate mask, against 0.84 pure); the candidate erases 2 of 5 (0.00).
+  - Panels: illumination_edge/outputs/continuous_screen/panels/<stem>.png for 084, 070, 075, baskar_akilan_013,
+    visaria_keval_069 and amir_adnan_071.
+- **Implementation note:** the matched threshold uses the weighted (bootstrap) form of the registered linear
+  interpolation between consecutive distinct i values. With unit weights this is the (1 − r0) quantile, interpolated.
+- **Outputs** (git-ignored; SHA-256 prefixes), illumination_edge/outputs/continuous_screen/:
+  - pair_values.npz `032329030aaf7a7b56ed`;
+  - pair_meta.json `a42d585f0b249a473712`;
+  - results.json `2c866666fd48de5e86ae`;
+  - tables.md `782c94c1b6bc7f3a869d`;
+  - timing.json `37c0e35dac28e05f5243`;
+  - discrete/gate.json `b4fef6245bac067d66c8`.
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
