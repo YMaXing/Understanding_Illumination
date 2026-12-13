@@ -6003,3 +6003,19 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - Nothing goes to the GPU study.
 - **Bootstrap:** 2000, default_rng(0), stems in the 42 + 38 job order.
 - **Decision rule:** none beyond the selection. **Stop and report.**
+
+### Amendment 1 (owner, 2026-12-12; registered before the rows below are computed)
+
+- **"The two cheats"** (owner): the two trivial decompositions, scored by the same tool on the same images and shown
+  beside configuration 3 and the Retinex rows:
+  - **all-R:** log_R = ℓI and log_L = 0. Phase 7's "trivial" row; metrics baseline all_R.
+  - **all-L:** log_R = 0 and log_L = ℓI. Metrics baseline all_L.
+  - ℓI is the grader's own, as for the Retinex rows. Run names: trivial_all_R, trivial_all_L.
+- **Configuration-3 reference** (correction of the registration's source, made before any grade was read):
+  - The registered folders, codebase/training/outputs/phase7m/M/e2e_cfg3, hold 40,000-cap solves.
+  - No 20,000-cap solve on all 80 carries the pipeline-study a_cfg3 bundle hash: the study's bundles add a meta block,
+    which changes the hash.
+  - The reference is therefore Part M's 20,000-cap batch solve, phase7m/M/batch_cfg3/<stem>/<stem>_optimum.npz, linked
+    as npz only, so the tool skips the bundle-hash check.
+  - It matches Stage 1's a_cfg3.g_none.r_frozen runs within Part M's parity tolerance: max |Δ log R| ≤ 8e-4 < 1e-3 on
+    the 15 images where both exist.
