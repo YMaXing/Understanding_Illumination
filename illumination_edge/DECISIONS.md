@@ -10063,3 +10063,11 @@ confirmation.
     its all80 manifest with `--subset` and the file's val stems.
   - k per image is as registered: configuration 3's stored 20k optimum exists for all 80 train and val images.
 - **SHA-256 lists:** committed after each step. Report after step 2.
+- **Step 1 start (conditions verified, before any of its solves):**
+  - **The ready file exists:** `ready/regions60.json`, SHA-256
+    `9f4649d87509c1a4e86f37f8bca0a7fa2a581c73dcd17075ef87e053bd96b92a`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study 825e2b7).
+  - **It names exactly** d_soft_conf.g_none.r_cand and d_soft_conf.g_none.r_candlink, first derivative, Stage 1
+    settings, each on the 48 stems of manifests_gpu/train48.json: 96 solves.
+  - **Checks:** the all80 manifests and their flags match the file's SHA-256.
+  - **Run:** Stage 4's arm files, concurrency 1, about 35 min.
