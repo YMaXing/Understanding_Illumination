@@ -6702,3 +6702,120 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - **Decision:** the stable, unblocked term with the lower S on the 60 is the loss term for Stages 5 and 6. The
     60-image comparison replaces the 12-image ordering, whatever it says. If neither qualifies, it is reported and the
     owner decides.
+
+## Ceiling contour on arm d, and a contour ratio test (owner; pair-level diagnostic only; registered 2026-12-13, before any labelled computation of this run)
+
+- **Where:** branch contour-on-d, worktree ../codebase-contour-d, cut from pipeline-study dc1959b.
+  - Code: illumination_edge/contour_on_d.py (log_chromaticity env).
+  - Outputs: illumination_edge/outputs/contour_on_d/ (git-ignored; SHA-256 in DECISIONS.md).
+- **Read-only inputs:**
+  - the registered R maps of arms b_disc_cand, d_soft_conf and f_cand_ceiling (codebase-pipeline
+    edge_pipeline/outputs/pipeline_study/weights/<arm>/). Each file's SHA-256 is checked against its arm's registered
+    manifest (pinned in edge_pipeline/configs/pipeline_study/weights/<arm>.json). The ceiling contour enters only through
+    arm f's R (setting C_w40_g0_v0.3_L10; masks from ceiling_contour__material, manifest 53112e2d…);
+  - ../codebase-contour (ceiling-contour b95ffba): the label-free k = 7 edge centres
+    illumination_edge/outputs/ceiling_contour/dense/<stem>.npz (rows, cols, ang), each checked against dense_sha256.txt,
+    and edges/contour_vote.py (imported from there, unchanged);
+  - the frozen region map: group_ids of <Project>/pipeline_study/bundles/d_soft_conf.g_none.r_frozen/<stem>.npz;
+  - the discrete candidate's material: thin_veto masks veto_w8_stageA m1 (manifest `2b0e16e4…`, checked).
+- **Scope:**
+  - Train only (60 images). No val image is read and no val grade. No GPU.
+  - OpenCV + numpy on image data. At most 4 workers. Pair level only.
+  - **Nothing is adopted.**
+- **Pairs:** annotations-v1.1 (git tag), types i and m; b newly unrelaxed is information (task 1).
+  - **Pair relaxation** = the max of 1 − w over the pixels within 1 px of the A–B segment (m_confusion.seg_hits), the
+    pipeline study's pair readout.
+  - A pair is **relaxed** iff its relaxation is ≥ 0.5.
+  - For d it must equal the Stage 3 pre-screen's stored d_soft_conf|none values (geom_prescreen/pair_values.npz) within
+    1e-6. Stop if not.
+- **Scopes:**
+  - train (60);
+  - the 42 and the 38 (their train images);
+  - α tercile (α_map of shadow_isd.json; low < 4.70°, mid 4.70–7.20°, high ≥ 7.20°; train images).
+- **Uncertainty:** image bootstrap, 2000 resamples, numpy default_rng(0), drawn per scope. Rates are ratios of sums over
+  the scope's pairs, and differences are paired.
+
+### Task 1: ceiling contour on top of arm d (the exact combination rule)
+
+- **Removal mask:** M = {x : R_b(x) − R_f(x) > 1e-6}.
+  - R_b = arm b_disc_cand's registered R (the discrete candidate); R_f = arm f_cand_ceiling's registered R (the candidate
+    with the ceiling contour subtraction, setting C: ω 40°, g 0, v 0.3, L 10).
+  - M is where f's subtraction removes (all or part of) a relaxation the candidate had.
+  - f's illum ⊆ the candidate's illum, so R_f ≤ R_b. This is checked (tolerance 1e-6, as the export gate; DIST_MASK_PRECISE
+    is not bit-reproducible across thread states).
+- **Combined relaxation map:** R_df = 0 on M and R_df = R_d elsewhere (R_d = arm d_soft_conf's registered R).
+- **Weight** = the registered shaping (Stage 0 §1): clip(0.05 + 0.95·(1 − clip(R_df, 0, 1)), 0.05, 1).
+  - That is 1 (d's unrelaxed value) on M and d's own weight elsewhere.
+  - Geometry none and frozen regions, as the final pipeline.
+  - R_df ≤ R_d, so no pair becomes newly relaxed.
+- **Readouts against d alone** (per scope, with CIs):
+  - **caught m** = m pairs relaxed by d and not by d + f; **lost i** = i pairs relaxed by d and not by d + f. Counts, and
+    rates over all m (all i) pairs of the scope. Information: caught m as a share of the m pairs d relaxes, and newly
+    unrelaxed b.
+  - **net** = caught m rate − lost i rate (= Δ i recall − Δ m false relaxation of d + f against d, at 0.5).
+  - **i-vs-m AUC** (ties ½; continuous_screen.weighted_auc) of d and of d + f, and ΔAUC.
+  - **m false relaxation at d's own i recall:**
+    - r0 = d's i recall at 0.5, recomputed in each resample;
+    - for d and for d + f, the m share at the threshold where its i recall equals r0 (continuous_screen.matched_fr);
+    - Δ = d + f − d. It is n/a when d + f's i recall at any relaxation > 0 is below r0.
+- **Registered bar for GPU solves:** on train (60), net > 0 with the 95% CI excluding 0. The other scopes are reported,
+  not gated.
+  - **If it passes:** the combined weight's rule and code are written for the evaluation session to build bundles (a
+    weight configuration and an R export under the registered-configuration export gate). No bundle is built here.
+  - **If it fails:** the reason is reported from the readouts (caught and lost counts, where the caught m lie by scope).
+
+### Task 2: contour ratio test, sizing first
+
+- **Nodes:** the k = 7 edge centres (dense/<stem>.npz rows, cols, ang) at which d's relaxation 1 − w_d is ≥ 0.5.
+  θ = ang; e = (cos θ, sin θ) in (col, row) is the across-edge direction.
+- **Linking into curves** (contour_vote.link_edges, unchanged):
+  - links = link_edges(ω 40°, g 0) ∪ link_edges(ω 20°, g 11);
+  - the second set bridges up to 11 missing pixels (Chebyshev ≤ 12), with the orientation and direction tests at 20°.
+  - Why the long bridge: d's relaxation is multiplied by 1 − c_spread, which is suppressed up to about 3σd = 9 px from a
+    confident material ridge. A shadow contour is therefore cut where it crosses a detected material edge. The tight
+    20° keeps the two edges of a thin band (a few px apart along e) from being bridged.
+  - **Curve** = a connected component (contour_vote.components) with ≥ 10 centres.
+- **Material boundary** B = the candidate's m1 ∪ the frozen region boundary. The region boundary is the pixels whose
+  group_ids differ from their right or lower neighbour.
+- **Crossing sites of a curve K:**
+  - **hits** = K's centres in B, plus the pixels of each K link's straight segment in B (sampled every 0.5 px and
+    rounded; the 8-adjacent links have none);
+  - hits are grouped by single linkage within 3 px. A site's point q is the hit nearest the group's centroid.
+  - **K's local tangent at q:** the axial mean (doubled angles) of θ + 90° over K's centres within 6 px of q (nearest 5
+    centres if none). The local normal n_q is perpendicular to it.
+  - **B's local orientation at q:** the structure tensor of B. That is B as float, cv2.GaussianBlur σ 1, cv2.Sobel 3 × 3,
+    and the products smoothed with GaussianBlur σ 2. B's tangent is perpendicular to the dominant gradient. Coherence =
+    (λ1 − λ2) / (λ1 + λ2).
+  - **A site is a crossing iff both hold:**
+    - **(a) transverse:** the angle between B's tangent and K's tangent at q is ≥ 30°, or B's coherence at q is < 0.3
+      (a junction);
+    - **(b) two-sided:** within 20 px of q, K has ≥ 3 centres on each side. A centre's side is the sign of the projection
+      of (p − q) on K's tangent at q. It must have |projection| ≥ 3 px and lie more than 2 px from B (common.dist_to).
+- **Pair position:** x = at7 of illumination_edge/outputs/sobel_base/pairs.jsonl (every pair has one).
+  - A pair lies **on a curve** if a centre of that curve is within 3 px of x (Euclidean).
+  - It lies **on a crossing curve** if one of the curves it lies on has a crossing q with |q − x| ≤ 50 px.
+- **Sizing (per scope, with CIs):**
+  - **the share of the wrongly relaxed m pairs** (m pairs d relaxes) on a crossing curve;
+  - the same share for the i pairs d relaxes, and as information for all m and all i pairs;
+  - information: the share on any curve, and crossings per image (median).
+- **Registered bar:** the test is built only if that train share (point estimate) is ≥ 20% of the wrongly relaxed m
+  pairs. If not, the share is reported and the run stops.
+- **The ratio test (only if the bar passes):**
+  - **Log step at a centre p:** Δ(p) = ℓ(p + 3e) − ℓ(p − 3e), with ℓ = sobel_base.log_image of the image (3 channels)
+    after cv2.GaussianBlur σ 1, sampled bilinearly (cv2.remap).
+    - Δ(p) is negated where e · n_q < 0, so both sides use one across direction.
+  - **Side steps** Δ− and Δ+ = the per-channel median of Δ(p) over each side's centres, as in (b).
+  - **Score** = ‖Δ+ − Δ−‖ / max(½(‖Δ+‖ + ‖Δ−‖), 0.02). A constant step (low score) reads as shadow, a changing step
+    (high score) as material.
+  - **A pair's score** is that of its nearest crossing (the q nearest x among the crossings that put it on a crossing
+    curve); ties take the max. Pairs without a crossing are not covered.
+  - **Readouts (train and scopes, with CIs):**
+    - i-vs-m AUC of the score on the covered pairs (P(score_m > score_i), ties ½);
+    - **as a veto on d's relaxed pairs:** a covered relaxed pair with score ≥ t becomes unrelaxed. Caught m and lost i
+      are counted as in task 1, with rates over all m and all i of the scope.
+    - **"At the i loss allowed by task 1's bar"**, my reading: task 1's bar allows i loss while net = caught m rate −
+      lost i rate stays > 0. Reported:
+      - (i) the threshold with the most caught m among those with train net > 0 (point estimate), with that net's CI;
+      - (ii) the threshold whose lost i rate equals task 1's d + f lost i rate. Its caught m is reported (the same i
+        budget as the ceiling contour).
+    - Both thresholds are chosen on train in-sample and are information. Nothing is adopted.
