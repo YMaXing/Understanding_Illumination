@@ -487,6 +487,16 @@ def timing_stems():
     return [tr[i] for i in sorted(np.random.default_rng(TIMING_SEED).choice(len(tr), 8, replace=False))]
 
 
+def num_col(f, i):
+    out = []
+    for r in Path(f).read_text().splitlines():
+        try:
+            out.append(float(r.split(",")[i]))
+        except (ValueError, IndexError):
+            pass
+    return out
+
+
 def load1():
     return os.getloadavg()[0]
 
@@ -524,8 +534,7 @@ def cmd_timing(a):
         l1 = load1()
         smi.terminate()
         smi.wait()
-        mem = [float(r.split(",")[0]) for r in (d / "_smi.csv").read_text().splitlines() if r.strip()]
-        util = [float(r.split(",")[1]) for r in (d / "_smi.csv").read_text().splitlines() if r.strip()]
+        mem, util = num_col(d / "_smi.csv", 0), num_col(d / "_smi.csv", 1)     # utilization reads "[Unknown Error]" under WSL
         st = status_of(d, stems)
         rec = dict(N=N, makespan=sp["makespan"], exit_codes=sp["exit_codes"], throughput_per_hour=3600 * st["completed"] / sp["makespan"],
                    peak_gpu_mib=max(mem) if mem else None, gpu_total_mib=total_mib, gpu_util_mean=float(np.mean(util)) if util else None,
