@@ -13336,3 +13336,57 @@ confirmation.
   `b57a4f3b29f863fe447f`, step3.md `3ec606cff835e201b1eb`, step4.json `febe4047d3fd70ca487e`, step4.md
   `56436ce4d510a8c651bb`.
 - **Code:** training/tools/iter_link.py.
+
+## 2026-12-13: Variant forensics on the solves: the material cost is local and sits on the 42, a third of it on one image; on these 12 the 38 has almost no merge effect either way. Link lists written (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Registration:** METRICS.md "Solve-based forensics of the twelve region variants, and link lists for soft linking"
+  (b34cfd0). Train only (the 12 screening images; regionvars12 rows filtered to train). No bundle, no solve.
+- **1. Forensics** (arm d, frozen solve vs each variant's solve; m pairs passing under frozen and failing under the
+  variant). There are 454 such (variant, pair) cases over the twelve variants.
+  - **Which side moved:** one side moves a lot, with a median |Δ log R| of 0.45–0.66 by variant; the other side moves
+    0.06–0.16.
+    - The moved side goes **down** in 63 % of cases (median Δ −0.34).
+    - Its group's anchor c falls by a median of 0.34: from about 9.0–10.0 under frozen to 8.7–9.4 under the variant.
+  - **Local, not global:** 390 of 454 moves are local (|Δ − G| > |G|). The image-wide shift G is small (median
+    +0.02 to +0.13 by variant).
+    - The moved side's merged group brightens overall (median group shift +0.26) while the moved patch darkens. The
+      merge pulls a brighter group's level onto a darker material, or the reverse, at the patch.
+  - **Merged group size at the moved side:** median 5–21 base regions, 29k–85k pixels.
+  - **Per image (summed over the twelve variants):**
+
+    | image | scope | newly failing m | newly passing d | median G | moved-side median Δ |
+    |---|---|---|---|---|---|
+    | taiwei_cui_075 | 42 | **156** | 25 | +0.435 | −1.073 |
+    | taiwei_cui_100 | 42 | 59 | 45 | +0.057 | +0.166 |
+    | acharya_mrudula_101 | 42 | 55 | 35 | −0.068 | +0.373 |
+    | acharya_mrudula_113 | 42 | 55 | 11 | −0.121 | −0.383 |
+    | taiwei_cui_083 | 42 | 54 | 24 | +0.003 | +0.336 |
+    | acharya_mrudula_103 | 42 | 48 | 9 | +0.123 | −0.153 |
+    | acharya_mrudula_073 | 38 | 18 | 0 | +0.074 | −0.828 |
+    | amir_adnan_071 | 38 | 6 | 0 | +0.340 | +0.458 |
+    | amir_adnan_005 | 38 | 2 | 0 | +0.401 | +0.804 |
+    | adke_neel_028 | 38 | 1 | 0 | +0.016 | +0.154 |
+    | amir_adnan_027, baskar_akilan_051 | 38 | 0 | 0 / 7 | | |
+
+  - **The cost sits on the 42:** 427 of 454 newly failing m, against 149 newly passing d. **taiwei_cui_075 alone
+    carries 156** (34 %); it is also the one image with a large global brightening (G +0.44).
+  - On the 12, the 38 has 27 newly failing m and 7 newly passing d.
+  - **42 harmful vs 38 helpful:** not available on these images. The 38 has **no helpful merged group**: its 7 newly
+    passing d pairs (all on baskar_akilan_051) are not joined by a merged group.
+  - **Merged groups compared** (medians over (variant, group)):
+    - 42 harmful (195): 40,680 px, 15 regions, brightness IQR 1.38, member spread 2.67;
+    - 42 helpful (38): 18,871 px, 9 regions, 1.31, 3.05;
+    - 38 harmful (26): 89,965 px, 15 regions, 1.09, 2.31.
+    - **Harmful merges are larger groups** (about 2× the pixels and regions of helpful ones). Brightness spread does not
+      separate them: helpful groups span as wide a brightness range.
+- **2. Link lists** (training/outputs/region_failure/link_lists/<variant>/; per train image <stem>.npz with base_ids
+  (s2), labels, group, pairs (a < b, each once), dchi, adjacent, covered_share; RULE.md; manifest.json):
+  - **v2_frozen_c0.10_a200_g0.7:** 84,011 pairs over the 60 (median 679 per image); manifest
+    `1baeafc64b5fb6cb3ab04ba2fd41908b820b7595c6b49f4cb7140e1b8c8f0b52`.
+  - **v2b_cand_c0.10_a200_g0.7:** 99,254 pairs (median 811); manifest
+    `bf09086240fd87acbee9fab18fe032a16ff1aafae010f5034449c633df5437c7`.
+  - In both, lut[s2] equals the written group map on all 60 images.
+- **Outputs** (training/outputs/variant_forensics/; SHA-256 prefixes): forensics.json `fd51af1295cc0cfb00e8`,
+  report.md `fb42d2d34c592fa69e89`, summary.json `e6b0cd3d09309956a6c0`. RULE.md prefixes: v2_frozen
+  `f0c186e4af183d3c7003`, v2b_cand `3f39d8ba4dd638751691`.
+- **Code:** training/tools/variant_forensics.py, link_lists.py.
