@@ -13421,3 +13421,24 @@ confirmation.
   rows.json `574665de24681af4b866`, tables.md `185bb50e255d5c80db56`, variants_rank.json `7d31ee0fee5b29a613b4`,
   variants_rank.md `4367f321a12304c6a6a8`.
 - **Next:** ready/stage6.json, as instructed (841a75f). Nothing adopted.
+- **Correction:** the parenthetical in the C bullet above reads "discrete + confidence → soft step + confidence". Arm
+  d is soft step + confidence (d_soft_conf). The "discrete + confidence →" is a slip.
+
+## 2026-12-13: Pipeline study, Stage 6 hand-off: ready/stage6.json written (HAND-OFF; after 123e158; branch pipeline-study)
+
+- **ready/stage6.json**, SHA-256 `7f09e8503771d490daa748c3605f0d36a6fc9aa73bbdc342dc49513c59a1cc05`:
+  - **Final pipeline:** d first derivative (soft step + confidence), geometry none, frozen regions,
+    d_soft_conf.g_none.r_frozen (all80 manifest `a764f86f…`), Stage 1 solver (cap 20,000), on the 20 val images.
+  - **Configuration 3:** the stored 20k batch solves (batch_cfg3; no solve).
+  - **Information rows** (never selectable), after the final pipeline:
+    - c first derivative (c_disc_conf.g_none.r_frozen);
+    - e first derivative (e_sobel_cont.g_none.r_frozen);
+    - d + mix (Stage 2 solver);
+    - the region candidate (d_soft_conf.g_none.r_cand; not the final arm).
+    - No frozen row: the final arm is frozen.
+  - **Stability rule:** any first-derivative val solve that stops above G (0.03747) is continued to 40,000, keeping the
+    20k solution.
+  - **Reusable:** taiwei_cui_084's Stage 1 panel solves for d, c and e (same bundles and solver) are listed as
+    reusable. This session has not opened or graded them.
+- **Confirmation:** ΔS < 0 with the CI excluding 0 on val without 084; the rest reported beside, as registered. Evaluated
+  when the solves land, committed, then stop.
