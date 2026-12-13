@@ -11486,3 +11486,56 @@ confirmation.
   - the top three by train AUC;
   - clip at 0.95 after suppression (as confidence_sub).
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Softened alignment: the hypothesis is not supported. AUC falls as alignment softens (train 0.834 at cos¹⁰⁰ to 0.799 with none), and confidence does not take over the separation; the best continuous arm ties the previous continuous reference and stays below discrete + confidence; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch confidence-sub)
+
+- **Code:** illumination_edge/soft_align.py.
+- **Gates:** on all 80, the replica m1 matches the runner and tol4_cap.
+  - Reference columns against confidence_sub: disc_capveto, discrete_frozen and discrete_cand are bit-equal.
+    cont_ref_cand_soft3 differs by ≤ 6e−8 on 7 of 5991 pairs (float32 rounding; the same against the continuous
+    screen).
+- **Timing:** pairs 4.4 min. All 96 + 24 information columns + 4 references ran.
+- **The alignment trend** at the best material setting (σ 0.05, frozen, D0 2, σd 2). Values are AUC train / val − 084 /
+  val, then 084 upper-rail mean max relaxation i / m:
+
+  | g | AUC (train / val − 084 / val) | 084 upper rail i / m |
+  |---|---|---|
+  | 1 | 0.799 / 0.791 / 0.717 | 0.44 / 0.74 |
+  | cos¹⁰ | 0.812 / 0.803 / 0.736 | 0.37 / 0.64 |
+  | cos³⁰ | 0.822 / 0.813 / 0.747 | 0.29 / 0.56 |
+  | cos¹⁰⁰ | 0.833 / 0.824 / 0.760 | 0.17 / 0.45 |
+  | cos⁴⁶⁰ (information) | 0.834 / 0.828 / 0.767 | 0.06 / 0.26 |
+  | previous continuous reference | 0.834 / 0.828 / 0.790 | 0.09 / 0.15 |
+  | discrete + confidence | 0.829 / 0.866 / 0.833 | 0.64 / 0.48 |
+
+  - Softening the alignment recovers 084's rail shadows, but relaxes its rail m pairs about as fast.
+  - **ρ 0.5 with g = 1** (val − 084): i recall 100 %, m false relaxation 93.5 %, net −29.2 against configuration 3.
+- **Top three by train AUC:** s0.05 cos¹⁰⁰ frozen σd 2 at D0 4, 3 and 2.
+  - Train 0.834; val − 084 0.820–0.824; val 0.760–0.764.
+  - Matched (val − 084): +8.3 to +9.5.
+  - None holds on AUC or matched against the discrete candidate.
+  - The best per exponent is always the frozen normaliser with σ 0.05.
+- **Paired comparisons** (top three − reference; val − 084 / val):
+  - **(a) against discrete + confidence (capveto D4):** ΔAUC −0.042 to −0.046 (CIs reach about 0) / −0.069 to −0.072
+    (CIs exclude 0). Δmatched +8.9 to +10.1 / +32 to +33.
+  - **(b) against the previous continuous:** ΔAUC −0.004 to −0.008 (CIs span 0) / −0.026 to −0.030. Δmatched −1.1 to
+    0.0.
+- **Spot checks** (top arm, s0.05 cos¹⁰⁰ frozen D4 σd 2):
+  - **084:** rail i 0.23, rail m 0.48. Discrete + confidence 0.64 / 0.48; previous continuous 0.09 / 0.15.
+  - **075 postbox m:** 0.64 / 0.42 (the candidate gives 0.00). Seams 0.70–0.86; painted lines 0.88–0.92.
+  - **The five outside-084 thin shadows:** 0.57–0.91, against 0.11–0.79 for the previous continuous.
+  - Panels: illumination_edge/outputs/soft_align/panels/<stem>.png (6 images; the top arm beside discrete + capveto
+    D4).
+- **Reading:**
+  - Without steep alignment, the continuous base relaxes every gradient (texture, material and shading alike).
+  - The material detector's ridges cover only the material it detects. Weaker material texture stays relaxed, so the
+    confidence cannot replace the alignment term.
+  - On the discrete base, the step detector has already excluded most non-step texture, which is why confidence works
+    there.
+- **Outputs** (git-ignored, ../codebase-confsub/illumination_edge/outputs/soft_align/; SHA-256 prefixes):
+  - pair_values.npz `bbbd608206aabb017586`;
+  - results.json `57a7b9d4d8a745204f57`;
+  - tables.md `086e0eea1769acb3c399`;
+  - ref_parity.json `77116f2578e7d786a1ac`;
+  - timing.json `879e30abf95976ce619a`.
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
