@@ -10254,3 +10254,43 @@ confirmation.
     - v2b_cand_c0.10_a200_g0.7_cap14 `9efd977a034aa5c41f3b061eb49c34075086efc1c7b6d76fb2fb3bc4358b84c9`;
     - v2b_cand_c0.10_a200_g0.7_cap35 `8a2c48cb52c2a87634026242418cd3c76f2831874c647f7ca0d27dafe6f7bb75`.
   - **Run:** after Stage 6's driver ends, concurrency 1.
+  - **Cancelled before any solve:** the CPU session withdrew this `linkfix12.json` (e7f95b83) at 14:44 by owner
+    cancellation (pipeline-study b921992; note `ready/linkfix12_CANCELLED_sizecap.json`; file moved to
+    `ready/linkfix12.sizecap_cancelled.json`).
+    - My queued driver found no ready file when Stage 6 ended (14:57) and solved nothing.
+    - The four arm files stay unused.
+    - A new `linkfix12.json`, for the lift-only merge-guard variants, is awaited under amendment 12.
+
+## 2026-12-13: Pipeline study, Stage 6 solves complete on the 20 val images: d, c, e and d.r_cand first derivative (20 / 20 each; 12 solves above G continued to 40k), d + mix (20 / 20 reached G) (SOLVES ONLY; no labelled metric read; nothing adopted; branch training)
+
+- **Run:** 13:38–14:57, concurrency 1. First-derivative arms and the continuations at clean commit a0b8a6d; d + mix
+  at fb29c74 (the commits between them changed only DECISIONS.md).
+- **First derivative,** cap 20,000. Every arm has 20 / 20 completed and 0 failed. For d, c and e, taiwei_cui_084 is
+  the reused panel4 solve.
+
+  | Arm | gap stops | median gap | max gap | above G |
+  |---|---|---|---|---|
+  | d (final pipeline) | 2 | 8.7e-3 | 0.189 | acharya_mrudula_094, adke_neel_026, baskar_akilan_005 |
+  | c | 2 | 1.0e-2 | 0.187 | acharya_mrudula_094, adke_neel_026, baskar_akilan_004, baskar_akilan_005 |
+  | e | 3 | 6.4e-3 | 0.156 | acharya_mrudula_094, adke_neel_026, baskar_akilan_005 |
+  | d.r_cand | 2 | 8.1e-3 | 0.092 | adke_neel_026, baskar_akilan_005 |
+
+- **40k continuations** (12; cold re-run to 40,000, `runs/<arm>.cap40k/`):
+  - **Same trajectory:** each re-run's 20k iterate equals the stored 20k solution to max |Δ log L| ≤ 3.3e-5.
+  - **Gap at 40k:**
+    - adke_neel_026: 0.008–0.011;
+    - baskar_akilan_004: 0.009;
+    - baskar_akilan_005: 0.0016–0.015;
+    - **acharya_mrudula_094 stays above G** in d, c and e (0.052–0.054).
+  - log L moves between 20k and 40k by max 0.18–0.32 per solve.
+- **d + mix** (amendment 6; 26.8 min):
+  - 20 / 20 completed, 20 / 20 reached G; it_G median 14.5k, max 175k. Gap at 2× median 4.6e-3, max 0.036.
+  - **Cap-limited:** acharya_mrudula_094 reached G at 175,000 and was continued to the 200,000 cap (about 1.14·it_G).
+- **For the evaluation:** acharya_mrudula_094 is the val analogue of amir_adnan_096. Its first-derivative solve
+  stays above G at 40k, and its mix solve needs about 12× the median iterations and is cap-limited.
+- **Outputs (SHA-256):**
+  - every file, 559: `training/pipeline_study_sha/stage6.sha256`, whose own SHA-256 is
+    `b2e6d3776b319f29f2b761c8f736d17a65e9fe4185683767c446852519683ec0`;
+  - the GPU-side summary, runs/stage6_gpu_summary.json
+    `76ecdacc5bb05854fe8accfbfaeeb5dd997e773350cdef96c72028418756749a`.
+- **Next:** the CPU session evaluates Stage 6. Pending ready files: a new linkfix12, linkfix60, cue60, exploreval.
