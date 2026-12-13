@@ -1,9 +1,11 @@
-"""Part I: calibration prep (registered in 5c6eb69, before computing). metrics env, numpy only.
+"""Part I: calibration prep (registered in 5c6eb69; amendment 1 in 5507635, before computing). metrics env, numpy only.
 
 For discrete + confidence, soft step + confidence and Sobel continuous: the exponent p with w' = w^p (w = 1 - r, the
-arm's pair-run illumination weight) whose train i recall at rho 0.5 reaches the discrete candidate's. Primary target:
-the stored train value (92.79 %); secondary: the 96.6 % quoted in the brief (= the candidate's val-without-084 value).
-Writes <Project>/pipeline_study/manifests/calibration.json and the readouts. Nothing is adopted.
+arm's pair-run illumination weight) whose train i recall at rho 0.5 reaches the discrete candidate's. Primary target
+(owner): the train value 92.79 %; the 96.6 % fits are kept, labelled secondary and unused. Amendment 1 adds: i recall on
+val without 084 / val at the primary p, delta m false relaxation against the candidate with paired CIs, and the Sobel
+continuous refit on its bundle weight (w_min per pair from pair_segments.py; relaxation 1 - w_min), which replaces the
+pair-run fit in calibration.json if the two differ by more than 0.01. Nothing is adopted.
 """
 import hashlib
 import json
@@ -18,17 +20,14 @@ P = Part("I", "Calibration prep (weight-shaping exponent p)")
 X, img, typ, thin, meta = PD.load(P)
 SC = PD.scopes(P)
 cres = P.json(*[PD.RESULTS["cand"][i] for i in (0, 2, 3)])["results"]["discrete_cand"]
+seg = np.load(P.src(OUT / "sources" / "pair_segments.npz", "report-assets pair_segments.py (gate in pair_segments_gate.json)"))
+X["cont_bundle"] = 1.0 - seg["sobel_bundle_wmin"]
 ARMS = [("dconf", "c_disc_conf", "discrete + confidence"), ("sconf", "d_soft_conf", "soft step + confidence"),
-        ("cont", "e_sobel_cont", "Sobel continuous")]
+        ("cont", "e_sobel_cont", "Sobel continuous (pair-run weight)"), ("cont_bundle", "e_sobel_cont", "Sobel continuous (bundle weight)")]
 RHO = 0.5
+SCOPES = ("train", "val_without_084", "val", "the42", "the38")
 
-
-def sel_scope(sc):
-    sel = np.isin(img, SC[sc])
-    return sel
-
-
-tr = sel_scope("train")
+tr = np.isin(img, SC["train"])
 i_tr = tr & (typ == "i")
 cand_train_rec = float(np.mean(X["cand"][i_tr] >= RHO))
 assert abs(cand_train_rec - cres["train"]["rho"]["0.5"]["recall"]) < 1e-12
@@ -47,7 +46,6 @@ def recall_train(arm, p):
 def search(arm, target):
     grid = np.exp(np.linspace(np.log(0.25), np.log(4.0), 25))
     rec = [recall_train(arm, p) for p in grid]
-    flag = None
     if rec[0] >= target:
         return 0.25, grid, rec, "recall at p 0.25 already reaches the target (lower bound)"
     if rec[-1] < target:
@@ -60,7 +58,7 @@ def search(arm, target):
             hi = mid
         else:
             lo = mid
-    return float(np.exp(hi)), grid, rec, flag
+    return float(np.exp(hi)), grid, rec, None
 
 
 def analytic(arm, target):
@@ -74,23 +72,31 @@ def analytic(arm, target):
 
 
 def readout(arm, p, sc):
+    """i recall and m false relaxation at rho 0.5 (shaped by p, or unshaped if p is None), with image-bootstrap CIs, and
+    for arms the paired difference arm - candidate (same resamples; ratio of per-image sums)."""
     sel, pi, cnt = PD.scope_setup(img, SC[sc])
     t = typ[sel]
     x = shaped(X[arm][sel], p) if p is not None else X[arm][sel]
+    xc = X["cand"][sel]
     out = {}
     for ty, key in (("i", "i_recall"), ("m", "m_false_relax")):
         m = t == ty
-        hit = np.bincount(pi[m], weights=(x[m] >= RHO).astype(float), minlength=len(SC[sc]))
-        den = np.bincount(pi[m], minlength=len(SC[sc])).astype(float)
-        b = (cnt @ hit) / (cnt @ den)
-        out[key] = dict(v=float(hit.sum() / den.sum()), ci=PD.ci(b), n=int(den.sum()))
+        nI = len(SC[sc])
+        hit = np.bincount(pi[m], weights=(x[m] >= RHO).astype(float), minlength=nI)
+        hc = np.bincount(pi[m], weights=(xc[m] >= RHO).astype(float), minlength=nI)
+        den = np.bincount(pi[m], minlength=nI).astype(float)
+        b, bc, bd = cnt @ hit, cnt @ hc, cnt @ den
+        out[key] = dict(v=float(hit.sum() / den.sum()), ci=PD.ci(b / bd), n=int(den.sum()))
+        if arm != "cand":
+            out[key + "_minus_cand"] = dict(v=float((hit.sum() - hc.sum()) / den.sum()), ci=PD.ci((b - bc) / bd))
     return out
 
 
-SCOPES = ("train", "val_without_084", "val", "the42", "the38")
 res = {"targets": TARGETS, "candidate": {sc: readout("cand", None, sc) for sc in SCOPES}, "arms": {}}
 for arm, aid, name in ARMS:
-    res["arms"][arm] = {"arm_id": aid, "name": name, "column": PD.COLS[arm][1], "unshaped": {sc: readout(arm, None, sc) for sc in SCOPES}, "fits": {}}
+    res["arms"][arm] = {"arm_id": aid, "name": name, "column": PD.COLS["cont" if arm == "cont_bundle" else arm][1] if arm != "cont_bundle"
+                        else "pipeline_study bundles e_sobel_cont.g_none.r_frozen w (per-pair min over the segment band)",
+                        "unshaped": {sc: readout(arm, None, sc) for sc in SCOPES}, "fits": {}}
     for tk, tv in TARGETS.items():
         p, grid, rec, flag = search(arm, tv)
         pa, k, n = analytic(arm, tv)
@@ -99,34 +105,43 @@ for arm, aid, name in ARMS:
         res["arms"][arm]["fits"][tk] = dict(p=p, p_analytic=pa, k_of_n=[k, n], flag=flag, train_recall_at_p=recall_train(arm, p),
                                              grid=[float(g) for g in grid], grid_recall=rec,
                                              readouts={sc: readout(arm, p, sc) for sc in SCOPES})
+pp_pair = res["arms"]["cont"]["fits"]["primary_train_recall"]["p"]
+pp_bun = res["arms"]["cont_bundle"]["fits"]["primary_train_recall"]["p"]
+replace = abs(pp_bun - pp_pair) > 0.01
+res["sobel_bundle_rule"] = dict(p_pair_run=pp_pair, p_bundle=pp_bun, diff=pp_bun - pp_pair, bundle_replaces=replace)
 
 # ---- calibration.json for Stage 5
 head = subprocess.run(["git", "-C", str(PROJECT / "codebase-report"), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
 cal = {
     "what": "weight-shaping exponent p, w' = w^p applied to the arm's illumination weight; prepared for Stage 5, nothing adopted",
-    "registration": "report-assets 5c6eb69 (METRICS 'Calibration prep: weight-shaping exponent p ...'; DECISIONS same date)",
-    "script": "illumination_edge/report_assets/part_i_calibration.py",
+    "registration": "report-assets 5c6eb69 (Calibration prep) and 5507635 (amendment 1: train target ruling, Sobel bundle refit)",
+    "script": "illumination_edge/report_assets/part_i_calibration.py (+ pair_segments.py for the bundle minima)",
     "script_commit": head,
     "rho": RHO,
     "fit_scope": "train (60 images), pooled i pairs",
+    "use": "Stage 5 uses arms.<arm>.p (the primary fit to the train target). The secondary fits are kept for the record and are not used.",
     "targets": {
-        "primary_train_recall": {"value": cand_train_rec, "meaning": "discrete candidate's stored train i recall at rho 0.5 (continuous_screen discrete_cand)"},
-        "secondary_quoted_0.966": {"value": 0.966, "meaning": "the value quoted in the run brief; it is the candidate's val-without-084 i recall at rho 0.5 (0.96574), not its train recall"},
+        "primary_train_recall": {"value": cand_train_rec, "meaning": "discrete candidate's stored train i recall at rho 0.5 (continuous_screen discrete_cand); the calibration target (owner)"},
+        "secondary_quoted_0.966": {"value": 0.966, "meaning": "an error in the run brief (the candidate's val-without-084 i recall); fitted for the record, UNUSED"},
     },
-    "note": "The brief quotes the candidate's train i recall as 96.6 %; the stored train value is 92.79 % (96.6 % is val without 084). "
-            "p is the primary (train-value) fit; p_secondary_0966 is the fit to the quoted number. Stage 5 should choose explicitly.",
     "shaping_note": "pair-run weight w = 1 - r (a-d: 0.05 + 0.95(1 - R); e: max(1 - R, 0.05)); no clip applied to w^p (a 0.05 clip changes no count at rho 0.5). "
-                    "For Sobel continuous the bundle weight 1 - 0.95 R exceeds the pair-run weight by at most 0.05 R.",
+                    "Sobel continuous: p is fitted on its bundle weight 1 - 0.95 R when it differs from the pair-run fit by more than 0.01 (amendment 1).",
     "arms": {},
     "sources": {rel(k): v["sha256"] for k, v in P.sources.items()},
 }
-for arm, aid, name in ARMS:
-    f = res["arms"][arm]["fits"]
-    cal["arms"][aid] = {"name": name, "column": PD.COLS[arm][1], "p": f["primary_train_recall"]["p"],
-                        "p_secondary_0966": f["secondary_quoted_0.966"]["p"],
-                        "train_i_recall_at_p": f["primary_train_recall"]["train_recall_at_p"],
-                        "train_i_recall_at_p_secondary": f["secondary_quoted_0.966"]["train_recall_at_p"],
-                        "flags": [x["flag"] for x in f.values() if x["flag"]]}
+for arm, aid, name in ARMS[:3]:
+    use = "cont_bundle" if (arm == "cont" and replace) else arm
+    f = res["arms"][use]["fits"]
+    e = {"name": name.split(" (")[0], "column": res["arms"][use]["column"], "p": f["primary_train_recall"]["p"],
+         "fitted_on": "bundle weight (pipeline_study bundles, w_min per pair)" if use == "cont_bundle" else "pair-run weight (stored per-pair max relaxation)",
+         "train_i_recall_at_p": f["primary_train_recall"]["train_recall_at_p"],
+         "secondary_unused": {"p": f["secondary_quoted_0.966"]["p"], "train_i_recall_at_p": f["secondary_quoted_0.966"]["train_recall_at_p"],
+                              "flag": f["secondary_quoted_0.966"]["flag"]}}
+    if arm == "cont":
+        fp = res["arms"]["cont"]["fits"]
+        e["pair_run_fit_information"] = {"p": fp["primary_train_recall"]["p"], "secondary_unused_p": fp["secondary_quoted_0.966"]["p"]}
+        e["bundle_vs_pair_run"] = res["sobel_bundle_rule"]
+    cal["arms"][aid] = e
 calp = PROJECT / "pipeline_study" / "manifests" / "calibration.json"
 calp.write_text(json.dumps(cal, indent=1) + "\n")
 cal_sha = hashlib.sha256(calp.read_bytes()).hexdigest()
@@ -138,38 +153,56 @@ def fmt(d):
     return f"{d['v'] * 100:.1f} [{d['ci'][0] * 100:.1f}, {d['ci'][1] * 100:.1f}]"
 
 
+def fmtd(d):
+    s = lambda v: f"{v * 100:+.1f}".replace("-", "−")
+    return f"{s(d['v'])} [{s(d['ci'][0])}, {s(d['ci'][1])}]"
+
+
 rows = []
 for arm, aid, name in ARMS:
-    for tk, lab in (("primary_train_recall", f"primary: train {cand_train_rec * 100:.2f} %"), ("secondary_quoted_0.966", "secondary: quoted 96.6 %")):
-        f = res["arms"][arm]["fits"][tk]
-        rd = f["readouts"]
-        rows.append([name, lab, f"{f['p']:.4f}" + (" (bound)" if f["flag"] else ""), f"{f['train_recall_at_p'] * 100:.2f}",
-                     fmt(rd["train"]["m_false_relax"]), fmt(rd["val_without_084"]["i_recall"]), fmt(rd["val_without_084"]["m_false_relax"]),
-                     fmt(rd["val"]["i_recall"]), fmt(rd["val"]["m_false_relax"])])
-    u = res["arms"][arm]["unshaped"]
-    rows.append([name, "unshaped (p = 1)", "1", f"{u['train']['i_recall']['v'] * 100:.2f}", fmt(u["train"]["m_false_relax"]),
-                 fmt(u["val_without_084"]["i_recall"]), fmt(u["val_without_084"]["m_false_relax"]), fmt(u["val"]["i_recall"]), fmt(u["val"]["m_false_relax"])])
+    f = res["arms"][arm]["fits"]["primary_train_recall"]
+    rd = f["readouts"]
+    rows.append([name, f"{f['p']:.4f}", f"{f['train_recall_at_p'] * 100:.2f}", fmt(rd["val_without_084"]["i_recall"]), fmt(rd["val"]["i_recall"]),
+                 fmt(rd["train"]["m_false_relax"]), fmtd(rd["train"]["m_false_relax_minus_cand"]),
+                 fmt(rd["val_without_084"]["m_false_relax"]), fmtd(rd["val_without_084"]["m_false_relax_minus_cand"]),
+                 fmtd(rd["val"]["m_false_relax_minus_cand"])])
 c = res["candidate"]
-rows.append(["discrete candidate (reference)", "–", "–", f"{c['train']['i_recall']['v'] * 100:.2f}", fmt(c["train"]["m_false_relax"]),
-             fmt(c["val_without_084"]["i_recall"]), fmt(c["val_without_084"]["m_false_relax"]), fmt(c["val"]["i_recall"]), fmt(c["val"]["m_false_relax"])])
+rows.append(["discrete candidate (reference)", "–", f"{c['train']['i_recall']['v'] * 100:.2f}", fmt(c["val_without_084"]["i_recall"]), fmt(c["val"]["i_recall"]),
+             fmt(c["train"]["m_false_relax"]), "0", fmt(c["val_without_084"]["m_false_relax"]), "0", "0"])
+sb = res["sobel_bundle_rule"]
 files = table("I1_calibration_p",
-              ["arm", "target", "p", "train i recall % at p", "train m FR % [CI]", "val w/o 084 i recall % [CI]", "val w/o 084 m FR % [CI]",
-               "val i recall % [CI]", "val m FR % [CI]"], rows,
-              "Calibration prep: exponent p (w' = w^p) matching the discrete candidate's train i recall at ρ 0.5 (nothing adopted)",
-              ["Registered in report-assets 5c6eb69 before computing. Stored per-pair max relaxation r; shaped relaxation 1 − (1 − r)^p.",
-               f"Primary target = the candidate's stored train i recall {cand_train_rec * 100:.2f} %. The brief quoted 96.6 %, which is the candidate's "
-               f"val-without-084 value ({cand_vw_rec * 100:.2f} %); it is fitted as the secondary target. Both p go to pipeline_study/manifests/calibration.json.",
-               "p is the smallest value on [0.25, 4] whose train i recall reaches the target (log grid of 25, then bisection; equals the analytic order statistic).",
-               "CIs: image bootstrap (2000, rng 0) with p held fixed. FR = m false relaxation.",
+              ["arm", "primary p", "train i recall % at p", "val w/o 084 i recall % [CI]", "val i recall % [CI]", "train m FR % [CI]",
+               "train Δ m FR vs candidate (pp) [CI]", "val w/o 084 m FR % [CI]", "val w/o 084 Δ m FR vs candidate (pp) [CI]", "val Δ m FR vs candidate (pp) [CI]"], rows,
+              "Calibration prep: primary p (w' = w^p) matching the discrete candidate's train i recall at ρ 0.5, 92.79 % (nothing adopted)",
+              ["Registered in report-assets 5c6eb69, amendment 1 in 5507635 (both before computing). Shaped relaxation 1 − (1 − r)^p on the stored per-pair max relaxation r; "
+               "Sobel continuous (bundle weight): r = 1 − (per-pair minimum of the bundle's w over the segment band).",
+               "Target (owner): train 92.79 %. Stage 5 uses the primary p. The 96.6 % fits (an error in the brief) are in table I2 and calibration.json, labelled unused.",
+               f"Sobel continuous: bundle fit p {sb['p_bundle']:.4f} vs pair-run fit {sb['p_pair_run']:.4f} (difference {sb['diff']:+.4f}); "
+               + ("the bundle fit replaces the pair-run fit in calibration.json (|difference| > 0.01)." if sb["bundle_replaces"] else "within 0.01, so the pair-run fit stays."),
+               "CIs: image bootstrap (2000, rng 0), p held fixed; Δ = arm − candidate on the same resamples. FR = m false relaxation.",
                f"calibration.json SHA-256 {cal_sha}."])
 P.add("table", "I1_calibration_p",
-      "Calibration p per arm: " + "; ".join(
-          f"{name} p = {res['arms'][arm]['fits']['primary_train_recall']['p']:.3f} (train m FR "
-          f"{res['arms'][arm]['fits']['primary_train_recall']['readouts']['train']['m_false_relax']['v'] * 100:.1f} %, val w/o 084 "
-          f"{res['arms'][arm]['fits']['primary_train_recall']['readouts']['val_without_084']['m_false_relax']['v'] * 100:.1f} %)"
-          for arm, _, name in ARMS)
-      + f", against the candidate's {c['train']['m_false_relax']['v'] * 100:.1f} / {c['val_without_084']['m_false_relax']['v'] * 100:.1f} %; "
-      "the secondary fit to the quoted 96.6 % is beside it.", files, [str(k) for k in P.sources])
+      "Primary calibration p per arm: " + "; ".join(
+          f"{name} p = {res['arms'][arm]['fits']['primary_train_recall']['p']:.3f} (val w/o 084 i recall "
+          f"{res['arms'][arm]['fits']['primary_train_recall']['readouts']['val_without_084']['i_recall']['v'] * 100:.1f} %, Δ m FR vs candidate "
+          f"train {res['arms'][arm]['fits']['primary_train_recall']['readouts']['train']['m_false_relax_minus_cand']['v'] * 100:+.1f} / val w/o 084 "
+          f"{res['arms'][arm]['fits']['primary_train_recall']['readouts']['val_without_084']['m_false_relax_minus_cand']['v'] * 100:+.1f} pp)"
+          for arm, _, name in ARMS) + ".", files, [str(k) for k in P.sources])
+rows2 = []
+for arm, aid, name in ARMS:
+    f = res["arms"][arm]["fits"]["secondary_quoted_0.966"]
+    rd = f["readouts"]
+    rows2.append([name, f"{f['p']:.4f}" + (" (bound)" if f["flag"] else ""), f"{f['train_recall_at_p'] * 100:.2f}",
+                  fmt(rd["train"]["m_false_relax"]), fmt(rd["val_without_084"]["m_false_relax"]), fmt(rd["val"]["m_false_relax"])])
+    u = res["arms"][arm]["unshaped"]
+    rows2.append([name + ", unshaped", "1", f"{u['train']['i_recall']['v'] * 100:.2f}", fmt(u["train"]["m_false_relax"]),
+                  fmt(u["val_without_084"]["m_false_relax"]), fmt(u["val"]["m_false_relax"])])
+files = table("I2_calibration_secondary_unused",
+              ["arm", "p", "train i recall % at p", "train m FR % [CI]", "val w/o 084 m FR % [CI]", "val m FR % [CI]"], rows2,
+              "For the record only: fits to the brief's erroneous 96.6 % (UNUSED), and each arm unshaped (p = 1)",
+              ["The 96.6 % was the candidate's val-without-084 i recall, quoted in error as its train value; Stage 5 does not use these p."])
+P.add("table", "I2_calibration_secondary_unused", "Secondary (unused) fits to 96.6 % and the unshaped arms, for the record.", files, [str(k) for k in P.sources])
 P.notes.append(f"calibration.json written: {calp} (SHA-256 {cal_sha}).")
 P.write()
 print(json.dumps({a: {k: (round(v['p'], 4), round(v['p_analytic'], 4), v['flag'], round(v['train_recall_at_p'], 4)) for k, v in res['arms'][a]['fits'].items()} for a in res['arms']}, indent=1))
+print(res["sobel_bundle_rule"])

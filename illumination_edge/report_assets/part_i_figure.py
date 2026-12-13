@@ -27,7 +27,7 @@ def draw(mode, base):
     ax.axhline(T["secondary_quoted_0.966"] * 100, color=MUTED, ls="--", lw=1.4 if mode == "slides" else 0.7)
     ax.text(0.26, T["primary_train_recall"] * 100 + 0.3, f"primary target: discrete candidate's train i recall {T['primary_train_recall'] * 100:.2f} %",
             fontsize=base * 0.72)
-    ax.text(0.26, 96.6 + 0.3, "secondary: 96.6 % as quoted (= its val-without-084 value)", fontsize=base * 0.72, color="#555555")
+    ax.text(0.26, 96.6 + 0.3, "96.6 %: an error in the brief; these fits are kept but unused", fontsize=base * 0.72, color="#555555")
     ax.set_xscale("log")
     from matplotlib.ticker import NullFormatter
     ax.set_xticks([0.25, 0.5, 1, 2, 4], ["0.25", "0.5", "1", "2", "4"])
@@ -37,7 +37,7 @@ def draw(mode, base):
     ax.set_ylim(60, 100)
     ax.legend(loc="lower right")
     ax.set_title("Calibration prep: the p that brings each arm's train i recall to the discrete candidate's (nothing adopted)")
-    note(fig, "Registered in report-assets 5c6eb69; computed from stored per-pair max relaxation (shaped 1 − (1 − r)^p). Circles: primary fit; squares: secondary fit.", base)
+    note(fig, "Registered in report-assets 5c6eb69; computed from stored per-pair max relaxation (shaped 1 − (1 − r)^p). Circles: primary fit (used by Stage 5); squares: secondary fit (unused). Sobel continuous: pair-run weight; its bundle-weight fit (calibration.json) is in table I1.", base)
     return fig
 
 

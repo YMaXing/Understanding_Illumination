@@ -5,10 +5,11 @@ import sys
 
 from ra_common import ARMS, ARM_ORDER, OUT, PROJECT
 
-ORDER = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "I_fig"]
+ORDER = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "I_fig", "I_seg", "J"]
 TITLES = {"A": "A. Continuous Sobel base", "B": "B. Colour limits", "C": "C. The six registered negative tests",
           "D": "D. Material detector", "E": "E. Smoothness-weight candidates at pair level", "F": "F. Alignment",
-          "G": "G. Illumination ceiling", "H": "H. Regions and linking", "I": "I. Calibration prep (new; registered before computing)"}
+          "G": "G. Illumination ceiling", "H": "H. Regions and linking", "I": "I. Calibration prep (new; registered before computing)",
+          "J": "J. Retinex baseline rows and the two trivial rows (baseline only; registered before computing)"}
 parts = {}
 for k in ORDER:
     f = OUT / "sources" / f"part_{k}.json"
@@ -39,6 +40,9 @@ for a in ARM_ORDER:
     st = ARMS[a]
     L.append(f"  - {st['name']}: `{st['color']}`, marker `{st['marker']}`")
 L += ["", "- Non-arm ordered categories (k, n, tercile, run) use a brown ramp, so they never borrow an arm's hue.",
+      "- **Configuration 3** (the GPU session's registration, branch training, 2026-12-12): log L = a·n + b·g (g the grey axis); "
+      "smoothness = Charbonnier (ε 1e-3) on 4-neighbour differences of log L, jointly over the three channels; link weight min(w_p, w_q), "
+      "floor 0.05, normalised by the weight sum; primal–dual solver, gap 1e-3 or the 20,000 cap.",
       "- Plain names only: e.g. \"discrete + confidence\" = confidence_sub `disc_capveto_D4_s1.0_coarse_sd3`, the pipeline study's arm c. "
       "Each table names the stored column it reads.", ""]
 if resources:
@@ -57,9 +61,9 @@ if allmm:
 else:
     L.append("- No stored value disagrees with the number quoted in its results entry. Every quoted number checked by the scripts "
              "matched to its quoted precision; the checks are the `P.check` lines in each part script.")
-L += ["- **The brief, not a results entry:** it gives the discrete candidate's train i recall at ρ 0.5 as 96.6 %. The stored train value "
-      "is 92.79 %; 96.6 % (96.57 %) is its val-without-084 value. Part I therefore fits both, labelled (primary = train 92.79 %, "
-      "secondary = 96.6 %), and picks neither for Stage 5.", ""]
+L += ["- **The brief, not a results entry:** it gave the discrete candidate's train i recall at ρ 0.5 as 96.6 %; the stored train value "
+      "is 92.79 % (96.6 % is its val-without-084 value). Owner ruling: train 92.79 % is the target; the 96.6 % fits are kept in "
+      "calibration.json, labelled secondary and unused.", ""]
 notes = [(k, n) for k, p in parts.items() for n in p["notes"]]
 if notes:
     L += ["### Notes on definitions (not mismatches)", ""] + [f"- Part {k}: {n}" for k, n in notes] + [""]
@@ -73,53 +77,42 @@ for k in ORDER:
 L += ["", "Everywhere else the reading is the same with and without 084 (the size can differ)."]
 
 # ---- calibration summary
-L += ["", "## Calibration p values (Part I; written to pipeline_study/manifests/calibration.json, nothing adopted)", "",
-      "| arm | p (primary: train 92.79 %) | train m FR at p | val w/o 084 m FR at p | val m FR at p | p (secondary: 96.6 %) |", "|---|---|---|---|---|---|"]
-for arm, aid in (("dconf", "c_disc_conf"), ("sconf", "d_soft_conf"), ("cont", "e_sobel_cont")):
-    f = ires["arms"][arm]["fits"]
-    r = f["primary_train_recall"]["readouts"]
-    sec = f["secondary_quoted_0.966"]
-    L.append(f"| {ARMS[arm]['name']} | {f['primary_train_recall']['p']:.4f} | {r['train']['m_false_relax']['v'] * 100:.1f} % | "
-             f"{r['val_without_084']['m_false_relax']['v'] * 100:.1f} % | {r['val']['m_false_relax']['v'] * 100:.1f} % | "
-             f"{sec['p']:.4f}{' (bound 4; train recall reaches only ' + format(sec['train_recall_at_p'] * 100, '.2f') + ' %)' if sec['flag'] else ''} |")
-c = ires["candidate"]
-L += ["", f"Discrete candidate for reference: train m FR {c['train']['m_false_relax']['v'] * 100:.1f} %, val without 084 "
-      f"{c['val_without_084']['m_false_relax']['v'] * 100:.1f} %, val {c['val']['m_false_relax']['v'] * 100:.1f} %. "
+L += ["", "## Calibration p values (Part I; pipeline_study/manifests/calibration.json; Stage 5 uses the primary p; nothing adopted)", "",
+      "| arm | primary p (train 92.79 %) | val w/o 084 i recall at p | val i recall at p | Δ m FR vs candidate, train (pp) | Δ m FR vs candidate, val w/o 084 (pp) |",
+      "|---|---|---|---|---|---|"]
+dd = lambda d: f"{d['v'] * 100:+.1f} [{d['ci'][0] * 100:+.1f}, {d['ci'][1] * 100:+.1f}]".replace("-", "−")
+for arm in ("dconf", "sconf", "cont", "cont_bundle"):
+    f = ires["arms"][arm]["fits"]["primary_train_recall"]
+    r = f["readouts"]
+    L.append(f"| {ires['arms'][arm]['name']} | {f['p']:.4f} | {r['val_without_084']['i_recall']['v'] * 100:.1f} % | {r['val']['i_recall']['v'] * 100:.1f} % | "
+             f"{dd(r['train']['m_false_relax_minus_cand'])} | {dd(r['val_without_084']['m_false_relax_minus_cand'])} |")
+sb = ires["sobel_bundle_rule"]
+L += ["", f"Sobel continuous: the bundle-weight fit (p {sb['p_bundle']:.4f}) differs from the pair-run fit ({sb['p_pair_run']:.4f}) by {sb['diff']:+.4f} "
+      f"{'> 0.01, so it replaces the pair-run fit in calibration.json' if sb['bundle_replaces'] else '≤ 0.01, so the pair-run fit stays'}. The same pairs cross ρ 0.5 under both, "
+      "so the readouts are identical. Discrete candidate: i recall val w/o 084 96.6 %, val 92.9 %. "
       f"calibration.json SHA-256 `{ires['calibration_json']['sha256']}`.", ""]
-
-# ---- Retinex addition (retrieval only)
-L += ["## Retinex baseline: retrieved, not added (no cached outputs)", "",
-      "- **What exists:** two Retinex forms, both evaluation-only reference rows (Phase 6 ruling 5: never used in training).",
-      "  - **Classic Retinex:** `metrics/core/retinex.classic_retinex`. Small log-I gradients go to L and the rest to R, then a Poisson "
-      "reintegration; threshold 0.005, channel_norm.",
-      "    - Picked on train in metrics Checkpoint 8 (3f0d15a) and re-swept on the frozen annotations-v1.1 (65f8c5c); the pick is unchanged.",
-      "    - Sweep in `metrics/reference/retinex_sweep.json`: no threshold reaches a mid-range Split; the minimum is the all-R end.",
-      "  - **Colour Retinex, the MIT intrinsic-images form** (the \"detector variant\"): `training/training/retinex.py`, built in Phase 7 "
-      "(registration 25130fe, results 450678f, branch training).",
-      "    - A 4-neighbour log-I link goes to R iff |ΔℓY| > T_Y or ‖Δρ‖₂ > T_ρ; ℓR_Y comes from a Neumann Poisson solve; ℓL is grey.",
-      "    - Grid T_Y {0.05, 0.1, 0.2, 0.4} × T_ρ {0.005, 0.01, 0.02, 0.04, ∞}; selected T_Y 0.05 / T_ρ 0.005 (the grid's most-to-R corner).",
-      "    - Definitions: METRICS.md \"Phase 7\", Part D.",
-      "- **Earlier results** (DECISIONS 2026-11-27 Phase 7 results; `training/outputs/phase7/refs.json`):",
-      "  - Split, train / val: trivial 0.4996 / 0.5000; classic Retinex 0.4996 / 0.5000; colour Retinex 0.5068 [0.4989, 0.5140] / "
-      "0.5190 [0.5045, 0.5440].",
-      "  - All 20 colour configurations are worse than trivial on train.",
-      "  - On the Phase 7d region-correct subset, colour Retinex scores 0.504 [0.493, 0.515].",
-      "- **Why it was not added:** both forms ran in process inside the grader (`training/tools/grade_refs.py`, "
-      "`metrics/tools/retinex_sweep.py`), and only grades were written.",
-      "  - No reflectance / illumination maps are cached.",
-      "  - No colour-Retinex link (edge) map is cached.",
-      "  - The only stored R / L values are samples along pair profiles (`metrics/runs/baselines_*/profiles.npz`), from the "
-      "pre-split 100-image baseline runs.",
-      "  - The pipeline-study evaluation tool needs full log R / log L maps, and the pair-level AUC needs an edge or relaxation map.",
-      "  - As instructed, the addition stops here: nothing was rebuilt or registered, and no baseline row or detector AUC was computed.", ""]
+# ---- Retinex
+if "J" in parts:
+    jd = json.loads((OUT / "sources" / "J_detector.json").read_text())
+    sel = json.loads((OUT / "retinex" / "eval" / "selection.json").read_text())
+    L += ["## Retinex baseline rows (Part J)", "",
+          "- Retrieved: classic Retinex (metrics/core/retinex.classic_retinex, threshold 0.005, metrics-v1 65f8c5c) and colour Retinex "
+          "(training/training/retinex.py, MIT form, T_Y 0.05 / T_ρ 0.005; Phase 7, 25130fe / 450678f); earlier only grades were stored "
+          "(training/outputs/phase7/refs.json: Split train / val trivial 0.4996 / 0.5000, classic 0.4996 / 0.5000, colour 0.507 / 0.519).",
+          "- Rebuilt (registered 5507635, amendment be28ee1) with saved maps in report_assets/retinex/runs/: Phase 7 code unchanged except a numpy DCT "
+          "backend (OpenCV + numpy only on image data). Scored by the pipeline-study evaluation tool, read-only and unchanged.",
+          f"- Selected on train S: classic {sel['pick']['classic']}, colour {sel['pick']['colour']}. Tables J1–J4, figure J1.",
+          f"- Detector variant (colour-Retinex link map, pair level): beats the discrete candidate: {'yes' if jd['beats_candidate'] else 'no'} (table J5).",
+          "- Baseline rows only: never arms of the study; nothing goes to the GPU.", ""]
 
 # ---- per part
 L += ["## Figures and tables", ""]
 for k in ORDER:
-    if k not in parts or k == "I_fig":
+    if k not in parts or k in ("I_fig", "I_seg"):
         continue
-    items = parts[k]["items"] + (parts["I_fig"]["items"] if k == "I" and "I_fig" in parts else [])
-    srcmap = {s["path"]: s for s in parts[k]["sources"] + (parts["I_fig"]["sources"] if k == "I" and "I_fig" in parts else [])}
+    extra = [x for x in ("I_fig", "I_seg") if k == "I" and x in parts]
+    items = parts[k]["items"] + [it for x in extra for it in parts[x]["items"]]
+    srcmap = {s["path"]: s for s in parts[k]["sources"] + [sv for x in extra for sv in parts[x]["sources"]]}
     L += [f"### {TITLES[k]}", ""]
     for it in items:
         L.append(f"**{it['name']}** ({it['kind']})")
@@ -137,6 +130,22 @@ for k in ORDER:
         if it.get("flag084"):
             L.append(f"- **084 flag:** {it['flag084']}")
         L.append("")
+# ---- Monday slides (ablations)
+sl = sorted((OUT / "sources").glob("part_slides_*.json"))
+if sl:
+    L += ["## Monday slides: ablations (rerunnable)", "",
+          "- `slides_ablation1.py [--eval DIR --tag N]`: forest of ΔS against configuration 3 (arms b–f, smooth d / e vs discrete b / c / f), the "
+          "controlled pairs d − c and e − b once the evaluation outputs carry them, and per-scope bars (the 42 vs the 38). Rerun on the 60-image "
+          "re-rank with `--eval <folder> --tag 60`; both versions are kept (file names end in _12img / _60img).",
+          "- `slides_panel_054.py`: adke_neel_054 input and the weight maps of arms a–f (f appears when its bundle exists), one colour scale, crop on the cast shadow.",
+          "- `slides_ablation2.py --eval <Stage 2 eval folder> [--first-from <stage1 eval>]`: S by loss term × weight; runs stopped at the cap drawn "
+          "hollow with their median gap (self-tested on the Stage 1 outputs; not yet run, no Stage 2 results exist).", ""]
+    for f in sl:
+        d = json.loads(f.read_text())
+        for it in d["items"]:
+            L += [f"**{it['name']}** ({it['kind']})", "- Files: " + ", ".join(f"`{x.replace('report_assets/', '')}`" for x in it["files"]),
+                  f"- Caption: {it['caption']}", "- Sources: " + "; ".join(f"`{x}`" for x in it["sources"]), ""]
+
 L += ["## Reproduce", "",
       "From `illumination_edge/report_assets/` (single process each; figures in the `da3` env, which has matplotlib and OpenCV; "
       "the calibration in the metrics env, numpy only):", "",
