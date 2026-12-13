@@ -13594,3 +13594,16 @@ confirmation.
   - at most two carried across all exploratory arms (soft link, hard link, constraint, cues);
   - in-sample for the linking designs; **the 60 decides**.
 - **One combined val check at the end** (d058ab9), stating how many val looks there were.
+- **Lift-only variants built (reflection-sizing 80a3e6b, written on the owner's instruction although its absorption
+  check had failed):**
+  - manifests, all matching:
+    - v2_frozen_c0.10_a200_g0.7_lift0.1 `f3ef0188152bbe5ec9520ce38e738be16a461c5b2ae2fadb9e6bdd1c8f42e043`;
+    - …_lift0.2 `38efc9619c749b5eb019afec78b4a3e858f72dc38635aaeecb4f331fbb479a0a`;
+    - v2b_cand_c0.10_a200_g0.7_lift0.1 `8533137bd7624c20ef27b4d68d081caf257c29bf57cd602850f871ac5e2474a4`;
+    - …_lift0.2 `4d4253c48978e6a46ce2542c78b35309b9440c87281e5c0f833f0a0aa826cd18`.
+  - 240 bundles (4 × 60 train), every gate passing. The base is taken from the parent variant's pinned json, as for
+    the capped maps. 4 workers (machine load 43).
+  - **New ready/linkfix12.json**, SHA-256 `8f05f6c264d41606dc078bfacd3b1ea11700502c8a673896a17960d945b7b607`: 4 variants
+    × 12 = 48 solves. It supersedes the cancelled capped file.
+  - Proxy (reflection, against frozen, est. Δsplit / Δlong-range): v2_frozen lift 0.1 +0.01 / −3.29, lift 0.2 +0.01 /
+    −3.35; v2b_cand lift 0.1 −0.49 / −2.97, lift 0.2 −0.67 / −3.04.

@@ -376,13 +376,13 @@ def build_variant(job):
     if "json" in exts:
         mj = json.loads((mdir / f"{stem}.json").read_text())
     else:
-        parent = variant.rsplit("_cap", 1)[0]
+        parent = variant.rsplit("_cap", 1)[0] if "_cap" in variant else variant.rsplit("_lift", 1)[0]
         pf = variant_manifest(parent)
         pkey = next((k for k in pf if k.endswith(f"{stem}.json")), None)
         if pkey is None or pf[pkey] != WE.sha(VARMAPS / parent / f"{stem}.json"):
             raise SystemExit(f"{variant}/{stem}: the parent {parent}'s json is not the one its pinned manifest lists")
         mj = json.loads((VARMAPS / parent / f"{stem}.json").read_text())
-        mj["rule"] = f"size cap of {parent} (RULE.md of {variant})"
+        mj["rule"] = f"{'size cap' if '_cap' in variant else 'lift-only merge guard'} of {parent} (RULE.md of {variant})"
     base = Path(mj["base_bundle"])
     if WE.sha(base) != mj["base_bundle_sha256"]:
         raise SystemExit(f"{variant}/{stem}: the map's base bundle changed since the map was written")
