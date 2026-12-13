@@ -13442,3 +13442,34 @@ confirmation.
     reusable. This session has not opened or graded them.
 - **Confirmation:** ΔS < 0 with the CI excluding 0 on val without 084; the rest reported beside, as registered. Evaluated
   when the solves land, committed, then stop.
+
+## 2026-12-13: Pipeline study, an exploratory region arm after Stage 6: soft linking (owner; REGISTRATION, before any soft-link solve; Stage 6's result is unaffected; branch pipeline-study)
+
+- **Exploratory, after Stage 6:** nothing here changes Stage 6's final pipeline, its rule or its result.
+- **Settings (owner):** six, two link sets × three λ, from the soft-link session's registration. Arm d first
+  derivative, geometry none, on the 12 screening images.
+  - **The link sets:** the reflection session's link lists (registered at reflection-sizing b34cfd0, 14:09) for
+    v2_frozen_c0.10_a200_g0.7 and v2b_cand_c0.10_a200_g0.7. These are pairs of base regions linked by the variant,
+    with δχ, adjacency and covered share.
+  - **The three λ values and the soft-link term:** not yet registered on any branch at this entry (14:10). Before any
+    soft-link solve is evaluated, the six setting names, the λ values, the term's definition and the link-list
+    manifest SHA-256s are pinned here from that registration. Any difference from "two link sets × three λ" is
+    listed.
+- **Carry on the 12, by point estimates against frozen** (d first derivative, geometry none, frozen; Stage 1 solves):
+  - eligible = long-range change < 0, split change (ΔS) ≤ +0.5 points, not blocked by a guard (the continuous-error
+    guards against configuration 3, tolerance rule, margin 0.5);
+  - carry the two eligible settings with the lowest S (ties: the larger long-range gain, then setting order);
+  - if none is eligible, it stops there.
+- **On the 60:** the full Stage 4 rule against frozen (the existing 60 solves, amir_adnan_096 on its 40k solution):
+  - long-range improves with the paired CI excluding 0;
+  - split passes the tolerance rule (the lower CI bound of ΔS ≤ 0.5 points);
+  - the guards against configuration 3 pass.
+  - If more than one qualifies, the lowest S is taken (my reading, as C).
+- **If one qualifies on the 60:** it gets its own val check on the 20 val images, against configuration 3's stored
+  20k batch solves, with Stage 6's readout (ΔS on val without 084 with the paired CI, val with 084, the three
+  headline errors, the ER_i / ER_m split, per scope, the guards, and the stability rule for solves stopping above G).
+  - It is reported beside Stage 6 as a second look at val, **never replacing Stage 6**.
+- **Hand-offs** (as before, SHA-256 here): softlink12.json, then softlink60.json for the carried settings (the 48 other
+  train images), then softlink_val.json if one qualifies.
+  - The solver and its stop rule for the soft-link term are those of the soft-link session's registration. Its
+    solves are evaluated when they land, then committed.
