@@ -13245,3 +13245,34 @@ confirmation.
 - **Outputs** (training/outputs/specular_check/; SHA-256 prefixes): report.md `850f8a9677a331503066`, results.json
   `7d884d38b545ce027757`.
 - **Code:** training/tools/specular_check.py. No bundles, solves or group maps.
+
+## 2026-12-13: Glossy-surface masks done: 13 images, 13 masks; manifest logged (owner marked; branch reflection-sizing)
+
+- **Protocol:** METRICS.md "Glossy-surface masks on the 13 glossy train images" (18a196d); tool
+  training/tools/surface_picker/ (5ab74d4). The owner said marking is done and the picker server was stopped.
+- **Finalize** (build.py finalize): every mask was regenerated from its saved segment selection and the SAM 2.1 map and
+  equals the saved PNG. 0 problems. All 13 images are marked done. log.jsonl holds 342 saves (SHA-256 prefix
+  `40e51f07740ffadb5ccc`).
+- **manifest.json** SHA-256 `a32e62b8c3553bcd0caf62b36284e1e060eb998482953be4b198df188f1f7238`. It pins
+  masks/<stem>.png (binary 0 / 255, full resolution) and selections/<stem>.json for the 13 images.
+- **Masked pixel share per image** (segments selected; share of the image SAM left unsegmented, which could not be
+  marked):
+
+  | image | segments | masked | unsegmented |
+  |---|---|---|---|
+  | acharya_mrudula_048 | 29 | 27.1 % | 29 % |
+  | acharya_mrudula_072 | 8 | 45.6 % | 17 % |
+  | acharya_mrudula_076 | 21 | 13.9 % | 40 % |
+  | acharya_mrudula_113 | 20 | 38.9 % | 34 % |
+  | adke_neel_037 | 13 | 90.9 % | 1 % |
+  | baskar_akilan_013 | 7 | 36.0 % | 22 % |
+  | baskar_akilan_030 | 34 | 27.2 % | 43 % |
+  | taiwei_cui_089 | 9 | 17.8 % | 74 % |
+  | taiwei_cui_097 | 38 | 33.4 % | 21 % |
+  | taiwei_cui_100 | 9 | 24.7 % | 42 % |
+  | taiwei_cui_105 | 16 | 27.7 % | 7 % |
+  | visaria_keval_025 | 32 | 40.3 % | 38 % |
+  | visaria_keval_094 | 44 | 19.1 % | 41 % |
+
+- **Files:** training/outputs/surface_picker/ in ../codebase-reflection: masks/, selections/, manifest.json, log.jsonl,
+  assets/ (git-ignored). No analysis run.
