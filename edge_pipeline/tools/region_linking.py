@@ -405,10 +405,6 @@ def evalA():
 def evalB():
     T1 = tier1()
     arms = {"candidate": ("candidate", None)} | {k: ("candidate", k) for k in T1}
-    T2avail = json.loads((OUT / "groups" / "candidate" / RS.jobs()[0][1] / "anchor.json").read_text())
-    for k in T1:
-        if tier2(k) in T2avail:
-            arms[tier2(k)] = ("candidate", tier2(k))
     by, st = collect(arms)
     J = RS.jobs()
     S = scopes_of(J)
@@ -418,11 +414,20 @@ def evalB():
     top3 = order[:3]
     hold = lambda k: bool(res["scopes"]["val_without_084"][k]["score"]["v"] > 0 and res["scopes"]["val_without_084"][k]["score"]["ci"][0] > 0)
     res["top3"] = [dict(id=k, holds=hold(k)) for k in top3]
-    # tier 2 by alpha tercile, at the top tier-1 setting
+    # tier 2 (information): only the top tier-1 setting's twin is read, after the choice
     alpha = CR.alpha()
     t2 = tier2(top3[0])
-    res["tier2"] = dict(tier1=top3[0], tier2=t2, available=t2 in arms)
-    if t2 in arms:
+    by2, st2 = collect({"candidate": ("candidate", None), t2: ("candidate", t2)})
+    for s in by:
+        for r, r2 in zip(by[s], by2[s]):
+            if r["id"] != r2["id"] or r["same"]["candidate"] != r2["same"]["candidate"]:
+                raise SystemExit("tier-2 rows do not align")
+            r["same"][t2] = r2["same"][t2]
+        st[s][t2] = st2[s][t2]
+    for sc, stems in S.items():
+        res["scopes"][sc] |= readouts(by, st, {t2: 0}, "candidate", stems)
+    res["tier2"] = dict(tier1=top3[0], tier2=t2, available=True)
+    if True:
         tb = {}
         bounds = [0.0] + [t for t, _ in TERC]
         for sc in ("train", "val_without_084", "val", "all80"):

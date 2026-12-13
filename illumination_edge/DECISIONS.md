@@ -11414,3 +11414,9 @@ confirmation.
   - Spot-check ranking: the five m pairs by the number of the 48 settings that falsely link them; the five
     same-material pairs among those newly linked by the top setting, by the same count.
 - **Nothing is adopted. Stop and report.**
+- **Label-free outputs pinned before any labelled readout (2026-12-12):**
+  - Part A parity passed: the ×1.0 rebuild equals the candidate's group_ids, region/s2 and region/s1_units on all 80.
+  - Part B: the 48 tier-1 settings and their 48 brightness-free twins were linked on the candidate (all 80). Only the
+    top setting's twin is read, after the choice.
+  - Manifest outputs/region_linking/manifest_labelfree_AB.json (1841 files: Part A bundles and parity, Part B
+    descriptors and groups), SHA-256 `f050cc5ee8527de113f69821811eb82393960a82d61a010aa5c29d499c2b6c84`.
