@@ -42,6 +42,9 @@ PS = PROJECT / "pipeline_study"
 RUNS = PS / "runs"
 READY = PS / "ready"
 ARMS = PS / "arms"
+PS_BUNDLES = PS / "bundles"
+PS_MANIFESTS = PS / "manifests"
+CANON_IMG = CM.OUT / "phase7m" / "M" / "e2e_cfg3"                           # <stem>/images/<stem>.tif (the CPU session's README)
 C3B = CM.EDGE / "outputs" / "phase7m" / "bundles" / "illum_only_regions_v3_soft_b4_g0.5"
 SNAP = CM.OUT / "phase7m" / "M" / "iters_cfg3" / "cap_20000"
 SNAP_ROWS = CM.OUT / "oracle_headroom" / "rows" / "snapshot_60.json"
@@ -77,6 +80,10 @@ def git_info():
 def load_arm(path):
     path = Path(path)
     a = json.loads(path.read_text())
+    if "bundle_id" in a:                      # the CPU session's contract (amendment 2): one bundle id carries w, regions, masks, n
+        a.setdefault("name", a["bundle_id"])
+        a.setdefault("smoothness", "bundle")
+        a.setdefault("regions", "bundle")
     for k in ("name", "smoothness", "regions", "variant"):
         if k not in a:
             raise SystemExit(f"{path}: arm field {k!r} missing")
@@ -89,7 +96,39 @@ def load_arm(path):
 
 
 def frozen(a):
-    return a["smoothness"] == "frozen" and a["regions"] == "frozen" and a["geometry"] is None
+    return a["smoothness"] == "frozen" and a["regions"] == "frozen" and a["geometry"] is None and "bundle_id" not in a
+
+
+def out_name(a):
+    """runs/<name>/: the bundle id for the first variant with no GPU-side geometry (the CPU session's layout), else
+    <bundle id>.l_<variant>[.gx_<geometry manifest stem>]."""
+    if "bundle_id" not in a:
+        return a["name"]
+    n = a["bundle_id"]
+    if a["variant"] != "first":
+        n += f".l_{a['variant']}"
+    if a["geometry"] is not None:
+        n += f".gx_{Path(a['geometry']).stem}"
+    return n
+
+
+def bundle_ready(a, imageset):
+    """ready/<bundle id>__<set>.json must exist and hold the SHA-256 of manifests/<bundle id>__<set>.json."""
+    fl = READY / f"{a['bundle_id']}__{imageset}.json"
+    if not fl.exists():
+        raise SystemExit(f"waiting for bundles: {fl} does not exist")
+    fj = json.loads(fl.read_text())
+    mf = PS / fj.get("manifest", f"manifests/{a['bundle_id']}__{imageset}.json")
+    got = sha_file(mf)
+    if got != fj["manifest_sha256"]:
+        raise SystemExit(f"{mf}: SHA-256 {got[:12]} != the flag's {fj['manifest_sha256'][:12]}")
+    m = json.loads(mf.read_text())
+    if m["bundle_id"] != a["bundle_id"] or m.get("imageset") != imageset:
+        raise SystemExit(f"{mf}: bundle id / image set mismatch")
+    if m.get("env_hash") and m["env_hash"] != CM.sha256(CM.EDGE_ENV_LOCK):
+        raise SystemExit(f"{mf}: env_hash differs from edge_pipeline/env.lock")
+    return list(m["stems"]), dict(path=str(fl), sha256=sha_file(fl)), dict(path=str(mf), sha256=got, content_hashes=m["content_hashes"],
+                                                                           bundle_dir=str((PS / m["bundle_dir"]).resolve()))
 
 
 def flag_path(a, imageset):
@@ -168,10 +207,19 @@ def arm_inputs(a, stem):
     exactly as e2e_solve.py and phase7m_M.solve_one read it."""
     import phase7m_L as ML
     CM.assert_allowed(stem)
-    li = CM.loss_inputs(str(C3B), stem)
-    prov = dict(c3_bundle=str(C3B), c3_content_hash=li["content_hash"], c3_config_hash=li["config_hash"], manifests={})
+    if "bundle_id" in a:
+        man = a["_manifest"]
+        li = CM.loss_inputs(man["bundle_dir"], stem)                    # bundle_reader: content hash and env hash checked
+        if li["content_hash"] != man["content_hashes"][stem]:
+            raise SystemExit(f"{stem}: bundle content hash {li['content_hash'][:12]} != manifest {man['content_hashes'][stem][:12]}")
+        prov = dict(bundle_id=a["bundle_id"], bundle_dir=man["bundle_dir"], content_hash=li["content_hash"], config_hash=li["config_hash"],
+                    manifest=dict(path=man["path"], sha256=man["sha256"]), manifests={})
+    else:
+        li = CM.loss_inputs(str(C3B), stem)
+        prov = dict(c3_bundle=str(C3B), c3_content_hash=li["content_hash"], c3_config_hash=li["config_hash"], manifests={})
+    prov["content_hash"], prov["config_hash"] = li["content_hash"], li["config_hash"]
     out = dict(w=li["w"], n=li["n"], regions=li["regions"], eligible=li["eligible"])
-    if a["regions"] != "frozen":
+    if a["regions"] not in ("frozen", "bundle"):
         man = load_manifest(a["regions"])
         r, p = read_entry(man, stem, "regions")
         out["regions"] = r["regions"]
@@ -179,7 +227,7 @@ def arm_inputs(a, stem):
         if r.get("n") is not None:
             out["n"] = r["n"]
         prov["manifests"]["regions"] = dict(path=str(man["path"]), sha256=man["sha256"], entry=p)
-    if a["smoothness"] != "frozen":
+    if a["smoothness"] not in ("frozen", "bundle"):
         man = load_manifest(a["smoothness"])
         r, p = read_entry(man, stem, "w")
         if r["w"].shape != out["w"].shape:
@@ -208,7 +256,14 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
     torch.cuda.reset_peak_memory_stats()
     torch.manual_seed(0)
     li, prov = arm_inputs(a, stem)
-    lI = CM.log_I(stem)
+    img = CANON_IMG / stem / "images" / f"{stem}.tif"
+    if img.exists():                                       # e2e_solve's loader call on the canonical image
+        K, IO, cfg = CM.grader_modules()
+        lI = IO.load_image(cfg, stem, path=img)["lI"]
+        prov["image"] = str(img)
+    else:
+        lI = CM.log_I(stem)
+        prov["image"] = "grader default path"
     args = (lI.transpose(2, 0, 1), li["n"].transpose(2, 0, 1), li["w"], li["regions"], li["eligible"], Q, LAM, DELTA, ETA)
     t_read = time.time() - t_claim
     var = a["variant"]
@@ -236,16 +291,17 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
         cv2.imwrite(str(d / f"{stem}_{nm}.tiff"), np.ascontiguousarray(np.exp(v).astype(np.float32)[..., ::-1]))
     rec = dict(stem=stem, status="completed", arm=a["name"], arm_file=a.get("_path"), arm_sha256=a.get("_sha256"),
                variant=var, scale=scale, model="an_bg", lam=LAM, q=Q, s=S, delta=DELTA, eta=ETA, cap=cap, tol=PD.TOL,
-               it=r["it"], converged=r["converged"], gap_rel=r["gap"]["rel"], P_over_N=ob["total"], S=ob["S"], M=ob["M"],
+               it=r["it"], converged=r["converged"], gap_rel=r["gap"]["rel"], P_over_N=ob["total"], S=ob["S"], M=ob["M"], Q=ob["Q"], E=ob["E"],
+               seconds=r["seconds"], config_hash=prov["config_hash"], content_hash=prov["content_hash"],
                solve_seconds=r["seconds"], compile_seconds=r["compile_seconds"], read_seconds=t_read,
                gpu_max_reserved_mib=torch.cuda.max_memory_reserved() / 2 ** 20, inputs=prov,
                x_sha256=sha_arr(x), **(run_meta or {}), env=CM.env_record("torch"))
     del Pf, Pg
     torch.cuda.empty_cache()
     rec["wall_seconds"] = time.time() - t_claim
-    tmp = d / f"{stem}_run.json.tmp"
+    tmp = d / f"{stem}_optimum.json.tmp"
     tmp.write_text(json.dumps(rec, indent=1, default=float))
-    os.replace(tmp, d / f"{stem}_run.json")
+    os.replace(tmp, d / f"{stem}_optimum.json")
     rec["wall_seconds_written"] = time.time() - t_claim
     return rec
 
@@ -271,14 +327,25 @@ def variant_scale(stem, op):
     return rec
 
 
+def run_json(out_dir, stem):
+    """<stem>_optimum.json (e2e_solve's name; amendment 2), or <stem>_run.json in the parity / timing runs made before it."""
+    for nm in ("optimum", "run"):
+        f = Path(out_dir) / stem / f"{stem}_{nm}.json"
+        if f.exists():
+            return f
+    return Path(out_dir) / stem / f"{stem}_optimum.json"
+
+
 def completed(out_dir, stem):
-    f = Path(out_dir) / stem / f"{stem}_run.json"
+    f = run_json(out_dir, stem)
     return f.exists() and json.loads(f.read_text()).get("status") == "completed"
 
 
 # ---------------------------------------------------------------- workers and the driver
 def cmd_worker(a):
     arm = load_arm(a.arm)
+    if "bundle_id" in arm:
+        _, _, arm["_manifest"] = bundle_ready(arm, a.imageset)
     out = Path(a.out)
     locks = out / ".locks"
     locks.mkdir(parents=True, exist_ok=True)
@@ -300,13 +367,13 @@ def cmd_worker(a):
         except Exception:
             d = out / stem
             d.mkdir(parents=True, exist_ok=True)
-            (d / f"{stem}_run.json").write_text(json.dumps(dict(stem=stem, status="failed", arm=arm["name"], error=traceback.format_exc(), **meta), indent=1))
+            (d / f"{stem}_optimum.json").write_text(json.dumps(dict(stem=stem, status="failed", arm=arm["name"], error=traceback.format_exc(), **meta), indent=1))
             print(f"w{a.wid} {stem} FAILED", flush=True)
         finally:
             lk.unlink(missing_ok=True)
 
 
-def spawn(arm_file, stems, out, n, cap, meta, log):
+def spawn(arm_file, stems, out, n, cap, meta, log, imageset=""):
     out = Path(out)
     locks = out / ".locks"
     if locks.exists():
@@ -319,7 +386,7 @@ def spawn(arm_file, stems, out, n, cap, meta, log):
     with open(log, "a") as lf:
         for i in range(n):
             cmd = [sys.executable, str(Path(__file__).resolve()), "worker", "--arm", str(arm_file), "--out", str(out),
-                   "--cap", str(cap), "--wid", str(i), "--meta", json.dumps(meta), "--stems", *stems]
+                   "--cap", str(cap), "--wid", str(i), "--meta", json.dumps(meta), "--imageset", imageset, "--stems", *stems]
             procs.append(subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT, cwd=str(CM.ROOT)))
         codes = [p.wait() for p in procs]
     return dict(makespan=time.time() - t0, exit_codes=codes)
@@ -349,7 +416,7 @@ def imageset_stems(arm, imageset, stems):
 def status_of(out, stems):
     rows = {}
     for s in stems:
-        f = Path(out) / s / f"{s}_run.json"
+        f = run_json(out, s)
         if not f.exists():
             rows[s] = dict(status="missing")
             continue
@@ -363,23 +430,32 @@ def status_of(out, stems):
 
 def cmd_run(a):
     arm = load_arm(a.arm)
-    stems, flag = imageset_stems(arm, a.imageset, a.stems)
-    out = RUNS / arm["name"] / a.imageset
+    if "bundle_id" in arm:
+        stems, flag, man = bundle_ready(arm, a.imageset)
+        if a.stems and set(a.stems) != set(stems):
+            raise SystemExit("--stems differ from the manifest's")
+        for s in stems:
+            CM.assert_allowed(s)
+        out = RUNS / out_name(arm)
+        flag = dict(flag, manifest=dict(path=man["path"], sha256=man["sha256"]))
+    else:
+        stems, flag = imageset_stems(arm, a.imageset, a.stems)
+        out = RUNS / arm["name"] / a.imageset
     meta = dict(imageset=a.imageset, flag=flag, code=git_info())
     if meta["code"]["dirty"] and not a.allow_dirty:
         raise SystemExit(f"code is dirty ({meta['code']['dirty_files']}): commit first, or --allow-dirty")
     t0 = time.time()
     out.mkdir(parents=True, exist_ok=True)
-    sp = spawn(arm["_path"], stems, out, a.conc, a.cap, meta, out / "_workers.log")
+    sp = spawn(arm["_path"], stems, out, a.conc, a.cap, meta, out / f"_workers__{a.imageset}.log", a.imageset)
     res = dict(arm=arm["name"], arm_file=arm["_path"], arm_sha256=arm["_sha256"], imageset=a.imageset, flag=flag, conc=a.conc,
                cap=a.cap, code=meta["code"], driver_seconds=time.time() - t0, **sp, **status_of(out, stems))
-    (out / "_status.json").write_text(json.dumps(res, indent=1, default=float))
+    (out / f"_status__{a.imageset}.json").write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps({k: v for k, v in res.items() if k != "per_image"}, indent=1, default=float))
 
 
 def cmd_status(a):
     arm = load_arm(a.arm)
-    out = RUNS / arm["name"] / a.imageset
+    out = RUNS / out_name(arm) if "bundle_id" in arm else RUNS / arm["name"] / a.imageset
     stems = a.stems or sorted(p.name for p in out.iterdir() if p.is_dir() and not p.name.startswith("."))
     print(json.dumps(status_of(out, stems), indent=1, default=float))
 
@@ -590,6 +666,7 @@ def main():
     p.add_argument("--cap", type=int, default=FROZEN_CAP)
     p.add_argument("--wid", type=int, default=0)
     p.add_argument("--meta", default="")
+    p.add_argument("--imageset", default="")
     p.add_argument("--stems", nargs="+", required=True)
     a = ap.parse_args()
     {"init": cmd_init, "parity": cmd_parity, "parity-grade": cmd_parity_grade, "timing": cmd_timing, "run": cmd_run,

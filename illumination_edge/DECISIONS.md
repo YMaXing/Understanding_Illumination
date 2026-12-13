@@ -9298,3 +9298,31 @@ confirmation.
   - **The fresh grades** are compared with snapshot_60.json on elig / fail / bin. Their nL and nR are compared with
     the control regrade, which has those columns.
   - The pass rule is otherwise unchanged.
+- **Amendment 2 (2026-12-12; after parity and timing, before any Stage 1 solve):** the harness reads the CPU
+  session's handoff contract. That contract is `<Project>/pipeline_study/README.md`, registered in codebase-pipeline
+  METRICS.md "Pipeline study, Stage 0"; it appeared while timing ran.
+  - **An arm is a bundle id** `<arm>.g_<geometry>.r_<regions>`. Each is a full schema-0.4 bundle that carries w,
+    regions, masks and n; the CPU session applies geometry when it builds the bundle.
+  - **Arm file:** `pipeline_study/arms/<bundle id>.json` = {bundle_id, variant, geometry}. The GPU-side geometry
+    min switch stays available as an extra manifest.
+  - **Readiness checks:**
+    - `ready/<bundle id>__<set>.json` must exist and hold the SHA-256 of `manifests/<bundle id>__<set>.json`;
+    - the manifest's bundle id, set and env_hash must match;
+    - each image's bundle content hash (read through bundle_reader with the env-hash check) must equal the
+      manifest's;
+    - the image list is the manifest's.
+  - **Outputs:** `runs/<bundle id>/<stem>/` with e2e_solve's file names (`S_optimum.npz` with log_R / log_L,
+    `S_R.tiff`, `S_L.tiff`, `S_optimum.json`).
+    - `S_optimum.json` holds e2e_solve's fields (content_hash, config_hash, it, gap, P/N, …) plus the item-4 pins
+      and the flag's and manifest's SHA-256.
+    - Variants other than first get `<bundle id>.l_<variant>`.
+  - **log I** is loaded with e2e_solve's call, from the canonical image `training/outputs/phase7m/M/e2e_cfg3/S/images/S.tif`.
+    On acharya_mrudula_073, amir_adnan_005, taiwei_cui_075, taiwei_cui_100, taiwei_cui_084 and adke_neel_054 it is
+    array-equal to the grader's default load.
+  - **Configuration 3 in Stage 1** is `a_cfg3.g_none.r_frozen`. Its w, n, regions, eligible and four masks are
+    array-equal to the canonical bundle on all 15 images of screen12 ∪ panel4; the content hashes differ (bundle
+    metadata).
+  - **Image sets:** screen12 is the Stage 1 screening set. The README's Stage 1 also lists panel4 (taiwei_cui_070,
+    taiwei_cui_075, taiwei_cui_084 (val), adke_neel_054). Its five flags exist, so panel4 is solved after screen12
+    and reported separately.
+  - **Concurrency:** 1, the safe value from item 3.

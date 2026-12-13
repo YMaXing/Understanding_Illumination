@@ -94,8 +94,9 @@ def test_first_variant_runs_configuration_3s_solve(tmp_path, monkeypatch):
     li = dict(w=rng.uniform(0.05, 1, (H, W)).astype(np.float32), n=n.astype(np.float32), regions=reg.astype(np.int64),
               eligible=rng.uniform(size=(H, W)) > 0.2)
     lI = rng.normal(-1, 0.3, (H, W, 3))
-    monkeypatch.setattr(PS, "arm_inputs", lambda a, s: (li, dict(test=True)))
+    monkeypatch.setattr(PS, "arm_inputs", lambda a, s: (li, dict(test=True, content_hash="h", config_hash="c")))
     monkeypatch.setattr(PS.CM, "log_I", lambda s: lI)
+    monkeypatch.setattr(PS, "CANON_IMG", tmp_path / "no_images")
     calls = []
     real = PF.solve
 
@@ -117,5 +118,27 @@ def test_first_variant_runs_configuration_3s_solve(tmp_path, monkeypatch):
     assert (Pg.q, Pg.lam, Pg.delta, Pg.eta, Pg.normK2, Pg.L_f) == (ref.q, ref.lam, ref.delta, ref.eta, ref.normK2, ref.L_f)
     z = np.load(tmp_path / "stem_x" / "stem_x_optimum.npz")
     assert set(z.files) == {"x", "c", "log_R", "log_L"}
-    run = json.loads((tmp_path / "stem_x" / "stem_x_run.json").read_text())
-    assert run["inputs"] == dict(test=True) and run["cap"] == 300
+    run = json.loads((tmp_path / "stem_x" / "stem_x_optimum.json").read_text())
+    assert run["inputs"]["test"] and run["cap"] == 300 and run["content_hash"] == "h" and run["status"] == "completed"
+
+
+def test_bundle_ready_checks_flag_and_manifest(tmp_path, monkeypatch):
+    monkeypatch.setattr(PS, "PS", tmp_path)
+    monkeypatch.setattr(PS, "READY", tmp_path / "ready")
+    (tmp_path / "ready").mkdir()
+    (tmp_path / "manifests").mkdir()
+    arm = dict(bundle_id="b_x.g_none.r_frozen", variant="first", geometry=None)
+    with pytest.raises(SystemExit, match="waiting for bundles"):
+        PS.bundle_ready(arm, "screen12")
+    mf = tmp_path / "manifests" / "b_x.g_none.r_frozen__screen12.json"
+    mf.write_text(json.dumps(dict(bundle_id="b_x.g_none.r_frozen", imageset="screen12", stems=["s1"], bundle_dir="bundles/b_x",
+                                  content_hashes=dict(s1="h1"))))
+    fl = tmp_path / "ready" / "b_x.g_none.r_frozen__screen12.json"
+    fl.write_text(json.dumps(dict(manifest="manifests/b_x.g_none.r_frozen__screen12.json", manifest_sha256="0" * 64)))
+    with pytest.raises(SystemExit, match="SHA-256"):
+        PS.bundle_ready(arm, "screen12")
+    fl.write_text(json.dumps(dict(manifest="manifests/b_x.g_none.r_frozen__screen12.json", manifest_sha256=PS.sha_file(mf))))
+    stems, flag, man = PS.bundle_ready(arm, "screen12")
+    assert stems == ["s1"] and man["content_hashes"] == dict(s1="h1") and flag["sha256"] == PS.sha_file(fl)
+    assert PS.out_name(dict(arm)) == "b_x.g_none.r_frozen"
+    assert PS.out_name(dict(arm, variant="hessian")) == "b_x.g_none.r_frozen.l_hessian"
