@@ -9947,3 +9947,18 @@ confirmation.
   `training/pipeline_study_sha/stage3.sha256`, whose own SHA-256 is
   `8f31669963ce110c962f422e0a3df7f8630e7dc3ae47cca42eb64e76b49f5653`.
 - **Next:** the CPU session evaluates Stage 3. Stage 4 waits for `ready/stage4_combos.json`.
+- **Stage 4 start (conditions verified, before any Stage 4 solve):**
+  - **The combos file exists:** `ready/stage4_combos.json`, SHA-256
+    `6fe655d2d756d553c121edf51b3f19822d1ac6af893dea74d4e47409883e500a`.
+    - That SHA-256 is in the CPU session's committed DECISIONS.md (pipeline-study 04ad2b9, after its Stage 3
+      result f494de3).
+  - **New solves:** the file names 4 combinations, 48 solves, all first-derivative (Stage 1 settings, cap
+    20,000): d_soft_conf × {g_none, g_depth} × {r_cand, r_candlink} × screen12. The two r_frozen combinations reuse
+    Stages 1 and 3.
+  - **Checks:** every bundle id exists, with a screen12 flag and manifest whose SHA-256 equal the combos file's.
+  - **Arm files:**
+    - g_none.r_cand `5c91ed0115a52705d01e02e06c78bbd5b159e0ab7d7efcc577f5069f5f415f4b`;
+    - g_none.r_candlink `70b1c79dcdd02443709161fa81086c14fd24485b19cade495c7cc3ce882ba9e3`;
+    - g_depth.r_cand `e8b48b6fa69a6c348e010512ec6e52c6c88da263e9189df855ed53a4fb5ed117`;
+    - g_depth.r_candlink `1a2ac2546b4b8d5953049ab903b99649d499fab4b2eb6b933e84eea7430952a8`.
+  - **Run:** concurrency 1, about 25 min.
