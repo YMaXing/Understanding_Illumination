@@ -6864,3 +6864,64 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
     wrong → right. Δpass_k comes from the frozen-on-60 validation (d_soft_conf).
   - Checked against the actual Stage 4 Δsplit and Δlong-range on the 12 (cand − frozen, candlink − frozen).
 - Items 2–6 are registered in an addendum after the code reading and before they are computed.
+
+### Addendum: items 2–6 (registered after reading the code, before computing them)
+
+- **Facts from the code** (read-only):
+  - **frozen:** cone 3.43°, depth bounds off.
+  - **cand:** for the images with α_map < 4.7°, every stage is rebuilt at cone 1.5° (S1 units, material graph, cscores). Depth bounds on means occlusion-edge coverage adds to `covered` (R) in GAEC.
+  - group_ids = s2 for frozen and cand.
+  - **candlink:** group_ids = lut[s2] by link_table, from material_linking. Linking is chromaticity-only: D =
+    ‖χ_a − χ_b‖ / 0.06, average linkage cut at 1, over regions with area ≥ 200 and ≥ 20 interior pixels. It never
+    checks adjacency.
+  - Counterfactual bundles exist: region_sweep/phi1.5/<stem>/bundle (cone 1.5°, depth off) and phi3.43/<stem>/bundle
+    (= frozen).
+- **Separating boundary of a split pair** (in a given map):
+  - Walk the A–B segment at 0.5 px steps (nearest pixel) over material-term-eligible pixels. Every change of group
+    id is a crossing.
+  - Each crossing is **depth** if within 2 px of the occlusion mask (geom_v1_1 depth_edge_mask, nearest-upsampled),
+    **material** if within 2 px of a p_mat ≥ 0.5 graph node of that map's own source bundle (for cone-1.5° images, the
+    region_sweep phi1.5 bundle's graph), **both**, or **other**.
+  - The pair is labelled depth if any crossing is depth, else material, else other; "off-segment" if the segment
+    crosses no group change.
+- **2. Candidate vs frozen:**
+  - Pairs whose relation changes (frozen → cand), by type and direction (wrong → right, right → wrong).
+  - **Step attribution** through X = phi1.5/bundle (cone-1.5° images) or frozen (others): "α rule" if the relation
+    changes frozen → X, "depth bound" if it changes X → cand, "both" if both.
+  - Crossed by the separating boundary type in the map where the pair is split.
+  - Counts, raw weight, and **proxy-expected Δerror** = Σ (±1) × Δpass_k × weight: split points for i and m,
+    long-range points for d. Δpass_k comes from item 1 (frozen map, d_soft_conf solve, 60).
+- **3. Linking (cand → candlink):**
+  - Recomputed from the cached descriptors (region_linking2/branchA/descr/map) with material_linking, setting
+    c0.06_bnone_tnone_ave_a200. The recompute must equal candlink's groups.
+  - **Wrong merges:** m pairs that go from not-same (cand) to same (candlink). Linking only merges, so an i pair can
+    only go wrong → right; i pairs are reported among the right merges.
+  - **Right merges:** d_R and i pairs that become same.
+  - **Missed links:** d_R pairs still not same under candlink.
+  - **Features per pair** (the pair's two s2 regions):
+    - dχ = ‖χ_a − χ_b‖;
+    - the dendrogram height at which the two regions first join, in χ units (0.06 × D; none if either is ineligible);
+    - min and max area, min interior pixels, eligibility;
+    - s2 4-adjacency, and the boundary's covered share from rag when adjacent;
+    - tier (2 for every decision).
+  - **Separation:** per feature, the AUC of wrong vs right merges and the best single threshold (maximum Youden J),
+    with what it keeps and drops.
+- **4. Interaction:** m pairs same under frozen and not same under cand (the candidate's helpful splits): how many are
+  same again under candlink, with weight.
+- **5. Gloss:** the separating boundary types of the split d_R pairs on the 13 glossy train images, under frozen,
+  cand and candlink; non-glossy train images of the 42 beside.
+- **6. Proposals:**
+  - Failure modes ranked by proxy-expected weight under candlink: wrong-relation pairs by type × boundary type /
+    linking outcome, weight × Δpass_k.
+  - Variants are limited to maps that can be formed in memory from cached data. No bundle is built. Families and
+    grids:
+    - **(V1) Linking cut and size:** δχ ∈ {0.04, 0.06, 0.08, 0.10} × A_min ∈ {50, 100, 200} on cand s2.
+    - **(V2) Covered-boundary guard on linking:** two adjacent regions whose shared boundary is ≥ c covered (rag
+      covered / |Γ|, mapped to s2) get D = ∞ before average linkage, c ∈ {0.3, 0.5, 0.7}, at δχ 0.06 and the V1
+      best.
+    - **(V3) Region source × linking:** source ∈ {frozen, X (cone rule, no depth bounds), cand} × linking ∈ {none,
+      c0.06 a200}. Descriptors are recomputed on the source's s2 with material_linking.describe (image and ISD).
+  - At most three are proposed, chosen on train by the proxy. Each is given with its full grid: Δ group accuracy for
+    i, m and d (points), and the estimated Δsplit and Δlong-range against candlink and against frozen.
+  - The estimator is checked on the 12: proxy-estimated vs actual Stage 4 Δsplit and Δlong-range, cand − frozen and
+    candlink − frozen.
