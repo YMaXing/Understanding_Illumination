@@ -10145,3 +10145,14 @@ confirmation.
     - If it appears while a step-3 job is already solving, that job is not interrupted. The late variants run next,
       before any further step-3 or step-4 solve.
     - Step 3 does not wait indefinitely for a late file that may never come.
+- **Late variants (amendment 11), conditions verified while step 2 ran:**
+  - **The ready file exists:** `ready/regionvars12_late.json`, SHA-256
+    `ada0524a8f687bd70c78128c81106b3cdbdcf888fe781dc3103eceb9d016656a`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study ac85489).
+  - **It lists 2 variants,** d_soft_conf.g_none.r_v2b_cand_c0.10_a200_g0.7 and …_c0.15_a200_g0.7, first derivative,
+    screen12: 24 solves.
+  - **Both are solvable as specified:** manifest, flag and file SHA-256 equal; stems equal screen12's; geometry
+    none; a bundle reads through the harness; at most 49 eligible regions.
+  - **Arm files:** c0.10 `ffa5c106d23424175dea9ef11b85a5d70d444c26e02106dc06a6e27ef7215fd6`; c0.15
+    `075f23f19ca57aaee27ad1b30a6de378124f10bef1e7f08063a2bda75cf53d68`.
+  - **Run:** they follow step 2's last variant on the GPU and precede any step-3 solve.
