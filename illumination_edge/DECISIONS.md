@@ -10288,3 +10288,46 @@ confirmation.
      - arm d's R beside them, with R and arm d's R on one shared display scale.
 - **Nothing is adopted.** After the run: a SHA-256 list of every output, and the evaluation above. The evaluation tool
   is written after the run, to this text. No labelled metric is read before it.
+
+## 2026-12-13: Three-layer prototype: CPU tests (12 pass, 2 synthetic-recovery tests fail) and the user-assisted masks built through the gate (RESULTS, CPU only; no real-image decomposition beyond the parity crop; branch three-layer)
+
+- **User-assisted masks:**
+  - **Gate held:** the picker's manifest.json SHA-256
+    `a32e62b8c3553bcd0caf62b36284e1e060eb998482953be4b198df188f1f7238` is in reflection-sizing's committed
+    DECISIONS.md (ef7a1f2). All 26 files match it. All 13 masks, rebuilt from their selections and the SAM map, equal
+    their PNGs.
+  - **Components:** 7 to 42 per image; 14.8 % to 92.5 % of pixels. The shares are about 1 point above the reflection
+    session's because of the 2 px growth.
+  - **Manifest:** training/outputs/three_layer/masks/user/manifest.json, SHA-256
+    `4aa4b458a50e01365295de7d2277d062efa4fa16ab13faf47b21cd8be08d2b7e`.
+- **Tests that pass** (tests/test_three_layer.py, CPU):
+  - **Parity:** on a 48 × 64 crop of acharya_mrudula_048 with arm d's bundle and M empty, the result is bit-equal to
+    pd_fast.solve's an_bg path: x, c, log L, log R and the iteration count. It stops after one round, with S ≡ 0.
+  - **A warm restart** from a run's final state continues that run: |Δx| < 1e-4 and NP equal within 1e-5 relative.
+  - **S** is never negative, and zero outside M and where there is no anchor (5 random cases and the synthetic).
+  - **Units:** components (minimum size, 2 px growth, classes and segments kept apart), linking at 70 %, the
+    50th-percentile eligibility, anchors for missing labels.
+  - **The synthetic run's structure:** 2 to 4 rounds, warm after round 1, and I = R·L + S exactly where I − S ≥ 1.
+- **Fail 1: S under-recovered.** This is the specified model's behaviour, not a code fault. The tolerance stays as
+  stated (relative L1 ≤ 15 %).
+  - **Result:** relative L1 error 0.72 at K = 4.
+  - **Mechanism:** arm d's own round-1 solve puts the highlight into L: log L is +0.064 too high at the blob, and only
+    about 1 % of S is found. Charbonnier on log L with the q 0.95 pinball makes a bump in L cost about perimeter ×
+    height and save about area × 0.95 × height. Any highlight wider than about 1 px radius is therefore cheaper in L
+    than in R.
+  - **Each round peels off only what exceeds R̂·L + λ_S.** Σ S over the rounds: 0.8k, 7.4k, 22k, 29k at K = 4;
+    48k after 10 rounds, where the change falls below 1 %. The truth is 83k.
+  - **The fixed point is biased:** about 58 % of S is found, and L still bulges +0.026 at the blob. The rim pixels
+    just below the threshold keep a positive residual and hold the bump.
+  - J rises every round, as expected: it is dominated by λ_S Σ S / N in raw units (reading 4).
+- **Fail 2: R / L rule in region 1** (p99 0.157 against < 0.1). This is my test design, not the three-layer step.
+  - **With M empty (arm d's model alone),** this scene's L is missed by median 0.014 and p99 0.17. Away from region
+    edges the p99 is 0.20.
+  - Arm d's smoothness with the q 0.95 pinball flattens a smooth L gradient within a region into R. The rule borrowed
+    from the oracle scene therefore tests arm d's model on this scene, not S.
+  - The scene's power check (without S, the region-3 p99 should reach ≥ 0.1) is also only 0.098. The blob goes into
+    L, not R.
+  - Left as written. A fix would be a scene arm d recovers with S absent, checked before any S tolerance is applied.
+    That is the owner's call.
+- **Consequence:** the brief's condition "code and CPU tests pass" is not met. The GPU run is not started. The
+  registered model and evaluation are unchanged.
