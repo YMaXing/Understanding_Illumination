@@ -9610,3 +9610,74 @@ confirmation.
     - **Flag:** any term whose changed share exceeds the first derivative's (D, also a doubling: 20k → 40k) on the
       same image.
   - **The overnight hand-off is unchanged** apart from using G: Stage 2 stops at gap ≤ G or 200k, with fix (i).
+- **Check results under amendment 5 (fix (i); recorded before the ruling below):**
+  - **Rule:** graded pairs changed per image, compared with D's per-image count. D comes from the CPU session,
+    1cd6e86, edge_pipeline/outputs/pipeline_study/D_drift/pair_changes.json, SHA-256
+    `7f862c03256b8a10e21b1c099584b8dc7ac9445d8f94f486427d8a998d15d515`.
+  - **(a): fails.** First derivative under fix (i), each image warm-started and stopped at G after 8,000–9,000
+    iterations, against the stored 20k snapshot.
+
+    | Image | τ 0.30 changed / eligible | D at 0.30 | τ 0.10 changed / eligible | D at 0.10 |
+    |---|---|---|---|---|
+    | amir_adnan_005 | 0 / 80 | 0 | 0 / 84 | 0 |
+    | amir_adnan_080 | 3 / 52 | 2 | 0 / 54 | 0 |
+    | taiwei_cui_071 | 0 / 93 | 1 | 1 / 96 | 0 |
+
+    - Pooled at 0.30: 3 = D's 3. Max |Δ log L| is 0.29–0.42.
+  - **(b): fails** on acharya_mrudula_101 (D 0 at both τ). Cold against warm (configuration 3), both ≤ G:
+    - hessian 0 / 90 and 0 / 93;
+    - laplacian 0 and 0;
+    - mix 1 / 90 at 0.30 and 0 at 0.10.
+    - Max |Δ log L|: hessian 0.20, laplacian 1.07, mix 0.22.
+  - **Grade stability (fix (i), arm d's weight, stop at G against 2×; D 0 on both images):**
+    - acharya_mrudula_101: hessian 0 / 0; laplacian 1 at 0.30; mix 1 at 0.10.
+    - acharya_mrudula_113: hessian 1 and 1; laplacian 0 and 0; mix 0 and 0.
+    - Max |Δ log L| on acharya_mrudula_113: laplacian 6.45 (99.9th percentile 1.02); hessian 0.14; mix 0.11.
+  - **Diagnosis:** baseline, 200k iterations, no stop (runs/_conv/diag_gap.png).
+    - No term reaches 1e-3 on acharya_mrudula_101: gap 4.1e-3 to 4.7e-3 at 200k, still falling (gap(200k) /
+      gap(100k) 0.49–0.71).
+    - On acharya_mrudula_113, all three reach 1e-3 at 49k–77k iterations.
+    - On the small case: 22k–46k.
+    - k: small 0.094 (hessian) and 0.128 (laplacian); acharya_mrudula_101 0.402 and 0.432; acharya_mrudula_113
+      0.419 and 0.445.
+    - ‖K‖² (bound): 24.6 to 42.5 on the images.
+- **Amendment 6: owner ruling for Stage 2 (2026-12-12; replaces the per-image "≤ D" checks, which were
+  zero-tolerance wherever D is 0; registered before any Stage 2 solve):**
+  1. **Solver:** the baseline solver with a cold start, exactly as in Stage 1. That means pd_terms.solve_conv mode
+     "bound": the registered ‖K‖² bound, s 0.25, x = 0 and warm_c, duals 0. No warm start, no preconditioning, no
+     coarse-to-fine, no new step sizes. No gated technique is used, so checks (a) and (b) do not apply. Fix (i)
+     and the check results above are information.
+  2. **Stop and stability:**
+     - Each second-derivative solve runs until gap ≤ G = 0.0374725623221707 (checked every 1,000 iterations, at
+       iteration it_G). The same run then continues to 2·it_G, capped at 200,000.
+     - **Both solutions are saved:**
+       - the 2× solution in `runs/<weight bundle id>.l_<term>/<stem>/` (the ranked one);
+       - the stop solution in `runs/<weight bundle id>.l_<term>.stopG/<stem>/`;
+       - each with e2e_solve's files.
+     - Their SHA-256 are committed.
+     - **The evaluation session** ranks on the 2× solutions, and only term × weight combinations whose S moves by
+       ≤ 0.5 points between the two (over the 12 images).
+     - A solve that does not reach G by 200k is reported with its gap and not ranked.
+  3. **Laplacian:** run for the ablation, but it is never carried to Stage 3, whatever its S: its log L is not
+     determined (drift up to 6.45 between stop and 2× stop).
+     - **On acharya_mrudula_113, report where the drift sits** (fix (i) stability solutions; and Stage 2's own
+       baseline pair once it exists).
+     - **Classes, in this order:**
+       1. image border (within 5 px of the edge);
+       2. no material anchor (pixels not eligible, or in a region with no eligible pixel);
+       3. elsewhere.
+     - **Reported per class:** share of pixels, share of Σ |Δ log L|, the count with |Δ log L| > 0.1, and the
+       max.
+  4. **Order:**
+     - finish the expansion;
+     - arm f's three panels;
+     - measure the second-derivative per-iteration cost solo and give the Stage 2 budget;
+     - start Stage 2 as soon as `pipeline_study/ready/stage2_weights.json` exists. The hand-off's other conditions
+       stand: its SHA-256 must appear in a DECISIONS.md (this branch's or the CPU session's committed one), and
+       no fix or weight is improvised.
+  - **Stage 2:**
+    - hessian, laplacian and mix (first + hessian 0.5 / 0.5) × the two named weights × screen12 = 72 solves, each
+      also saved at its G stop;
+    - k per image as registered;
+    - persistent workers, concurrency 1;
+    - the first-derivative runs reuse Stage 1.
