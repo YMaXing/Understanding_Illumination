@@ -7207,3 +7207,35 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
 - **Step 5:** if step 3 validates, group maps are written for the two gated variants with the lowest predicted split
   error among those with a predicted long-range gain (rule in RULE.md, SHA-256 in DECISIONS.md). If not, nothing is
   written and the report says what the proxy misses.
+
+## Solve-based forensics of the twelve region variants, and link lists for soft linking (owner, 2026-12-13; ANALYSIS ONLY; train only; registered before computing)
+
+- **Code:** training/tools/variant_forensics.py, training/tools/link_lists.py (grader env). **Outputs:**
+  training/outputs/variant_forensics/ and training/outputs/region_failure/link_lists/. No bundle, no solve.
+- **1. Forensics:** the 12 screening (train) images; frozen = runs/d_soft_conf.g_none.r_frozen, each variant =
+  runs/d_soft_conf.g_none.r_<v>; pass / fail from eval/regionvars12 rows (train only).
+  - **Pairs:** m pairs eligible at τ* that pass under frozen and fail under the variant ("newly failing").
+  - **Per side:** y = the channel mean of log R. Δ = the patch median (grader patch, valid pixels) of y under the
+    variant minus under frozen. **The moved side** is the side with the larger |Δ|; reported with Δ and the 3-channel
+    ‖Δ log R‖.
+  - **Anchors:** the solver's c rows are the sorted unique group ids over the solve's eligible pixels; the anchor is
+    the channel mean of the row. For the moved side: its group (majority over eligible patch pixels) and anchor under
+    frozen and under the variant, and the variant group's size (base s2 regions; pixels).
+  - **Local vs global:** the image shift G = the median over valid pixels of y_variant − y_frozen. The moved side's
+    change is global if |G| ≥ |Δ − G|, else local. The variant group's own median shift is reported beside it.
+  - **Per image and per scope (the 42 / the 38):**
+    - newly failing m pairs, newly passing d pairs, and G;
+    - harmful merges = variant groups of ≥ 2 base regions holding the moved side of a newly failing m pair;
+    - helpful merges = variant groups of ≥ 2 base regions joining a newly passing d pair (fails under frozen, passes
+      under the variant);
+    - for each, compared 42-harmful vs 38-helpful (and the other two cells): pixels, base regions, brightness spread
+      (the IQR of channel-mean log I over the group's valid pixels), and the spread of member regions' median log I
+      (max − min).
+- **2. Link lists:** for v2_frozen_c0.10_a200_g0.7 and v2b_cand_c0.10_a200_g0.7 (the group maps already written), per
+  train image (60):
+  - the base group map (s2 of the base bundle) and, per base label, its linked group;
+  - the list of linked group pairs: every pair of base labels in one linked group, once (a < b), with its δχ (the
+    Euclidean distance of the two regions' median χ in the variant's own chromaticity: per-pixel ISD for V2 frozen,
+    one ISD per image for v2b), plus an adjacency flag and the covered share of the shared boundary.
+  - Check: lut[s2] equals the written group map.
+  - Files <stem>.npz, RULE.md, manifest.json (SHA-256 in DECISIONS.md).
