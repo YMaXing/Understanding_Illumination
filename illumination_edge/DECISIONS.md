@@ -10168,3 +10168,123 @@ confirmation.
 - **Every output's SHA-256** (501 files): `training/pipeline_study_sha/regionvars12.sha256`, whose own SHA-256 is
   `7c289f9213ef4f87d94240049682d52e4f2ecc36143d81d4374895807f69610e`.
 - **Next:** the late variants (amendment 11), started 13:16:54; then step 3 if `regionvars60.json` appears, or step 4.
+
+## 2026-12-13: Three-layer prototype I = R·L + S: model, mask settings and the evaluation of tonight's GPU run (owner, with amendment 1; REGISTRATION, before any real-image decomposition; train only; nothing adopted; branch three-layer)
+
+- **Where:** branch three-layer in worktree ../codebase-3layer, from training 7042a74.
+  - Code: training/training/three_layer.py (model), training/tools/three_layer.py (noise, masks, GPU run), and
+    training/tests/test_three_layer.py (CPU tests).
+  - Outputs go to the worktree's training/outputs/three_layer/ (git-ignored). Nothing is written under
+    <Project>/pipeline_study/; arm d's bundles, manifest and stored solutions there are only read.
+  - OpenCV + numpy on image data; torch only inside the existing solver.
+- **Model (the owner's specification):**
+  - log L = a·n + b·g and the smoothness term exactly as arm d: kind an_bg, the bundle's weight, λ_m 1, q 0.95,
+    δ 1e-4, η 1e-6, s 0.25, tol PD.TOL, cap 20,000 per round.
+  - The iteration is pd_fast._step_bg itself, through a copy of pd_fast.solve's an_bg path that can start warm.
+  - S ≥ 0 per pixel and channel, colour free, zero outside the mask M, with penalty λ_S Σ S.
+  - **Material term:** regions with ≥ 70 % of their pixels in one mask component form one group per component. The
+    group's anchor uses its eligible pixels with Σ_ch S ≤ the group's 50th percentile. Elsewhere the term is as now.
+  - **Alternation, K = 4 rounds:**
+    - (1) arm d's solve on I′ = max(I − S, 1), warm-started from the previous round. The 1 is the grader's own floor,
+      ℓI = log max(I, 1).
+    - (2) S = max(0, I − R̂·L − λ_S) inside M.
+    - Stop early when ‖ΔS‖₁ < 1 % of ‖S‖₁.
+  - **Outputs per image:** R, L and S (TIFF and npz), plus a record per round. The record holds the solver's
+    objective on I′, the S step's own objective, and J = solver total + λ_S Σ S / N.
+- **Readings (mine; flagged for the owner):**
+  1. **R̂ in step (2) is the anchor reflectance exp(c_g)** of the pixel's region or group, not the solve's per-pixel R.
+     The solve defines log R = ℓI′ − log L, so R·L ≡ I′. The literal "I − R·L" would then be the previous S, and S
+     would only shrink by λ_S per round. Pixels whose region has no eligible pixel have no anchor, and S = 0 there.
+  2. **"Below the 50th percentile" is read as ≤.** A group whose S is mostly zero then keeps its zero-S pixels. A
+     strict "<" would drop every pixel of such a group. In round 1, S = 0 and every pixel is kept.
+  3. **The output S is the S the last solve used,** so I = R·L + S holds exactly wherever I − S ≥ 1. The next update
+     is saved beside it as S_next (information).
+  4. **J mixes units:** the solver's log-domain objective per eligible pixel, and λ_S Σ S in raw intensity. Step (2)
+     is a soft threshold, not a minimisation of J. J is therefore reported per round but never used to stop. The
+     round's own objective, ½ Σ_M (I − R̂L − S)² + λ_S Σ S, is minimised exactly by step (2).
+  5. **Round 1 does not depend on λ_S** (S = 0). It is solved once per image and mask setting, and each λ_S branches
+     from it. It is also kept as its own row ("round 1": mask groups, no S), which separates the effect of grouping
+     from the effect of S.
+- **Mask settings (amendment 1), reported as separate rows in every table and figure:**
+  - **automatic (DMS46):**
+    - Source: the DMS46 per-pixel classes Glass, Metal and Mirror, from
+      codebase-prep-8a/edge_pipeline/outputs/phase8j/ext/dms46/<stem>.npz, key "label".
+    - Rule: per class, 8-connected components of at least 200 px, each grown by 2 px. Pixels in no component take the
+      largest component label within a 5×5 ellipse, and a component's own pixels never change. A glass pane and its
+      metal frame therefore stay two groups.
+    - The reflection session found this mask covers about half the labelled reflections at 21 % precision
+      (reflection-sizing 62f9a71), so it is expected to be weak.
+    - Built on the 13 images: training/outputs/three_layer/masks/automatic/manifest.json, SHA-256
+      `edaf54795fe2645e0165883f8bf2f637371ef6c60de338b9ebfb5e3e203fa1fc`. 0.9 % to 50.8 % of pixels per image;
+      1 to 14 components.
+  - **user-assisted:**
+    - Source: the owner's glossy-surface masks on the 13 glossy train images (reflection-sizing 18a196d's protocol;
+      training/tools/surface_picker).
+    - **Gate:** the picker's manifest.json SHA-256 must be in reflection-sizing's committed DECISIONS.md. Each image's
+      selection and PNG must match the SHA-256 in that manifest. Each mask is rebuilt from its selected SAM 2.1
+      segment ids and the phase8i SAM map, and must equal the PNG.
+    - **Components (reading 6, flagged):** one per selected segment, with the same rule as the automatic setting
+      (8-connected parts of at least 200 px, grown 2 px). Touching glossy surfaces of different materials are then
+      never one group. The cost: a surface the owner covered with several segments gets several groups.
+    - Not available at registration: the masks are being drawn, and the tool refuses them until the gate holds.
+- **λ_S grid (from the noise level; reading 7, flagged):**
+  - **Noise:** σ̂ per image is a robust estimate (the Immerkær Laplacian kernel, 1.4826 · median |I ∗ N| / 6) on the
+    pixels with 1 < I < 65,000 in every channel, taking the median over channels.
+  - On the 13 images, σ̂ runs from 11 to 630 raw units (median 48). It follows brightness and texture:
+    0.7 % to 6.8 % of the median intensity. Inside the automatic mask the median is 35.
+    Saved in training/outputs/three_layer/noise.json.
+  - **A spread of about 50× rules out one absolute grid,** so λ_S = k · σ̂ per image, with k ∈ {1, 2, 4}:
+    - Step (2) soft-thresholds the residual. A pure-noise residual (Gaussian) passes kσ with probability 16 %
+      (k = 1), 2.3 % (k = 2) or 3e-5 (k = 4): permissive, standard and conservative.
+    - **k = 2 is the primary value;** k = 1 and 4 are information.
+    - σ̂ is recomputed in the run and recorded per image.
+  - The Laplacian MAD counts fine texture as noise (an overestimate on textured images, such as taiwei_cui_089 at
+    630). Correlated sensor noise makes it an underestimate.
+- **Tonight's GPU run (train images only):**
+  - **Images:** the 13 glossy train images (split100 glossy_pool, split train):
+    acharya_mrudula_048, _072, _076, _113, adke_neel_037, baskar_akilan_013, _030, taiwei_cui_089, _097, _100, _105,
+    visaria_keval_025 and _094. The tool refuses any other stem.
+  - **Mask settings:** both. The user-assisted setting runs only once its gate holds; otherwise it is skipped and
+    reported.
+  - **Solves:** per image and setting, round 1 once, then up to 3 further rounds for each of k = 1, 2, 4: at most
+    10 solves, and at most 260 in all. At about 17 s per 20,000 iterations, that is at most about 75 min, plus about
+    2 min of compile per process.
+- **Registered evaluation, per mask setting** (each setting its own row; the user-assisted rows and panels are labelled
+  "user-assisted"). Rows: round 1, k = 1, k = 2 (primary) and k = 4. Arm d = d_soft_conf.g_none.r_frozen's stored
+  20k solutions in pipeline_study/runs/ (present for all 13 images).
+  1. **AUC of S magnitude, yes vs no, among labelled patches inside the mask:**
+     - **Items:** the targeted kit's labelled items on the 13 images: targeted_sample.json, SHA-256
+       `c0e01878c4fc8f397eb113b8464d57578d804cdc0b4f5134c6d7ecdcc5a2257d`, and label_kit_targeted/labels.csv,
+       SHA-256 `a0a48be6b112eb4c43f0521e0a0fbfda7218737719165b62948d4a7f97865a36` (as logged by the reflection
+       session).
+     - The label is "reflection visible in either patch". Patch pixels are the annotation square (side 2r + 1,
+       clipped), as in region_failure.majority.
+     - **Inside the mask:** at least 50 % of the patch's pixels are in M. This is not circular: the masks cover whole
+       surfaces, not reflections.
+     - **Primary set:** pairs with both patches inside the mask. Score = the larger of the two patches' mean of
+       Σ_ch S / Σ_ch I.
+     - **Secondary set:** pairs with at least one patch inside; score over the inside patches only.
+     - Information: the same with absolute Σ_ch S.
+     - **AUC:** Mann–Whitney, ties counted ½. Unsure is counted as yes, then as no, and both are reported. 95 % CI from
+       an image bootstrap (10,000 resamples, numpy default_rng(0), pairs pooled).
+     - n yes and n no are reported. Below 5 of either, the AUC is shown but marked "too few".
+  2. **R spread within masked surfaces, against arm d:**
+     - Per mask component with at least 200 valid pixels (1 < I < 65,000 in every channel): the IQR of log R (mean
+       over channels), for the row and for arm d on the same pixels.
+     - Readout: the median paired difference (row − arm d; lower = more uniform body reflectance), with a 95 % image
+       bootstrap CI (10,000, default_rng(0)) and the number of components.
+     - Information: P90 − P10.
+  3. **The headline errors against arm d, under the tolerance rule:**
+     - Grading: pipeline_eval's grader call on the 13 images (train grader, τ 0.10 and τ* 0.30, widened rule, pairs
+       not used_in_loss).
+     - Only log R is passed. log L is left out, so the grader takes ℓI − log R, which carries S.
+     - **The three headline errors** in points: split S, leak ER_s_random@τ* and long-range ER_d_R@τ*. Each is a paired
+       difference against arm d (2,000 image-bootstrap resamples, default_rng(0)).
+     - **The tolerance rule:** margin 0.5 points; a row is blocked if the lower bound of the paired 95 % CI of the
+       worsening exceeds 0.5. It applies to each headline error and to pipeline_eval's six continuous guards.
+     - **13 images give wide CIs:** this is a screening readout, not an adoption test.
+  4. **Panels:** for each of the 13 images and each setting, at k = 2, with the mask outline:
+     - I (the Phase 8i tone-mapped PNG); R, L and S (S as Σ_ch S / Σ_ch I, fixed scale 0 to 0.5);
+     - arm d's R beside them, with R and arm d's R on one shared display scale.
+- **Nothing is adopted.** After the run: a SHA-256 list of every output, and the evaluation above. The evaluation tool
+  is written after the run, to this text. No labelled metric is read before it.
