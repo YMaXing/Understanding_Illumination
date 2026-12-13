@@ -9326,3 +9326,15 @@ confirmation.
     taiwei_cui_075, taiwei_cui_084 (val), adke_neel_054). Its five flags exist, so panel4 is solved after screen12
     and reported separately.
   - **Concurrency:** 1, the safe value from item 3.
+- **Amendment 3 (owner, 2026-12-12; during Stage 1, before the late arm's flag existed):**
+  - **Late Stage 1 arm, "discrete candidate + ceiling contour":** once `ready/ceiling_contour_weight__screen.json`
+    exists, it is run on the 12 screening images with Stage 1's fixed settings (geometry none, first derivative,
+    frozen regions), at concurrency 1, after the Stage 1 runs.
+    - It counts as part of Stage 1 for the top-2 choice.
+    - **Arm file:** `arms/ceiling_contour_weight.json`, bundle id `ceiling_contour_weight`, set `screen`.
+    - **Checks:** the harness's flag and manifest SHA-256 checks; the manifest's images must equal screen12's; its
+      geometry and regions fields, where present, must read none and frozen.
+  - **Refused:** `ready/ceiling_contour__all80.json` and bundle id `ceiling_contour` (`bundles/ceiling_contour`).
+    - Those region bundles failed their gate: the flag records region_route_passed false.
+    - They are not to be used in any stage.
+    - The harness refuses that bundle id, that flag and that bundle directory (07d4077).
