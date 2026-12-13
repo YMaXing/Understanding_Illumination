@@ -13105,3 +13105,14 @@ confirmation.
   `5ccdb9d998dd5e13f140`, report.md `f97fc7cf3abbc3599a3b`, linkage_check.json `c2474c594ee9ae887f35`,
   v2b_predict.json `b71e048607039d96049a`, v2b_predict.md `397ec04c503670e5a5d6`.
 - **Code:** training/tools/chroma_drift.py, chroma_v2b.py. **Nothing adopted.**
+
+## 2026-12-13: Labelling page: J jumps to the next unlabelled item; the header lists unlabelled item numbers (owner; branch reflection-sizing)
+
+- label_kit_targeted/label.html only: key **J** goes to the next unlabelled item after the current one, wrapping to the
+  start, and shows "all labelled" if none is left. Beside "n of N labelled", the header lists up to 10 unlabelled item
+  numbers (+ the count of the rest).
+- Blindness rules unchanged: the page shows only item numbers and labels. label_server.py, labels.csv and
+  labels_log.csv were not touched or read. The server reads the page per request, so it kept running on
+  localhost:8765 without a restart.
+- label.html SHA-256 prefix `ee8dd8aa2194e4865197`. The script passes node --check, and the jump logic was tested
+  (forward, wrap, none left).
