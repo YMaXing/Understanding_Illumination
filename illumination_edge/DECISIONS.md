@@ -12913,3 +12913,35 @@ confirmation.
   `dfb16c1fff18e8f5ca10`, proxy.md `1fdb6f9583cc6d8ca5ad`, modes_collect.json `6f3d2b511c2c7d44da65`, modes.json
   `e380c179208698133c42`, modes.md `b866456da62422912cb5`.
 - **Nothing adopted.**
+
+## 2026-12-13: Different-material d pairs: never scored, not in the failure-mode analysis; guard added (ANALYSIS ONLY; branch reflection-sizing)
+
+- **Labels:** d pairs carry `material` and `illumination` (same / different / unsure). On the 60 train images:
+  - **same material: 683.** The 42: 185 on glossy images and 253 on non-glossy ones; the 38: 245. 681 are eligible at
+    τ\*.
+  - **different material: 40.** 22 with the same illumination (grader kind d_L) and 18 with different or unsure
+    illumination (d_unscored). 38 are on the 38; the 42 has 1 on a glossy image and 1 on a non-glossy one.
+- **Evaluation tool** (../codebase-pipeline, 825e2b7): long-range uses same-material d pairs only.
+  - pipeline_eval.py:43 `KINDS = ("i", "m", "s_random", "d_R")` and :50 `"long_range": (f"ER_d_R@{TS:.2f}", 100.0)`.
+  - Per-image sums run over KINDS only (:186–187).
+  - METRICS.md:6584 "long-range error = 100 × ER_d_R (same-material d pairs)"; :6547 excludes "the non-headline
+    kinds (b, s_targeted, d_L, d_unscored)".
+  - The grader (metrics/core/pair_metrics.kind_of; DESIGN.md §4 table and D4): d_R = material same; d_L = material
+    different and illumination same, scored as ‖ΔℓL‖ ≤ τ as a drift diagnostic, never a headline; d_unscored has no
+    E. The pipeline-study tool reports none of d_L or d_unscored.
+- **This analysis:** it used the grader's i, m and d_R pairs only (region_failure.py `KINDS`). No different-material d
+  pair is in the proxy validation, the failure-mode ranking or linking's right / wrong counts, so **nothing is
+  redone**.
+- **Guard (METRICS.md addendum, 8e90ee1): different-material d pairs placed in one group, of 40:**
+  - frozen 8 (20 %), cand 6, candlink 10 (25 %);
+  - V1 δχ 0.10 A_min 200: 13 (32.5 %); V1 δχ 0.08: 10–11;
+  - V2 guard 0.7 at δχ 0.10 A_min 200: 8 (20 %);
+  - V3 frozen + link 13, X + link 12.
+  - Under the candidate's linking these pairs sit far apart in χ: median dχ 0.283, against 0.155 for the missed
+    same-material links. Only 7 of 33 would join at height ≤ 0.10.
+  - Caveat: 40 pairs on 19 images, 38 of them in the 38.
+- **Variant definitions are unchanged.** If the guard became a selection constraint ("no more than candlink's 10"),
+  V1's pick would move from δχ 0.10 to δχ 0.08 (A_min 50: 10 pairs; estimated Δlong-range vs frozen −4.68, Δsplit
+  −0.53). V2 and V3's picks would be unaffected under "≤ frozen + 5"; V3 frozen + link has 13.
+- Outputs (training/outputs/region_failure/; SHA-256 prefixes): guard_diffmat.json `de56f852c893dad7bf37`,
+  guard_diffmat.md `7a835db3019de3a01bcb`. Code: training/tools/region_failure_guard.py.
