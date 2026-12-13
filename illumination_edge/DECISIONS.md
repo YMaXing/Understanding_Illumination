@@ -9549,3 +9549,64 @@ confirmation.
   - So check (a) as registered can pass only for a setting that leaves the first-derivative solution where the
     20k cap left it. Any setting that converges it further moves it by far more than 1e-3.
   - (a) is run as registered and reported. It is not re-ruled here.
+- **Amendment 5 (owner, 2026-12-12; registered after fix (i) on all cases and fix (ii) on the small case, before
+  checks (a), (b) and the grade-stability runs):**
+  - **Why:** the first-derivative term never reached the 1e-3 bar; the Stage 1 solves stopped at the 20k cap.
+  - **G:** the largest relative gap at stop among the 72 Stage 1 screen12 solves.
+    - **G = 0.0374725623221707**, from configuration 3 on baskar_akilan_051 (20,000 iterations).
+    - **Flagged:** G is set by one image. baskar_akilan_051 has the largest gap in every arm (0.024–0.037); the
+      next largest are ≤ 0.012.
+  - **Gap at stop per arm** (12 each; min / p25 / median / p75 / max). Only 2 of 72 stopped at the gap, both on
+    acharya_mrudula_103 (d, e).
+
+    | Arm | min | p25 | median | p75 | max |
+    |---|---|---|---|---|---|
+    | a_cfg3 | 0.0019 | 0.0046 | 0.0054 | 0.0076 | 0.0375 |
+    | b_disc_cand | 0.0017 | 0.0035 | 0.0047 | 0.0072 | 0.0368 |
+    | c_disc_conf | 0.0013 | 0.0023 | 0.0038 | 0.0066 | 0.0298 |
+    | d_soft_conf | 0.0009 | 0.0019 | 0.0040 | 0.0064 | 0.0240 |
+    | e_sobel_cont | 0.0009 | 0.0018 | 0.0037 | 0.0061 | 0.0240 |
+    | f ceiling_contour_weight | 0.0016 | 0.0037 | 0.0043 | 0.0066 | 0.0339 |
+
+  - **The bar is now gap ≤ G**, both for choosing the fix (amendment 4, item 3) and for Stage 2. The
+    second-derivative Stage 2 solves stop at gap ≤ G (checked every 1,000 iterations) or at 200,000.
+  - **Fix choice under G** (iterations to gap ≤ G, read from the stored gap histories; checks every 1,000):
+
+    | Setting | Case | hessian | laplacian | mix |
+    |---|---|---|---|---|
+    | baseline (information) | small | 17k | 20k | 11k |
+    | baseline (information) | acharya_mrudula_101 | 26k | 32k | 15k |
+    | baseline (information) | acharya_mrudula_113 | 28k | 33k | 14k |
+    | fix (i) | small | 9k | 13k | 10k |
+    | fix (i) | acharya_mrudula_101 | 23k | 28k | 8k |
+    | fix (i) | acharya_mrudula_113 | 24k | 29k | 9k |
+
+    - Fix (i) is the first in order that brings all three terms to ≤ G on every test case within 200k, so it is
+      chosen, subject to checks (a) and (b).
+    - **Fix (i):** ‖K‖² = 1.05 × a 200-iteration power estimate; warm start from the Stage 1 first-derivative
+      solution of the same image and weight; s 0.25.
+    - Fix (ii)'s image runs and fix (iii)'s small-case run were stopped as moot.
+    - Under 1e-3 (before this amendment), fix (i) failed on acharya_mrudula_101: gaps 0.0035–0.0040 at 200k for
+      all three terms.
+  - **Checks (a) and (b) are judged by graded pairs changed, not by the 1e-3 tolerance.**
+    - **"Changed":** a pass/fail flip (pass_wide) among pairs eligible in both solutions, at τ 0.30 and 0.10.
+    - **The comparison** is against D: configuration 3's 20k vs 40k drift, computed by the CPU evaluation session.
+    - **A check passes** if, at both τ, the share of eligible pairs that changed on the compared images is ≤ D's
+      share on the same images (D per image where the CPU session gives it per image; else D's pooled share).
+    - Max |Δ log L| is reported for information.
+    - **(a):** the first-derivative term under fix (i) on the three parity images: power steps, warm start from the
+      parity runs (fresh 20k configuration-3 solves), stop at gap ≤ G or cap 20,000. Compared with the stored 20k
+      snapshot.
+    - **(b):** acharya_mrudula_101 with configuration 3's weight; each second-derivative term under fix (i), cold
+      (power steps, no warm start) against warm (Stage 1 configuration-3 solution), each stopped at gap ≤ G or
+      200k. If the cold start misses G within 200k: configuration 3's against arm d's Stage 1 solution as the two
+      warm starts (amendment 4, item 4).
+  - **Grade stability:**
+    - **Images and weight:** acharya_mrudula_101 and acharya_mrudula_113 (the two diagnosis images), arm d's
+      weight (d_soft_conf.g_none.r_frozen).
+    - **Run:** each second-derivative term under fix (i), warm from arm d's Stage 1 solution. Stopped at gap ≤ G
+      (iteration it_G), then the same run is continued to 2·it_G.
+    - **Report:** graded pairs changed between the two, at τ 0.30 and 0.10, beside D's per-image rate.
+    - **Flag:** any term whose changed share exceeds the first derivative's (D, also a doubling: 20k → 40k) on the
+      same image.
+  - **The overnight hand-off is unchanged** apart from using G: Stage 2 stops at gap ≤ G or 200k, with fix (i).
