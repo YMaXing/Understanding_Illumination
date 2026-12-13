@@ -324,14 +324,213 @@ def cmd_cap(a):
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------- lift-only guard (owner's instruction)
+def guarded_average(M, vals, delta, cut=1.0):
+    """capped_average with the lift-only rule: a merge is refused if any member's own level (P95 of its values) exceeds
+    the union's P95 by more than delta. vals: per leaf, a 1-D array (possibly empty)."""
+    n = M.shape[0]
+    D = M.astype(np.float64).copy()
+    np.fill_diagonal(D, np.inf)
+    size = np.ones(n)
+    members = {i: [i] for i in range(n)}
+    own = np.array([p95(v) if len(v) else -np.inf for v in vals])
+    active = np.ones(n, bool)
+    refused = 0
+    while True:
+        Dm = np.where(active[:, None] & active[None], D, np.inf)
+        k = int(np.argmin(Dm))
+        i, j = divmod(k, n)
+        if not np.isfinite(Dm[i, j]) or Dm[i, j] > cut:
+            break
+        mem = members[i] + members[j]
+        u = [vals[t] for t in mem if len(vals[t])]
+        if delta is not None and u:
+            lvl = p95(np.concatenate(u))
+            if own[mem].max() > lvl + delta:
+                D[i, j] = D[j, i] = np.inf
+                refused += 1
+                continue
+        new = (size[i] * D[i] + size[j] * D[j]) / (size[i] + size[j])
+        D[i], D[:, i] = new, new
+        D[i, i] = np.inf
+        D[j], D[:, j] = np.inf, np.inf
+        size[i] += size[j]
+        active[j] = False
+        members[i] = mem
+        del members[j]
+    lab = np.arange(n)
+    for root, mem in members.items():
+        lab[mem] = root
+    return lab, refused
+
+
+def guard_one(job):
+    cv2_ = __import__("cv2")
+    cv2_.setNumThreads(1)
+    s, deltas, write = job
+    import chroma_v2b as V2B
+    M_ = RFM.ML()
+    fr = RFM.read(RF.SHARED / "bundles" / RF.MAPS["frozen"], s)
+    img = M_.load_rgb(RFM.C3 / s / "images" / f"{s}.tif")
+    Df = M_.describe(fr["s2"], M_.pixel_fields(img, M_.load_isd(RFM.C3 / s / "isd" / f"{s}_isd.tiff", img.shape)))
+    ca, Dc, _, _ = V2B.groups_for(s)
+    B = {"frozen": (fr, Df, RFM.s2_adjacency(fr["s1"], fr["s2"], fr["rag"])), "cand": (ca, Dc, RFM.s2_adjacency(ca["s1"], ca["s2"], ca["rag"]))}
+    out = {}
+    for v, b in BASES.items():
+        m, D, adj = B[b]
+        y = y_of(SOLVE[b], s)
+        el = M_.eligible(D, 200)
+        idx = np.flatnonzero(el)
+        labs = D.labels[idx]
+        lab_e, y_e = m["s2"][m["el"]], y[m["el"]]
+        o = np.argsort(lab_e, kind="stable")
+        u, st_, cnt = np.unique(lab_e[o], return_index=True, return_counts=True)
+        byl = {int(a): y_e[o][s0:s0 + c] for a, s0, c in zip(u, st_, cnt)}
+        vals = [byl.get(int(l), np.zeros(0)) for l in labs]
+        Mx = M_.pair_terms(D, el)["chi"] / 0.10 if len(idx) >= 2 else None
+        if Mx is not None:
+            pos = {int(l): j for j, l in enumerate(labs)}
+            for (a, b_), (gl, cov) in adj.items():
+                if a in pos and b_ in pos and gl > 0 and cov / gl >= 0.7:
+                    Mx[pos[a], pos[b_]] = Mx[pos[b_], pos[a]] = 1e6
+            np.fill_diagonal(Mx, 0.0)
+            Mx = np.maximum(Mx, Mx.T)
+        for delta in [None] + list(deltas):
+            raw = np.arange(len(D.labels)) + 1_000_000
+            nref = 0
+            if Mx is not None:
+                lab, nref = guarded_average(Mx, vals, delta)
+                raw[idx] = lab
+            first = {}
+            for x in raw:
+                first.setdefault(int(x), len(first) + 1)
+            g = np.array([first[int(x)] for x in raw], np.int64)
+            gid = RFM.apply_lut(m["s2"], D.labels, g).astype(np.int32)
+            name = v if delta is None else f"{v}_lift{delta:.1f}"
+            rec = dict(refused=nref, sizes=[int(c) for c in np.bincount(g)[1:] if c >= 2])
+            if delta is None:
+                rec["reproduces"] = bool(np.array_equal(gid, np.load(RF.OUT / "group_maps" / v / f"{s}.npz")["group_ids"]))
+            elif write:
+                d = RF.OUT / "group_maps" / name
+                d.mkdir(parents=True, exist_ok=True)
+                np.savez_compressed(d / f"{s}.npz", group_ids=gid)
+                rec["sha256"] = hashlib.sha256((d / f"{s}.npz").read_bytes()).hexdigest()
+            out[name] = (rec, gid, m["el"], y, m["s2"])
+    ann = {p["id"]: p for p in json.loads((CM.METRICS / "annotations" / f"{s}.json").read_text())["pairs"]}
+    P = RF.load_pairs()
+    ids = [p["id"] for p in P if p["image"] == s] + [p["id"] for p in ann.values() if p["type"] == "d" and p["material"] == "different"]
+    cases = {}
+    if s in IL.screen12():
+        F = json.loads((VF.OUT / "forensics.json").read_text())[s]
+        R = RF.load_rows(IL.RV12, [VF.FROZEN] + [f"d_soft_conf.g_none.r_{v}" for v in BASES])
+        fr_rows = {r["id"]: r for r in R[VF.FROZEN][s]}
+        valid = np.all((img.astype(np.float64) > 0) & (img < 65000), -1)
+        yF = VF.solve(VF.FROZEN, s)[0].mean(-1)
+        for v in BASES:
+            yV = VF.solve(f"d_soft_conf.g_none.r_{v}", s)[0].mean(-1)
+            sides = [("m_fail", c["id"], c["side"]) for c in F["variants"][v]["recs"]]
+            for r_ in R[f"d_soft_conf.g_none.r_{v}"][s]:
+                if r_["kind"] == "d_R" and r_["el0.30"] and not r_["fail0.30"] and fr_rows[r_["id"]]["fail0.30"]:
+                    p = ann[r_["id"]]
+                    ds = [((abs(VF.pm(yV, valid, p[e]) - VF.pm(yF, valid, p[e])) if VF.pm(yF, valid, p[e]) is not None else -1), e) for e in ("A", "B")]
+                    sides.append(("d_pass", r_["id"], max(ds)[1]))
+            for name, (rec, gid, el, y, s2) in out.items():
+                if not name.startswith(v):
+                    continue
+                own, merged = levels(s2, el, y), levels(gid, el, y)
+                lst = []
+                for kind, pid, side in sides:
+                    e = ann[pid][side]
+                    r0, g = RF.majority(s2, el, e), RF.majority(gid, el, e)
+                    if r0 is None or g is None:
+                        continue
+                    nreg = int(len(np.unique(s2[gid == g])))
+                    lst.append(dict(kind=kind, id=pid, merged=nreg >= 2, state=state(own, merged, r0, g) if nreg >= 2 else "unmerged"))
+                cases[name] = lst
+    res = {}
+    for name, (rec, gid, el, y, s2) in out.items():
+        rec["rel"] = {i: RF.relation(RF.majority(gid, el, ann[i]["A"]), RF.majority(gid, el, ann[i]["B"])) for i in ids}
+        rec["cases"] = cases.get(name)
+        res[name] = rec
+    return s, res
+
+
+def cmd_guard(a):
+    deltas = [float(x) for x in a.deltas]
+    ims = RF.train_stems()
+    with ProcessPoolExecutor(4) as ex:
+        res = dict(ex.map(guard_one, [(s, deltas, True) for s in ims]))
+    names = list(next(iter(res.values())).keys())
+    P, col, dpass, w, n = RR.load()
+    diff = [(s, p["id"]) for s in ims for p in json.loads((CM.METRICS / "annotations" / f"{s}.json").read_text())["pairs"]
+            if p["type"] == "d" and p["material"] == "different"]
+    L = ["# Lift-only merge guard (V2 frozen and V2 one-ISD candidate; 60 train images; harmful / helpful on the 12)", "",
+         f"Unguarded reproduction: {dict((v, all(res[s][v]['reproduces'] for s in ims)) for v in BASES)}.", "",
+         "| variant | merged groups; regions median / P90 / max | refused | accuracy i / m / d | est. Δsplit / Δlong-range vs frozen | long-range gain kept | "
+         "m in one group | diff-material d (of 40) | harmful: lowered → no longer lowered | harmful merged → unmerged | helpful: lifted → still lifted | manifest |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    J = {}
+    base_dl = {}
+    for name in names:
+        base_v = next(v for v in BASES if name.startswith(v))
+        sizes = [x for s in ims for x in res[s][name]["sizes"]]
+        for p in P:
+            p[f"rel_{name}"] = res[p["image"]][name]["rel"][p["id"]]
+        acc = RR.acc(P, name)
+        ds, dl = RR.est(P, "frozen", name, dpass, w)
+        if name == base_v:
+            base_dl[base_v] = dl
+        ms = sum(p["kind"] == "m" and p[f"rel_{name}"] == "same" for p in P)
+        dd = sum(res[s][name]["rel"][i] == "same" for s, i in diff)
+        bc = {(s, c["kind"], c["id"]): c for s in IL.screen12() for c in res[s][base_v]["cases"]}
+        gc = {(s, c["kind"], c["id"]): c for s in IL.screen12() for c in res[s][name]["cases"]}
+        low = [k for k, c in bc.items() if k[1] == "m_fail" and c["state"] == "lowered"]
+        mer = [k for k, c in bc.items() if k[1] == "m_fail" and c["merged"]]
+        lif = [k for k, c in bc.items() if k[1] == "d_pass" and c["state"] == "lifted"]
+        h1 = sum(gc[k]["state"] != "lowered" for k in low if k in gc)
+        h2 = sum(not gc[k]["merged"] for k in mer if k in gc)
+        k1 = sum(gc[k]["state"] == "lifted" for k in lif if k in gc)
+        man = None
+        if "sha256" in res[ims[0]][name]:
+            d = RF.OUT / "group_maps" / name
+            delta = float(name.rsplit("lift", 1)[1])
+            (d / "RULE.md").write_text(
+                f"# {name}\n\nThe rule of {base_v} (RULE.md in group_maps/{base_v}) with a lift-only merge guard, δ = {delta}: linkage is carried out step "
+                f"by step (average linkage, Lance–Williams update over member counts, the same D, covered-boundary guard 0.7 and cut at 1). Before each "
+                f"merge the union's level is computed — the P95 (inverted CDF) of the channel-mean log R of arm d's solve on the base regions "
+                f"(runs/{SOLVE[BASES[base_v]]}) over the union's eligible pixels (outside band, sky, saturated and small) — and the merge is refused if any "
+                f"member's own level (the same P95 over its own eligible pixels) exceeds it by more than {delta}. A refused pair stays apart (its "
+                f"distance becomes ∞ and the average update carries that forward). Without the guard the procedure reproduces {base_v} exactly on all "
+                "60 train images.\n\nBuilt on the owner's instruction although the absorption check did not meet its registered rule (DECISIONS.md, "
+                "2026-12-13). Registered: METRICS.md \"'Never brighter than lit' check, and the lift-only guard\". Train images only; analysis output, "
+                "not a bundle.\n")
+            mf = dict(variant=name, n_images=len(ims), files={f"{s}.npz": res[s][name]["sha256"] for s in sorted(ims)},
+                      rule_md=hashlib.sha256((d / "RULE.md").read_bytes()).hexdigest())
+            (d / "manifest.json").write_text(json.dumps(mf, indent=1, sort_keys=True))
+            man = hashlib.sha256((d / "manifest.json").read_bytes()).hexdigest()
+        kept = (dl / base_dl[base_v]) if base_dl.get(base_v) else None
+        J[name] = dict(n_merged=len(sizes), med=float(np.median(sizes)), p90=float(np.percentile(sizes, 90)), max=int(max(sizes)),
+                       refused=sum(res[s][name]["refused"] for s in ims), acc=acc, ds=ds, dl=dl, lr_kept=kept, m_same=ms, diffmat=dd,
+                       harmful_not_lowered=(h1, len(low)), harmful_unmerged=(h2, len(mer)), helpful_still_lifted=(k1, len(lif)), manifest=man)
+        j = J[name]
+        L.append(f"| {name} | {j['n_merged']}; {j['med']:.0f} / {j['p90']:.0f} / {j['max']} | {j['refused']} | {acc['i']:.1f} / {acc['m']:.1f} / {acc['d_R']:.1f} | "
+                 f"{ds:+.2f} / {dl:+.2f} | {'–' if kept is None else f'{100 * kept:.0f} %'} | {ms} | {dd} | {h1} / {len(low)} | {h2} / {len(mer)} | {k1} / {len(lif)} | "
+                 f"{man[:16] if man else '–'} |")
+    (OUT / "guard.json").write_text(json.dumps(J, indent=1, default=float))
+    (OUT / "guard.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
     sp.add_parser("check")
+    g = sp.add_parser("guard")
+    g.add_argument("deltas", nargs="+")
     c = sp.add_parser("cap")
     c.add_argument("caps", nargs="+")
     a = ap.parse_args()
-    dict(check=cmd_check, cap=cmd_cap)[a.cmd](a)
+    dict(check=cmd_check, cap=cmd_cap, guard=cmd_guard)[a.cmd](a)
 
 
 if __name__ == "__main__":

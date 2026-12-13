@@ -13442,3 +13442,71 @@ confirmation.
 - **Outputs** (training/outputs/absorption/; SHA-256 prefixes): check.json `704bf736bd69bc516d73`, check.md
   `1c0f5676a0ddc06de85e`, cap.json `6eaaf613fd6cc492184b`, cap.md `6c10d2834c70c3b41584`.
 - **Code:** training/tools/absorption.py.
+
+## 2026-12-13: "Never brighter than lit": first-pass L exceeds the lit level often, and the excess goes with failing m pairs and with lowered merge members; the registered rule passes at margin 0.2. Lift-only guard maps written on the owner's instruction (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Registration:** METRICS.md "'Never brighter than lit' check, and the lift-only guard ..." (47d996b), before
+  computing. Train only. No bundle, no solve.
+- **Deviation (owner's instruction):** the lift-only guard was built although the absorption check did not meet its
+  registered either / or rule (2026-12-13 entry, 636322b).
+- **Lit mask:** the ISD estimation produces none (the ISD is a network map; the shadow-ISD recalibration keeps
+  statistics only).
+  - **Used:** the grader patch pixels of the annotated lit ends of the image's i pairs (58 of the 60 images). The 2
+    with < 3 lit ends use the P90 of first-pass log L.
+  - **Lit level** = the median channel-mean log L (arm d, frozen regions) over that mask. The label-free P90 level is
+    reported beside it.
+- **1. How often L exceeds the lit level (60 train images, primary level):**
+  - pixels above by > 0.05 / 0.1 / 0.2: **22.0 / 19.8 / 16.1 %** (per-image medians 18.5 / 16.1 / 13.0 %);
+  - with the P90 level: 7.6 / 5.9 / 3.9 %.
+  - **Where they sit (margin 0.1):** under-represented near material edges (0.68×), on DMS46 glass / metal / mirror
+    (0.62×) and in small regions (0.81×); about even on the owner's glossy surfaces (0.92×). Above-lit pixels are broad
+    areas, not edge artefacts.
+  - **Pairs with a patch above lit** (primary level), failing vs passing:
+
+    | margin | i | m | d |
+    |---|---|---|---|
+    | 0.05 | 42.6 vs 44.3 % (−1.6) | 43.2 vs 29.4 % (**+13.8**) | 48.8 vs 45.4 % (+3.4) |
+    | 0.1 | 39.2 vs 38.3 % (+0.9) | 41.4 vs 27.8 % (**+13.6**) | 45.2 vs 40.5 % (+4.7) |
+    | 0.2 | 33.5 vs 30.3 % (+3.2) | 37.9 vs 22.7 % (**+15.2**) | 39.9 vs 33.3 % (**+6.5**) |
+
+    With the P90 level only m shows an excess (+7.9 to +10.1).
+  - **The twelve variants on the 12** (moved side newly above lit, primary level):
+    - newly failing m: 25.3 / 24.2 / 23.1 % at 0.05 / 0.1 / 0.2. **On lowered members 50–54 %**, on lifted 4–8 %,
+      on unchanged 19–22 %.
+    - newly passing d: 5.8 / 3.8 / 1.9 %.
+  - **Verdict (registered rule, primary level):**
+    - (b) holds at every margin: newly failing m cases go above lit 4–12× as often as newly passing d pairs.
+    - (a) holds only at **0.2** (m +15.2 and d +6.5 ≥ 5; i +3.2 does not).
+    - **Worth adding at margin 0.2** by the rule.
+  - **Caveats:**
+    - The constraint would bind on about 16 % of pixels, and on about a third of passing i pairs' patches.
+    - The annotated lit ends are lit, but not the brightest lit. Surfaces facing the light more directly are
+      legitimately lit above them, so a hard cap at this level would also act where the first pass is right.
+    - A soft or one-sided penalty with the margin is the safer form. Building it is outside this analysis.
+- **2. Lift-only guard maps** (60 train images; harmful / helpful on the 12 for the matching unguarded variant):
+
+  | variant | merged groups; regions median / P90 / max | refused | accuracy i / m / d | est. Δsplit / Δlong-range vs frozen | long-range gain kept | m in one group | diff-material d (of 40) | harmful lowered → no longer lowered | harmful unmerged | helpful lifted → still lifted |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | v2_frozen (unguarded) | 1,314; 5 / 17 / 123 | – | 84.5 / 63.6 / 51.1 | +0.04 / −3.61 | – | 560 | 11 | – | – | – |
+  | **v2_frozen lift 0.1** | 1,651; 4 / 13 / 114 | 2,181 | 84.3 / 64.0 / 50.4 | +0.01 / −3.29 | 91 % | 554 | 11 | **13 / 13** | 0 / 30 | 4 / 6 |
+  | **v2_frozen lift 0.2** | 1,519; 5 / 14 / 67 | 1,101 | 84.7 / 63.5 / 50.5 | +0.01 / −3.35 | 93 % | 561 | 10 | 11 / 13 | 0 / 30 | 6 / 6 |
+  | v2b_cand (unguarded) | 1,308; 7 / 18 / 87 | – | 82.6 / 68.7 / 51.1 | −0.60 / −3.61 | – | 481 | 9 | – | – | – |
+  | **v2b_cand lift 0.1** | 1,735; 5 / 14 / 83 | 2,791 | 82.2 / 68.8 / 49.6 | −0.49 / −2.97 | 82 % | 480 | 9 | **4 / 4** | 1 / 35 | 7 / 8 |
+  | **v2b_cand lift 0.2** | 1,550; 5 / 16 / 94 | 1,418 | 82.7 / 69.0 / 49.8 | −0.67 / −3.04 | 84 % | 477 | 8 | 3 / 4 | 0 / 35 | 7 / 8 |
+
+  - Without the guard, the step-by-step linkage reproduces both unguarded maps exactly on all 60.
+  - **Reading:**
+    - The guard removes the lowered harmful cases it targets (all at 0.1) and keeps 82–93 % of the predicted
+      long-range gain and most lifted helpful cases.
+    - Those lowered cases are few for these two variants on the 12 (13 and 4 of 30 and 35 merged harmful cases).
+    - No harmful case leaves its merged group, and m merges hardly change.
+    - The proxy's split estimates are only directional.
+- **Manifest SHA-256** (group_maps/<variant>/; 60 npz, RULE.md, manifest.json):
+  - v2_frozen_c0.10_a200_g0.7_lift0.1 `f3ef0188152bbe5ec9520ce38e738be16a461c5b2ae2fadb9e6bdd1c8f42e043`
+  - v2_frozen_c0.10_a200_g0.7_lift0.2 `38efc9619c749b5eb019afec78b4a3e858f72dc38635aaeecb4f331fbb479a0a`
+  - v2b_cand_c0.10_a200_g0.7_lift0.1 `8533137bd7624c20ef27b4d68d081caf257c29bf57cd602850f871ac5e2474a4`
+  - v2b_cand_c0.10_a200_g0.7_lift0.2 `4d4253c48978e6a46ce2542c78b35309b9440c87281e5c0f833f0a0aa826cd18`
+- **Outputs** (SHA-256 prefixes): lit_check/report.md `4ea891e40fd18501056d`, results.json `396e919467dfbf1427fb`,
+  per_image.json `f179eeef590e8b135f0f`; absorption/guard.md `1d6c8e16bad4f388b944`, guard.json
+  `d99cbde3f6b15cbf0090`.
+- **Code:** training/tools/lit_check.py, absorption.py (guard).
