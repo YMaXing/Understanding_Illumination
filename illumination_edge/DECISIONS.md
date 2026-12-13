@@ -12715,3 +12715,7 @@ confirmation.
   - **Same SAM segment** = equal non-zero majority labels over the grader patch pixels. Label 0 means no mask.
   - **Targeted kit** passing draws are per type, from eligible non-failing pairs at τ*, without replacement.
   - **"d" in follow-up 4 = d_R:** the only d kind with a pass / fail. d_L and unscored d pairs are not eligible.
+- **Addition to follow-up 3 (owner, mid-run; registered before computing it):** d pairs split by whether both patches
+  share a region group id in configuration 3's material term.
+  - Judgement calls: a patch's group is the majority over the pixels the material term uses (outside band, sky,
+    saturated and small). A pair with a group-less patch is reported apart, not folded into "different".

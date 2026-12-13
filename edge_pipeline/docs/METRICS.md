@@ -6778,6 +6778,16 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
     lower label) is the same non-zero segment.
   - Each group's rate and the flagged − not-flagged (same − different) difference, with CIs over the group's images.
     The same breakdown on the non-glossy images of the 42.
+  - **Addition (owner, registered before computing it): same region group in configuration 3's material term.**
+    - Source: configuration 3's bundle (<Project>/pipeline_study/bundles/a_cfg3.g_none.r_frozen, bit-equal to the
+      canonical one), read through bundle_reader. It holds group_ids and the region masks band, sky, saturated and
+      small; the material term uses only pixels outside those masks (training/training/common.loss_inputs).
+    - **Patch group** = the majority group id over the patch's grader pixels that the material term uses (ties to the
+      lower id). A patch with no such pixel has no group.
+    - **Same group** = both patches have a group and the two are equal; **different groups** = both have a group and
+      the two differ. Pairs where either patch has no group are counted and reported apart, outside the comparison.
+    - Reported: failure rate per group and same − different with CIs, at τ* (τ 0.10 beside it), on glossy images and on
+      non-glossy images of the 42.
 - **4. Targeted blind labelling kit (build only; nothing labelled):**
   - **Pairs:** every failing i, m and d_R pair at τ* on the 17 glossy images. Add as many passing (eligible, not
     failing) pairs of each type, drawn without replacement with numpy default_rng(20261212). For i, then m, then d_R,
