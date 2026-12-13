@@ -6819,3 +6819,80 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
       - (ii) the threshold whose lost i rate equals task 1's d + f lost i rate. Its caught m is reported (the same i
         budget as the ceiling contour).
     - Both thresholds are chosen on train in-sample and are information. Nothing is adopted.
+
+## Contour on d, round 2: α-gated ceiling contour, the contour ratio test on crossings, contour continuity (owner; pair-level screen; registered 2026-12-13, before any labelled computation of this round)
+
+- **Where:** branch contour-on-d, after c341fd9 (round 1: task 1 failed its bar; the ratio test failed its sizing bar).
+  Code: illumination_edge/contour_on_d.py, command `round2`. Outputs: illumination_edge/outputs/contour_on_d/round2/.
+- **In-sample (stated by the owner and registered):** all three tasks are chosen on the same 60 train images that
+  produced round 1's results.
+  - Task 1 follows round 1's α-tercile result (only α low cleared 0).
+  - Task 3 follows round 1's continuity observation (58.9% of the wrongly relaxed m lie on a linked relaxed curve,
+    against 88.8% of the relaxed i).
+  - Task 2 follows the waiver of round 1's sizing bar.
+  - None of these screens is a confirmation.
+- **Scope, inputs, pairs, relaxation and bootstrap:** as round 1.
+  - Train only (60). No val image or val grade, no GPU. OpenCV + numpy. At most 4 workers.
+  - A pair is relaxed iff its segment-band relaxation is ≥ 0.5.
+  - Image bootstrap, 2000 resamples, default_rng(0). Every variant below only lowers R_d, so no pair becomes newly
+    relaxed.
+  - Nothing is adopted.
+- **Common readouts against d alone** (round 1's task 1 code), on all 60, with the 42, the 38 and the α terciles as
+  information:
+  - caught m and lost i (counts; rates over all m and all i of the scope);
+  - net = caught m rate − lost i rate;
+  - i-vs-m AUC and ΔAUC;
+  - m false relaxation at d's own i recall (matched) and its Δ.
+- **Screen bar (each task, its best setting by the all-60 net point estimate):** net > 0 (point estimate), and the lower
+  bound of its 95% CI above −0.5 points (−0.005).
+  - **For each task that passes:** the rule and code are written for the evaluation session to build bundles (a weight
+    configuration with an R export). No bundle is built here, and no val image is read.
+- **Pixel attribution (tasks 2 and 3):**
+  - N = the relaxed nodes of round 1 (k = 7 centres with 1 − w_d ≥ 0.5), linked as round 1: links (ω 40°, g 0) ∪
+    (ω 20°, g 11), i.e. gaps ≤ 11 px. Components and lengths (number of centres) are as round 1.
+  - A node set Z is **un-relaxed** by setting R_d = 0 at every pixel x with dist(x, Z) ≤ 5 px and dist(x, Z) <
+    dist(x, N \ Z). dist is common.dist_to, DIST_MASK_PRECISE; ties stay with N \ Z.
+  - 5 px is the reach of configuration 3's band kernel. Label-free check on 4 train images: 96–99% of the pixels with
+    1 − w_d ≥ 0.5 lie within 5 px of a node of N.
+
+### Task 1: α-gated ceiling contour on d
+
+- **Rule:** round 1's combination (R_df = 0 where R_b − R_f > 1e-6, else R_d), applied only on images with α_map ≤ 4.70°.
+  Elsewhere d is unchanged.
+  - 4.70° is the α rule's cutoff, registered before this run. No train image lies at either cutoff: α values near them
+    are 3.534 and 4.544 / 4.921.
+  - 17 train images are gated.
+- **Information row:** the gate at α_map ≤ 3.43°, the material detector's blind spot (10 train images). It is not
+  eligible for the bar.
+- **Reported:** the common readouts on the gated images and on all 60.
+- **The bar** is on all 60 at the 4.70° gate.
+
+### Task 2: the contour ratio test on crossings (the sizing bar waived)
+
+- **Crossings:** round 1's curves (≥ 10 centres) and crossing sites (transverse, two-sided; B = candidate m1 ∪ frozen
+  region boundary), unchanged.
+- **Log step at a side centre p:** Δ(p) = ℓ(p + 3e) − ℓ(p − 3e), with:
+  - ℓ = sobel_base.log_image (natural log, 3 channels), cv2.GaussianBlur σ 1, sampled bilinearly (cv2.remap);
+  - e = (cos θ, sin θ) in (col, row).
+  - Δ(p) is negated where e · n_q < 0. n_q = (cos(φ + 90°), sin(φ + 90°)) in (col, row), with φ the curve's tangent at q.
+- **Step difference at a crossing:** δ = ‖median(Δ over the + side) − median(Δ over the − side)‖₂, in log units.
+  - The sides are round 1's (b): within 20 px of q, |projection| ≥ 3 px, more than 2 px from B. Medians are per
+    channel.
+- **Curve:** δ_K = the max of δ over K's crossings.
+  - **Rule at threshold t:** K is material iff δ_K > t. Then all its nodes are un-relaxed (the attribution above). A
+    consistent step (δ_K ≤ t) keeps K relaxed.
+  - **Grid:** t ∈ {0.1, 0.2, 0.3} log units.
+- **Covered pairs:** pairs with a node of a curve that has ≥ 1 crossing within 3 px of at7. A pair's score = the max δ_K
+  over those curves.
+- **Reported:**
+  - the common readouts on all 60;
+  - on the covered pairs: m un-relaxed, i un-relaxed (rates over covered m / covered i) and net, with CIs;
+  - the AUC of the score (m vs i: P(score_m > score_i), ties ½) on the covered i and m pairs, with a CI. As information,
+    the same on the covered pairs d relaxes.
+
+### Task 3: contour continuity
+
+- **Rule at L:** un-relax Z = the nodes of N whose component has fewer than L centres. Also set R_d = 0 at every pixel
+  with 1 − w_d ≥ 0.5 and no node of N within 5 px. Those are relaxed points that are on no linked contour.
+- **Grid:** L ∈ {10, 20, 40, 80} (centres ≈ px). L = 10 keeps exactly round 1's curves.
+- **Reported:** the common readouts on all 60.
