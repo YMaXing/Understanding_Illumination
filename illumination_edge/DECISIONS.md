@@ -13325,3 +13325,29 @@ confirmation.
 - **The carry to the 60 is decided only after all twelve variants are evaluated** (the ten plus these two).
 - **Proxy and guard beside the actual** (reflection ae61284; est. Δsplit / Δlong-range against frozen;
   different-material d pairs in one group, of 40): v2b c0.10 −0.60 / −3.61, 9; v2b c0.15 −0.59 / −4.62, 9.
+
+## 2026-12-13: Pipeline study, amendment to B's screening rule: carry from the 12 by point estimates; C keeps the full Stage 4 rule (owner; REGISTRATION, before any variant result is read; replaces B's 12-image CI rule of 33b5d49; branch pipeline-study)
+
+- **Reason (owner):** A showed the 12-image screen is underpowered for a CI-based long-range test. Candidate + linking:
+  −2.70 [−9.56, +2.96] on the 12, −5.73 [−9.31, −2.04] on the 60.
+- **State at registration:** no variant solve had been graded or opened by this session. The two late variants' bundles
+  were being built.
+- **Screen on the 12, against frozen, by point estimates:**
+  - **Eligible:** a variant whose long-range change (paired, against frozen) is below 0, whose split change (ΔS
+    against frozen) is ≤ +0.5 points, and that is not blocked by a guard (the continuous-error guards against
+    configuration 3, margin 0.5).
+  - **Carry:**
+    - the two eligible variants with the lowest S;
+    - plus the eligible variant with the largest long-range gain (most negative change), if it is not already one
+      of them;
+    - at most three.
+  - **All twelve variants count,** the two late ones (one ISD per image) included once their solves land. The carry is
+    decided only after all twelve are evaluated.
+- **Hand-off:** ready/regionvars60.json for the carried variants on the 48 other train images, with its SHA-256 here.
+  If no variant meets the point-estimate condition, no file is written and C follows.
+- **C on the 60 is unchanged:** the full Stage 4 rule (long-range improves with the CI excluding 0; split passes the
+  tolerance rule; guards against configuration 3). The lowest S among qualifying arms wins (cand, candlink and the
+  carried variants); frozen if none.
+- **My readings:**
+  - ties in S go to the larger long-range gain, then the variant order of 33b5d49 / 8526258;
+  - "blocked by a guard" means the tolerance rule (lower CI bound of the worsening > 0.5 points).

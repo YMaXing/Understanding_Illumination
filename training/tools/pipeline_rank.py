@@ -183,19 +183,32 @@ def variants(ev, ref, arms, carry_rule=True):
         s["qualifies"] = s["long_range_improves"] and s["split_tolerance_ok"] and not s["blocked"] and s["stable"]
         rows[a] = s
     q = sorted([a for a in arms if rows[a]["qualifies"]], key=lambda a: rows[a]["S"])
+    # amended screen (owner): point estimates on the 12 -- long-range change < 0, split change <= +0.5, not blocked;
+    # carry the two lowest S (ties: larger long-range gain, then arm order) plus the largest long-range gain (max 3)
+    for a in arms:
+        lr, sp = rows[a]["vs_reference"]["long_range"], rows[a]["vs_reference"]["split"]
+        rows[a]["point_eligible"] = bool(lr and sp and lr["value"] < 0 and sp["value"] <= 0.5 and not rows[a]["blocked"])
+    pe = sorted([a for a in arms if rows[a]["point_eligible"]],
+                key=lambda a: (rows[a]["S"], rows[a]["vs_reference"]["long_range"]["value"], arms.index(a)))
+    carry_points = pe[:2]
+    if pe:
+        best_lr = min(pe, key=lambda a: (rows[a]["vs_reference"]["long_range"]["value"], arms.index(a)))
+        if best_lr not in carry_points:
+            carry_points.append(best_lr)
     carry = q[:1] + ([q[1]] if len(q) > 1 and rows[q[1]]["S"] - rows[q[0]]["S"] <= 0.5 else [])
-    out = dict(reference=status(res, ref, stems, CONT), arms=rows, qualifying=q, carry=carry)
+    out = dict(reference=status(res, ref, stems, CONT), arms=rows, qualifying=q, carry=carry, point_eligible=pe, carry_points=carry_points)
     (ev / "variants_rank.json").write_text(json.dumps(out, indent=1, default=float))
     L = [f"# Region arms against {ref} (Stage 4 rule; DECISIONS 33b5d49)", "",
-         "| arm | S | ΔS vs frozen [CI] (proxy) | Δlong-range vs frozen [CI] (proxy) | ΔER_i | ΔER_m | LR improves | split tol. | blocked | qualifies | diff-material d (of 40) |",
-         "|---|---|---|---|---|---|---|---|---|---|---|"]
+         "| arm | S | ΔS vs frozen [CI] (proxy) | Δlong-range vs frozen [CI] (proxy) | ΔER_i | ΔER_m | LR improves | split tol. | blocked | qualifies (full rule) | point-eligible | diff-material d (of 40) |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     pr = lambda x: "" if x is None else f" ({x:+.2f})"
     for a, s in rows.items():
         p = s["proxy"] or (None, None, None)
         L.append(f"| {s['variant']} | {s['S']:.2f} | {f2(s['vs_reference']['split'])}{pr(p[0])} | {f2(s['vs_reference']['long_range'])}{pr(p[1])} | "
                  f"{f2(s['vs_reference']['ER_i'])} | {f2(s['vs_reference']['ER_m'])} | {s['long_range_improves']} | {s['split_tolerance_ok']} | "
-                 f"{', '.join(s['blocked']) or 'none'} | {s['qualifies']} | {'–' if p[2] is None else p[2]} |")
-    L += ["", f"Reference {ref}: S {out['reference']['S']:.2f}", f"Qualifying by S: {q}", f"**Carry: {carry}**", "",
+                 f"{', '.join(s['blocked']) or 'none'} | {s['qualifies']} | {s['point_eligible']} | {'–' if p[2] is None else p[2]} |")
+    L += ["", f"Reference {ref}: S {out['reference']['S']:.2f}", f"Qualifying under the full Stage 4 rule, by S: {q}; full-rule carry {carry}",
+          f"Point-eligible (amended 12-image screen), by S: {pe}", f"**Amended screen carry (12 -> 60): {carry_points}**", "",
           "## Per scope (against configuration 3)", ""]
     L += headline_rows(res, [ref] + arms)
     L += ["", "## Long-range error on the 42: glossy vs non-glossy (points)", "", "| run | glossy | non-glossy |", "|---|---|---|"]
