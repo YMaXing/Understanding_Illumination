@@ -1,0 +1,37 @@
+{
+ "id": "f_cand_ceiling",
+ "arm": "f",
+ "params": {
+  "relax_rule": "candidate_or_ceiling_material_tol4_band",
+  "material": {
+   "union": [
+    "thin_veto veto_w8_stageA m1 (the discrete candidate's released material)",
+    "ceiling contour voted mask C (setting C_w40_g0_v0.3_L10; no veto on C)"
+   ],
+   "cand_dir": "illumination_edge/outputs/thin_veto/masks/veto_w8_stageA",
+   "cand_key": "m1",
+   "cand_manifest": "illumination_edge/outputs/thin_veto/masks_sha256.txt",
+   "cand_manifest_sha256": "2b0e16e4eef43eee0833db255e8f30e1d332fb3cb33e7b2c9faea3773f85e9ff",
+   "ceiling_dir": "../pipeline_study/bundles/ceiling_contour__material",
+   "ceiling_key": "C",
+   "ceiling_manifest": "../pipeline_study/manifests/ceiling_contour__all80.json",
+   "ceiling_manifest_sha256": "53112e2dc723ae278f5e6761b8dd67c4c7d3f712124b5b2c9434d3af613135d5",
+   "source_commit": "b95ffba (branch ceiling-contour; masks written at 8ce1849)"
+  },
+  "subtraction": {
+   "kind": "isotropic",
+   "tol": 4.0,
+   "rule": "illum = raw & ~(dist_to(m1') <= 4)",
+   "raw": "illumination_edge/outputs/cbase_p1/step6/inputs/raw"
+  },
+  "band": {
+   "kind": "fixed",
+   "r0": 2.0,
+   "sigma": 1.0
+  }
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/f_cand_ceiling/manifest.json",
+  "manifest_sha256": "2185546ebf4467c706d932b1be9744d31d9f0f9f522b0aef0fa015582feb3b13"
+ }
+}

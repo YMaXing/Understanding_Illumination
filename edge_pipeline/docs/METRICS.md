@@ -6506,3 +6506,32 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **Test** on configuration 3's stored outputs for 2 train images (e2e_cfg3; cap 40,000), plus a reproduction check.
   Grading configuration 3's 20k snapshot on those images must reproduce Part L2's stored base rows (eligible and fail
   at τ 0.10 and 0.30) exactly.
+
+### Addendum: a sixth weight arm, f_cand_ceiling (owner, 2026-12-12; added after Stage 1's registration, before any optimum result of it)
+
+- **Source:** the research session's ceiling contour run (branch ceiling-contour, results b95ffba). Ceiling setting C
+  with contour voting (C_w40_g0_v0.3_L10) passed its registered subtraction gate against the discrete candidate:
+  val without 084 +3.3 [+0.8, +5.9].
+- **The arm, "discrete candidate + ceiling contour":**
+  - m1' = the discrete candidate's material (thin_veto veto_w8_stageA m1) ∪ the voted ceiling mask C from
+    <Project>/pipeline_study/bundles/ceiling_contour__material/. Each file is checked against
+    manifests/ceiling_contour__all80.json, SHA-256 `53112e2dc723ae278f5e6761b8dd67c4c7d3f712124b5b2c9434d3af613135d5`.
+  - Subtraction at tolerance 4 px: illum = raw & ~(dist_to(m1') ≤ 4).
+  - R = illum_relaxation_edt(illum, 2, 1). Weight = the shaping of §1, as every arm.
+  - Configuration edge_pipeline/configs/pipeline_study/weights/f_cand_ceiling.json; code
+    illumination_edge/pipeline_weight_f.py.
+- **Consistency gate (stop if it fails):**
+  - m1' and illum equal the research session's stored m1 and illum bit for bit on all 80.
+  - Its relaxation at the pair points (near_segment of the pair on illum, the research session's readout, against the
+    candidate) is aggregated with that run's own code (shadow_guards.block, ceiling_run.unrelaxed_thin, ceiling_run
+    scopes). It must equal the stored results_sub.json for C_w40_g0_v0.3_L10 exactly, values and CIs, in every scope.
+  - The spot calls must match.
+  - Information: the max over the segment band of 1 − T_illum(R), as for the other arms.
+- **Export gate:** as §3, with the manifest pinned in the configuration.
+- **Bundles:** bundle id ceiling_contour_weight (the owner's name; arm f, geometry none, regions frozen). The screening
+  images come first, with flag ready/ceiling_contour_weight__screen.json (the screen12 images); then __panel4 and
+  __all80.
+- **Stage rules:** as §9. The arm enters the screening with the other five.
+- **Excluded from every stage:** the research session's region bundles (<Project>/pipeline_study/bundles/
+  ceiling_contour/). They failed their region gate and are marked "not gated" in their ready flag. The evaluation tool
+  refuses them.

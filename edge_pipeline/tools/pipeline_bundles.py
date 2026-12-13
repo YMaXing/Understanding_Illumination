@@ -51,6 +51,8 @@ SWEEP = CB / "edge_pipeline" / "outputs" / "region_sweep"
 LINK = CB / "edge_pipeline" / "outputs" / "region_linking2" / "branchA"
 LINK_MANIFEST_SHA = "fb901154f55375de8df1c188207564e84463ab0cf9a32ea22cf97edd9fbb71a8"
 ARMS = ("a_cfg3", "b_disc_cand", "c_disc_conf", "d_soft_conf", "e_sobel_cont")
+ARM_F = "f_cand_ceiling"          # added after Stage 1's registration (owner; DECISIONS 2026-12-12, arm f)
+ALIAS = {(ARM_F, "none", "frozen"): "ceiling_contour_weight"}   # the bundle id the owner named
 GEOMS = ("none", "depth", "depthfold", "full")
 REGS = ("frozen", "cand", "candlink")
 SEED = 20261212
@@ -81,7 +83,7 @@ def all80():
 
 
 def bundle_id(arm, geom, reg):
-    return f"{arm}.g_{geom}.r_{reg}"
+    return ALIAS.get((arm, geom, reg), f"{arm}.g_{geom}.r_{reg}")
 
 
 # ---------------------------------------------------------------- image sets (registered before any optimum result)
@@ -278,7 +280,7 @@ def build(setname, arms, geoms, regs, workers, force=False):
     return res
 
 
-def ready(setname, arms, geoms, regs):
+def ready(setname, arms, geoms, regs, flag_set=None):
     stems = image_set(setname)
     (SHARED / "manifests").mkdir(parents=True, exist_ok=True)
     (SHARED / "ready").mkdir(parents=True, exist_ok=True)
@@ -301,14 +303,15 @@ def ready(setname, arms, geoms, regs):
                            bundle_dir=f"bundles/{bid}", reader="edge_pipeline/edge_pipeline/bundle_reader.read_bundle "
                            "(training: common.loss_inputs / matinputs.read; e2e_solve --bundle-dir <abs path>)",
                            env_hash=ENV_HASH, content_hashes=ch, files=files)
-                mp = SHARED / "manifests" / f"{bid}__{setname}.json"
+                fs = flag_set or setname
+                mp = SHARED / "manifests" / f"{bid}__{fs}.json"
                 mp.write_text(json.dumps(man, indent=1))
                 h = WE.sha(mp)
-                (SHARED / "ready" / f"{bid}__{setname}.json").write_text(json.dumps(
-                    dict(bundle_id=bid, imageset=setname, n_images=len(stems), manifest=f"manifests/{bid}__{setname}.json",
+                (SHARED / "ready" / f"{bid}__{fs}.json").write_text(json.dumps(
+                    dict(bundle_id=bid, imageset=setname, n_images=len(stems), manifest=f"manifests/{bid}__{fs}.json",
                          manifest_sha256=h, written=dt.datetime.now().isoformat(timespec="seconds")), indent=1))
                 out[bid] = h
-                print(f"ready {bid}__{setname}: manifest {h}")
+                print(f"ready {bid}__{fs}: manifest {h}")
     return out
 
 
@@ -348,6 +351,7 @@ def main():
     ap.add_argument("--regs", nargs="*", default=["frozen"])
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--flag-set", help="name of the image set in the manifest / ready file names (default: --set)")
     a = ap.parse_args()
     if a.cmd == "imagesets":
         imagesets()
@@ -356,7 +360,7 @@ def main():
     elif a.cmd == "build":
         build(a.set, a.arms, a.geoms, a.regs, a.workers, a.force)
     else:
-        ready(a.set, a.arms, a.geoms, a.regs)
+        ready(a.set, a.arms, a.geoms, a.regs, a.flag_set)
 
 
 if __name__ == "__main__":

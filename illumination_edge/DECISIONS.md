@@ -12310,3 +12310,39 @@ confirmation.
   - The 38-image panel draw uses a fresh generator with the same seed.
   - Arm e's R is not capped at 0.95 before shaping. Shaping clips at 1 and the floor clips at 0.05.
 - **Nothing adopted.** The frozen default, its caches, the loss, the solver and the optimum are untouched.
+
+## 2026-12-12: Pipeline study: a sixth weight arm, "discrete candidate + ceiling contour" (f_cand_ceiling), added after Stage 1's registration; its gate passes; the research session's region bundles are excluded from every stage (owner; REGISTRATION ADDENDUM; branch pipeline-study)
+
+- **Why:** the research session (branch ceiling-contour, results commit b95ffba) reports that ceiling setting C with
+  contour voting (C_w40_g0_v0.3_L10) passed its registered subtraction gate against the discrete candidate: val without
+  084 +3.3 [+0.8, +5.9]. The owner added it as a sixth smoothness-weight arm **after Stage 1's registration**
+  (ad1b70e). It was added before any optimum result of Stage 1 was read: none exists in runs/ at this point.
+- **Definition:** METRICS.md "Addendum: a sixth weight arm, f_cand_ceiling".
+  - m1' = candidate m1 ∪ voted ceiling mask C, read from <Project>/pipeline_study/bundles/ceiling_contour__material/.
+    Every file is checked against manifests/ceiling_contour__all80.json `53112e2dc723ae278f5e6761b8dd67c4c7d3f712124b5b2c9434d3af613135d5`.
+  - illum = raw & ~(dist_to(m1') ≤ 4); R = the frozen band (r0 2, σ 1) on illum; weight = configuration 3's shaping.
+- **Gate (all pass; 80 images, log_chromaticity env, 73 s):**
+  - m1' and illum equal the research session's stored masks bit for bit on all 80.
+  - The pair readout (near_segment on illum against the candidate), aggregated with the research session's own code,
+    equals its stored results_sub.json (SHA-256 `6a6b9df06b26c2717ee0…`, the prefix pinned at b95ffba) for
+    C_w40_g0_v0.3_L10 exactly, values and CIs, in all 7 scopes. Net in pp:
+    - train +3.85 [+0.99, +7.09];
+    - **val without 084 +3.31 [+0.75, +5.93]**;
+    - val +3.10 [+0.95, +5.49];
+    - the 42 +2.90 [+0.04, +6.04];
+    - the 38 +5.49 [+1.84, +8.76].
+  - The 5 spot calls match.
+  - Median |C| 10,391 px; median illum pixels removed against the candidate 1,553.5.
+  - weights/f_cand_ceiling/export.json `bb59df30e5822954e3a6`, export_pairs.json `d17735516a205e7f623a`.
+- **Export gate:** the manifest is pinned in edge_pipeline/configs/pipeline_study/weights/f_cand_ceiling.json, SHA-256
+  `2185546ebf4467c706d932b1be9744d31d9f0f9f522b0aef0fa015582feb3b13`. Recomputing from params on taiwei_cui_075 and
+  adke_neel_028 reproduces it exactly.
+- **Bundles:** bundle id ceiling_contour_weight (arm f, geometry none, regions frozen). Flags:
+  ready/ceiling_contour_weight__screen.json (the screen12 images) first, then __panel4 and __all80.
+- **Excluded from every stage:** the research session's region bundles, <Project>/pipeline_study/bundles/
+  ceiling_contour/ (ready/ceiling_contour__all80.json, written at 8ce1849).
+  - Their region route failed its gate (train choice −1.3 [−6.1, +4.1]), and the flag marks them "not gated".
+  - No stage of this study uses them. pipeline_eval.py refuses them, and the shared README says so.
+  - Their flag and files are left as the research session wrote them. bundles/ceiling_contour__material/ holds masks
+    only and is the input of arm f.
+- **Nothing adopted.**

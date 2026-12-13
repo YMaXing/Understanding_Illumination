@@ -41,6 +41,9 @@ KINDS = ("i", "m", "s_random", "d_R")
 X084 = "taiwei_cui_084"
 B, SEED = 2000, 0
 REF = "a_cfg3.g_none.r_frozen"
+# The research session's region bundles failed their gate ("not gated"): excluded from every stage (owner, 2026-12-12).
+EXCLUDED = {"ceiling_contour"}
+SET_ALIAS = {"screen12": ("screen12", "screen")}     # ceiling_contour_weight's flags use the owner's name "screen"
 
 
 # ---------------------------------------------------------------- inputs
@@ -74,8 +77,11 @@ def bundle_dir_of(run, override):
 
 
 def manifest_hashes(run, setname):
-    p = SHARED / "manifests" / f"{run}__{setname}.json"
-    return json.loads(p.read_text())["content_hashes"] if p.exists() else None
+    for nm in SET_ALIAS.get(setname, (setname,)):
+        p = SHARED / "manifests" / f"{run}__{nm}.json"
+        if p.exists():
+            return json.loads(p.read_text())["content_hashes"]
+    return None
 
 
 # ---------------------------------------------------------------- grading
@@ -314,6 +320,9 @@ def main():
     ap.add_argument("--stems", nargs="*", help="override the set's images (tests)")
     ap.add_argument("--no-panels", action="store_true")
     a = ap.parse_args()
+    bad = [r for r in a.runs if r in EXCLUDED]
+    if bad:
+        raise SystemExit(f"{bad}: excluded from every stage (region bundles that failed their gate)")
     sets = json.loads(SETS.read_text())["sets"]
     stems = a.stems or sets[a.set]
     for s in stems:
