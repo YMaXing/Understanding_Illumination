@@ -320,6 +320,8 @@ def scopes(images):
         sc[k] = [s for s in images if g(s) == k]
     sc["glossy"] = [s for s in images if st[s].get("glossy_pool")]
     sc["non_glossy"] = [s for s in images if not st[s].get("glossy_pool")]
+    sc["the42_glossy"] = [s for s in sc["the42"] if st[s].get("glossy_pool")]
+    sc["the42_non_glossy"] = [s for s in sc["the42"] if not st[s].get("glossy_pool")]
     if X084 in images:
         sc["taiwei_cui_084"] = [X084]
     return {k: v for k, v in sc.items() if v}
