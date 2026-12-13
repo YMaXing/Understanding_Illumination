@@ -10156,3 +10156,15 @@ confirmation.
   - **Arm files:** c0.10 `ffa5c106d23424175dea9ef11b85a5d70d444c26e02106dc06a6e27ef7215fd6`; c0.15
     `075f23f19ca57aaee27ad1b30a6de378124f10bef1e7f08063a2bda75cf53d68`.
   - **Run:** they follow step 2's last variant on the GPU and precede any step-3 solve.
+
+## 2026-12-13: Pipeline study, step 2 (regionvars12) solves complete: 120 / 120 (10 region variants × screen12, d first derivative), no failures, none above G (SOLVES ONLY; no labelled metric read; branch training)
+
+- **Run:** 12:11–13:16, concurrency 1, cap 20,000. Clean commits 4c0d2fe, f25753e and 7a03ed6; the commits between
+  them changed only DECISIONS.md.
+- **Per variant:** 12 / 12 completed, 0 failed, makespan 5.3–6.2 min.
+  - 2–3 gap stops per variant.
+  - Median gap at stop 4.3e-3 to 5.3e-3; max 2.1e-2 to 2.4e-2.
+  - No solve above G.
+- **Every output's SHA-256** (501 files): `training/pipeline_study_sha/regionvars12.sha256`, whose own SHA-256 is
+  `7c289f9213ef4f87d94240049682d52e4f2ecc36143d81d4374895807f69610e`.
+- **Next:** the late variants (amendment 11), started 13:16:54; then step 3 if `regionvars60.json` appears, or step 4.
