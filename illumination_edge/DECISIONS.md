@@ -9978,3 +9978,20 @@ confirmation.
 - **Every output's SHA-256** (201 files): `training/pipeline_study_sha/stage4.sha256`, whose own SHA-256 is
   `e46e0c8ec604e2b529e93d6f94d1df40346bbb5f6d6aeed92c0b3757e82dc556`.
 - **Next:** mix60 (amendment 8) once its ready file is verified.
+- **mix60 start (conditions verified, before any of its solves):**
+  - **The ready file exists:** `ready/mix60.json`, SHA-256
+    `22936a02573b6a9e741b608b156e8b5030fd4ad9bfeb24583276a283b9364221`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study 6891eb5; registration 5b42734).
+  - **1. d + mix on the 48:**
+    - The file's 48 stems equal manifests_gpu/train48.json.
+    - The d_soft_conf.g_none.r_frozen all80 manifest and its flag match the file's SHA-256.
+    - **Arm:** d_soft_conf.g_none.r_frozen.l_mix (Stage 2's arm file,
+      `281ce991717114932df566e3430e10ca7a9ecd64cdce446a26c5aa6cc217ab3d`), `run --imageset all80 --subset
+      --train-only --label _train48`.
+    - **Outputs:** alongside the screen12 Stage 2 solves, in `runs/d_soft_conf.g_none.r_frozen.l_mix[.stopG]/`.
+    - **Budget:** about 45 min (Stage 2's d + mix pace, 9 min per 12).
+  - **2. Continuation to 40k:** the file lists one solve, amir_adnan_096 (stored 20k gap 0.0834, above G).
+    - **Run:** the cold re-run to cap 40,000 (amendment 8's reading), with its 20k iterate kept and compared with
+      the stored 20k solution.
+    - **Arm:** d_soft_conf.g_none.r_frozen.cap40k, `1c030437986fb3cc56e64f05f7825c8a5f7b70fd999f0870abaac0af74e8905d`.
+    - **Outputs:** `runs/d_soft_conf.g_none.r_frozen.cap40k/amir_adnan_096/`. The 20k solution is not touched.
