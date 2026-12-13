@@ -437,7 +437,7 @@ def crops():
         im[dn["rows"][vm], dn["cols"][vm]] = (0, 0, 255)
         panels = [im[ys, xs]] + [colour(G[k])[ys, xs] for k in ("candidate", f"{sid}__As{A_s}", "candidate+link", f"{sid}__As{A_s}+link_cl0",
                                                                 f"{sid}__As{A_s}+link_cl1")]
-        titles = ["contours (grey >= L_c, red material), stripes (cyan)", "candidate", f"arm {sid} As{A_s}", "candidate + link",
+        titles = ["contours (grey >= L_c, blue material), stripes (yellow)", "candidate", f"arm {sid} As{A_s}", "candidate + link",
                   "arm + link, cannot-link off", "arm + link, cannot-link on"]
         tiles = []
         for pn, t in zip(panels, titles):
@@ -498,7 +498,7 @@ def bundles():
         cands = [k for k in registered(R["top3"]) if k.startswith(sid + "__")]
         arm = sorted(cands, key=lambda k: (-R["scopes"]["train"][k]["net_vs_candidate_link"]["v"], cands.index(k)))[0]
     sid, rest = arm.split("__")
-    mname = rest.split("+")[0]
+    mname = f"{sid}__{rest.split('+')[0]}"
     cannot = arm.endswith("cl1")
     spec = importlib.util.spec_from_file_location("bundle_reader", SRC.ROOT / "edge_pipeline" / "bundle_reader.py")
     BR = importlib.util.module_from_spec(spec)
