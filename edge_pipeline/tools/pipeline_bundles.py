@@ -342,9 +342,93 @@ def geomcheck(workers):
     print(json.dumps(s, indent=1))
 
 
+
+# ---------------------------------------------------------------- region variants (B; DECISIONS 33b5d49)
+VARMAPS = PROJECT / "codebase-reflection" / "training" / "outputs" / "region_failure" / "group_maps"
+VARIANT_PINS = CFG_DIR / "region_variants_pins.json"     # {variant: manifest.json SHA-256}, from the reflection DECISIONS
+
+
+def variant_manifest(variant):
+    pins = json.loads(VARIANT_PINS.read_text())
+    mp = VARMAPS / variant / "manifest.json"
+    if WE.sha(mp) != pins[variant]:
+        raise SystemExit(f"{variant}: manifest.json differs from the SHA-256 pinned in the reflection DECISIONS")
+    m = json.loads(mp.read_text())
+    return m.get("files", m)
+
+
+def build_variant(job):
+    """d first derivative, geometry none, regions = the variant's group map on its base region slot."""
+    cv2.setNumThreads(1)
+    stem, variant, force = job
+    bid = f"d_soft_conf.g_none.r_{variant}"
+    dest = SHARED / "bundles" / bid
+    if not force and (dest / f"{stem}.json").exists():
+        return stem, bid, "kept", BR.read_bundle(dest, stem, expect_env_hash=ENV_HASH)["content_hash"]
+    files = variant_manifest(variant)
+    mdir = VARMAPS / variant
+    for ext in ("npz", "json"):
+        key = next((k for k in files if k.endswith(f"{stem}.{ext}")), None)
+        if key is None or files[key] != WE.sha(mdir / f"{stem}.{ext}"):
+            raise SystemExit(f"{variant}/{stem}.{ext}: not the file listed in the variant manifest")
+    mj = json.loads((mdir / f"{stem}.json").read_text())
+    base = Path(mj["base_bundle"])
+    if WE.sha(base) != mj["base_bundle_sha256"]:
+        raise SystemExit(f"{variant}/{stem}: the map's base bundle changed since the map was written")
+    reg = base.parent.name.split(".r_")[1]
+    if reg not in ("cand", "frozen"):
+        raise SystemExit(f"{variant}: unexpected base {base.parent.name}")
+    src = SHARED / "bundles" / f"d_soft_conf.g_none.r_{reg}"
+    arrays, meta = load_bundle(src, stem)
+    ba, _ = load_bundle(base.parent, stem)
+    for k in [k for k in ba if k.startswith("region/")] + ["group_ids"]:
+        if not np.array_equal(ba[k], arrays[k]):
+            raise SystemExit(f"{variant}/{stem}: region slot of the map's base differs from arm d's base ({k})")
+    z = np.load(mdir / f"{stem}.npz")
+    L = arrays["group_ids"].astype(np.int64)
+    labels, groups = z["labels"], z["groups"]
+    if not np.array_equal(labels, np.unique(L)):
+        raise SystemExit(f"{variant}/{stem}: map labels differ from the base's region labels")
+    lut = np.zeros(int(labels.max()) + 1, np.int32)
+    lut[labels] = groups
+    gm = lut[L].astype(np.int32)
+    if not np.array_equal(gm, z["group_ids"]):
+        raise SystemExit(f"{variant}/{stem}: the map's group_ids are not its labels -> groups table on the base")
+    arrays["group_ids"], arrays["region/groups"] = gm, gm
+    arrays["region/link_table"] = np.c_[labels, groups].astype(np.int64)
+    meta["groups"] = dict(source=f"{meta['groups']['source']}+region_variant", status="emitted",
+                          variant=dict(name=variant, rule=mj.get("rule"), map=str((mdir / f"{stem}.npz").relative_to(PROJECT)),
+                                       map_sha256=WE.sha(mdir / f"{stem}.npz"), manifest_sha256=WE.sha(mdir / "manifest.json"),
+                                       base_region=reg, base_bundle=str(base.relative_to(PROJECT)), base_bundle_sha256=mj["base_bundle_sha256"]))
+    ps = meta["pipeline_study"]
+    ps["bundle_id"] = bid
+    ps["regions"] = dict(variant=variant, base=reg, group_map=str((mdir / f"{stem}.npz").relative_to(PROJECT)),
+                         group_map_sha256=WE.sha(mdir / f"{stem}.npz"), source_bundle=f"bundles/d_soft_conf.g_none.r_{reg}")
+    ps["builder"] = WE.sha(Path(__file__))
+    meta["content_hash"] = BR.content_hash(arrays, meta)
+    meta["created"] = dt.datetime.now().isoformat(timespec="seconds")
+    dest.mkdir(parents=True, exist_ok=True)
+    tmp = dest / f".{stem}.tmp.npz"
+    np.savez_compressed(tmp, **arrays)
+    tmp.replace(dest / f"{stem}.npz")
+    (dest / f"{stem}.json").write_text(json.dumps(meta, indent=1))
+    b = BR.read_bundle(dest, stem, expect_env_hash=ENV_HASH)
+    if not np.array_equal(b["group_ids"], gm):
+        raise SystemExit(f"{bid}/{stem}: read-back differs")
+    return stem, bid, "built", meta["content_hash"]
+
+
+def build_variants(variants, stems, workers, force=False):
+    J = [(s, v, force) for v in variants for s in stems]
+    with ProcessPoolExecutor(min(workers, 8), mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = list(ex.map(build_variant, J, chunksize=4))
+    print(f"{len(J)} variant bundles ({ {k: sum(r[2] == k for r in res) for k in ('built', 'kept')} })")
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("imagesets", "geomcheck", "build", "ready"))
+    ap.add_argument("cmd", choices=("imagesets", "geomcheck", "build", "ready", "variants"))
     ap.add_argument("--set", default="screen12")
     ap.add_argument("--arms", nargs="*", default=list(ARMS))
     ap.add_argument("--geoms", nargs="*", default=["none"])
@@ -357,6 +441,9 @@ def main():
         imagesets()
     elif a.cmd == "geomcheck":
         geomcheck(a.workers)
+    elif a.cmd == "variants":
+        stems = [x for x in image_set("all80") if split_table()[x]["split"] == "train"]
+        build_variants(a.regs, stems, a.workers, a.force)
     elif a.cmd == "build":
         build(a.set, a.arms, a.geoms, a.regs, a.workers, a.force)
     else:

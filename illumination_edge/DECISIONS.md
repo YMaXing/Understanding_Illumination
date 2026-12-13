@@ -13251,3 +13251,39 @@ confirmation.
   - **one information row added:** frozen regions, if the final arm is not frozen. The rows are c and e first
     derivative (ablation 1; d against c paired), d + mix (ablation 2), the region candidate if it is not the final arm,
     and frozen regions if the final arm is not frozen. They are listed in stage6.json after the final pipeline.
+
+## 2026-12-13: Pipeline study, region variants (B): ten variant bundles built for the 60 train images and handed to the GPU for the 12-image screen (BUILD; branch pipeline-study)
+
+- **Source:** the reflection session's group maps, written and pinned at reflection-sizing 541a234. It wrote the same
+  ten variants as registered (33b5d49); no differences.
+  - The ten manifest.json SHA-256 values from that entry are copied to
+    edge_pipeline/configs/pipeline_study/region_variants_pins.json, and every manifest matches its pin.
+- **Build** (pipeline_bundles.py variants; 6 workers, 5.0 min): 600 bundles, 10 variants × 60 train images, bundle ids
+  d_soft_conf.g_none.r_<variant>. Every gate passed on all 600:
+  - each map's npz and json are the ones listed in its pinned manifest;
+  - the map's base bundle (bundles/a_cfg3.g_none.r_{cand, frozen}) still has the SHA-256 the map recorded;
+  - that base's region slot equals arm d's base (d_soft_conf.g_none.r_{cand, frozen}) array for array;
+  - the map's labels equal the base's region labels, and its group_ids equal its labels → groups table on the base;
+  - the content hash is recomputed and the bundle read back with the env hash.
+  - Smoothness weight: arm d's registered R (export gate), geometry none.
+  - Bases: v1 × 2, v2_cand and split_cand × 2 on cand; v2_frozen, v3, split_frozen × 2 and v4 on frozen.
+- **Hand-off:**
+  - screen12 ready flags for the ten bundle ids;
+  - **ready/regionvars12.json**, SHA-256 `68cab0c525a4aa1403133d772feec4a1d5aeb24c3fbcda0e5560ab3f4a209c92`: 10 variants ×
+    12 = 120 solves, d first derivative (Stage 1 solver), with bundle manifests and each variant's group-map manifest
+    pin. The reference is runs/d_soft_conf.g_none.r_frozen (Stage 1).
+- **Proxy predictions and the d-pair guard** (reflection 541a234; information, beside the actuals when the screen is
+  evaluated): estimated Δsplit / Δlong-range against frozen, and different-material d pairs in one group (of 40):
+  | variant | est. Δsplit / Δlong-range vs frozen | diff-material d in one group |
+  |---|---|---|
+  | v1_cand_c0.10_a200 | −0.19 / −6.52 | 13 |
+  | v1_cand_c0.08_a50 | −0.53 / −4.68 | 10 |
+  | v2_cand_c0.10_a200_g0.7 | −0.81 / −2.91 | 8 |
+  | v2_frozen_c0.10_a200_g0.7 | +0.04 / −3.61 | 11 |
+  | v3_frozen_tier2_c0.06_a200 | +0.26 / −3.73 | 13 |
+  | split_cand_far0.15 | −0.68 / −2.85 | 8 |
+  | split_cand_far0.20 | −0.70 / −3.04 | 8 |
+  | split_frozen_far0.15 | +0.12 / −3.92 | 10 |
+  | split_frozen_far0.20 | +0.03 / −4.36 | 11 |
+  | v4_frozen | +0.39 / −4.74 | 11 |
+  - For reference: frozen 8, cand 6, candlink 10.
