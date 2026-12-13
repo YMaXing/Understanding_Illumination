@@ -5641,3 +5641,53 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   postbox, seams and painted lines; the five outside-084 thin shadows erased by tol4_cap.
 - **Panels:** per spot-check image, the weight map (1 − relaxation) of the top configuration per base (by train AUC),
   beside its binary reference. Written to illumination_edge/outputs/confidence_sub/panels/.
+
+## Softened alignment on the continuous Sobel base with confidence-weighted material suppression (owner; pair-level diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** branch confidence-sub, worktree ../codebase-confsub.
+  - Code: illumination_edge/soft_align.py (reuses confidence_sub and continuous_screen).
+  - Outputs: illumination_edge/outputs/soft_align/ (git-ignored; SHA-256 in DECISIONS.md).
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image. Pair level only.
+  - **Nothing is adopted.**
+- **Decision scope:** val without 084 (c49faf1), with val with 084 beside it. Choose on train; confirm on val without
+  084.
+- **Hypothesis (owner, registered):** on the continuous base, the steep alignment term (cos⁴⁶⁰) does most of the material
+  separation. That leaves confidence little to add and makes the base brittle to ISD error (084). With mild or no
+  alignment, confidence-weighted material suppression should do the separating, as it does on the discrete base.
+
+### Grid (owner)
+
+- **Base:** Sobel k = 9; m = |v|² / (|v|² + σ²), σ ∈ {0.05, 0.10}; g ∈ {1 (none), cos¹⁰θ, cos³⁰θ, cos¹⁰⁰θ}. θ is as in the
+  continuous screen.
+- **Material confidence** (as confidence_sub, with coarse factor on and s = 1): normaliser ∈ {frozen, capveto}; D0 ∈ {2,
+  3, 4}; σd ∈ {2, 3}.
+- **Relaxation** = min(m · g · (1 − c_spread), 0.95). That is **96 configurations**. Ids: s<σ>_g<1|10|30|100>_<norm>_D<D0>_sd<σd>.
+- **Information only (mine):** the same with g = cos⁴⁶⁰ (24 columns, ids …_g460_…), to extend the alignment trend to
+  the previous exponent. They are excluded from every selection.
+- **References:**
+  - the previous best continuous: k9_s0.1_cos460_cand_soft3;
+  - the best discrete + confidence: disc_capveto_D4_s1.0_coarse_sd3, as in confidence_sub;
+  - the discrete candidate;
+  - configuration 3.
+
+### Readouts (as confidence_sub; continuous_screen.eval_cfg)
+
+- **Per scope** (train; **val without 084**; val with 084; the 42; the 38):
+  - the i-vs-m AUC of the segment max relaxation, with a CI, and its difference against the discrete candidate;
+  - the ρ tables at {0.3, 0.5, 0.7} (net against configuration 3);
+  - the matched comparison at the discrete candidate's i recall (ρ 0.5);
+  - the thin-shadow i pairs relaxed.
+- **The top three by train AUC** (among the 96), each with paired image-bootstrap comparisons (ΔAUC and Δmatched, train /
+  val without 084 / val) against:
+  - (a) the best discrete + confidence;
+  - (b) the previous best continuous.
+- **Alignment-exponent trend:**
+  - The best material setting = the (σ, normaliser, D0, σd) whose mean train AUC over the four g is highest.
+  - At it, for g ∈ {1, 10, 30, 100} plus 460 (information): AUC (train / val without 084 / val) and 084's upper-rail-line
+    mean max relaxation (i and m).
+- **Spot checks for the top three:**
+  - 084 "upper rail line" and "wall cast shadow" (i, m); 070 t=1794176887209 and t=1794165897383; the 075 postbox,
+    seams and painted lines; the five outside-084 thin shadows.
+  - Panels: the weight maps of the top configuration beside the best discrete + confidence, for 084, 070, 075,
+    baskar_akilan_013, visaria_keval_069 and amir_adnan_071. Written to illumination_edge/outputs/soft_align/panels/.

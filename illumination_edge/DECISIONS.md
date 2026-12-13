@@ -11471,3 +11471,18 @@ confirmation.
   - timing.json `f165111b6dff61a80c41`.
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
   sobel-base's working tree was not touched.
+
+## 2026-12-12: Softened alignment on the continuous base with confidence-weighted material suppression (owner; REGISTRATION, before any labelled computation of this run; branch confidence-sub)
+
+- **Definitions:** METRICS.md "Softened alignment on the continuous Sobel base with confidence-weighted material
+  suppression". Decision scope: val without 084 (c49faf1).
+- **Hypothesis (owner):** the steep alignment term does most of the material separation on the continuous base and
+  makes it brittle to ISD error. With mild or no alignment, confidence suppression should do the separating.
+- **Grid (owner):** σ ∈ {0.05, 0.10}; g ∈ {1, cos¹⁰, cos³⁰, cos¹⁰⁰}; normaliser ∈ {frozen, capveto}; D0 ∈ {2, 3, 4};
+  σd ∈ {2, 3}; coarse on; s = 1. That is 96 configurations.
+- **Choices of mine, registered:**
+  - the cos⁴⁶⁰ columns are information only, to extend the trend;
+  - the "best material setting" for the trend = the highest mean train AUC over the four g;
+  - the top three by train AUC;
+  - clip at 0.95 after suppression (as confidence_sub).
+- **Nothing is adopted. Stop and report.**
