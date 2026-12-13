@@ -13096,3 +13096,46 @@ confirmation.
   rows.json `f2b0eade496e907f1039`, tables.md `310997f5a1a7a781c246`, stage4_rank.json `2a76f9eff6a9f3f0a331`,
   stage4_rank.md `52fbcb1ecc9748af111e`. Code: training/tools/pipeline_rank.py stage4.
 - **Nothing adopted.**
+
+## 2026-12-13: Pipeline study, loss-term re-rank on 60 train images: d first derivative stays ahead of d + mix (ΔS mix − d +1.22 [+0.27, +2.23]); both are stable and unblocked; mix trades shadow failures for material failures; the loss term for Stages 5 and 6 is d first derivative (RESULT; replaces the 12-image ordering; branch pipeline-study)
+
+- **Registration:** 5b42734 (re-rank), 95b5d13 (the conditional Stage 5 start).
+- **Inputs:**
+  - **d + mix:** 2× solutions on all 60 train images (screen12 from Stage 2 + 48 new); every image reached gap ≤ G;
+    the median G save at 12,000 iterations, the largest at 120,000. 2× gaps at most 0.0288 (median 0.0054).
+  - **d first derivative:** the Stage 1 / expansion 20k solves, with amir_adnan_096 continued to 40,000 (gap 0.0834 at
+    20k → 0.0525 at 40k, still above G). Scored on the longer solution (40k on 096, 20k elsewhere).
+  - **Reference:** configuration 3, the 20k snapshot.
+- **A GPU-side correction during the run** (training branch 9cfd99f, b9b50d9):
+  - amir_adnan_096's d + mix reached G only at 120k. Its 2× continuation ran to 240k, past the registered 200k cap.
+  - The GPU session moved that solve aside (.overcap240k) and re-solved it with the continuation stopped at the cap:
+    200k, 1.67× it_G, gap 0.0254.
+  - My first evaluation overlapped the move (10:54–10:57). It was discarded unread for the decision (folder renamed
+    eval/losscheck60_superseded_overlap) and the whole evaluation re-run on the fixed files. The aggregates came out
+    identical: amir_adnan_096's per-image S is 13.3 under both versions.
+- **Train, 60 images** (points; Δ against configuration 3, S 36.84):
+  | term | S | ΔS | ΔER_i | ΔER_m | Δleak | Δlong-range | shadow mean E (Δ) | stable | blocked |
+  |---|---|---|---|---|---|---|---|---|---|
+  | **d first derivative** | **32.24** | −4.60 [−6.89, −2.33] | −0.36 [−4.31, +3.37] | −8.84 [−11.71, −6.33] | −1.11 | −1.91 | 0.2062 (+2.28 [+0.16, +4.55]) | yes (40k − 20k: 0.00) | no (mean E i passes at 0.5) |
+  | d + mix | 33.46 | −3.38 [−5.67, −1.05] | −4.22 [−7.84, −0.70] | −2.53 [−5.35, +0.13] | −1.58 | −2.06 | 0.1795 (−0.39 [−2.10, +1.31]) | yes (2× − G: −0.08 [−0.35, +0.13]) | no |
+- **d + mix − d first derivative (paired):**
+  | scope | ΔS | ΔER_i | ΔER_m | Δ shadow mean E | Δleak | Δlong-range | ΔS_eq |
+  |---|---|---|---|---|---|---|---|
+  | train (60) | **+1.22 [+0.27, +2.23]** | −3.86 [−5.35, −2.43] | +6.30 [+4.65, +7.94] | −2.67 [−3.78, −1.63] | −0.46 | −0.15 | +0.46 [−0.20, +1.15] |
+  | the 42 (32) | +0.57 [−0.54, +1.69] | −4.62 [−6.57, −2.91] | +5.75 [+3.76, +7.64] | −3.62 [−5.17, −2.19] | −0.45 | +0.23 | +0.23 |
+  | the 38 (28) | +2.93 [+1.00, +5.01] | −2.37 [−4.50, −0.43] | +8.24 [+5.41, +11.22] | −0.78 [−1.17, −0.41] | −0.48 | −0.82 | +1.14 [+0.06, +2.28] |
+  - Per image (ΔS mix − d): better on 16, worse on 28, equal on 15 (one n/a).
+- **Reading:**
+  - Mix recovers the shadow residual on 60 as it did on 12: shadow failures −3.9, shadow mean E −2.7, both CIs below 0,
+    and shadow mean E back to configuration 3's level.
+  - It costs more on material pairs: +6.3, most in the 38.
+  - The 12-image ordering (d 27.31, d + mix 28.05) holds on 60, now with the CI excluding 0.
+- **Decision (registered rule):** both stable and unblocked; the lower S is d first derivative. **The loss term for
+  Stages 5 and 6 is d first derivative**, replacing the 12-image ordering, as registered.
+  - The conditional Stage 5 start (95b5d13) does not trigger: d first derivative stays ahead, so nothing changes. No
+    stage5_mix_regions.json.
+- **Outputs** (<Project>/pipeline_study/eval/losscheck60/; SHA-256 prefixes): results.json `9988809fe6590035cc61`,
+  rows.json `23ee889e5be2e4b5441c`, tables.md `5092a1e0dac32ba3b637`.
+  - The longer-solution run d_long is a folder of links: runs/d_soft_conf.g_none.r_frozen/<stem>, and
+    runs/d_soft_conf.g_none.r_frozen.cap40k/amir_adnan_096.
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the solver and the optimum are untouched.
