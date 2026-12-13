@@ -9775,3 +9775,22 @@ confirmation.
     - c.l_mix `91323428fa1617b6abd6fcb8e67779319ba59383e4f872036d0d5ada426aadd4`.
   - **Order:** d (hessian, mix, laplacian), then c (hessian, mix, laplacian); concurrency 1, one persistent worker
     per arm.
+- **Amendment 7 (owner, 2026-12-13; registered while c's Stage 2 solves ran, before any arm e Stage 2 solve):**
+  - **What:** arm e (e_sobel_cont.g_none.r_frozen, Sobel continuous) is appended to Stage 2 after d and c, under
+    amendment 6's ruling: hessian, laplacian and mix (first + hessian 0.5 / 0.5) × the 12 screening images.
+    - Baseline solver, cold start; stop at G, continue to 2×; both saved (`.l_<term>` and `.l_<term>.stopG`).
+    - e's first-derivative solves reuse Stage 1.
+  - **Trigger, all of:**
+    - `pipeline_study/ready/stage2_extra.json` exists;
+    - its SHA-256 appears in a committed DECISIONS.md (the CPU session's pipeline-study, or this branch's);
+    - d's and c's Stage 2 driver has finished. d and c are not interrupted.
+    - Plus the harness's checks: e's screen12 flag, manifest SHA-256 7c71a652…, and per-image content hashes.
+  - **Arm files:**
+    - e.l_hessian `644626e5ee6bbf6f5c3305941f51dec557e18f6890d4fdfb259afa5bf120cbc8`;
+    - e.l_laplacian `f165046ece09b5f54fa611c65df85b3b472f3e6b6ece9d636dcbcf5f8d81c34b`;
+    - e.l_mix `b61323a48768b05a8f6a7acd4a71c6956243b79ccd803025ec4ae3af2633e749`.
+  - **Order:** hessian, mix, laplacian; concurrency 1.
+  - **Added budget,** from d's measured Stage 2 makespans (hessian 17.1 min, mix 9.1 min, laplacian 13.5 min for
+    12 images each): about 40 min for e's 36 solves. The worst case, if every solve ran to the 200k cap, is about
+    2.3 h.
+  - **Laplacian:** ablation only, never carried (amendment 6).
