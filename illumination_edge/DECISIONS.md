@@ -12629,6 +12629,36 @@ confirmation.
     12 of its solves are ≤ G. One with any solve above G is reported per image with its gaps and not ranked.
   - The rest of the hand-off stands: rank by S, stage rule (top two, a third within 0.5), guards against
     configuration 3 under the tolerance rule (stage kind weights), commit, stop.
+
+## 2026-12-12: Pipeline study, D (the reference grade drift): configuration 3 at the 40k cap changes 10 of 5,550 graded pairs at τ* (6 of 60 train images; ΔS −0.03 [−0.22, +0.11] points) and 17 of 5,909 at τ 0.10 (ΔSplit 0.10 −0.17 [−0.38, −0.01]); the 20k snapshot equals the 20k batch exactly (RESULT; branch pipeline-study)
+
+- **Registration:** 5d29938. Graded with pipeline_eval.py (--allow-mixed-cap, which D needs by definition) on the 60
+  train images.
+  - 20k = Part M batch_cfg3 (cap 20,000).
+  - 40k = e2e_cfg3 (cap 40,000).
+  - Same loss inputs on all 60 (checked).
+- **Graded pairs changed, 20k → 40k (eligibility identical in both):**
+  - **τ* 0.30: 10 of 5,550 eligible pairs, on 6 images.**
+    - Per image: acharya_mrudula_076 3, acharya_mrudula_048 2, amir_adnan_080 2, visaria_keval_025 1,
+      taiwei_cui_071 1, visaria_keval_093 1.
+    - By kind: i 3 fail → pass; m 2 fail → pass and 3 pass → fail; d_R 1 each way.
+  - **τ 0.10: 17 of 5,909, on 13 images.**
+    - Per image: taiwei_cui_100, visaria_keval_025, acharya_mrudula_076 and adke_neel_099 2 each; taiwei_cui_079,
+      amir_adnan_096, baskar_akilan_068, visaria_keval_076, baskar_akilan_013, visaria_keval_018, baskar_akilan_054,
+      amir_adnan_066 and amir_adnan_071 1 each.
+    - By kind: i 4 fail → pass; m 5 fail → pass and 2 pass → fail; s_random 2 fail → pass; d_R 3 fail → pass and 1
+      pass → fail.
+- **Change in S (40k − 20k; paired image-bootstrap CI):**
+  - train (60) −0.03 [−0.22, +0.11] points (S 36.84 at 20k);
+  - the 42 (32) −0.03 [−0.23, +0.11];
+  - the 38 (28) +0.02 [−0.28, +0.33].
+  - At τ 0.10: ΔSplit −0.17 [−0.38, −0.01] points on train.
+- **The stored 20k snapshot (iters_cfg3/cap_20000, the re-rank's reference) against batch_cfg3:** 0 pairs changed at
+  either τ, ΔS 0.00. The two 20k references are interchangeable for grading.
+- **Reading:** running the first-derivative term twice as long moves S by about 0.03 points on train, within ±0.3.
+  That is far below the 0.5-point stage margin and the Stage 1 differences between arms (1–5 points).
+- **Outputs** (edge_pipeline/outputs/pipeline_study/D_drift/; SHA-256 prefixes): results.json `8ac71876200154012204`,
+  rows.json `8abff8a66cac2ffb6f4c`, tables.md `2d8eaecd591ce028d92e`, pair_changes.json `7f862c03256b8a10e21b`.
 - **Outputs** (<Project>/pipeline_study/eval/; SHA-256 prefixes):
   - stage1/: results.json `f7be5b4edf2b248c443b`, rows.json `05e103707f0e020abc98`, tables.md `c0eadc1e84206eb9fd23`,
     panels/taiwei_cui_075.png `caf582ec773c11b362e8`;
