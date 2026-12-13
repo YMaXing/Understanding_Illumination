@@ -5862,3 +5862,102 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   γ 1/2.2), the candidate's regions, the top setting's groups; and the whole image with A's group red and B's blue
   (magenta if the same). outputs/region_linking/B/crops/.
 - **Timing:** Part A one build timed first; linking wall time per image (fields, descriptors, linking) recorded.
+
+## Linking extension: tier 1 past the loosest corner and tier 2 as a registered arm (owner; diagnostic only; registered 2026-12-12, before any computation of this run)
+
+- **Where:** branch region-linking, worktree ../codebase-linking. Driver edge_pipeline/tools/region_linking2.py
+  (metrics env; reuses region_linking.py and edge_pipeline/material_linking.py unchanged). Outputs:
+  edge_pipeline/outputs/region_linking2/branch<A|B>/ (git-ignored; SHA-256 in DECISIONS.md). At most 8 workers.
+- **Scope:** no change to the frozen default, its caches, the loss, the weights or the optimum. No test image.
+  **Nothing is adopted.** Merge parameters stay at their defaults (β 4.0, γ 0.5, lo 2.0).
+- **Decision scope:** val without 084 (c49faf1), val with 084 beside every number. Choose on train, confirm on val
+  without 084. Scopes: train; val without 084; val; the 42; the 38. Bootstrap: image bootstrap, 2000 resamples,
+  default_rng(0), paired against the branch's region map without linking.
+- **Annotations never feed linking.** Group maps are written label-free with a SHA-256 manifest before any labelled
+  readout of that branch.
+
+### 0. Region map: two branches (rule fixed before any ceiling v2 result is read)
+
+- **Branch A, the current region candidate** (α rule: cone 1.5° if α_map < 4.7°, else 3.43°; depth_edges_bound_regions
+  on; default merge): the combined-region bundles, as in the previous linking run. Run now.
+- **Branch B, ceiling v2's top holding region arm.** It qualifies only if ceiling v2's results entry is committed on
+  sobel-base, its gate passed, and at least one of its Stage 2 region arms holds against the region candidate on val
+  without 084 (net > 0 with the CI excluding 0). The arm is the top such arm by train net; its bundles are read as that
+  run wrote them, through a read-only link. Run only once the entry is committed and the condition is met.
+- **Final:**
+  - If branch B qualifies, the choice rule is applied to branch B, and branch A is reported beside it as the
+    comparison.
+  - Otherwise branch A is final: if ceiling v2's gate fails or no region arm holds.
+  - If the entry is still not committed when branch A is done, branch A is reported and branch B is pending.
+- **Identical for both branches:** grids, choice rule, readouts and winner output, each against its own region map
+  without linking.
+- **Merge step score (γ term), reported per branch and compared with the candidate's:** the file each work folder's
+  config pins (score_cache_sha256 → cscores/thresholds.json), its model and its per-image score files.
+- **Parity (branch A, stop if it fails):**
+  - Relinking the previous top setting (δχ 0.04, δb 0.2, δt 0.6, average, A_min 200; it is in this grid) on the
+    candidate gives group arrays equal to outputs/region_linking/groups/candidate/<stem>/groups.npz on all 80.
+  - Its train readouts equal those in outputs/region_linking/B/results.json exactly (every share, Δ, CI, score, net,
+    over-segmentation and anchor figure).
+
+### 1. Grids (owner; average linkage only)
+
+- Descriptors, texture measure, eligibility (≥ 20 interior pixels), the normalised distance D and the cut-off
+  (cophenetic ≤ 1): as in the previous run (material_linking 1.0).
+- **Tier 1 (brightness on):** δχ ∈ {0.04, 0.06, 0.08} × δb ∈ {0.2, 0.3, 0.4} × δt ∈ {none, 0.6} × A_min ∈ {100, 200}:
+  36 settings.
+- **Tier 2 (brightness dropped; a registered arm):** δχ ∈ {0.02, 0.04, 0.06} × δt ∈ {none, 0.6} × A_min ∈ {100, 200}:
+  12 settings.
+- **Grid order (the tie-break):** δχ ascending, δb ascending, δt 0.6 before none, A_min 200 before 100.
+
+### 2. Choice rule (fixed now)
+
+- **Score** = Δ same-material together + Δ (m + b) separated, against the branch's region map without linking (equal
+  weight; shares; paired CI).
+- The best tier-1 setting and the best tier-2 setting, each by train score (ties in grid order).
+- Each **holds** if its score on val without 084 is > 0 with the CI excluding 0.
+- **Winner:** if both hold, the one with the higher train score (a tie goes to tier 1); if one holds, that one; if
+  neither, no winner.
+
+### 3. Readouts per setting (every scope)
+
+- Same-material together; m + b separated (and m, b alone); i together; lit-lit and dark-dark together; score; net
+  (Δ m separated + Δ i together); all with paired CIs against the branch's map without linking.
+- Groups per image (median), singleton share (regions in one-region groups / all regions, ratio of sums), median group
+  size (regions, pooled over multi-region groups).
+- **False links** = m + b pairs separated by the map without linking and together with linking. Counted per α tercile
+  (α_map < 4.70°, 4.70–7.20°, ≥ 7.20°), out of the m + b pairs of that tercile and scope.
+- **Anchor shift:** per image, the number and share of regions whose anchor moves by > 0.1 log units. The anchor is the
+  95th percentile of b, the channel-mean log I, as the log R proxy, over valid pixels. Group anchor = the same over the
+  union of the group's regions' valid pixels. Reported: the median number and median share per image, the total, and
+  the share of all regions.
+- **Grid edge:** for each tier's best setting, every dimension where its value is the grid's extreme, and which
+  extreme. The loose end is the largest δχ or δb, δt none, or the smallest A_min.
+
+### 4. Winner output (only if there is a winner)
+
+- Per image, a bundle in the format the material loss reads (training/training/matinputs.read →
+  edge_pipeline/edge_pipeline/bundle_reader.read_bundle, schema 0.4). It is the branch's region bundle with:
+  - group_ids = the linked group map (int32; non-connected labels);
+  - region/groups = the same map;
+  - region/link_table = int64 (R, 2) rows (region id, group id);
+  - meta "groups" = {source: "<region source>+material_linking_v1", status: "emitted", linking: {setting, module
+    version, branch, groups manifest}};
+  - the content hash recomputed with bundle_reader.content_hash.
+  - Every other array and metadata field is unchanged: w, isd, masks (band and small stay the region-level masks),
+    region slot.
+- Written label-free to outputs/region_linking2/branch<X>/winner_bundles/, with a SHA-256 manifest pinned in
+  DECISIONS.md.
+- **Load check, on one image (taiwei_cui_075), no optimisation:** matinputs.read through a temporary rule entry,
+  with the env-hash check. The regions it returns must equal the written group map.
+
+### 5. Spot checks (the winner; else the best of each tier)
+
+- 075 painted lines t=1794166422173, t=1794166444532; postbox t=1794171635191, t=1794171617879; seams
+  t=1794171590032, t=1794171588342, t=1794166135247. 070 thin shadow t=1794176887209 and under the car
+  t=1794165897383. 084 "upper rail line" and "wall cast shadow", i and m: the share in the same group.
+- **The five m pairs most often falsely linked under the setting:** m pairs separated without linking and together
+  under it, ranked by the number of settings of its tier's grid that put them together (ties in image, then
+  annotation order).
+- **The five same-material pairs most often newly linked:** the same ranking.
+- **Crops:** as the previous run (image, regions, groups, whole-image group overlay), in
+  outputs/region_linking2/branch<X>/crops/<setting>/.

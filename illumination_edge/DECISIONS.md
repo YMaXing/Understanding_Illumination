@@ -11492,3 +11492,36 @@ confirmation.
   - merge/parity.json `d4d29a9e880cbc0443b2`, merge/timing.json `ef406f3a7eb65739d6db`;
   - timing_link_B.json `e133de45f3b77eb32dfb`, timing_link_C.json `249d1ff6836969d471f7`.
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Linking extension: tier 1 past the loosest corner, tier 2 as a registered arm, on two region-map branches (owner; REGISTRATION, before any computation of this run; branch region-linking)
+
+- **Definitions, grids and readouts:** METRICS.md "Linking extension: tier 1 past the loosest corner and tier 2 as a
+  registered arm". Decision scope: val without 084 (c49faf1), val with 084 beside every number. At most 8 workers.
+- **Region-map rule (owner, fixed before any ceiling v2 result is read):**
+  - **Status at registration:** sobel-base holds only the ceiling v2 registration (d25b7e9) and no results entry.
+  - **Branch A, the current region candidate (default merge):** runs now. It is final if ceiling v2's gate fails or
+    none of its region arms holds against the candidate on val without 084.
+  - **Branch B, ceiling v2's top holding region arm by train net:** runs only after the results entry is committed and
+    only if the gate passed and an arm holds (net > 0, CI excluding 0). Then the choice rule applies to branch B, with
+    branch A beside it.
+  - Identical grids, choice rule and readouts for both branches.
+- **Grids (owner):** average linkage only. Tier 1: δχ {0.04, 0.06, 0.08} × δb {0.2, 0.3, 0.4} × δt {none, 0.6} × A_min
+  {100, 200} = 36. Tier 2 (no brightness condition): δχ {0.02, 0.04, 0.06} × δt {none, 0.6} × A_min {100, 200} = 12.
+  Descriptors, texture, cut-off and the interior minimum unchanged.
+- **Choice rule (owner):**
+  - The best of each tier by train score (Δ same-material together + Δ (m + b) separated).
+  - Each holds if its val-without-084 score is > 0 with the CI excluding 0.
+  - Both hold: the higher train score wins. One holds: it wins. Neither: no winner.
+- **Parity (branch A):** the previous top setting (δχ 0.04, δb 0.2, δt 0.6, average, A_min 200) must reproduce the
+  previous group arrays and train readouts exactly, or the run stops.
+- **Winner output:** a copy of the region bundle with group_ids replaced by the linked groups, plus region/groups and
+  region/link_table, the linking setting in meta "groups", and the content hash recomputed. It is checked with the
+  material loss's reader on one image (load only).
+- **Choices of mine, registered:**
+  - Grid order for ties: δχ, then δb ascending; δt 0.6 before none; A_min 200 before 100. A winner tie goes to tier 1.
+  - Grid edge: each best setting's extreme dimensions are named, loose end or strict end.
+  - Spot-check rankings count within the setting's own tier grid.
+  - Winner bundles keep the region-level band and small masks.
+  - The load check uses matinputs.read through a temporary rule entry in the checking process only; no tracked file is
+    edited.
+- **Nothing is adopted. Stop and report.**
