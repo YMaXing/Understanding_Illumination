@@ -9794,3 +9794,70 @@ confirmation.
     12 images each): about 40 min for e's 36 solves. The worst case, if every solve ran to the 200k cap, is about
     2.3 h.
   - **Laplacian:** ablation only, never carried (amendment 6).
+
+## 2026-12-13: Pipeline study, Stage 2 solves complete: 108 / 108 (hessian, laplacian, mix × d, c, e × screen12), every solve reached gap ≤ G and was continued to 2×, no failures; both solutions saved (SOLVES ONLY; no labelled metric read; nothing adopted; branch training)
+
+- **Settings (amendments 6 and 7):**
+  - baseline solver, cold start (‖K‖² bound, s 0.25, x = 0, warm_c, duals 0);
+  - k per image as registered;
+  - stop at gap ≤ G = 0.0374725623221707 (checked every 1,000), then the same run continued to 2·it_G (cap
+    200,000);
+  - concurrency 1, one persistent worker per arm.
+- **Timeline:** d and c ran 23:37–01:02. e started 01:03:47, after `stage2_extra.json` (SHA-256
+  `8469562456f0a0b54f63bd90d1a64060dbc9739026fce552e9e5916fce95e6e6`, in pipeline-study 3d95598), and finished
+  01:42:47.
+- **Per arm** (completed / n, failed, makespan, reached G, it_G median and max, median gap at 2×, pinned clean
+  commit). Every arm has 12 / 12 completed, 0 failed, 12 / 12 reaching G, and 12 G-stop solutions in
+  `.stopG`.
+
+  | Weight × term | makespan | it_G median | it_G max | gap at 2× | commit |
+  |---|---|---|---|---|---|
+  | d × hessian | 17.1 min | 23.5k | 39k | 2.4e-3 | 20f684a |
+  | d × mix | 9.1 min | 11k | 24k | 4.6e-3 | 20f684a |
+  | d × laplacian | 13.5 min | 26.5k | 42k | 3.3e-3 | 20f684a |
+  | c × hessian | 16.5 min | 24k | 43k | 2.2e-3 | 20f684a |
+  | c × mix | 9.8 min | 12k | 26k | 5.8e-3 | 27a4d60 |
+  | c × laplacian | 13.8 min | 27.5k | 47k | 3.6e-3 | 27a4d60 |
+  | e × hessian | 16.2 min | 23k | 44k | 2.0e-3 | 27a4d60 |
+  | e × mix | 8.8 min | 10.5k | 24k | 4.3e-3 | 27a4d60 |
+  | e × laplacian | 12.7 min | 25.5k | 49k | 2.7e-3 | 27a4d60 |
+
+  - The commits between 20f684a and 27a4d60 changed only DECISIONS.md.
+  - **Total:** about 2.0 h for 108 solves, against the budget of about 1.2 h for 72 plus 40 min for e.
+- **Outputs:**
+  - the ranked 2× solutions: `runs/<weight>.l_<term>/<stem>/`;
+  - the G-stop solutions: `runs/<weight>.l_<term>.stopG/<stem>/`;
+  - each with e2e_solve's files, and `S_optimum.json` with stopG (it_G) and the solver settings.
+  - **SHA-256 of every file (885):** `training/pipeline_study_sha/stage2.sha256`, whose own SHA-256 is
+    `cbb7651f065d578252f79b7546b64a8ff96214c0cbc584bb6bfea65ef474016e`.
+  - **Status files:**
+    - d.l_hessian `f38fcae31af348f2cbb9e33892141a56450a13845d73ba802458d82db1219301`;
+    - d.l_mix `bc65b8fdcc71564094648a3ecf2eb606fcf303ca7f9f89140f6a0208ef6eb9c9`;
+    - d.l_laplacian `e29850af475d0f89f51e25be948d3c2b0d2dd908da94646b5dd12cd920a0476f`;
+    - c.l_hessian `aaecc030b57fa882f360222cebc7f2af0c59d3074e4f76578306708eaf9df1bb`;
+    - c.l_mix `81b5bea5a7b84d98f10a0bcdebd6a1095d1f405a2a191e71179923ac26976680`;
+    - c.l_laplacian `57c7d4db1a86319c9159c944e717eb28def6762c43edef24853995744989901b`;
+    - e.l_hessian `bdaf101c228933e2a0f3c7b45a1d0aa6d87297ccc1cd300d58857a1269747242`;
+    - e.l_mix `6368f58c7cb0dcaf093c6270f15f5653707b89d6730e16483b99096cd7abe750`;
+    - e.l_laplacian `40fe11589e008b13be53e9f050b7bfc07ccb7a139ebc4838d57c15b21e68f788`.
+- **Laplacian drift on Stage 2's own cold-baseline pair** (amendment 6, item 3; d's weight; acharya_mrudula_113;
+  stop at G against 2×; |Δ log L| per pixel, max over channels):
+
+  | Term | Class | pixel share | share of drift | pixels > 0.1 | max |
+  |---|---|---|---|---|---|
+  | laplacian | border | 2.3% | 6.9% | 4,361 | 5.52 |
+  | laplacian | no material anchor | 10.9% | 23.1% | 27,828 | 2.64 |
+  | laplacian | elsewhere | 86.9% | 70.0% | 73,105 | 0.49 |
+  | hessian | all classes | | | 1,561 | 0.30 |
+  | mix | all classes | | | 0 | 0.08 |
+
+  - **Laplacian maximum:** at the border, in the same unanchored "small" region as under fix (i).
+  - **The no-anchor class by mask:** band 16.8%, sky 5.2%, small 3.0%.
+  - **Hessian:** its 1,561 pixels above 0.1 are all at the border or without an anchor; none elsewhere. Its
+    maximum is 0.30, at the border.
+  - **The fix (i) pair gives the same picture** (above).
+  - runs/_conv/drift_location_stage2_d.json `ce6c2abd9dc3264c8d5ffe3080a72aa456e4ed40c45d7fa016212f26aebd1c18`.
+- **Next:** the CPU session evaluates.
+  - It ranks on the 2× solutions, only where S moves ≤ 0.5 between stop and 2×.
+  - The Laplacian is never carried; e is an addendum under its registration.
+  - Nothing is adopted.
