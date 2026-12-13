@@ -118,7 +118,12 @@ def imagesets():
     return out
 
 
+STEMS_FILE = None      # --stems-file: a custom image list (whitespace-separated stems) used in place of a named set
+
+
 def image_set(name):
+    if STEMS_FILE:
+        return Path(STEMS_FILE).read_text().split()
     return json.loads((CFG_DIR / "imagesets.json").read_text())["sets"][name]
 
 
@@ -454,7 +459,10 @@ def main():
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--flag-set", help="name of the image set in the manifest / ready file names (default: --set)")
+    ap.add_argument("--stems-file", help="custom image list for build / ready (name it with --set and --flag-set)")
     a = ap.parse_args()
+    global STEMS_FILE
+    STEMS_FILE = a.stems_file
     if a.cmd == "imagesets":
         imagesets()
     elif a.cmd == "geomcheck":

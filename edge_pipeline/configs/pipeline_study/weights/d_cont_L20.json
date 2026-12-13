@@ -34,6 +34,6 @@
  },
  "reference": {
   "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_cont_L20/manifest.json",
-  "manifest_sha256": ""
+  "manifest_sha256": "6e284c72cdcb24fe61230a0dd7dd13359adeac14a67cf4de250707fe0845d25c"
  }
 }

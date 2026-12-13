@@ -13874,3 +13874,28 @@ confirmation.
   ready/linkfix12.json written (b4beb2d, `8f05f6c2…`), and the 12-image screen evaluated (a271324).
   - No variant was point-eligible (ΔS +2.0 to +5.0 against frozen), so none is carried and no linkfix60.json is written.
   - Nothing to redo.
+
+## 2026-12-13: Pipeline study, exploratory cues g and h: exported, verified against round 2, pinned and built; ready/cue60.json written (BUILD / HAND-OFF; branch pipeline-study)
+
+- **Export** (pipeline_weight_contour_d.py export, all 80 images, label-free):
+  - all 80, because register builds its manifest over all80. No val grade is involved, and the shared val check will
+    need val R.
+  - Bundles are train only (4744a0e).
+- **Verify (hand-off step, train 60):** R equals round 2's maps bit for bit and pair values equal round 2's rows exactly
+  (pair max |difference| 0.0), passed for both arms.
+  - Round 2's outputs are read through a read-only link: illumination_edge/outputs/contour_on_d → the contour session's
+    worktree.
+- **Pinned manifests:** d_ceil_a470 `371172821c43c21866f8c724bef6c348c891b11fa68a615b9f58b5788a80b81c`, d_cont_L20
+  `6e284c72cdcb24fe61230a0dd7dd13359adeac14a67cf4de250707fe0845d25c` (in each configuration's
+  reference.manifest_sha256).
+- **g's gating checked:** its R equals arm d's (array hash) on exactly the 43 ungated train images and differs on all 17
+  gated ones.
+- **Bundles** (pipeline_bundles.py build; export gate and read-back; a --stems-file option added for custom image
+  lists):
+  - d_ceil_a470.g_none.r_frozen on the 17 gated images (ready flag __gated17, manifest `ea432276…`);
+  - d_cont_L20.g_none.r_frozen on the 60 (__train60, `83aa48b4…`).
+- **ready/cue60.json**, SHA-256 `ec77ee24abfbbae3065657f575793f9294a87b49bc0fb32f1cd265e497814746`: 77 new solves
+  (g 17, h 60). g's 43 ungated images reuse runs/d_soft_conf.g_none.r_frozen.
+  - **My reading, registered:** cue solves that stop above G are continued to 40k (as Stage 6 and the loss-term
+    re-rank), because arm d's reference on the 60 uses amir_adnan_096's 40k solution.
+- **Level controls d_lvl_g / d_lvl_h:** not delivered yet; built the same way when they are.
