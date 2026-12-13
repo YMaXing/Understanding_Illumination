@@ -6896,3 +6896,33 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   with 1 − w_d ≥ 0.5 and no node of N within 5 px. Those are relaxed points that are on no linked contour.
 - **Grid:** L ∈ {10, 20, 40, 80} (centres ≈ px). L = 10 keeps exactly round 1's curves.
 - **Reported:** the common readouts on all 60.
+
+### Hand-off: the two arms that passed the screen, for the evaluation session (written after the round 2 results)
+
+- **Why these two:** tasks 1 and 3 passed the screen bar (DECISIONS.md, 2026-12-13, round 2). Task 2 failed. Both are
+  in-sample screens on the 60 train images; nothing is adopted.
+- **Arm g, d_ceil_a470** (configuration edge_pipeline/configs/pipeline_study/weights/d_ceil_a470.json):
+  - R = R_d on images with α_map > 4.70°;
+  - on images with α_map ≤ 4.70°, R = 0 where R_b − R_f > 1e-6, else R_d.
+  - R_b, R_d, R_f are the registered R of b_disc_cand, d_soft_conf and f_cand_ceiling, each checked against its pinned
+    manifest. α_map comes from shadow_isd.json.
+- **Arm h, d_cont_L20** (configuration d_cont_L20.json):
+  - **Nodes:** the ceiling contour run's k = 7 edge centres (dense/, checked against dense_sha256.txt, SHA-256 pinned)
+    with 1 − w_d ≥ 0.5.
+  - **Links:** edges/contour_vote.py (brought over unchanged from ceiling-contour b95ffba; SHA-256 pinned), (ω 40°, g 0)
+    ∪ (ω 20°, g 11).
+  - **Rule:** Z = the nodes of components with < 20 centres. R = 0 at pixels within 5 px of Z and strictly nearer Z than
+    the other nodes (ties kept). Also R = 0 at pixels with 1 − w_d ≥ 0.5 and no node within 5 px. Elsewhere R_d.
+  - Distances are exact (integer offsets within 5 px), so R is bit-reproducible. distanceTransform is not used.
+- **Weight:** the registered shaping, as every arm. Geometry none, frozen regions: bundle ids d_ceil_a470.g_none.r_frozen
+  and d_cont_L20.g_none.r_frozen.
+- **Code:** illumination_edge/pipeline_weight_contour_d.py (export / register / verify). The evaluation session:
+  1. merges branch contour-on-d into its branch;
+  2. runs `export --arm <id>` (all 80 by default; label-free);
+  3. runs `register --arm <id>` and pins the printed manifest SHA-256 in the configuration's
+     reference.manifest_sha256;
+  4. builds with `pipeline_bundles.py build --arms <id> --set <set>`, then `ready`. weight_R applies the registered
+     export gate.
+- **Verified here (train only, no val image):** both exports, written to a local folder, equal round 2's maps bit for bit
+  on the 60 train images, and their pair relaxations equal round 2's rows exactly.
+  - Without --out, export refuses to write into a folder that resolves into another worktree.
