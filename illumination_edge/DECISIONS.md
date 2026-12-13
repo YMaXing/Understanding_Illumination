@@ -13942,3 +13942,101 @@ confirmation.
   - the same on the eligible pairs at τ*.
 - **5. Verdict:** one paragraph (level, suppression, or something else), from 1–4.
 - **Outputs:** eval/stage6_diag/ (tables.md, results.json). Code: training/tools/stage6_diag.py.
+
+## 2026-12-13: Pipeline study, Stage 6 diagnostics: d's val shadow loss is mostly on the solve side at d's softer relaxation level; detection misses are secondary and concentrated in taiwei_cui_084 (RESULT, diagnosis on val; no solves; nothing here is confirmed on val; branch pipeline-study)
+
+Val is now diagnostic (registration above). No choice from these results can be confirmed on val. Any fix needs a
+separate held-out check, to be decided with Prof. Maxwell.
+
+- **Inputs:** the stored grade rows, read as in the registration:
+  - val: eval/stage6 runs cfg3.batch20k, final.d_long and info.c_long;
+  - train: eval/losscheck60 runs a_cfg3.snapshot20k and d_long, and eval/stage1_rerank60 run c_disc_conf.g_none.r_frozen.
+- **Run:** stage6_diag.py, about 25 s on CPU. Before the run: 32 cores, load 5.4, 26 GB free.
+- **Outputs (SHA-256):**
+  - results.json 7f95c8e27515ad3125de0324b02d7ebb533a88b62ce88b69297eb930a95a3048
+  - tables.md 645b1d39a439b13bf45d41cfa960b683324194bdbdf90035c9876e4ff0eb6cd9
+- **Additions not in the registration (information only):** two read-outs were added after the registered items. Neither
+  changes a registered readout.
+  - Items 2 and 4 are also reported without 084, beside the full val. The registered items named all of val.
+  - d's failure rate on its relaxed eligible shadow pairs, split by relaxation strength (0.5–0.8, 0.8–0.9, 0.9–0.95).
+- **1. Per image (val, against configuration 3; points, τ*):**
+  - **Images that carry the shadow loss:** 11 of the 19 val images with shadow pairs have d ΔER_i > 0. The largest:
+    - adke_neel_074: +33.3 (9 pairs; 3 new fails);
+    - amir_adnan_023: +20.6 (8 new fails, 1 new pass);
+    - visaria_keval_036: +14.3 (5 / 0);
+    - baskar_akilan_004: +12.5 (1 / 0; 8 pairs);
+    - taiwei_cui_084: +12.4 (13 / 1);
+    - acharya_mrudula_079: +8.2 (4 / 0);
+    - visaria_keval_069: +7.7 (8 / 5);
+    - visaria_keval_017: +6.8 (6 / 3).
+  - **Concentration:** five images carry 40 of the 55 newly failing shadow pairs: 084, amir_adnan_023,
+    visaria_keval_069, visaria_keval_017 and visaria_keval_036. Without 084, four images carry 27 of 42.
+  - **c on the same images:** smaller ΔER_i on most of them, for example adke_neel_074 +11.1, amir_adnan_023 +2.9 and
+    visaria_keval_069 −2.6. visaria_keval_036 is the same for c and d (+14.3).
+  - **d's ΔS on some images is material-side:** gade_surabhi_008 has ΔER_m +14.8 and gade_surabhi_046 has ΔER_m +14.3,
+    both with no shadow loss. The per-image table is in tables.md.
+- **2. Shadow pairs failing under d and passing under configuration 3 (val): 55; 42 without 084.**
+
+  | cause | d, all val | d, without 084 | c (same pairs), all val | c, without 084 |
+  |---|---|---|---|---|
+  | relaxed (failed on the solve side) | 36 | 32 | 49 | 41 |
+  | suppressed, outside the cone | 9 | 4 | 5 | 1 |
+  | suppressed, inside the cone | 6 | 3 | 1 | 0 |
+  | weak soft step (d) / raw step missed (c) | 4 | 3 | 0 | 0 |
+
+  - On the 36 relaxed pairs, d's relaxation has median 0.730 [q1 0.652, q3 0.827]. Configuration 3 relaxes the same
+    pairs at 0.950 (all quartiles).
+- **3. Train against val, shadow pairs eligible at τ*:** val − train difference of medians [95% image-bootstrap CI].
+  Every CI spans 0, and no widths are censored on either set.
+  - **Pairs d relaxes (train n 2000, val n 455):**
+    - contrast −0.12 [−0.39, +0.20];
+    - W −0.11 [−0.36, +0.19];
+    - α −1.07 [−4.00, +1.80];
+    - distance to the nearest material edge −11.2 px [−22.3, +9.4].
+  - **Pairs d misses (train n 252, val n 108):**
+    - contrast +0.30 [−0.41, +0.73];
+    - W −1.35 [−2.43, +0.19];
+    - α +1.58 [−3.54, +2.54];
+    - distance −8.5 px [−24.6, +29.6].
+  - Val's shadows are not shown to differ from train's on these four features.
+  - Direction only: val's missed pairs are narrower and lie closer to material edges.
+- **4. Level (pair-level i recall at ρ 0.5, eligible at τ*; the all-pairs figures agree within 1 point):**
+
+  | arm | train (2252) | val (563) | val without 084 (466) |
+  |---|---|---|---|
+  | d | 88.8 % | 80.8 % | 85.8 % |
+  | c | 94.8 % | 94.8 % | 98.3 % |
+  | configuration 3 | 96.7 % | 97.7 % | 98.3 % |
+
+  - **Mean relaxation of d (eligible):** train 0.794, val 0.732, val without 084 0.764. c: 0.865, 0.850 and 0.891.
+    Configuration 3: 0.919, 0.929 and 0.934.
+  - **d's recall on 084 alone:** 55 of 97 pairs (57 %), against 76 for c and 92 for configuration 3.
+  - **d's shadow-pair failure rate at τ*:**
+    - when d relaxes the pair: train 16.0 %, val 22.2 %, val without 084 18.0 %;
+    - when d misses the pair: 34.1 %, 53.7 % and 30.3 %.
+  - **By relaxation strength (addition), failure rate at d's relaxation 0.5–0.8 / 0.8–0.9 / 0.9–0.95:**
+    - train: 33.4 / 17.3 / 6.3 %, n 482 / 577 / 941;
+    - val without 084: 31.8 / 20.7 / 6.6 %, n 132 / 87 / 181.
+    - At a given strength, val fails at the train rate. The difference is that val has more of the weak band: 33 % of
+      d's relaxed pairs fall in 0.5–0.8 on val without 084, against 24 % on train.
+    - Re-weighted to train's mix of strengths, val without 084 would fail at 16.7 %, against 16.0 % on train.
+- **5. Verdict:** the loss is mainly d's level, in the sense of how strongly d relaxes a shadow edge. It is not
+  suppression, and the shadows themselves do not drift.
+  - **Solve side:** of the 42 newly failing shadow pairs in the decision scope, 32 are pairs that d does relax. They
+    fail on the solve side, at a relaxation of about 0.73, where configuration 3 gives 0.95.
+  - **Strength predicts failure:** on train as well as val, d's failure rate falls steeply with strength, from about
+    33 % at 0.5–0.8 to about 6 % at 0.9–0.95. At a given strength, val fails at the train rate. Val without 084 simply
+    has a larger share of its shadow pairs in the weak band.
+  - **The shadows match:** the four features in item 3 do not differ between train and val within their CIs. So the
+    weaker soft-step response on val is not explained by narrower or fainter shadows that this check can see.
+  - **Detection is secondary:** suppression by the confidence term accounts for 7 of the 42 (4 outside the cone), and
+    a weak soft step for 3.
+  - **084 is a separate case:** it is mainly a detection problem. d's recall there is 57 %, 13 of its pairs newly fail,
+    and 8 of the 15 suppressed pairs on all val (plus 1 of the 4 weak ones) are 084's. This should be read beside the decision scope, not inside
+    it.
+  - **c's place:** c relaxes 41 of the 42 pairs and still loses some, at its own graded level (mean 0.89). So the
+    solve-side shortfall is shared by any relaxation below configuration 3's near-saturated 0.95, and d has more of it.
+  - **What follows:** if a fix were tried, these results point to d's relaxation strength on detected edges, not to
+    the suppression rule. Any such fix is a new choice made after looking at val. It needs the separate held-out check
+    to be decided with Prof. Maxwell, and nothing here is confirmed on val.
+- **Combined exploratory val check:** still HELD. ready/exploreval.json has not been written.
