@@ -7104,3 +7104,38 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
     one-ISD variant (b of the drift analysis) and neither AUC falls by more than 0.02.
   - Then V2's rule with that chromaticity (δχ 0.10 and 0.15, candidate regions) gets a proxy prediction and the
     guards. No group maps.
+
+## Specular surfaces: can glass, metal and mirror show one body reflectance in R? (owner, 2026-12-13; ANALYSIS ONLY; train only; registered before computing)
+
+- **Code:** training/tools/specular_check.py (grader env). **Outputs:** training/outputs/specular_check/. No bundle, no
+  solve, no group map.
+- **Mask:** DMS46 per-pixel class maps (phase8j/ext/dms46), flagged = model labels {18 Glass, 22 Metal, 23 Mirror}.
+  **Flagged components** = 8-connected components of one flagged class, area ≥ 500 px.
+- **1. The mask against the reflection labels** (kit pairs on the 13 glossy train images):
+  - a patch is flagged if its majority DMS class is flagged, and a pair if either patch is;
+  - the share of yes pairs that are flagged and the share of no pairs (unsure reported apart), overall and per type;
+  - the DMS class names of the yes pairs that are not flagged (what the mask misses);
+  - the flagged-pixel share on glossy vs non-glossy train images (pooled, and the per-image median).
+- **2. Size of the problem now:** arm d's solves (runs/d_soft_conf.g_none.r_frozen, cap 20,000; 60 train images; frozen
+  regions).
+  - y = the per-pixel mean over channels of log R, on valid pixels (every channel in (0, 65000)).
+  - **(a) Spread:** IQR and P90 − P10 of y within each flagged component, and within unflagged frozen regions (< 5 %
+    flagged pixels, area ≥ 500).
+    - Matched comparison: for each flagged component, the median statistic of the unflagged regions whose area is
+      within ×1.5 of it, on any train image. Report the medians and the median paired difference (component −
+      matched), with a 95% image bootstrap (2,000, default_rng(0)).
+  - **(b) Anchor gap:** per frozen group (= region), P95(y) − median(y).
+    - Flagged groups (≥ 30 % flagged pixels) vs unflagged groups (< 1 %), area-matched as in (a); medians and paired
+      difference with CI.
+    - Also, within flagged groups, the gap with flagged pixels only vs unflagged pixels only, where each part has ≥ 200
+      pixels.
+- **3. Linking proxy "one group per flagged surface"** (frozen regions):
+  - a region is assigned to the flagged component holding ≥ 70 % of its pixels;
+  - regions assigned to the same component join one group, and every other region keeps its frozen group.
+  - Report:
+    - i, m and d group accuracy (as before);
+    - estimated Δsplit and Δlong-range vs frozen;
+    - m pairs and different-material d pairs in one group;
+    - how many reflection-labelled (yes) train pairs move into one group (of those not already in one).
+- **Verdict:** whether a masked treatment is worth implementing, and what it cannot do (coloured reflections whose
+  chroma falls off L's two directions, and glossy surfaces DMS46 does not flag).
