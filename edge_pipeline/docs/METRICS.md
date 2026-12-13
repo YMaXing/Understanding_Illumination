@@ -7139,3 +7139,26 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
     - how many reflection-labelled (yes) train pairs move into one group (of those not already in one).
 - **Verdict:** whether a masked treatment is worth implementing, and what it cannot do (coloured reflections whose
   chroma falls off L's two directions, and glossy surfaces DMS46 does not flag).
+
+## Glossy-surface masks on the 13 glossy train images (owner, 2026-12-13; protocol registered before any marking)
+
+- **Images:** the 13 glossy train images (split100 glossy_pool, split train). No val or test image.
+- **What to mark:** every glossy or specular surface: glass, metal, mirror, glossy paint, glossy plastic, polished
+  stone.
+  - The whole surface is marked, whether or not a reflection is visible in it.
+  - **Skip** transparent glass where only the scene behind it shows.
+- **How:** by selecting SAM 2.1 segments, the Phase 8i automatic label maps (phase8i/sam/masks/<stem>.npz; label
+  int32, each pixel carrying the smallest mask covering it; 0 = no mask, not selectable). A mask is exactly the union
+  of the selected segments. No free drawing.
+- **Tool:** training/tools/surface_picker/ (stdlib server, like the labelling tool).
+  - One image per screen (the Phase 8i tone-mapped PNG) with segment outlines.
+  - A click toggles the segment under the cursor. ← / → move between images; Enter marks the image done (also with
+    nothing selected).
+  - Every change is saved at once: the selected segment ids and the binary mask.
+  - On reopen the tool resumes at the first image not marked done.
+- **Output** (training/outputs/surface_picker/, git-ignored):
+  - selections/<stem>.json: segment ids, done flag, time;
+  - masks/<stem>.png: binary uint8, 0 / 255, at the image's full resolution.
+  - When the owner says marking is done, each mask is regenerated from its selection and the SAM map and checked
+    against the saved PNG. A manifest.json with every file's SHA-256 is then written and logged in DECISIONS.md.
+- **No analysis** is run as part of this step.
