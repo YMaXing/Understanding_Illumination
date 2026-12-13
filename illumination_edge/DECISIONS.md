@@ -11376,3 +11376,131 @@ confirmation.
 - **Export gate:** no detector changes. The ceiling mask changes the subtraction (4 px, as the candidate) and the
   region boundaries in-process only; no export consumes it. The frozen bit-equality test is rerun.
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Illumination ceiling: at the pair points the top settings catch about a quarter of the missed m pairs but call 12–18 % of i pairs material, because the χ-matched pool around a shadowed side is mostly shadow; the dense masks lower the net under subtraction (train −7.0, val without 084 −4.3) and over-segment regions (−9 to −17); nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Code:** edges/ceiling.py and edges/tests/test_ceiling.py (8 tests pass); illumination_edge/ceiling_run.py;
+  edge_pipeline/tools/ceiling_regions.py.
+- **Gates:**
+  - The dense code path at the 5,991 pair points reproduces the Stage 1 calls for the top three settings.
+  - With an empty ceiling mask, the subtraction rebuilds the candidate's illum on all 80.
+  - Recomputed candidate crossings equal the thin-veto run's stored ones.
+  - The continuous base without the mask reproduces the screen's stored k9_s0.1_cos460_cand_soft3 column.
+  - Frozen bit-equality tests: 4 passed.
+- **Saturation:** all 80 images have near-saturated pixels (median 528 px, 59,383 in all; most in taiwei_cui_083).
+  - Pair points with an excluded level sample: i 4, m 32, b 3.
+  - No decision because a level window was empty: m 9, b 1 (the 075 postbox t=…617879 is one).
+- **Classes at the pair points** (b(t) descriptors; i / m / b):
+  - bright band 177 / 575 / 76;
+  - dark band, not applicable: 392 / 861 / 102;
+  - step 2,270 / 1,171 / 367.
+  - The β class and polarity agree with the stored p(t) descriptors on 98.9 %.
+- **Stage 1** (all 48 settings and all scopes in illumination_edge/outputs/ceiling/tables.md):
+  - **Top three by the registered train score** (missed m caught − i called):
+    - R80_P75_d0.06_a0.2_b0.2: +8.3 [+1.4, +14.2];
+    - R80_P75_d0.06_a0.2_b0.1: +7.8;
+    - R80_P75_d0.06_a0.2_b0.3: +7.1.
+    - Only m2 differs among them, and it barely matters: the bright level of a caught pair is usually far above ℓ.
+  - **R80_P75_d0.06_a0.2_b0.2** (train / **val − 084** / val):
+    - missed m caught 26.5 / **23.2 [17.0, 29.2]** (42 of 181) / 23.2;
+    - all m 27.9 / 25.2 / 24.1;
+    - i called 18.2 / **12.4 [8.2, 17.3]** (58 of 467) / 12.2;
+    - b called 16.1 / 13.3 / 12.9;
+    - score +8.3 / **+10.8 [+3.7, +17.0]** / +11.0;
+    - the 42 +8.7, the 38 +8.6 [−1.1, +17.4];
+    - glossy +5.4 (i called 21.9 %), not glossy +10.5.
+  - **Grid marginals on train** (mean score, pp): R80 +4.3 vs R40 +0.8; δ 0.06 +4.2 vs 0.03 +0.9; m1 0.2 +3.7 vs 0.1 +1.4.
+    - P90 calls about half as much as P75 on both sides, at the same score.
+    - 39 of 48 settings score > 0 on train; 7 have a CI above 0.
+  - **No decision** is rare (i 1.0 %, m 5.9 % on train). **Not applicable** (dark bands): i 10.7 %, m 33.0 %.
+  - **By class** (train, top setting): m bright bands 178 / 431 called (missed 57 / 138); steps m 374 / 896; i steps
+    374 / 1,901.
+    - Most false i calls are steps: 443 of 498.
+  - **False-material i list:** 498 i pairs are called material at any of the top three (train 427, val 71; glossy
+    images 220). 464 are called at all three.
+    - The most come from baskar_akilan_030 (33), baskar_akilan_013 (31), visaria_keval_018 (25),
+      visaria_keval_076 (22) and baskar_akilan_051 (22).
+    - The full list is in stage1.json and tables.md.
+- **Why the false i calls (unregistered information, train i steps at the top setting):**
+  - For the 374 called material, the χ distance between the lit and shadowed sides has median 0.138, and 88 % exceed
+    δ = 0.06.
+  - For the 1,511 not called, the median is 0.062.
+  - So the pool matched to the shadowed side's χ excludes the lit pixels, and ℓ falls to the shadow level. The
+    physics' "ISD error barely matters" does not hold at δ ≤ 0.06: shadows shift χ by more than δ here (map ISD
+    error and sky colour).
+- **Timing:**
+  - 075: 199,152 centres in 136 s (one worker). The estimate was 0.12 h for all 80 (under 4 h), so there was no
+    fallback.
+  - The full run took 24.3 min on 28 workers (contended with another session). Median 216k centres per image.
+- **Stage 2 masks:** 14.7k–28.6k centres per image are called material (median; 8.6k–20.6k of them bright bands).
+  This removes a median of 3.7k–4.4k illumination pixels against the candidate. Manifest `a953e5aa…`.
+- **3a, subtraction against the discrete candidate** (net pp; train / **val − 084** / val; the 42 / the 38):
+  - b0.2: −7.0 [−11.8, −2.0] / **−4.3 [−14.0, +4.0]** / −5.3 [−13.3, +2.7]; −8.6 / −2.3.
+    - Δ i recall −20.0 / −16.5; Δ m false relaxation −13.0 / −12.1.
+  - b0.1: −6.6 / **−3.6 [−13.4, +4.9]** / −4.5; −8.2 / −1.5.
+  - b0.3: −7.3 / **−4.9 [−14.1, +3.4]** / −5.7; −8.9 / −2.8.
+  - Glossy: −10.5 to −11.6. Not glossy: −4.0 to −4.7.
+  - **None holds.**
+  - **Thin-shadow i pairs un-relaxed** (of those the candidate relaxes): train 9.9–12.2 %; val − 084 15.3–18.4 %
+    (15–18 of 98).
+- **3b, regions against the region candidate** (net pp; train / **val − 084** / val; median regions on train):
+  - b0.2: −10.3 [−15.2, −5.5] / **−14.1 [−21.9, −6.6]** / −13.8; 413 regions.
+    - m separated +10.5 and i together −20.8 (train). Lit-lit together 88 → 71 and same-material 39 → 24.
+  - b0.1: −11.4 / **−16.7** / −15.9; 475 regions.
+  - b0.3: −9.4 / **−12.0** / −12.2; 381 regions.
+  - The candidate has 238 regions. **None holds;** every arm is also below frozen (−5.3 to −10.6 across train,
+    val − 084 and val).
+- **3c, continuous base + ceiling** (information; k9 σ 0.1 cos⁴⁶⁰ cand soft 3; AUC train / val − 084):
+  - without the mask: 0.834 / 0.828;
+  - b0.2: 0.815 / 0.827 (Δ −0.019 / −0.002);
+  - b0.1: 0.822 / 0.833 (Δ −0.012 / +0.005);
+  - b0.3: 0.811 / 0.822 (Δ −0.023 [−0.045, −0.000] / −0.006).
+  - Matched against the discrete candidate (pp, val − 084): +9.5 without the mask, +7.2 to +10.1 with it. No change
+    holds.
+- **Paint in shadow** (information; reference < ℓ − m1 at the top setting; AUC m vs i; train / val − 084):
+  - **Softness r:**
+    - all: 0.758 [0.711, 0.798] (1,572 i / 586 m) / 0.669 [0.578, 0.744] (322 / 167);
+    - bands: 0.721 / 0.516 (35 / 55);
+    - steps: 0.730 / 0.664.
+  - **Texture |log ratio|** (bands W ≥ 6): 0.570 [0.411, 0.668] (46 / 50) / 0.623 [0.264, 0.844] (13 / 21). Weak,
+    with few pairs.
+  - The 42: r 0.782. The 38: r 0.645, and bands only 0.313 (33 / 40).
+- **Spot checks** (top setting; calls the same at all three):
+  - **075 painted lines** t=…422173 and t=…444532: bright bands, interior 9.3 far above ℓ + m2. Not material: the
+    flanks (8.12, 8.06) sit 0.05 below ℓ − m1, because ℓ (the 75th percentile of textured asphalt) lies above the flank
+    median. They stay relaxed in 3a.
+  - **075 postbox:** t=…635191 is called material (a step, small pool of 476). t=…617879 has no decision: its bright
+    side is saturated.
+  - **075 seams** t=…590032, t=…588342 and t=…135247: dark bands, not applicable, as expected.
+  - **070:** the thin shadow t=…887209 is a dark band (not applicable). Under the car, t=…897383 has no decision
+    (pool 7).
+  - **084:**
+    - upper rail line i: all 51 are dark bands (not applicable), and their relaxation is unchanged (0.49);
+    - upper rail line m: material 0.10, not 0.31, no decision 0.43;
+    - wall cast shadow i: material 3 of 6, and 3a un-relaxes them (0.67 → 0.17);
+    - wall cast shadow m: none called.
+  - **The five most-called i pairs** (all three settings): acharya_mrudula_076 t=…115214 (a bright band under a car,
+    whose χ-matched pool is the dark underside, ℓ 5.51); taiwei_cui_097 t=…931122 and t=…932964; taiwei_cui_100
+    t=…109267; adke_neel_037 t=…876376 (steps whose pool sits at the shadow level).
+  - Plots: illumination_edge/outputs/ceiling/profiles/.
+- **Implementation notes:**
+  - The first Stage 1 launch failed in the library (step-side broadcast with more than one point) before writing any
+    output. It was fixed, and a several-points test was added.
+  - The region-build helper checks every mask file against the manifest.
+- **Outputs** (git-ignored; SHA-256 prefixes):
+  - illumination_edge/outputs/ceiling/:
+    - pairs.jsonl `6d65eae2b35d73bba837`;
+    - stage1.json `e50d8fa94d7fbb62706e`;
+    - saturation.json `54acc94b5f49259ac538`;
+    - time1.json `421b00db101c289965e6`;
+    - masks_sha256.txt `a953e5aa729d917f2fbc`;
+    - mask_stats.json `7da4b997c01ed43bdb82`;
+    - results2.json `b38a72b949024f525e66`;
+    - pairs2.jsonl `0a1a62f53ba4762e0c82`;
+    - cont.json `9c910b87e9aa6b8cce09`;
+    - paint.json `744ed869580d90964042`;
+    - spots.json `de1dc03b1b15718ff4de`;
+    - tables.md `f61d894dbd3441881bcb`.
+  - edge_pipeline/outputs/ceiling_regions/: results.json `c457af260095d56b5ce2`, tables.md `b89b27eb9a25573e666d`,
+    timing.json `2a1df45f373b72972fe5` (3 arms × 80 builds in 4.8 min).
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
