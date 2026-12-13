@@ -12792,3 +12792,47 @@ confirmation.
     counted as yes and as no. Also with the pre-amendment labels left out (information). This comes before the rest.
 - **2. Stage 4 region-map pre-check (label-free maps; pair types used; descriptive):** METRICS.md "Reflection / gloss
   sizing", addendum "Stage 4 region-map pre-check".
+
+## 2026-12-12: Kit reordered (d block first, 52 labels carried over) and the Stage 4 region-map pre-check: tier-2 linking narrows the glossy gap in d-pair splitting from 16.4 to 6.8 points without adding m merges over configuration 3 (ANALYSIS ONLY; branch reflection-sizing)
+
+- **Reorder (training/tools/reflection_kit_reorder.py):**
+  - 1,442 items. Items 1–206 are the d_R block (103 failing, 103 passing); 207–1,442 are the rest in their registered
+    order.
+  - The label files' SHA-256 matched the registered values before the remap. All 52 labelled items were carried over
+    by item number; 6 of them now fall in the d block. The new item numbers of the 52 are in targeted_sample.json
+    (amendment.labelled_before_amendment). No label value was read.
+  - The first numbering (items, labels.csv, labels_log.csv) is archived in training/outputs/reflection_sizing/
+    label_kit_targeted_v1/, outside the kit folder.
+  - The server was restarted on the new order (localhost:8765; reachable from Windows) and reports 52 of 1,442
+    labelled.
+  - SHA-256 prefixes: labels.csv after the remap `68cb252312c1ae442bf9`, labels_log.csv `f2fb35d4b03b5aea1ff8`,
+    targeted_key.csv `6deaae99861ad42c8e70`, targeted_sample.json `c0e01878c4fc8f397eb1`, targeted_key_v1.csv
+    `404876b53de5bad4448f`, targeted_sample_v1.json `46d73d5c35c09b52169a`; the 1,442 item PNGs concatenated in name
+    order `26a9e6635d3d3ce4472c`.
+- **Region pre-check (training/tools/reflection_region_precheck.py):** all 240 Stage 0 region bundles (3 variants × 80)
+  carry group_ids and the band, sky, saturated and small masks.
+  - **d pairs split across groups, train + val pooled (%):**
+
+    | images | frozen | α rule + depth bounds | + tier-2 linking |
+    |---|---|---|---|
+    | glossy (17) | 76.1 | 76.5 | 64.2 |
+    | non-glossy of the 42 (25) | 59.7 | 67.2 | 57.3 |
+    | the 38 | 36.9 | 39.2 | 29.4 |
+
+  - **The glossy gap** (glossy − non-glossy of the 42) is +16.4 [+4.4, +28.9] (frozen), +9.4 (α + depth) and **+6.8
+    [−4.4, +18.3]** (linking). The change from frozen is −9.6 [−18.3, −1.1]. **Linking closes the gap under the
+    registered rule (pooled).**
+  - **Val** (4 glossy images): the gap goes +15.1 → −6.9 and its change is −22.0 [−35.2, +0.0]. The upper bound is not
+    below 0, so the gap is **not closed** on val.
+  - **Linking does not close the splitting:** 64 % of glossy d pairs are still split, against 57 % on non-glossy images
+    of the 42.
+  - **The cost in m merges (m pairs whose patches share a group), pooled, points:**
+    - candlink − frozen: glossy −1.2 [−4.0, +2.1], non-glossy of the 42 −5.6 [−12.2, −0.4], the 38 −3.7 [−9.7, +1.5].
+      Linking does not merge more m pairs than configuration 3.
+    - candlink − cand: +3.4 [+1.6, +5.2], +1.3 [+0.5, +2.4], +4.9 [+2.3, +7.8]. Linking gives back some of the α
+      rule's merge reduction.
+    - The α rule alone lowers m merges (−4.6 / −7.0 / −8.6) but splits more d pairs on non-glossy images of the 42
+      (+7.5 [+2.2, +13.4]).
+  - Outputs (training/outputs/reflection_sizing/region_precheck/; SHA-256 prefixes): precheck.md
+    `a5c736cd469c43ae3dd5`, precheck.json `d52dadefb9070b55f272`, pairs.csv `57c57b13cbf0ab673234`.
+- **Nothing adopted; Stage 4's rules are unchanged.**
