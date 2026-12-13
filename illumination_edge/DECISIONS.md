@@ -10331,3 +10331,64 @@ confirmation.
     That is the owner's call.
 - **Consequence:** the brief's condition "code and CPU tests pass" is not met. The GPU run is not started. The
   registered model and evaluation are unchanged.
+
+## 2026-12-13: Three-layer prototype, amendment 2 (owner): round-1 options A and B, median body anchor, rebuilt synthetic scene (REGISTRATION, before re-testing; CPU only; branch three-layer)
+
+- **The owner ruled:** do not run as registered. Amend, register, re-run the CPU tests. The evaluation registered for
+  the GPU run is unchanged; only the model and the synthetic test change.
+- **1. Round 1, two options tested side by side** (`decompose(round1=...)`):
+  - **A:** the masked pixels (M) are left out of round 1's material term (eligible ∧ ¬M).
+  - **B:** in round 1, the smoothness weight is × 10 on links that have both ends in M and are not relaxed by arm d's
+    weight. Relaxed links are unchanged.
+    - **Reading 8 (flagged):** arm d's weight is w = 1 − 0.95 R with a soft, continuous R. Only 0.02 to 0.2 % of links
+      sit exactly at 1 (three train images checked), so "not relaxed" needs a threshold. A link is **relaxed** when
+      its weight min(w_p, w_q), as the loss uses it, is below 0.5, i.e. more than half relaxed.
+    - The × 10 applies to both the Charbonnier weight and the δQ weight. W = Σ w keeps arm d's value, so links
+      elsewhere keep their strength.
+  - **Reading 9 (flagged):** both options act in round 1 only. Rounds ≥ 2 use arm d's weight and every eligible
+    pixel, with the groups restricted as in item 2.
+  - With M empty, every option is arm d exactly. The parity test covers none, A and B.
+- **2. Body anchor in masked groups:**
+  - **c_body** = the per-channel median of log R = ℓI′ − log L over the group's eligible pixels with Σ_ch S ≤ the
+    group's 50th percentile (≤ as in reading 2). After round 1, S = 0, so every eligible pixel of the group counts.
+  - **The S step:** S = max(0, I − exp(c)·L − λ_S) inside M, with c = c_body in a group.
+  - **The material term from round 2 on:** a group's pixels in the term are those same small-S pixels, under pinball
+    quantile 0.5 instead of 0.95, so the group's level at the optimum is their median.
+    - Implemented with a per-pixel quantile (QParamProblem: objective, warm start, dual box and gap repair).
+    - The step is pd_fast._step_bg with its dual box opened, then y₂ clipped to the per-pixel box. With constant
+      bounds this is identical to _step_bg, which a unit test checks.
+  - **Reading 10 (flagged):** masked pixels of regions that are not linked (< 70 % in one component) keep their
+    region's solve level (q 0.95) in the S step.
+  - Under option A, round 1's solve has no level for a group whose pixels are all masked. c_body is computed from
+    the residuals directly, and round 2 starts warm from it.
+- **3. Rebuilt synthetic scene** (40 × 56; four regions with the same R colours; ISD n constant):
+  - **L:** flat (a 0.2, b −0.1), with a cast shadow: a vertical band of columns 15 to 22 at log L −0.7·n, crossing
+    region 1 and the masked region 3. The weight is 0.05 on the two columns either side of each shadow edge (relaxed)
+    and 1 elsewhere. There is no smooth illumination gradient (a known limit of arm d).
+  - **S:** the coloured Gaussian blob as before (σ 2 px; peak 1500, 1200, 600). It sits in region 3 at row 30,
+    column 6: 9 px from the shadow, more than 4 blob σ.
+  - **M:** region 3 (component 1, linked), plus the top 6 rows of region 2 (30 % of it: in M, not linked).
+  - Noise N(0, 5²); λ_S 15.
+  - **Precondition, checked before this registration** (scene check only; no amended code involved; cap 20,000):
+    - arm d alone (M empty, no S) meets the R and L rule: R p99 ≤ 0.020 in every region; L median 0.0007, p99 0.007.
+    - with the blob and M empty, the blob goes into L: L median error at the blob 0.177, L p99 0.18, so the L rule
+      fails.
+  - **Power test (replaced):** the old one asked for the R rule to fail without S. On the old scene the blob went into
+    L, not R, so it failed (0.098). It is replaced by: arm d alone, with the blob, fails the L rule.
+  - **New shadow check:**
+    - On M ∩ shadow, S is non-zero at ≤ 1 % of pixels, and Σ S there ≤ 1 % of the true Σ S.
+    - The recovered log L step across the shadow inside M (median over M ∩ shadow minus median over the lit masked
+      pixels more than 4 blob σ from the blob) is within 0.02 of the true step, −0.7·n, in every channel.
+- **4. Tests and the decision rule:**
+  - All tests are run for A and B with the tolerances as written: S, the R and L rule, the shadow check, rounds and
+    identity, plus parity (none, A, B), the precondition, the power test and the unit tests.
+  - **One option passes everything:** the GPU prompt uses it.
+  - **Both pass:** the one with better S recovery, i.e. the lower mean over channels of the relative L1 error of S.
+  - **Neither passes:** report how much S each finds per round (Σ S per round against the true Σ S) and where the
+    rest goes, then stop.
+    - **Where the rest goes:** on the blob pixels (within 3 blob σ), with e_L and e_R the gauge-corrected log errors of
+      L and R, the identity is I − Ŝ − R·L = R·L(e^{e_L} − 1) + R·L e^{e_L}(e^{e_R} − 1).
+    - The first sum, over Σ (S − Ŝ), is the share in L; the second is the share in R; the remainder is noise and the
+      floor.
+- **GPU tool:** `run --round1 A|B`. Outputs go to training/outputs/three_layer/runs/<option>/<setting>/. Rounds ≥ 2
+  compile a second step (about 110 s more per process).

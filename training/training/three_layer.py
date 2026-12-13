@@ -12,19 +12,29 @@ Model (per image; I linear, as the grader loads it: ℓI = log max(I, 1), so ε 
     by 2 px (pixels of no component take the largest component label within a 5×5 ellipse; a component's own pixels
     never change). User-assisted setting: the same rule on the owner's selected SAM 2.1 segments (one class each).
   - Material term: regions with ≥ 70 % of their pixels in one component are relabelled into one group per component
-    (link_groups). Each group's anchor (the region level c of the pinball term, q = 0.95) is computed from the group's
-    eligible pixels whose S (summed over channels) is ≤ the group's 50th percentile of S (group_eligible; "≤" so that
-    a group whose S is mostly zero keeps all its zero-S pixels; in round 1, S = 0 and every pixel is kept). Outside
-    the mask components (regions not linked), the material term is as now.
+    (link_groups). Outside the groups, the material term is as now (q = 0.95, all eligible pixels).
+
+Amendment 2 (owner, 2026-12-13; registered before re-testing):
+  - Body anchor of a group: c_body = the median (per channel) of log R = ℓI′ − log L over the group's eligible pixels
+    whose Σ_ch S is ≤ the group's 50th percentile ("≤": with S mostly zero the zero-S pixels are kept; with S = 0,
+    every pixel). Used in the S step, and in the material term from round 2 on: the group's pixels in the material term
+    are those same small-S pixels, with pinball quantile 0.5 (QParamProblem), so the group's level at the optimum is
+    their median. Regions outside groups keep q = 0.95 and their solve level.
+  - Round 1, two options (round1=):
+      "A": the masked pixels (M) are left out of round 1's material term;
+      "B": round 1's smoothness weight × 10 on links with both ends in M whose arm-d link weight min(w_p, w_q) is
+           ≥ 0.5 (not relaxed); relaxed links unchanged; W = Σ w keeps arm d's value (stiffen_links);
+      "none": round 1 as arm d (the registered model; with M empty every option is arm d exactly).
+    Rounds ≥ 2 use arm d's weight and all eligible pixels (the groups restricted as above) under either option.
 
 Algorithm (decompose), alternating, K rounds (default 4), S₀ = 0:
-  round k: (1) given S_{k−1}, run the existing solver on I′ = max(I − S_{k−1}, 1) with the group eligibility above,
-           warm-started from round k − 1 (x, c by label, duals by pixel); cold in round 1, exactly as pd_fast.solve.
-           (2) given R̂·L, S_k = max(0, I − R̂·L − λ_S) inside M (per channel), 0 elsewhere.
+  round k: (1) given S_{k−1}, run the existing solver on I′ = max(I − S_{k−1}, 1) (round 1 per the option; rounds ≥ 2
+           with the body-anchor groups), warm-started from round k − 1 (x, c by label with the groups' c_body, duals
+           by pixel); cold in round 1, exactly as pd_fast.solve.
+           (2) S_k = max(0, I − exp(c)·L − λ_S) inside M (per channel), 0 elsewhere; c = c_body in a group, else the
+           region's solve level. The solve's own log R is the residual ℓI′ − log L (R·L ≡ I′), so the anchor stands
+           for the model's body reflectance. Pixels with no anchor (no eligible pixel in their region or group): S = 0.
   stop after round k if ‖S_k − S_{k−1}‖₁ ≤ 1 % of ‖S_{k−1}‖₁ (both zero counts as no change), or at k = K.
-  R̂ is the model's reflectance: exp(c_g), the anchor of the pixel's region or group. The solve's own log R is the
-  residual ℓI′ − log L, so R·L ≡ I′ by construction, and the literal "I − R·L" would be S_{k−1} itself (S would only
-  shrink by λ_S per round). Pixels whose region has no eligible pixel have no anchor: S = 0 there.
 Outputs: the last solve's L, R = I′ / L with the S it was solved on (so I = R·L + S wherever I − S ≥ 1), that S, and the
 next update S_k (information), plus one record per round:
   - the solver's objective on I′ (total, S, M, Q, E; per eligible pixel), gap, iterations;
@@ -43,6 +53,7 @@ import cv2
 import numpy as np
 import torch
 
+from . import loss as LS
 from . import pd_fast as PF
 from . import pd_param as PP
 from . import pd_solver as PD
@@ -55,6 +66,10 @@ S_PCT = 50.0
 K_ROUNDS = 4
 STOP_REL = 0.01
 EPS_I = 1.0                                          # the grader's floor: ℓI = log max(I, 1)
+Q_BODY = 0.5                                         # amendment 2: the groups' body anchor is the median
+STIFF = 10.0                                         # option B: × 10 inside M
+W_RELAXED = 0.5                                      # option B: a link is relaxed when min(w_p, w_q) < 0.5
+ROUND1 = ("none", "A", "B")
 G3 = np.ones(3) / np.sqrt(3)
 
 
@@ -163,14 +178,99 @@ def _sync(dev):
         torch.cuda.synchronize()
 
 
+class QParamProblem(PP.ParamProblem):
+    """PP.ParamProblem (kind an_bg) with a per-pixel pinball quantile: Q_BODY on the eligible pixels of body_labels (the
+    groups), q elsewhere. Objective, warm start (region order statistic at each region's own q), dual box and the gap's
+    dual repair follow; with no body label it is the parent exactly."""
+
+    def __init__(self, *args, body_labels=(), q_body=Q_BODY, **kw):
+        super().__init__(*args, **kw)
+        bl = torch.as_tensor(sorted(int(v) for v in body_labels), dtype=self.uniq.dtype, device=self.uniq.device)
+        self.isb = torch.isin(self.uniq, bl) if bl.numel() else torch.zeros_like(self.uniq, dtype=torch.bool)
+        self.q_body = float(q_body)
+        self.rq = torch.where(self.isb, torch.as_tensor(self.q_body, dtype=self.dt), torch.as_tensor(self.q, dtype=self.dt)).to(self.dt)
+        self.qv = self.rq[self.lab][:, None]
+        self.lo_v = -self.lam * self.qv
+        self.hi_v = self.lam * (1 - self.qv)
+
+    def pinball_sum(self, v):
+        u = self.b - v
+        return torch.where(u >= 0, self.qv * u, (self.qv - 1.0) * u).sum()
+
+    def warm_c(self):
+        c = LS.region_order_stat(self.b, self.lab, self.R, self.q)
+        if bool(self.isb.any()):
+            cb = LS.region_order_stat(self.b, self.lab, self.R, self.q_body)
+            c = torch.where(self.isb[:, None], cb, c)
+        return c * torch.sqrt(self.Nr)[:, None]
+
+    def repair_y2(self, y2):
+        lo, hi = self.lo_v, self.hi_v
+        s_ = torch.zeros((self.R, self.C), dtype=y2.dtype, device=y2.device).index_add_(0, self.lab, y2)
+        sp = s_[self.lab]
+        slack = torch.where(sp > 0, y2 - lo, hi - y2)
+        tot = torch.zeros_like(s_).index_add_(0, self.lab, slack)
+        frac = torch.clamp(s_.abs() / tot.clamp_min(1e-30), max=1.0)
+        return y2 - torch.sign(sp) * slack * frac[self.lab]
+
+
+def stiffen_links(P, M, factor=STIFF, w_relaxed=W_RELAXED):
+    """Option B, in place: links with both ends in M and link weight ≥ w_relaxed get weight × factor (Charbonnier α and
+    the δQ weight); relaxed links unchanged; W (P.Wsum) keeps arm d's value, so links elsewhere keep their strength.
+    Returns the number of links changed."""
+    Mt = torch.as_tensor(np.asarray(M, bool), device=P.n.device)
+    mx = Mt[:, 1:] & Mt[:, :-1] & (P.wx >= w_relaxed)
+    my = Mt[1:, :] & Mt[:-1, :] & (P.wy >= w_relaxed)
+    P.wx = torch.where(mx, P.wx * factor, P.wx)
+    P.wy = torch.where(my, P.wy * factor, P.wy)
+    P.ax = P.N * P.wx / P.Wsum
+    P.ay = P.N * P.wy / P.Wsum
+    wmax = float(torch.maximum(P.wx.max(), P.wy.max()).item()) if P.wx.numel() else 0.0
+    b2 = P.basis_norm2()
+    P.L_f = P.kq * wmax * 8 * b2 + P.ke * (1.0 if P.eta_on == "coef" else max(b2, 1.0))
+    return int(mx.sum()) + int(my.sum())
+
+
+def body_anchor(lIp, logL, eligible, groups, gcomp, S, pct=S_PCT):
+    """{group label: c_body (3,)}: the per-channel median of ℓI′ − log L over the group's eligible pixels with
+    Σ_ch S ≤ the group's pct-th percentile (all of them when S is None or zero). Groups with no eligible pixel: none."""
+    lR = np.asarray(lIp, np.float64) - np.asarray(logL, np.float64)
+    el = group_eligible(eligible, groups, gcomp, S, pct)
+    out = {}
+    for g in gcomp:
+        m = el & (groups == g)
+        if m.any():
+            out[g] = np.median(lR[m], axis=0)
+    return out
+
+
+def _step_bg_q(x, ct, yx, yy, y2, n, g3, ne, ge, idx, lab, isq, b, ax, ay, wx, wy, sc, labk, lo_p, hi_p):
+    """pd_fast._step_bg with a per-entry dual box: run with sc's box at ±inf, then clip y₂ to [lo_p, hi_p] (y₂ is the
+    step's last update, so nothing else sees the difference). With constant bounds it equals _step_bg."""
+    x, ct, yx, yy, y2 = PF._step_bg(x, ct, yx, yy, y2, n, g3, ne, ge, idx, lab, isq, b, ax, ay, wx, wy, sc, labk)
+    return x, ct, yx, yy, torch.minimum(torch.maximum(y2, lo_p), hi_p)
+
+
+_BGQ = None
+
+
+def compiled_bg_q():
+    global _BGQ
+    if _BGQ is None:
+        _BGQ = torch.compile(_step_bg_q, fullgraph=True, dynamic=False)
+    return _BGQ
+
+
 def solve_bg(Pf, Pg, s=0.25, tol=PD.TOL, cap=20000, check_every=1000, warm=None, compile_step=True):
     """pd_fast.solve("an_bg", Pf, Pg, Pg, ...) with alt_every=None and no snapshots, operation for operation, except that
     the start may be warm: warm = dict(x (2, H, W), uniq, c (R, 3), yx, yy, y2_full (H·W, 3)); c is mapped by label
     (labels not in warm keep Pg.warm_c()), y₂ by pixel (pixels not eligible before start at 0). warm=None: x = 0,
-    ct = Pg.warm_c(), y = 0, exactly as pd_fast.solve. compile_step=False runs pd_fast._step_bg uncompiled (CPU)."""
+    ct = Pg.warm_c(), y = 0, exactly as pd_fast.solve. compile_step=False runs the step uncompiled (CPU). A
+    QParamProblem with body labels runs _step_bg_q (per-pixel dual box); otherwise pd_fast._step_bg itself."""
     sigma = s / math.sqrt(Pf.normK2)
     tau = 0.99 / (Pf.L_f / 2 + Pf.normK2 * sigma)
-    lo, hi = -Pf.lam * Pf.q, Pf.lam * (1 - Pf.q)
+    perpix = isinstance(Pf, QParamProblem) and bool(Pf.isb.any())
+    lo, hi = (-math.inf, math.inf) if perpix else (-Pf.lam * Pf.q, Pf.lam * (1 - Pf.q))
     dev = Pf.n.device
     x = torch.zeros((2, Pf.H, Pf.W), dtype=Pf.dt, device=dev)
     ct = Pg.warm_c().to(Pf.dt)
@@ -182,6 +282,10 @@ def solve_bg(Pf, Pg, s=0.25, tol=PD.TOL, cap=20000, check_every=1000, warm=None,
         yx = torch.as_tensor(warm["yx"], dtype=Pf.dt, device=dev).clone()
         yy = torch.as_tensor(warm["yy"], dtype=Pf.dt, device=dev).clone()
         y2 = torch.as_tensor(warm["y2_full"], dtype=Pf.dt, device=dev)[Pf.idx].clone()
+        if perpix:
+            y2 = torch.minimum(torch.maximum(y2, Pf.lo_v), Pf.hi_v)
+        else:
+            y2 = torch.clamp(y2, lo, hi)
         wu = np.asarray(warm["uniq"], np.int64)
         nu = Pg.uniq.cpu().numpy()
         pos = np.searchsorted(wu, nu)
@@ -191,7 +295,15 @@ def solve_bg(Pf, Pg, s=0.25, tol=PD.TOL, cap=20000, check_every=1000, warm=None,
         c0[hit] = np.asarray(warm["c"], np.float64)[pos_c[hit]]
         ct = (torch.as_tensor(c0, dtype=torch.float64, device=dev) * torch.sqrt(Pg.Nr)[:, None]).to(Pf.dt)
     data, pad, crop = PF.padded_bg(Pf, tau, sigma, lo, hi)
-    f = PF.compiled_bg() if compile_step else PF._step_bg
+    if perpix:
+        Np = data[2].shape[0]
+        lo_p = torch.zeros((Np, 1), dtype=Pf.dt, device=dev)
+        hi_p = torch.zeros((Np, 1), dtype=Pf.dt, device=dev)
+        lo_p[:Pf.N], hi_p[:Pf.N] = Pf.lo_v, Pf.hi_v
+        data = data + (lo_p, hi_p)
+        f = compiled_bg_q() if compile_step else _step_bg_q
+    else:
+        f = PF.compiled_bg() if compile_step else PF._step_bg
     step = lambda st: f(*st, *data)
     st = pad(x, ct, yx, yy, y2)
     tc = time.time()
@@ -223,40 +335,60 @@ def solve_bg(Pf, Pg, s=0.25, tol=PD.TOL, cap=20000, check_every=1000, warm=None,
 
 
 # ---------------------------------------------------------------- the alternation
-def decompose(lI, n, w, regions, eligible, comp, lam_S, *, q, lam, delta, eta, s=0.25, tol=PD.TOL, cap=20000,
+def decompose(lI, n, w, regions, eligible, comp, lam_S, *, q, lam, delta, eta, round1="none", s=0.25, tol=PD.TOL, cap=20000,
               K=K_ROUNDS, stop_rel=STOP_REL, device="cpu", compile_step=None, check_every=1000, log=None):
-    """lI, n: (H, W, 3); w (H, W); regions (H, W) int; eligible (H, W) bool; comp (H, W) int (0 = outside M).
-    lam_S: one value → one result dict(log_R, log_L, S (the S of the last solve), S_next, log_R_hat, groups, rounds,
-    ...). A sequence of values → {λ_S: result} plus "round1": round 1 (S = 0) does not depend on λ_S, so it is solved
-    once and each λ_S branches from it (its round-1 record is the shared solve with that λ_S's S update)."""
+    """lI, n: (H, W, 3); w (H, W); regions (H, W) int; eligible (H, W) bool; comp (H, W) int (0 = outside M);
+    round1 in ROUND1. lam_S: one value → one result dict(log_R, log_L, S (the S of the last solve), S_next, log_R_hat,
+    groups, rounds, ...). A sequence → {λ_S: result} plus "round1": round 1 (S = 0) does not depend on λ_S, so it is
+    solved once and each λ_S branches from it."""
+    if round1 not in ROUND1:
+        raise ValueError(f"round1 {round1!r} not in {ROUND1}")
     dev = torch.device(device)
     compile_step = (dev.type == "cuda") if compile_step is None else compile_step
     lI = np.asarray(lI, np.float64)
     I = np.exp(lI)                                           # = max(I, 1) as loaded
     comp = np.asarray(comp)
     M = comp > 0
+    eligible = np.asarray(eligible, bool)
     groups, assign, gcomp = link_groups(regions, comp)
     nT = np.asarray(n).transpose(2, 0, 1)
     n64 = np.asarray(n, np.float64)
 
     def solve_round(S, warm, first):
         lIp = np.log(np.maximum(I - S, EPS_I))
-        el = group_eligible(eligible, groups, gcomp, None if first else S)
+        if first:
+            el = eligible & ~M if round1 == "A" else eligible.copy()
+            body = ()
+        else:
+            el = group_eligible(eligible, groups, gcomp, S)
+            body = tuple(gcomp)
         args = (lIp.transpose(2, 0, 1), nT, w, groups, el, q, lam, delta, eta)
-        Pf = PP.ParamProblem(*args, kind="an_bg", device=dev, dtype=torch.float32)
-        Pg = PP.ParamProblem(*args, kind="an_bg", device=dev)
+        cls = (lambda *a_, **k_: QParamProblem(*a_, body_labels=body, **k_)) if body else PP.ParamProblem
+        Pf = cls(*args, kind="an_bg", device=dev, dtype=torch.float32)
+        Pg = cls(*args, kind="an_bg", device=dev)
+        n_stiff = None
+        if first and round1 == "B":
+            n_stiff = stiffen_links(Pf, M)
+            stiffen_links(Pg, M)
         r = solve_bg(Pf, Pg, s=s, tol=tol, cap=cap, check_every=check_every, warm=warm, compile_step=compile_step)
         ob = Pg.objective(r["x"], r["ct"])
         x64 = r["x"].cpu().numpy()
         logL = x64[0][..., None] * n64 + x64[1][..., None] * G3
         uniq = Pg.uniq.cpu().numpy()
         c = Pg.c_from_ct(r["ct"]).cpu().numpy()
-        Rhat, has = anchor_map(groups, uniq, c)
+        cb = body_anchor(lIp, logL, eligible, groups, gcomp, None if first else S)
+        lab_all = np.array(sorted(set(uniq.tolist()) | set(cb)), np.int64)
+        c_all = np.zeros((len(lab_all), 3))
+        c_all[np.searchsorted(lab_all, uniq)] = c
+        for g, v in cb.items():
+            c_all[np.searchsorted(lab_all, g)] = v
+        Rhat, has = anchor_map(groups, lab_all, c_all)
         y2f = torch.zeros((Pg.H * Pg.W, 3), dtype=r["y2"].dtype, device=dev)
         y2f[Pg.idx] = r["y2"]
-        return dict(S=S, lIp=lIp, el=el, logL=logL, x64=x64, uniq=uniq, c=c, Rhat=Rhat, has=has, ob=ob, N=Pg.N, R=Pg.R,
+        return dict(S=S, lIp=lIp, el=el, logL=logL, x64=x64, uniq=uniq, c=c, c_body={int(g): v.tolist() for g, v in cb.items()},
+                    Rhat=Rhat, has=has, ob=ob, N=Pg.N, R=Pg.R, n_stiff=n_stiff, n_masked_out=int((eligible & M & ~el).sum()) if first else None,
                     solve={k_: r[k_] for k_ in ("it", "converged", "seconds", "compile_seconds")} | dict(gap_rel=r["gap"]["rel"]),
-                    warm=dict(x=r["x"], uniq=uniq, c=c, yx=r["yx"], yy=r["yy"], y2_full=y2f), was_warm=warm is not None)
+                    warm=dict(x=r["x"], uniq=lab_all, c=c_all, yx=r["yx"], yy=r["yy"], y2_full=y2f), was_warm=warm is not None)
 
     def finish(sr, k, lam_S):
         S = sr["S"]
@@ -264,8 +396,9 @@ def decompose(lI, n, w, regions, eligible, comp, lam_S, *, q, lam, delta, eta, s
         ch = rel_change(S_new, S)
         resid = (I - np.exp(sr["Rhat"] + sr["logL"]) - S_new)[M & sr["has"]]
         ob = sr["ob"]
-        rec = dict(round=k, warm=sr["was_warm"], **sr["solve"], N=sr["N"], R=sr["R"],
-                   solver=dict(total=ob["total"], S=ob["S"], M=ob["M"], Q=ob["Q"], E=ob["E"]),
+        rec = dict(round=k, warm=sr["was_warm"], **sr["solve"], N=sr["N"], R=sr["R"], round1=round1 if k == 1 else None,
+                   n_links_stiffened=sr["n_stiff"], n_masked_px_left_out=sr["n_masked_out"],
+                   solver=dict(total=ob["total"], S=ob["S"], M=ob["M"], Q=ob["Q"], E=ob["E"]), c_body=sr["c_body"],
                    S_l1_used=float(S.sum()), J=ob["total"] + float(lam_S) * float(S.sum()) / sr["N"],
                    S_step_objective=0.5 * float((resid ** 2).sum()) + float(lam_S) * float(S_new.sum()),
                    S_l1_next=float(S_new.sum()), S_px_next=int((S_new.sum(-1) > 0).sum()), S_rel_change=ch)
@@ -274,7 +407,7 @@ def decompose(lI, n, w, regions, eligible, comp, lam_S, *, q, lam, delta, eta, s
         return S_new, ch, rec, out
 
     def common(out, rounds, lam_S):
-        out.update(groups=groups, assign=assign, group_comp=gcomp, M=M, rounds=rounds, lam_S=float(lam_S),
+        out.update(groups=groups, assign=assign, group_comp=gcomp, M=M, rounds=rounds, lam_S=float(lam_S), round1=round1,
                    stopped="S change" if rounds[-1]["S_rel_change"] <= stop_rel else "K")
         return out
 
@@ -298,7 +431,8 @@ def decompose(lI, n, w, regions, eligible, comp, lam_S, *, q, lam, delta, eta, s
         return results[lams[0]]
     r1 = finish(sr1, 1, lams[0])[3]
     r1["S_next"] = None
-    results["round1"] = common(r1, [dict(round=1, **sr1["solve"], N=sr1["N"], R=sr1["R"], S_rel_change=0.0)], 0.0)
+    results["round1"] = common(r1, [dict(round=1, round1=round1, **sr1["solve"], N=sr1["N"], R=sr1["R"], n_links_stiffened=sr1["n_stiff"],
+                                         n_masked_px_left_out=sr1["n_masked_out"], S_rel_change=0.0)], 0.0)
     return results
 
 

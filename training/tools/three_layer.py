@@ -5,7 +5,7 @@ images only; nothing is written under <Project>/pipeline_study/ (it is only read
     training/run_cpu.sh tools/three_layer.py noise                       # noise level of the 13 glossy train images (λ_S grid)
     training/run_cpu.sh tools/three_layer.py masks --setting automatic   # DMS46 component maps
     training/run_cpu.sh tools/three_layer.py masks --setting user        # the owner's surface masks (gated, see below)
-    training/run.sh     tools/three_layer.py run --setting automatic|user [--stems ...]   # GPU
+    training/run.sh     tools/three_layer.py run --round1 A|B --setting automatic|user [--stems ...]   # GPU
 
 Mask settings (amendment 1):
   automatic       DMS46 {Glass, Metal, Mirror} (phase8j/ext/dms46/<stem>.npz "label"), per class 8-connected components
@@ -22,8 +22,11 @@ settings (λ_m 1, q 0.95, δ 1e-4, η 1e-6, s 0.25, tol PD.TOL, cap 20,000 per r
 λ_S grid: k · σ̂ with k ∈ {1, 2, 4} (k = 2 primary), σ̂ = the image's noise level (sigma_hat: median over channels of
 TL.noise_sigma on the pixels with 1 < I < 65000 in every channel). Round 1 is solved once per image and setting and
 shared by the λ_S values. Outputs:
-  outputs/three_layer/runs/<setting>/round1/<stem>/          (S = 0, mask groups only)
-  outputs/three_layer/runs/<setting>/k<k>/<stem>/             <stem>_three_layer.npz, <stem>_R/L/S.tiff, <stem>_three_layer.json
+Amendment 2: round-1 option --round1 A (masked pixels out of round 1's material term) or B (× 10 smoothness inside M
+on unrelaxed links in round 1); the groups' body anchor is the median of their small-S pixels (S step, and material
+term from round 2 on).
+  outputs/three_layer/runs/<round1>/<setting>/round1/<stem>/          (S = 0 and the round-1 option, mask groups only)
+  outputs/three_layer/runs/<round1>/<setting>/k<k>/<stem>/             <stem>_three_layer.npz, <stem>_R/L/S.tiff, <stem>_three_layer.json
 """
 
 import argparse
@@ -221,8 +224,8 @@ def k_dir(k):
     return f"k{k:g}"
 
 
-def done(out, setting, stem, lams):
-    ds = [out / setting / k_dir(v) / stem / f"{stem}_three_layer.json" for v in lams] + [out / setting / "round1" / stem / f"{stem}_three_layer.json"]
+def done(out, stem, lams):
+    ds = [out / k_dir(v) / stem / f"{stem}_three_layer.json" for v in lams] + [out / "round1" / stem / f"{stem}_three_layer.json"]
     return all(p.exists() and json.loads(p.read_text()).get("status") == "completed" for p in ds)
 
 
@@ -241,10 +244,10 @@ def cmd_run(a):
     check_stems(stems)
     ks = [float(v) for v in (a.k or K_SIGMA)]
     PS, arm, flag = arm_d()
-    out = Path(a.out)
+    out = Path(a.out) / a.round1 / a.setting
     gi = git_info()
     for stem in stems:
-        if done(out, a.setting, stem, ks):
+        if done(out, stem, ks):
             print(f"{stem}: done", flush=True)
             continue
         t0 = time.time()
@@ -254,16 +257,16 @@ def cmd_run(a):
             lI, img = load_rgb_I(stem)
             sig = sigma_hat(np.exp(lI))
             lams = [k * sig for k in ks]
-            res = TL.decompose(lI, li["n"], li["w"], li["regions"], li["eligible"], comp, lams, q=Q, lam=1.0, delta=DELTA, eta=ETA,
+            res = TL.decompose(lI, li["n"], li["w"], li["regions"], li["eligible"], comp, lams, q=Q, lam=1.0, delta=DELTA, eta=ETA, round1=a.round1,
                                s=S_STEP, tol=PD.TOL, cap=a.cap, K=a.K, device="cuda",
                                log=lambda m: print(f"{stem} {a.setting} {m}", flush=True))
             base = dict(stem=stem, status="completed", setting=a.setting, setting_name=SETTING_NAME[a.setting], arm=ARM_D,
                         arm_file=arm["_path"], arm_sha256=arm["_sha256"], flag=flag, inputs=prov, image=str(img), image_sha256=CM.sha256(img),
                         mask=mprov, model="an_bg", lam=1.0, q=Q, delta=DELTA, eta=ETA, s=S_STEP, tol=PD.TOL, cap=a.cap, K=a.K,
-                        sigma_hat=sig, stop_rel=TL.STOP_REL, link_frac=TL.LINK_FRAC, s_pct=TL.S_PCT, git=gi, env=CM.env_record("torch"))
+                        sigma_hat=sig, round1=a.round1, q_body=TL.Q_BODY, stiff=TL.STIFF, w_relaxed=TL.W_RELAXED, stop_rel=TL.STOP_REL, link_frac=TL.LINK_FRAC, s_pct=TL.S_PCT, git=gi, env=CM.env_record("torch"))
             for key, r in res.items():
                 kk = None if key == "round1" else ks[lams.index(key)]
-                d = out / a.setting / ("round1" if key == "round1" else k_dir(kk)) / stem
+                d = out / ("round1" if key == "round1" else k_dir(kk)) / stem
                 TL.write_outputs(d, stem, r)
                 rec = base | dict(k_sigma=kk, primary=(kk == K_PRIMARY), lam_S=r["lam_S"], rounds=r["rounds"], stopped=r["stopped"], n_rounds=len(r["rounds"]),
                                   linked_regions=len(r["assign"]), groups=len(r["group_comp"]), mask_px=int(r["M"].sum()),
@@ -276,7 +279,7 @@ def cmd_run(a):
         except SystemExit:
             raise
         except Exception:
-            d = out / a.setting / "_failed"
+            d = out / "_failed"
             d.mkdir(parents=True, exist_ok=True)
             (d / f"{stem}.json").write_text(json.dumps(dict(stem=stem, status="failed", error=traceback.format_exc()), indent=1))
             print(f"{stem} {a.setting}: FAILED", flush=True)
@@ -291,6 +294,7 @@ def main():
     m.add_argument("--stems", nargs="*")
     r = sp.add_parser("run")
     r.add_argument("--setting", choices=SETTINGS, required=True)
+    r.add_argument("--round1", choices=("A", "B"), required=True)
     r.add_argument("--stems", nargs="*")
     r.add_argument("--k", nargs="*", type=float, help="multiples of σ̂ (default the registered 1 2 4)")
     r.add_argument("--cap", type=int, default=CAP)
