@@ -10168,3 +10168,8 @@ confirmation.
 - **Every output's SHA-256** (501 files): `training/pipeline_study_sha/regionvars12.sha256`, whose own SHA-256 is
   `7c289f9213ef4f87d94240049682d52e4f2ecc36143d81d4374895807f69610e`.
 - **Next:** the late variants (amendment 11), started 13:16:54; then step 3 if `regionvars60.json` appears, or step 4.
+- **Late variants solved** (13:16–13:30, clean commit 7042a74). 24 / 24, no failures, none above G:
+  - v2b_cand_c0.10_a200_g0.7: 2 gap stops, median gap 3.0e-3, max 2.5e-2;
+  - v2b_cand_c0.15_a200_g0.7: 2 gap stops, median 3.0e-3, max 2.6e-2.
+  - **Every output's SHA-256** (101 files): `training/pipeline_study_sha/regionvars12_late.sha256`, whose own
+    SHA-256 is `3f254d3e1e4301d90a096ecca8fb549432636e06e773900d40049fb1aa7d3365`.
