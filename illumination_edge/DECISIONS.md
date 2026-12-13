@@ -12550,6 +12550,51 @@ confirmation.
   - **The first-derivative runs of the two carried weights** (Stage 1 solves at the cap) are reported beside them as
     information. They are not at matched convergence, so they are not ranked against the converged terms.
   - **Stage rule** among the ranked Stage 2 configurations: top two, plus a third within 0.5 points.
+
+## 2026-12-12: Pipeline study, Stage 3 pre-screen at pair level: every geometry option relaxes material pairs far more than shadow pairs; the i-vs-m AUC falls for every arm × option (CI excluding 0); no option is flagged under 1 % (INFORMATION ONLY; changes nothing in Stage 3; branch pipeline-study)
+
+- **Registration:** bb8bcb2 (METRICS.md "Addendum: Stage 3 pre-screen at pair level"), committed before computing.
+  Run while the GPU session solved the Stage 1 expansion, with 4 workers, in 75 s.
+- **Inputs:** arms c, d, e, f × geometry none / depth / depthfold / full on the 60 train images.
+  - Pairs (annotations-v1.1): i 2,275, m 1,980, b 398, s 1,078, d 723.
+  - The combined weights equal the all80 bundles' w (c, d, e on 3 images × 4 options).
+- **Newly relaxed beyond the weight alone (train; share of the type's pairs, ρ 0.10 / 0.30 / 0.50):**
+  | arm | option | i | m | b | s | d |
+  |---|---|---|---|---|---|---|
+  | c | depth | 0.1 / 0.1 / 0.3 | 1.5 / 2.6 / 3.9 | 0.5 / 1.5 / 2.0 | 1.3 / 1.2 / 1.6 | 0.0 / 0.3 / 1.1 |
+  | c | depthfold | 0.3 / 0.4 / 1.0 | 3.3 / 5.8 / 8.5 | 0.5 / 1.5 / 2.3 | 7.9 / 7.6 / 6.8 | 2.1 / 2.4 / 3.5 |
+  | c | full | 0.5 / 0.8 / 1.8 | 7.3 / 11.8 / 18.1 | 1.3 / 2.5 / 4.0 | 21.6 / 22.1 / 20.5 | 4.7 / 4.4 / 5.7 |
+  | d | depth | 0.0 / 0.1 / 0.3 | 1.2 / 4.0 / 5.3 | 0.3 / 1.3 / 2.3 | 0.9 / 1.3 / 1.8 | 0.1 / 0.3 / 2.8 |
+  | d | depthfold | 0.0 / 0.5 / 1.4 | 2.1 / 8.6 / 13.4 | 0.3 / 1.8 / 3.5 | 4.1 / 7.6 / 7.7 | 1.2 / 2.4 / 6.9 |
+  | d | full | 0.1 / 1.1 / 2.9 | 4.7 / 17.8 / 27.5 | 0.5 / 3.0 / 6.3 | 13.2 / 23.2 / 23.3 | 2.5 / 5.3 / 11.5 |
+  | e | depth | 0.2 / 0.5 / 0.6 | 3.4 / 5.5 / 6.2 | 1.5 / 2.3 / 3.3 | 1.8 / 2.1 / 2.2 | 0.4 / 1.9 / 3.5 |
+  | e | depthfold | 0.6 / 1.9 / 3.2 | 7.5 / 12.9 / 15.3 | 1.8 / 4.8 / 7.3 | 6.7 / 9.3 / 8.1 | 1.0 / 4.7 / 8.3 |
+  | e | full | 1.3 / 3.6 / 5.9 | 14.7 / 25.4 / 30.3 | 2.5 / 6.5 / 12.3 | 17.8 / 24.3 / 23.8 | 1.4 / 6.9 / 12.4 |
+  | f | depth | 0.5 / 0.4 / 0.4 | 5.5 / 5.5 / 4.8 | 3.5 / 3.0 / 2.5 | 2.2 / 1.7 / 1.6 | 1.4 / 1.1 / 1.0 |
+  | f | depthfold | 1.5 / 1.3 / 1.4 | 13.8 / 13.9 / 12.5 | 7.0 / 7.0 / 6.5 | 9.5 / 8.4 / 7.0 | 4.8 / 4.8 / 4.1 |
+  | f | full | 3.9 / 3.7 / 3.6 | 28.1 / 27.2 / 25.4 | 10.1 / 10.3 / 10.1 | 25.8 / 24.2 / 21.0 | 8.9 / 8.0 / 7.1 |
+  - Geometry newly relaxes **m pairs 5–30× as often as i pairs** in every combination. s and d pairs are hit too
+    (full: s 13–26 %).
+- **ΔAUC (i vs m, train; combination − weight alone):**
+  - depth: −0.020 (f) to −0.050 (e);
+  - depthfold: −0.022 (f) to −0.079 (e);
+  - full: −0.094 (f) to −0.200 (e).
+  - Every CI excludes 0. AUC alone: c 0.829, d 0.858, e 0.834, f 0.769.
+  - The drop is larger in the 38 (full: −0.19 to −0.34) than in the 42 (−0.07 to −0.15).
+- **Δ m false relaxation at the candidate's train i recall (r0 0.928):**
+  - c: +0.038 / +0.063 / +0.126 (depth / depthfold / full);
+  - d: +0.048 / +0.111 / +0.225;
+  - e: +0.040 / +0.076 / +0.157.
+  - Every CI is above 0.
+  - **f: n/a.** f's i recall at any relaxation > 0 is 0.912, below r0, so the matched threshold would be 0 (the first
+    run printed a degenerate 1.000; the tool now reports n/a).
+- **1 % flag:** no option is flagged (under 1 % of every type at all three ρ). The only row under 1 % of every type is
+  d + depth in the 38 at ρ 0.10 (i 0.0, m 0.2, b 0.0, s 0.5, d 0.0 %). It is not flagged at 0.30 or 0.50.
+- **Reading (information only):** at pair level the geometry options add relaxation mostly where material edges are,
+  and least for depth alone. This changes nothing in Stage 3 unless the owner says so.
+- **Outputs** (edge_pipeline/outputs/pipeline_study/geom_prescreen/; SHA-256 prefixes): results.json
+  `e08f5801874140cb9440`, tables.md `5fdd8597f2ff11eb5789`, pair_values.npz `6a44419005c26eb02ae2`, pair_meta.json
+  `f3f13c902b96f2675db3`.
 - **Outputs** (<Project>/pipeline_study/eval/; SHA-256 prefixes):
   - stage1/: results.json `f7be5b4edf2b248c443b`, rows.json `05e103707f0e020abc98`, tables.md `c0eadc1e84206eb9fd23`,
     panels/taiwei_cui_075.png `caf582ec773c11b362e8`;
