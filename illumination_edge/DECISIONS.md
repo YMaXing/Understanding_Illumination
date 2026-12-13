@@ -11639,3 +11639,40 @@ confirmation.
   - edge_pipeline/outputs/ceiling2_regions/: results.json `aea5e665ae09f10378db`, tables.md `c6d7e2560fe6f75d745d`,
     timing.json `fbb846332b041cb4713e` (6 arms × 80 in 5.0 min).
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Ceiling contour integration: registration (owner): contour voting (48 settings), dense subtraction and stripe-filled regions with tier-2 linking on top for the top three, Stage 4 gate; before any labelled computation (DIAGNOSTIC, DEVELOPMENT DATA; branch ceiling-contour)
+
+- **Session:** the optional research CPU session of the pipeline study. A CPU prep session and a GPU optimum session run at
+  the same time. Machine at the start: 32 cores, load average 2.7, 29 GB of 31 GB memory free. **At most 4 workers.**
+- **Branch:** ceiling-contour in worktree ../codebase-contour, cut from sobel-base 1f7c5c2 (ceiling v2 results).
+  - Input links as the other sobel-base worktrees: top-level metrics, image_data and log_chromaticity; edges/.venv;
+    geometry/dedicated inputs.
+  - illumination_edge/outputs and edge_pipeline/outputs are real folders whose entries link to codebase-sobel's.
+  - region_linking and region_linking2 are linked read-only from ../codebase-linking.
+  - edge_pipeline/material_linking.py, tools/region_linking.py and tools/region_linking2.py are checked out unchanged
+    from region-linking 6ed5b16.
+- **Registered:** METRICS.md "Ceiling contour integration: contour voting, stripe filling and regions".
+- **Owner grid:** ceiling setting {A, B, C} × ω {20°, 40°} × g {0, 2} × v {0.3, 0.5} × L_c {10, 20} = 48; A_s {50, 200};
+  cannot-link {off, on}.
+- **Owner gate:** region net with linking > 0 with CI excluding 0 against the region candidate + linking, or subtraction
+  net > 0 with CI excluding 0 against the discrete candidate, on val without 084, for the train choice.
+- **Choices of mine, registered:**
+  - **Links:** orientation by the k = 7 e_angle, mod π. Gap links (Chebyshev 2 to g + 1) also need the displacement
+    within ω of both tangents, so a thin band's two edges are not bridged.
+  - **Contour:** a connected component (branching allowed). Length = its number of centres. Vote denominator = all
+    its centres.
+  - **Pair call:** a voted-mask pixel within 2 px of at7. Reference rows use the same rule: raw dense calls and v2 ridge
+    masks, plus v2's point calls.
+  - **Stripe contour:** a material contour on which bright bands make up ≥ half of the called centres.
+  - **Stripe fill:** at its bright-band centres with uncensored W and the band within 2 px. Cross segments t ∈ [t_lo,
+    t_hi] at 0.5 px steps; 3 × 3 closing; holes filled; components ≥ A_s.
+  - **Carving:** stripe regions get new labels; the rest of each region keeps its label.
+  - **Region arm:** the C-into-occlusion rebuild (ceiling v2's mechanism) plus carving. Information arms: C only, and
+    stripes only.
+  - **Cannot-link:** stripe/non-stripe distances set to 1000 before the average linkage.
+  - **Gate choice:** the highest train net among the 12 registered linked arms, and among the 3 subtraction masks.
+  - **Bundles on a pass:** region bundles always (the passing region arm, or that setting's best train region arm if only
+    the subtraction route passes); material mask bundles only if the subtraction route passes.
+- **Label-free dense calls started before this commit:** the ceiling v2 rule at every edge centre for A, B and C, at
+  4 workers. No annotation is read by that step.
+- **Nothing is adopted. Stop and report.**
