@@ -13357,3 +13357,16 @@ confirmation.
   - screen12 flags: manifests `d975dd4f…` (δχ 0.10), `4cdd4c32…` (δχ 0.15).
   - **ready/regionvars12_late.json**, SHA-256 `ada0524a8f687bd70c78128c81106b3cdbdcf888fe781dc3103eceb9d016656a`: 2
     variants × 12 = 24 solves.
+
+## 2026-12-13: Pipeline study, Stage 6 hold released (owner; INSTRUCTION, before C's choice and before any val grade; branch pipeline-study)
+
+- **Owner:** write ready/stage6.json as soon as C's final region choice is committed, without waiting for the owner.
+  C's decision is reported in the same message as the hand-off.
+- **stage6.json** follows D (33b5d49, b3547d2):
+  - the final pipeline: d first derivative, geometry none, C's region arm, on the 20 val images; configuration 3 from
+    its stored 20k batch solves;
+  - then the information rows, never selectable: c and e first derivative, d + mix, the region candidate if it is
+    not the final arm, and frozen regions if the final arm is not frozen;
+  - bundle ids, all80 manifest hashes, loss term and solver, and the stability rule for any solve that stops above G.
+  - Its SHA-256 goes in DECISIONS.md.
+- Stage 6 is evaluated when its solves land, then committed; then stop.
