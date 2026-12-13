@@ -11676,3 +11676,143 @@ confirmation.
 - **Label-free dense calls started before this commit:** the ceiling v2 rule at every edge centre for A, B and C, at
   4 workers. No annotation is read by that step.
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Ceiling contour integration results: the subtraction route passes (C_w40_g0_v0.3_L10, val without 084 +3.3 [+0.8, +5.9]); the region route does not (train choice −1.3 [−6.1, +4.1]); stripes split the 075 painted lines but over-segmentation cancels the gain; bundles handed to Stage 4 (ready/ceiling_contour__all80.json); nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch ceiling-contour)
+
+- **Code:**
+  - edges/contour_vote.py and edges/tests/test_contour_vote.py (7 tests pass);
+  - illumination_edge/contour_run.py;
+  - edge_pipeline/tools/contour_regions.py.
+  - Commits: 8e2cfb7 (registration), 9060fcc and 8ce1849 (code).
+- **Resources:** 32 cores; load average 2.7 at the start and about 5 during the runs. At most 4 workers throughout.
+  - Dense calls: 40.1 min (median about 105 s per image).
+  - Contours: 0.6 min. Rebuilds: 7.4 min. Carving and linking: 2.3 min.
+  - The time-one estimate for the region stage was 10 min (well under 2 h), so both A_s were run.
+- **Gates:**
+  - **Dense:** at the 5,740 of 5,991 pair points (95.8 %) that are edge centres, the dense calls equal ceiling v2's
+    Stage 1 calls for A, B and C (0 mismatches).
+  - **Subtraction:** with an empty mask, the candidate's illum is rebuilt on all 80.
+  - **Linking parity:** the candidate + the winner reproduces branch A's stored groups on all 80, and its train readouts
+    equal branch A's.
+  - **Manifests:** every label-free output (dense, contours, masks, stripes, maps and groups) was hashed before the
+    readout that uses it.
+- **Contours** (label-free; medians per image):
+  - ω 20°, g 0: 72k contours, 3.2k of length ≥ 10 (31 % of the centres).
+  - ω 40°, g 0: 31k contours, 5.9k ≥ 10 (66 %).
+  - ω 40°, g 2: one texture maze of up to 62k centres; 91 % of the centres lie on contours ≥ 10.
+- **Stage 1, the 48 settings** (illumination_edge/outputs/ceiling_contour/tables.md):
+  - **Top three** (train score): **B_w40_g0_v0.3_L10, C_w40_g0_v0.3_L10, A_w40_g0_v0.3_L10**.
+  - Missed m caught / i called / score, train (val without 084; val):
+    - B: 29.8 / 7.3 / +22.5 [+13.8, +29.5] (23.2 / 4.1 / **+19.1 [+9.7, +28.7]**; +20.7);
+    - C: 26.7 / 5.6 / +21.2 (21.5 / 3.4 / **+18.1**; +19.7);
+    - A: 26.7 / 5.6 / +21.1 (23.2 / 4.3 / **+18.9**; +20.5).
+    - The 42: +20.8 to +22.8. The 38: +18.2 to +20.5.
+  - **Factors:**
+    - v 0.3 beats 0.5 everywhere. 0.5 halves i called (2–3 %) but also halves the catch (14–17 %).
+    - ω 40° with g 0 is best. g 2 at ω 40° collapses (+4 to +8): texture mazes dilute the vote.
+    - L_c 10 is slightly above L_c 20.
+  - **References** (train; val without 084):
+    - v2 point calls A / B / C: +18.1 / +17.3 / +17.2 (+10.8 / +12.0 / +10.9);
+    - raw dense calls with the 2 px rule: +24.8 / +22.4 / +22.5 (+19.9 / +19.4 / +17.6);
+    - v2 ridge masks L 10 with the 2 px rule: +9.8 to +11.4 (+5.3 to +5.5).
+  - **Most of the pair-level gain over v2's point calls comes from the 2 px rule, not from the vote.** Raw dense calls
+    score as high or higher. The vote keeps far more than the ridge filter: L 10 catches 12–14 % of missed m, the top
+    three 27–30 %.
+- **Subtraction against the discrete candidate** (net pp; train / **val − 084** / val):
+  - B: +3.5 [−0.0, +7.0] / **+3.0 [+0.2, +5.7]** / +2.9.
+  - **C: +3.9 [+1.0, +7.1] / +3.3 [+0.8, +5.9] / +3.1.**
+  - A: +3.8 [+0.7, +6.8] / **+3.0 [−0.2, +6.2]** / +2.9.
+  - The gain is all on the m side, and it costs i recall: C on val − 084 has Δ i recall −2.6 [−4.3, −1.1] and Δ m false
+    relaxation −5.9 [−8.8, −3.2]. On train: −4.2 and −8.0.
+  - The 42: +2.4 to +3.1. The 38: +4.6 to +5.5. Glossy: +2.5 to +4.0. Not glossy: +3.2 to +4.3.
+  - Thin-shadow i pairs erased: 9–12 of 294 (train) and 3–5 of 98 (val − 084).
+  - Mask sizes: C 10.4k–14.1k centres per image; 1.6k–1.9k illum pixels removed.
+  - 084 groups unchanged: wall cast shadow i relaxed 0.67 in all.
+  - **Subtraction route: C (best train net), val − 084 +3.3 [+0.8, +5.9]: passes.**
+- **Stripes** (label-free; medians per image): 248–344 stripe contours of 326–458 material contours; 15k–20k stripe
+  pixels. Stripe regions per image: 63–86 at A_s 50, 11–12 at A_s 200.
+- **Regions** (edge_pipeline/outputs/ceiling_contour_regions/tables.md; net = Δ m sep + Δ i tog, pp; val − 084, with
+  linking against candidate + linking). The candidate has 247 regions per image.
+  - **Registered arms (rebuild with C + stripes):**
+    - + linking: −1.5 to +0.8 on val − 084; CIs about ±5.
+    - unlinked against the candidate: −1.6 to +0.7.
+    - Regions per image rise to 344–438. Lit-lit falls from 86 to 79–81 and same-material from 38 to 28–32.
+  - **C only** (information): −1.2 to +1.0 unlinked, −1.4 to +1.3 linked.
+  - **Stripes only** (information):
+    - train: +0.8 to +1.3 against the candidate (CIs above 0) and +2.6 to +3.1 against candidate + linking unlinked;
+    - val − 084: −1.0 to −1.5 (unlinked) and −0.1 to −1.5 (linked).
+  - **Cannot-link:** on is at most about 1 pp from off, either way.
+  - The 42 and the 38 (linked registered arms): −1.2 to +0.9.
+  - **Region route:** train choice **A_w40_g0_v0.3_L10__As50+link_cl1**, train +1.2 [−1.4, +3.7], val − 084
+    **−1.3 [−6.1, +4.1]**, val −0.8. **It does not pass.**
+  - Linking itself: candidate + linking against the candidate is −1.8 on train and −0.1 on val − 084 for this net. Its
+    score was positive in branch A.
+- **Gate outcome:** the subtraction route passes; the region route does not. As registered, the bundles were written:
+  - **Region bundles:** the passing setting's best train region arm, C_w40_g0_v0.3_L10__As50+link_cl0 (val − 084
+    +0.2 [−5.6, +5.9] against candidate + linking). **Not gated.**
+  - **Material mask bundles:** C, m1', illum for C_w40_g0_v0.3_L10.
+  - Format: the linking winner bundles, plus region/carved, region/stripe_labels and meta.groups.stripes.
+  - **Load check:** training.matinputs.read on 075, 070 and adke_neel_054 (env hash checked); the regions equal
+    group_ids.
+  - **Source manifest:** edge_pipeline/outputs/ceiling_contour_regions/bundles/manifest_sha256.txt, sha256
+    `e692181b61474aa3f464dd94c71142979d3a268a9479cd609271c802edcddd1f` (240 files).
+  - **Hand-off** (<Project>/pipeline_study, following its README's bundle-id convention instead of the registered
+    folder name ceiling_contour__all80):
+    - bundles/ceiling_contour/ (the region bundles; bundle id ceiling_contour);
+    - bundles/ceiling_contour__material/ (the masks; not loss bundles, so the weight export has to turn illum into w);
+    - manifests/ceiling_contour__all80.json, sha256
+      `53112e2dc723ae278f5e6761b8dd67c4c7d3f712124b5b2c9434d3af613135d5`;
+    - ready/ceiling_contour__all80.json, naming the routes, the setting, the region arm with its "not gated" note,
+      and commit 8ce1849.
+- **Spot checks** (crops: edge_pipeline/outputs/ceiling_contour_regions/crops/, 16; profiles:
+  illumination_edge/outputs/ceiling_contour/profiles/, 5):
+  - **075 painted lines** t=…422173 and t=…444532:
+    - called by all three (v2 point calls also called them);
+    - on a material contour of 414 centres, 43 % called;
+    - filled as a stripe;
+    - **split into their own regions in every stripe arm, unlinked and linked, cannot-link off and on**, while the
+      candidate, candidate + linking and C only keep them in one region.
+  - **075 postbox:**
+    - t=…635191 is now called by all three (v2 A did not: r 1.49 < 1.5; the contour vote carries it);
+    - t=…617879 is not called.
+    - Both are already split in every arm.
+  - **070 under the car** (b): not called. Split in the unlinked arms, same with linking (as candidate + linking).
+  - **084 wall cast shadow i (6):** none called; same-region share 0.33 unlinked and 0.50 linked, as the references.
+  - **The five i pairs most often called** (all three settings each):
+    - visaria_keval_069 t=…827532 (bright band, W 2.3, r 1.84);
+    - acharya_mrudula_076 t=…200046 (bright band, W 5.9);
+    - taiwei_cui_083 t=…459935: a sharp shadow step whose dark side sits above the pool's P75 − m1. The pool is matched
+      to a bright surface;
+    - acharya_mrudula_076 t=…115214 (bright band, r 1.16, below every softness gate). The vote carries it: its contour
+      of 105 centres is 86 % called;
+    - visaria_keval_076 t=…212745 (step, contour 158 centres, 82 % called).
+- **Unregistered additions:** factor summaries; the stripes-only and C-only arms' readouts against candidate + linking.
+- **Outputs** (git-ignored; SHA-256 prefixes):
+  - illumination_edge/outputs/ceiling_contour/:
+    - dense_sha256.txt `6eaf10ad56a2661d48ab`;
+    - dense_stats.json `532a750d1842ba0b80bc`;
+    - gate_dense.json `a0a6c17407c709eafd62`;
+    - contours_sha256.txt `3402e608fd0744ae9244`;
+    - contour_stats.json `0305972a86cf0f302806`;
+    - stage1.json `cbb6cd8a70986ee465bc`;
+    - pair_calls.npy `894a0b36f23beebd9866`;
+    - pair_rows.jsonl `025f3657b98379ea0e81`;
+    - masks_sha256.txt `872d1a3dcf9147ef912c`;
+    - mask_stats.json `1880c00a8d29d47744df`;
+    - results_sub.json `6a6b9df06b26c2717ee0`;
+    - stripes_sha256.txt `e1830e9edf38fabd988b`;
+    - stripe_stats.json `32ac29423e971fdf6db2`;
+    - five_detail.json `365532cb6c6e30c45989`;
+    - spots.json `217970271edbc8a576b9`;
+    - tables.md `b8d30487a0945474a042`.
+  - edge_pipeline/outputs/ceiling_contour_regions/:
+    - time1.json `618b788078e6e4e642dc`;
+    - timing_build.json `505132b97bf23f8a6d44`;
+    - maps_sha256.txt `5de933f863241a6bb69c`;
+    - maps_stats.json `74e7e2dee451f319b651`;
+    - results.json `5457e5c95aee553b5012`;
+    - tables.md `b5c16482f89526cb1a8f`;
+    - crops.json `513ee73db3687568b097`;
+    - bundles/info.json `09f7a2f67e4a60d032bc`.
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched. No
+  test image was read.
