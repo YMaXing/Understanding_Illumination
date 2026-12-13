@@ -6994,3 +6994,62 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
   Δsplit and Δlong-range against frozen and against candlink) and the different-material d-pair guard.
   - Pair relations are read back from the written files.
   - For variants 1–5 and 10 they must equal the earlier in-memory relations.
+
+## Chromaticity drift of same-material regions (owner, 2026-12-13; ANALYSIS ONLY; train only; registered before computing)
+
+- **Code:** training/tools/chroma_drift.py (grader env). **Outputs:** training/outputs/chroma_drift/. No bundle and no
+  solve. Region maps: candidate s2 (the base of the linking that failed).
+- **Audit, the current rule** (material_linking.pixel_fields / describe):
+  - per pixel, χ = l − (l·n)n, with l = log max(I, 1) and n the per-pixel ISD map (unit length, oriented to a
+    positive sum);
+  - per region, the per-channel **median** of χ over interior pixels (5 × 5 window of one label, i.e. eroded 2 px)
+    that are valid (every channel in (0, 65000));
+  - dark pixels are not excluded.
+- **Pairs** (τ* eligible, train):
+  - **the 322:** same-material d pairs wrong under candlink, in two eligible candidate regions, separated by a
+    material, depth or other boundary (failure mode 1);
+  - **references:**
+    - same-material d pairs whose two candidate regions linking joined (67);
+    - the different-material d pairs whose patches lie in two candidate regions;
+    - m pairs whose two candidate regions are adjacent.
+- **Distance variants** (between the two regions of a pair):
+  - **a.** As now (the cached descriptors).
+  - **b.** One ISD per image: n = the unit-normalised per-component median of the ISD map over valid pixels.
+  - **c.** One shared ISD per pair: n = unit(n_A + n_B), where n_R is the unit-normalised mean ISD map over the
+    region's pixel set.
+  - **d.** Median over interior pixels ≥ 3 px from the region boundary (7 × 7 window of one label), valid, excluding
+    pixels below the noise floor. A pixel is below the floor if any channel's σ_log = √(g I + r²) / I > 0.10, with
+    (g, r²) from estimate_noise_robust, the grader's noise model. The ISD is per pixel. The current statistic is
+    already the median, so d changes only the pixel set.
+  - **e1.** b with d's pixel set. **e2.** c with d's pixel set.
+  - **f.** Line distance.
+    - Each region is a segment along its own ISD n_R in log RGB, from c + t₅ n_R to c + t₉₅ n_R. Here c is the median
+      l, and t₅, t₉₅ are the 5th and 95th percentiles of (l − c)·n_R over the region's pixel set (a's set).
+    - The distance is the closest approach of the two segments.
+  - The χ-based variants use the Euclidean distance of the two regions' median χ.
+- **Per variant:**
+  - the median distance of the 322, and the share under 0.10 and under 0.15;
+  - **AUC** = P(distance of a different-material d pair > that of a same-material d pair) + ½ ties, against (a) the
+    different-material d pairs and (b) the m pairs across adjacent regions. Same-material pairs = the 322 ∪ the 67.
+  - CIs: image bootstrap, 10,000, default_rng(0).
+- **Causes of drift (the 322, variant a):**
+  - Spearman ρ of distance with:
+    - (i) |Δ median log brightness b|;
+    - (ii) the angle between the two regions' n_R;
+    - (iii) the centroid distance in pixels (and the A–B length);
+    - (iv) the darker region's median b.
+  - Each ρ has an image-bootstrap CI and is shown with the median distance by tercile.
+  - (v) The median distance and share for glossy vs non-glossy images, and for DMS46-flagged vs not (Glass, Metal or
+    Mirror as either patch's majority class).
+  - (vi) The share of the 322 from the five images with the most, and whether those are in the known badly-mapped
+    ISD set S_3 / S_4 (isd_oracle results.json selection: map ISD off from the i-pair ISD by > 3° / 4°).
+- **Verdict rule:**
+  - The leading cause is the one with the largest |ρ|, read with the tercile medians.
+  - The helpful variant lowers the 322's median distance most while neither AUC falls by more than 0.02 from
+    variant a.
+- **Optional corrected linking** (only if a variant clearly helps by the verdict rule):
+  - V2's rule (A_min 200, covered-boundary guard 0.7, average linkage) with the corrected distance, at δχ 0.10 and
+    0.15, on candidate regions.
+  - Its proxy prediction and different-material guard are computed as for the other variants.
+  - Group maps are written only if its estimated Δlong-range beats v2_cand_c0.10_a200_g0.7 (−2.91 vs frozen) and its
+    estimated Δsplit vs frozen is ≤ +0.5.
