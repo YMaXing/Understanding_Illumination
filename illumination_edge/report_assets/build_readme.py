@@ -150,7 +150,10 @@ if sl:
           "script 9a0aac4). Per geometry option (Stage 3) or region arm (Stage 4): S, shadow and material failure rate for d first derivative and d + mix, "
           "configuration 3 as a line, hollow = unranked and 'blocked' from the stage's *_rank.json, the geometry pre-screen under each option; Stage 4 adds "
           "long-range on glossy vs non-glossy images of the 42 and marks the winners. Checks: the rank file's S against results.json; --expect takes the "
-          "numbers from the stage's results entry. Self-tested on synthetic data; not yet run.",
+          "numbers from the stage's results entry. Stage 3 run on eval/stage3 (pipeline-study f494de3; 2 × 2 layout): a fourth panel puts each option's "
+          "pre-screen prediction (m pairs newly relaxed at ρ 0.5: depth 5.3, depth + folds 13.4, full 27.5 %) beside the measured ΔER_m against geometry none "
+          "(first derivative +0.8 / +2.6 / +7.1, mix +1.1 / +3.0 / +6.8 points); every S, ΔER_m, pre-screen share and the carry match the entry. Stage 4 "
+          "not yet run.",
           "- `slides_mix60.py --eval <folder>`: the loss term for d (mix vs first derivative) per scope in the Stage 2 format. 12-image version drawn from "
           "eval/stage2_all (checked against f9cf5ad, paired ΔS +0.74 [−1.02, +3.16]); the 60-image version is drawn from the re-rank's folder when it is "
           "committed (file names end in _12img / _60img).",

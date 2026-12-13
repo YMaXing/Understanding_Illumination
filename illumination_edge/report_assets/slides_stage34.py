@@ -24,10 +24,19 @@ import numpy as np
 from ra_common import ARMS, PROJECT, Part, figure, new_fig, note, INK, MUTED
 from slides_common import draw_three, rank_marks, val
 
-GEOMS = [("none", "no\ngeometry"), ("depth", "depth"), ("depthfold", "depth +\nfolds"), ("full", "full\ngeom_v1_1")]
+GEOMS = [("none", "none"), ("depth", "depth"), ("depthfold", "depth\n+ folds"), ("full", "full")]
 REGIONS = [("frozen", "frozen"), ("cand", "α rule +\ndepth"), ("candlink", "+ tier-2\nlinking")]
 SERIES_COL = {"first": ARMS["sconf"]["color"], "mix": "#00573F"}
 RUNS = PROJECT / "pipeline_study" / "runs"
+# numbers quoted in the Stage 3 results entry (pipeline-study f494de3), checked when that evaluation is read
+ENTRY3 = {"stage3": dict(
+    S={"d_soft_conf.g_none.r_frozen": 27.31, "d_soft_conf.g_depth.r_frozen": 27.39, "d_soft_conf.g_none.r_frozen.l_mix": 28.05,
+       "d_soft_conf.g_depthfold.r_frozen": 28.33, "d_soft_conf.g_depth.r_frozen.l_mix": 28.41, "d_soft_conf.g_depthfold.r_frozen.l_mix": 29.55,
+       "d_soft_conf.g_full.r_frozen": 29.87, "d_soft_conf.g_full.r_frozen.l_mix": 30.32},
+    dERm_vs_none={("depth", "first"): 0.75, ("depthfold", "first"): 2.63, ("full", "first"): 7.14,
+                  ("depth", "mix"): 1.13, ("depthfold", "mix"): 3.01, ("full", "mix"): 6.77},
+    prescreen={"depth": (0.3, 5.3), "depthfold": (1.4, 13.4), "full": (2.9, 27.5)}, S_ref=32.75,
+    carry=["d_soft_conf.g_none.r_frozen", "d_soft_conf.g_depth.r_frozen"])}
 
 
 def median_gaps(run, stems):
@@ -87,21 +96,73 @@ def stage3(a):
                 pts[g] = p
         series.append(dict(label=("d first derivative" if term == "first" else "d + mix (first + Hessian 0.5 / 0.5)"), color=SERIES_COL[term],
                            marker="D" if term == "first" else "o", points=pts))
-    notes = {}
-    for g, _ in GEOMS:
+    # pre-screen prediction (stage3_rank.json) beside the measured material cost (results.json compare: each option − geometry none)
+    pre, meas = {}, {}
+    cmp_ = res.get("compare", {})
+    for g, _ in GEOMS[1:]:
         pr = (marks.get(f"d_soft_conf.g_{g}.r_frozen") or {}).get("prescreen")
         if pr:
-            notes[g] = f"pre-screen\ni {pr['new_i_0p50'] * 100:.1f} / m {pr['new_m_0p50'] * 100:.1f} %"
+            pre[g] = pr
+        for term, suffix in (("first", ""), ("mix", ".l_mix")):
+            d = cmp_.get(f"d_soft_conf.g_{g}.r_frozen{suffix} - d_soft_conf.g_none.r_frozen{suffix}", {}).get(sc)
+            if d:
+                meas[(g, term)] = d["ER_m"]
+    E = ENTRY3.get(a.eval.name)
+    if E:
+        for run, v in E["S"].items():
+            P.check(f"Stage 3: S {run}", v, res["scopes"]["train"]["runs"].get(run, {}).get("S", {}).get("value"), 0.005)
+        for (g, term), v in E["dERm_vs_none"].items():
+            P.check(f"Stage 3: ΔER_m vs none {g} {term}", v, meas.get((g, term), {}).get("value"), 0.005)
+        for g, (pi, pm) in E["prescreen"].items():
+            P.check(f"Stage 3: pre-screen new i {g}", pi, pre.get(g, {}).get("new_i_0p50"), 0.05, 100)
+            P.check(f"Stage 3: pre-screen new m {g}", pm, pre.get(g, {}).get("new_m_0p50"), 0.05, 100)
+        P.check("Stage 3: configuration 3 S", E["S_ref"], ref["S"]["value"], 0.005)
+        if rank.get("carry") != E["carry"]:
+            P.mismatches.append(f"Stage 3 carry {rank.get('carry')} vs entry {E['carry']}")
     check_expect(P, res, a.expect, "Stage 3")
     carry = rank.get("carry", [])
 
     def draw(mode, base):
-        fig, axes = new_fig(mode, 1, 3, gridspec_kw=dict(width_ratios=[1.3, 1, 1]))
-        draw_three(fig, axes, GEOMS, series, ref, mode, base, cat_notes=notes)
-        fig.suptitle(f"Stage 3, geometry: S and the shadow / material split for d ({n} images)", fontsize=base * (1.0 if mode == "slides" else 0.95))
-        note(fig, f"Source: {a.eval}/results.json + stage3_rank.json (pipeline_eval; scope '{sc}'; reference {res.get('ref')}). Hollow = unranked (mix: S moves > 0.5 "
-                  f"between stop-at-G and 2×, or a missing save); 'blocked' = tolerance rule vs configuration 3. Stage 3 carry: {', '.join(carry) or 'n/a'}. "
-                  "Pre-screen = pairs newly relaxed at ρ 0.5 by the option in the pair-level pre-screen (pipeline-study d1c024c). 95 % image-bootstrap CIs.", base)
+        fig, grid = new_fig(mode, 2, 2)
+        three = [grid[0, 0], grid[1, 0], grid[1, 1]]
+        draw_three(fig, three, GEOMS, series, ref, mode, base)
+        for ax_, t in zip(three, ("Split error S", "Shadow failure rate", "Material failure rate")):
+            ax_.set_title(t, fontsize=base * 0.9)
+        ax = grid[0, 1]
+        gs = [g for g, _ in GEOMS[1:]]
+        x = np.arange(len(gs))
+        for i, g in enumerate(gs):
+            if g in pre:
+                v = pre[g]["new_m_0p50"] * 100
+                ax.bar(i - 0.22, v, width=0.36, color="#DDDDDD", edgecolor="#777777", hatch="//", lw=1 if mode == "slides" else 0.4,
+                       label="pre-screen: m newly relaxed, ρ 0.5" if i == 0 else None)
+                ax.text(i - 0.22, v + 0.6, f"{v:.1f}", ha="center", va="bottom", fontsize=base * 0.55)
+            for k, (term, mk) in enumerate((("first", "D"), ("mix", "o"))):
+                d = meas.get((g, term))
+                if not d:
+                    continue
+                xx = i + 0.1 + 0.24 * k
+                ax.errorbar(xx, d["value"], yerr=[[d["value"] - d["ci"][0]], [d["ci"][1] - d["value"]]], fmt=mk, color=SERIES_COL[term], ms=(12 if mode == "slides" else 5),
+                            capsize=4 if mode == "slides" else 1.5, lw=1.4 if mode == "slides" else 0.6,
+                            label=("measured ΔER_m vs none, " + ("d first derivative" if term == "first" else "d + mix")) if i == 0 else None)
+                ax.text(xx, d["ci"][1] + 0.5, f"{d['value']:+.1f}".replace("-", "−"), va="bottom", ha="center", fontsize=base * 0.5,
+                        rotation=0)
+        ax.axhline(0, color="#999999", lw=1)
+        ax.set_xticks(x, [dict(GEOMS)[g] for g in gs], fontsize=base * 0.62)
+        ax.set_ylabel("m pairs (%): predicted newly relaxed;\nmeasured Δ failure rate (points)", fontsize=base * 0.62)
+        ax.set_title("Predicted vs measured material cost", fontsize=base * 0.9)
+        ax.grid(axis="x", visible=False)
+        lo, hi = ax.get_ylim()
+        ax.set_ylim(min(lo, -3), hi * 1.45)
+        ax.legend(loc="upper left", fontsize=base * 0.48)
+        fig.suptitle(f"Stage 3, geometry: no option improves on none; the material cost follows the pre-screen's order ({n} images)",
+                     fontsize=base * (1.0 if mode == "slides" else 0.9))
+        note(fig, f"Source: {a.eval.relative_to(PROJECT) if PROJECT in a.eval.parents else a.eval}/results.json + stage3_rank.json (pipeline_eval; scope '{sc}'; "
+                  f"reference {res.get('ref')}); pipeline-study f494de3. Hollow = unranked (mix: S moves > 0.5 between stop-at-G and 2×, or a missing save); "
+                  f"'blocked' = tolerance rule vs configuration 3. Top right: the pair-level pre-screen on 60 images (d1c024c) against the measured ΔER_m vs geometry none "
+                  f"(paired). Geometry: none, depth, depth + folds, full = geom_v1_1's combined weight. Stage 3 carry: "
+                  + (", ".join(("d first derivative" if not c.endswith("l_mix") else "d + mix") + " × " + {"none": "no geometry", "depth": "depth", "depthfold": "depth + folds", "full": "full geometry"}[c.split(".g_")[1].split(".r_")[0]] for c in carry) or "n/a")
+                  + ". 95 % image-bootstrap CIs.", base)
         return fig
 
     files = figure(f"AB3_stage3_geometry_{tag}img", draw)
