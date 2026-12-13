@@ -12346,3 +12346,14 @@ confirmation.
   - Their flag and files are left as the research session wrote them. bundles/ceiling_contour__material/ holds masks
     only and is the input of arm f.
 - **Nothing adopted.**
+
+## 2026-12-12: Correction to the arm f entry above: Stage 1 optimum outputs already existed when arm f was added (CORRECTION; branch pipeline-study)
+
+- The entry above says no optimum result of Stage 1 existed in runs/ when arm f was added. **That is wrong.**
+- When it was committed (6ade659), the GPU session had already written Stage 1 outputs for the 12 screening images:
+  - runs/a_cfg3.g_none.r_frozen, runs/b_disc_cand.g_none.r_frozen and runs/c_disc_conf.g_none.r_frozen: 12 each;
+  - d_soft_conf: in progress.
+- **This session has not read, graded or opened any of them.** Arm f's definition, gate and manifest depend only on the
+  research session's masks and stored readout, and on label-free maps.
+- Arm f is therefore an addition after Stage 1's registration (ad1b70e) and after Stage 1 solving had begun, but before
+  any Stage 1 result was evaluated.
