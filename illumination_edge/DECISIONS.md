@@ -11578,3 +11578,68 @@ confirmation.
   - temperature = the width of both logistics together (0.5×, 1×, 2× the registered 0.05);
   - Δ = 0.
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Soft step + confidence: it ties discrete + confidence on val without 084 (ΔAUC −0.034 [−0.093, +0.019]) and on val with 084 (−0.004), and beats it on train; the direct reading at the softest width ranks best; the material term is essential on the soft step base (confidence > binary 4 px > binary 2 px > none); nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch confidence-sub)
+
+- **Code:** illumination_edge/soft_step_maps.py (edges env, Phase 1b's .venv) and illumination_edge/soft_step_conf.py.
+  Workers ≤ 8.
+- **Guards:**
+  - Every skimage / scipy call on image data passed the dtype / range guard: gaussian 704, map_coordinates 1280, sobel
+    704, binary_erosion 352, maximum_filter1d 8880.
+  - skimage gaussian against cv2.GaussianBlur (taiwei_cui_075, σ 2, kernel 17, zero border): max |Δ| 8.9e−15 (relative
+    8e−16).
+  - **Reproduction:** the raw-step share with s > 0.5 at w 0.05 is 0.920 (Phase 1b: 0.92).
+  - The replica m1 gates pass on 80. The reference columns equal confidence_sub's exactly (max |Δ| 0).
+- **Timing:** maps 1.0 min; pairs 3.7 min; readouts about 4 min. All 108 configurations + 12 references ran.
+- **Top three by train AUC** (all reading (c) direct, w 0.10 = 2× the registered width):
+
+  | configuration | AUC train / **val − 084** / val | matched, val − 084 |
+  |---|---|---|
+  | capveto D4 σd 3 | 0.858 / **0.832** / 0.829 | +2.7 [−7.6, +12.9] |
+  | capveto D3 σd 3 | 0.858 / **0.835** / 0.828 | +1.1 |
+  | frozen D3 σd 3 | 0.858 / **0.822** / 0.786 | +5.1 |
+
+  - Only capveto D3 holds on AUC against the discrete candidate. None holds on matched.
+  - **Best per reading** (train / val − 084 / val): (a) dense 0.840 / 0.793 / 0.761; (b) ridges 0.848 / 0.823 / 0.814;
+    (c) direct 0.858 / 0.832 / 0.829.
+  - Every reading's best uses w 0.10.
+- **Paired comparisons** (top arm, capveto D4 σd 3; train / val − 084 / val):
+  - **(a) against discrete + confidence:** ΔAUC +0.029 [+0.005, +0.050] / **−0.034 [−0.093, +0.019]** / −0.004
+    [−0.076, +0.057]. Δmatched −7.5 [−12.8, −1.3] / +3.2 [−5.4, +12.0] / −6.5 [−18.1, +9.9].
+    - **It ties in the decision scope and with 084, and beats on train.** The registered "tie" holds (the CI spans 0);
+      "beat" does not.
+  - **(b) against the discrete candidate:** ΔAUC +0.112 / +0.065 [−0.003, +0.129] / +0.069 [+0.014, +0.120]. For
+    capveto D3, val − 084 is +0.068 [+0.003, +0.131].
+- **The material term on the soft step base** (w 0.05; paired against alone, val − 084):
+  - binary 2 px frozen: ΔAUC +0.023 to +0.034; Δmatched −1.5 to −4.7;
+  - binary 4 px candidate: +0.095 to +0.105; −17 to −23;
+  - best confidence: +0.122 to +0.145; −7.0 to −17.3.
+  - **AUC (reading c):** alone 0.677, binary 2 px 0.710, binary 4 px 0.781, confidence (capveto D4 σd 3, w 0.05)
+    0.831.
+  - **Soft step alone ranks below configuration 3** (0.677 against 0.699): the texture rejection alone is not enough.
+- **ρ 0.5** (val − 084; i recall / m false relaxation %, net against configuration 3):
+  - top arm 87.8 / 38.7, +13.4 [+1.6, +23.7];
+  - discrete + confidence 98.1 / 55.6, +6.8;
+  - candidate 96.6 / 46.9, +14.1;
+  - soft alone 95.1 / 72.3, −12.9;
+  - binary 4 px 94.0 / 49.0, +9.4.
+  - Thin-shadow i relaxed: top 75.2, discrete + confidence 96.1, candidate 94.6.
+- **Temperature:** on val − 084 the sharper widths rank as well or better (capveto D4 σd 3: w 0.025 0.843, w 0.05 0.831,
+  w 0.10 0.832). The train choice (w 0.10) is not the val-best. Information, not a re-choice.
+- **Spot checks** (top arm):
+  - **084:** rail i 0.60, rail m 0.28. Discrete + confidence 0.64 / 0.48; candidate 0.52 / 0.34.
+  - **075:** postbox m 0.36 / 0.23; seams 0.62–0.67; painted lines 0.81–0.90.
+  - **The five outside-084 thin shadows:** 0.11–0.73 (amir_adnan_071 0.11).
+  - Panels: illumination_edge/outputs/soft_step_conf/panels/<stem>.png. At w 0.10 the map has a broad low-level
+    relaxation haze, where discrete + confidence has crisp lines.
+- **Outputs** (git-ignored, ../codebase-confsub/illumination_edge/outputs/soft_step_conf/; SHA-256 prefixes):
+  - pair_values.npz `87257842b57a7c1c861f`;
+  - results.json `667bd5024d90879797b0`;
+  - tables.md `26dc21f0a89c6cde10da`;
+  - maps_info.json `645f7445a547f8b7cc00`;
+  - gauss_check.json `5e88923f7d844a605082`;
+  - gates.json `1d69e43861e9089f444e`;
+  - ref_parity.json `4e2e92d83fbffad29cfa`;
+  - timing.json `f51aa175cfa496b34910`;
+  - maps/ (80 npz).
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
