@@ -9906,3 +9906,23 @@ confirmation.
   - arm field `out_suffix`, for the separate 40k folder;
   - arm field `snap_at`, for iterates kept at pd_fast.SNAPS iterations.
   - Neither changes any earlier solve path.
+- **Stage 3 start (conditions verified, before any Stage 3 solve):**
+  - **The combos file exists:** `ready/stage3_combos.json`, SHA-256
+    `cbea19f717a5a98ac7b6dedfe947b5dba320ccaa9576e4d19794b0bf24994742`.
+    - That SHA-256 is in the CPU session's committed DECISIONS.md (pipeline-study 6891eb5; its registration
+      5b42734).
+  - **New solves:** exactly the owner's six combinations, 72 solves: d first-derivative and d + mix × depth,
+    depthfold and full, regions frozen, screen12. The two geometry-none combinations reuse Stage 1 and Stage 2.
+  - **Image access:** the CPU session wrote screen12 manifests and flags for the three geometry bundles. Their
+    SHA-256 equal both the combos file's and the flags'. So Stage 3 reads them directly, `--imageset screen12`;
+    the all80 subset route of amendment 8 is not needed.
+  - **Arm files:**
+    - g_depth `30e44ce15978629cb510634ab4b99bf966e5452027c838842a57b723f1db881e`;
+    - g_depth.l_mix `0e836d8e456e55cc4d16665b0f6fcd6e217fe76136c4241aad2c2cd8375127f7`;
+    - g_depthfold `aca1f75d4663b0db03d86270715ed6020ae6ccf5323e0c16da6d1560fb5c805d`;
+    - g_depthfold.l_mix `66886a3da453dccb63f2f60da68d97886d11af9f495020035c43e96cfc079afc`;
+    - g_full `993c4f3f3bc02506bff71ea9c5d2c8379819c2a8746b88dacdb5de369690861a`;
+    - g_full.l_mix `f1456cc6f8acdf6720ab501aa36be049da79099b56d0696ed76150c12d8a02e0`.
+  - **Order:** depth, depthfold, full; first derivative, then mix; concurrency 1.
+  - **Budget:** 36 first-derivative solves at about 19 s each (about 12 min) plus 36 mix solves at Stage 2's pace
+    (about 9 min per 12), about 40 min in all.
