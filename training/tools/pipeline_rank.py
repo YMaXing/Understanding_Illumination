@@ -158,8 +158,60 @@ def stage4(ev, carried):
     print("\n".join(L))
 
 
+PROXY = {  # reflection-sizing 541a234 (DECISIONS): est. dsplit / dlong-range vs frozen; different-material d pairs in one group (of 40)
+    "v1_cand_c0.10_a200": (-0.19, -6.52, 13), "v1_cand_c0.08_a50": (-0.53, -4.68, 10), "v2_cand_c0.10_a200_g0.7": (-0.81, -2.91, 8),
+    "v2_frozen_c0.10_a200_g0.7": (0.04, -3.61, 11), "v3_frozen_tier2_c0.06_a200": (0.26, -3.73, 13), "split_cand_far0.15": (-0.68, -2.85, 8),
+    "split_cand_far0.20": (-0.70, -3.04, 8), "split_frozen_far0.15": (0.12, -3.92, 10), "split_frozen_far0.20": (0.03, -4.36, 11),
+    "v4_frozen": (0.39, -4.74, 11), "cand": (None, None, 6), "candlink": (-0.55, -2.78, 10), "frozen": (None, None, 8)}
+
+
+def variants(ev, ref, arms, carry_rule=True):
+    """Stage 4 rule against ref for each arm; carry = the qualifying arm with the lowest S, plus the second within 0.5."""
+    res = json.loads((ev / "results.json").read_text())
+    stems = res["scopes"]["train"]["images"]
+    tr = res["scopes"]["train"]["runs"]
+    rows = {}
+    for a in arms:
+        s = status(res, a, stems, CONT)
+        d = res.get("compare", {}).get(f"{a} - {ref}", {}).get("train", {})
+        lr, sp = d.get("long_range"), d.get("split")
+        v = a.split(".r_")[1]
+        s.update(variant=v, vs_reference=dict(long_range=lr, split=sp, ER_i=d.get("ER_i"), ER_m=d.get("ER_m")),
+                 long_range_improves=bool(lr and lr["ci"][1] is not None and lr["ci"][1] < 0),
+                 split_tolerance_ok=bool(sp and sp["ci"][0] is not None and sp["ci"][0] <= 0.5),
+                 long_range=100 * tr[a]["ER_d_R@0.30"]["value"], proxy=PROXY.get(v))
+        s["qualifies"] = s["long_range_improves"] and s["split_tolerance_ok"] and not s["blocked"] and s["stable"]
+        rows[a] = s
+    q = sorted([a for a in arms if rows[a]["qualifies"]], key=lambda a: rows[a]["S"])
+    carry = q[:1] + ([q[1]] if len(q) > 1 and rows[q[1]]["S"] - rows[q[0]]["S"] <= 0.5 else [])
+    out = dict(reference=status(res, ref, stems, CONT), arms=rows, qualifying=q, carry=carry)
+    (ev / "variants_rank.json").write_text(json.dumps(out, indent=1, default=float))
+    L = [f"# Region arms against {ref} (Stage 4 rule; DECISIONS 33b5d49)", "",
+         "| arm | S | ΔS vs frozen [CI] (proxy) | Δlong-range vs frozen [CI] (proxy) | ΔER_i | ΔER_m | LR improves | split tol. | blocked | qualifies | diff-material d (of 40) |",
+         "|---|---|---|---|---|---|---|---|---|---|---|"]
+    pr = lambda x: "" if x is None else f" ({x:+.2f})"
+    for a, s in rows.items():
+        p = s["proxy"] or (None, None, None)
+        L.append(f"| {s['variant']} | {s['S']:.2f} | {f2(s['vs_reference']['split'])}{pr(p[0])} | {f2(s['vs_reference']['long_range'])}{pr(p[1])} | "
+                 f"{f2(s['vs_reference']['ER_i'])} | {f2(s['vs_reference']['ER_m'])} | {s['long_range_improves']} | {s['split_tolerance_ok']} | "
+                 f"{', '.join(s['blocked']) or 'none'} | {s['qualifies']} | {'–' if p[2] is None else p[2]} |")
+    L += ["", f"Reference {ref}: S {out['reference']['S']:.2f}", f"Qualifying by S: {q}", f"**Carry: {carry}**", "",
+          "## Per scope (against configuration 3)", ""]
+    L += headline_rows(res, [ref] + arms)
+    L += ["", "## Long-range error on the 42: glossy vs non-glossy (points)", "", "| run | glossy | non-glossy |", "|---|---|---|"]
+    for r in [ref] + arms:
+        g = res["scopes"].get("the42_glossy", {}).get("runs", {}).get(r)
+        n = res["scopes"].get("the42_non_glossy", {}).get("runs", {}).get(r)
+        pp = lambda v: "–" if not v else f"{100 * v['ER_d_R@0.30']['value']:.1f} [{100 * v['ER_d_R@0.30']['ci'][0]:.1f}, {100 * v['ER_d_R@0.30']['ci'][1]:.1f}]"
+        L.append(f"| {r} | {pp(g)} | {pp(n)} |")
+    (ev / "variants_rank.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "stage3":
         stage3(Path(sys.argv[2]))
+    elif sys.argv[1] == "variants":
+        variants(Path(sys.argv[2]), sys.argv[3], sys.argv[4:])
     else:
         stage4(Path(sys.argv[2]), sys.argv[3:])
