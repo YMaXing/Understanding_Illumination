@@ -9423,3 +9423,84 @@ confirmation.
   - e_sobel_cont.g_none.r_frozen/_status__panel4.json `02737d8d1adaf4e71c5d6c1953ea50e41b0b518adee2dcfdfe590251ef5e12dc`.
 - **Next:** the CPU session evaluates Stage 1, including the late arm, for the top-2 choice. Nothing is adopted;
   the frozen method is unchanged.
+
+## 2026-12-12: Pipeline study, before Stage 2: making the second-derivative terms converge (owner; REGISTRATION, before any diagnostic or remedy run; branch training)
+
+- **Step 0, accepted as implemented (no change):**
+  - The variants act on log L = a·n + b·g, jointly over the three channels, as Charbonnier(k · second
+    derivative).
+  - k is fixed per image from configuration 3's stored optimum, the same for every weight arm.
+  - **Stencil weight:** the minimum of w over the stencil's pixels, the analogue of min(w_p, w_q). The Hessian takes
+    6 pixels: (r, c), (r, c±1), (r±1, c), (r+1, c+1), with L_xy by forward differences. The Laplacian takes the 5
+    of the 5-point stencil.
+  - The term is normalised by the sum of those weights, ε 1e-3 (pd_terms.site_weight; METRICS "Pipeline study, GPU
+    side" item 5).
+- **Rules (owner, verbatim in substance):**
+  - **Matched convergence:** loss terms are compared only at matched convergence. A Stage 2 run counts if it reaches
+    relative gap ≤ 1e-3, configuration 3's own criterion. A run that hits the cap is reported with its gap and not
+    ranked.
+  - **Solver changes need two checks.** Warm start, preconditioning and coarse-to-fine are allowed only if both
+    pass:
+    - (a) the first-derivative term under the new solver settings reproduces configuration 3 within 1e-3 and
+      changes 0 graded pairs;
+    - (b) on one screening image, each second-derivative term solved from a cold start and from a warm start
+      reaches the same solution within 1e-3 in log L.
+  - **Persistent workers** are allowed if one run in a persistent worker matches a fresh-process run within 1e-3 on
+    one image.
+- **Readings (mine), registered:**
+  - **"Within 1e-3":** max |Δ log L| (and max |Δ log R|, equal by construction) over every pixel ≤ 1e-3, Part M's
+    unit.
+  - **Check (a):**
+    - three images: the parity images amir_adnan_005, amir_adnan_080, taiwei_cui_071;
+    - configuration 3's stop rule (relative gap ≤ 1e-3 or cap 20,000);
+    - compared with the stored 20k optimum, and graded as the parity grade against snapshot_60.json.
+    - Configuration 3's own 20k solutions are not converged (median gap 0.7%), so a faster solver may move away
+      from them by more than 1e-3. Then (a) fails and that remedy is not allowed; reported, not re-ruled.
+  - **Check (b):** on acharya_mrudula_101, with the chosen settings, cold start against warm start (Stage 1
+    configuration-3 solution), both to gap ≤ 1e-3.
+  - **Persistent check:** amir_adnan_005 from Stage 1's configuration-3 arm (the sixth image of one worker)
+    against the parity run (the first image of a fresh process); the inputs are array-equal.
+- **Diagnosis:**
+  - **Stage 1 stop reasons:** stop at the gap or at the 20k cap, with the gap at stop, for the 72 screen12 runs.
+  - **Test cases:**
+    - the small case: tests/test_pd_terms.case(8), 14 × 17 px, the case of the gap test. Its k comes from
+      scale_k at its first-derivative solution, solved by the float64 reference to relative gap 1e-6.
+    - two screening images drawn by np.random.default_rng(20261212).choice(12, 2) over the sorted screen12 stems:
+      acharya_mrudula_101 and acharya_mrudula_113. Both use configuration 3's weight (a_cfg3.g_none.r_frozen) and
+      the registered k (runs/_scale).
+  - **Gap curves:** gap against iteration up to 200,000 for hessian, laplacian and mix (0.5 / 0.5).
+    - The solver is pd_terms.solve_fast (float32 compiled), with float64 gap checks every 1,000 and no stop;
+      log–log plots.
+    - **Reported:** τ, σ, the ‖K‖² used (k included), k.
+    - **Still falling:** gap(200k) ≤ 0.8 · gap(100k); otherwise stalled.
+- **Remedies, each alone, then combinations (cap 200,000, stop at gap ≤ 1e-3):**
+  - **a. Power-iteration norm:** ‖K‖² = 1.05 × a power-iteration estimate (200 iterations, float64) over the active
+    blocks (K1 if γ > 0, K2, k·D2∘B), in place of the sum-of-bounds. σ and τ then follow as before (s 0.25).
+  - **b. Diagonal preconditioning (Pock–Chambolle 2011, α = 1):**
+    - σ_i = s / Σ_j |K_ij|, made constant within each Charbonnier group (the minimum over the group);
+    - τ_j = 0.99 / (s · Σ_i |K_ij| + L_f / 2), so that T⁻¹ − KᵀΣK ⪰ (L_f / 2)·I, which is Condat–Vũ's condition
+      with diagonal metrics;
+    - s ∈ {0.25, 1} is screened on the small case, and the better one is carried.
+  - **c. Warm start:** x and c from the Stage 1 first-derivative solution for the same image and weight
+    (a_cfg3.g_none.r_frozen); on the small case, its first-derivative solution. Duals start at 0.
+  - **d. Coarse-to-fine:** solve at 1/4, then at 1/2 resolution, and upsample each as the next start.
+    - **Downsampling:** log I by area mean; n by area mean, renormalised; w by min-pool; regions and eligible by
+      nearest.
+    - **Each level:** solved to gap ≤ 1e-3 or 50,000 iterations.
+    - **Carried forward:** x upsampled bilinearly; c by region id (warm_c for a region absent at the coarser
+      level); duals reset.
+    - **Time** counts every level.
+    - On the small case, 1/4 is 3 × 4 px, so d uses 1/2 only there.
+    - d targets low-frequency error that a 14 × 17 case barely has, so it is carried to the screening images
+      whatever its small-case result (flagged).
+- **Screening and the pick:**
+  - **"Helps":** fewer iterations to gap 1e-3 than the baseline, or a lower gap at 200k if neither reaches it, for
+    at least 2 of the 3 terms on the small case.
+  - **Combinations:** every combination of the remedies carried, on the two screening images.
+  - **The pick:** the cheapest by total time to gap 1e-3 (summed over the 3 terms × 2 images) among the settings that
+    bring all three terms to ≤ 1e-3 on every test case within 200k. It must also pass check (a) when it includes b,
+    c or d, and check (b) when it includes c or d (or b).
+  - If the Hessian converges under some setting and the Laplacian under none, that is said.
+- **Budget:** 72 runs (3 terms × 2 weights × 12 screening images) in persistent workers, at the measured time to
+  1e-3.
+- **Stop after step 4; Stage 2 is not started.**
