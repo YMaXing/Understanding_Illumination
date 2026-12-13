@@ -6754,3 +6754,38 @@ glossy images; metal / glass pairs on any image.
 - **Kit:** one PNG per pair: the whole image with both patches outlined, plus an enlarged crop around each patch. Display
   = the Phase 8i tone-mapped PNG. No pass / fail, pair type, verdict or metal / glass mark is shown. Order shuffled with
   numpy default_rng(20261212); a CSV lists file, image, pair id and an empty label column.
+
+### Addendum: follow-ups 1–4 (owner, 2026-12-12; ANALYSIS ONLY; registered before computing them)
+
+Same inputs, rules, pair weights, bootstrap (10,000, default_rng(0), over images) and "fewer than 5 images" mark as
+above. Code: training/tools/reflection_followups.py; outputs: training/outputs/reflection_sizing/followups/.
+
+- **1. Within the 42:** glossy (17) vs non-glossy (25) images. Split, leak and long-range errors (and ER_i, ER_m),
+  glossy − non-glossy with CIs, and the mechanism table for both groups. Failing weight uses the 42's denominators.
+  Scopes: the 42's val with and without 084; the 42's train + val pooled (descriptive).
+  - **Gloss review of the 38 (audit, label-free):** the 38 were drawn excluding the 40-image glossy pool. A
+    contact-sheet review flagged 11 of the 54 draw54 images `reflective_advisory` (metrics/DESIGN.md); 9 of them are in
+    the 38 (6 train, 3 val). No pair-level metal / glass review was done on the 38.
+  - Information beside it: the all-80 glossy − non-glossy comparison with those 9 images removed from the non-glossy
+    group.
+- **2. Mechanism robustness:** the mechanism table, cutoff relaxed iff relaxation ≥ ρ, ρ ∈ {0.3, 0.5, 0.7}, on train's
+  13 glossy images (train scope) and on the pooled 17 (train + val scope). Shown with all-80 denominators and with the
+  42's denominators.
+- **3. Long-range on glossy images** (pooled, descriptive): the failure rate of eligible d_R pairs at τ* (τ 0.10 beside
+  it), split two ways:
+  - **DMS-flagged:** either patch's DMS46 class is Glass, Metal or Mirror (as §8);
+  - **same SAM segment:** both patches' majority SAM 2.1 label (phase8i/sam/masks, grader patch pixels, ties to the
+    lower label) is the same non-zero segment.
+  - Each group's rate and the flagged − not-flagged (same − different) difference, with CIs over the group's images.
+    The same breakdown on the non-glossy images of the 42.
+- **4. Targeted blind labelling kit (build only; nothing labelled):**
+  - **Pairs:** every failing i, m and d_R pair at τ* on the 17 glossy images. Add as many passing (eligible, not
+    failing) pairs of each type, drawn without replacement with numpy default_rng(20261212). For i, then m, then d_R,
+    take rng.choice over that type's passing pairs sorted by (image, pair id). If a type has fewer passing pairs than
+    failing, take all of them and report the shortfall. The same rng then shuffles the kit order.
+  - **Label:** "reflection visible in either patch", yes / no / unsure, as §9.
+  - **Comparison (when labelled):** the yes rate in failing vs passing pairs, and the difference failing − passing,
+    with a 95% bootstrap CI over the 17 images (10,000, default_rng(0)). Unsure is counted as yes, then as no, and both
+    results are reported. Per-type rates are reported beside the pooled rates.
+  - **Kit:** the existing item PNGs, with their old item number replaced by the new one. The CSV lists file, image,
+    pair id and an empty label column. Pass / fail and the sample record are kept outside the kit folder.

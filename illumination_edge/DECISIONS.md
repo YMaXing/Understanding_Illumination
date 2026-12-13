@@ -12697,3 +12697,21 @@ confirmation.
   label_kit/labels.csv `4ece3890d78c2027d864`, label_kit/README.md `fe1dc344dc5883540c46`; the 2,829 item PNGs
   concatenated in name order `921a7c0cde31eeed300e`.
 - **Nothing adopted; no rule of the pipeline study changes.**
+
+## 2026-12-12: Reflection / gloss sizing follow-ups 1–4 registered before computing (owner; ANALYSIS ONLY; REGISTRATION; branch reflection-sizing)
+
+- METRICS.md "Reflection / gloss sizing", addendum "follow-ups 1–4".
+- **Was the 38 ever reviewed for gloss? Yes, at image level only, and not to the glossy pool's standard.**
+  - The draw (metrics/splits/draw54.json) excluded the owner's 40 hand-picked glossy-pool images. The owner described
+    those as all the glossy images in the ~500-image dataset (2026-11-15 entry).
+  - A contact-sheet review flagged 11 of the 54 draw54 images `reflective_advisory` (metrics/DESIGN.md; "reported as a
+    stratum"). 9 of them are in the 38: adke_neel_026, baskar_akilan_056, visaria_keval_074 (val); acharya_mrudula_073,
+    visaria_keval_018, amir_adnan_069, amir_adnan_080, adke_neel_097, amir_adnan_045 (train).
+  - The 42's non-glossy images had no such contact-sheet pass. No pair-level metal / glass review was ever done on
+    the 38.
+  - So the all-80 "non-glossy" group mixes in reflective images under a looser flag. The within-42 comparison is
+    reported as the headline for gloss, with the all-80 comparison (and the all-80 one without those 9) beside it.
+- **Judgement calls:**
+  - **Same SAM segment** = equal non-zero majority labels over the grader patch pixels. Label 0 means no mask.
+  - **Targeted kit** passing draws are per type, from eligible non-failing pairs at τ*, without replacement.
+  - **"d" in follow-up 4 = d_R:** the only d kind with a pass / fail. d_L and unscored d pairs are not eligible.
