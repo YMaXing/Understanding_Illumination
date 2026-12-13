@@ -7323,3 +7323,22 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
       lowered, and of all merged harmful cases, the share no longer merged;
     - the different-material d guard.
   - Maps, RULE.md, manifest.json, SHA-256 in DECISIONS.md.
+
+### Addendum: label-free lit levels only (owner, 2026-12-13; registered before computing)
+
+- **Why:** the primary lit level comes from annotated shadow pairs. A solver cannot use it without leaking labels, so
+  it is dropped.
+- **Levels:**
+  - per image and channel c, the P90, P95 and P99 of first-pass log L_c (arm d, frozen regions) over valid pixels;
+  - a pixel, or a patch (per-channel grader-patch median), is **above** at margin m if any channel exceeds its
+    level + m. Margins 0.1 and 0.2.
+- **Per level × margin:**
+  - the share of valid pixels above;
+  - eligible failing vs passing pairs with a patch above, for i, m and d (arm d frozen solve, the 60), including the
+    share of passing i pairs touched;
+  - the twelve variants on the 12: moved sides newly above (above under the variant's solve, not under frozen, at the
+    frozen levels) for newly failing m (by absorption state) and newly passing d.
+- **Recommendation rule:** among the level × margin cells where passing i pairs with a patch above are ≤ 10 %, the one
+  with the largest failing − passing difference for m. Ties go to the smaller passing-i share. If no cell has ≤ 10 %,
+  the smallest passing-i share wins.
+- Code: training/tools/lit_check2.py. Outputs: training/outputs/lit_check/labelfree*. Analysis only.
