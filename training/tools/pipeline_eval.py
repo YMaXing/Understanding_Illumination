@@ -45,6 +45,31 @@ X084 = "taiwei_cui_084"
 B, SEED = 2000, 0
 REF = "a_cfg3.g_none.r_frozen"
 GUARD = ("meanE_i", "meanE_m", "meanE_s_random", "meanE_d_R", "leakfrac_i", "leakfrac_m")
+# The three headline errors in points (100 x rate; S is already in points). Split ranks.
+HEADLINE3 = {"split": ("S", 1.0), "leak": (f"ER_s_random@{TS:.2f}", 100.0), "long_range": (f"ER_d_R@{TS:.2f}", 100.0)}
+# Tolerance rule (owner, 2026-12-12): one rule for every guarded metric, in points (100 x the metric's own units; S as
+# is). Blocked only if the lower bound of the paired 95% CI of the worsening (run - reference) exceeds MARGIN.
+MARGIN, MARGINS_INFO = 0.5, (0.25, 1.0)
+CONT_GUARD = {k: (k, 100.0) for k in GUARD}
+STAGE_KINDS = {
+    "weights": dict(stages="1-3 (weights, loss term, geometry)", guarded={"leak": HEADLINE3["leak"], **CONT_GUARD}, long_range="report"),
+    "regions": dict(stages="4 (regions and linking)", guarded={"split": HEADLINE3["split"], **CONT_GUARD}, long_range="coprimary"),
+    "cross": dict(stages="5 (cross-check)", guarded={"leak": HEADLINE3["leak"], **CONT_GUARD}, long_range="if_regions_differ"),
+    "confirm": dict(stages="6 (confirmation)", guarded={"leak": HEADLINE3["leak"], **CONT_GUARD}, long_range="if_regions_differ"),
+}
+
+
+def region_variant(run):
+    """The run's region variant from its bundle id (<arm>.g_<geom>.r_<regions>); ceiling_contour_weight is r_frozen."""
+    return run.rsplit(".r_", 1)[1] if ".r_" in run else "frozen"
+
+
+def tolerance(d, scale):
+    """Tolerance rule on a paired difference d = {value, ci} (run - reference; higher = worse)."""
+    v = d["value"] * scale
+    lo, hi = (None, None) if d["ci"][0] is None else (d["ci"][0] * scale, d["ci"][1] * scale)
+    blocked = lambda m: bool(lo is not None and lo > m)
+    return dict(value=v, ci=[lo, hi], blocked=blocked(MARGIN), **{f"passes_at_{m}": not blocked(m) for m in (*MARGINS_INFO, MARGIN)})
 # The research session's region bundles failed their gate ("not gated"): excluded from every stage (owner, 2026-12-12).
 EXCLUDED = {"ceiling_contour"}
 SET_ALIAS = {"screen12": ("screen12", "screen")}     # ceiling_contour_weight's flags use the owner's name "screen"
@@ -194,7 +219,7 @@ def ci(x):
     return np.percentile(x, [2.5, 97.5]).tolist() if len(x) else [None, None]
 
 
-def scope_block(rows, runs, images, ref, best):
+def scope_block(rows, runs, images, ref, best, kind="weights"):
     idx = np.random.default_rng(SEED).integers(0, len(images), (B, len(images)))
     A = {r: per_image(rows[r], images) for r in runs}
     el = {r: A[r][:, [col(t, k) + 1 for t in TAUS for k in KINDS]] for r in runs}
@@ -216,9 +241,27 @@ def scope_block(rows, runs, images, ref, best):
                         for k in ("S", f"Seq@{TS:.2f}", f"ER_i@{TS:.2f}", f"ER_m@{TS:.2f}", f"ER_s_random@{TS:.2f}",
                                   f"ER_d_R@{TS:.2f}", f"Split@{T0:.2f}") + GUARD}
             blk[lab]["against"] = other
+            blk[f"headline_{lab}"] = {h: dict(value=blk[lab][m]["value"] * sc,
+                                              ci=[None if c is None else c * sc for c in blk[lab][m]["ci"]])
+                                       for h, (m, sc) in HEADLINE3.items()}
             if lab == "vs_ref":
-                # guard: a continuous error worsens against configuration 3 (paired CI entirely above 0)
+                # zero-margin flags (the 8bb7cd7 guard; information since the tolerance rule)
                 blk["guard_flags"] = [k for k in GUARD if blk[lab][k]["ci"][0] is not None and blk[lab][k]["ci"][0] > 0]
+                spec = STAGE_KINDS[kind]
+                blk["tolerance"] = {g: tolerance(blk[lab][m], sc) for g, (m, sc) in spec["guarded"].items()}
+                blk["blocked_by"] = [g for g, t in blk["tolerance"].items() if t["blocked"]]
+                lr = blk["headline_vs_ref"]["long_range"]
+                blk["long_range_improves"] = bool(lr["ci"][1] is not None and lr["ci"][1] < 0)
+                if spec["long_range"] == "if_regions_differ":
+                    if region_variant(r) != region_variant(other):
+                        blk["long_range_rule"] = "regions differ: long-range must improve (CI excluding 0)"
+                        if not blk["long_range_improves"]:
+                            blk["blocked_by"].append("long_range_not_improved")
+                    else:
+                        blk["long_range_rule"] = "regions as the reference: long-range under the tolerance rule"
+                        blk["tolerance"]["long_range"] = tolerance(blk[lab][HEADLINE3["long_range"][0]], HEADLINE3["long_range"][1])
+                        if blk["tolerance"]["long_range"]["blocked"]:
+                            blk["blocked_by"].append("long_range")
         out["runs"][r] = blk
     return out
 
@@ -322,10 +365,33 @@ def tables(res):
                              f"{fmt(d, 'meanE_m')} | {fmt(d, 'meanE_s_random')} | {fmt(d, 'meanE_d_R')} | {fmt(d, 'leakfrac_i')} | "
                              f"{fmt(d, 'leakfrac_m')} |" + (f" {', '.join(g) if g else 'none'} |" if lab == "vs_ref" else ""))
                 L.append("")
+    for sc, blk in res["scopes"].items():
+        L += [f"### {sc}: the three headline errors (points, τ* 0.30) and the tolerance rule (margin {res.get('margin')})", "",
+              "| run | split | leak | long-range | Δsplit vs ref | Δleak vs ref | Δlong-range vs ref | Δsplit vs best | Δleak vs best | Δlong-range vs best | blocked by | long-range improves |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        pt = lambda d: "–" if d is None or d["value"] is None or not np.isfinite(d["value"]) else (
+            f"{d['value']:+.2f} [{d['ci'][0]:+.2f}, {d['ci'][1]:+.2f}]" if d["ci"][0] is not None else f"{d['value']:+.2f}")
+        for r, b in blk["runs"].items():
+            hv = {h: b[m]["value"] * sc_ for h, (m, sc_) in HEADLINE3.items()}
+            hr, hb = b.get("headline_vs_ref", {}), b.get("headline_vs_best", {})
+            L.append(f"| {r} | {hv['split']:.2f} | {hv['leak']:.2f} | {hv['long_range']:.2f} | " +
+                     " | ".join(pt(hr.get(h)) for h in HEADLINE3) + " | " + " | ".join(pt(hb.get(h)) for h in HEADLINE3) +
+                     f" | {', '.join(b.get('blocked_by', [])) or ('–' if r == res['ref'] else 'none')} | "
+                     f"{b.get('long_range_improves', '–')} |")
+        L.append("")
+        tl = [(r, b["tolerance"]) for r, b in blk["runs"].items() if "tolerance" in b]
+        if tl:
+            L += ["| run | guarded metric | worsening (points) [95% CI] | blocked at 0.5 | passes at 0.25 | passes at 1.0 |", "|---|---|---|---|---|---|"]
+            for r, t in tl:
+                for g, x in t.items():
+                    L.append(f"| {r} | {g} | {pt(x)} | {x['blocked']} | {x['passes_at_0.25']} | {x['passes_at_1.0']} |")
+            L.append("")
     if res.get("stage_rule"):
         sr = res["stage_rule"]
         L += [f"Stage rule (train S): order {sr['order']}; carried {sr['carry']} (information; the decision is the owner's).",
-              f"Guard flags on train (continuous error worse than configuration 3, paired CI excluding 0): {sr.get('guard_train')}", ""]
+              f"Blocked on train by the tolerance rule (margin {res.get('margin')}): {sr.get('blocked_train')}",
+              f"Zero-margin flags on train (information): {sr.get('guard_train')}",
+              *([f"Stage 4 rule: {sr['stage4']}"] if "stage4" in sr else []), ""]
     return "\n".join(L)
 
 
@@ -341,6 +407,8 @@ def main():
     ap.add_argument("--stems", nargs="*", help="override the set's images (tests)")
     ap.add_argument("--no-panels", action="store_true")
     ap.add_argument("--allow-mixed-cap", action="store_true", help="tests only: runs solved at different caps")
+    ap.add_argument("--stage-kind", choices=sorted(STAGE_KINDS), default="weights",
+                    help="weights: stages 1-3; regions: stage 4; cross: stage 5; confirm: stage 6")
     a = ap.parse_args()
     bad = [r for r in a.runs if r in EXCLUDED]
     if bad:
@@ -362,9 +430,17 @@ def main():
     best = order[0]
     res = dict(stage=a.stage, set=a.set, runs=a.runs, ref=a.ref, best_by_train_S=best, train_S=S_tr, caps=caps,
                stage_rule=dict(order=order, carry=stage_rule(order, S_tr)), checks=checks,
-               scopes={k: scope_block(rows, a.runs, v, a.ref, best) for k, v in sc.items()})
+               stage_kind=a.stage_kind, stage_kind_spec={k: (v if k != "guarded" else sorted(v)) for k, v in STAGE_KINDS[a.stage_kind].items()},
+               margin=MARGIN, scopes={k: scope_block(rows, a.runs, v, a.ref, best, a.stage_kind) for k, v in sc.items()})
     if "train" in res["scopes"]:
-        res["stage_rule"]["guard_train"] = {r: b.get("guard_flags", []) for r, b in res["scopes"]["train"]["runs"].items() if r != a.ref}
+        T = res["scopes"]["train"]["runs"]
+        res["stage_rule"]["guard_train"] = {r: b.get("guard_flags", []) for r, b in T.items() if r != a.ref}
+        res["stage_rule"]["blocked_train"] = {r: b.get("blocked_by", []) for r, b in T.items() if r != a.ref}
+        if a.stage_kind == "regions":
+            q = [r for r, b in T.items() if r != a.ref and b.get("long_range_improves") and "split" not in b.get("blocked_by", [])]
+            q = sorted(q, key=lambda r: (T[r][HEADLINE3["long_range"][0]]["value"], a.runs.index(r)))
+            res["stage_rule"]["stage4"] = dict(qualifying=q, winner=q[0] if q else a.ref,
+                                               rule="long-range improves vs the reference (CI excluding 0) and split passes the tolerance rule; best long-range wins; else the reference stays")
     out.mkdir(parents=True, exist_ok=True)
     if not a.no_panels:
         pan = [s for s in sets["panel4"] if s in stems]

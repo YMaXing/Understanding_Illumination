@@ -12435,3 +12435,32 @@ confirmation.
 - **Tool changes** (training/tools/pipeline_eval.py): S_eq and the per-kind error rates in the paired tables; the
   guard flags (vs configuration 3, per scope, and beside the stage rule); the cap check.
   - Re-tested on the two images: unchanged values, no flags (the 20k snapshot against the 40k outputs).
+
+## 2026-12-12: Pipeline study: three headline errors at every stage, one tolerance rule (margin 0.5 points), and the rules of Stages 4–6 registered before any Stage 1 result is read (owner; REGISTRATION ADDENDUM; branch pipeline-study)
+
+- **Definitions:** METRICS.md "Addendum: the three headline errors, one tolerance rule, and the rules of Stages 4–6".
+- **At the time of registration:** the GPU session had not finished Stage 1 (arm f pending). This session had read,
+  graded or opened no Stage 1 output.
+- **Owner's rules, as given:**
+  1. **Headline errors.** Split error (i and m pairs; ranks), leak error (s pairs, random pool) and long-range error
+     (d pairs, same material), per scope at every stage. Each has paired image-bootstrap CIs against configuration 3
+     and against the stage's best.
+  2. **Tolerance rule.** A guarded metric may worsen against its reference by up to 0.5 points. An arm is blocked
+     only if the lower bound of its paired 95% CI for the worsening exceeds 0.5. Reported: estimate, CI, and pass at
+     0.25 and 1.0 (information). Stages 1–3: leak error guarded against configuration 3.
+  3. **Stage 4.** Long-range error is co-primary. A region arm wins if its long-range error improves against the
+     Stage 4 reference (CI excluding 0) and it passes the tolerance rule on split error. Among several, the best
+     long-range error wins. If none qualifies, the reference stays.
+  4. **Stages 5–6.** Rank by split error, with the leak guard and the long-range rule applied as above.
+- **My readings, registered (the owner may overrule before Stage 1 is read):**
+  - **"Points" for the continuous errors:** 100 × the metric's unit (mean E: 0.005 log units at 0.5; leaked
+    fraction: percentage points). The continuous-error guard (8bb7cd7) now uses the tolerance rule, so "one rule for
+    every guarded metric" holds. Its zero-margin flags stay as information.
+  - **Stage 4:** the continuous-error guard still applies (registered for every stage). Leak error is reported but not
+    guarded, because rule 3 names none.
+  - **"The long-range rule" at Stages 5–6:** applied as Stage 4's when the configuration's regions differ from the
+    reference's (must improve, CI excluding 0). Otherwise long-range error is guarded by the tolerance rule.
+  - Stage 6 confirmation keeps §9's paired S condition on val without 084, with the guards evaluated there too.
+- **Tool:** training/tools/pipeline_eval.py --stage-kind {weights, regions, cross, confirm}.
+  - Tested on the Stage 0 test pair (2 images, 20k against 40k): all three kinds run; nothing is blocked; the Stage 4
+    rule keeps the reference.

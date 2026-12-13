@@ -6574,3 +6574,48 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - **Check of that reference (before any arm is compared):** its rows on the stage's images are compared with Part
     L2's stored 20k base rows. They should be equal except where the GPU solve's known non-determinism (max |ΔlogR|
     7.7e-5, Part M) moves a pair; any difference is listed.
+
+### Addendum: the three headline errors, one tolerance rule, and the rules of Stages 4–6 (owner, 2026-12-12; registered before any Stage 1 result is read)
+
+- **All three headline errors at every stage, per scope, in points** (100 × rate, at τ* 0.30; τ 0.10 beside them in the
+  tables):
+  - split error = 100 × (ER_i + ER_m) / 2 (= S; ranks);
+  - leak error = 100 × ER_s_random (random-pool s pairs);
+  - long-range error = 100 × ER_d_R (same-material d pairs).
+  - Each has paired 95% image-bootstrap CIs (2000, rng 0) against configuration 3 and against the stage's best (lowest
+    train S).
+- **Tolerance rule (one rule for every guarded metric):**
+  - A guarded metric may worsen against its reference by up to 0.5 points. The arm is **blocked** only if the lower
+    bound of the paired 95% CI of the worsening (arm − reference; higher is worse for every guarded metric) exceeds
+    0.5 points.
+  - Reported: the point estimate and CI, blocked at 0.5, and for information whether it would pass at 0.25 and at 1.0.
+  - **Points for the continuous errors** (my reading, registered): 100 × the metric's own unit.
+    - mean E is in natural-log units, so 0.5 points = 0.005 log units;
+    - the mean leaked fraction is a share, so 0.5 points = 0.5 percentage points.
+  - The continuous-error guard of the previous addendum now uses this rule. Its zero-margin flags (CI excluding 0)
+    stay in the tables as information.
+  - Scopes: the stage's train images; at confirmation also val without 084. The reference is configuration 3, the
+    GPU session's own 20k solve, unless a stage names another.
+- **Stages 1–3 (weights, loss term, geometry):**
+  - rank by split error (S; the stage rule of §9);
+  - guarded against configuration 3 under the tolerance rule: leak error and the continuous errors;
+  - long-range error reported, not guarded.
+- **Stage 4 (regions and linking):**
+  - long-range error is co-primary;
+  - **a region arm qualifies** if its long-range error improves against the Stage 4 reference (paired CI entirely
+    below 0) and it passes the tolerance rule on split error (and on the continuous errors);
+  - among qualifiers, the best (lowest) long-range error wins on train;
+  - if none qualifies, the reference stays;
+  - leak error is reported, not guarded (the owner's rule names none for Stage 4).
+- **Stage 5 (cross-check) and Stage 6 (confirmation):**
+  - rank by split error;
+  - the leak guard (tolerance rule against configuration 3) and the continuous-error guard apply;
+  - **the long-range rule, my reading:** if the configuration's region map differs from the reference's (a Stage 4
+    winner was carried), its long-range error must improve against the reference with the CI excluding 0, as in Stage
+    4. If its regions are the reference's, long-range error is guarded by the tolerance rule.
+  - Stage 6 confirmation as §9: on val without 084, configuration 3's S minus the choice's S > 0 with the CI excluding
+    0, the guards and the long-range rule holding there too.
+- **Tool:** pipeline_eval.py --stage-kind weights (stages 1–3) | regions (4) | cross (5) | confirm (6) selects the
+  guarded set and the long-range rule.
+  - Its tables show the three headline errors with both paired CIs, each guarded metric's worsening with blocked / 0.25 /
+    1.0, the blocked arms beside the stage rule and, for Stage 4, the qualifying arms and the winner.
