@@ -10227,3 +10227,17 @@ confirmation.
     coverage, geometry none, a clean harness read, R < R_PAD. Anything else stops and is reported. Nothing is
     improvised.
   - **After each:** a SHA-256 list is committed and a report sent. Concurrency 1.
+- **Amendment 13 (owner, 2026-12-13; registered while Stage 6 solves, before any of these solves):**
+  - **`ready/cue60.json`:** once it exists with its SHA-256 in a committed DECISIONS.md, solve its combinations on
+    the train images it lists. Arm d settings: d first derivative, Stage 1, cap 20,000.
+  - **`ready/exploreval.json`:** when it appears (same gate), solve it on the 20 val images.
+  - **Readings (mine), flagged:**
+    - **exploreval's settings:** the instruction names none for it. It is solved with the procedure each listed
+      combination names, if that is one of the registered ones: first derivative as in Stage 1 (with the 40k
+      continuation above G only if the file asks for it), or d + mix under amendment 6. Anything else stops and is
+      reported.
+    - **cue60's image list:** any image the file lists that is not in the train split stops and is reported.
+  - **Order on the GPU (one job at a time):** after Stage 6's solves, the pending jobs run in the order their ready
+    files appeared (linkfix12, linkfix60, cue60, exploreval). A job never interrupts another.
+  - **Checks:** amendment 10's "solvable as specified" checks apply.
+  - **After each:** a SHA-256 list is committed and a report sent.
