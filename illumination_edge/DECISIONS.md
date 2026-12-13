@@ -9504,3 +9504,48 @@ confirmation.
 - **Budget:** 72 runs (3 terms × 2 weights × 12 screening images) in persistent workers, at the measured time to
   1e-3.
 - **Stop after step 4; Stage 2 is not started.**
+- **Amendment 4 (owner, 2026-12-12; supersedes the remedy plan and "stop after step 4"; after the baseline
+  diagnosis of the small case only, before any remedy run):**
+  1. **Stage 1 expansion:**
+     - **Arms:** c_disc_conf, d_soft_conf and e_sobel_cont (`*.g_none.r_frozen`) and f (ceiling_contour_weight).
+     - **Images:** the 48 train images outside screen12. They come from the `__all80` bundles restricted to train
+       (`pipeline_study/manifests_gpu/train48.json`, SHA-256
+       `667aa7e337538ab5caa58a8bc0e737d8ec9cdd86adebb129cefc454a9fbaa29b`), never a val image.
+     - **Settings:** Stage 1's harness and settings, concurrency 1 for this job, `run --subset --train-only`.
+     - **Start:** once the CPU session's re-rank registration is committed to its DECISIONS.md (branch
+       pipeline-study), in the background. SHA-256 for every output.
+  2. **Convergence work** runs alongside on the shared GPU, so it reports iterations to gap, not seconds. The
+     second-derivative per-iteration cost is measured solo after the expansion, and the Stage 2 budget comes from
+     that.
+  3. **Fixes in order; stop at the first that brings all three terms to gap ≤ 1e-3 on every test case** (small,
+     acharya_mrudula_101, acharya_mrudula_113) within 200k iterations. Each is screened on the small case before the
+     screening images.
+     - (i) power-iteration step sizes + warm start from the Stage 1 first-derivative solution;
+     - (ii) (i) + diagonal preconditioning (s = 1, α = 1);
+     - (iii) (ii) + coarse-to-fine.
+     - The baseline (no fix) is reported alongside from the diagnosis.
+  4. **Start-point check (b):** if a cold start cannot reach the gap within the cap, compare two warm starts
+     instead: configuration 3's and arm d's Stage 1 first-derivative solutions for the same image
+     (acharya_mrudula_101).
+  5. **Then arm f's three panels:** ceiling_contour_weight on panel4. taiwei_cui_075 is already solved in screen12,
+     which leaves taiwei_cui_070, taiwei_cui_084 (val) and adke_neel_054. Then the report.
+  6. **Overnight hand-off:** after the report, wait for `pipeline_study/ready/stage2_weights.json`.
+     - **Stage 2 starts only if both hold:**
+       - (a) the registered convergence checks passed: check (a), check (b) or its item-4 replacement, and the
+         persistent check;
+       - (b) that file exists and its SHA-256 appears in a DECISIONS.md: this branch's, or the CPU session's
+         committed one.
+     - **Stage 2:** hessian, laplacian and the first + hessian 0.5 / 0.5 mix × the two named weights × the 12
+       screening images, with the chosen fix. The first-derivative runs reuse Stage 1.
+     - If either condition fails, stop and report. No fix or weight is improvised.
+- **Persistent check (done before this amendment; CPU only):** passed.
+  - amir_adnan_005 from Stage 1's configuration-3 arm (the sixth image in worker pid 191532) against the parity
+    run (the first image of fresh process pid 171146).
+  - Max |Δ log L| 1.8e-5 and max |Δ log R| 1.9e-5, both ≤ 1e-3. x is not bitwise equal (GPU non-determinism).
+- **Recorded before check (a) is run (a fact, flagged):** configuration 3's own stored solutions are far from
+  converged at 20k.
+  - Against its 60k snapshot, max |Δ log L| is 0.33, 0.61 and 0.76 on amir_adnan_005, amir_adnan_080 and
+    taiwei_cui_071; the 99.9th percentile is 0.08–0.21 (iters_cfg3).
+  - So check (a) as registered can pass only for a setting that leaves the first-derivative solution where the
+    20k cap left it. Any setting that converges it further moves it by far more than 1e-3.
+  - (a) is run as registered and reported. It is not re-ruled here.
