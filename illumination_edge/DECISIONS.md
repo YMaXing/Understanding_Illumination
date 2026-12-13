@@ -9757,3 +9757,21 @@ confirmation.
   stopped at the tolerance at 1,000, continued to 2,000, and saved both solutions with e2e_solve's files.
 - **Next:** wait for `pipeline_study/ready/stage2_weights.json` with its SHA-256 in a DECISIONS.md; then Stage 2
   per amendment 6. Nothing is adopted.
+- **Stage 2 start, conditions verified (before any Stage 2 solve):**
+  - **The weights file exists:** `pipeline_study/ready/stage2_weights.json`, SHA-256
+    `0b227297980af23436b07d423a07f2e80d16d681e05a3ed86e1fafc7a06eb7cc`.
+    - That SHA-256 is in the CPU session's committed DECISIONS.md (pipeline-study 28d72c4).
+    - It names d_soft_conf.g_none.r_frozen (rank 1, train S 32.24) and c_disc_conf.g_none.r_frozen (rank 2,
+      33.94). Their screen12 and all80 manifest SHA-256 match the files, and their screen12 flags match.
+  - **The convergence checks:** amendment 6 uses no gated technique, so checks (a) and (b) do not apply. The
+    persistent check passed.
+  - **Arm files** (`pipeline_study/arms/`; solver: combo "" = cold baseline, s 0.25, tol G, cont_factor 2, cap
+    200,000):
+    - d.l_hessian `afdaa6928d2cbabad179dc5d272ea585a6dc53e8d538fbb42412f2af0a3dd861`;
+    - d.l_laplacian `5931d7775186fb25f5f26015e5d2edc65e73fb175a91b496e1d8955dbe0037a8`;
+    - d.l_mix `281ce991717114932df566e3430e10ca7a9ecd64cdce446a26c5aa6cc217ab3d`;
+    - c.l_hessian `b7381609ce03b3890bbdef3c8147b01304cd4d93dfe95ab44e2ac8e587e62ae2`;
+    - c.l_laplacian `183efd1dfc3a082a445e38f1a6b72ea613662e4c4e05ac401d3063a1e9938f72`;
+    - c.l_mix `91323428fa1617b6abd6fcb8e67779319ba59383e4f872036d0d5ada426aadd4`.
+  - **Order:** d (hessian, mix, laplacian), then c (hessian, mix, laplacian); concurrency 1, one persistent worker
+    per arm.
