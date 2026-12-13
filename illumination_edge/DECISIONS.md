@@ -13116,3 +13116,87 @@ confirmation.
   localhost:8765 without a restart.
 - label.html SHA-256 prefix `ee8dd8aa2194e4865197`. The script passes node --check, and the jump logic was tested
   (forward, wrap, none left).
+
+## 2026-12-13: Reflection labels complete: visible reflection does not go with long-range failure; gloss's long-range penalty runs through depth splits and ISD drift, not reflections; no new linking variant beyond v2b (ANALYSIS ONLY; branch reflection-sizing)
+
+- **Labels (owner: labelling done):**
+  - label_kit_targeted/labels.csv SHA-256 `a0a48be6b112eb4c43f0521e0a0fbfda7218737719165b62948d4a7f97865a36`:
+    1,442 items, each labelled once (yes 142, no 1,279, unsure 21).
+  - labels_log.csv `61df849dc09bed9bed8723c815b8a016a8e5ac96f9a11b7a943da0b072e5a15f` (1,479 entries, i.e. relabels).
+  - The labelling server was stopped after the hash was taken.
+  - The owner declared the whole kit done at once, so the d block's hash is this same file.
+- **Registration:** METRICS.md "Reflection labels: comparison, mechanism and gloss-robust chromaticity" (196e8d0),
+  written after labelling and before any label was analysed.
+  - Val labels were used only in step 1; steps 2–4 read only train images.
+- **Step 1 (registered comparison; configuration 3, τ\*; 17 images; 10,000-resample bootstrap):**
+
+  | pairs | yes failing | yes passing | failing − passing (unsure as no) | (unsure as yes) |
+  |---|---|---|---|---|
+  | **d** | 9 / 103 (8.7 %) | 9 / 103 (8.7 %) | **+0.0 [−10.0, +9.8]** | +0.0 |
+  | i | 12 / 214 (5.6 %) | 11 / 214 (5.1 %) | +0.5 [−6.6, +7.6] | +0.5 |
+  | m | 66 / 404 (16.3 %) | 35 / 404 (8.7 %) | **+7.7 [+1.4, +12.8]** | +6.9 [+0.1, +13.7] |
+  | all | 87 / 721 (12.1 %) | 55 / 721 (7.6 %) | +4.4 [−0.7, +9.3] | +4.0 [−1.3, +9.3] |
+
+  - Without the 52 pre-amendment labels: d +0.8 [−9.9, +11.3], all +4.6.
+  - **Visible reflection is no more common in failing d pairs than in passing ones.** Only m pairs show a modest
+    excess.
+- **Step 2 (kit d pairs on the 13 glossy train images: 168 pairs, 86 failing, 9 yes):**
+  - **Separating boundary under frozen:**
+    - depth split: 56 pairs, 45 failing, 3 yes (5 %);
+    - material split: 49, 28 failing, 5 yes (10 %);
+    - one group: 34, 0 failing, 0 yes;
+    - other split: 25, 9 failing, 0 yes.
+  - Candidate regions give the same picture: depth 61 pairs (49 failing), α rule 1.
+  - **Reflection does not go with depth splits.** The yes rate there is 5 %, below the 10 % on material splits.
+  - **Chromaticity:** the reflection-yes pairs sit far apart, median 0.375 vs 0.161 for no (AUC 0.78 [0.61, 0.91];
+    one ISD per image: 0.380 vs 0.118, AUC 0.83). That is only 8 pairs, and step 1 shows they fail no more often.
+  - **The failing glossy d pairs are mostly depth-split:** 45 of 86 under frozen.
+- **Step 3 (gloss-robust region chromaticity; median of the 322 glossy / non-glossy; AUC vs different-material d / vs
+  adjacent m):**
+
+  | chromaticity | glossy / non-glossy | AUC vs diff-mat d | AUC vs adjacent m |
+  |---|---|---|---|
+  | as now | 0.208 / 0.129 | 0.696 | 0.727 |
+  | one ISD | 0.142 / 0.111 | 0.717 | 0.769 |
+  | brightest 10 % dropped | 0.200 / 0.135 | 0.697 | 0.725 |
+  | brightest 10 % dropped, one ISD | 0.146 / 0.115 | 0.717 | 0.769 |
+  | brightest 25 % dropped | 0.202 / 0.157 | 0.697 | 0.720 |
+  | brightest 25 % dropped, one ISD | 0.147 / 0.118 | 0.713 | 0.763 |
+  | illuminant drop | 0.198 / 0.143 | 0.717 | 0.736 |
+  | **illuminant drop, one ISD** | **0.133** / 0.119 | 0.734 | 0.771 |
+  | specular-free, one ISD | 0.141 / 0.093 | 0.645 | **0.581** |
+
+  - Dropping bright pixels does nothing.
+  - The specular-free image brings m pairs together (AUC 0.58).
+  - No variant brings the reflection-yes pairs closer: their median is 0.30–0.45 everywhere, and their AUCs stay
+    below 0.45.
+- **Step 4 verdict:**
+  - Gloss's long-range penalty is carried by **depth splits** (the 2026-12-13 failure-mode entry: depth boundaries
+    split 31 % of glossy d pairs vs 14 % on non-glossy images of the 42) and by **ISD drift between regions**, which is
+    larger on glossy images (0.208 vs 0.129).
+  - It is **not carried by visible reflections**.
+  - Only "illuminant drop, one ISD" meets the registered bar (glossy median 0.133 < 0.142; AUCs up), so its linking
+    variant was predicted (V2's rule, candidate regions; no maps):
+
+    | variant | accuracy i / m / d | d glossy / non-glossy | est. Δsplit / Δlong-range vs frozen | m in one group | diff-material d (of 40) |
+    |---|---|---|---|---|---|
+    | v2b one ISD, δχ 0.10 | 82.6 / 68.7 / 51.1 | 37.3 / 56.2 | −0.60 / −3.61 | 481 | 9 |
+    | v2illum, δχ 0.10 | 83.3 / 68.4 / 51.4 | 41.6 / 55.0 | −0.68 / −3.73 | 487 | 11 |
+    | v2b one ISD, δχ 0.15 | 82.9 / 68.4 / 53.5 | 43.8 / 57.1 | −0.59 / −4.62 | 486 | 9 |
+    | v2illum, δχ 0.15 | 83.4 / 67.9 / 53.5 | 45.4 / 56.5 | −0.62 / −4.62 | 494 | 11 |
+
+  - The illuminant drop moves d accuracy from non-glossy to glossy images (glossy +1.6 to +4.3, non-glossy −0.6 to
+    −1.2). It does not improve the overall prediction over v2b, and it merges slightly more m and different-material
+    pairs.
+  - **Not worth a separate variant.** v2b stays the corrected linking.
+  - The fix that targets gloss's main mechanism would have to address depth-bound splits. Region building owns those,
+    and no in-memory variant reaches them.
+- **Judgement calls:**
+  - the illuminant at a region's brightness (l_e shifted to the region's median b, since χ is not scale-free);
+  - the white patch on the min channel;
+  - the modified specular-free offset.
+- **Outputs** (training/outputs/reflection_labels/; SHA-256 prefixes): step1.json `488ab971fc7ac32ed6d0`, step1.md
+  `64175fe9c9e7a716fe87`, chroma.json `251812e849f44bbeb673`, report.json `b8c3ba3b1bff1f14001f`, report.md
+  `1fe1bffc6cfcec1ea2d9`, v2illum_predict.json `0a32974a236131a17cee`, v2illum_predict.md `f56d26d875af129cbbbe`,
+  d_acc_glossy_ref.json `7ddbdf31dcbce9ae6552`.
+- **Code:** training/tools/reflection_labels.py, reflection_v2illum.py. **No group maps, bundles or solves.**
