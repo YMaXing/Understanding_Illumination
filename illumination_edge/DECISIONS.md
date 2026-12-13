@@ -12886,3 +12886,43 @@ confirmation.
   stage2_rank.md `bae435034f797b70178b`.
   - Code: training/tools/pipeline_stage2.py (the ranking rules), with pipeline_eval.py.
 - **Nothing adopted.**
+
+## 2026-12-13: Pipeline study, Stage 2 addendum (arm e, Sobel continuous): e + mix is stable and unblocked (S 29.40) but 1.35 points behind d + mix; the Hessian and Laplacian are blocked as for d and c; the stage rule re-applied across all ranked combinations still carries d first-derivative and d + mix (RESULT; branch pipeline-study)
+
+- **Registration:** 3d95598 (e joins Stage 2 as a reference arm; ready/stage2_extra.json `84695624…`).
+- **Inputs:** e's 36 solves landed by 01:43, 0 failed; all 12 images have both saves.
+  - Gaps: at most 3.75e-2 at the G save (G 0.03747), at most 1.28e-2 at 2×.
+  - Evaluated together with d and c (eval/stage2_all), with the same reference (the 20k snapshot) and resamples. d's
+    and c's numbers are unchanged from f9cf5ad.
+- **e per term** (screen12, train; points; Δ against configuration 3 with paired 95% CI; configuration 3: mean E i
+  0.1395, ER_i 17.0 %):
+  | e combination | S | ΔS | stable (S(2×) − S(G)) | ΔER_m | blocked by |
+  |---|---|---|---|---|---|
+  | first-derivative (Stage 1) | 28.67 | −4.08 [−9.81, +1.18] | by definition | −4.51 | **the Stage 1 guard** (60 images) |
+  | hessian | 36.83 | +4.08 [−1.57, +9.11] | yes (−0.19) | +17.67 [+12.60, +22.82] | mean E m +9.48 [+5.11, +13.37], leaked m +26.72 |
+  | **mix** | **29.40** | −3.35 [−8.30, +0.47] | yes (−0.19) | +0.38 [−3.73, +4.76] | none (largest: leaked m +5.76 [−1.90, +15.39]) |
+  | laplacian | 36.05 | +3.30 [−2.70, +8.98] | **no (−0.58)** | +16.92 | mean E m +10.47 [+6.17, +14.31], leaked m +29.89 |
+- **e's shadow residual** (the reason e was blocked; shadow-pair mean E and ER_i on the 2× solutions):
+  | e combination | mean E i | ER_i | Δ mean E i vs configuration 3 | ΔER_i vs configuration 3 | Δ mean E i vs e's first derivative | ΔER_i vs e's first derivative |
+  |---|---|---|---|---|---|---|
+  | first-derivative | 0.1281 | 13.4 | −1.15 [−5.31, +1.55] | −3.64 [−14.29, +5.13] | – | – |
+  | hessian | 0.0994 | 7.5 | −4.01 [−6.91, −2.22] | −9.51 [−19.12, −1.89] | −2.87 [−4.87, −0.63] | −5.87 [−9.74, −1.36] |
+  | mix | 0.1107 | 9.9 | −2.89 [−6.53, −0.66] | −7.09 [−16.52, +0.21] | −1.74 [−2.84, −0.60] | −3.44 [−6.44, −0.34] |
+  | laplacian | 0.0975 | 6.7 | −4.20 [−6.72, −2.65] | −10.32 [−19.62, −2.91] | −3.05 [−5.33, −0.40] | −6.68 [−10.07, −2.66] |
+  - **Every e term recovers the shadow residual.** Shadow-pair mean E falls against e's first derivative (every CI
+    below 0) and below configuration 3's.
+  - **The 12-versus-60 caveat:** on these 12 screening images e's first derivative does not show the shadow worsening
+    that blocked it on the 60 (−1.15 here against +2.76 [+0.78, +4.56] on the 60). Stage 2's guards are evaluated on
+    the 12, as registered, so e + mix's "unblocked" is a 12-image finding.
+  - **As for d and c, the price is on material pairs:** against e's first derivative, ER_m rises +22.2 (Hessian), +21.4
+    (Laplacian) and +4.9 [+1.6, +8.6] (mix). Mix: ΔS +0.72 [−2.08, +3.56].
+  - By scope: e + mix scores 28.88 in the 42 (e first-derivative 29.17) and 34.46 in the 38 (31.72).
+- **Stage rule re-applied across all ranked combinations** (stable, unblocked; the Laplacian excluded from the carry;
+  e's first derivative blocked):
+  - by train S: d first-derivative 27.31, d + mix 28.05, **e + mix 29.40**, c first-derivative 30.35, c + mix 30.93;
+  - the third (e + mix) is 1.35 points behind the second, outside 0.5.
+  - **Carried to Stage 3: d_soft_conf first-derivative and d_soft_conf + mix.** This is unchanged by the addendum.
+- **Outputs** (<Project>/pipeline_study/eval/stage2_all/; SHA-256 prefixes): results.json `38764a626bab358a6689`,
+  rows.json `52e771cf63f4d71f2dc1`, tables.md `89cdf0588a71c5f5fdfe`, stage2_rank.json `3af5642b9fbc40792b87`,
+  stage2_rank.md `c5fd13e4e5da0c7f522f`.
+- **Stopped.** Nothing adopted.
