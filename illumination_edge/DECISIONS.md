@@ -10217,3 +10217,13 @@ confirmation.
     - d.r_cand.cap40k `59311cbab257f21df8a8c4a5df7595eb93f99f3014f55fc60aa9206b176554ae`.
   - **Order:** the four first-derivative arms; then the 40k continuations of any above G; then d + mix.
     Concurrency 1. About 1 h.
+- **Amendment 12 (owner, 2026-12-13; registered while Stage 6 solves, before any link-fix solve):**
+  - **`ready/linkfix12.json`:** once it exists with its SHA-256 in a committed DECISIONS.md, and once Stage 6's
+    solves are done, solve its variants on the 12 screening images.
+    - arm d first derivative (d_soft_conf, the variant's region bundle), Stage 1 settings, cap 20,000.
+  - **`ready/linkfix60.json`:** if it appears (same gate), solve its variants on the 48 other train images with the
+    same settings, after linkfix12.
+  - **Checks:** amendment 10's "solvable as specified" checks apply: bundle, flag and manifest SHA-256,
+    coverage, geometry none, a clean harness read, R < R_PAD. Anything else stops and is reported. Nothing is
+    improvised.
+  - **After each:** a SHA-256 list is committed and a report sent. Concurrency 1.
