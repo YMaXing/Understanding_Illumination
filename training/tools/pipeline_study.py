@@ -451,8 +451,16 @@ def cmd_run(a):
     arm = load_arm(a.arm)
     if "bundle_id" in arm:
         stems, flag, man = bundle_ready(arm, a.imageset, a.manifest_imageset)
-        if a.stems and set(a.stems) != set(stems):
+        if a.subset:                                   # owner's Stage 1 expansion: a subset of the manifest's images
+            if not a.stems or not set(a.stems) <= set(stems):
+                raise SystemExit("--subset needs --stems, all in the manifest")
+            stems = [s for s in stems if s in set(a.stems)]
+        elif a.stems and set(a.stems) != set(stems):
             raise SystemExit("--stems differ from the manifest's")
+        if a.train_only:
+            bad = [s for s in stems if CM.split_table()[s]["split"] != "train"]
+            if bad:
+                raise SystemExit(f"--train-only: not train images: {bad}")
         if a.same_stems_as:
             ref = json.loads((PS_MANIFESTS / a.same_stems_as).read_text())["stems"]
             if sorted(ref) != sorted(stems):
@@ -474,10 +482,10 @@ def cmd_run(a):
         raise SystemExit(f"code is dirty ({meta['code']['dirty_files']}): commit first, or --allow-dirty")
     t0 = time.time()
     out.mkdir(parents=True, exist_ok=True)
-    sp = spawn(arm["_path"], stems, out, a.conc, a.cap, meta, out / f"_workers__{a.imageset}.log", a.imageset, a.manifest_imageset or "")
+    sp = spawn(arm["_path"], stems, out, a.conc, a.cap, meta, out / f"_workers__{a.imageset}{a.label}.log", a.imageset, a.manifest_imageset or "")
     res = dict(arm=arm["name"], arm_file=arm["_path"], arm_sha256=arm["_sha256"], imageset=a.imageset, flag=flag, conc=a.conc,
                cap=a.cap, code=meta["code"], driver_seconds=time.time() - t0, **sp, **status_of(out, stems))
-    (out / f"_status__{a.imageset}.json").write_text(json.dumps(res, indent=1, default=float))
+    (out / f"_status__{a.imageset}{a.label}.json").write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps({k: v for k, v in res.items() if k != "per_image"}, indent=1, default=float))
 
 
@@ -683,6 +691,9 @@ def main():
     p.add_argument("--stems", nargs="+")
     p.add_argument("--conc", type=int, required=True)
     p.add_argument("--manifest-imageset", help="the image set name the manifest records, when the flag's file name uses another")
+    p.add_argument("--subset", action="store_true", help="--stems is a subset of the manifest's images")
+    p.add_argument("--train-only", action="store_true", help="refuse any image that is not in the train split")
+    p.add_argument("--label", default="", help="suffix of the status / log file names")
     p.add_argument("--same-stems-as", help="a manifest file name whose stems the arm's manifest must equal")
     p.add_argument("--expect", nargs="+", help="k=v: manifest top-level fields that, if present, must equal v")
     p.add_argument("--cap", type=int, default=FROZEN_CAP)
