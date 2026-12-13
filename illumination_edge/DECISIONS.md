@@ -13183,3 +13183,7 @@ confirmation.
     - the region candidate if it is not the final arm.
   - **No val grade is read before the region re-rank is committed.** Stage 6 is evaluated when its solves land, then
     committed, then stop.
+- **Hand-off written (after b3547d2):** ready/regions60.json, SHA-256
+  `9f4649d87509c1a4e86f37f8bca0a7fa2a581c73dcd17075ef87e053bd96b92a`.
+  - It holds d_soft_conf.g_none.r_cand and d_soft_conf.g_none.r_candlink (all80 manifests) on the 48 train images
+    outside screen12: 96 new solves. The reference is frozen.
