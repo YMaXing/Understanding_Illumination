@@ -12602,3 +12602,40 @@ confirmation.
     `ee8f145270ee1955bd92`, taiwei_cui_070 `c232df34d61d5f0000bd`, taiwei_cui_075 `709b2ee99173c020609e`,
     taiwei_cui_084 `3a583975af4235c51114`.
 - **Nothing adopted.**
+
+## 2026-12-12: Reflection / gloss sizing registered before any computation: audit findings and judgement calls (owner; ANALYSIS ONLY; REGISTRATION; branch reflection-sizing)
+
+- **Where:** worktree ../codebase-reflection, branch reflection-sizing off pipeline-study d1c024c. METRICS.md
+  "Reflection / gloss sizing" holds the registration.
+- **Audit (Part 0), label-free:**
+  - (a) The glossy evaluation-exclusion mask (policy.py masks.glossy_eval_exclusion) was never built: every config
+    has it disabled with source null, policy.py refuses to enable it ("no source exists"), and bundles record "n/a:
+    no source". The grader (metrics/) and pipeline_eval.py never read it.
+  - (b) "Reflection → relax, not material" is implemented nowhere. The graph has a p_refl label that is always 0 (no
+    source, adapters.py), and the policy never reads it. No config, METRICS.md or DECISIONS.md rule states it.
+  - (c) Configuration 3's optimum (log R, log L; cap 40,000) is cached for all 80 train + val images in
+    training/outputs/phase7m/M/e2e_cfg3/. Part L's runs (x only) and the iteration study's snapshots are also there.
+  - (d) Glossy flags: split100 glossy_pool, 17 train + val images (13 / 4), all in the 42. Metal / glass labels: the
+    Phase 7 cache m_classes_metal.json, 168 pairs, all in the 42: i 22, m 145, b 1, s 0, d 0. Glossy images: i 21,
+    m 118 (val: m 7 only), b 1. Non-glossy images of the 42: i 1, m 27. The 38: none (never reviewed).
+  - (e) No stored file holds three-way verdicts. Configuration 3's per-pair relaxation is stored
+    (weights/export_pairs.json, a_cfg3; 5,991 i / m / b pairs of the 80, keyed by the annotation pair id). The grader
+    uses the same id, so the join is by (image, id).
+  - (f) DMS46: per-pixel class maps (uint8 label 0–45) at full resolution for exactly the 80 train + val images.
+    Input: the Phase 8i 8-bit PNG (linear image ÷ the 99.5th percentile of the per-pixel channel maximum over valid
+    pixels, clipped, γ 1/2.2), resized so the longer side is 512 (Lanczos), ImageNet normalisation; labels
+    nearest-upsampled. SAM 2.1 label maps (int32, the smallest covering mask per pixel) exist for the same 80, from
+    the same PNGs, at full resolution (phase8i/sam/masks).
+  - (g) Yes. Configuration 3 was selected on train (Part L: a lever is kept if its train Split is ≥ 0.01 below the
+    base's and its val-without-084 Split is not above the base's; the best kept lever has the lowest train Split).
+    Val without 084 was used as a not-worse check, and the iteration cap was chosen on train and val. The pooled train +
+    val scope is in-sample for train and is flagged as descriptive.
+- **Judgement calls:**
+  - **Edge verdict** from the stored relaxation, relaxed iff ≥ 0.5: the edge harness's relaxed set is w < 0.5, and
+    the pipeline study's recall convention is relaxation ≥ 0.5. Only i and m pairs get a verdict.
+  - **Failing weight across kinds** = a failing pair's share of the scope's split error (100 / (2 n_k)). Then the
+    mechanism cross-tab sums to the ceiling gain.
+  - **The bar's scope:** val without 084 on all 80, the pipeline study's decision scope; "most" = more than half.
+  - **Bootstrap seed 0**, the project's convention, with the owner's 10,000 resamples.
+  - **The labelling kit's display** is the Phase 8i tone-mapped PNG (the DMS46 / SAM input), so labellers see what the
+    material model saw.

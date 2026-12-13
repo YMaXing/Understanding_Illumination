@@ -6647,3 +6647,110 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   session solves.
 - **Code and outputs:** illumination_edge/pipeline_geom_prescreen.py; edge_pipeline/outputs/pipeline_study/
   geom_prescreen/.
+
+## Reflection / gloss sizing: how much of configuration 3's error sits on glossy images and metal / glass pairs (owner; ANALYSIS ONLY; registered 2026-12-12, before any computation of this run)
+
+- **Where:** branch reflection-sizing, worktree ../codebase-reflection, off pipeline-study d1c024c. CPU, at most 4
+  threads. Read-only inputs: ../codebase-pipeline (the evaluation tool, training/tools/pipeline_eval.py, imported
+  unchanged), the training checkout (configuration 3's outputs), <Project>/pipeline_study/ (Stage 1 rows). Nothing is
+  written to pipeline_study/.
+- **Scope of the run:** no change to the method, the evaluation tool, the loss or the edge detector. No mask is built,
+  no optimisation runs. Train and val only; no test image or result is read. **No masked score is computed.** Any
+  masked score in a later run is reported beside the unmasked one, never instead of it, and changes no rule of the
+  pipeline study.
+- **Code and outputs:** training/tools/reflection_sizing.py (grader env, training/grade.sh); training/outputs/
+  reflection_sizing/ in this worktree (git-ignored; SHA-256 in DECISIONS.md).
+
+### 1. Inputs
+
+- **Configuration 3's optimum:** training/outputs/phase7m/M/e2e_cfg3/<stem>/<stem>_optimum.npz (log R, log L; cap
+  40,000), read by pipeline_eval.load_run. The run is named a_cfg3.g_none.r_frozen so the tool checks each solve's
+  content hash against manifests/a_cfg3.g_none.r_frozen__all80.json.
+- **Grading:** pipeline_eval.grade on all80 (Grader(split, images=...), τ 0.10 and τ* 0.30, widened rule, pairs not
+  used_in_loss). Its rows (pair id, kind, eligible and fail per τ) are the only per-pair scores used.
+- **Kinds and errors, as the tool:** split error = 100 × (ER_i + ER_m) / 2; leak error = 100 × ER_s_random;
+  long-range error = 100 × ER_d_R; ER_k = failing ÷ eligible pairs of kind k, pooled over the scope's images.
+- **Glossy images:** split100 glossy_pool (17 in train + val: 13 train, 4 val; all in the 42).
+- **Metal / glass pairs:** the Phase 7 cache training/outputs/phase7/m_classes_metal.json (SHA-256 `07b5cea6…`) =
+  the glossy strata bare_metal ∪ glass_side (glossy_dev, glossy_confirm) ∪ the precision review's metal_glass = yes,
+  keyed (image, pair id). Its coverage is uneven: only the glossy pools and the precision review's dev images were
+  reviewed; the 38 never were.
+- **Edge verdict per pair** (i and m pairs): from configuration 3's stored pair relaxation, the a_cfg3 column of
+  ../codebase-pipeline/edge_pipeline/outputs/pipeline_study/weights/export_pairs.json (SHA-256 `52c3bd0b…`; the
+  pipeline study's consistency-gate readout: max of 1 − T_illum(R) over the pixels within 1 px of the A–B segment,
+  m_confusion.seg_hits). **Relaxed iff ≥ 0.5** (w ≤ 0.5 somewhere on the segment).
+  - i: relaxed → handled correctly; not relaxed → missed illumination boundary.
+  - m: relaxed → wrongly relaxed; not relaxed → handled correctly.
+  - s, d and b pairs have no verdict.
+
+### 2. Pair subsets (per scope)
+
+all pairs; pairs on non-glossy images; pairs on glossy images; metal / glass pairs on glossy images; other pairs on
+glossy images; metal / glass pairs on any image.
+
+### 3. Readouts per subset (τ* 0.30 and τ 0.10)
+
+- **Errors:** split, leak and long-range errors and ER_i, ER_m (points), with the tool's pass rule. n/a where the
+  subset has no eligible pair of a needed kind (split needs i and m).
+- **Pair weights (the tool's):** every eligible pair counts once within its kind. Across kinds, a failing i or m pair's
+  **failing weight** is its share of the scope's split error: 100 / (2 · n_k), n_k = eligible pairs of kind k in the
+  whole scope. Failing s_random and d_R pairs weigh 100 / n_k in their own error and are reported separately.
+- **Share of failures,** per kind: failing pairs of the kind in the subset ÷ failing pairs of the kind in the scope.
+- **Ceiling:** the scope's split error with every failing i and m pair of the subset counted as a pass, denominators
+  unchanged. **Gain** = split − ceiling (= the subset's failing weight).
+- **Mechanism:** the failing weight of i and m pairs on glossy images by edge verdict (§1), in points and counts, per
+  kind; also split into metal / glass and other pairs.
+- **Per-image table** (the 17 glossy images; pooled train + val scope): n eligible i / m, failing i / m, failing weight
+  (pooled scope, τ*) and its split by verdict; sorted by failing weight.
+
+### 4. Scopes
+
+- **Headline: val**, for all 80, the 42 and the 38, each with and without taiwei_cui_084 (084 is in the 42, so the 38's
+  two are identical). Train + val pooled: descriptive only, and flagged where Part 0 finds a configuration-3 choice
+  selected on train.
+
+### 5. Uncertainty
+
+- 95% percentile bootstrap over images (pairs move with their image), **10,000 resamples, numpy default_rng(0)**. One
+  index matrix per scope, shared by every cell of that scope; ratios of per-image sums in each resample.
+- Glossy − non-glossy differences are taken within each resample. A resample in which a quantity is undefined (no
+  eligible pair of a needed kind) is dropped for that quantity, and the number dropped is reported when it is > 0.
+- Every cell reports n images and n eligible pairs per kind; cells with fewer than 5 images are marked.
+
+### 6. Reflection-layer bar (future-work recommendation only; changes nothing)
+
+- Recommend a reflection layer if both hold in **val without taiwei_cui_084** (all 80; the pipeline study's decision
+  scope), at τ*:
+  - the ceiling gain of the pairs on glossy images is ≥ 3 points of split error, and
+  - more than half of the glossy failing weight (i + m) sits on pairs whose edge verdict is "handled correctly".
+- Val with 084 and the 42's val are reported beside it.
+
+### 7. Stage 1 arms by subset (train only)
+
+- The tool's Stage 1 rows (<Project>/pipeline_study/eval/stage1/rows.json; screen12, cap 20,000; reference
+  a_cfg3.g_none.r_frozen, the GPU session's solve).
+- ΔS = S(arm) − S(configuration 3) for arms d_soft_conf and e_sobel_cont, on the pairs of glossy and of non-glossy
+  images, for the 42 and the 38 (the 38 has no glossy image: n/a). Paired bootstrap as §5 over the cell's images.
+- Re-run on the 60 train images with the same code when the evaluation session's re-rank rows land.
+- Question answered: does the 42's flat Stage 1 result come from its glossy images?
+
+### 8. DMS46 agreement (no score under this flag)
+
+- **Class set {Glass, Mirror, Metal}** by DMS46's own names (taxonomy.json). Model label k is taxonomy index dms46[k]
+  of the authors' inference.py, so Glass = 18, Metal = 22, Mirror = 23.
+- Class maps: ../codebase-prep-8a/edge_pipeline/outputs/phase8j/ext/dms46/<stem>.npz (label, full resolution, nearest
+  upsampled; input the Phase 8i 8-bit tone-mapped PNG), read-only.
+- **Patch class** = the majority label over the grader's patch pixels (square (2r + 1)², in bounds; ties to the lower
+  label). A pair is **DMS-flagged** if either patch's class is in the set.
+- Pairs: the tool's pairs (every kind, used_in_loss excluded), train + val; train and val also reported apart.
+- Reported: on glossy images, the share of metal / glass-labelled pairs that are DMS-flagged and the share of other pairs
+  that are; the same two shares on the 38 (n/a where a group has no pair).
+
+### 9. Labelling kit: "reflection visible in either patch" (protocol; build only, nothing labelled here)
+
+- **Pairs:** every pair of the tool's (every kind, used_in_loss excluded) on the 17 glossy images.
+- **Label:** yes / no / unsure. **Yes** = any part of either patch shows a reflected image, or a specular highlight a
+  matte surface would not show. **Unsure** pairs are reported both ways (as yes and as no) in any later use.
+- **Kit:** one PNG per pair: the whole image with both patches outlined, plus an enlarged crop around each patch. Display
+  = the Phase 8i tone-mapped PNG. No pass / fail, pair type, verdict or metal / glass mark is shown. Order shuffled with
+  numpy default_rng(20261212); a CSV lists file, image, pair id and an empty label column.
