@@ -12795,3 +12795,39 @@ confirmation.
 - **Housekeeping (no text changed):** the Stage 1 results entry's "Outputs" and "Nothing adopted" bullets had been
   separated from their entry. The re-rank registration (7c7e506) was inserted after that entry's "Caveats" line, so
   later entries went between. They are moved back under "Caveats"; the file's line multiset is unchanged.
+
+## 2026-12-13: Pipeline study, Stage 2 addition: arm e (Sobel continuous) joins Stage 2 as a reference arm (owner; REGISTRATION, before any Stage 2 result is read; branch pipeline-study)
+
+- **Why (owner):** a reference arm for Prof. Maxwell's question about a continuous Sobel base.
+- **At registration (00:26):**
+  - The GPU session had started Stage 2. Folders runs/d_soft_conf.g_none.r_frozen.l_{hessian, laplacian, mix} and
+    runs/c_disc_conf.g_none.r_frozen.l_hessian (with .stopG) exist.
+  - This session has read, graded or opened none of them.
+- **Files:**
+  - ready/stage2_weights.json stays as written: d and c, the registered carry (`0b227297…`).
+  - **ready/stage2_extra.json, SHA-256 `8469562456f0a0b54f63bd90d1a64060dbc9739026fce552e9e5916fce95e6e6`**, names
+    e_sobel_cont.g_none.r_frozen with its screen12 manifest (`7c71a65269d30a8bafaf63fc8bfcbb5f17a6f9ff9928346d6eda3943d24ba9a7`)
+    and all80 manifest (`f45756bf1dc37f07f34e324713e742483ae5b19225d3439892701dfd3cfe574c`). Terms: hessian, mix,
+    laplacian, which is 36 solves on screen12.
+- **Rules (owner):**
+  - e's first-derivative combination stays blocked by the Stage 1 guard (shadow-pair mean E +2.76 [+0.78, +4.56]
+    points on the 60).
+  - e's Hessian and mix combinations face the same guards as every combination: the stability test (517cd6f) and the
+    tolerance rule against configuration 3. One that passes is eligible to carry to Stage 3 under the stage rule.
+  - The Laplacian is never carried.
+- **Order (owner):**
+  1. Evaluate d and c as soon as their 72 solves land, and commit.
+  2. Then evaluate e's 36 solves as an addendum and re-apply the stage rule across all ranked combinations.
+  3. Report e's shadow-pair mean E and ER_i per term, against configuration 3 and against e's own first-derivative
+    solve (as 2026-12-12's Stage 2 addition), since that is why it was blocked.
+- **My readings, registered:**
+  - **e's first-derivative solve** (Stage 1, screen12) is the comparison baseline for e's terms. It is not ranked,
+    because it is blocked.
+  - **"Re-apply the stage rule across all ranked combinations":** one ranking by train S on screen12 over every
+    stable, unblocked combination: the first-derivative solves of d and c, and the Hessian and mix combinations of d,
+    c and e. The stage rule is top two plus a third within 0.5 points. The Laplacian is excluded from the carry.
+  - **Wait conditions:** two separate waits.
+    - d and c: the six folders <d|c>.g_none.r_frozen.l_<term>, 12 solve records each, each with a status file
+      reporting no failure.
+    - e: the three e folders, likewise.
+    - Neither wait requires the GPU runner to be idle, because the other arm may still be solving.
