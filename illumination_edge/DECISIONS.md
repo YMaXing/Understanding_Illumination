@@ -12763,6 +12763,11 @@ confirmation.
   `64087bd3e99c3f5aa01f`, rows.json `b8c726ef5bd7e31b46d8`, tables.md `777ae415476ad9bd0994`; panels adke_neel_054
   `49119554feba95caee2b`, taiwei_cui_070 `6bee934dea86f9d186b3`, taiwei_cui_075 `5d31c9cc484da7a4112d`.
 - **Nothing adopted.**
+- **Hand-off file:** <Project>/pipeline_study/ready/stage2_weights.json, SHA-256
+  `0b227297980af23436b07d423a07f2e80d16d681e05a3ed86e1fafc7a06eb7cc` (written after febbf31).
+  - It names d_soft_conf.g_none.r_frozen (screen12 manifest `e3bd5bf5…`, all80 `a764f86f…`) and
+    c_disc_conf.g_none.r_frozen (screen12 `e139f20d…`, all80 `5a0d3ff7…`).
+  - It also records why e and f are not carried.
 - **Outputs** (<Project>/pipeline_study/eval/; SHA-256 prefixes):
   - stage1/: results.json `f7be5b4edf2b248c443b`, rows.json `05e103707f0e020abc98`, tables.md `c0eadc1e84206eb9fd23`,
     panels/taiwei_cui_075.png `caf582ec773c11b362e8`;
