@@ -320,6 +320,8 @@ def scopes(images):
         sc[k] = [s for s in images if g(s) == k]
     sc["glossy"] = [s for s in images if st[s].get("glossy_pool")]
     sc["non_glossy"] = [s for s in images if not st[s].get("glossy_pool")]
+    if "taiwei_cui_075" in sc["train"]:      # information only (owner, exploratory linking amendment)
+        sc["train_without_075"] = [s for s in sc["train"] if s != "taiwei_cui_075"]
     sc["the42_glossy"] = [s for s in sc["the42"] if st[s].get("glossy_pool")]
     sc["the42_non_glossy"] = [s for s in sc["the42"] if not st[s].get("glossy_pool")]
     if X084 in images:

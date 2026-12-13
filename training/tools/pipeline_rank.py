@@ -58,7 +58,7 @@ def stage_rule(cands):
     return order, carry
 
 
-def headline_rows(res, runs, scopes=("train", "the42", "the38")):
+def headline_rows(res, runs, scopes=("train", "the42", "the38", "train_without_075")):
     L = ["| scope | run | S | ΔS vs cfg3 | ΔER_i | ΔER_m | Δleak | Δlong-range | mean E i | Δ mean E i |", "|---|---|---|---|---|---|---|---|---|---|"]
     for sc in scopes:
         R = res["scopes"].get(sc, {}).get("runs", {})

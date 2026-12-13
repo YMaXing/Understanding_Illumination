@@ -13473,3 +13473,32 @@ confirmation.
   train images), then softlink_val.json if one qualifies.
   - The solver and its stop rule for the soft-link term are those of the soft-link session's registration. Its
     solves are evaluated when they land, then committed.
+
+## 2026-12-13: Pipeline study, amendment to the exploratory linking registration: 8 soft-link settings and 4 hard-link variants with a lift-only merge guard; the 12-image screen is in-sample for them (owner; REGISTRATION, before any of these solves; amends 86bb008; branch pipeline-study)
+
+- **Soft linking: 8 settings.** Two link sets × (lift-only at three λ, plus symmetric at one λ), as registered by the
+  soft-link session.
+  - That replaces "two link sets × three λ" of 86bb008.
+  - Not yet registered on any branch at this entry (14:24). The setting names, λ, the term and the link-list
+    manifests are pinned here from that registration before any soft-link solve is evaluated.
+- **Hard linking with a lift-only merge guard: four variants** (or the size-capped fallback), from the reflection
+  session's group maps.
+  - Not yet written at this entry. Each file's SHA-256 is checked against the manifests its DECISIONS.md entry
+    records, as for B.
+  - **Bundles:** for all 60 train images through the Stage 0 export path and gates (as B: arm d, geometry none, the
+    variant's group map on its base region slot; d_soft_conf.g_none.r_<variant>).
+  - **Hand-off:** ready/linkfix12.json (the 12 screening images), SHA-256 here.
+- **In-sample screen (owner):** these designs come from forensics on the same 12 screening images (reflection b34cfd0,
+  f77184f). So the 12-image screen is in-sample for them, and **the 60-image result decides**: the 48 other train
+  images were unused in the design.
+- **Carry on the 12, by point estimates against frozen** (as 86bb008 / 9b6d98d):
+  - eligible = long-range change < 0, ΔS ≤ +0.5, not blocked by a guard;
+  - **at most two carried across all exploratory variants**, soft and hard together, by lowest S (ties: the larger
+    long-range gain, then setting order).
+  - **Hand-offs:** ready/linkfix60.json for carried hard-link variants (the 48 other train images); softlink60.json for
+    a carried soft-link setting.
+- **On the 60:** the full Stage 4 rule against frozen. Among qualifying arms the lowest S. **If one qualifies,** it gets
+  its own val check on the 20 val images, reported beside Stage 6 and never replacing it (as 86bb008).
+- **Every result is also reported without taiwei_cui_075, for information only** (the forensics put a third of the
+  variants' material cost on it). It is not a selection input.
+  - The eval tool gains a scope train_without_075.
