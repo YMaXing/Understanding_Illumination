@@ -1,6 +1,6 @@
 # Report assets: figures and tables for Monday's presentation and Wednesday's report
 
-Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit 84f8ef3 or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
+Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit d39d15b or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
 
 ## Layout
 
@@ -332,7 +332,7 @@ Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit
 
 - `slides_stage34.py stage3|stage4 --eval <folder> [--expect expect.json] [--tag N]`: ready for Stages 3 and 4 (registered 5b42734, ranking script 9a0aac4). Per geometry option (Stage 3) or region arm (Stage 4): S, shadow and material failure rate for d first derivative and d + mix, configuration 3 as a line, hollow = unranked and 'blocked' from the stage's *_rank.json, the geometry pre-screen under each option; Stage 4 adds long-range on glossy vs non-glossy images of the 42 and marks the winners. Checks: the rank file's S against results.json; --expect takes the numbers from the stage's results entry. Stage 3 run on eval/stage3 (pipeline-study f494de3; 2 × 2 layout): a fourth panel puts each option's pre-screen prediction (m pairs newly relaxed at ρ 0.5: depth 5.3, depth + folds 13.4, full 27.5 %) beside the measured ΔER_m against geometry none (first derivative +0.8 / +2.6 / +7.1, mix +1.1 / +3.0 / +6.8 points); every S, ΔER_m, pre-screen share and the carry match the entry. Stage 4 not yet run.
 - `slides_mix60.py --eval <folder>`: the loss term for d (mix vs first derivative) per scope in the Stage 2 format. 12-image version drawn from eval/stage2_all (checked against f9cf5ad, paired ΔS +0.74 [−1.02, +3.16]); the 60-image version is drawn from the re-rank's folder when it is committed (file names end in _12img / _60img).
-- `slides_gloss.py`: from the reflection session's follow-ups (read-only; bf3f69f): split and long-range error, glossy vs non-glossy of the 42, and d-pair failure by region group with the share split across groups (76 % vs 60 %); all numbers checked against bf3f69f.
+- `slides_gloss.py`: from the reflection session's follow-ups (read-only; bf3f69f): split and long-range error, glossy vs non-glossy of the 42, and d-pair failure by region group with the share split across groups (76 % vs 60 %); plus the labelled comparison (e8fb6a3, reflection_labels/step1.json): visible-reflection yes rate in failing vs passing pairs, d +0.0 [−10.0, +9.8], i +0.5 [−6.6, +7.6], m +7.7 [+1.4, +12.8] (unsure as no), and the line: gloss's long-range penalty runs through depth-separated pieces and ISD drift, not visible reflections. All numbers checked against bf3f69f and e8fb6a3.
 - `slides_baselines.py`: configuration 3, all-R, all-L and the selected classic / colour Retinex on val without 084: split error with shadow and material failure rates side by side; checked against the Retinex results entry.
 
 **AB1_forest_dS_12img** (figure)
@@ -377,8 +377,8 @@ Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit
 
 **GL1_gloss_within42** (figure)
 - Files: `slides/GL1_gloss_within42.png`, `report/GL1_gloss_within42.png`
-- Caption: Gloss within the 42 (configuration 3, τ*): split error glossy vs non-glossy 30.5 vs 41.8 (val without 084; Δ −11.3 [−31.7, +4.7]) and −1.2 [−10.4, +7.6] pooled; long-range +3.8 [−29.4, +38.1] (val without 084) but +15.4 [+3.4, +27.9] pooled. d pairs fail almost only across region groups: glossy 0.0 % (0 / 49) same group vs 57.0 % different; non-glossy 1.6 % (2 / 127) vs 46.5 %; glossy images split more d pairs across groups (172 / 226, 76 %) than non-glossy (200 / 335, 60 %).
-- Sources: `codebase-reflection/training/outputs/reflection_sizing/followups/followups.json`
+- Caption: Gloss within the 42 (configuration 3, τ*): split error glossy vs non-glossy 30.5 vs 41.8 (val without 084; Δ −11.3 [−31.7, +4.7]) and −1.2 [−10.4, +7.6] pooled; long-range +3.8 [−29.4, +38.1] (val without 084) but +15.4 [+3.4, +27.9] pooled. d pairs fail almost only across region groups: glossy 0.0 % (0 / 49) same group vs 57.0 % different; non-glossy 1.6 % (2 / 127) vs 46.5 %; glossy images split more d pairs across groups (172 / 226, 76 %) than non-glossy (200 / 335, 60 %). Labelled reflections (17 glossy images, unsure as no): failing vs passing yes rate d 8.7 vs 8.7 % (+0.0 [−10.0, +9.8]), i 5.6 vs 5.1 % (+0.5 [−6.6, +7.6]), m 16.3 vs 8.7 % (+7.7 [+1.4, +12.8]). Gloss's long-range penalty runs through depth-separated pieces and ISD drift, not visible reflections.
+- Sources: `codebase-reflection/training/outputs/reflection_sizing/followups/followups.json`; `codebase-reflection/training/outputs/reflection_labels/step1.json`
 
 **AB2_mix_vs_first_12img** (figure)
 - Files: `slides/AB2_mix_vs_first_12img.png`, `report/AB2_mix_vs_first_12img.png`

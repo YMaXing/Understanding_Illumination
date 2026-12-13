@@ -158,7 +158,10 @@ if sl:
           "eval/stage2_all (checked against f9cf5ad, paired ΔS +0.74 [−1.02, +3.16]); the 60-image version is drawn from the re-rank's folder when it is "
           "committed (file names end in _12img / _60img).",
           "- `slides_gloss.py`: from the reflection session's follow-ups (read-only; bf3f69f): split and long-range error, glossy vs non-glossy of the 42, "
-          "and d-pair failure by region group with the share split across groups (76 % vs 60 %); all numbers checked against bf3f69f.",
+          "and d-pair failure by region group with the share split across groups (76 % vs 60 %); plus the labelled comparison (e8fb6a3, "
+          "reflection_labels/step1.json): visible-reflection yes rate in failing vs passing pairs, d +0.0 [−10.0, +9.8], i +0.5 [−6.6, +7.6], m +7.7 "
+          "[+1.4, +12.8] (unsure as no), and the line: gloss's long-range penalty runs through depth-separated pieces and ISD drift, not visible "
+          "reflections. All numbers checked against bf3f69f and e8fb6a3.",
           "- `slides_baselines.py`: configuration 3, all-R, all-L and the selected classic / colour Retinex on val without 084: split error with shadow and "
           "material failure rates side by side; checked against the Retinex results entry.", ""]
     for f in sl:
