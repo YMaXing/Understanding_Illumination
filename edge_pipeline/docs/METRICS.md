@@ -6925,3 +6925,19 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
     i, m and d (points), and the estimated Δsplit and Δlong-range against candlink and against frozen.
   - The estimator is checked on the 12: proxy-estimated vs actual Stage 4 Δsplit and Δlong-range, cand − frozen and
     candlink − frozen.
+
+### Addendum: different-material d pairs (owner, 2026-12-13; registered before computing)
+
+- **Labels:** every d pair carries `material` and `illumination`, each same / different / unsure. The grader's kinds
+  (metrics/core/pair_metrics.kind_of):
+  - d_R = material same (Long-range);
+  - d_L = material different, illumination same (drift diagnostic, never a headline);
+  - d_unscored = any other combination.
+- The analyses above used the grader's i, m and d_R pairs only. **No different-material d pair is in them.** Their
+  numbers stand.
+- **Guard (added to every map and variant's proxy prediction):**
+  - the number and share of different-material d pairs (material = different; d_L and d_unscored; all of them on the
+    60 train images, since none is ever eligible) whose patches are put into one group;
+  - such a pair is right when its patches are not in one group, as m pairs;
+  - reported per map and variant, with the 42 / the 38 and d_L / d_unscored splits, and the pairs' dχ and join height
+    under the candidate's linking.
