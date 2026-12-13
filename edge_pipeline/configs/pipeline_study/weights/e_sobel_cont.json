@@ -1,0 +1,24 @@
+{
+ "id": "e_sobel_cont",
+ "arm": "e",
+ "params": {
+  "relax_rule": "sobel_continuous_m_g_soft_material",
+  "sobel": {
+   "k": 9,
+   "cache": "edge_pipeline/outputs/sobel_base/k9",
+   "gate_sigma": 0.1,
+   "alignment": "cos460"
+  },
+  "material": {
+   "mask": "thin_veto veto_w8_stageA m1",
+   "dir": "illumination_edge/outputs/thin_veto/masks/veto_w8_stageA",
+   "key": "m1",
+   "form": "soft",
+   "sd": 3.0
+  }
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/e_sobel_cont/manifest.json",
+  "manifest_sha256": "5c412c139fc14bac99ed1b5a95590952b0870e5fd632b6bc1b51adfd006b59cc"
+ }
+}

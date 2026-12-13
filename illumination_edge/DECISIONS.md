@@ -12177,3 +12177,136 @@ confirmation.
   - edge_pipeline/outputs/ceiling2_regions/: results.json `aea5e665ae09f10378db`, tables.md `c6d7e2560fe6f75d745d`,
     timing.json `fbb846332b041cb4713e` (6 arms × 80 in 5.0 min).
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Pipeline study integration branch: sobel-base + confidence-sub + region-linking merged; only METRICS.md / DECISIONS.md conflicted; the gates pass (INTEGRATION; branch pipeline-study)
+
+- **Branch:** pipeline-study in the new worktree ../codebase-pipeline.
+  - Cut from sobel-base 1f7c5c2 (ceiling v2 results).
+  - Merged confidence-sub 8c426ab (merge 08147a1) and region-linking 6ed5b16 (merge 793026f).
+  - Wiring as the sibling worktrees:
+    - top-level image_data, log_chromaticity and metrics, edges/.venv and uv.lock, and geometry/dedicated/{.venv,
+      uv.lock, data, baseline_output*} are links to ../codebase-sobel's targets;
+    - illumination_edge/outputs and edge_pipeline/outputs are real folders. Their entries link to codebase-sobel's
+      targets, plus confidence-sub's confidence_sub, soft_align and soft_step_conf and region-linking's
+      region_linking and region_linking2.
+  - New outputs go only to edge_pipeline/outputs/pipeline_study/ (real) and <Project>/pipeline_study/.
+- **Region-linking has no "branch A final" entry.** Its registration (63b4e9b) makes branch A final if ceiling v2's gate
+  fails or none of its region arms holds against the candidate on val without 084. Ceiling v2's results (1f7c5c2):
+  regions −0.4 to +1.0, none holds. So **branch A is final under its registered rule**, and branch B does not run.
+  This is recorded here, not on region-linking.
+- **Conflicts:** only edge_pipeline/docs/METRICS.md and illumination_edge/DECISIONS.md, in both merges.
+  - Both sides only appended sections after the merge base (aad7c0b, then 8c44b1c).
+  - Every section of both sides is kept, with no text edits, in date order. All are dated 2026-12-12, so the order
+    within the date is the commit time of the commit that introduced each section's heading (git blame on each
+    branch tip).
+  - Checks: each side's hunk plus the common suffix equals the tail of that branch's file; the prefix is unchanged;
+    the multiset of non-empty lines is identical before and after.
+  - Git had folded the shared last line "- **Stopped.** …" into the common suffix. It is restored to both sides' final
+    sections.
+  - **No code conflicts.** The merges add illumination_edge/{confidence_sub, soft_align, soft_step_conf,
+    soft_step_maps}.py, edge_pipeline/edge_pipeline/material_linking.py, edge_pipeline/tools/{region_linking,
+    region_linking2}.py and training/tools/linking_loadcheck.py, and change nothing else.
+- **Gates (all pass):**
+  - **Frozen bit-equality:** illumination_edge/tests/test_export_gate.py, 4 passed (the frozen branch's export arrays
+    equal the canonical configuration-3 export; the cone and variant branches pass and fail as registered).
+    edge_pipeline's suite: 106 passed.
+  - **Linking winner bundles:** manifest_winner.json SHA-256 `fb901154f55375de8df1c188207564e84463ab0cf9a32ea22cf97edd9fbb71a8`,
+    as registered. Every winner file is checked against it when a candlink bundle is built.
+  - **Reference columns** (illumination_edge/pipeline_refcheck.py, merged code, 4 images: taiwei_cui_075,
+    acharya_mrudula_101, adke_neel_054, amir_adnan_071; 216 pairs):
+    - confidence_sub (147 columns; references cont_ref_cand_soft3, discrete_frozen, discrete_cand) and soft_step_conf
+      (120 columns; references a/b/c alone, bin2frozen, bin4cand, disc_capveto_D4_s1.0_coarse_sd3, discrete_frozen,
+      discrete_cand) reproduce the stored pair values with max |difference| 0.0 on every column;
+    - outputs/pipeline_study/refcheck.json `64fb97db31974996905d`.
+- Nothing adopted.
+
+## 2026-12-12: Export gate for the smoothness weight (owner request for the pipeline study; CODE CHANGE: new edge_pipeline/edge_pipeline/weight_export.py; branch pipeline-study)
+
+- **Reason:** the pipeline study gives the loss smoothness weights from four non-frozen relaxation maps. The owner's
+  rule: extend the versioned export gate (done for detector variants and regions) to the weight. Each export records a
+  configuration id and a parameter hash. Configuration 3's path stays bit-exact with no configuration given.
+- **The change** (a new module; no existing file is edited):
+  - **Default (no configuration):** policy.evaluate on the canonical configuration-3 bundle's graph and recorded policy,
+    with a unit geometry weight.
+    - Gate: w, w_illum_term and w_geom_term equal the bundle's bit for bit.
+    - It passed on all 80 (in the export workers and in the test process).
+  - **Registered configurations:** edge_pipeline/configs/pipeline_study/weights/{b_disc_cand, c_disc_conf, d_soft_conf,
+    e_sobel_cont}.json, each with id, arm, params and a pinned manifest.
+    - The gate requires: params and id as registered; the registered R file as listed; the recomputed R and shaped w
+      within 1e-6 of the registered ones. Exact equality is reported beside it.
+    - Refused: a configuration identical to the frozen one, and an unpinned or changed manifest.
+  - Every export records smoothness_weight = {id, arm, kind, params, param_hash, shaping, version}.
+- **Why a 1e-6 tolerance rather than a hash (found while testing):**
+  - OpenCV 5.0.0's cv2.distanceTransform(DIST_L2, DIST_MASK_PRECISE) is not bit-reproducible across thread states.
+  - With cv2.setNumThreads(1), the first call in a process returns one result and every later call another. With ≥ 2
+    threads it returns a third, which is the same across processes. On taiwei_cui_075's candidate material mask the
+    distances differ by up to 3.1e-5 on 112,222 pixels.
+  - The step band k(d) is unaffected near the edges, so configuration 3's gate and arm b stay bit-exact. Arm e's soft
+    material factor (1 − exp(−d² / 18)) reaches far enough to show it: ≤ 6e-8 in R on 1,298–3,937 pixels.
+  - Recomputing c and d on 075 matched exactly. Mismatched configurations differ by > 0.1.
+  - The frozen code's dist_to is unchanged. The bundles use the registered R files, which are verified by SHA-256.
+- **Tests** (edge_pipeline/tests/test_weight_export.py, metrics env), 5 passed:
+  - the default is configuration 3 bit for bit (taiwei_cui_075), and the registered shaping of its R reproduces w;
+  - b and e pass against their own manifests (max |ΔR| ≤ 1e-7);
+  - b's map against e's manifest fails, and b's reference with altered params (band σ 1.5) fails on the param hash and
+    on R;
+  - the refusals.
+- **Not changed:** policy.py, the frozen files, export_fields.py, e2e_optimum.py, e2e_solve.py and every existing cache
+  and bundle.
+
+## 2026-12-12: Pipeline study, Stage 0: registration (owner): weight shaping, five weight arms, four geometry and three region variants, screening set, panel images, ranking scalar S = 100 × Split at τ*, stage rules, evaluation tool; label-free maps pinned before any optimum result (REGISTRATION; branch pipeline-study)
+
+- **Definitions:** METRICS.md "Pipeline study, Stage 0". Decision scope: val without 084 (c49faf1); 084 beside every
+  number. Nothing is adopted in Stage 0.
+- **Load and resources before the heavy steps:** 32 cores; load 0.7 at the start, 6–8 while another session ran 4
+  workers and the GPU session prepared; RAM 26–29 GB free of 31; 503 GB free on F:. All steps used ≤ 8 workers.
+- **The weight-shaping finding (configuration 3, from the code):**
+  - w = clip(min(1 − 0.95·R, T_geom), 0.05, 1), R = k(d) with r0 2, σ 1; T_geom = 1 (geometry_term false).
+  - There is no remap or exponent beyond γ = 1 (policy.transfer's special case). The floor 0.05 is w_min and the clip.
+  - So weight = shaping(1 − R) = 0.05 + 0.95·(1 − R), clipped, for every arm.
+  - **One consequence:** arm e (the Sobel continuous base) was screened with w = max(1 − R, 0.05). Under the shared
+    shaping its weight is up to 0.05·R higher. Its threshold-free ranking is unchanged; its ρ operating points shift
+    slightly. Arms a–d were screened with configuration 3's transfer and keep their weights exactly.
+- **Label-free R maps** (illumination_edge/pipeline_weights.py export, log_chromaticity env, 8 workers, 3.8 min wall,
+  median 21 s per image): edge_pipeline/outputs/pipeline_study/weights/<arm>/<stem>.npz + json, 517 MB.
+  - export.json `4e40ada21efe46a7e982`, export_pairs.json `52c3bd0bea58ea45da73`.
+- **Consistency gate (5,991 pairs × 5 arms): passes.**
+  - a and b: exact on all pairs;
+  - c: max |Δ| 6.0e-8 (4,206 exact);
+  - d: 6.0e-8 (3,431 exact);
+  - e: 6.0e-8 (5,476 exact).
+  - The non-exact ones are float32 rounding of the stored values. No pair is missing.
+  - Also passed: the default bit-equality gate on all 80; e's relax self-check on all 80; the ridge replica's m1 gates
+    (frozen and cap) on all 80.
+- **Registered manifests (SHA-256, pinned in each configuration):**
+  - b_disc_cand `1e2f0b2779b362358c8525cd87af2a9ee26c6a12740989ecf89a40da400bda29`;
+  - c_disc_conf `f67c214a317c5ee13e43bb2b2a83ab918d7bea0d4b6d4d249fd0505df425d4eb`;
+  - d_soft_conf `0e700a16bd2a9caefef779c1f4aac78a457646be8a6463bd379eaba1ab53d1f3`;
+  - e_sobel_cont `5c412c139fc14bac99ed1b5a95590952b0870e5fd632b6bc1b51adfd006b59cc`.
+- **Geometry upsampling check (label-free, all 80):** geometry's own upsampling applied to the stored combined w_net
+  reproduces the stored full-resolution w within 4.9e-4 (one float16 step). A median 3.1 % of pixels differ, because
+  the stored w_net is float16. w_net is the min of the three channels on all 80.
+  - geomcheck.json `5dc0b04f15ad69b79ee6`.
+- **Screening set and panel images** (edge_pipeline/configs/pipeline_study/imagesets.json `04e9f363c7f63f707850`, copied
+  to <Project>/pipeline_study/manifests/):
+  - screen12: acharya_mrudula_101, acharya_mrudula_113 (glossy), acharya_mrudula_103, taiwei_cui_075, taiwei_cui_083,
+    taiwei_cui_100 (glossy) from the 42; adke_neel_028, baskar_akilan_051, acharya_mrudula_073, amir_adnan_005,
+    amir_adnan_027, amir_adnan_071 from the 38 (low, low, mid, mid, high, high in each group);
+  - panel4: taiwei_cui_070, taiwei_cui_075, taiwei_cui_084, adke_neel_054.
+- **Ranking scalar:** S = 100 × Split at τ* 0.30 on the stage's train images (Split = (ER_i + ER_m) / 2, the selection
+  score of Phase 7l and Part L2), with τ 0.10 and the continuous errors per pair type beside it.
+  - My reading of "thresholded + continuous, equal weight per pair type": the registered headline is thresholded
+    Split at both τ with the continuous E reported beside it. No composite of the two was ever registered, so S uses
+    Split at τ* alone.
+- **Stage rules, as given:**
+  - the top 2 by S, plus a third within 0.5 points of the second;
+  - regions frozen through Stage 3;
+  - final choice on train, confirmed on val without 084 (paired difference against configuration 3 > 0, CI excluding 0).
+- **Choices of mine, registered:**
+  - The R map is stored before shaping, so the geometry variants reuse it.
+  - The geometry and region variants are transferred whole: masks follow the region map, and the graph stays
+    configuration 3's.
+  - The panel images get their own image set and ready flags.
+  - The 38-image panel draw uses a fresh generator with the same seed.
+  - Arm e's R is not capped at 0.95 before shaping. Shaping clips at 1 and the floor clips at 0.05.
+- **Nothing adopted.** The frozen default, its caches, the loss, the solver and the optimum are untouched.

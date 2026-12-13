@@ -1,0 +1,264 @@
+{
+ "seed": 20261212,
+ "rule": "numpy default_rng(seed); per group (the42, the38) then tercile (low, mid, high): choice of 2 without replacement from the sorted train stems of that cell. Panel: 070, 075, 084 (information) and one draw from the sorted train stems of the 38 with a fresh default_rng(seed).",
+ "terciles_deg": [
+  4.7,
+  7.2
+ ],
+ "alpha": "illumination_edge/outputs/shadow_isd/shadow_isd.json alpha_map",
+ "sets": {
+  "screen12": [
+   "acharya_mrudula_073",
+   "acharya_mrudula_101",
+   "acharya_mrudula_103",
+   "acharya_mrudula_113",
+   "adke_neel_028",
+   "amir_adnan_005",
+   "amir_adnan_027",
+   "amir_adnan_071",
+   "baskar_akilan_051",
+   "taiwei_cui_075",
+   "taiwei_cui_083",
+   "taiwei_cui_100"
+  ],
+  "panel4": [
+   "taiwei_cui_070",
+   "taiwei_cui_075",
+   "taiwei_cui_084",
+   "adke_neel_054"
+  ],
+  "all80": [
+   "acharya_mrudula_039",
+   "acharya_mrudula_048",
+   "acharya_mrudula_072",
+   "acharya_mrudula_073",
+   "acharya_mrudula_076",
+   "acharya_mrudula_079",
+   "acharya_mrudula_094",
+   "acharya_mrudula_101",
+   "acharya_mrudula_103",
+   "acharya_mrudula_112",
+   "acharya_mrudula_113",
+   "adke_neel_008",
+   "adke_neel_026",
+   "adke_neel_028",
+   "adke_neel_037",
+   "adke_neel_042",
+   "adke_neel_054",
+   "adke_neel_074",
+   "adke_neel_083",
+   "adke_neel_085",
+   "adke_neel_094",
+   "adke_neel_096",
+   "adke_neel_097",
+   "adke_neel_099",
+   "amir_adnan_000",
+   "amir_adnan_005",
+   "amir_adnan_023",
+   "amir_adnan_027",
+   "amir_adnan_037",
+   "amir_adnan_045",
+   "amir_adnan_066",
+   "amir_adnan_069",
+   "amir_adnan_071",
+   "amir_adnan_080",
+   "amir_adnan_096",
+   "baskar_akilan_004",
+   "baskar_akilan_005",
+   "baskar_akilan_013",
+   "baskar_akilan_030",
+   "baskar_akilan_047",
+   "baskar_akilan_051",
+   "baskar_akilan_054",
+   "baskar_akilan_056",
+   "baskar_akilan_068",
+   "baskar_akilan_072",
+   "baskar_akilan_076",
+   "baskar_akilan_099",
+   "gade_surabhi_003",
+   "gade_surabhi_008",
+   "gade_surabhi_013",
+   "gade_surabhi_046",
+   "taiwei_cui_070",
+   "taiwei_cui_071",
+   "taiwei_cui_075",
+   "taiwei_cui_076",
+   "taiwei_cui_079",
+   "taiwei_cui_080",
+   "taiwei_cui_082",
+   "taiwei_cui_083",
+   "taiwei_cui_084",
+   "taiwei_cui_088",
+   "taiwei_cui_089",
+   "taiwei_cui_090",
+   "taiwei_cui_097",
+   "taiwei_cui_100",
+   "taiwei_cui_102",
+   "taiwei_cui_105",
+   "visaria_keval_003",
+   "visaria_keval_017",
+   "visaria_keval_018",
+   "visaria_keval_025",
+   "visaria_keval_036",
+   "visaria_keval_037",
+   "visaria_keval_054",
+   "visaria_keval_069",
+   "visaria_keval_074",
+   "visaria_keval_076",
+   "visaria_keval_090",
+   "visaria_keval_093",
+   "visaria_keval_094"
+  ]
+ },
+ "cells": {
+  "the42/low": {
+   "candidates": 10,
+   "picked": [
+    "acharya_mrudula_101",
+    "acharya_mrudula_113"
+   ]
+  },
+  "the42/mid": {
+   "candidates": 11,
+   "picked": [
+    "acharya_mrudula_103",
+    "taiwei_cui_075"
+   ]
+  },
+  "the42/high": {
+   "candidates": 11,
+   "picked": [
+    "taiwei_cui_083",
+    "taiwei_cui_100"
+   ]
+  },
+  "the38/low": {
+   "candidates": 7,
+   "picked": [
+    "adke_neel_028",
+    "baskar_akilan_051"
+   ]
+  },
+  "the38/mid": {
+   "candidates": 10,
+   "picked": [
+    "acharya_mrudula_073",
+    "amir_adnan_005"
+   ]
+  },
+  "the38/high": {
+   "candidates": 11,
+   "picked": [
+    "amir_adnan_027",
+    "amir_adnan_071"
+   ]
+  }
+ },
+ "images": {
+  "acharya_mrudula_073": {
+   "split": "train",
+   "group": "the38",
+   "alpha_map": 5.3093015189169055,
+   "tercile": "mid",
+   "glossy": false
+  },
+  "acharya_mrudula_101": {
+   "split": "train",
+   "group": "the42",
+   "alpha_map": 4.543945651512446,
+   "tercile": "low",
+   "glossy": false
+  },
+  "acharya_mrudula_103": {
+   "split": "train",
+   "group": "the42",
+   "alpha_map": 6.198882538466749,
+   "tercile": "mid",
+   "glossy": false
+  },
+  "acharya_mrudula_113": {
+   "split": "train",
+   "group": "the42",
+   "alpha_map": 4.320359677603424,
+   "tercile": "low",
+   "glossy": true
+  },
+  "adke_neel_028": {
+   "split": "train",
+   "group": "the38",
+   "alpha_map": 2.582125760439326,
+   "tercile": "low",
+   "glossy": false
+  },
+  "adke_neel_054": {
+   "split": "train",
+   "group": "the38",
+   "alpha_map": 9.42879401821677,
+   "tercile": "high",
+   "glossy": false
+  },
+  "amir_adnan_005": {
+   "split": "train",
+   "group": "the38",
+   "alpha_map": 6.585088973862696,
+   "tercile": "mid",
+   "glossy": false
+  },
+  "amir_adnan_027": {
+   "split": "train",
+   "group": "the38",
+   "alpha_map": 7.806352429225822,
+   "tercile": "high",
+   "glossy": false
+  },
+  "amir_adnan_071": {
+   "split": "train",
+   "group": "the38",
+   "alpha_map": 8.36440587512823,
+   "tercile": "high",
+   "glossy": false
+  },
+  "baskar_akilan_051": {
+   "split": "train",
+   "group": "the38",
+   "alpha_map": 2.099038225191057,
+   "tercile": "low",
+   "glossy": false
+  },
+  "taiwei_cui_070": {
+   "split": "train",
+   "group": "the42",
+   "alpha_map": 2.4480910564461924,
+   "tercile": "low",
+   "glossy": false
+  },
+  "taiwei_cui_075": {
+   "split": "train",
+   "group": "the42",
+   "alpha_map": 6.406192132261612,
+   "tercile": "mid",
+   "glossy": false
+  },
+  "taiwei_cui_083": {
+   "split": "train",
+   "group": "the42",
+   "alpha_map": 10.732989226767845,
+   "tercile": "high",
+   "glossy": false
+  },
+  "taiwei_cui_084": {
+   "split": "val",
+   "group": "the42",
+   "alpha_map": 8.283906949405338,
+   "tercile": "high",
+   "glossy": false
+  },
+  "taiwei_cui_100": {
+   "split": "train",
+   "group": "the42",
+   "alpha_map": 8.65566490105392,
+   "tercile": "high",
+   "glossy": true
+  }
+ }
+}

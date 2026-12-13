@@ -6298,3 +6298,211 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **The five same-material pairs most often newly linked:** the same ranking.
 - **Crops:** as the previous run (image, regions, groups, whole-image group overlay), in
   outputs/region_linking2/branch<X>/crops/<setting>/.
+
+## Pipeline study, Stage 0: inputs for the per-image optimum, the screening set and the ranking rule (owner; registered 2026-12-12, before any optimum result of this study exists)
+
+- **Where:** branch pipeline-study, worktree ../codebase-pipeline: sobel-base 1f7c5c2 with confidence-sub 8c426ab and
+  region-linking 6ed5b16 merged (DECISIONS.md, same date). This CPU session prepares inputs and evaluates. A separate
+  GPU session solves the per-image optimum in the training checkout. No optimisation runs here.
+- **Shared folder** <Project>/pipeline_study/ (outside the worktrees):
+  - bundles/<bundle id>/<stem>.npz + .json;
+  - manifests/<bundle id>__<set>.json (SHA-256 of every file, each bundle's content hash), and imagesets.json;
+  - ready/<bundle id>__<set>.json (the manifest's SHA-256). A ready flag means that bundle id is complete for that
+    image set. It is written only after every bundle of the set was read back through bundle_reader with the env hash
+    checked;
+  - runs/<bundle id>/: written by the GPU session (e2e_solve outputs per image).
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the solver or its cap (20,000). No test image.
+  - OpenCV + numpy on image data. The inherited exception is edges/soft_step.py, whose maps are read from
+    soft_step_conf (confidence-sub registration).
+  - At most 8 workers.
+  - **Nothing is adopted in this stage.**
+- **Decision scope:** val without taiwei_cui_084 (c49faf1), with 084 beside every number. Choices on train, confirmed
+  on val without 084. The 42 and the 38, and train and val, are reported separately.
+
+### 1. The smoothness weight's shaping (configuration 3, found in the code; registered unchanged)
+
+- **Configuration 3's chain** (policy.evaluate; the canonical bundle's recorded policy: band fixed, r0 2, σ 1, γ 1,
+  w_min 0.05, r_sub 2, evidence ramp 0 → 1, geometry_term false):
+  - illumination node set = step_raw pixels not within r_sub 2 px of a p_mat ≥ 0.5 pixel (a = 1);
+  - **R** = policy.illum_relaxation_edt(a, 2, 1) = k(d), with d = cv2 DIST_L2 / DIST_MASK_PRECISE distance to the set
+    and k(d) = 1 for d ≤ 2, exp(−(d − 2)² / 2) for 2 < d ≤ 5, 0 beyond;
+  - T_illum = policy.transfer(R, γ 1, w_min 0.05) = 1 − 0.95·R on R clipped to [0, 1], that is 0.05 + 0.95·(1 − R);
+  - T_geom = 1 (geometry_term false);
+  - **w = clip(min(T_illum, T_geom), 0.05, 1).**
+- **There is no other remap or exponent:** γ = 1 is the special-cased linear transfer, and the floor 0.05 is both
+  w_min and the clip.
+- **Shaping, registered for every arm:** weight = shaping(1 − R) = clip(0.05 + 0.95·(1 − clip(R, 0, 1)), 0.05, 1),
+  computed by weight_export.shape with policy.transfer / geom_term and policy.evaluate's operation order.
+  - On configuration 3's own R it reproduces the bundle's w, w_illum_term and w_geom_term bit for bit (all 80).
+- **Each arm's R** is the relaxation map before shaping:
+  - the arms whose pair runs used configuration 3's transfer (a–d) keep their pair-level weights exactly;
+  - arm e's pair run used w = max(1 − R, 0.05) (R < 1 there). Its bundle weight 1 − 0.95·R is never below the screened
+    weight and exceeds it by at most 0.05·R (≤ 0.05). Its threshold-free ranking is unchanged (both are monotone in R).
+
+### 2. Smoothness-weight arms (five; label-free; illumination_edge/pipeline_weights.py)
+
+- **a_cfg3:** configuration 3 = the default (no configuration). Frozen raw step − material (2 px, add-on rules) and the
+  frozen band.
+  - R = the R_i of policy.evaluate on the canonical configuration-3 bundle's graph and policy, with a unit geometry
+    weight.
+- **b_disc_cand:** the discrete candidate.
+  - R = illum_relaxation_edt(F_cand, 2, 1), with F_cand = thin_veto veto_w8_stageA illum (tolerance 4 px, the
+    fine-normaliser cap at the image median, the stage-A dark-thin-band veto w 8; manifest `2b0e16e4…`).
+- **c_disc_conf:** discrete + confidence.
+  - R = k(dist_to(raw step)) × (1 − c_spread).
+  - c_spread: confidence_sub's map on fine NMS ridges, normaliser cap + veto, D0 4, s 1, coarse factor on (D0 2), σd 3
+    (spread_full = spread_at at every pixel).
+- **d_soft_conf:** soft step + confidence.
+  - R = s_soft(w 0.10) × (1 − c_spread), the direct reading (R = s), with cap + veto, D0 3, s 1, coarse, σd 3.
+  - s_soft is read from soft_step_conf/maps (Phase 1b soft step, unchanged).
+- **e_sobel_cont:** Sobel continuous, k 9, magnitude gate σ 0.10, cos⁴⁶⁰ alignment, and the candidate's material
+  (veto_w8_stageA m1) as a soft mask with σd 3.
+  - R = m · cos⁴⁶⁰θ · (1 − exp(−d² / 18)), no cap before shaping.
+  - Self-check: min(R, 0.95) equals continuous_screen.relax bit for bit on every pixel.
+- **Consistency gate (stop if it fails):**
+  - For every annotated i / m / b pair of the 80 (5,991), take the max over the pixels within 1 px of the A–B segment
+    (m_confusion.seg_hits, the pair runs' readout) of the arm's relaxation as its own pair run read it:
+    - 1 − T_illum(R) for a–d;
+    - min(R, 0.95) for e.
+  - It must equal the stored column within 1e-6. The columns:
+    - a: continuous_screen discrete_frozen;
+    - b: continuous_screen discrete_cand;
+    - c: confidence_sub disc_capveto_D4_s1.0_coarse_sd3;
+    - d: soft_step_conf c_w0.1_capveto_D3_sd3;
+    - e: continuous_screen k9_s0.1_cos460_cand_soft3.
+  - The argmax pixel per pair is recorded.
+
+### 3. The smoothness-weight export gate (weight_export.py; versioned as the detector export gate)
+
+- Every weight export records smoothness_weight = {id, arm, kind, params, param_hash (SHA-256 of the canonical JSON of
+  params), shaping, version}. The record goes in the R file's json and in each bundle's meta pipeline_study.
+- **No configuration (default):** configuration 3, computed on the code path above.
+  - **Gate:** bit-equality of w, w_illum_term and w_geom_term with the canonical bundle.
+- **Registered configuration** (edge_pipeline/configs/pipeline_study/weights/<id>.json: id, arm, params, reference
+  {manifest, manifest_sha256}):
+  - R is computed from params.
+  - The manifest (registration step) lists param_hash and, per image, the array hashes of R and of its shaped w and
+    the R file's SHA-256. It is pinned by its own SHA-256 in the configuration.
+  - **Gate:**
+    - params and id are the registered ones;
+    - the registered R file is the listed one;
+    - the recomputed R and w equal the registered ones within 1e-6. Exact equality is reported beside it, because
+      OpenCV 5.0.0's distanceTransform (DIST_MASK_PRECISE) is not bit-reproducible across thread states.
+  - Refused: a configuration identical to the frozen one, and a manifest whose SHA-256 is not the pinned one.
+- **Unit tests** (edge_pipeline/tests/test_weight_export.py):
+  - the default passes bit-equality (taiwei_cui_075);
+  - a registered configuration passes against its own manifest (b, e);
+  - a mismatched configuration fails (b's map against e's manifest; b's reference with σ 1.5);
+  - the refusals.
+- Bundles use the registered R files only after the gate.
+
+### 4. Geometry weights (four variants; full resolution)
+
+- **Source:** the canonical configuration-3 geometry, ../codebase/training/outputs/phase7m/M/e2e_cfg3/<stem>/geom/
+  stage_b/geom_v1_1/<stem>.npz. Its SHA-256 must equal the configuration-3 bundle's provenance.inputs.geom.
+- **Variants:**
+  - **none:** 1 everywhere;
+  - **depth:** upsample(depth_w_net);
+  - **depthfold:** upsample(min(depth_w_net, fold_w_net));
+  - **full:** the stored full-resolution w. That is geom_v1_1's combined weight (min of depth, fold and Laplacian, w_min
+    0.05), which the pipeline's geometry term reads.
+- **Upsampling from the 378 × 504 grid** (geometry's own, illum_baseline/outputs.upsample_weights): cv2.resize
+  INTER_LINEAR (half-pixel centres) on float64 of the stored-frame network grid, to the image size, clipped to
+  [0.05, 1], stored as float16 (as the deliverable w), read as float32.
+- **Check (label-free, all 80):** applied to the stored combined w_net, it reproduces the stored w within 0.001.
+- **Combination:** T_geom = policy.geom_term(w_geom, 1, 0.05) = clip(w_geom, 0.05, 1); w = clip(min(T_illum, T_geom),
+  0.05, 1). The smoothness weight is min(smoothness weight, geometry weight). Configuration 3 has the geometry term
+  off (= none).
+
+### 5. Region / group labels (three variants)
+
+- **frozen:** configuration 3's bundle (group_ids and the region slot unchanged).
+- **cand:** the region candidate, α rule plus depth bounds. Its source is region_sweep/phi1.5 if α_map < 4.7°, else
+  phi3.43, /<stem>/bundle_depth_default (combined_region; the branch-A map).
+- **candlink:** the region candidate + the tier-2 linking winner (branch A: δχ 0.06, δt none, average, A_min 200).
+  Source: region_linking2/branchA/winner_bundles, each file checked against manifest_winner.json `fb901154…`.
+  - Branch A is final under its registered rule: ceiling v2 (1f7c5c2) has no region arm holding.
+- **Transferred:** group_ids, every region/* array (band, sky, saturated and small masks included, so eligibility
+  follows the region map), meta region and groups.
+- **Kept from configuration 3:** isd, graph, deltas, mask/unresolved and provenance. The loss reads none of these
+  besides isd.
+
+### 6. Bundles
+
+- **Bundle id:** <arm>.g_<none|depth|depthfold|full>.r_<frozen|cand|candlink>. a_cfg3.g_none.r_frozen is
+  configuration 3: its arrays equal the canonical bundle's bit for bit (checked at write time).
+- **Format:** the canonical bundle with w, w_illum_term, w_geom_term and the region variant replaced. A meta block
+  pipeline_study records the arm's weight record, the R file and its SHA-256, the geometry and region sources with
+  their SHA-256, and the base content hash. The content hash is recomputed with bundle_reader.content_hash, and the
+  file is read back by bundle_reader.read_bundle with the env hash checked. That is the reader behind
+  training.common.loss_inputs, e2e_solve --bundle-dir and matinputs.read.
+- **Order:**
+  1. the 12 screening images for the five arms (geometry none, regions frozen), with their ready flags, and the panel
+     images likewise;
+  2. then every arm × geometry × region variant (60 bundle ids) for all 80 train + val images, with ready flags per
+     bundle id for all80.
+- Each bundle id has a SHA-256 manifest per image set.
+
+### 7. Screening set and panel images (drawn label-free; edge_pipeline/configs/pipeline_study/imagesets.json)
+
+- **Screening set:** 12 train images, 6 from the 42 and 6 from the 38, 2 per group and α tercile (α_map, shadow_isd.json:
+  < 4.70°, 4.70–7.20°, ≥ 7.20°), so 4 / 4 / 4 per tercile.
+  - Draw: numpy default_rng(20261212); for the 42 then the 38, and for low, mid, high, a choice of 2 without
+    replacement from the sorted train stems of the cell.
+  - Glossy images are allowed and reported separately.
+- **The draw:**
+  - the 42, low: acharya_mrudula_101, acharya_mrudula_113 (glossy);
+  - the 42, mid: acharya_mrudula_103, taiwei_cui_075;
+  - the 42, high: taiwei_cui_083, taiwei_cui_100 (glossy);
+  - the 38, low: adke_neel_028, baskar_akilan_051;
+  - the 38, mid: acharya_mrudula_073, amir_adnan_005;
+  - the 38, high: amir_adnan_027, amir_adnan_071.
+- **Panel images:** taiwei_cui_070, taiwei_cui_075, taiwei_cui_084 (val; information) and adke_neel_054 (the 38, α
+  9.43°, high tercile). The last is a draw of 1 from the sorted train stems of the 38 with a fresh
+  default_rng(20261212).
+  - The panel images get bundles and ready flags (set panel4) at every stage, so panels exist from Stage 1.
+
+### 8. The ranking scalar and per-pair-type reporting
+
+- **The project's registered headline for optimum outputs:** the grader's sparse pair metrics (metrics/DESIGN.md §4–5;
+  Phase 6 review ruling 3; Phase 7l Part A; used again by Part L / L2).
+  - **Thresholded:** Split = (ER_i + ER_m) / 2, equal weight per pair type (shadow i, material m), widened rule, on the
+    pairs eligible at τ. Reported at τ* = 0.30 (the noise-floor threshold, DECISIONS 2026-11-29) and at τ 0.10.
+  - **Continuous:** median and mean E per type at τ 0.10 eligibility (i: ‖ΔℓR‖, the shadow step left in R; m: ‖ΔℓL‖,
+    the material step in L; s_random; d_R), and the mean leaked fraction E / ‖ΔℓI‖ for i and m.
+- **Ranking scalar (one number per arm):** S = 100 × Split at τ* 0.30 over the stage's train images (percentage
+  points; lower is better). It is the selection score of Phase 7l and Part L2.
+  - Ties go to Split at τ 0.10, then the arm order a–e.
+  - "Points" in the stage rules are points of S.
+- **Per pair type, beside S:** ER_i, ER_m, Leak (s_random) and Long-range (d_R) at τ* and τ 0.10 with n; the
+  continuous errors above.
+- **Uncertainty:** 95% image-bootstrap CIs (2000 resamples, numpy default_rng(0); ratios of per-image sums).
+  - Paired differences use the same resampled images for both arms and require identical eligible pairs.
+  - Each arm is compared with configuration 3 (a_cfg3.g_none.r_frozen) and with the stage's best (lowest train S).
+
+### 9. Stage rules
+
+- **Each stage carries the top 2 arms by train S,** plus a third if its S is within 0.5 points of the second's.
+- **Regions stay frozen through Stage 3.** Region variants enter only after.
+- **Final choice:** on train, by S.
+- **Confirmation:** on val without 084. The paired difference of configuration 3 minus the choice in S at τ* is > 0
+  (the choice is better), with the 95% CI excluding 0. Val with 084, the 42 and the 38 are reported beside it.
+- Anything not confirmed is not adopted. Stage 0 adopts nothing.
+
+### 10. Evaluation tool (training/tools/pipeline_eval.py, grader env; after each GPU stage)
+
+- **Reads** runs/<bundle id>/: per image, e2e_solve's <stem>_optimum.npz (log_R, log_L), else <stem>_R.tiff and
+  <stem>_L.tiff.
+  - log L goes to the grader, which refuses it unless it equals ℓI − log R.
+  - The run's content_hash must equal the bundle manifest's for that image.
+- **Grades** with Grader(split, images=the set's images), never test, at τ {0.10, 0.30}, pairs not used_in_loss.
+- **Writes** <Project>/pipeline_study/eval/<stage>/results.json, rows.json and tables.md, with S, the per-type
+  readouts, CIs, paired differences against configuration 3 and against the stage's best, and the stage rule's order
+  and carried arms (information; the decision is the owner's).
+  - Scopes: train, val, val without 084, the 42, the 38, glossy, non-glossy, and 084 alone, whichever the set covers.
+- **Panels:** per panel image, one row per run: reflectance, illumination and the bundle's weight (display: exp, ÷ the
+  99th percentile, γ 1/2.2; w from 0.05 → black to 1 → white), half size, OpenCV PNG.
+- **Test** on configuration 3's stored outputs for 2 train images (e2e_cfg3; cap 40,000), plus a reproduction check.
+  Grading configuration 3's 20k snapshot on those images must reproduce Part L2's stored base rows (eligible and fail
+  at τ 0.10 and 0.30) exactly.

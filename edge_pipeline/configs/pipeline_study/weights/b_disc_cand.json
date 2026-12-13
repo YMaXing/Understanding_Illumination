@@ -1,0 +1,33 @@
+{
+ "id": "b_disc_cand",
+ "arm": "b",
+ "params": {
+  "relax_rule": "candidate_illum_band",
+  "source": {
+   "kind": "mask",
+   "name": "thin_veto veto_w8_stageA illum",
+   "dir": "illumination_edge/outputs/thin_veto/masks/veto_w8_stageA",
+   "key": "illum",
+   "manifest": "illumination_edge/outputs/thin_veto/masks_sha256.txt",
+   "manifest_sha256": "2b0e16e4eef43eee0833db255e8f30e1d332fb3cb33e7b2c9faea3773f85e9ff"
+  },
+  "detector": {
+   "subtraction_tol_px": 4,
+   "fine_normaliser_cap": "image_median",
+   "veto": {
+    "stage": "A",
+    "kind": "dark_thin_band",
+    "w": 8
+   }
+  },
+  "band": {
+   "kind": "fixed",
+   "r0": 2.0,
+   "sigma": 1.0
+  }
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/b_disc_cand/manifest.json",
+  "manifest_sha256": "1e2f0b2779b362358c8525cd87af2a9ee26c6a12740989ecf89a40da400bda29"
+ }
+}

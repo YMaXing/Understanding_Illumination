@@ -1,0 +1,31 @@
+{
+ "id": "c_disc_conf",
+ "arm": "c",
+ "params": {
+  "relax_rule": "raw_step_band_times_one_minus_c_spread",
+  "source": {
+   "kind": "mask",
+   "name": "runner step_raw (no subtraction)",
+   "dir": "illumination_edge/outputs/cbase_p1/step6/inputs/raw",
+   "key": "illum"
+  },
+  "band": {
+   "kind": "fixed",
+   "r0": 2.0,
+   "sigma": 1.0
+  },
+  "confidence": {
+   "ridges": "fine_nms",
+   "norm": "capveto",
+   "D0": 4.0,
+   "s": 1.0,
+   "coarse": true,
+   "coarse_D0": 2.0,
+   "sd": 3
+  }
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_disc_conf/manifest.json",
+  "manifest_sha256": "f67c214a317c5ee13e43bb2b2a83ab918d7bea0d4b6d4d249fd0505df425d4eb"
+ }
+}
