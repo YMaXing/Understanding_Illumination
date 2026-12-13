@@ -12971,3 +12971,12 @@ confirmation.
   - ready/mix60.json now (the GPU runs it after Stage 4).
   - Each file's SHA-256 goes in DECISIONS.md. Evaluate each stage when its solves land, commit, and stop after the
     loss-term re-rank.
+- **Written (after 5b42734):**
+  - screen12 ready flags for d_soft_conf.g_{depth, depthfold, full}.r_frozen: manifests `3c7129fa…`, `ff4b97f4…`,
+    `1d6e8229…`;
+  - **ready/stage3_combos.json**, SHA-256 `cbea19f717a5a98ac7b6dedfe947b5dba320ccaa9576e4d19794b0bf24994742`: 8
+    combinations (2 terms × 4 geometries) with bundle id, manifests (screen12, all80), loss term and solver; geometry
+    none marked reuse; 72 new solves;
+  - **ready/mix60.json**, SHA-256 `22936a02573b6a9e741b608b156e8b5030fd4ad9bfeb24583276a283b9364221`: d + mix on the 48
+    train images outside screen12 (bundle d_soft_conf.g_none.r_frozen, all80 manifest `a764f86f…`), and the
+    continuation of d first-derivative on amir_adnan_096 (gap 0.0834 at 20k) to 40,000, keeping the 20k solution.
