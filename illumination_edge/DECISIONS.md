@@ -10036,3 +10036,30 @@ confirmation.
   - status cap40k `bdd9c5bc43a8cc056dd1a08b430ef30ff506de7c2b88f4ea8990d9a82948e2b3`;
   - check_it20000.json `dfcda27b492c7bd2a41625444d933aff3f9e3d8a873e83424fc9410e09776c12`.
 - **Amendment 8's chain is complete** (Stages 3 and 4, then mix60). Stopped. Nothing adopted.
+
+## 2026-12-13: Pipeline study, GPU side: regions on the 48, then Stage 6 on val (owner; REGISTRATION, before any of these solves; branch training)
+
+- **Readiness:** each step starts when its ready file exists and its SHA-256 appears in a committed DECISIONS.md
+  (the CPU session's pipeline-study, or this branch's).
+- **Only combinations the ready file names are solved,** and only if they match the owner's description below.
+  Any other combination stops the chain and is reported; nothing is improvised.
+- **Step 1, `ready/regions60.json`:**
+  - **Combinations:** d first derivative, geometry none, × the region arms candidate and candidate + linking
+    (d_soft_conf.g_none.r_cand, d_soft_conf.g_none.r_candlink).
+  - **Images:** the 48 train images outside screen12 (manifests_gpu/train48.json; the file's list must equal it,
+    or be a subset of train images it names).
+  - **Settings:** Stage 1 (cap 20,000), from the all80 manifests with `--subset --train-only`, concurrency 1.
+  - **Arms:** Stage 4's arm files (g_none.r_cand `5c91ed01…`, g_none.r_candlink `70b1c79d…`). The outputs join
+    the screen12 solves in `runs/<bundle id>/`.
+- **Step 2, `ready/stage6.json`:** every combination it lists, on the 20 val images. These are the first solves on
+  val in this study, by the owner's instruction; the test split stays refused.
+  - **First-derivative solves:** as in Stage 1 (cap 20,000).
+    - **Any that stops above G** (gap at stop > 0.0374725623221707) is also continued to 40k, keeping both. As in
+      amendment 8, that is a cold re-run to cap 40,000, its 20k iterate saved and compared with the stored 20k
+      solution, written to `runs/<bundle id>.cap40k/`.
+  - **d + mix:** amendment 6 (stop at G, continue to 2·it_G, cap 200,000; both saved). The continuation cap is
+    enforced since 9cfd99f.
+  - **Access:** through the combination's val manifest and flag if the CPU session writes one; otherwise through
+    its all80 manifest with `--subset` and the file's val stems.
+  - k per image is as registered: configuration 3's stored 20k optimum exists for all 80 train and val images.
+- **SHA-256 lists:** committed after each step. Report after step 2.
