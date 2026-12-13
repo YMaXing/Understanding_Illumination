@@ -13033,3 +13033,75 @@ confirmation.
   - "adjacent" = at least one S1 rag row between the regions;
   - the forced links of v4_frozen as the V4 addendum.
 - Code: training/tools/region_group_maps.py. **Nothing adopted.**
+
+## 2026-12-13: Chromaticity drift of same-material regions: the per-pixel ISD map's variation between regions is the main cause; one ISD per image (or per pair) halves the gap without bringing different materials together; corrected linking written (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Registration:** METRICS.md "Chromaticity drift of same-material regions" (90a9ef8), before any computation.
+- **0. Audit** (codebase-linking edge_pipeline/material_linking.py):
+  - pixel_fields (lines 88–102): `l = np.log(np.maximum(I, 1.0))`; `chi = l - (l * isd).sum(-1, keepdims=True) * isd`
+    with `isd` the **per-pixel ISD map** (load_isd: unit length, oriented to a positive sum); `valid = np.all((I > 0) & (I
+    < SAT), -1)`, SAT 65000.
+  - describe (lines 105–134): `inner = interior_mask(L) & F["valid"]` (5 × 5 window of one label = eroded 2 px);
+    `out["chi"][r] = np.median(chi[px], 0)`, the **per-channel median** over interior valid pixels.
+  - Saturated pixels and zeros are excluded; **dark pixels are not**.
+- **Mid-run addition (owner): raw distance vs join height for the 322.** It arrived after items 1–3 had been computed.
+  Those items already used raw region-to-region distances (variant a = ‖χ̃_A − χ̃_B‖), so nothing is rerun.
+  - Raw distance median 0.155; join height median 0.198 (height / raw median 1.20; height > raw for 70.5 %).
+  - Only **9.6 % (31) have raw < 0.06** (linking's cut) and so are split by the linkage alone; 25.2 % have raw < 0.10.
+  - The raw distances are not mostly under 0.10, so **failure mode 1 is chromaticity distance, not a linkage
+    effect**. Linkage adds about 20 % on top.
+  - The addition's two linkage variants (cannot-link constraint; complete or single linkage) were conditional on the
+    opposite finding and were not run.
+- **1. Distance variants** (the 322; references: the 67 linked same-material pairs, 33 different-material d pairs in two
+  regions, 878 m pairs across adjacent regions; 95% image-bootstrap CIs; AUC = P(reference > same-material)):
+
+  | variant | median of the 322 | < 0.10 | < 0.15 | AUC vs different-material d | AUC vs adjacent m |
+  |---|---|---|---|---|---|
+  | a as now | 0.155 [0.128, 0.176] | 25.2 % | 48.1 % | 0.696 [0.563, 0.801] | 0.727 [0.677, 0.774] |
+  | **b one ISD per image** | **0.122** [0.107, 0.138] | **41.0 %** | 61.2 % | 0.717 | **0.769** [0.722, 0.812] |
+  | c shared ISD per pair | 0.121 [0.104, 0.138] | 41.9 % | 59.9 % | 0.713 | 0.770 |
+  | d pixel set (3 px interior, no dark) | 0.156 | 26.1 % | 48.8 % | 0.698 | 0.723 |
+  | e1 b + d | 0.121 | 40.7 % | 60.6 % | 0.716 | 0.767 |
+  | e2 c + d | 0.121 | 41.0 % | 61.2 % | 0.717 | 0.767 |
+  | f line distance | 0.152 | 36.0 % | 49.7 % | 0.650 | 0.695 |
+
+  - The AUC CIs and the median's CI use the first 2,000 of the 10,000 resamples, for time; the shares use all 10,000.
+- **2. Causes (the 322, variant a; Spearman ρ [95% CI]; median distance by tercile):**
+  - (ii) **angle between the two regions' ISDs: +0.37 [+0.22, +0.50]; 0.123 / 0.136 / 0.270**;
+  - (i) |Δ log brightness| +0.16 [+0.05, +0.27];
+  - (iii) centroid distance +0.06 and A–B length +0.07, both CIs spanning 0;
+  - (iv) the darker region's brightness −0.00, and dark pixels are almost absent;
+  - (v) glossy images hold 120 of the 322 (37 %), median 0.208 vs 0.129. DMS46-flagged: 72 (22 %), median 0.179 vs
+    0.153;
+  - (vi) the five images with the most hold 71 (22 %): visaria_keval_076 19, taiwei_cui_079 16, adke_neel_037 12 (S_4),
+    taiwei_cui_080 12 (S_3), taiwei_cui_105 12. Only 2 of the 5 are known badly-mapped. The 11 train images of S_3
+    hold 73 (23 %).
+- **3. Verdict:**
+  - The leading cause is the **variation of the per-pixel ISD map between the two regions**. The drift is small when
+    their ISDs agree (≤ 0.15°: 0.123) and doubles in the top tercile (> 0.32°: 0.270). Brightness difference is
+    secondary.
+  - It is spread across images, not concentrated in the known bad maps.
+  - **Variant b (one ISD per image) removes the most:** the median falls 0.155 → 0.122 and the share under 0.10 rises
+    25 → 41 %. Both AUCs rise (different-material 0.70 → 0.72, m 0.73 → 0.77), so it does not bring different
+    materials together. c is equivalent. d does nothing, and f is worse.
+  - Judgement call: b, not c, goes into linking. It is a per-region descriptor; c is pairwise.
+- **4. Corrected linking** (V2 rule with image-ISD chromaticity, candidate regions; tools/chroma_v2b.py):
+
+  | variant | accuracy i / m / d (%) | est. Δsplit / Δlong-range vs frozen | vs candlink | m in one group | diff-material d (of 40) | 'other'-split i rejoined |
+  |---|---|---|---|---|---|---|
+  | v2_cand_c0.10_a200_g0.7 (ref.) | 83.1 / 69.1 / 49.5 | −0.81 / −2.91 | −0.26 / −0.13 | 476 | 8 | 19 |
+  | **v2b_cand_c0.10_a200_g0.7** | 82.6 / 68.7 / 51.1 | −0.60 / −3.61 | −0.05 / −0.82 | 481 | 9 | 19 |
+  | **v2b_cand_c0.15_a200_g0.7** | 82.9 / 68.4 / 53.5 | −0.59 / −4.62 | −0.04 / −1.83 | 486 | 9 | 24 |
+
+  - Both meet the registered condition: estimated Δlong-range below −2.91 and estimated Δsplit ≤ +0.5. **Group maps
+    written** for the 60 train images in training/outputs/region_failure/group_maps/<variant>/ (npz + json per image,
+    RULE.md, manifest.json).
+  - A read-back from the files equals the prediction exactly.
+  - Manifest SHA-256: v2b_cand_c0.10_a200_g0.7 `6f5b89f77bc8cfdc433921e6b60762e1bb6bc83963ac75b7fc24d4bf619b03e8`;
+    v2b_cand_c0.15_a200_g0.7 `914052d56ab038dc56b8fff871084372019e153b55a53b462247f3bbb75d59ef`. RULE.md prefixes
+    `1ab958590eaf964c8b75`, `f35ecff92596298212a0`.
+  - The proxy's split estimates are not reliable to ±1 point.
+- **Outputs** (training/outputs/chroma_drift/; SHA-256 prefixes): pairs.json `239f12d62788507b37bb`, report.json
+  `5ccdb9d998dd5e13f140`, report.md `f97fc7cf3abbc3599a3b`, linkage_check.json `c2474c594ee9ae887f35`,
+  v2b_predict.json `b71e048607039d96049a`, v2b_predict.md `397ec04c503670e5a5d6`.
+- **Code:** training/tools/chroma_drift.py, chroma_v2b.py. **Nothing adopted.**
