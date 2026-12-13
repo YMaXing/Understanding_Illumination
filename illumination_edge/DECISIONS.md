@@ -13276,3 +13276,12 @@ confirmation.
 
 - **Files:** training/outputs/surface_picker/ in ../codebase-reflection: masks/, selections/, manifest.json, log.jsonl,
   assets/ (git-ignored). No analysis run.
+
+## 2026-12-13: Iterative linking, gate values added before step 4 (registered rule: other t only if step 2 shows them better)
+
+- Step 2 (training/outputs/iter_link/step2.md) shows that the registered gates t 0.3–1.0 keep 88–100 % of the
+  variants' links that went with newly failing m pairs (17 links, |ΔR̄| median 0.215, all < 0.30).
+- The only separation is at t ≈ 0.18 (Youden on variant links: same-material d links kept 61 %, newly failing m links
+  0 %).
+- Step 4 therefore adds **t = 0.15 and 0.20** to the registered {0.3, 0.5, 0.7, 1.0}. Stated before step 4 was
+  computed.
