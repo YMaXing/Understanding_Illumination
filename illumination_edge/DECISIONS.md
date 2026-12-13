@@ -12464,3 +12464,49 @@ confirmation.
 - **Tool:** training/tools/pipeline_eval.py --stage-kind {weights, regions, cross, confirm}.
   - Tested on the Stage 0 test pair (2 images, 20k against 40k): all three kinds run; nothing is blocked; the Stage 4
     rule keeps the reference.
+
+## 2026-12-12: Pipeline study, Stage 1 (smoothness-weight screening, 12 train images): d_soft_conf and e_sobel_cont are carried by the stage rule; d improves S against configuration 3 (−5.4 [−10.4, −1.3]); nothing is blocked; the gains come from the 38 (DIAGNOSTIC, SCREENING; branch pipeline-study)
+
+- **Inputs:** the GPU session's solves for the six arms (geometry none, regions frozen) on screen12.
+  - All 72 at cap 20,000; every solve's bundle content hash equals its manifest.
+  - Arm f (ceiling_contour_weight) was run on the screening set only. Its three non-screening panel images were not
+    queued, so arm f has a panel only for taiwei_cui_075.
+- **Reference check (registered):** the GPU session's configuration-3 solve reproduces Part L2's stored 20k base rows
+  on the 12 images: 1,263 pairs × 2 τ, 0 differences.
+- **Ranking, train (12 images; S = 100 × Split at τ*, lower is better; Δ against configuration 3, paired 95% CI):**
+  | arm | S | ΔS | S_eq | ΔS_eq | leak | Δleak | long-range | Δlong-range |
+  |---|---|---|---|---|---|---|---|---|
+  | d_soft_conf | 27.31 | −5.44 [−10.42, −1.26] | 20.84 | −4.25 [−7.94, −1.06] | 8.5 | −1.4 [−4.9, +1.4] | 20.3 | −4.7 [−9.0, +0.0] |
+  | e_sobel_cont | 28.67 | −4.08 [−9.81, +1.18] | 22.53 | −2.56 [−6.45, +1.03] | 8.5 | −1.4 [−4.3, +1.2] | 24.3 | −0.7 [−3.4, +2.2] |
+  | ceiling_contour_weight | 30.03 | −2.72 [−5.50, −0.69] | 22.52 | −2.57 [−4.27, −1.01] | 7.0 | −2.8 [−6.3, +0.0] | 23.0 | −2.0 [−5.3, +1.2] |
+  | c_disc_conf | 30.35 | −2.40 [−5.65, −0.08] | 22.39 | −2.70 [−5.12, −0.59] | 6.6 | −3.3 [−6.6, −0.9] | 22.3 | −2.7 [−6.4, +1.3] |
+  | b_disc_cand | 31.75 | −1.00 [−3.22, +0.77] | 23.61 | −1.48 [−2.89, −0.02] | 8.0 | −1.9 [−4.7, +0.0] | 23.0 | −2.0 [−4.4, +0.7] |
+  | a_cfg3 (reference) | 32.75 | – | 25.09 | – | 9.9 | – | 25.0 | – |
+  - Per type at τ*: d lowers ER_i 17.0 → 12.1 % and ER_m 48.5 → 42.5 %. Arm f lowers ER_m (−5.6 [−10.9, −0.9]) but not
+    ER_i (+0.2).
+- **Stage rule (§9):** the top 2 by train S are d_soft_conf (27.31) and e_sobel_cont (28.67).
+  - The third, ceiling_contour_weight (30.03), is 1.36 points behind e, more than 0.5, so it is not carried.
+  - **Carried to Stage 2: d_soft_conf and e_sobel_cont.**
+  - d against e: ΔS −1.36 [−3.75, +0.90]; the screen does not separate them. e's own ΔS against configuration 3 spans
+    0.
+- **Guards (tolerance rule, margin 0.5; train):** nothing is blocked.
+  - Leak worsening estimates are all negative (improvements). The largest upper bound is +1.36 (d); every lower bound
+    is ≤ 0, so all pass at 0.25 and 1.0 too.
+  - The continuous errors' worsening lower bounds are all < 0 (the largest is −0.72, b). There are no zero-margin
+    flags.
+- **By scope (ΔS against configuration 3):**
+  - the 38 (6 images): d −10.73 [−18.20, −4.12], e −10.51 [−19.36, −4.38], f −5.41, c −3.58, b −2.48;
+  - the 42 (6): every arm within ±1.1 points, every CI spanning 0;
+  - glossy (2 images; information): every arm equal or worse (d +1.95, e +3.81);
+  - non-glossy (10): d −8.29 [−13.02, −4.26], e −7.06.
+- **Panels:** eval/stage1/panels/taiwei_cui_075.png (6 arms); eval/stage1_panel4/panels/ (070, 075, 084, adke_neel_054;
+  arms a–e). On adke_neel_054, d relaxes a wide continuous band along the cast shadow where the discrete arms leave a
+  broken line; e's weight is sparse and speckled over texture.
+- **Caveats:** 12 images, 6 per group; the CIs are wide. Stage 1 screens; nothing is confirmed.
+- **Outputs** (<Project>/pipeline_study/eval/; SHA-256 prefixes):
+  - stage1/: results.json `f7be5b4edf2b248c443b`, rows.json `05e103707f0e020abc98`, tables.md `c0eadc1e84206eb9fd23`,
+    panels/taiwei_cui_075.png `caf582ec773c11b362e8`;
+  - stage1_panel4/: results.json `f3c45657471334b175ed`, tables.md `ccde5569b8880abd173f`; panels adke_neel_054
+    `ee8f145270ee1955bd92`, taiwei_cui_070 `c232df34d61d5f0000bd`, taiwei_cui_075 `709b2ee99173c020609e`,
+    taiwei_cui_084 `3a583975af4235c51114`.
+- **Nothing adopted.**
