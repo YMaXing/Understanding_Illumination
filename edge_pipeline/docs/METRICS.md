@@ -7276,3 +7276,50 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
   - how many helpful cases are kept: the newly passing d pair's two base regions are still in one group;
   - the simple proxy (accuracy, estimated Δsplit and Δlong-range vs frozen) and the different-material d guard.
 - Group maps: <stem>.npz (group_ids), RULE.md, manifest.json, SHA-256 in DECISIONS.md.
+
+## "Never brighter than lit" check, and the lift-only guard built on the owner's instruction (owner, 2026-12-13; ANALYSIS ONLY; train only; registered before computing)
+
+- **Code:** training/tools/lit_check.py, and absorption.py `guard` (grader env). **Outputs:**
+  training/outputs/lit_check/, training/outputs/absorption/, group maps under group_maps/. No bundle, no solve.
+- **1. The constraint** (Prof. Maxwell): illumination never exceeds the fully lit level, so removing it only brightens
+  R.
+  - **The lit mask:** the ISD estimation produces none. The ISD is a network map, and the shadow-ISD recalibration
+    stores statistics only. Two substitutes:
+    - **primary:** the union of the grader patch pixels of the annotated lit ends (`lit_end`) of the image's i pairs
+      (train labels; human-confirmed lit surfaces at shadow boundaries). Images with fewer than 3 i pairs use the
+      fallback;
+    - **beside it:** label-free, the P90 of first-pass log L over valid pixels.
+  - **Lit level** per image = the median over the lit mask of first-pass ℓL = the channel mean of log L (arm d,
+    frozen regions; train).
+  - **Above lit at margin m:** ℓL > lit level + m, with m ∈ {0.05, 0.1, 0.2}.
+  - **Readouts on the 60:**
+    - the share of valid pixels above lit, per margin;
+    - where those pixels sit: within 3 px of a p_mat ≥ 0.5 node of the frozen graph, on glossy surfaces (the owner's
+      surface masks on the 13 glossy train images; DMS46 Glass / Metal / Mirror on all 60), in small frozen regions
+      (< 2,000 px); each as a share of above-lit pixels against the category's share of all valid pixels (the
+      enrichment);
+    - for eligible failing vs passing pairs of each type (i, m, d_R), the share with a patch whose median ℓL is above
+      lit.
+  - **Readouts on the 12, under the twelve variants:**
+    - for the newly failing m cases (moved side) and the newly passing d pairs (moved side), the share newly above lit:
+      above under the variant's solve, not under frozen, at the frozen lit level;
+    - split by the absorption state (lowered / lifted / unchanged / not merged).
+  - **Verdict rule:** the constraint is worth adding at a margin if
+    - (a) above-lit patches are more common in failing than in passing pairs for at least two of the three types,
+      with a failing-minus-passing difference ≥ 5 points (pooled, primary lit mask); and
+    - (b) newly failing m cases go newly above lit at least twice as often as newly passing d pairs.
+- **2. Lift-only merge guard** (built on the owner's instruction, although the absorption check did not meet its
+  registered rule):
+  - variants v2_frozen_c0.10_a200_g0.7 and v2b_cand_c0.10_a200_g0.7, δ ∈ {0.1, 0.2};
+  - step-by-step average linkage (as the size cap). Before each merge, the union's level (P95 of channel-mean log R in
+    arm d's base-region solve over the union's eligible pixels) is computed, and the merge is refused if any member's
+    own level exceeds it by more than δ. A refused pair stays apart through the average update.
+  - **Reported:**
+    - group sizes;
+    - the simple proxy, with the long-range gain kept against the unguarded version;
+    - **helpful kept:** of the newly passing d cases lifted under the unguarded variant (the 12), the share still
+      lifted;
+    - **harmful removed:** of the newly failing m cases lowered under the unguarded variant, the share no longer
+      lowered, and of all merged harmful cases, the share no longer merged;
+    - the different-material d guard.
+  - Maps, RULE.md, manifest.json, SHA-256 in DECISIONS.md.
