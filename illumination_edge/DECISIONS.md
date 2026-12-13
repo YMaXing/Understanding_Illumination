@@ -12979,3 +12979,57 @@ confirmation.
   - arm d's weight from d_soft_conf.g_none.r_frozen.
 - Outputs (training/outputs/region_failure/; SHA-256 prefixes): v4.json `6bfd3168eab8da867225`, v4.md
   `af2eb4c0f5a036ccebb8`. Code: training/tools/region_failure_v4.py.
+
+## 2026-12-13: Group maps written for the 60 train images: ten linking variants, with their rules, manifests, proxy predictions and the different-material guard (ANALYSIS ONLY; branch reflection-sizing)
+
+- **Registration:** METRICS.md addendum "group maps for the 60 train images" (880d22c). The split rule was defined
+  there before any map was written.
+- **What was written:** training/outputs/region_failure/group_maps/<variant>/ (in ../codebase-reflection, git-ignored;
+  21 MB in all).
+  - Per image: <stem>.npz (group_ids int32 at full resolution, labels, groups) and <stem>.json (the rule, base bundle and
+    its SHA-256, descriptor source with SHA-256, code SHA-256; for v4_frozen also the weight bundle and the number of
+    forced links).
+  - Per variant: RULE.md (the exact rule) and manifest.json (the SHA-256 of all 120 files).
+  - Only the 60 train images. No bundle was built and nothing was solved.
+- **Manifest SHA-256 (each pins the variant's 120 files):**
+  - v1_cand_c0.10_a200 `a05f22dded71d45d181515abdb91c4fcdc8e4f719f9bdaa684bf0d5b5b1264c4`
+  - v1_cand_c0.08_a50 `991569b47d4d07565371c2a04dd2555d618e3c3e36692e128f399b21300d8e9c`
+  - v2_cand_c0.10_a200_g0.7 `88bd9b0256ab5e690f208f8ee1a50d789ceeb26f50fbda5ffb7cb78364bf0820`
+  - v2_frozen_c0.10_a200_g0.7 `409cc21d0ada71d9b2770eb003d3857d4e34afbef7a7150831f2dafc1b1259f2`
+  - v3_frozen_tier2_c0.06_a200 `ab40bd1c69dbea1aa145238f9f937f04226c0961361016a6c25adab0bd2bb46b`
+  - split_cand_far0.15 `dedf07f73992d21341a913550fa2b6543438bdd374f5254106f5b43da829b336`
+  - split_cand_far0.20 `7c773dd805537e9413cd119a0f43bb1ba7a518dbf8f236ab84efe11eab3b4e20`
+  - split_frozen_far0.15 `da4d3f2602307283ab79b243086bc44081d4e685033484193f515f2d7b541689`
+  - split_frozen_far0.20 `cc77bc3e26db16d79c66c63bd5cead1bfb216ebbb93b379f46adf50b95fc5572`
+  - v4_frozen `67f39ba029724390ac9f194cfb3da47f090203711515bb706f53adc6081cf3fb`
+  - summary.json `dd8d6fd1640f6b39e427`, summary.md `c55a8b545ec1c7e71e87` (prefixes).
+- **Read-back checks:** pair relations read from the written files equal the earlier in-memory ones.
+  - 0 pairs differ for v1 × 2, v2_cand and v3.
+  - v2_frozen and v4_frozen equal the V4 run's aggregates exactly: m in one group, different-material d, the 213, d
+    accuracy.
+- **Proxy and guard (information, not a selection constraint), 60 train images:**
+
+  | variant | accuracy i / m / d (%) | est. Δsplit / Δlong-range vs frozen | vs candlink | m in one group | diff-material d in one group (of 40) | 'other'-split i rejoined (of 213) |
+  |---|---|---|---|---|---|---|
+  | frozen | 83.2 / 65.4 / 42.7 | – | +0.55 / +2.78 | 532 | 8 | 42 |
+  | candlink | 83.0 / 68.1 / 49.2 | −0.55 / −2.78 | – | 491 | 10 | 0 |
+  | v1_cand_c0.10_a200 | 84.8 / 64.3 / 57.9 | −0.19 / −6.52 | +0.36 / −3.73 | 550 | 13 | 31 |
+  | v1_cand_c0.08_a50 | 84.0 / 66.7 / 53.6 | −0.53 / −4.68 | +0.02 / −1.90 | 512 | 10 | 19 |
+  | v2_cand_c0.10_a200_g0.7 | 83.1 / 69.1 / 49.5 | −0.81 / −2.91 | −0.26 / −0.13 | 476 | 8 | 19 |
+  | v2_frozen_c0.10_a200_g0.7 | 84.5 / 63.6 / 51.1 | +0.04 / −3.61 | +0.59 / −0.82 | 560 | 11 | 55 |
+  | v3_frozen_tier2_c0.06_a200 | 84.7 / 62.4 / 51.4 | +0.26 / −3.73 | +0.81 / −0.95 | 579 | 13 | 48 |
+  | split_cand_far0.15 | 83.1 / 68.6 / 49.3 | −0.68 / −2.85 | −0.13 / −0.06 | 484 | 8 | 21 |
+  | split_cand_far0.20 | 83.4 / 68.2 / 49.8 | −0.70 / −3.04 | −0.15 / −0.25 | 489 | 8 | 29 |
+  | split_frozen_far0.15 | 84.6 / 63.2 / 51.8 | +0.12 / −3.92 | +0.67 / −1.14 | 567 | 10 | 57 |
+  | split_frozen_far0.20 | 84.9 / 63.2 / 52.9 | +0.03 / −4.36 | +0.58 / −1.58 | 567 | 11 | 60 |
+  | v4_frozen | 86.4 / 59.8 / 53.7 | +0.39 / −4.74 | +0.94 / −1.96 | 619 | 11 | 71 |
+
+  - The split rule on candidate regions stays close to V2: the looser δχ for non-adjacent regions adds few links,
+    because under average linkage a cluster's average distance to a group carrying a guarded (D = ∞) adjacent pair
+    stays large.
+  - The proxy's split estimates are not reliable to ±1 point (the estimator check on the 12).
+- **Judgement calls:**
+  - the split rule's guarded adjacent pairs use D = 10⁶ (as V2's ∞);
+  - "adjacent" = at least one S1 rag row between the regions;
+  - the forced links of v4_frozen as the V4 addendum.
+- Code: training/tools/region_group_maps.py. **Nothing adopted.**
