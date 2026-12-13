@@ -290,6 +290,26 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
         Pf = PP.ParamProblem(*args, kind="an_bg", device="cuda", dtype=torch.float32)
         Pg = Pp = PP.ParamProblem(*args, kind="an_bg", device="cuda")
         r = PF.solve("an_bg", Pf, Pg, Pp, li["regions"], s=S, tol=PD.TOL, cap=cap, alt_every=None, snap=None)
+    elif a.get("solver"):                    # Stage 2: the chosen convergence fix (DECISIONS amendment 4)
+        import pipeline_conv as PC
+        sv = a["solver"]
+        scale = variant_scale(stem, PT.VARIANTS[var][2])
+        warm = None
+        if "c" in sv["combo"]:
+            wsrc = RUNS / a["bundle_id"] / stem / f"{stem}_optimum.npz"          # Stage 1 first-derivative solution, same weight
+            wrec = json.loads((RUNS / a["bundle_id"] / stem / f"{stem}_optimum.json").read_text())
+            if wrec.get("variant") != "first" or wrec.get("status") != "completed":
+                raise SystemExit(f"{wsrc}: not a completed first-derivative run")
+            warm = PC.stored_warm(wsrc)
+            prov["warm_start"] = dict(path=str(wsrc), sha256=sha_file(wsrc))
+        inp = dict(lI=lI, n=li["n"], w=li["w"], regions=li["regions"], eligible=li["eligible"])
+        rr = PC.solve_inputs(inp, var, scale["k"], set(sv["combo"]), sv.get("s", 1.0), stop=True, cap=sv["cap"], warm=warm,
+                             keep_x=True, tol=sv.get("tol", PD.TOL))
+        Pg = rr.pop("_Pg")
+        r = dict(x=rr.pop("_x"), ct=rr.pop("_ct"), it=rr["it"], converged=rr["converged"], gap=dict(rel=rr["gap_final"]),
+                 seconds=rr["seconds"], compile_seconds=rr["compile_seconds"], conv=rr)
+        cap = sv["cap"]
+        Pf = None
     else:
         scale = variant_scale(stem, PT.VARIANTS[var][2])
         Pf = PT.TermProblem(*args, variant=var, k=scale["k"], device="cuda", dtype=torch.float32)
@@ -313,7 +333,9 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
                seconds=r["seconds"], config_hash=prov["config_hash"], content_hash=prov["content_hash"],
                solve_seconds=r["seconds"], compile_seconds=r["compile_seconds"], read_seconds=t_read,
                gpu_max_reserved_mib=torch.cuda.max_memory_reserved() / 2 ** 20, inputs=prov,
-               x_sha256=sha_arr(x), **(run_meta or {}), env=CM.env_record("torch"))
+               x_sha256=sha_arr(x), solver=a.get("solver"), counts=bool(r["converged"]) if a.get("solver") else None,
+               conv={k: v for k, v in r.get("conv", {}).items() if k != "hist"} or None, gap_hist=r.get("conv", {}).get("hist"),
+               **(run_meta or {}), env=CM.env_record("torch"))
     del Pf, Pg
     torch.cuda.empty_cache()
     rec["wall_seconds"] = time.time() - t_claim

@@ -137,22 +137,31 @@ def carry(x_c, ct_c, Pc, Pf_g):
 
 
 # ---------------------------------------------------------------- one run
-def run(case, var, combo, s, stop=True, cap=CAP, inp=None, keep_x=False):
-    torch = _torch()
-    from training import pd_terms as PT
+def run(case, var, combo, s, stop=True, cap=CAP, inp=None, keep_x=False, warm=None):
+    """warm: None (combo's c: the first-derivative solution of warm_of) or a callable Pg -> (x0, ct0)."""
     inp = inp or inputs_of(case)
     k = k_of(case, var) if var != "first" else 1.0
+    wf = warm if warm is not None else ((lambda Pg: warm_of(case, Pg)) if "c" in combo else None)
+    rec = solve_inputs(inp, var, k, combo, s, stop=stop, cap=cap, warm=wf, facs=(2,) if case == "small" else (4, 2), keep_x=keep_x)
+    rec["case"] = case
+    return rec
+
+
+def solve_inputs(inp, var, k, combo, s, stop=True, cap=CAP, warm=None, facs=(4, 2), keep_x=False, tol=TOL):
+    """The registered remedies on one set of inputs (lI, n, w, regions, eligible; channels last). combo letters as above;
+    warm: callable Pg -> (x0, ct0) or None."""
+    torch = _torch()
+    from training import pd_terms as PT
     mode = "pc" if "b" in combo else ("power" if "a" in combo else "bound")
     s_used = s if mode == "pc" else 0.25
     Pf, Pg = problems(inp, var, k)
-    rec = dict(case=case, variant=var, combo="".join(sorted(combo)) or "-", mode=mode, s=s_used, k=k, cap=cap, H=Pg.H, W=Pg.W)
+    rec = dict(variant=var, combo="".join(sorted(combo)) or "-", mode=mode, s=s_used, k=k, cap=cap, H=Pg.H, W=Pg.W, tol=tol)
     x0 = ct0 = None
     levels = []
     t_all = time.time()
-    if "c" in combo:
-        x0, ct0 = warm_of(case, Pg)
+    if warm is not None:
+        x0, ct0 = warm(Pg)
     if "d" in combo:
-        facs = (2,) if case == "small" else (4, 2)
         xc = ctc = None
         Pprev = None
         for fct in facs:
@@ -160,17 +169,17 @@ def run(case, var, combo, s, stop=True, cap=CAP, inp=None, keep_x=False):
             Pcf, Pcg = problems(sub, var, k)
             if xc is not None:
                 x0c, ct0c = carry(xc, ctc, Pprev, Pcg)
-            elif "c" in combo:                                 # c and d together: the coarsest level starts from the warm x, c
+            elif x0 is not None:                               # c and d together: the coarsest level starts from the warm x, c
                 x0c, ct0c = carry(x0, ct0, Pg, Pcg)
             else:
                 x0c, ct0c = None, None
-            r = PT.solve_conv(Pcf, Pcg, mode=mode, s=s_used, tol=TOL, cap=LEVEL_CAP, x0=x0c, ct0=ct0c, stop=True)
+            r = PT.solve_conv(Pcf, Pcg, mode=mode, s=s_used, tol=tol, cap=LEVEL_CAP, x0=x0c, ct0=ct0c, stop=True)
             levels.append(dict(factor=fct, H=Pcg.H, W=Pcg.W, it=r["it"], it_tol=r["it_tol"], gap=r["gap"]["rel"], seconds=r["seconds"],
                                compile_seconds=r["compile_seconds"]))
             xc, ctc, Pprev = r["x"], r["ct"], Pcg
             del Pcf
         x0, ct0 = carry(xc, ctc, Pprev, Pg)
-    r = PT.solve_conv(Pf, Pg, mode=mode, s=s_used, tol=TOL, cap=cap, x0=x0, ct0=ct0, stop=stop)
+    r = PT.solve_conv(Pf, Pg, mode=mode, s=s_used, tol=tol, cap=cap, x0=x0, ct0=ct0, stop=stop)
     lev_s = sum(l["seconds"] for l in levels)
     rec.update(info={k_: v for k_, v in r["info"].items()}, it=r["it"], it_tol=r["it_tol"], converged=r["converged"], gap_final=r["gap"]["rel"],
                seconds=r["seconds"], seconds_tol=r["seconds_tol"], compile_seconds=r["compile_seconds"], levels=levels,
@@ -240,6 +249,105 @@ def cmd_remedy(a):
                   "levels", [(l["factor"], l["it"], round(l["seconds"], 1)) for l in rec["levels"]], flush=True)
 
 
+FIXES = {"i": "ac", "ii": "abc", "iii": "abcd"}
+
+
+def stored_warm(npz):
+    """Warm start from a stored solution (x, c in a *_optimum.npz or snapshot .npz)."""
+    def f(Pg):
+        torch = _torch()
+        z = np.load(npz)
+        x = torch.as_tensor(z["x"].astype(np.float64), device="cuda")
+        c = torch.as_tensor(z["c"].astype(np.float64), device="cuda")
+        if c.shape[0] != Pg.R:
+            raise SystemExit(f"{npz}: c has {c.shape[0]} regions, problem {Pg.R}")
+        return x, c * torch.sqrt(Pg.Nr)[:, None]
+    return f
+
+
+def log_L_of(x, n):
+    x = np.asarray(x, np.float64)
+    return x[0][..., None] * n.astype(np.float64) + x[1][..., None] * PS.G3
+
+
+def cmd_checka(a):
+    """Check (a): the first-derivative term under the fix's settings, configuration 3's stop rule (gap <= 1e-3 or cap
+    20,000), on the parity images; compared with the stored 20k optimum (log L) here, graded by checka-grade."""
+    combo = set(FIXES[a.fix])
+    d = OUT / "checka" / a.fix
+    d.mkdir(parents=True, exist_ok=True)
+    res = dict(fix=a.fix, combo=FIXES[a.fix], stop_rule="gap <= 1e-3 or cap 20,000", per_image={})
+    for s in PS.PARITY_STEMS:
+        li = CM.loss_inputs(str(PS.C3B), s)
+        K, IO, cfg = CM.grader_modules()
+        lI = IO.load_image(cfg, s, path=PS.CANON_IMG / s / "images" / f"{s}.tif")["lI"]
+        inp = dict(lI=lI, n=li["n"], w=li["w"], regions=li["regions"], eligible=li["eligible"])
+        warm = stored_warm(PS.RUNS / "parity" / s / f"{s}_optimum.npz") if "c" in combo else None
+        rec = solve_inputs(inp, "first", 1.0, combo, 1.0, stop=True, cap=PS.FROZEN_CAP, warm=warm, keep_x=True)
+        x = rec["_x"].float().cpu().numpy()
+        np.savez_compressed(d / f"{s}.npz", x=x)
+        L1 = log_L_of(x, li["n"])
+        L0 = log_L_of(np.load(PS.SNAP / f"{s}.npz")["x"], li["n"])
+        res["per_image"][s] = dict(it=rec["it"], it_tol=rec["it_tol"], gap=rec["gap_final"], log_L_max_abs=float(np.abs(L1 - L0).max()),
+                                   log_L_p999=float(np.quantile(np.abs(L1 - L0), 0.999)), warm=str(PS.RUNS / "parity" / s) if warm else None)
+        print(s, res["per_image"][s], flush=True)
+    res["log_L_pass"] = all(v["log_L_max_abs"] <= 1e-3 for v in res["per_image"].values())
+    (d / "checka_solve.json").write_text(json.dumps(res, indent=1, default=float))
+
+
+def cmd_checka_grade(a):
+    d = OUT / "checka" / a.fix
+    stems = list(PS.PARITY_STEMS)
+    snap = {r["id"]: r for r in json.loads(PS.SNAP_ROWS.read_text())["rows"] if r["image"] in set(stems)}
+    _, rows = PS.grade_rows(lambda s: d / f"{s}.npz", stems)
+    F = {r["id"]: r for r in rows}
+    keys = [f"{f}_{t}" for f in ("elig", "fail", "bin") for t in ("0.10", "0.30")]
+    diff = {i: [k for k in keys if F[i][k] != snap[i][k]] for i in snap if i in F}
+    res = dict(fix=a.fix, n=len(F), same_ids=set(F) == set(snap), n_pairs_changed=sum(1 for v in diff.values() if v),
+               changed_by_field={k: sum(k in v for v in diff.values()) for k in keys})
+    sv = json.loads((d / "checka_solve.json").read_text())
+    res["log_L_pass"] = sv["log_L_pass"]
+    res["pass"] = bool(res["same_ids"] and res["n_pairs_changed"] == 0 and sv["log_L_pass"])
+    (d / "checka_grade.json").write_text(json.dumps(res, indent=1))
+    print(json.dumps(res, indent=1))
+
+
+def cmd_checkb(a):
+    """Check (b) on acharya_mrudula_101 (configuration 3's weight): each second-derivative term under the fix, cold
+    (the fix without c) against warm (Stage 1 configuration-3 solution); if the cold start misses the gap within the
+    cap, two warm starts instead: configuration 3's and arm d's Stage 1 first-derivative solutions (amendment 4, item 4)."""
+    combo = set(FIXES[a.fix])
+    case = IMAGES[0]
+    inp = inputs_of(case)
+    li_n = inp["n"]
+    d = OUT / "checkb" / a.fix
+    d.mkdir(parents=True, exist_ok=True)
+    res = dict(fix=a.fix, case=case, per_term={})
+    w_c3 = stored_warm(PS.RUNS / C3_ID / case / f"{case}_optimum.npz")
+    w_d = stored_warm(PS.RUNS / "d_soft_conf.g_none.r_frozen" / case / f"{case}_optimum.npz")
+    for var in a.terms:
+        k = k_of(case, var)
+        out = {}
+        cold = solve_inputs(inp, var, k, combo - {"c"}, 1.0, stop=True, cap=CAP, warm=None, keep_x=True)
+        warm = solve_inputs(inp, var, k, combo | {"c"}, 1.0, stop=True, cap=CAP, warm=w_c3, keep_x=True)
+        out["cold"] = dict(it=cold["it"], it_tol=cold["it_tol"], gap=cold["gap_final"], levels=cold["levels"])
+        out["warm_c3"] = dict(it=warm["it"], it_tol=warm["it_tol"], gap=warm["gap_final"], levels=warm["levels"])
+        if cold["converged"]:
+            A, B, how = cold, warm, "cold vs warm (configuration 3)"
+        else:
+            wd = solve_inputs(inp, var, k, combo | {"c"}, 1.0, stop=True, cap=CAP, warm=w_d, keep_x=True)
+            out["warm_d"] = dict(it=wd["it"], it_tol=wd["it_tol"], gap=wd["gap_final"], levels=wd["levels"])
+            A, B, how = wd, warm, "warm (arm d) vs warm (configuration 3): the cold start missed the gap"
+        dl = np.abs(log_L_of(A["_x"].cpu().numpy(), li_n) - log_L_of(B["_x"].cpu().numpy(), li_n))
+        out.update(compared=how, both_converged=bool(A["converged"] and B["converged"]), log_L_max_abs=float(dl.max()),
+                   log_L_p999=float(np.quantile(dl, 0.999)), log_L_median=float(np.median(dl)))
+        out["pass"] = bool(out["both_converged"] and out["log_L_max_abs"] <= 1e-3)
+        res["per_term"][var] = out
+        print(var, {k_: v for k_, v in out.items() if k_ not in ("cold", "warm_c3", "warm_d")}, flush=True)
+    res["pass"] = all(v["pass"] for v in res["per_term"].values())
+    (d / "checkb.json").write_text(json.dumps(res, indent=1, default=float))
+
+
 def cmd_plot(a):
     import matplotlib
     matplotlib.use("Agg")
@@ -281,8 +389,13 @@ def main():
     p.add_argument("--tag")
     p.add_argument("--force", action="store_true")
     sub.add_parser("plot")
+    for nm in ("checka", "checka-grade", "checkb"):
+        p = sub.add_parser(nm)
+        p.add_argument("--fix", required=True, choices=sorted(FIXES))
+        p.add_argument("--terms", nargs="+", default=list(TERMS))
     a = ap.parse_args()
-    dict(stops=cmd_stops, diag=cmd_diag, remedy=cmd_remedy, plot=cmd_plot)[a.cmd](a)
+    dict(stops=cmd_stops, diag=cmd_diag, remedy=cmd_remedy, plot=cmd_plot, checka=cmd_checka, checkb=cmd_checkb,
+         **{"checka-grade": cmd_checka_grade})[a.cmd](a)
 
 
 if __name__ == "__main__":
