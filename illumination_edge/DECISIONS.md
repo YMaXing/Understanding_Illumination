@@ -9962,3 +9962,19 @@ confirmation.
     - g_depth.r_cand `e8b48b6fa69a6c348e010512ec6e52c6c88da263e9189df855ed53a4fb5ed117`;
     - g_depth.r_candlink `1a2ac2546b4b8d5953049ab903b99649d499fab4b2eb6b933e84eea7430952a8`.
   - **Run:** concurrency 1, about 25 min.
+
+## 2026-12-13: Pipeline study, Stage 4 solves complete: 48 / 48 (d first-derivative × none, depth × cand, candlink × screen12), no failures (SOLVES ONLY; no labelled metric read; nothing adopted; branch training)
+
+- **Timing:** 09:38–10:03, concurrency 1, every status file pinned to clean commit 3f9e64b. Cap 20,000.
+
+  | Arm | completed / n | failed | makespan | gap stops | median gap at stop | max |
+  |---|---|---|---|---|---|---|
+  | g_none.r_cand | 12 / 12 | 0 | 5.7 min | 0 | 3.5e-3 | 2.3e-2 |
+  | g_none.r_candlink | 12 / 12 | 0 | 5.6 min | 3 | 4.2e-3 | 2.2e-2 |
+  | g_depth.r_cand | 12 / 12 | 0 | 5.3 min | 0 | 5.0e-3 | 2.5e-2 |
+  | g_depth.r_candlink | 12 / 12 | 0 | 5.1 min | 2 | 4.7e-3 | 2.3e-2 |
+
+  - Every gap at stop is below G.
+- **Every output's SHA-256** (201 files): `training/pipeline_study_sha/stage4.sha256`, whose own SHA-256 is
+  `e46e0c8ec604e2b529e93d6f94d1df40346bbb5f6d6aeed92c0b3757e82dc556`.
+- **Next:** mix60 (amendment 8) once its ready file is verified.
