@@ -11445,6 +11445,50 @@ confirmation.
   - the per-base "confidence against binary" comparison set (best by train AUC and best by train matched).
 - **Nothing is adopted. Stop and report.**
 
+## 2026-12-12: Region merge threshold and a first material-linking layer (owner; REGISTRATION, before any labelled computation of this run; branch region-linking)
+
+- **Where:** branch region-linking, cut from sobel-base 8c44b1c, in worktree ../codebase-linking (two other runs use
+  sobel-base and confidence-sub; their working trees are not touched). Inputs outside git are symlinks with the same
+  targets as codebase-sobel's; sobel-base's own outputs (region_sweep, combined_region, fold_regions, …) are linked
+  read-only. This run writes only to edge_pipeline/outputs/region_linking/.
+- **Definitions, grids and readouts:** METRICS.md "Region merge threshold and a first material-linking layer".
+  Decision scope: val without 084 (c49faf1), val with 084 beside every number.
+- **Part A:** configuration 3's merge is GAEC (c = A − β·R − γ·T); its merge parameters are β 4.0, γ (score_gamma)
+  0.5 and lo (veto_threshold) 2.0. Each × {0.75, 1.25, 1.5}, one at a time, as bundle-only rebuilds of the region
+  candidate; a ×1.0 parity rebuild must equal the candidate bit for bit.
+- **Part B design (Yueren's planning notes):** region descriptors on the 2-px-eroded interior (median log RGB; χ
+  perpendicular to the per-pixel ISD; brightness b; texture σ of k = 3 |∇b| and an 8-bin orientation histogram).
+  Tier 1 requires d_χ ≤ δχ, d_b ≤ δb and texture (|log σ ratio| ≤ δt and 1 − cos ≤ 0.3); average or complete
+  linkage only. Grid (owner): δχ {0.02, 0.04} × δb {0.1, 0.2} × δt {none, 0.3, 0.6} × linkage × A_min {200, 500} = 48.
+- **Choice rule (fixed now):** top three tier-1 settings on train by score = Δ same-material together + Δ (m + b)
+  separated (equal weight), ties in grid order; reported on val without 084.
+- **Tier 2 (information only):** the top setting without the brightness condition; false links by α tercile.
+- **Part C:** the top three on cached region maps (candidate, frozen, cone 1.5° and 2.0° everywhere, all / concave
+  folds τ 0.5) and on Part A's best merge setting, against the candidate without linking.
+- **Choices of mine, registered:**
+  - The merge parameters gridded are β, γ and lo. L_min, φ and the appearance veto are inactive under GAEC; alpha,
+    floor and the texture term belong to the shared region distance (the cone line), h and min_marker_area to S1.
+  - Part A's best = the largest train net (Δ m separated + Δ i together); ties to the smaller |multiplier − 1|.
+  - χ is a 3-vector in the pixel's own plane, region median per component, Euclidean distance (as the ceiling run).
+  - The interior: a 5 × 5 single-label window on valid pixels. A region needs ≥ 20 interior pixels to link.
+  - σ_t = 1.4826 × MAD of |∇b| (floor 1e-4); the histogram is weighted by |∇b| on [0, π); an empty histogram counts as
+    1 − cos = 1.
+  - δt none drops both texture conditions (the σ ratio and the histogram).
+  - Grouping on D = the max of the normalised terms, flat groups at cophenetic distance ≤ 1, so complete linkage
+    keeps every in-group pair a tier-1 candidate; average linkage allows a non-candidate pair inside a group if the
+    mean D of each merge is ≤ 1.
+  - Anchor = 95th percentile of b (channel-mean log I) over valid pixels; moved = |group − region| > 0.1.
+  - Readouts at group level use the mode group label over each patch (region-sweep rule, lifted to groups).
+  - Spot-check ranking: the five m pairs by the number of the 48 settings that falsely link them; the five
+    same-material pairs among those newly linked by the top setting, by the same count.
+- **Nothing is adopted. Stop and report.**
+- **Label-free outputs pinned before any labelled readout (2026-12-12):**
+  - Part A parity passed: the ×1.0 rebuild equals the candidate's group_ids, region/s2 and region/s1_units on all 80.
+  - Part B: the 48 tier-1 settings and their 48 brightness-free twins were linked on the candidate (all 80). Only the
+    top setting's twin is read, after the choice.
+  - Manifest outputs/region_linking/manifest_labelfree_AB.json (1841 files: Part A bundles and parity, Part B
+    descriptors and groups), SHA-256 `f050cc5ee8527de113f69821811eb82393960a82d61a010aa5c29d499c2b6c84`.
+
 ## 2026-12-12: Confidence-weighted suppression: on the discrete base it beats the binary candidate on AUC (val without 084 0.865 against 0.767, Δ +0.098 [+0.059, +0.141]) but not at the candidate's operating point (matched +3.4, CI spans 0); on the continuous base it ties the binary soft mask; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch confidence-sub)
 
 - **Code:** illumination_edge/confidence_sub.py. It reuses continuous_screen.eval_cfg for the read-out.
@@ -11516,6 +11560,78 @@ confirmation.
   - the top three by train AUC;
   - clip at 0.95 after suppression (as confidence_sub).
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Merge threshold and first material linking: β × 0.75 is the best merge arm on train (+1.2) but does not hold on val without 084; tier-1 linking adds same-material continuity at a small m cost, and the top three are the grid's loosest corner; only δt none holds (score +2.5 [+0.1, +5.1]); aggressive boundaries do not pay off with linking; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch region-linking)
+
+- **Registration:** 05e0fd2. Label-free outputs pinned in 301a3f0 (manifest `f050cc5e…`); Part C group maps were
+  added after the choice (manifest_labelfree_ABC.json `d29e5445e6de…`, 3281 files; its 1841 Part A/B entries are
+  unchanged).
+- **Check:** the candidate without linking reproduces the combined-region arm (train m 68.7, i 80.8, same-material
+  39.2 %), and the Part A ×1.0 rebuild matches it bit for bit on all 80.
+- **Part A (net = Δ m separated + Δ i together against the candidate; train / val − 084 / val):**
+  - β × 0.75 (3.0): +1.2 [+0.2, +2.2] / +0.7 [−0.7, +2.1] / +0.8. Fewer regions (221 vs 238 on train); m −0.6,
+    i +1.8. **Best by the registered rule; does not hold.**
+  - β × 1.25 / × 1.5: −0.1 / −1.1 and −0.9 / −1.8. More regions: m +0.6 / +1.2, every together-kind falls.
+  - γ × 0.75 / 1.25 / 1.5: +0.1 / +0.7 / +1.1 on train, then −0.5 / −0.6 / −1.5 on val − 084. Close to neutral.
+  - lo × 0.75 (1.5): +1.1 / +0.3. 270 regions; m +1.7, but lit-lit −2.8 and same-material −2.0.
+  - lo × 1.25 / 1.5: −0.4 / −0.2 on train; −0.7 / −1.5 on val − 084. Same-material +2.0 / +2.8 at m −1.0 / −1.4.
+  - **Reading:** each parameter trades m separation against every together-kind in near-proportion. No arm holds.
+- **Part B (tier 1 on the candidate; score = Δ same-material together + Δ (m + b) separated):**
+  - The score rises steadily as the thresholds loosen. All 48 settings are ≥ +0.4 on train.
+  - **The top three are the grid's loosest corner:** δχ 0.04, δb 0.2, average linkage, A_min 200, with δt 0.6,
+    none or 0.3. Their train scores are +2.6 [+1.0, +4.2], +2.5 [+1.0, +4.0] and +2.4 [+0.9, +3.8].
+  - **Val without 084:** δt 0.6 +1.5 [−0.0, +3.1] (does not hold); **δt none +2.5 [+0.1, +5.1] (holds)**; δt 0.3
+    +1.1 [−0.1, +2.5] (does not hold). With 084: +1.4 / +2.3 / +1.1. The 42 / the 38: +2.4 / +2.3, +2.8 / +2.1,
+    +2.2 / +1.8, all with CIs above 0.
+  - **The top setting on train:** same-material +3.2 [+1.7, +5.0] (39.2 → 42.4 %); m + b separated −0.6; i +0.6;
+    lit-lit +1.8; dark-dark +2.1; net −0.1. Groups per image 206 (from 238 regions); 64 % of regions stay
+    singletons; median group size 2 regions.
+  - **Average beats complete** at every matched setting. A_min 200 beats 500 at loose thresholds.
+  - **Anchor shift (information):** at the top setting, 21.5 regions per image (median; 12 % of all regions; 33 % of
+    the regions in multi-region groups) move their 95th-percentile anchor by > 0.1 log units. δt none: 40 per image
+    (20 %; 43 %). Tier 2: 48.5 per image (26 %; 54 %).
+- **Tier 2** (top setting without δb; information): score +4.3 [+1.9, +6.7] on train and +3.9 [+0.7, +6.9] on
+  val − 084. Same-material +5.9 / +5.3; i +1.3 / +1.5; m + b −1.6 / −1.3.
+  - **False links by α tercile (all 80; m + b pairs; tier 1 → tier 2):** < 4.70°: 3 → 7 of 886; 4.70–7.20°: 10 → 18
+    of 965; ≥ 7.20°: 6 → 24 of 1301.
+  - The brightness condition mostly blocks links in the middle and high terciles. The low-α tercile changes least.
+- **Part C (against the candidate without linking; val − 084 score / net at the top setting, unlinked in
+  parentheses):**
+  - candidate +1.5 / +0.0;
+  - frozen −1.7 / −7.5 (−1.9 / −6.7);
+  - cone 1.5° everywhere +3.9 [−0.0, +7.7] / −5.6 (+2.0 / −5.3);
+  - cone 2.0° everywhere −0.7 / −6.0 (−0.9 / −5.5);
+  - all folds τ 0.5 −2.6 / −3.5 (−3.6 / −4.0);
+  - concave folds τ 0.5 −1.6 / −0.4 (−2.2 / −0.7). On train this is the best input with linking (+4.9 [+3.0, +6.6]
+    / +1.3), as in the folds run, and again it does not carry to val − 084;
+  - β × 0.75 +2.0 / +0.8; with δt none +2.6 [−1.3, +6.7] / +0.4.
+  - **Linking gives back part of the same-material loss of aggressive boundaries but not their i loss.** No input
+    beats the candidate with linking in the decision scope once net is considered.
+- **Spot checks** (candidate → top three):
+  - 075 painted lines: together in all arms (linking does not fix them). Postbox and seams: split in all arms.
+  - 070 thin shadow: together in all arms. 070 under the car: split in all arms.
+  - 084: wall cast shadow i together 0.33 → 0.50. Upper rail line i 0.35, m 0.06 and wall m 0.00 are unchanged. The
+    Part A arms leave 084 unchanged, except γ × 1.25 / 1.5 and lo × 0.75 (upper rail i 0.35 → 0.25).
+  - **Most often falsely linked m:** visaria_keval_025 t=…939442 and t=…942108 (48 of 48 settings), baskar_akilan_068
+    t=…208188 (42), visaria_keval_025 t=…798516 (24), adke_neel_096 t=…828258 (20).
+    - In the crops, 025's patches are brick on both sides of a stone string course, and 068's are both on the painted
+      brick wall: visually close materials.
+  - **Most often newly linked same-material:** amir_adnan_069 ×2 (48), amir_adnan_071 (44), acharya_mrudula_101 (42),
+    acharya_mrudula_112 (40). 069's group spans the lit brick facade across many non-adjacent mortar and brick pieces.
+  - Crops: edge_pipeline/outputs/region_linking/B/crops/ (image, regions, groups, whole-image group overlay).
+- **Timing:**
+  - Part A: one build 13 s alone; 800 builds in 21.9 min wall with 12 workers. Median 18 s per build: the machine was
+    shared with the other runs (load about 44).
+  - Part B linking: 4.6 min wall for 80 images × 96 settings (10 workers, alongside Part A). Per image (median): fields
+    1.7 s, descriptors 1.6 s, 96 linkings with anchor shifts 19 s.
+  - Part C linking: 2.1 min (6 inputs × 3 settings).
+- **Outputs** (git-ignored; SHA-256 prefixes), edge_pipeline/outputs/region_linking/:
+  - A/results.json `1c4f3d133f09ea169d9f`, A/tables.md `0b4b2102931baab08c66`;
+  - B/results.json `30fbee910de0e945741d`, B/tables.md `91719692e79821afc8ea`;
+  - C/results.json `29a9dab0b40a5de41371`, C/tables.md `dc57a11ffe9b1c098426`;
+  - merge/parity.json `d4d29a9e880cbc0443b2`, merge/timing.json `ef406f3a7eb65739d6db`;
+  - timing_link_B.json `e133de45f3b77eb32dfb`, timing_link_C.json `249d1ff6836969d471f7`.
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
 
 ## 2026-12-12: Softened alignment: the hypothesis is not supported. AUC falls as alignment softens (train 0.834 at cos¹⁰⁰ to 0.799 with none), and confidence does not take over the separation; the best continuous arm ties the previous continuous reference and stays below discrete + confidence; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch confidence-sub)
 
@@ -11837,6 +11953,131 @@ confirmation.
   - timing.json `f51aa175cfa496b34910`;
   - maps/ (80 npz).
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Linking extension: tier 1 past the loosest corner, tier 2 as a registered arm, on two region-map branches (owner; REGISTRATION, before any computation of this run; branch region-linking)
+
+- **Definitions, grids and readouts:** METRICS.md "Linking extension: tier 1 past the loosest corner and tier 2 as a
+  registered arm". Decision scope: val without 084 (c49faf1), val with 084 beside every number. At most 8 workers.
+- **Region-map rule (owner, fixed before any ceiling v2 result is read):**
+  - **Status at registration:** sobel-base holds only the ceiling v2 registration (d25b7e9) and no results entry.
+  - **Branch A, the current region candidate (default merge):** runs now. It is final if ceiling v2's gate fails or
+    none of its region arms holds against the candidate on val without 084.
+  - **Branch B, ceiling v2's top holding region arm by train net:** runs only after the results entry is committed and
+    only if the gate passed and an arm holds (net > 0, CI excluding 0). Then the choice rule applies to branch B, with
+    branch A beside it.
+  - Identical grids, choice rule and readouts for both branches.
+- **Grids (owner):** average linkage only. Tier 1: δχ {0.04, 0.06, 0.08} × δb {0.2, 0.3, 0.4} × δt {none, 0.6} × A_min
+  {100, 200} = 36. Tier 2 (no brightness condition): δχ {0.02, 0.04, 0.06} × δt {none, 0.6} × A_min {100, 200} = 12.
+  Descriptors, texture, cut-off and the interior minimum unchanged.
+- **Choice rule (owner):**
+  - The best of each tier by train score (Δ same-material together + Δ (m + b) separated).
+  - Each holds if its val-without-084 score is > 0 with the CI excluding 0.
+  - Both hold: the higher train score wins. One holds: it wins. Neither: no winner.
+- **Parity (branch A):** the previous top setting (δχ 0.04, δb 0.2, δt 0.6, average, A_min 200) must reproduce the
+  previous group arrays and train readouts exactly, or the run stops.
+- **Winner output:** a copy of the region bundle with group_ids replaced by the linked groups, plus region/groups and
+  region/link_table, the linking setting in meta "groups", and the content hash recomputed. It is checked with the
+  material loss's reader on one image (load only).
+- **Choices of mine, registered:**
+  - Grid order for ties: δχ, then δb ascending; δt 0.6 before none; A_min 200 before 100. A winner tie goes to tier 1.
+  - Grid edge: each best setting's extreme dimensions are named, loose end or strict end.
+  - Spot-check rankings count within the setting's own tier grid.
+  - Winner bundles keep the region-level band and small masks.
+  - The load check uses matinputs.read through a temporary rule entry in the checking process only; no tracked file is
+    edited.
+- **Nothing is adopted. Stop and report.**
+- **Branch A label-free outputs pinned before any labelled readout (2026-12-12):** 48 settings linked on the candidate
+  (80 images, 8 workers, 0.7 min). Manifest outputs/region_linking2/branchA/manifest_labelfree.json (240 files),
+  SHA-256 `3ef4c020a882ba7065e172455775ea6f3a3edf6d6cf40019628a6b7be9bd7dd6`.
+
+## 2026-12-12: Linking extension, branch A (the current region candidate): tier 2 δχ 0.06, δt none, A_min 200 wins (val without 084 score +9.0 [+3.4, +14.9]); the best tier-1 setting does not hold (+3.1 [−0.5, +7.0]); both best settings sit at the loose edge of their grids; the winner moves the anchor of half the regions; branch B pending (ceiling v2 results not committed); nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch region-linking)
+
+- **Registration:** 63b4e9b; label-free group maps pinned in 4d26003 (manifest `3ef4c020…`).
+- **Region map:** branch A, the current region candidate. At 17:08 PST sobel-base's head was still d25b7e9: the
+  ceiling v2 registration, with no results entry. **Branch B is pending**, and branch A is not yet final.
+- **Merge step score (γ term):**
+  - The Phase 8f contour score: model v1, gradient-boosted trees (outputs/phase8f/score/model_v1_gbt.json, SHA-256
+    `d9760b87…`). It scores each step.raw contour (≥ 16 px; tools/phase8f.py _cs_one). It is read per image by
+    regions_v5.load_cscores from the work folder's cscores/, pinned by score_cache_sha256 in each config. γ is 0.5
+    everywhere.
+  - On the 53 images at cone 3.43° the score files equal the canonical pinned cache (thresholds.json `bf43db4e…`).
+    The 27 cone-1.5° images carry the same model rescored on their own cone-1.5 export, each pinned by its work
+    folder's manifest.
+  - Branch A is the region candidate itself, so the source is the candidate's (outputs/region_linking2/branchA/
+    stepscore.json).
+- **Parity: passed.** Relinking δχ 0.04, δb 0.2, δt 0.6, average, A_min 200 gives the previous group arrays on all 80
+  and identical train readouts (score +2.6 [+1.0, +4.2]; same-material 42.5 %; m + b separated 62.2 %).
+- **Tier 1** (36; train score / val − 084 score):
+  - Train scores run from +2.3 to +5.4; looser is better on train.
+  - **Best: δχ 0.08, δb 0.4, δt none, A_min 200: +5.4 [+2.5, +8.5] / +3.1 [−0.5, +7.0]. Does not hold** (val
+    +2.9).
+  - On val − 084 it gives same-material +6.7, m + b −3.6, i +1.9, net −2.1. 127 groups per image from 239 regions;
+    35 % of regions stay singletons.
+  - Several less loose tier-1 settings do hold on val − 084, for example δχ 0.06, δb 0.4, δt none (+5.2 [+1.4, +9.8]).
+    The rule picks by train score, so none of them is a candidate.
+- **Tier 2** (12):
+  - **Best: δχ 0.06, δt none, A_min 200: +6.3 [+3.4, +9.2] on train, +9.0 [+3.4, +14.9] on val − 084. Holds** (val
+    +8.2; the 42 +7.2; the 38 +5.5).
+  - Next: A_min 100 +6.2 / +8.0; δt 0.6 +5.8 / +8.0.
+- **Choice rule:** only tier 2 holds, so **the winner is tier 2: δχ 0.06, δt none, average, A_min 200.**
+- **The winner, against the candidate without linking:**
+
+  | scope | same-material | m + b separated | i together | net |
+  |---|---|---|---|---|
+  | train | +10.2 (39.2 → 49.5 %) | −4.0 | +2.3 | −1.8 [−3.7, +0.1] |
+  | val − 084 | +13.9 [+7.9, +20.4] | −4.9 [−7.6, −2.7] | +4.1 | −0.1 [−3.2, +3.0] |
+
+  - Lit-lit +3.3 / +4.5; dark-dark +5.5 / +5.2 (train / val − 084).
+  - b separated −3.5 on train and −7.7 on val − 084.
+  - 110 groups per image (train median); 32 % singletons; median group size 4 regions.
+- **Grid edge:** both best settings sit at the loose end of their grids.
+  - Tier 1: δχ 0.08, δb 0.4 and δt none are all at the loose end.
+  - Tier 2: δχ 0.06 and δt none are at the loose end.
+  - Both take the strict A_min (200), and within tier 2 A_min 100 is close (+6.2).
+  - The optimum on train may still lie beyond δχ 0.06 (tier 2) and beyond δχ 0.08, δb 0.4 (tier 1).
+- **False links (m + b pairs newly together) by α tercile, winner:**
+
+  | scope | < 4.70° | 4.70–7.20° | ≥ 7.20° |
+  |---|---|---|---|
+  | train | 20 / 590 | 36 / 740 | 41 / 1048 |
+  | val − 084 | 14 / 296 | 7 / 225 | 12 / 149 |
+  | all 80 | 34 / 886 | 43 / 965 | 57 / 1301 |
+
+  - The tier-1 best: 15 / 886, 28 / 965, 40 / 1301 (all 80).
+- **Anchor shift (information):**
+  - Winner: a median of 111 regions per image (50 % per image) move their anchor by > 0.1 log units on train, 154
+    (52 %) on val − 084. That is 51 % of all regions on train.
+  - Tier-1 best: 86 per image (39 %).
+  - Previous top setting: 21.5 per image (10 %).
+- **Winner output (branch A, label-free):** edge_pipeline/outputs/region_linking2/branchA/winner_bundles/: 80 bundles
+  (npz + json, 583 MB).
+  - Each is the candidate bundle with group_ids = the linked groups, region/groups and region/link_table (region id,
+    group id) added, the linking setting in meta "groups", and the content hash recomputed. Each was read back with
+    bundle_reader.
+  - Manifest outputs/region_linking2/branchA/manifest_winner.json (160 files), SHA-256
+    `fb901154f55375de8df1c188207564e84463ab0cf9a32ea22cf97edd9fbb71a8`.
+  - **Load check:** training/tools/linking_loadcheck.py, training env, load only. matinputs.read on taiwei_cui_075
+    through a temporary rule entry, env hash checked: accepted. Its regions equal the written group map (347 regions
+    → 136 groups).
+- **Spot checks (winner; same group):**
+  - 075 painted lines: together, unchanged (already together without linking). Postbox and seams: split.
+  - 070 thin shadow: together. **070 under the car (b): split → together** (a false link).
+  - 084: upper rail i 0.35 (unchanged), upper rail m 0.06 → 0.10, wall cast shadow i 0.33 → 0.50, wall m 0.00.
+  - **Five m most often falsely linked** (each in 12 of 12 tier-2 settings): baskar_akilan_068 t=…208188,
+    visaria_keval_025 t=…939442, adke_neel_083 t=…782811, adke_neel_096 t=…828258, amir_adnan_027 t=…380883.
+  - **Five same-material most often newly linked** (12 of 12): taiwei_cui_083 t=…840709 and t=…857874,
+    acharya_mrudula_112 t=…569713, acharya_mrudula_101 t=…015119, visaria_keval_036 t=…999740.
+  - In the crops, both 083 cases are paving slabs joined across a joint (adke_neel_083 annotated m, taiwei_cui_083
+    same). The groups span lit and shaded pavement.
+  - Crops: edge_pipeline/outputs/region_linking2/branchA/crops/c0.06_bnone_tnone_ave_a200/.
+- **Timing:** linking 0.7 min wall for 80 images × 48 settings (8 workers). Per image: fields 0.4 s, descriptors
+  0.3 s, 48 linkings with anchor shifts 2.7 s.
+- **Outputs** (git-ignored; SHA-256 prefixes), outputs/region_linking2/branchA/:
+  - results.json `796c87c68477d6cc0c6d`, tables.md `f8a77877b7c275d67db8`;
+  - parity.json `8facd58a60d9a38dd975`, stepscore.json `550265e062a9464ee4a1`;
+  - timing_link.json `4bec3d3d901f377950d2`, loadcheck.json `e8c440a3878a678cd0fa`.
+- **Stopped** (branch B pending). Nothing adopted. The frozen default, its caches, the loss, the weights and the
+  optimum are untouched.
 
 ## 2026-12-12: Illumination ceiling, second iteration: the gate passes (95 settings); like-with-like levels and the softness gate cut i calls from 18 % to under 5 % (train); shift pooling never helps (s_χ does not match the i-pair shift); ridge masks are near neutral (subtraction val without 084 +0.6 to +0.9, regions −0.4 to +1.0); nothing holds; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
 
