@@ -13510,3 +13510,38 @@ confirmation.
   per_image.json `f179eeef590e8b135f0f`; absorption/guard.md `1d6c8e16bad4f388b944`, guard.json
   `d99cbde3f6b15cbf0090`.
 - **Code:** training/tools/lit_check.py, absorption.py (guard).
+
+## 2026-12-13: Lit check redone with label-free levels: P95 + 0.1 recommended (m failing over-represented 2.6×, 9 % of passing i touched; never touches newly passing d) (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Owner:** the primary lit level (annotated lit ends) would leak labels into the method. It is dropped, and its
+  results above are for reference only.
+- **Registration:** METRICS.md addendum "label-free lit levels only" (803e1ff), before computing.
+  - Levels: per image and channel, the P90 / P95 / P99 of first-pass log L (arm d, frozen regions).
+  - Above = any channel exceeds its level + margin.
+- **Results (60 train images; pairs eligible at τ\*, arm d frozen solve):**
+
+  | level | margin | pixels above | i failing / passing | m failing / passing (difference) | d failing / passing |
+  |---|---|---|---|---|---|
+  | P90 | 0.1 | 6.8 % | 15.5 / 18.1 % | 22.4 / 11.8 % (+10.6) | 19.0 / 18.1 % |
+  | P90 | 0.2 | 4.5 % | 11.8 / 14.7 % | 16.6 / 8.5 % (+8.1) | 13.7 / 13.1 % |
+  | **P95** | **0.1** | 3.1 % | 6.4 / **9.3 %** | 13.3 / 5.2 % (**+8.1**) | 8.9 / 8.2 % |
+  | P95 | 0.2 | 1.9 % | 5.4 / 6.4 % | 9.9 / 3.2 % (+6.8) | 7.1 / 4.7 % |
+  | P99 | 0.1 | 0.5 % | 2.2 / 1.7 % | 3.9 / 1.6 % (+2.3) | 3.6 / 0.6 % |
+  | P99 | 0.2 | 0.3 % | 2.0 / 1.0 % | 2.5 / 0.4 % (+2.2) | 2.4 / 0.4 % |
+
+- **The twelve variants on the 12** (moved side newly above, frozen levels):
+  - newly failing m: 18.7 / 15.8 / 14.8 / 13.2 / 12.1 / 10.7 % (in the table's order);
+  - on lowered members: 34 / 30 / 27 / 23 / 15 / 12 %;
+  - **newly passing d: 0.0 % in every cell.**
+- **Recommendation (registered rule: passing i touched ≤ 10 %, then the largest m failing − passing):**
+  - **P95 with margin 0.1:** failing m patches are above 13.3 % vs 5.2 % for passing ones (2.6×, +8.1 points);
+    passing i pairs touched 9.3 %; 3.1 % of pixels above.
+  - P95 / 0.2 has a higher ratio (3.1×, +6.8 points) and touches fewer passing i (6.4 %) if a gentler setting is
+    wanted.
+- **Caveats:**
+  - The constraint does nothing for i: failing i pairs are above less often than passing ones at P90 and P95.
+  - For d it is neutral at P90 / P95, with a small excess at P99 (3.6 vs 0.6 %).
+  - A per-image percentile is relative by construction: every image has its top 5 % per channel.
+  - Analysis only.
+- **Outputs** (training/outputs/lit_check/; SHA-256 prefixes): labelfree.md `6f113dea59567839f349`, labelfree.json
+  `6315bf21c063bce83501`. Code: training/tools/lit_check2.py.
