@@ -10007,3 +10007,32 @@ confirmation.
   - **That one image is re-solved under the rule:** stop at G, continue to 2·it_G or 200,000, whichever comes first.
     Here 2·it_G is expected to exceed the cap, so its "2×" solution will sit at 200,000, about 1.67·it_G. That is
     reported to the CPU session.
+
+## 2026-12-13: Pipeline study, mix60 solves complete: d + mix on the 48 train images (48 / 48, all reached G; one re-solved under the cap) and amir_adnan_096's first-derivative continuation to 40k (still above G) (SOLVES ONLY; no labelled metric read; nothing adopted; branch training)
+
+- **d + mix on the 48** (amendment 6 settings; concurrency 1; 10:04–10:48, makespan 43.5 min; clean commit
+  460c632):
+  - 48 / 48 completed, 0 failed, 48 / 48 reached G.
+  - it_G median 12,000, max 120,000. Gap at the 2× save: median 5.5e-3, max 2.9e-2.
+  - **amir_adnan_096 was re-solved under the corrected cap** (clean commit 9cfd99f):
+    - G reached at 120,000 (gap 0.0374), and the run continued to the 200,000 cap (gap 0.0254), so about
+      1.67·it_G rather than 2×.
+    - The first (over-cap) run is kept in `….l_mix.overcap240k/` and `….l_mix.stopG.overcap240k/`.
+    - Its row in `_status__all80_train48.json` is superseded by `_status__all80_fix096.json`.
+  - **For the CPU session:** amir_adnan_096 is the image whose d first-derivative solve was above G at 20k. Its mix
+    solve needs about 10× the median iterations to reach G, and its "2×" solution is cap-limited.
+- **d first-derivative continuation to 40k** (amir_adnan_096 only, as mix60.json lists; cold re-run, cap 40,000):
+  - The re-run's 20k iterate equals the stored 20k solution to max |Δ log L| 3.8e-5 (x not bitwise; GPU
+    non-determinism), so it is the same trajectory.
+  - **At 40k the gap is 0.0525, still above G** (no gap stop).
+  - log L moved from the 20k solution by max 0.47 (99.9th percentile 0.21).
+  - The 20k solution is untouched in `runs/d_soft_conf.g_none.r_frozen/`. The 40k solution is in
+    `….cap40k/amir_adnan_096/`, with `amir_adnan_096_it20000.npz` and `check_it20000.json` beside it.
+- **Outputs (SHA-256):**
+  - every file, 406: `training/pipeline_study_sha/mix60.sha256`, whose own SHA-256 is
+    `265852fa4c92e4e84e3b7c947dc4d3aa2ceb50dc853b5f25f95c9b4818d842e1`;
+  - status train48 `065115c5c4c3f2807e6c12e7b80a9375cba37a78f4e70b23ff4540ddd53cd10d`;
+  - status fix096 `3d48b9ea56cffb5941b16d1878cf8800783e6ff159e1b0491711653ab53bb86a`;
+  - status cap40k `bdd9c5bc43a8cc056dd1a08b430ef30ff506de7c2b88f4ea8990d9a82948e2b3`;
+  - check_it20000.json `dfcda27b492c7bd2a41625444d933aff3f9e3d8a873e83424fc9410e09776c12`.
+- **Amendment 8's chain is complete** (Stages 3 and 4, then mix60). Stopped. Nothing adopted.
