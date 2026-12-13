@@ -13139,3 +13139,47 @@ confirmation.
   - The longer-solution run d_long is a folder of links: runs/d_soft_conf.g_none.r_frozen/<stem>, and
     runs/d_soft_conf.g_none.r_frozen.cap40k/amir_adnan_096.
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the solver and the optimum are untouched.
+
+## 2026-12-13: Pipeline study, region re-rank on the 60 train images and Stage 6 (val confirmation): registration; Stage 6 held (owner; REGISTRATION, before any new solve and before any val grade is read; branch pipeline-study)
+
+- **Region re-rank on 60 (owner):**
+  - **Geometry none.** It ranks first in the carry on the 12 (27.31 against depth 27.39) and is the simpler pipeline.
+    Depth is reported as tied.
+  - **Arms:** d first derivative, geometry none, × regions frozen (the existing 60 solves; amir_adnan_096 scored on
+    its 40k solution, as the loss-term re-rank), cand (α rule + depth bounds) and candlink (+ tier-2 linking), on all
+    60 train images.
+    - screen12 reuses the Stage 4 solves; 48 new per arm, 96 new solves.
+  - **The Stage 4 rule**, against frozen on the 60:
+    - a region arm qualifies only if long-range error improves with the paired CI excluding 0 (entirely below 0);
+    - split error passes the tolerance rule (the lower CI bound of ΔS ≤ 0.5 points);
+    - the guards against configuration 3 pass (the 20k snapshot; continuous errors, margin 0.5).
+    - If both qualify, the lower S wins. If neither does, frozen stays.
+  - **The 60-image result replaces the 12-image one, whatever it says.**
+  - **Reported:** per scope (42, 38), the three headline errors, the ER_i / ER_m split, shadow-pair mean E, and
+    long-range error on the 42's glossy and non-glossy images.
+  - **My readings, registered:**
+    - first-derivative region solves count by definition (Stages 3–4);
+    - any that stop above G = 0.03747 are listed with their gap (information; the owner asked for no continuation
+      here).
+  - **Hand-off:** ready/regions60.json (bundle ids, all80 manifest hashes, the 48 stems), SHA-256 in DECISIONS.md.
+    Evaluated when the solves land, then committed.
+- **Stage 6, val confirmation (owner), held:**
+  - **Hold (owner's amendment):** after the 60-image region re-rank is committed, ready/stage6.json is not written
+    until the owner says so. Region variants may first be added under the same Stage 4 rule.
+  - **The final pipeline** (d first derivative, geometry none, the region re-rank's winner) on the 20 val images.
+    Configuration 3 comes from its stored 20k batch solves (training/outputs/phase7m/M/batch_cfg3; D showed them
+    identical to the snapshot on train).
+  - **Confirmed** if ΔS (final − configuration 3) < 0 with the paired CI excluding 0 on val without 084.
+  - **Reported beside it:** val with 084, the three headline errors, the ER_i / ER_m split, per scope (val's 42 and
+    38) and the guards.
+    - **My reading:** the owner's statement makes ΔS the confirmation criterion. The guards (tolerance rule against
+      configuration 3, margin 0.5, on val without 084) and §9's long-range rule (regions differ from configuration 3's
+      → long-range must improve) are reported and flagged, and the owner decides on a flagged one.
+  - **Stability:** any val solve that stops above G is continued to 40k, keeping the 20k solution. It must satisfy
+    |S(40k) − S(20k)| ≤ 0.5 over the set (the loss-term re-rank's rule).
+  - **Information rows on val, never selectable** (listed in stage6.json after the final pipeline):
+    - c and e first derivative (ablation 1; d against c paired);
+    - d + mix (ablation 2);
+    - the region candidate if it is not the final arm.
+  - **No val grade is read before the region re-rank is committed.** Stage 6 is evaluated when its solves land, then
+    committed, then stop.
