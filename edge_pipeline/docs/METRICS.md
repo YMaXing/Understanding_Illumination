@@ -6619,3 +6619,31 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   guarded set and the long-range rule.
   - Its tables show the three headline errors with both paired CIs, each guarded metric's worsening with blocked / 0.25 /
     1.0, the blocked arms beside the stage rule and, for Stage 4, the qualifying arms and the winner.
+
+### Addendum: Stage 3 pre-screen at pair level (owner, 2026-12-12; INFORMATION ONLY; registered before computing)
+
+- **Purpose:** information only. It changes nothing in Stage 3 unless the owner says so.
+- **Combinations:** arms c_disc_conf, d_soft_conf, e_sobel_cont and ceiling_contour_weight (f) × the geometry options
+  none, depth, depthfold and full (§4), on the 60 train images.
+  - Combined weight = clip(min(T_illum(R), T_geom), 0.05, 1): weight_export.shape on the arm's registered R with
+    pipeline_bundles.geometry, the bundles' own code.
+  - Check: it equals the all80 bundles' w for c, d and e on 3 images × 4 geometry options.
+- **Pairs:** the annotations-v1.1 pairs (git tag, as every pair-level run) of every type: i, m, b, s, d. d is not split
+  by labels.
+- **Per pair:** relaxation = the max of 1 − w over the pixels within 1 px of the A–B segment (m_confusion.seg_hits,
+  the pair runs' readout). It is computed for the weight alone (geometry none) and for each combination.
+- **Newly relaxed at ρ ∈ {0.10, 0.30, 0.50}:** relaxation with geometry ≥ ρ and the weight alone < ρ. Reported per
+  arm × geometry × type × ρ as a count and as a share of the type's pairs.
+- **ΔAUC:** i-vs-m AUC (ties ½; continuous_screen.weighted_auc), combination − weight alone, with a paired
+  image-bootstrap CI (2000, rng 0).
+- **Δ m false relaxation at the discrete candidate's train i recall:**
+  - r0 = the share of train i pairs with relaxation ≥ 0.5 under b_disc_cand (geometry none);
+  - per configuration, the threshold where its i recall equals r0 (continuous_screen.matched_fr), and the share of m
+    pairs at or above it;
+  - Δ = combination − weight alone, with a paired CI (r0 recomputed in each resample).
+- **Flag:** a geometry option is flagged for an arm if it newly relaxes under 1% of the pairs of every type. The flag is
+  given per ρ, and overall when it holds at all three ρ.
+- **Scope:** train (60). The 42 and the 38 are reported beside it. Val is not touched. At most 4 workers, while the GPU
+  session solves.
+- **Code and outputs:** illumination_edge/pipeline_geom_prescreen.py; edge_pipeline/outputs/pipeline_study/
+  geom_prescreen/.
