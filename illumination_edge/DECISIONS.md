@@ -11420,3 +11420,75 @@ confirmation.
     top setting's twin is read, after the choice.
   - Manifest outputs/region_linking/manifest_labelfree_AB.json (1841 files: Part A bundles and parity, Part B
     descriptors and groups), SHA-256 `f050cc5ee8527de113f69821811eb82393960a82d61a010aa5c29d499c2b6c84`.
+
+## 2026-12-12: Merge threshold and first material linking: β × 0.75 is the best merge arm on train (+1.2) but does not hold on val without 084; tier-1 linking adds same-material continuity at a small m cost, and the top three are the grid's loosest corner; only δt none holds (score +2.5 [+0.1, +5.1]); aggressive boundaries do not pay off with linking; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch region-linking)
+
+- **Registration:** 05e0fd2. Label-free outputs pinned in 301a3f0 (manifest `f050cc5e…`); Part C group maps were
+  added after the choice (manifest_labelfree_ABC.json `d29e5445e6de…`, 3281 files; its 1841 Part A/B entries are
+  unchanged).
+- **Check:** the candidate without linking reproduces the combined-region arm (train m 68.7, i 80.8, same-material
+  39.2 %), and the Part A ×1.0 rebuild matches it bit for bit on all 80.
+- **Part A (net = Δ m separated + Δ i together against the candidate; train / val − 084 / val):**
+  - β × 0.75 (3.0): +1.2 [+0.2, +2.2] / +0.7 [−0.7, +2.1] / +0.8. Fewer regions (221 vs 238 on train); m −0.6,
+    i +1.8. **Best by the registered rule; does not hold.**
+  - β × 1.25 / × 1.5: −0.1 / −1.1 and −0.9 / −1.8. More regions: m +0.6 / +1.2, every together-kind falls.
+  - γ × 0.75 / 1.25 / 1.5: +0.1 / +0.7 / +1.1 on train, then −0.5 / −0.6 / −1.5 on val − 084. Close to neutral.
+  - lo × 0.75 (1.5): +1.1 / +0.3. 270 regions; m +1.7, but lit-lit −2.8 and same-material −2.0.
+  - lo × 1.25 / 1.5: −0.4 / −0.2 on train; −0.7 / −1.5 on val − 084. Same-material +2.0 / +2.8 at m −1.0 / −1.4.
+  - **Reading:** each parameter trades m separation against every together-kind in near-proportion. No arm holds.
+- **Part B (tier 1 on the candidate; score = Δ same-material together + Δ (m + b) separated):**
+  - The score rises steadily as the thresholds loosen. All 48 settings are ≥ +0.4 on train.
+  - **The top three are the grid's loosest corner:** δχ 0.04, δb 0.2, average linkage, A_min 200, with δt 0.6,
+    none or 0.3. Their train scores are +2.6 [+1.0, +4.2], +2.5 [+1.0, +4.0] and +2.4 [+0.9, +3.8].
+  - **Val without 084:** δt 0.6 +1.5 [−0.0, +3.1] (does not hold); **δt none +2.5 [+0.1, +5.1] (holds)**; δt 0.3
+    +1.1 [−0.1, +2.5] (does not hold). With 084: +1.4 / +2.3 / +1.1. The 42 / the 38: +2.4 / +2.3, +2.8 / +2.1,
+    +2.2 / +1.8, all with CIs above 0.
+  - **The top setting on train:** same-material +3.2 [+1.7, +5.0] (39.2 → 42.4 %); m + b separated −0.6; i +0.6;
+    lit-lit +1.8; dark-dark +2.1; net −0.1. Groups per image 206 (from 238 regions); 64 % of regions stay
+    singletons; median group size 2 regions.
+  - **Average beats complete** at every matched setting. A_min 200 beats 500 at loose thresholds.
+  - **Anchor shift (information):** at the top setting, 21.5 regions per image (median; 12 % of all regions; 33 % of
+    the regions in multi-region groups) move their 95th-percentile anchor by > 0.1 log units. δt none: 40 per image
+    (20 %; 43 %). Tier 2: 48.5 per image (26 %; 54 %).
+- **Tier 2** (top setting without δb; information): score +4.3 [+1.9, +6.7] on train and +3.9 [+0.7, +6.9] on
+  val − 084. Same-material +5.9 / +5.3; i +1.3 / +1.5; m + b −1.6 / −1.3.
+  - **False links by α tercile (all 80; m + b pairs; tier 1 → tier 2):** < 4.70°: 3 → 7 of 886; 4.70–7.20°: 10 → 18
+    of 965; ≥ 7.20°: 6 → 24 of 1301.
+  - The brightness condition mostly blocks links in the middle and high terciles. The low-α tercile changes least.
+- **Part C (against the candidate without linking; val − 084 score / net at the top setting, unlinked in
+  parentheses):**
+  - candidate +1.5 / +0.0;
+  - frozen −1.7 / −7.5 (−1.9 / −6.7);
+  - cone 1.5° everywhere +3.9 [−0.0, +7.7] / −5.6 (+2.0 / −5.3);
+  - cone 2.0° everywhere −0.7 / −6.0 (−0.9 / −5.5);
+  - all folds τ 0.5 −2.6 / −3.5 (−3.6 / −4.0);
+  - concave folds τ 0.5 −1.6 / −0.4 (−2.2 / −0.7). On train this is the best input with linking (+4.9 [+3.0, +6.6]
+    / +1.3), as in the folds run, and again it does not carry to val − 084;
+  - β × 0.75 +2.0 / +0.8; with δt none +2.6 [−1.3, +6.7] / +0.4.
+  - **Linking gives back part of the same-material loss of aggressive boundaries but not their i loss.** No input
+    beats the candidate with linking in the decision scope once net is considered.
+- **Spot checks** (candidate → top three):
+  - 075 painted lines: together in all arms (linking does not fix them). Postbox and seams: split in all arms.
+  - 070 thin shadow: together in all arms. 070 under the car: split in all arms.
+  - 084: wall cast shadow i together 0.33 → 0.50. Upper rail line i 0.35, m 0.06 and wall m 0.00 are unchanged. The
+    Part A arms leave 084 unchanged, except γ × 1.25 / 1.5 and lo × 0.75 (upper rail i 0.35 → 0.25).
+  - **Most often falsely linked m:** visaria_keval_025 t=…939442 and t=…942108 (48 of 48 settings), baskar_akilan_068
+    t=…208188 (42), visaria_keval_025 t=…798516 (24), adke_neel_096 t=…828258 (20).
+    - In the crops, 025's patches are brick on both sides of a stone string course, and 068's are both on the painted
+      brick wall: visually close materials.
+  - **Most often newly linked same-material:** amir_adnan_069 ×2 (48), amir_adnan_071 (44), acharya_mrudula_101 (42),
+    acharya_mrudula_112 (40). 069's group spans the lit brick facade across many non-adjacent mortar and brick pieces.
+  - Crops: edge_pipeline/outputs/region_linking/B/crops/ (image, regions, groups, whole-image group overlay).
+- **Timing:**
+  - Part A: one build 13 s alone; 800 builds in 21.9 min wall with 12 workers. Median 18 s per build: the machine was
+    shared with the other runs (load about 44).
+  - Part B linking: 4.6 min wall for 80 images × 96 settings (10 workers, alongside Part A). Per image (median): fields
+    1.7 s, descriptors 1.6 s, 96 linkings with anchor shifts 19 s.
+  - Part C linking: 2.1 min (6 inputs × 3 settings).
+- **Outputs** (git-ignored; SHA-256 prefixes), edge_pipeline/outputs/region_linking/:
+  - A/results.json `1c4f3d133f09ea169d9f`, A/tables.md `0b4b2102931baab08c66`;
+  - B/results.json `30fbee910de0e945741d`, B/tables.md `91719692e79821afc8ea`;
+  - C/results.json `29a9dab0b40a5de41371`, C/tables.md `dc57a11ffe9b1c098426`;
+  - merge/parity.json `d4d29a9e880cbc0443b2`, merge/timing.json `ef406f3a7eb65739d6db`;
+  - timing_link_B.json `e133de45f3b77eb32dfb`, timing_link_C.json `249d1ff6836969d471f7`.
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
