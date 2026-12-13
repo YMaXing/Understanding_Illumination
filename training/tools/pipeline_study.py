@@ -123,7 +123,7 @@ def out_name(a):
         n += f".l_{a['variant']}"
     if a["geometry"] is not None:
         n += f".gx_{Path(a['geometry']).stem}"
-    return n
+    return n + a.get("out_suffix", "")
 
 
 def bundle_ready(a, imageset, manifest_imageset=None):
@@ -286,10 +286,27 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
     t_read = time.time() - t_claim
     var = a["variant"]
     scale = None
+    snaps_saved = None
     if var == "first":                       # configuration 3's path: pd_fast.solve with e2e_solve.py's arguments
         Pf = PP.ParamProblem(*args, kind="an_bg", device="cuda", dtype=torch.float32)
         Pg = Pp = PP.ParamProblem(*args, kind="an_bg", device="cuda")
-        r = PF.solve("an_bg", Pf, Pg, Pp, li["regions"], s=S, tol=PD.TOL, cap=cap, alt_every=None, snap=None)
+        want = set(a.get("snap_at") or ())   # amendment 8: iterates kept at these iterations (pd_fast.SNAPS), e.g. 20,000
+        if want - set(PF.SNAPS):
+            raise SystemExit(f"snap_at {sorted(want)} not all in pd_fast.SNAPS {PF.SNAPS}")
+        snap_x = {}
+
+        def cb(it, x64, c64):
+            if it in want:
+                snap_x[it] = (x64.float().cpu().numpy(), c64.float().cpu().numpy())
+        r = PF.solve("an_bg", Pf, Pg, Pp, li["regions"], s=S, tol=PD.TOL, cap=cap, alt_every=None, snap=cb if want else None)
+        if want:
+            dsn = Path(out_dir) / stem
+            dsn.mkdir(parents=True, exist_ok=True)
+            snaps_saved = {}
+            for it_s, (xs_, cs_) in snap_x.items():
+                fs = dsn / f"{stem}_it{it_s}.npz"
+                np.savez_compressed(fs, x=xs_, c=cs_)
+                snaps_saved[str(it_s)] = dict(path=str(fs), x_sha256=sha_arr(xs_))
     elif a.get("solver"):                    # Stage 2: the chosen convergence fix (DECISIONS amendment 4)
         import pipeline_conv as PC
         sv = a["solver"]
@@ -359,7 +376,7 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
                seconds=r["seconds"], config_hash=prov["config_hash"], content_hash=prov["content_hash"],
                solve_seconds=r["seconds"], compile_seconds=r["compile_seconds"], read_seconds=t_read,
                gpu_max_reserved_mib=torch.cuda.max_memory_reserved() / 2 ** 20, inputs=prov,
-               x_sha256=sha_arr(x), solver=a.get("solver"), counts=bool(r["converged"]) if a.get("solver") else None, stopG=stop_rec,
+               x_sha256=sha_arr(x), snapshots=snaps_saved, solver=a.get("solver"), counts=bool(r["converged"]) if a.get("solver") else None, stopG=stop_rec,
                conv={k: v for k, v in r.get("conv", {}).items() if k != "hist"} or None, gap_hist=r.get("conv", {}).get("hist"),
                **(run_meta or {}), env=CM.env_record("torch"))
     del Pf, Pg

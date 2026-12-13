@@ -9861,3 +9861,48 @@ confirmation.
   - It ranks on the 2× solutions, only where S moves ≤ 0.5 between stop and 2×.
   - The Laplacian is never carried; e is an addendum under its registration.
   - Nothing is adopted.
+
+## 2026-12-13: Pipeline study, GPU side: Stages 3 and 4 chained, then d + mix on the 48 and d first-derivative to 40k (owner; REGISTRATION, before any of these solves; branch training)
+
+- **Stage 3** starts when `pipeline_study/ready/stage3_combos.json` exists and its SHA-256 appears in a committed
+  DECISIONS.md (the CPU session's pipeline-study, or this branch's).
+  - **Combinations (owner):** d first-derivative and d + mix × geometry depth, depth + folds and full geom_v1_1
+    (bundle ids d_soft_conf.g_depth / g_depthfold / g_full .r_frozen) × the 12 screening images. Geometry none
+    reuses the earlier solves.
+  - **First-derivative solves:** as in Stage 1 (cap 20,000).
+  - **Mix solves:** as in Stage 2 (amendment 6: baseline cold start, stop at G, continue to 2×, both saved).
+- **Stage 4,** after Stage 3: when `ready/stage4_combos.json` exists with its SHA-256 in a committed DECISIONS.md,
+  run it the same way.
+- **Never improvise a combination.**
+  - Only combinations named in the ready file are solved.
+  - For Stage 3 they must be among the owner's six (two terms × three geometries). For Stage 4 they must be
+    combinations the file names whose bundle ids exist with a ready flag and a manifest.
+  - Anything else stops the chain and is reported.
+- **Image access:** these bundle ids have `__all80` (and `__panel4`) flags, but no screen12 flags. The screening
+  images are read through the all80 manifests restricted to screen12's stems: `run --subset --train-only`; the
+  flag, manifest and per-image content hashes are checked as before.
+- **Outputs:**
+  - first derivative: `runs/<bundle id>/<stem>/`;
+  - mix: `runs/<bundle id>.l_mix/` and `.l_mix.stopG/`;
+  - concurrency 1, one persistent worker per arm.
+  - A SHA-256 list of every output is committed after each stage.
+- **Then, after Stage 4:** when `ready/mix60.json` exists with its SHA-256 in a committed DECISIONS.md:
+  1. **d + mix** (d_soft_conf.g_none.r_frozen, geometry none, frozen regions) on the 48 train images outside
+     screen12 (manifests_gpu/train48.json; the file's list if it gives one), under amendment 6. Via the all80
+     manifest with `--subset --train-only`.
+  2. **Then the d first-derivative expansion solves listed in that file, continued to 40k iterations, keeping the
+     20k solutions.**
+     - **Reading (mine), flagged:** the 20k solves did not save their dual variables, so they cannot be resumed
+       exactly. The continuation is the same solve (pd_fast.solve, Stage 1's settings and stop rule) re-run from its
+       cold start with cap 40,000.
+     - Its iterate at 20,000 is saved (`<stem>_it20000.npz`) and compared with the stored 20k solution (max
+       |Δ log L|; GPU non-determinism alone gives about 1e-4), to show that it is the same trajectory.
+     - **Outputs:** `runs/d_soft_conf.g_none.r_frozen.cap40k/<stem>/`. The 20k solutions in
+       `runs/d_soft_conf.g_none.r_frozen/` are not touched.
+     - A warm restart from the 20k x and c with zero duals was rejected: under fix (i)'s check (a) it took 8,000
+       iterations to get back under G, so it is not a continuation.
+  - SHA-256 lists committed, then the report.
+- **Harness additions** (this commit):
+  - arm field `out_suffix`, for the separate 40k folder;
+  - arm field `snap_at`, for iterates kept at pd_fast.SNAPS iterations.
+  - Neither changes any earlier solve path.

@@ -142,3 +142,10 @@ def test_bundle_ready_checks_flag_and_manifest(tmp_path, monkeypatch):
     assert stems == ["s1"] and man["content_hashes"] == dict(s1="h1") and flag["sha256"] == PS.sha_file(fl)
     assert PS.out_name(dict(arm)) == "b_x.g_none.r_frozen"
     assert PS.out_name(dict(arm, variant="hessian")) == "b_x.g_none.r_frozen.l_hessian"
+
+
+def test_out_suffix_keeps_runs_apart():
+    arm = dict(bundle_id="d_soft_conf.g_none.r_frozen", variant="first", geometry=None)
+    assert PS.out_name(arm) == "d_soft_conf.g_none.r_frozen"
+    assert PS.out_name(dict(arm, out_suffix=".cap40k")) == "d_soft_conf.g_none.r_frozen.cap40k"
+    assert PS.out_name(dict(arm, variant="mix")) == "d_soft_conf.g_none.r_frozen.l_mix"
