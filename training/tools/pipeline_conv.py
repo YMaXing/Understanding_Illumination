@@ -189,7 +189,7 @@ def solve_inputs(inp, var, k, combo, s, stop=True, cap=CAP, warm=None, facs=(4, 
                wall_seconds=time.time() - t_all, hist=r["hist"])
     if keep_x:
         rec["_x"], rec["_ct"], rec["_Pg"] = r["x"], r["ct"], Pg
-        rec["_x_tol"] = r.get("x_tol")
+        rec["_x_tol"], rec["_ct_tol"] = r.get("x_tol"), r.get("ct_tol")
     del Pf
     torch.cuda.empty_cache()
     return rec

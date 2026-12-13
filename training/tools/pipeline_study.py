@@ -303,9 +303,11 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
             warm = PC.stored_warm(wsrc)
             prov["warm_start"] = dict(path=str(wsrc), sha256=sha_file(wsrc))
         inp = dict(lI=lI, n=li["n"], w=li["w"], regions=li["regions"], eligible=li["eligible"])
-        rr = PC.solve_inputs(inp, var, scale["k"], set(sv["combo"]), sv.get("s", 1.0), stop=True, cap=sv["cap"], warm=warm,
-                             keep_x=True, tol=sv.get("tol", PD.TOL))
+        cf = sv.get("cont_factor")                # amendment 6: stop at G, continue the same run to cf · it_G
+        rr = PC.solve_inputs(inp, var, scale["k"], set(sv["combo"]), sv.get("s", 0.25), stop=not cf, cap=sv["cap"], warm=warm,
+                             keep_x=True, tol=sv.get("tol", PD.TOL), cont_factor=cf)
         Pg = rr.pop("_Pg")
+        stop_sol = (rr.pop("_x_tol", None), rr.pop("_ct_tol", None))
         r = dict(x=rr.pop("_x"), ct=rr.pop("_ct"), it=rr["it"], converged=rr["converged"], gap=dict(rel=rr["gap_final"]),
                  seconds=rr["seconds"], compile_seconds=rr["compile_seconds"], conv=rr)
         cap = sv["cap"]
@@ -315,6 +317,30 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
         Pf = PT.TermProblem(*args, variant=var, k=scale["k"], device="cuda", dtype=torch.float32)
         Pg = PT.TermProblem(*args, variant=var, k=scale["k"], device="cuda")
         r = PT.solve_fast(Pf, Pg, s=S, tol=PD.TOL, cap=cap)
+    stop_rec = None
+    if a.get("solver") and a["solver"].get("cont_factor"):
+        stop_rec = dict(reached_G=stop_sol[0] is not None, it_G=r["conv"]["it_tol"])
+        if stop_sol[0] is not None:                     # the stop solution, written before the 2x record (resume-safe)
+            xs, cts = stop_sol
+            obs = Pg.objective(xs, cts)
+            xs32 = xs.float().cpu().numpy()
+            cs32 = (cts * Pg.isq[:, None]).float().cpu().numpy()
+            xs64 = xs.double().cpu().numpy()
+            lLs = xs64[0][..., None] * li["n"].astype(np.float64) + xs64[1][..., None] * G3
+            lRs = lI - lLs
+            ds = Path(out_dir).parent / (Path(out_dir).name + ".stopG") / stem
+            ds.mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(ds / f"{stem}_optimum.npz", x=xs32, c=cs32, log_R=lRs.astype(np.float32), log_L=lLs.astype(np.float32))
+            import cv2
+            for nm, v in (("R", lRs), ("L", lLs)):
+                cv2.imwrite(str(ds / f"{stem}_{nm}.tiff"), np.ascontiguousarray(np.exp(v).astype(np.float32)[..., ::-1]))
+            g_at = {h["it"]: h["rel"] for h in r["conv"]["hist"]}
+            srec = dict(stem=stem, status="completed", arm=a["name"] + ".stopG", variant=var, scale=scale, model="an_bg", solver=a["solver"],
+                        it=r["conv"]["it_tol"], gap_rel=g_at.get(r["conv"]["it_tol"]), converged=True, P_over_N=obs["total"], S=obs["S"],
+                        M=obs["M"], config_hash=prov["config_hash"], content_hash=prov["content_hash"], inputs=prov, x_sha256=sha_arr(xs32),
+                        continued_to=r["it"], **(run_meta or {}), env=CM.env_record("torch"))
+            (ds / f"{stem}_optimum.json").write_text(json.dumps(srec, indent=1, default=float))
+            stop_rec["dir"] = str(ds)
     ob = Pg.objective(r["x"], r["ct"])
     x = r["x"].float().cpu().numpy()
     c = (r["ct"] * Pg.isq[:, None]).float().cpu().numpy()
@@ -333,7 +359,7 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
                seconds=r["seconds"], config_hash=prov["config_hash"], content_hash=prov["content_hash"],
                solve_seconds=r["seconds"], compile_seconds=r["compile_seconds"], read_seconds=t_read,
                gpu_max_reserved_mib=torch.cuda.max_memory_reserved() / 2 ** 20, inputs=prov,
-               x_sha256=sha_arr(x), solver=a.get("solver"), counts=bool(r["converged"]) if a.get("solver") else None,
+               x_sha256=sha_arr(x), solver=a.get("solver"), counts=bool(r["converged"]) if a.get("solver") else None, stopG=stop_rec,
                conv={k: v for k, v in r.get("conv", {}).items() if k != "hist"} or None, gap_hist=r.get("conv", {}).get("hist"),
                **(run_meta or {}), env=CM.env_record("torch"))
     del Pf, Pg
