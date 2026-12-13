@@ -11,6 +11,9 @@ widened rule, pairs not used_in_loss; log L is passed to the grader, which refus
 
 Readouts per scope (train, val, val without 084, the 42, the 38, glossy, non-glossy; whichever the image set covers):
   ranking scalar S = 100 × Split at τ* (Split = (ER_i + ER_m) / 2, eligible pairs at τ*); lower is better;
+  beside it S_eq = 100 × mean(ER_i, ER_m, ER_s_random, ER_d_R) at τ* (equal weight per scored pair type; information);
+  guard: an arm is flagged when any continuous error (mean E of i, m, s_random, d_R; mean leaked fraction of i, m) is
+  worse than configuration 3's with the paired CI entirely above 0, even when S improves;
   per pair type: ER_i, ER_m, Leak (s_random), Long-range (d_R) at τ* and τ 0.10, with n;
   continuous (τ 0.10 eligibility): median and mean E per type, and the mean leaked fraction E / ‖ΔℓI‖ for i and m;
   95% image-bootstrap CIs (2000 resamples, numpy default_rng(0); ratio of per-image sums); paired differences against the
@@ -41,6 +44,7 @@ KINDS = ("i", "m", "s_random", "d_R")
 X084 = "taiwei_cui_084"
 B, SEED = 2000, 0
 REF = "a_cfg3.g_none.r_frozen"
+GUARD = ("meanE_i", "meanE_m", "meanE_s_random", "meanE_d_R", "leakfrac_i", "leakfrac_m")
 # The research session's region bundles failed their gate ("not gated"): excluded from every stage (owner, 2026-12-12).
 EXCLUDED = {"ceiling_contour"}
 SET_ALIAS = {"screen12": ("screen12", "screen")}     # ceiling_contour_weight's flags use the owner's name "screen"
@@ -164,6 +168,9 @@ def stats(S):
             out[f"ER_{k}@{t:.2f}"] = rate(t, k)
         out[f"Split@{t:.2f}"] = (rate(t, "i") + rate(t, "m")) / 2
     out["S"] = 100 * out[f"Split@{TS:.2f}"]
+    # equal weight per scored pair type (information beside S; S ranks): mean of the four headline kinds' error rates
+    for t in TAUS:
+        out[f"Seq@{t:.2f}"] = 100 * np.mean(np.stack([rate(t, k) for k in KINDS]), axis=0)
     for j, k in enumerate(KINDS):
         a = NC + 2 * j
         out[f"meanE_{k}"] = S[..., a] / np.where(S[..., a + 1] > 0, S[..., a + 1], np.nan)
@@ -206,8 +213,12 @@ def scope_block(rows, runs, images, ref, best):
                 continue
             vo = stats(A[other].sum(0))
             blk[lab] = {k: dict(value=float(v[k] - vo[k]), ci=ci(boots[r][k] - boots[other][k]))
-                        for k in ("S", f"ER_i@{TS:.2f}", f"ER_m@{TS:.2f}", f"Split@{T0:.2f}", "meanE_i", "meanE_m")}
+                        for k in ("S", f"Seq@{TS:.2f}", f"ER_i@{TS:.2f}", f"ER_m@{TS:.2f}", f"ER_s_random@{TS:.2f}",
+                                  f"ER_d_R@{TS:.2f}", f"Split@{T0:.2f}") + GUARD}
             blk[lab]["against"] = other
+            if lab == "vs_ref":
+                # guard: a continuous error worsens against configuration 3 (paired CI entirely above 0)
+                blk["guard_flags"] = [k for k in GUARD if blk[lab][k]["ci"][0] is not None and blk[lab][k]["ci"][0] > 0]
         out["runs"][r] = blk
     return out
 
@@ -283,28 +294,38 @@ def fmt(b, k, nd=3):
 
 def tables(res):
     L = [f"# Pipeline study {res['stage']}: evaluation ({res['set']})", "",
-         "S = 100 × Split at τ* 0.30 (lower is better); 95% image-bootstrap CIs (2000, rng 0). Continuous: τ 0.10 eligibility.", ""]
+         "S = 100 × Split at τ* 0.30, Split = (ER_i + ER_m) / 2 (ranks; lower is better). S_eq = 100 × mean(ER_i, ER_m, "
+         "Leak, Long-range) at τ* (equal weight per scored pair type; information). 95% image-bootstrap CIs (2000, rng 0). "
+         "Continuous errors at τ 0.10 eligibility.", "", f"Caps: {res.get('caps')}", ""]
     for sc, blk in res["scopes"].items():
         L += [f"## {sc} ({blk['n_images']} images)", "",
-              "| run | S | ER_i τ* | ER_m τ* | Leak τ* | Long-range τ* | Split 0.10 | ER_i 0.10 | ER_m 0.10 | median E i (R) | median E m (L) | mean leaked i | mean leaked m |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+              "| run | S | S_eq | ER_i τ* | ER_m τ* | Leak τ* | Long-range τ* | Split 0.10 | median E i / m / s / d | mean E i | mean E m | mean E s | mean E d | leaked i | leaked m |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for r, b in blk["runs"].items():
             me = lambda k: "–" if b[k] is None else f"{b[k]:.3f}"
-            L.append(f"| {r} | {fmt(b, 'S', 2)} | {fmt(b, 'ER_i@0.30')} | {fmt(b, 'ER_m@0.30')} | {fmt(b, 'ER_s_random@0.30')} | "
-                     f"{fmt(b, 'ER_d_R@0.30')} | {fmt(b, 'Split@0.10')} | {fmt(b, 'ER_i@0.10')} | {fmt(b, 'ER_m@0.10')} | "
-                     f"{me('medianE_i')} | {me('medianE_m')} | {fmt(b, 'leakfrac_i')} | {fmt(b, 'leakfrac_m')} |")
+            L.append(f"| {r} | {fmt(b, 'S', 2)} | {fmt(b, 'Seq@0.30', 2)} | {fmt(b, 'ER_i@0.30')} | {fmt(b, 'ER_m@0.30')} | "
+                     f"{fmt(b, 'ER_s_random@0.30')} | {fmt(b, 'ER_d_R@0.30')} | {fmt(b, 'Split@0.10')} | "
+                     f"{me('medianE_i')} / {me('medianE_m')} / {me('medianE_s_random')} / {me('medianE_d_R')} | "
+                     f"{fmt(b, 'meanE_i')} | {fmt(b, 'meanE_m')} | {fmt(b, 'meanE_s_random')} | {fmt(b, 'meanE_d_R')} | "
+                     f"{fmt(b, 'leakfrac_i')} | {fmt(b, 'leakfrac_m')} |")
         L.append("")
         for lab in ("vs_ref", "vs_best"):
-            rr = [(r, b[lab]) for r, b in blk["runs"].items() if lab in b]
+            rr = [(r, b[lab], b.get("guard_flags")) for r, b in blk["runs"].items() if lab in b]
             if rr:
                 L += [f"Paired difference {lab} (run − {rr[0][1]['against']}):", "",
-                      "| run | ΔS | ΔER_i τ* | ΔER_m τ* | ΔSplit 0.10 | Δ mean E i | Δ mean E m |", "|---|---|---|---|---|---|---|"]
-                for r, d in rr:
-                    L.append(f"| {r} | {fmt(d, 'S', 2)} | {fmt(d, 'ER_i@0.30')} | {fmt(d, 'ER_m@0.30')} | {fmt(d, 'Split@0.10')} | "
-                             f"{fmt(d, 'meanE_i')} | {fmt(d, 'meanE_m')} |")
+                      "| run | ΔS | ΔS_eq | ΔER_i τ* | ΔER_m τ* | ΔLeak τ* | ΔLong-range τ* | ΔSplit 0.10 | Δ mean E i | Δ mean E m | "
+                      "Δ mean E s | Δ mean E d | Δ leaked i | Δ leaked m |" + (" guard flags |" if lab == "vs_ref" else ""),
+                      "|---|" + "---|" * (13 + (lab == "vs_ref"))]
+                for r, d, g in rr:
+                    L.append(f"| {r} | {fmt(d, 'S', 2)} | {fmt(d, 'Seq@0.30', 2)} | {fmt(d, 'ER_i@0.30')} | {fmt(d, 'ER_m@0.30')} | "
+                             f"{fmt(d, 'ER_s_random@0.30')} | {fmt(d, 'ER_d_R@0.30')} | {fmt(d, 'Split@0.10')} | {fmt(d, 'meanE_i')} | "
+                             f"{fmt(d, 'meanE_m')} | {fmt(d, 'meanE_s_random')} | {fmt(d, 'meanE_d_R')} | {fmt(d, 'leakfrac_i')} | "
+                             f"{fmt(d, 'leakfrac_m')} |" + (f" {', '.join(g) if g else 'none'} |" if lab == "vs_ref" else ""))
                 L.append("")
     if res.get("stage_rule"):
-        L += [f"Stage rule (train S): order {res['stage_rule']['order']}; carried {res['stage_rule']['carry']} (information).", ""]
+        sr = res["stage_rule"]
+        L += [f"Stage rule (train S): order {sr['order']}; carried {sr['carry']} (information; the decision is the owner's).",
+              f"Guard flags on train (continuous error worse than configuration 3, paired CI excluding 0): {sr.get('guard_train')}", ""]
     return "\n".join(L)
 
 
@@ -319,6 +340,7 @@ def main():
     ap.add_argument("--bundle", nargs="*", default=[], help="RUN=DIR: bundle folder for a run's weight panel")
     ap.add_argument("--stems", nargs="*", help="override the set's images (tests)")
     ap.add_argument("--no-panels", action="store_true")
+    ap.add_argument("--allow-mixed-cap", action="store_true", help="tests only: runs solved at different caps")
     a = ap.parse_args()
     bad = [r for r in a.runs if r in EXCLUDED]
     if bad:
@@ -329,14 +351,20 @@ def main():
         CM.assert_allowed(s)
     out = a.out or SHARED / "eval" / a.stage
     rows, checks = grade(a.runs, stems, a.runs_root, a.set)
+    caps = {r: sorted({str(v.get("cap")) for k, v in checks[r].items() if not k.startswith("_")}) for r in a.runs}
+    known = {c for v in caps.values() for c in v if c != "None"}
+    if len(known) > 1 and not a.allow_mixed_cap:
+        raise SystemExit(f"runs were solved at different caps: {caps}")
     sc = scopes(stems)
     tr = sc.get("train", stems)
     S_tr = {r: float(stats(per_image(rows[r], tr).sum(0))["S"]) for r in a.runs}
     order = sorted(a.runs, key=lambda r: (S_tr[r], a.runs.index(r)))
     best = order[0]
-    res = dict(stage=a.stage, set=a.set, runs=a.runs, ref=a.ref, best_by_train_S=best, train_S=S_tr,
+    res = dict(stage=a.stage, set=a.set, runs=a.runs, ref=a.ref, best_by_train_S=best, train_S=S_tr, caps=caps,
                stage_rule=dict(order=order, carry=stage_rule(order, S_tr)), checks=checks,
                scopes={k: scope_block(rows, a.runs, v, a.ref, best) for k, v in sc.items()})
+    if "train" in res["scopes"]:
+        res["stage_rule"]["guard_train"] = {r: b.get("guard_flags", []) for r, b in res["scopes"]["train"]["runs"].items() if r != a.ref}
     out.mkdir(parents=True, exist_ok=True)
     if not a.no_panels:
         pan = [s for s in sets["panel4"] if s in stems]

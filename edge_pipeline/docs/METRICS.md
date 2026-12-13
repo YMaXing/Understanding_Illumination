@@ -6535,3 +6535,42 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **Excluded from every stage:** the research session's region bundles (<Project>/pipeline_study/bundles/
   ceiling_contour/). They failed their region gate and are marked "not gated" in their ready flag. The evaluation tool
   refuses them.
+
+### Addendum: Split's definition, an equal-weight companion, the continuous-error guard and the cap (owner, 2026-12-12; registered before any Stage 1 result is read)
+
+- **The owner accepted the ranking scalar.** S = 100 × Split at τ* 0.30 on the stage's train images, with τ 0.10 and
+  the continuous errors per pair type beside it.
+- **Split, exactly** (metrics/core/aggregate.py headline and kind_rate, summary.rate; pair_metrics.judge):
+  - For each scored kind k, ER_k = k_fail / n over the pairs of kind k eligible at τ. The pairs are pooled over the
+    scope's images, so it is a ratio of sums: every pair counts once within its kind, and images are not weighted.
+  - **Eligible:** no exclusion at τ. The exclusions are low_snr, invalid, unsure and low_contrast, plus the
+    non-headline kinds (b, s_targeted, d_L, d_unscored). used_in_loss pairs are left out.
+  - **Fail:** not pass_wide, the widened rule.
+    - R-flat kinds (i, s_random, d_R): E ≤ max(τ, 2.5·se_tex) and, with a profile, H ≤ max(τ, H_I) + 1e-5.
+    - m: E ≤ τ and H ≤ τ.
+  - **Split = (ER_i + ER_m) / 2.**
+- **Does it weight pair types equally?**
+  - Between the two kinds it covers, yes: shadow i and material m count ½ each, whatever their pair counts.
+  - Over the four kinds the grader scores (i, m, s_random = Leak, d_R = Long-range), no: Leak and Long-range have
+    weight 0.
+- **Equal-weight companion, reported beside S** (information; S still ranks): S_eq = 100 × mean(ER_i, ER_m,
+  ER_s_random, ER_d_R) at τ*, with the same CIs and paired differences.
+  - It is n/a when a kind has no eligible pair in the scope.
+  - The grader's own optional composite, mean(Split, Leak, Long-range), weights i and m at ⅙ each. It is not used.
+  - metrics/DESIGN.md §5 warns that an equal-weight composite over all kinds can be gamed by R = const. That is one
+    reason S_eq does not rank.
+- **Guard (flags; it does not rank):**
+  - An arm is flagged when any of its continuous errors is worse than configuration 3's (a_cfg3.g_none.r_frozen of
+    the same stage) with the paired 95% image-bootstrap CI entirely above 0. The flag stands even when its S improves.
+  - The continuous errors: mean E of i (‖ΔℓR‖), m (‖ΔℓL‖), s_random and d_R, and the mean leaked fraction E / ‖ΔℓI‖
+    of i and m, all at τ 0.10 eligibility. Medians are reported without a CI and are not guarded.
+  - **Scopes:** the stage's train images at every stage. At the confirmation step also val without 084.
+  - Flags are reported in every table and beside the stage rule's carried arms. The owner decides on flagged arms.
+- **Cap:**
+  - Every arm of a stage, configuration 3 included, is scored from the GPU session's solves at one cap. The tool
+    refuses runs solved at different caps.
+  - The reference for every stage is the GPU session's own configuration-3 solve (a_cfg3.g_none.r_frozen) at that
+    cap. No stored snapshot is used as the reference.
+  - **Check of that reference (before any arm is compared):** its rows on the stage's images are compared with Part
+    L2's stored 20k base rows. They should be equal except where the GPU solve's known non-determinism (max |ΔlogR|
+    7.7e-5, Part M) moves a pair; any difference is listed.

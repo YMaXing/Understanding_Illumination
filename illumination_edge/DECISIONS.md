@@ -12401,3 +12401,37 @@ confirmation.
   - pipeline_bundles: arm f's bundle-id alias and a --flag-set name;
   - pipeline_eval: refuses the excluded region bundles and finds the "__screen" manifest for screen12.
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the solver and the optimum are untouched.
+
+## 2026-12-12: Pipeline study: ranking scalar accepted; Split's definition, an equal-weight companion S_eq, a continuous-error guard and the common cap registered before Stage 1 is evaluated (owner; REGISTRATION ADDENDUM; branch pipeline-study)
+
+- **Ranking scalar accepted (owner):** S = 100 × Split at τ* 0.30 on the stage's train images; τ 0.10 and the
+  continuous errors per pair type beside it.
+- **Split's definition:** METRICS.md "Addendum: Split's definition, …".
+  - Split = (ER_i + ER_m) / 2. Each ER is a pooled ratio of sums over the eligible pairs of its kind (widened rule).
+  - It weights the two kinds it covers equally. Leak (s_random) and Long-range (d_R) get weight 0, so **it does not
+    weight all scored pair types equally.**
+  - As the owner asked, S_eq = 100 × mean(ER_i, ER_m, ER_s_random, ER_d_R) at τ* is reported beside S. S ranks.
+- **Guard (registered now):** an arm is flagged when any continuous error worsens against configuration 3 with the
+  paired CI excluding 0, even when S improves.
+  - The continuous errors: mean E of i, m, s_random and d_R; mean leaked fraction of i and m.
+  - Scopes: train at every stage; also val without 084 at confirmation.
+- **Cap:**
+  - The GPU harness solved every Stage 1 arm so far at the frozen cap of 20,000. That is 60 solve records for a–e on
+    screen12, all with cap 20,000; 2 converge before the cap (d and e, one image each). Arm f's solves are pending.
+  - The tool now refuses runs at mixed caps.
+  - **Reference:** the GPU session's own a_cfg3.g_none.r_frozen solve at 20,000. Its bundle is bit-equal to the
+    canonical configuration-3 bundle. No stored snapshot is the reference.
+- **The one-pair difference between the 20k snapshot and the 40k outputs** (Stage 0 test, taiwei_cui_075 and
+  amir_adnan_071):
+  - **The pair:** amir_adnan_071 t=1795413620783, an i pair.
+  - **At τ 0.10:**
+    - 20k: E 0.0818 (tolerance 0.10, passes); H_R 0.1021 against its widened tolerance max(τ, H_I 0.0777) + 1e-5 =
+      0.10001, so it fails (bin overshoot, α 1.057);
+    - 40k: E 0.0819; H_R 0.0873, so it passes.
+  - At τ* 0.30 both pass, so S is the same (ΔS 0.00); ΔSplit 0.10 is +0.009 on the two images.
+  - The difference is the profile test on one shadow edge. It is not the endpoint error.
+  - **Reference:** the 20k cap (Part M ruling 1), and within this study the GPU session's own 20k solve. The 40k
+    outputs (e2e_cfg3) were only the tool test's input.
+- **Tool changes** (training/tools/pipeline_eval.py): S_eq and the per-kind error rates in the paired tables; the
+  guard flags (vs configuration 3, per scope, and beside the stage rule); the cap check.
+  - Re-tested on the two images: unchanged values, no flags (the 20k snapshot against the 40k outputs).
