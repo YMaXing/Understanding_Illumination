@@ -58,6 +58,18 @@ SAFE_MEM = 0.90
 BUDGET_RUNS = 240 + 260
 G3 = np.ones(3) / np.sqrt(3)
 TAUS = [0.10, 0.30]
+# Owner, 2026-12-12: the ceiling_contour region bundles failed their gate and must not be used in any stage.
+DENY_BUNDLE_IDS = {"ceiling_contour": "owner 2026-12-12: region bundles failed their gate; not used in any stage"}
+DENY_FLAGS = {"ceiling_contour__all80.json"}
+
+
+def deny_dir(d):
+    d = Path(d).resolve()
+    for b in DENY_BUNDLE_IDS:
+        if d == (PS / "bundles" / b).resolve():
+            raise SystemExit(f"{d}: refused ({DENY_BUNDLE_IDS[b]})")
+
+
 C3_ARM = dict(name="configuration_3", smoothness="frozen", geometry=None, regions="frozen", variant="first")
 
 
@@ -80,6 +92,8 @@ def git_info():
 def load_arm(path):
     path = Path(path)
     a = json.loads(path.read_text())
+    if a.get("bundle_id") in DENY_BUNDLE_IDS:
+        raise SystemExit(f"{a['bundle_id']}: refused ({DENY_BUNDLE_IDS[a['bundle_id']]})")
     if "bundle_id" in a:                      # the CPU session's contract (amendment 2): one bundle id carries w, regions, masks, n
         a.setdefault("name", a["bundle_id"])
         a.setdefault("smoothness", "bundle")
@@ -115,6 +129,8 @@ def out_name(a):
 def bundle_ready(a, imageset):
     """ready/<bundle id>__<set>.json must exist and hold the SHA-256 of manifests/<bundle id>__<set>.json."""
     fl = READY / f"{a['bundle_id']}__{imageset}.json"
+    if fl.name in DENY_FLAGS or a["bundle_id"] in DENY_BUNDLE_IDS:
+        raise SystemExit(f"{fl.name}: refused (owner 2026-12-12: failed gate)")
     if not fl.exists():
         raise SystemExit(f"waiting for bundles: {fl} does not exist")
     fj = json.loads(fl.read_text())
@@ -125,6 +141,7 @@ def bundle_ready(a, imageset):
     m = json.loads(mf.read_text())
     if m["bundle_id"] != a["bundle_id"] or m.get("imageset") != imageset:
         raise SystemExit(f"{mf}: bundle id / image set mismatch")
+    deny_dir(PS / m["bundle_dir"])
     if m.get("env_hash") and m["env_hash"] != CM.sha256(CM.EDGE_ENV_LOCK):
         raise SystemExit(f"{mf}: env_hash differs from edge_pipeline/env.lock")
     return list(m["stems"]), dict(path=str(fl), sha256=sha_file(fl)), dict(path=str(mf), sha256=got, content_hashes=m["content_hashes"],
@@ -172,6 +189,7 @@ def read_entry(man, stem, want):
     base = man["path"].parent
     if "bundle" in e:
         d = resolve(base, e["bundle"])
+        deny_dir(d)
         b = ML.read(d, stem)
         prov = dict(kind="bundle", bundle=str(d), content_hash=b["content_hash"], config_hash=b["config_hash"])
         if want in ("w", "geom"):
@@ -434,6 +452,15 @@ def cmd_run(a):
         stems, flag, man = bundle_ready(arm, a.imageset)
         if a.stems and set(a.stems) != set(stems):
             raise SystemExit("--stems differ from the manifest's")
+        if a.same_stems_as:
+            ref = json.loads((PS_MANIFESTS / a.same_stems_as).read_text())["stems"]
+            if sorted(ref) != sorted(stems):
+                raise SystemExit(f"the manifest's images differ from {a.same_stems_as}'s")
+        mtop = json.loads(Path(man["path"]).read_text())
+        for kv in a.expect or []:
+            k, v = kv.split("=", 1)
+            if k in mtop and str(mtop[k]) != v:
+                raise SystemExit(f"manifest {k} = {mtop[k]!r}, expected {v!r}")
         for s in stems:
             CM.assert_allowed(s)
         out = RUNS / out_name(arm)
@@ -654,6 +681,8 @@ def main():
     p.add_argument("--imageset", required=True)
     p.add_argument("--stems", nargs="+")
     p.add_argument("--conc", type=int, required=True)
+    p.add_argument("--same-stems-as", help="a manifest file name whose stems the arm's manifest must equal")
+    p.add_argument("--expect", nargs="+", help="k=v: manifest top-level fields that, if present, must equal v")
     p.add_argument("--cap", type=int, default=FROZEN_CAP)
     p.add_argument("--allow-dirty", action="store_true")
     p = sub.add_parser("status")
