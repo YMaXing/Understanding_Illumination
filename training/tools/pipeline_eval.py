@@ -430,6 +430,17 @@ def tables(res):
                 for g, x in t.items():
                     L.append(f"| {r} | {g} | {pt(x)} | {x['blocked']} | {x['passes_at_0.25']} | {x['passes_at_1.0']} |")
             L.append("")
+    L += ["### ΔS split into ΔER_i and ΔER_m against the reference (points at τ*; paired 95% CI; ΔS = ½ ΔER_i + ½ ΔER_m)", "",
+          "| scope | run | ΔS | ΔER_i (shadow failures) | ΔER_m (material failures) |", "|---|---|---|---|---|"]
+    for sc, blk in res["scopes"].items():
+        for r, b in blk["runs"].items():
+            d = b.get("vs_ref")
+            if not d:
+                continue
+            p_ = lambda k, f=1.0: (f"{f * d[k]['value']:+.2f} [{f * d[k]['ci'][0]:+.2f}, {f * d[k]['ci'][1]:+.2f}]"
+                                  if d[k]["ci"][0] is not None and np.isfinite(d[k]["value"]) else "–")
+            L.append(f"| {sc} | {r} | {p_('S')} | {p_(f'ER_i@{TS:.2f}', 100.0)} | {p_(f'ER_m@{TS:.2f}', 100.0)} |")
+    L.append("")
     for nm, byscope in res.get("compare", {}).items():
         L += [f"### Paired comparison {nm} (points; 95% CI)", "", "| scope | ΔS | ΔS_eq | Δleak | Δlong-range |", "|---|---|---|---|---|"]
         for sc, d in byscope.items():

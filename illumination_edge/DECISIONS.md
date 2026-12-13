@@ -12659,6 +12659,17 @@ confirmation.
   That is far below the 0.5-point stage margin and the Stage 1 differences between arms (1–5 points).
 - **Outputs** (edge_pipeline/outputs/pipeline_study/D_drift/; SHA-256 prefixes): results.json `8ac71876200154012204`,
   rows.json `8abff8a66cac2ffb6f4c`, tables.md `2d8eaecd591ce028d92e`, pair_changes.json `7f862c03256b8a10e21b`.
+
+## 2026-12-12: Pipeline study, addition to the 60-image re-rank report: ΔS split into ΔER_i and ΔER_m (owner; REGISTRATION, before the re-rank is computed; branch pipeline-study)
+
+- For each arm, against configuration 3 (the 20k snapshot), at τ* 0.30, in points: ΔS, ΔER_i (the change in the
+  shadow-pair failure rate) and ΔER_m (the material-pair failure rate). Each has a paired 95% image-bootstrap CI
+  (2000, rng 0; the same resamples as ΔS).
+- Scopes: the 60 train images, the 42 (32) and the 38 (28).
+- ΔS = ½ ΔER_i + ½ ΔER_m exactly, so the table shows which pair type drives each arm's change.
+- **Tool:** pipeline_eval.py tables add "ΔS split into ΔER_i and ΔER_m" for every scope. Tested on the Stage 0 test
+  pair.
+- Reporting only; the ranking, stage rule and guards are unchanged.
 - **Outputs** (<Project>/pipeline_study/eval/; SHA-256 prefixes):
   - stage1/: results.json `f7be5b4edf2b248c443b`, rows.json `05e103707f0e020abc98`, tables.md `c0eadc1e84206eb9fd23`,
     panels/taiwei_cui_075.png `caf582ec773c11b362e8`;
