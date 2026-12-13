@@ -13187,3 +13187,67 @@ confirmation.
   `9f4649d87509c1a4e86f37f8bca0a7fa2a581c73dcd17075ef87e053bd96b92a`.
   - It holds d_soft_conf.g_none.r_cand and d_soft_conf.g_none.r_candlink (all80 manifests) on the 48 train images
     outside screen12: 96 new solves. The reference is frozen.
+
+## 2026-12-13: Pipeline study, region variants (B), the final region choice on 60 (C), Stage 6 held (D): registration (owner, replacing the earlier region / Stage 6 messages; REGISTRATION, before building or solving any variant and before any val grade; branch pipeline-study)
+
+- **Replaces** the owner's earlier messages on the region re-rank, the region variants and Stage 6. Everything already
+  registered and committed under them stays (b3547d2, 825e2b7). This entry registers only what is new.
+- **Train only until Stage 6.** No val grade is read before the final region choice is committed.
+- **Fixed for B–D:** d first derivative, geometry none (first on the 12: 27.31 against depth 27.39; the simpler
+  pipeline). Depth is reported as tied.
+- **A. Region re-rank on 60:** already registered (b3547d2), regions60.json written (825e2b7). Arms: frozen (the
+  existing 60 solves), cand, candlink. Evaluated when the GPU's 96 solves land, then committed. **The final region
+  choice is made in C, not in A.**
+- **B. Region variants:**
+  - **Source:** the reflection session's group maps for the 60 train images (../codebase-reflection/training/outputs/
+    region_failure/group_maps/<variant>/, read-only; its registration 880d22c).
+    - Every file's SHA-256 is checked against the variant's manifest.json, and each manifest.json against the
+      SHA-256 the reflection session's DECISIONS.md records. Not yet committed at this registration; the build waits
+      for it.
+  - **The ten variants** (folder names as written):
+    1. v1_cand_c0.10_a200;
+    2. v1_cand_c0.08_a50;
+    3. v2_cand_c0.10_a200_g0.7;
+    4. v2_frozen_c0.10_a200_g0.7;
+    5. v3_frozen_tier2_c0.06_a200;
+    6. split_cand_far0.15;
+    7. split_cand_far0.20;
+    8. split_frozen_far0.15;
+    9. split_frozen_far0.20;
+    10. v4_frozen.
+    - If the reflection session writes a different set, I build what it writes and list the differences.
+  - **Bundles** (Stage 0 export path and gates, all 60 train images): bundle id d_soft_conf.g_none.r_<variant>.
+    - **Smoothness weight:** arm d's registered R through the export gate, geometry none.
+    - **Region slot:** the base region bundle's (frozen: the canonical configuration-3 bundle's; cand: the region
+      candidate's, as A), with group_ids replaced by the variant's group map and the variant recorded in meta groups,
+      as the linking winner bundles.
+    - **Gates:**
+      - the map's json names the same base bundle with the same SHA-256;
+      - the map's labels equal the base's region labels;
+      - the content hash is recomputed and read back by bundle_reader with the env hash.
+    - Manifests per bundle id; ready/regionvars12.json (the 12 screening images) with its SHA-256 here.
+  - **Screen on the 12 against frozen, under the Stage 4 rule:**
+    - a variant qualifies only if long-range error improves (paired CI entirely below 0) and the split error passes
+      the tolerance rule (lower CI bound of ΔS ≤ 0.5 points), with the continuous-error guards against configuration 3;
+    - first-derivative solves count by definition; any stopping above G is listed with its gap.
+  - **Carry:** the qualifying variant with the lowest S, plus the second if it is within 0.5 points. They are written
+    to ready/regionvars60.json for the 48 other train images (SHA-256 here). If none qualifies, no file is written and
+    C follows.
+  - **Reported per variant:**
+    - S, long-range error, ER_i / ER_m, per scope (42, 38);
+    - long-range error on the glossy and non-glossy images of the 42;
+    - the reflection session's proxy prediction beside the actual;
+    - the different-material d-pair guard: pairs in one group, out of 40, from the reflection session's guard
+      readout. Information only, not a selection constraint.
+- **C. Final region choice on 60:**
+  - **Contenders:** cand and candlink (from A) and any variant carried to the 60 (from B), each against frozen on the
+    60, under the Stage 4 rule. The frozen reference is the existing 60 solves, amir_adnan_096 on its 40k solution.
+  - The lowest S among qualifying arms wins; if none qualifies, frozen stays. Reported as in B.
+  - Committed, and the owner is told.
+  - **Time-box:** if the choice is not committed by 16:30 (2026-12-13), stop and report what is available. A's arms
+    alone then decide under the same rule.
+- **D. Stage 6 (val confirmation): held.** ready/stage6.json is not written until the owner says so. When it is:
+  - as registered in b3547d2, with the final region arm from C;
+  - **one information row added:** frozen regions, if the final arm is not frozen. The rows are c and e first
+    derivative (ablation 1; d against c paired), d + mix (ablation 2), the region candidate if it is not the final arm,
+    and frozen regions if the final arm is not frozen. They are listed in stage6.json after the final pipeline.
