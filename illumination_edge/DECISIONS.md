@@ -13055,3 +13055,44 @@ confirmation.
   - **Hand-off:** if the condition holds, ready/stage5_mix_regions.json (bundle ids, manifest hashes, loss term mix,
     reference runs) is written with its SHA-256 in DECISIONS.md. It is evaluated when it lands. Otherwise no file is
     written.
+
+## 2026-12-13: Pipeline study, Stage 4 (regions): no region arm qualifies under the long-range co-primary rule, so frozen regions stay; the region candidate lowers S by about 3 points but worsens long-range error; candidate + linking improves long-range but its CI reaches 0 (RESULT; branch pipeline-study)
+
+- **Inputs:** 48 new solves (d first-derivative × geometry none, depth × cand, candlink; screen12), landed by 10:03,
+  0 failed, cap 20,000. Frozen regions reuse Stages 1 and 3. Reference per combination: its frozen-region solve;
+  guards against configuration 3 (S 32.75).
+- **Against each combination's frozen-region solve** (paired, train, points):
+  | combination | region arm | S | ΔS vs frozen | Δlong-range vs frozen | LR improves (CI < 0) | split tolerance | guards | qualifies |
+  |---|---|---|---|---|---|---|---|---|
+  | geometry none (frozen S 27.31) | cand | 24.31 | −3.01 [−6.22, −0.41] | **+4.05 [−0.65, +7.94]** | no | yes | pass | no |
+  | geometry none | candlink | 28.43 | +1.11 [−2.89, +4.17] | −2.70 [−9.56, +2.96] | no | yes | pass | no |
+  | depth (frozen S 27.39) | cand | 23.81 | −3.57 [−6.45, −1.19] | **+3.38 [+0.71, +6.13]** | no | yes | pass | no |
+  | depth | candlink | 30.10 | +2.72 [−0.78, +5.66] | −6.08 [−12.90, **+0.00**] | **no: the upper bound is exactly 0.0** | yes | pass | no |
+  - **The rule keeps frozen for both carried combinations.** Stage 4 carry: d first-derivative × geometry none and ×
+    depth, regions frozen; by S: none 27.31, depth 27.39.
+  - **The tension, for the owner:**
+    - the region candidate is the best by S (23.81 with depth; ΔS against configuration 3 −8.94 [−14.28, −4.51]);
+    - its gain is material (ΔER_m against configuration 3 −12.0 to −12.4), mostly in the 38 (S 25.4–25.8 against
+      31.5–32.9 frozen);
+    - but it worsens the co-primary long-range error.
+    - Candidate + linking does the reverse: long-range −2.7 / −6.1, with S worse.
+- **Shadow residual** (mean E i; Δ against configuration 3): every region arm is within ±1.2 of its frozen version
+  (cand −0.08 / −0.13; candlink −1.01 / −1.18). Regions do not touch the shadow residual.
+- **Long-range error on the 42, glossy (2 images) and non-glossy (4)** (points):
+  | combination | glossy | non-glossy |
+  |---|---|---|
+  | none, frozen | 48.1 [40.0, 58.3] | 27.1 [18.5, 35.1] |
+  | none, cand | 55.6 [46.7, 66.7] | 30.5 [14.8, 43.8] |
+  | none, candlink | 33.3 [25.0, 40.0] | 23.7 [12.9, 31.6] |
+  | depth, frozen | 44.4 [33.3, 58.3] | 27.1 [18.5, 35.1] |
+  | depth, cand | 51.9 [40.0, 66.7] | 32.2 [22.2, 40.6] |
+  | depth, candlink | 33.3 [25.0, 40.0] | 20.3 [6.5, 30.6] |
+  - Glossy long-range error is about twice the non-glossy one. Linking lowers it most on glossy images (48.1 → 33.3).
+    The candidate raises it on both.
+- **For the conditional Stage 5 start (95b5d13):** Stage 4 carries only frozen-region combinations, so there is no
+  region arm to check. If d + mix wins the 60-image re-rank, it goes on with frozen regions, as registered; no
+  stage5_mix_regions.json.
+- **Outputs** (<Project>/pipeline_study/eval/stage4/; SHA-256 prefixes): results.json `69bb43d31e71cf8bb04e`,
+  rows.json `f2b0eade496e907f1039`, tables.md `310997f5a1a7a781c246`, stage4_rank.json `2a76f9eff6a9f3f0a331`,
+  stage4_rank.md `52fbcb1ecc9748af111e`. Code: training/tools/pipeline_rank.py stage4.
+- **Nothing adopted.**
