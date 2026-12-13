@@ -11664,3 +11664,31 @@ confirmation.
   values are shown beside them.
 - **Nothing is adopted.** No weight file, bundle or optimum is written or changed. Only the calibration manifest is
   written, for Stage 5. **Stop and report.**
+
+## 2026-12-12: Calibration prep, amendment 1, and the Retinex baseline row (owner; REGISTRATION, before computing; branch report-assets)
+
+- **Calibration target (owner):** train is the target. The brief's 96.6 % was an error.
+  - **Primary target:** train 92.79 % (choose on train, confirm on val). Stage 5 uses the primary p.
+  - The 96.6 % fits stay in calibration.json, labelled secondary and unused.
+- **Added readouts:** see METRICS.md "Calibration prep ..., Amendment 1".
+  - At each arm's primary p: i recall on val without 084 and on val.
+  - Δ m false relaxation against the discrete candidate, with paired CIs, on train and val without 084.
+- **Sobel continuous refit on its bundle weight:** read-only from pipeline_study/bundles/e_sobel_cont.g_none.r_frozen.
+  - Per pair, the minimum of w over the A–B segment band; shaped relaxation 1 − w_min^p.
+  - If it differs from the pair-run fit by more than 0.01, it replaces it in calibration.json.
+- **Retinex baseline row:** METRICS.md "Retinex baseline row". It is a baseline row only, never an arm of the study,
+  and nothing goes to the GPU.
+  - The Phase 7 code is re-run unchanged on the 80 train + val images, except that it saves full maps and that the
+    Poisson solve's DCT is numpy-only (OpenCV + numpy only on image data).
+  - Grids: classic × 0.5–32 of 0.005; colour T_Y × 0.5–4 of 0.05 × T_ρ × 0.5–4 of 0.005.
+  - Each family is picked on train by S (Split at τ* 0.30). The pipeline-study evaluation tool scores the rows
+    read-only, against configuration 3 with paired CIs.
+  - The Phase 7 thresholds are reported as well, to connect to the old grades.
+  - The colour-Retinex link map is the pair-level detector variant: AUC and the matched m false relaxation against the
+    discrete candidate.
+- **Configuration 3 as described in the report** (GPU session's registration, branch training, 2026-12-12):
+  - log L = a·n + b·g, with g the grey axis;
+  - smoothness: Charbonnier (ε 1e-3) on 4-neighbour differences of log L, jointly over the three channels;
+  - link weight min(w_p, w_q), floor 0.05, normalised by the weight sum;
+  - solver: primal–dual, gap 1e-3 or the 20,000 cap.
+- **Stop and report** after the results entry.

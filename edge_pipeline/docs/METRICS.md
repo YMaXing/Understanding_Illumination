@@ -5915,3 +5915,91 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - the discrete candidate's own values beside them;
   - the arm's unshaped values (p = 1).
 - **Decision rule:** none. **Stop and report.**
+
+### Amendment 1 (owner, 2026-12-12; registered before the readouts and the refit below are computed)
+
+- **Target ruling:** the train value is the calibration target; the brief's 96.6 % was an error.
+  - **Primary target:** train 92.79 %, under the registered rule (choose on train, confirm on val). Stage 5 uses the
+    primary p.
+  - The 96.6 % fits stay in calibration.json, labelled secondary and unused.
+- **Added readouts per arm, at its primary p** (ρ 0.5; image bootstrap 2000, default_rng(0), stems in the 42 + 38 job
+  order; p held fixed):
+  - i recall on val without 084 and on val: does the train-fitted p transfer?
+  - Δ m false relaxation = arm − discrete candidate, with paired 95 % CIs (the same resampled images for both, ratio of
+    per-image sums), on train and val without 084, with val as information.
+- **Sobel continuous refit on its bundle weight** (the weight the GPU study uses):
+  - **Input:** <Project>/pipeline_study/bundles/e_sobel_cont.g_none.r_frozen/<stem>.npz, key `w`, read-only. Geometry
+    is none, so w = T_illum = 1 − 0.95·R. Every file is checked against manifests/e_sobel_cont.g_none.r_frozen__all80.json.
+  - **Per pair:** w_min = the minimum of w over the pixels within 1 px of the A–B segment (m_confusion.seg_hits on an
+    all-true mask). The pairs and segments come from annotations-v1.1, through material_trace.qd, as in the pair runs.
+  - **Shaping:** w' = w^p, so the shaped pair relaxation is 1 − w_min^p.
+  - **Fit and readouts:** the same search, target and readouts as above.
+  - **Gate:** for every pair whose stored pair-run relaxation r is below 0.95, 1 − w_min = 0.95·r within 1e-6.
+  - **Rule:** if |p_bundle − p_pair-run| > 0.01, the bundle fit replaces the pair-run fit as Sobel continuous's primary
+    p in calibration.json. The pair-run fit is kept there as information. Both are reported.
+- **Environment:** log_chromaticity env (numpy + OpenCV) for the per-pair bundle minima; metrics env (numpy) for the
+  readouts.
+
+## Retinex baseline row: classic and colour Retinex rebuilt with saved maps, scored by the pipeline-study evaluation tool (owner; baseline row only, never an arm of the study; registered 2026-12-12, before computing)
+
+- **Where:** branch report-assets. Script illumination_edge/report_assets/retinex_rebuild.py.
+  - Maps go to <Project>/report_assets/retinex/runs/<row>/<stem>/<stem>_optimum.npz, with log_R and log_L as float32;
+    log_L = ℓI − log_R, within the grader's log_L_tol of 1e-5.
+  - Evaluation goes to <Project>/report_assets/retinex/eval/.
+- **Scope:** a baseline row only. It never enters the study: no bundle, no weight, nothing to the GPU. The 80 train + val
+  images only; no test image.
+- **Code:** the Phase 7 Part D code (registration 25130fe, results 450678f), unchanged except for two things.
+  - **Classic:** metrics/core/retinex.classic_retinex, mode channel_norm.
+  - **Colour:** training/training/retinex.colour_retinex (MIT form).
+  - **Change 1, maps saved:** the full reflectance and illumination maps are written.
+  - **Change 2, OpenCV + numpy only on image data:** the Poisson solve's scipy.fft.dctn / idctn (orthonormal DCT-II
+    and its inverse) is replaced by a numpy-only FFT implementation of the same transforms. cv2.dct cannot be used:
+    it refuses odd sizes, and the images are 1023 px wide.
+    - It is checked against scipy on synthetic random arrays only (sizes 768 × 1023, 7 × 5, 1 × 9): max |Δ| ≤ 1e-10.
+      No scipy call touches image data.
+- **Input ℓI:** the grader's own log I (metrics Grader with keep_log_I, per split, as tools/grade_refs.py used it).
+  Phase 7 graded the same input.
+- **Grids** (multiples of the Phase 7 values):
+  - classic threshold {0.0025, 0.005, 0.01, 0.02, 0.04, 0.08, 0.16} (× 0.5 … 32 of 0.005);
+  - colour T_Y {0.025, 0.05, 0.1, 0.2} × T_ρ {0.0025, 0.005, 0.01, 0.02} (× 0.5, 1, 2, 4 of 0.05 and of 0.005).
+  - The Phase 7 settings (classic 0.005; colour T_Y 0.05 / T_ρ 0.005) are grid points.
+  - That is 23 rows: retinex_classic_t<thr>, retinex_colour_y<T_Y>_r<T_ρ>.
+- **Scoring:** training/tools/pipeline_eval.py from ../codebase-pipeline, read-only, run by its training/grade.sh (the
+  metrics env).
+  - Command: `--stage-kind weights --no-panels --ref a_cfg3.g_none.r_frozen --runs-root <Project>/report_assets/retinex/runs
+    --out <Project>/report_assets/retinex/eval/<name>`.
+  - In that root, a_cfg3.g_none.r_frozen/<stem> links to the canonical configuration-3 optimum,
+    codebase/training/outputs/phase7m/M/e2e_cfg3/<stem>/ (20,000 cap). The tool checks its content hash against the
+    a_cfg3.g_none.r_frozen manifest.
+  - The tool is not modified. **If it cannot score these maps, stop and report.**
+  - The screen12 configuration-3 row is compared with Stage 1's stored table, as a parity note.
+- **Selection:** each family separately, by the lowest train S (100 × Split at τ* 0.30; the tool's train scope over
+  the 60 train images of the all80 run).
+  - Ties go to the larger threshold; for colour, the larger T_Y, then the larger T_ρ (Phase 7's rule).
+  - Val without 084 and val are reported, not used.
+- **Readouts** (the tool's own), for the two selected rows and the two Phase 7 rows:
+  - on all80 and screen12: split (S), leak (ER_s_random at τ*) and long-range (ER_d_R at τ*);
+  - per scope: train, val without 084, val, the 42, the 38, glossy, non-glossy;
+  - paired 95 % image-bootstrap CIs against configuration 3;
+  - Split at τ 0.10 beside the old Phase 7 grades (training/outputs/phase7/refs.json) to connect them. The pair
+    population differs: the tool excludes used_in_loss pairs and uses the widened rule. So the old and new numbers are
+    shown side by side, not equated.
+- **Detector variant (pair level only; colour Retinex at its selected T_Y, T_ρ):**
+  - **Edge map:** its 4-neighbour link map. A link goes to R iff |ΔℓY| > T_Y or ‖Δρ‖₂ > T_ρ, else to L.
+  - **Per pair:** the edge link is the link with the largest |ΔℓY| whose two pixels both lie within 1 px of the A–B
+    segment (seg_hits). ℓY and ρ come from the grader's ℓI, as in the decomposition.
+  - **Binary readout:** the pair is relaxed iff its edge link goes to L. Report i recall and m false relaxation.
+  - **Continuous score for AUC and the matched point:** s = −max(|ΔℓY| / T_Y, ‖Δρ‖₂ / T_ρ) at the edge link. The link
+    goes to L iff s ≥ −1.
+    - The i-vs-m AUC (ties ½) with an image-bootstrap CI.
+    - The paired AUC difference against the discrete candidate (continuous_screen discrete_cand).
+  - **Matched readout:** the threshold on s is set on train so that train i recall equals the discrete candidate's train
+    i recall (92.79 %), as the (1 − r0) linear quantile (continuous_screen.matched_fr). It is applied unchanged to val
+    without 084 and val.
+    - m false relaxation at that threshold, and Δ against the candidate's at ρ 0.5, with paired CIs on train, val without
+      084 and val.
+  - **"Beats the discrete candidate"** = the AUC difference on val without 084 is > 0 with its CI excluding 0, and the
+    matched Δ m false relaxation on val without 084 is < 0 with its CI excluding 0. Both are reported.
+  - Nothing goes to the GPU study.
+- **Bootstrap:** 2000, default_rng(0), stems in the 42 + 38 job order.
+- **Decision rule:** none beyond the selection. **Stop and report.**
