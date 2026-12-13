@@ -10321,3 +10321,31 @@ confirmation.
   - **Every output's SHA-256** (201 files): `training/pipeline_study_sha/linkfix12.sha256`, whose own SHA-256 is
     `8a772f9cffaf87e9d7ec6790bda4b47e1233ba9b9c97a4be231839f07be4bde0`.
   - **Pending:** linkfix60, cue60, exploreval.
+- **linkfix60 will not come:** the CPU session carried no lift-only variant (pipeline-study a271324: "no
+  linkfix60.json"). Its waiter was stopped.
+- **cue60: conditions verified (before any of its solves):**
+  - **The ready file exists:** `ready/cue60.json`, SHA-256
+    `ec77ee24abfbbae3065657f575793f9294a87b49bc0fb32f1cd265e497814746`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study 546e64a; registration d058ab9, 4744a0e).
+  - **Two exploratory weight-cue arms on arm d,** first derivative, geometry none, frozen regions, Stage 1 (cap
+    20,000):
+    - **g:** d_ceil_a470.g_none.r_frozen on its 17 gated train images (flag `__gated17`, manifest `ea432276…`). Its
+      43 ungated images reuse arm d's solves on the CPU side: R is array-identical there, by the file.
+    - **h:** d_cont_L20.g_none.r_frozen on the 60 train images (flag `__train60`, manifest `83aa48b4…`).
+    - 77 new solves.
+  - **Checks:**
+    - manifest, flag and file SHA-256 equal;
+    - every stem is train, and the manifests cover exactly the listed stems;
+    - geometry none; a clean harness read;
+    - at most 306 eligible regions (R_PAD 384).
+  - **Reading (mine), flagged:** the file asks that first-derivative solves stopping above G be continued to 40k,
+    keeping the 20k solution (as Stage 6). The owner's instruction for cue60 named Stage 1 (cap 20,000) only. The
+    continuation is the registered Stage 6 procedure and only adds a separate `.cap40k` solve; the 20k solution is
+    untouched. So it is run as the file specifies, and flagged.
+  - **Arm files:**
+    - g `da1f12f657e0e0e147c5a99ac7c01169e177ffd006a5dd97b90a07fa1bc9e80b`;
+    - g.cap40k `604af8e542642fea6dbe8ec8a4b5c6fd1a46d9bd65deb0a939dd9a0203f1357b`;
+    - h `acaa194083d6fd8546cd15674eb3a900c50145c262e93a570846eb88db9a770a`;
+    - h.cap40k `091fd73bcd8b0dfffdd8ec8a8765cf2945b15e0ff8241f5eeee5ee5c8fb35cb4`.
+  - **Run:** concurrency 1, g then h, then the continuations, about 35 min. The withdrawal guard re-checks the
+    file's SHA-256 before each job.
