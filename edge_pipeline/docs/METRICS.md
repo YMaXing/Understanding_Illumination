@@ -6941,3 +6941,24 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
   - such a pair is right when its patches are not in one group, as m pairs;
   - reported per map and variant, with the 42 / the 38 and d_L / d_unscored splits, and the pairs' dχ and join height
     under the candidate's linking.
+
+### Addendum: variant V4, relaxed-boundary links (owner, 2026-12-13; registered before computing)
+
+- **Bases:** candidate regions (cand s2) and frozen regions (frozen s2).
+- **Step 1: V2 linking as proposed** on the base: δχ 0.10, A_min 200, covered-boundary guard 0.7, average linkage.
+  - Descriptors: the cached ones for cand; material_linking.describe on frozen s2 (image and ISD).
+  - Covered shares: from the base's rag mapped to s2.
+- **Step 2: forced links.** Two regions sharing a boundary are linked, whatever their δχ, if ≥ 70 % of the boundary is
+  relaxed and unmarked.
+  - **The shared boundary** = the 4-neighbour pixel pairs (crack elements) with one pixel in each region.
+  - **Relaxed and unmarked:** min(w) over the two pixels < 0.5, with w the weight of arm d (bundle
+    d_soft_conf.g_none.r_frozen; the weight does not depend on the region map). Neither pixel lies within 2 px of a
+    p_mat ≥ 0.5 graph node of the base's own source bundle, the material coverage radius r_b of the region builder.
+  - Forced links ignore A_min and the guard.
+- **Final groups** = connected components of the step-1 groups joined by the forced links.
+- **Readouts**, as the other variants:
+  - group accuracy for i, m and d;
+  - estimated Δsplit and Δlong-range against candlink and against frozen;
+  - the m pairs and different-material d pairs put into one group;
+  - how many of the 213 i pairs split by "other" boundaries under candlink are rejoined.
+  - Step 1 alone (V2 on each base) is shown beside it.
