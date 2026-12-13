@@ -10071,3 +10071,26 @@ confirmation.
     settings, each on the 48 stems of manifests_gpu/train48.json: 96 solves.
   - **Checks:** the all80 manifests and their flags match the file's SHA-256.
   - **Run:** Stage 4's arm files, concurrency 1, about 35 min.
+- **Amendment 10 (owner, 2026-12-13; replaces the "next chain" of amendment 9 for what follows; registered while
+  step 1 runs):**
+  - **Gates, for every step:** its ready file exists, and its SHA-256 appears in a committed DECISIONS.md. Each
+    bundle's manifest hash is checked as before.
+  - **After each step:** a SHA-256 list is committed and a short report sent. No labelled metric is read.
+  - **Never improvise:** if a file lists something that cannot be solved as specified, stop and report.
+  - **The steps:**
+    1. `regions60.json` (in progress): as in step 1 above.
+    2. `regionvars12.json`: every region variant it lists, on the 12 screening images; d first derivative,
+       geometry none, Stage 1 settings (cap 20,000).
+    3. `regionvars60.json`: the variants it lists, on the 48 other train images, same settings. This file may never
+       appear (if no variant qualifies on the 12). Once `stage6.json` exists, step 3 is not waited for.
+    4. `stage6.json`: every combination it lists, on the 20 val images.
+       - **First derivative:** as in Stage 1. Any solve that stops with gap above G is also continued to 40k,
+         keeping both (amendment 8's cold re-run, its 20k iterate checked).
+       - **d + mix:** amendment 6 (stop at G, continue to 2·it_G, cap 200,000, both saved).
+       - The full report follows step 4.
+  - **"Solvable as specified" for a listed region variant:**
+    - a bundle id under `pipeline_study/bundles/` with d's weight, geometry none and that region variant;
+    - a ready flag and a manifest for the image set, whose SHA-256 equal the file's;
+    - a manifest covering the requested images.
+    - Anything else stops the chain.
+  - **Order:** one step at a time on the GPU, concurrency 1.
