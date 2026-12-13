@@ -146,6 +146,18 @@ if sl:
           "noted per column; the Laplacian is marked not identifiable; arm e is labelled the requested reference arm. Run on eval/stage2_all "
           "(f9cf5ad, 679c629) with the registered G = 0.0374725623221707 (amendments 5–6; the rounded 0.03747 sits just below the largest stop-at-G gap, "
           "0.0374714); every plotted S, stability change and ΔER_i / ΔER_m matches the two results entries.", ""]
+    L += ["- `slides_stage34.py stage3|stage4 --eval <folder> [--expect expect.json] [--tag N]`: ready for Stages 3 and 4 (registered 5b42734, ranking "
+          "script 9a0aac4). Per geometry option (Stage 3) or region arm (Stage 4): S, shadow and material failure rate for d first derivative and d + mix, "
+          "configuration 3 as a line, hollow = unranked and 'blocked' from the stage's *_rank.json, the geometry pre-screen under each option; Stage 4 adds "
+          "long-range on glossy vs non-glossy images of the 42 and marks the winners. Checks: the rank file's S against results.json; --expect takes the "
+          "numbers from the stage's results entry. Self-tested on synthetic data; not yet run.",
+          "- `slides_mix60.py --eval <folder>`: the loss term for d (mix vs first derivative) per scope in the Stage 2 format. 12-image version drawn from "
+          "eval/stage2_all (checked against f9cf5ad, paired ΔS +0.74 [−1.02, +3.16]); the 60-image version is drawn from the re-rank's folder when it is "
+          "committed (file names end in _12img / _60img).",
+          "- `slides_gloss.py`: from the reflection session's follow-ups (read-only; bf3f69f): split and long-range error, glossy vs non-glossy of the 42, "
+          "and d-pair failure by region group with the share split across groups (76 % vs 60 %); all numbers checked against bf3f69f.",
+          "- `slides_baselines.py`: configuration 3, all-R, all-L and the selected classic / colour Retinex on val without 084: split error with shadow and "
+          "material failure rates side by side; checked against the Retinex results entry.", ""]
     for f in sl:
         d = json.loads(f.read_text())
         for it in d["items"]:

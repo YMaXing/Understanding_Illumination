@@ -1,6 +1,6 @@
 # Report assets: figures and tables for Monday's presentation and Wednesday's report
 
-Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit e0c137f or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
+Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit a633664 or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
 
 ## Layout
 
@@ -330,6 +330,11 @@ Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit
 - `slides_panel_054.py`: adke_neel_054 input and the weight maps of arms a–f (f appears when its bundle exists), one colour scale, crop on the cast shadow.
 - `slides_ablation2.py --eval <eval folder> --weights d c e --gap-threshold G --gap-source <entry>`: three panels per loss term × weight (S, shadow failure rate ER_i, material failure rate ER_m; configuration 3 as lines). Hollow = unranked under the Stage 2 stability rule (517cd6f), read from the evaluation's stage2_rank.json; labels give ΔS (2× − stop) and the median gap at G / at 2×; tolerance-rule blocks are noted per column; the Laplacian is marked not identifiable; arm e is labelled the requested reference arm. Run on eval/stage2_all (f9cf5ad, 679c629) with the registered G = 0.0374725623221707 (amendments 5–6; the rounded 0.03747 sits just below the largest stop-at-G gap, 0.0374714); every plotted S, stability change and ΔER_i / ΔER_m matches the two results entries.
 
+- `slides_stage34.py stage3|stage4 --eval <folder> [--expect expect.json] [--tag N]`: ready for Stages 3 and 4 (registered 5b42734, ranking script 9a0aac4). Per geometry option (Stage 3) or region arm (Stage 4): S, shadow and material failure rate for d first derivative and d + mix, configuration 3 as a line, hollow = unranked and 'blocked' from the stage's *_rank.json, the geometry pre-screen under each option; Stage 4 adds long-range on glossy vs non-glossy images of the 42 and marks the winners. Checks: the rank file's S against results.json; --expect takes the numbers from the stage's results entry. Self-tested on synthetic data; not yet run.
+- `slides_mix60.py --eval <folder>`: the loss term for d (mix vs first derivative) per scope in the Stage 2 format. 12-image version drawn from eval/stage2_all (checked against f9cf5ad, paired ΔS +0.74 [−1.02, +3.16]); the 60-image version is drawn from the re-rank's folder when it is committed (file names end in _12img / _60img).
+- `slides_gloss.py`: from the reflection session's follow-ups (read-only; bf3f69f): split and long-range error, glossy vs non-glossy of the 42, and d-pair failure by region group with the share split across groups (76 % vs 60 %); all numbers checked against bf3f69f.
+- `slides_baselines.py`: configuration 3, all-R, all-L and the selected classic / colour Retinex on val without 084: split error with shadow and material failure rates side by side; checked against the Retinex results entry.
+
 **AB1_forest_dS_12img** (figure)
 - Files: `slides/AB1_forest_dS_12img.png`, `report/AB1_forest_dS_12img.png`
 - Caption: Ablation 1 (12 images): ΔS against configuration 3 (S 32.75) with paired CIs, ordered by S: d soft step + confidence -5.44; e Sobel continuous -4.08; f discrete candidate + ceiling contour -2.72; c discrete + confidence -2.40; b discrete candidate -1.00; split into Δ shadow / Δ material failure rate (points): d -4.86 / -6.02; e -3.64 / -4.51; f +0.20 / -5.64; c -1.42 / -3.38; b +1.01 / -3.01. Controlled pairs pending.
@@ -364,6 +369,21 @@ Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit
 - Files: `slides/AB2_loss_terms_stage2.png`, `report/AB2_loss_terms_stage2.png`
 - Caption: Ablation 2 (12 images): configuration 3 S 32.75, ER_i 17.0 %, ER_m 48.5 %; soft step + confidence / first: S 27.31, ER_i 12.1 %, ER_m 42.5 %; discrete + confidence / first: S 30.35, ER_i 15.6 %, ER_m 45.1 %; Sobel continuous: reference arm, requested (blocked at Stage 1 by the shadow-pair guard) / first: S 28.67, ER_i 13.4 %, ER_m 44.0 % (blocked: stage1_guard); soft step + confidence / hessian: S 36.55, ER_i 7.7 %, ER_m 65.4 % (blocked: meanE_m, leakfrac_m); soft step + confidence / mix: S 28.05, ER_i 9.1 %, ER_m 47.0 %; soft step + confidence / laplacian: S 37.52, ER_i 8.5 %, ER_m 66.5 % (blocked: meanE_m, leakfrac_m); discrete + confidence / hessian: S 37.45, ER_i 9.1 %, ER_m 65.8 % (blocked: meanE_m, leakfrac_m); discrete + confidence / mix: S 30.93, ER_i 10.7 %, ER_m 51.1 %; discrete + confidence / laplacian: S 38.78, ER_i 9.5 %, ER_m 68.0 % (unranked, ΔS +0.65); Sobel continuous: reference arm, requested (blocked at Stage 1 by the shadow-pair guard) / hessian: S 36.83, ER_i 7.5 %, ER_m 66.2 % (blocked: meanE_m, leakfrac_m); Sobel continuous: reference arm, requested (blocked at Stage 1 by the shadow-pair guard) / mix: S 29.40, ER_i 9.9 %, ER_m 48.9 %; Sobel continuous: reference arm, requested (blocked at Stage 1 by the shadow-pair guard) / laplacian: S 36.05, ER_i 6.7 %, ER_m 65.4 % (unranked, ΔS -0.58). The Laplacian is marked not identifiable.
 - Sources: `pipeline_study/eval/stage2_all/results.json`; `pipeline_study/eval/stage2_all/stage2_rank.json`
+
+**BL1_baselines_val_wo084** (figure)
+- Files: `slides/BL1_baselines_val_wo084.png`, `report/BL1_baselines_val_wo084.png`
+- Caption: Baselines on val without 084, split / shadow failure / material failure: configuration 3 34.3 / 14.2 % / 54.5 %; all-R 50.0 / 100.0 % / 0.0 %; all-L 50.0 / 0.0 % / 100.0 %; classic Retinex 50.2 / 97.4 % / 2.9 %; colour Retinex 50.5 / 99.8 % / 1.1 %. Retinex is all-R-like: nearly every shadow pair fails and almost no material pair does.
+- Sources: `report_assets/retinex/eval/all80/results.json`
+
+**GL1_gloss_within42** (figure)
+- Files: `slides/GL1_gloss_within42.png`, `report/GL1_gloss_within42.png`
+- Caption: Gloss within the 42 (configuration 3, τ*): split error glossy vs non-glossy 30.5 vs 41.8 (val without 084; Δ −11.3 [−31.7, +4.7]) and −1.2 [−10.4, +7.6] pooled; long-range +3.8 [−29.4, +38.1] (val without 084) but +15.4 [+3.4, +27.9] pooled. d pairs fail almost only across region groups: glossy 0.0 % (0 / 49) same group vs 57.0 % different; non-glossy 1.6 % (2 / 127) vs 46.5 %; glossy images split more d pairs across groups (172 / 226, 76 %) than non-glossy (200 / 335, 60 %).
+- Sources: `codebase-reflection/training/outputs/reflection_sizing/followups/followups.json`
+
+**AB2_mix_vs_first_12img** (figure)
+- Files: `slides/AB2_mix_vs_first_12img.png`, `report/AB2_mix_vs_first_12img.png`
+- Caption: Loss term for d (12 train images), S / ER_i / ER_m per scope: d first derivative train: 27.31 / 12.1 % / 42.5 %; d first derivative the42: 27.29 / 15.2 % / 39.3 %; d first derivative the38: 31.49 / 8.4 % / 54.5 %; d + mix train: 28.05 / 9.1 % / 47.0 %; d + mix the42: 26.85 / 11.5 % / 42.2 %; d + mix the38: 35.84 / 6.2 % / 65.5 %.
+- Sources: `pipeline_study/eval/stage2_all/results.json`
 
 **AB1_panel_adke_neel_054** (figure)
 - Files: `slides/AB1_panel_adke_neel_054.png`, `report/AB1_panel_adke_neel_054.png`
