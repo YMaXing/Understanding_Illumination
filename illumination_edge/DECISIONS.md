@@ -10173,3 +10173,47 @@ confirmation.
   - v2b_cand_c0.15_a200_g0.7: 2 gap stops, median 3.0e-3, max 2.6e-2.
   - **Every output's SHA-256** (101 files): `training/pipeline_study_sha/regionvars12_late.sha256`, whose own
     SHA-256 is `3f254d3e1e4301d90a096ecca8fb549432636e06e773900d40049fb1aa7d3365`.
+- **Step 3 not run:** `regionvars60.json` was never written (CPU session 123e158: no variant carried). Once
+  `stage6.json` existed, its waiter was stopped (amendment 10).
+- **Step 4 start (conditions verified, before any Stage 6 solve):**
+  - **The ready file exists:** `ready/stage6.json`, SHA-256
+    `7f09e8503771d490daa748c3605f0d36a6fc9aa73bbdc342dc49513c59a1cc05`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study dc1959b; final choice 123e158).
+  - **Rows to solve** (configuration 3 is "solve: false", from its stored batch):
+
+    | Role | Bundle id | Term |
+    |---|---|---|
+    | final pipeline | d_soft_conf.g_none.r_frozen | first derivative |
+    | ablation | c_disc_conf.g_none.r_frozen | first derivative |
+    | ablation | e_sobel_cont.g_none.r_frozen | first derivative |
+    | ablation | d_soft_conf.g_none.r_frozen | mix |
+    | region candidate | d_soft_conf.g_none.r_cand | first derivative |
+
+    - Each on the 20 val images; the rows' stem lists equal split100.json's val.
+  - **Solvable as specified:**
+    - every all80 manifest's SHA-256 equals the row's and its flag's, with geometry none, and covers the 20;
+    - eligible regions are at most 367, on adke_neel_074 (R_PAD 384).
+  - **Reused, not re-solved:** taiwei_cui_084 for d, c and e first derivative.
+    - It was solved in Stage 1's panel4 run, with the same settings (cap 20,000).
+    - Its content hash equals the all80 manifest's.
+    - The harness skips a completed run, so these three are reused as they are. That is 57 new first-derivative
+      solves rather than 60, plus 20 d + mix.
+  - **Settings:**
+    - first derivative: Stage 1 settings;
+    - every first-derivative val solve that stops above G is then continued to 40k (cold re-run, 20k iterate kept
+      and checked; `runs/<bundle id>.cap40k/`);
+    - d + mix: amendment 6, cap 200,000 enforced.
+  - **Image access:** `run --imageset all80 --subset --stems <val20> --label _val20`; not --train-only, since these
+    are val images by the owner's instruction.
+  - **Arm files (SHA-256):**
+    - d `6786b61650be13a95749f8a0833d40d8498e03a06317e911443a40a6eff2b9b8`;
+    - c `08dc8c35c5ae2128b6c958d52da68a38bf3af61dea175fcdf2edfc2229fe3178`;
+    - e `47d745a5a7a819cf41b9fc73588161cf07c03a9d1b5762cc941da4cc8bc0640b`;
+    - d.r_cand `5c91ed0115a52705d01e02e06c78bbd5b159e0ab7d7efcc577f5069f5f415f4b`;
+    - d.l_mix `281ce991717114932df566e3430e10ca7a9ecd64cdce446a26c5aa6cc217ab3d`;
+    - d.cap40k `1c030437986fb3cc56e64f05f7825c8a5f7b70fd999f0870abaac0af74e8905d`;
+    - c.cap40k `bac3cd93a51295d0657cfb7ddcb0d9f5587ab7ece2e5376a9315b39ea2caa779`;
+    - e.cap40k `e9f7f7b6741ddad51de307f071bebe594bcb6bab8af3189787a54a9cbff97d27`;
+    - d.r_cand.cap40k `59311cbab257f21df8a8c4a5df7595eb93f99f3014f55fc60aa9206b176554ae`.
+  - **Order:** the four first-derivative arms; then the 40k continuations of any above G; then d + mix.
+    Concurrency 1. About 1 h.
