@@ -9926,3 +9926,24 @@ confirmation.
   - **Order:** depth, depthfold, full; first derivative, then mix; concurrency 1.
   - **Budget:** 36 first-derivative solves at about 19 s each (about 12 min) plus 36 mix solves at Stage 2's pace
     (about 9 min per 12), about 40 min in all.
+
+## 2026-12-13: Pipeline study, Stage 3 solves complete: 72 / 72 (d first-derivative and d + mix × depth, depthfold, full × screen12), no failures; every mix solve reached G and was continued to 2× (SOLVES ONLY; no labelled metric read; nothing adopted; branch training)
+
+- **Timing:** 08:34–09:31 (57 min, against the 40 min budgeted). Each mix arm took 10.6–13.5 min. Concurrency 1;
+  every status file is pinned to clean commit 93d2f5c.
+
+  | Arm | completed / n | failed | makespan | stop statistic |
+  |---|---|---|---|---|
+  | g_depth, first derivative | 12 / 12 | 0 | 5.7 min | 1 gap stop; median gap 4.2e-3, max 2.9e-2 |
+  | g_depth, mix | 12 / 12 | 0 | 10.6 min | 12 / 12 reached G; it_G median 12.5k, max 29k |
+  | g_depthfold, first derivative | 12 / 12 | 0 | 5.5 min | median gap 6.1e-3, max 2.4e-2 |
+  | g_depthfold, mix | 12 / 12 | 0 | 10.8 min | 12 / 12 reached G; it_G median 13k, max 23k |
+  | g_full, first derivative | 12 / 12 | 0 | 6.7 min | median gap 7.8e-3, max **5.0e-2** |
+  | g_full, mix | 12 / 12 | 0 | 13.5 min | 12 / 12 reached G; it_G median 17.5k, max 39k |
+
+- **Flag:** g_full's first-derivative maximum gap at the 20k cap (0.050) exceeds G (0.0375). The CPU session's
+  rule counts first-derivative solves by definition, so this is reported, not acted on.
+- **Every output's SHA-256** (445 files: the 72 runs, their 36 G-stop solutions, status files, logs):
+  `training/pipeline_study_sha/stage3.sha256`, whose own SHA-256 is
+  `8f31669963ce110c962f422e0a3df7f8630e7dc3ae47cca42eb64e76b49f5653`.
+- **Next:** the CPU session evaluates Stage 3. Stage 4 waits for `ready/stage4_combos.json`.
