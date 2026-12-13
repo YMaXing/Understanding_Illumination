@@ -18,7 +18,8 @@ Hollow = unranked under that stability rule:
      both saves in the runs root. The figure says which source was used.
 Each hollow point is labelled with its S change and the median relative gap (at G / at 2×, from the solve records).
 First-derivative solves reuse Stage 1 and count by definition. The Laplacian column is marked "not identifiable" (its
-log L is not determined: amendment 6; reported, never carried).
+log L is not determined: amendment 6; reported, never carried). If Stage 2 includes arm e (Sobel continuous), it is plotted
+as a third weight labelled "reference arm, requested (blocked at Stage 1 by the shadow-pair guard)".
 """
 import argparse
 import json
@@ -35,6 +36,13 @@ TERM_ALIASES = {"first": "first", "d1": "first", "grad": "first", "hessian": "he
 WEIGHT_KEY = {"a_cfg3": "cfg3", "b_disc_cand": "cand", "c_disc_conf": "dconf", "d_soft_conf": "sconf", "e_sobel_cont": "cont",
               "ceiling_contour_weight": "ceil"}
 STAB = 0.5   # points, the registered Stage 2 stability rule
+# owner (2026-12-13): arm e, when Stage 2 includes it, is a third weight shown as a requested reference
+WEIGHT_NOTE = {"e_sobel_cont": "reference arm, requested (blocked at Stage 1 by the shadow-pair guard)"}
+
+
+def weight_label(w):
+    n = ARMS[WEIGHT_KEY[w]]["name"]
+    return f"{n}:\n{WEIGHT_NOTE[w].replace(' (', chr(10) + '(')}" if w in WEIGHT_NOTE else n
 
 
 def weight_of(s):
@@ -174,7 +182,7 @@ def main():
                 hollow = r["unranked"]
                 ax.errorbar(x, r["S"], yerr=[[r["S"] - r["ci"][0]], [r["ci"][1] - r["S"]]], fmt=st["marker"], color=st["color"], ms=ms,
                             mfc="white" if hollow else st["color"], mec=st["color"], mew=2 if mode == "slides" else 0.8,
-                            capsize=5 if mode == "slides" else 2, lw=1.6 if mode == "slides" else 0.7, label=st["name"] if i == first_i else None)
+                            capsize=5 if mode == "slides" else 2, lw=1.6 if mode == "slides" else 0.7, label=weight_label(w) if i == first_i else None)
                 lab = f"{r['S']:.1f}"
                 if hollow:
                     lab += "\nunranked"
@@ -190,23 +198,25 @@ def main():
         if cfg_S is not None:
             ax.axhline(cfg_S, color=ARMS["cfg3"]["color"], ls=ARMS["cfg3"]["ls"], lw=1.2)
         lo, hi = ax.get_ylim()
-        ax.set_ylim(lo, hi + 0.22 * (hi - lo))
-        ax.text(li, ax.get_ylim()[1], "not identifiable\n(log L not determined;\nreported, never carried)", ha="center", va="top",
+        nleg = len(weights) + sum(1 for w in weights if w in WEIGHT_NOTE) * 2
+        ax.set_ylim(lo - 0.16 * (hi - lo), hi + (0.12 + 0.06 * nleg) * (hi - lo))
+        ax.text(li, ax.get_ylim()[0], "not identifiable\n(log L not determined;\nreported, never carried)\n", ha="center", va="bottom",
                 fontsize=base * 0.62, color="#444444")
         ax.set_xticks(range(len(TERMS)), [tl for _, tl in TERMS])
         ax.set_xlim(-0.6, len(TERMS) - 0.4)
         ax.set_ylabel("S = 100 × Split at τ* 0.30 (lower is better)")
         ax.grid(axis="x", visible=False)
-        ax.legend(loc="best", fontsize=base * 0.72)
-        ax.set_title(f"Ablation 2: S by loss term × weight ({n_img} images; hollow = unranked, S moves > {STAB} stop → 2×)")
-        note(fig, f"Source: {a.eval}/results.json (pipeline_eval; scope '{a.scope}'); 2× solutions plotted; labels: ΔS (2× − stop) and median gap at G / at 2×. "
+        ax.legend(loc="upper left", fontsize=base * 0.66)
+        ax.set_title(f"Ablation 2: S by loss term × weight ({n_img} images; hollow = unranked)")
+        note(fig, f"Unranked = S moves > {STAB} points between the stop-at-G and 2× solutions, or a save is missing. "
+                  f"Source: {a.eval}/results.json (pipeline_eval; scope '{a.scope}'); 2× solutions plotted; labels: ΔS (2× − stop) and median gap at G / at 2×. "
                   f"Unranked status: {', '.join(marks) if marks else 'n/a (no second-derivative runs)'}. Rule: pipeline-study 517cd6f; layout and "
                   "Laplacian ruling: training 2681644 (amendment 6). 95 % image-bootstrap CIs.", base)
         return fig
 
     files = figure(a.name, draw)
     P.add("figure", a.name, "Ablation 2: S by loss term × weight; " + "; ".join(
-        f"{ARMS[WEIGHT_KEY[r['weight']]]['name'] if r['weight'] else r['run']} / {r['term']} {r['S']:.2f}"
+        f"{weight_label(r['weight']) if r['weight'] else r['run']} / {r['term']} {r['S']:.2f}"
         + (f" (unranked, ΔS {r['dS']:+.2f})" if r["unranked"] and r["dS"] is not None else (" (unranked)" if r["unranked"] else ""))
         for r in R) + ". The Laplacian is marked not identifiable.", files, [str(a.eval / "results.json")])
     P.write()

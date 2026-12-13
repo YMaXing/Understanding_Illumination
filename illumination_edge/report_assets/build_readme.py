@@ -144,7 +144,8 @@ if sl:
           "A term × weight is hollow when unranked under the Stage 2 stability rule (S moves > 0.5 points between the stop-at-G and 2× solutions, "
           "or an image lacks a save; pipeline-study 517cd6f). The evaluation session's own mark is used when present; otherwise the status is derived "
           "from the same results.json (<run> vs <run>.stopG), and the figure says which. Labels give ΔS and the median gap at G / at 2×. "
-          "The Laplacian column is marked not identifiable (amendment 6). Self-tested on synthetic data; not yet run on Stage 2.", ""]
+          "The Laplacian column is marked not identifiable (amendment 6). If Stage 2 includes arm e, it is a third weight labelled "
+          "\"reference arm, requested (blocked at Stage 1 by the shadow-pair guard)\". Self-tested on synthetic data; not yet run on Stage 2.", ""]
     for f in sl:
         d = json.loads(f.read_text())
         for it in d["items"]:
