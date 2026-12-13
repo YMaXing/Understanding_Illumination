@@ -72,6 +72,26 @@ def deny_dir(d):
 
 C3_ARM = dict(name="configuration_3", smoothness="frozen", geometry=None, regions="frozen", variant="first")
 
+# Soft linking (soft-link session, registered in DECISIONS.md 2026-12-13 before any real-image run): an arm's optional
+# "soft_link" block runs training/pd_link.py on the arm's own bundle (regions = its group_ids = the base s2) with link
+# pairs from a link-list manifest whose SHA-256 the arm pins. The eight registered settings: link set × form × λ.
+SOFTLINK_SETS = {   # tag: (link set = group-map variant, base bundle id, hard-merge bundle id, lift-target run)
+    "v2f": ("v2_frozen_c0.10_a200_g0.7", "d_soft_conf.g_none.r_frozen", "d_soft_conf.g_none.r_v2_frozen_c0.10_a200_g0.7",
+            "d_soft_conf.g_none.r_frozen"),
+    "v2b": ("v2b_cand_c0.10_a200_g0.7", "d_soft_conf.g_none.r_cand", "d_soft_conf.g_none.r_v2b_cand_c0.10_a200_g0.7",
+            "d_soft_conf.g_none.r_cand"),
+}
+SOFTLINK_FORMS = (("lift", 3e-4), ("lift", 1e-3), ("lift", 1e-2), ("sym", 1e-3))
+SOFTLINK_MARGIN = 0.1
+
+
+def softlink_name(tag, form, lam):
+    return f"sl_{tag}_{form}_l{lam:.0e}".replace("e-0", "e-")
+
+
+def softlink_settings():
+    return {softlink_name(t, f, l): dict(tag=t, form=f, lam_link=l) for t in SOFTLINK_SETS for f, l in SOFTLINK_FORMS}
+
 
 def sha_file(p):
     return CM.sha256(p)
@@ -105,8 +125,140 @@ def load_arm(path):
     from training import pd_terms as PT
     if a["variant"] not in PT.VARIANTS:
         raise SystemExit(f"{path}: unknown variant {a['variant']!r}")
+    if a.get("soft_link") is not None:
+        check_softlink_arm(a, path)
+    if a.get("lit") is not None:
+        check_lit_arm(a, path)
     a["_path"], a["_sha256"] = str(path.resolve()), sha_file(path)
     return a
+
+
+def check_softlink_arm(a, path):
+    """A soft-link arm must be one of the registered settings, exactly: first derivative, geometry none, no smoothness /
+    region manifests, the setting's base bundle, λ, form and margin, and a pinned link-list manifest SHA-256."""
+    sl = a["soft_link"]
+    reg = softlink_settings().get(sl.get("setting"))
+    if reg is None:
+        raise SystemExit(f"{path}: soft_link.setting {sl.get('setting')!r} is not a registered setting")
+    lset, base, hard, targets = SOFTLINK_SETS[reg["tag"]]
+    want = dict(form=reg["form"], lam_link=reg["lam_link"], margin=SOFTLINK_MARGIN, degree_scale=True, link_set=lset,
+                hard_merge_bundle_id=hard, targets_run=targets, floor=reg["form"] == "lift")
+    bad = {k: (sl.get(k), v) for k, v in want.items() if sl.get(k) != v}
+    if bad:
+        raise SystemExit(f"{path}: soft_link differs from the registered setting: {bad}")
+    if a.get("bundle_id") != base or a["variant"] != "first" or a.get("geometry") is not None or a.get("solver"):
+        raise SystemExit(f"{path}: a soft-link arm is {base}, variant first, geometry none, the Stage 1 solver")
+    want_sfx = "." + sl["setting"]
+    if a.get("lit") is not None:
+        raise SystemExit(f"{path}: soft link and the lit penalty together are a later batch (owner), not registered")
+    if a.get("out_suffix") != want_sfx:
+        raise SystemExit(f"{path}: out_suffix must be {want_sfx!r}")
+    if not sl.get("links_manifest") or not sl.get("links_manifest_sha256"):
+        raise SystemExit(f"{path}: the link-list manifest and its SHA-256 must be pinned")
+    if not Path(sl["links_manifest"]).is_absolute():
+        raise SystemExit(f"{path}: links_manifest must be an absolute path")
+
+
+# The "never brighter than lit" penalty (owner, 2026-12-13; registered in DECISIONS.md): arm d, frozen regions;
+# ℓ_lit = the per-image, per-channel 95th percentile of first-pass log L (runs/d_soft_conf.g_none.r_frozen); six settings.
+LIT_PERCENTILE = 95
+LIT_MARGINS = (0.1, 0.2)
+LIT_LAMBDAS = (0.3, 1.0, 3.0)
+LIT_BASE = "d_soft_conf.g_none.r_frozen"
+
+
+def lit_name(m, lam):
+    return f"lit_p{LIT_PERCENTILE}_m{m:g}_l{lam:g}"
+
+
+def lit_settings():
+    return {lit_name(m, l): dict(margin=m, lam_lit=l) for m in LIT_MARGINS for l in LIT_LAMBDAS}
+
+
+def check_lit_arm(a, path):
+    """A lit arm must be one of the six registered settings exactly: arm d's frozen bundle, first derivative, geometry
+    none, the Stage 1 solver, a levels file at the registered percentile pinned by SHA-256."""
+    lc = a["lit"]
+    reg = lit_settings().get(lc.get("setting"))
+    if reg is None:
+        raise SystemExit(f"{path}: lit.setting {lc.get('setting')!r} is not a registered setting")
+    if lc.get("margin") != reg["margin"] or lc.get("lam_lit") != reg["lam_lit"] or lc.get("percentile") != LIT_PERCENTILE:
+        raise SystemExit(f"{path}: lit differs from the registered setting {reg} (percentile {LIT_PERCENTILE})")
+    if not lc.get("levels") or not lc.get("levels_sha256") or not Path(lc["levels"]).is_absolute():
+        raise SystemExit(f"{path}: lit.levels (absolute) and levels_sha256 must be pinned")
+    if a.get("bundle_id") != LIT_BASE or a["variant"] != "first" or a.get("geometry") is not None or a.get("solver") \
+            or a.get("snap_at") or a.get("out_suffix") != "." + lc["setting"]:
+        raise SystemExit(f"{path}: a lit arm is {LIT_BASE}, first derivative, geometry none, Stage 1, out_suffix '.<setting>'")
+
+
+def lit_inputs(a, stem, content_hash):
+    """u = the image's per-channel level + the margin, and the x pin (the first pass's means of a and b), from the pinned
+    levels file (training/tools/lit_levels.py)."""
+    lc = a["lit"]
+    got = sha_file(lc["levels"])
+    if got != lc["levels_sha256"]:
+        raise SystemExit(f"{lc['levels']}: SHA-256 {got[:12]} != the arm's {lc['levels_sha256'][:12]}")
+    lv = json.loads(Path(lc["levels"]).read_text())
+    if lv.get("percentile") != LIT_PERCENTILE or lv.get("run") != LIT_BASE:
+        raise SystemExit(f"{lc['levels']}: not the registered percentile / first-pass run")
+    e = lv["stems"].get(stem)
+    if e is None or e["content_hash"] != content_hash:
+        raise SystemExit(f"{lc['levels']}: no level for {stem}, or its first pass is of another bundle")
+    level = np.asarray(e["lit_level"], np.float64)
+    return level + lc["margin"], np.asarray(e["pin_x"], np.float64), dict(levels=lc["levels"], levels_sha256=got,
+                                                                         lit_level=level.tolist(), margin=lc["margin"],
+                                                                         lam_lit=lc["lam_lit"], pin_x=e["pin_x"])
+
+
+def softlink_inputs(a, stem, regions, content_hash):
+    """Link pairs (region labels) and, for lift-only, the targets' run. Checks: the link-list manifest's SHA-256 (pinned
+    in the arm), the per-image file's SHA-256 (in that manifest), the hard-merge bundle's file SHA-256 (in its screen12
+    manifest), its s2 equal to the solve's region map, and the pairs equal to every pair inside one of its groups."""
+    from training.pd_link import clique_pairs
+    sl = a["soft_link"]
+    mf = Path(sl["links_manifest"])
+    got = sha_file(mf)
+    if got != sl["links_manifest_sha256"]:
+        raise SystemExit(f"{mf}: SHA-256 {got[:12]} != the arm's {sl['links_manifest_sha256'][:12]}")
+    man = json.loads(mf.read_text())
+    files = man.get("files", man)
+    lf = mf.parent / f"{stem}.npz"
+    want = files.get(f"{stem}.npz") if isinstance(files, dict) else None
+    want = want.get("sha256") if isinstance(want, dict) else want
+    if not want or sha_file(lf) != want:
+        raise SystemExit(f"{lf}: missing from the link-list manifest or SHA-256 mismatch")
+    z = np.load(lf)
+    key = sl.get("pairs_key", "pairs")
+    if key not in z.files:
+        raise SystemExit(f"{lf}: no array {key!r} (arrays: {z.files}); set soft_link.pairs_key")
+    pairs = np.asarray(z[key])[:, :2].astype(np.int64)
+    hb = PS_BUNDLES / sl["hard_merge_bundle_id"] / f"{stem}.npz"
+    rel, hsha = str(hb.relative_to(PS)), sha_file(hb)
+    listed = [json.loads(p.read_text())["files"].get(rel) for p in sorted(PS_MANIFESTS.glob(f"{sl['hard_merge_bundle_id']}__*.json"))]
+    if hsha not in listed:
+        raise SystemExit(f"{hb}: SHA-256 not listed in any of its manifests")
+    zh = np.load(hb)
+    if not np.array_equal(zh["region/s2"].astype(np.int64), regions):
+        raise SystemExit(f"{stem}: the hard-merge bundle's s2 differs from the solve's region map")
+    lt = zh["region/link_table"]
+    ref = clique_pairs(lt[:, 0], lt[:, 1])
+    norm = lambda p: {tuple(r) for r in np.sort(p, 1).tolist() if r[0] != r[1]}
+    if norm(pairs) != norm(ref):
+        raise SystemExit(f"{lf}: pairs differ from the hard-merge bundle's groups ({len(norm(pairs))} vs {len(norm(ref))})")
+    prov = dict(links_manifest=str(mf), links_manifest_sha256=got, links_file=str(lf), links_file_sha256=want, pairs_key=key,
+                n_pairs_file=int(len(pairs)), hard_merge_bundle=str(hb), hard_merge_bundle_sha256=hsha)
+    c_hat = pin_x = None
+    if sl["form"] == "lift":
+        d = RUNS / sl["targets_run"] / stem
+        rec = json.loads((d / f"{stem}_optimum.json").read_text())
+        if rec.get("status") != "completed" or rec.get("variant") != "first" or rec.get("content_hash") != content_hash:
+            raise SystemExit(f"{d}: not a completed first-derivative solve of this bundle")
+        zt = np.load(d / f"{stem}_optimum.npz")
+        c_hat = zt["c"].astype(np.float64)
+        pin_x = zt["x"].astype(np.float64).mean((1, 2))                 # the gauge pin: the first-pass means of a and b
+        prov |= dict(pin_x=pin_x.tolist(), targets=str(d / f"{stem}_optimum.npz"), targets_sha256=sha_file(d / f"{stem}_optimum.npz"),
+                     targets_it=rec["it"], targets_gap_rel=rec["gap_rel"])
+    return pairs, c_hat, pin_x, prov
 
 
 def frozen(a):
@@ -287,7 +439,30 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
     var = a["variant"]
     scale = None
     snaps_saved = None
-    if var == "first":                       # configuration 3's path: pd_fast.solve with e2e_solve.py's arguments
+    link_rec = None
+    if a.get("soft_link") is not None or a.get("lit") is not None:       # pd_link.solve (soft link or the lit penalty)
+        from training import pd_link as PL
+        if a.get("snap_at"):
+            raise SystemExit("snap_at is not supported with soft_link / lit")
+        sl = a.get("soft_link")
+        if sl is not None:
+            pairs, c_hat, pin_x, lprov = softlink_inputs(a, stem, li["regions"], prov["content_hash"])
+            kw = dict(form=sl["form"], c_hat=c_hat, pin_x=pin_x, margin=sl["margin"], degree_scale=sl["degree_scale"], floor=sl["floor"])
+            lam_link = sl["lam_link"]
+        else:
+            pairs, lprov, kw, lam_link = np.zeros((0, 2), np.int64), None, {}, 0.0
+        cprov = None
+        if a.get("lit") is not None:
+            lit_u, pin_lit, cprov = lit_inputs(a, stem, prov["content_hash"])
+            kw |= dict(lit_u=lit_u, lam_lit=a["lit"]["lam_lit"], pin_x=pin_lit)
+        kw |= dict(kind="an_bg", device="cuda")
+        Pf = PL.LinkProblem(*args, pairs, lam_link, dtype=torch.float32, **kw)
+        Pg = PL.LinkProblem(*args, pairs, lam_link, **kw)
+        r = PL.solve(Pf, Pg, s=S, tol=PD.TOL, cap=cap)
+        link_rec = dict(setting=sl["setting"] if sl else None, inputs=lprov, n_pairs_in=Pg.n_pairs_in, **r["link"])
+        if cprov is not None:
+            link_rec["lit"] = cprov | (r["lit"] or {})
+    elif var == "first":                     # configuration 3's path: pd_fast.solve with e2e_solve.py's arguments
         Pf = PP.ParamProblem(*args, kind="an_bg", device="cuda", dtype=torch.float32)
         Pg = Pp = PP.ParamProblem(*args, kind="an_bg", device="cuda")
         want = set(a.get("snap_at") or ())   # amendment 8: iterates kept at these iterations (pd_fast.SNAPS), e.g. 20,000
@@ -378,7 +553,7 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
                gpu_max_reserved_mib=torch.cuda.max_memory_reserved() / 2 ** 20, inputs=prov,
                x_sha256=sha_arr(x), snapshots=snaps_saved, solver=a.get("solver"), counts=bool(r["converged"]) if a.get("solver") else None, stopG=stop_rec,
                conv={k: v for k, v in r.get("conv", {}).items() if k != "hist"} or None, gap_hist=r.get("conv", {}).get("hist"),
-               **(run_meta or {}), env=CM.env_record("torch"))
+               soft_link=link_rec, Lk=ob.get("Lk"), **(run_meta or {}), env=CM.env_record("torch"))
     del Pf, Pg
     torch.cuda.empty_cache()
     rec["wall_seconds"] = time.time() - t_claim
@@ -552,6 +727,110 @@ def cmd_run(a):
                cap=a.cap, code=meta["code"], driver_seconds=time.time() - t0, **sp, **status_of(out, stems))
     (out / f"_status__{a.imageset}{a.label}.json").write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps({k: v for k, v in res.items() if k != "per_image"}, indent=1, default=float))
+
+
+def cmd_softlink_arms(a):
+    """Write the eight registered soft-link arm files. --links TAG=MANIFEST:SHA256 per link set (both required). With
+    --flag (the pipeline study's hand-off, e.g. ready/softlink12.json), every setting it lists must be registered and its
+    form, λ and link-manifest SHA-256 must equal these; settings the flag does not list are not written."""
+    links = {}
+    for kv in a.links:
+        tag, rest = kv.split("=", 1)
+        p, sh = rest.rsplit(":", 1)
+        if tag not in SOFTLINK_SETS:
+            raise SystemExit(f"unknown link set tag {tag!r} (registered: {sorted(SOFTLINK_SETS)})")
+        if sha_file(p) != sh:
+            raise SystemExit(f"{p}: SHA-256 {sha_file(p)[:12]} != {sh[:12]}")
+        links[tag] = (str(Path(p).resolve()), sh)
+    if set(links) != set(SOFTLINK_SETS):
+        raise SystemExit(f"--links needs every link set: {sorted(SOFTLINK_SETS)}")
+    settings = softlink_settings()
+    if a.flag:
+        fj = json.loads(Path(a.flag).read_text())
+        listed = fj["settings"]
+        listed = {s["name"]: s for s in listed} if isinstance(listed, list) else listed
+        for nm, s in listed.items():
+            if nm not in settings:
+                raise SystemExit(f"{a.flag}: {nm} is not a registered setting")
+            r = settings[nm]
+            if (s.get("form"), float(s.get("lam_link"))) != (r["form"], r["lam_link"]) or s.get("links_manifest_sha256") != links[r["tag"]][1]:
+                raise SystemExit(f"{a.flag}: {nm} differs from the registration or from --links")
+        settings = {k: v for k, v in settings.items() if k in listed}
+    out = Path(a.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    written = []
+    for nm, r in settings.items():
+        lset, base, hard, targets = SOFTLINK_SETS[r["tag"]]
+        arm = dict(bundle_id=base, variant="first", geometry=None, out_suffix="." + nm,
+                   soft_link=dict(setting=nm, form=r["form"], lam_link=r["lam_link"], margin=SOFTLINK_MARGIN, degree_scale=True,
+                                  link_set=lset, links_manifest=links[r["tag"]][0], links_manifest_sha256=links[r["tag"]][1],
+                                  pairs_key=a.pairs_key, hard_merge_bundle_id=hard, targets_run=targets, floor=r["form"] == "lift"))
+        f = out / f"{base}{arm['out_suffix']}.json"
+        txt = json.dumps(arm, indent=1) + "\n"
+        if f.exists() and f.read_text() != txt:
+            raise SystemExit(f"{f} exists with other content; not overwritten")
+        f.write_text(txt)
+        load_arm(f)
+        written.append(dict(arm=str(f), sha256=sha_file(f), run=out_name(load_arm(f))))
+    print(json.dumps(written, indent=1))
+
+
+def cmd_lit_arms(a):
+    """Write the six registered lit-penalty arms (arm d, frozen regions). --lit-levels LEVELS.json:SHA256."""
+    p, sh = a.lit_levels.rsplit(":", 1)
+    if sha_file(p) != sh:
+        raise SystemExit(f"{p}: SHA-256 {sha_file(p)[:12]} != {sh[:12]}")
+    out = Path(a.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    written = []
+    for nm, r in lit_settings().items():
+        arm = dict(bundle_id=LIT_BASE, variant="first", geometry=None, out_suffix="." + nm,
+                   lit=dict(setting=nm, lam_lit=r["lam_lit"], margin=r["margin"], percentile=LIT_PERCENTILE,
+                            levels=str(Path(p).resolve()), levels_sha256=sh))
+        f = out / f"{LIT_BASE}.{nm}.json"
+        txt = json.dumps(arm, indent=1) + "\n"
+        if f.exists() and f.read_text() != txt:
+            raise SystemExit(f"{f} exists with other content; not overwritten")
+        f.write_text(txt)
+        written.append(dict(arm=str(f), sha256=sha_file(f), run=out_name(load_arm(f))))
+    print(json.dumps(written, indent=1))
+
+
+def cmd_softlink_parity(a):
+    """GPU preflight: one image of a soft-link arm's base bundle solved through pd_link's compiled step at λ_link = 0 (the
+    arm's link list loaded and kept, form and pin as the arm, every α 0), against the stored Stage 1 solve of the base
+    bundle (runs/<base bundle id>): max |Δ log R| ≤ 1e-3 (Part M's rule); iterations and gap reported. Writes
+    runs/_softlink_parity/<setting>__<stem>.json only."""
+    import torch
+    from training import pd_link as PL
+    from training import pd_solver as PD
+    from phase7l_runs import DELTA, ETA, Q, S
+    arm = load_arm(a.arm)
+    if arm.get("soft_link") is None:
+        raise SystemExit("not a soft-link arm")
+    _, _, arm["_manifest"] = bundle_ready(arm, a.imageset)
+    li, prov = arm_inputs(arm, a.stem)
+    pairs, c_hat, pin_x, lprov = softlink_inputs(arm, a.stem, li["regions"], prov["content_hash"])
+    K, IO, cfg = CM.grader_modules()
+    lI = IO.load_image(cfg, a.stem, path=CANON_IMG / a.stem / "images" / f"{a.stem}.tif")["lI"]
+    args = (lI.transpose(2, 0, 1), li["n"].transpose(2, 0, 1), li["w"], li["regions"], li["eligible"], Q, 1.0, DELTA, ETA, pairs, 0.0)
+    kw = dict(form=arm["soft_link"]["form"], c_hat=c_hat, floor=arm["soft_link"]["floor"], kind="an_bg", device="cuda")   # λ 0: no pin
+    Pf = PL.LinkProblem(*args, dtype=torch.float32, **kw)
+    Pg = PL.LinkProblem(*args, **kw)
+    r = PL.solve(Pf, Pg, s=S, tol=PD.TOL, cap=FROZEN_CAP)
+    x = r["x"].cpu().numpy()
+    lR = lI - (x[0][..., None] * li["n"] + x[1][..., None] * G3)
+    d = RUNS / arm["bundle_id"] / a.stem
+    ref = json.loads((d / f"{a.stem}_optimum.json").read_text())
+    lRr = np.load(d / f"{a.stem}_optimum.npz")["log_R"].astype(np.float64)
+    res = dict(setting=arm["soft_link"]["setting"], stem=a.stem, max_abs_dlogR=float(np.abs(lR - lRr).max()), tol=TOL_LOGR,
+               passes=bool(np.abs(lR - lRr).max() <= TOL_LOGR), it=r["it"], ref_it=ref["it"], gap_rel=r["gap"]["rel"],
+               ref_gap_rel=ref["gap_rel"], n_terms=Pg.T, compile_seconds=r["compile_seconds"], seconds=r["seconds"],
+               reference=str(d / f"{a.stem}_optimum.npz"), code=git_info())
+    out = RUNS / "_softlink_parity"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{res['setting']}__{a.stem}.json").write_text(json.dumps(res, indent=1, default=float))
+    print(json.dumps(res, indent=1, default=float))
 
 
 def cmd_status(a):
@@ -776,9 +1055,22 @@ def main():
     p.add_argument("--imageset", default="")
     p.add_argument("--manifest-imageset", default="")
     p.add_argument("--stems", nargs="+", required=True)
+    p = sub.add_parser("softlink-arms")
+    p.add_argument("--links", nargs="+", required=True, help="TAG=MANIFEST:SHA256 per link set (v2f, v2b)")
+    p.add_argument("--out-dir", required=True)
+    p.add_argument("--flag", help="the pipeline study's hand-off listing the settings to write")
+    p.add_argument("--pairs-key", default="pairs", help="the link-list array holding the label pairs")
+    p = sub.add_parser("softlink-parity")
+    p.add_argument("--arm", required=True)
+    p.add_argument("--imageset", default="screen12")
+    p.add_argument("--stem", required=True)
+    p = sub.add_parser("lit-arms")
+    p.add_argument("--lit-levels", required=True, help="LEVELS.json:SHA256 (training/tools/lit_levels.py)")
+    p.add_argument("--out-dir", required=True)
     a = ap.parse_args()
     {"init": cmd_init, "parity": cmd_parity, "parity-grade": cmd_parity_grade, "timing": cmd_timing, "run": cmd_run,
-     "status": cmd_status, "worker": cmd_worker}[a.cmd](a)
+     "status": cmd_status, "worker": cmd_worker, "softlink-arms": cmd_softlink_arms, "lit-arms": cmd_lit_arms,
+     "softlink-parity": cmd_softlink_parity}[a.cmd](a)
 
 
 if __name__ == "__main__":
