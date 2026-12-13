@@ -12719,3 +12719,53 @@ confirmation.
   share a region group id in configuration 3's material term.
   - Judgement calls: a patch's group is the majority over the pixels the material term uses (outside band, sky,
     saturated and small). A pair with a group-less patch is reported apart, not folded into "different".
+
+## 2026-12-12: Reflection / gloss sizing follow-ups 1–3: within the 42 glossy and non-glossy images fail alike, and so does the mechanism; long-range failures sit on d pairs split across region groups; targeted kit built (1,442 pairs) with a blind labelling server (ANALYSIS ONLY; branch reflection-sizing)
+
+- **1. Within the 42 (the headline for gloss; τ\*, points):**
+  - Val without 084: split error glossy 30.5 (4 images) vs non-glossy 41.8 (5), difference −11.3 [−31.7, +4.7].
+    Long-range +3.8 [−29.4, +38.1]; leak +2.1.
+  - Train + val (descriptive): split −1.2 [−10.4, +7.6], leak −0.6, long-range **+15.4 [+3.4, +27.9]**.
+  - Mechanism (cutoff 0.5; failing weight in the 42's split error): the share on correctly handled edges is 33.1 %
+    (glossy) vs 35.0 % (non-glossy) in val without 084, and 36.7 % vs 33.1 % pooled. "m wrongly relaxed" is the
+    largest cell in both groups.
+  - Information: all 80, with the 9 reflective-advisory images of the 38 dropped from non-glossy, pooled long-range
+    is still +23.0 [+12.9, +33.3]; split −1.3.
+- **2. Mechanism at cutoffs 0.3 / 0.5 / 0.7:** the share on correctly handled edges is 34.0 / 34.6 / 36.7 % (train's
+  13, all-80 denominators) and 34.1 / 34.6 / 36.3 % (pooled 17); with the 42's denominators, 36.4–38.9 % and
+  36.1–38.2 %. No cutoff comes near 50 %, so the bar's second condition fails at every cutoff.
+- **3. Long-range (d_R) failure rate, pooled, τ\* (%):**
+
+  | split by | glossy (17): group / other / difference | non-glossy of the 42 (25): group / other / difference |
+  |---|---|---|
+  | DMS46 flag (flagged / not) | 50.0 / 44.4 / +5.6 [−18.3, +26.9] | 33.3 / 28.9 / +4.5 [−7.2, +18.1] |
+  | one SAM 2.1 segment (same / different or none) | 31.4 / 49.7 / −18.3 [−42.7, +5.8] | 30.6 / 30.0 / +0.5 [−18.6, +19.3] |
+  | region group in configuration 3's material term (same / different) | **0.0 (0 of 49) / 57.0 / −57.0 [−66.9, −47.1]** | **1.6 (2 of 127) / 46.5 / −44.9 [−55.1, −33.6]** |
+
+  - Pairs whose patch has no group: glossy 5 (all fail), non-glossy 8 (6 fail).
+  - Glossy images have more d pairs split across groups (172 of 226, 76 %) than non-glossy images of the 42 (200 of
+    335, 60 %). Their split pairs also fail more often (57.0 vs 46.5 %). Together these account for the long-range
+    excess (arithmetic, no CI).
+  - Reading: d pairs fail almost only when the region map separates the two patches. The DMS46 material flag does
+    not mark the failures.
+- **4. Targeted kit (built as registered):** **1,442 pairs**: every failing pair on the 17 glossy images at τ\* (i 214,
+  m 404, d_R 103), plus as many passing pairs of each type. There is no shortfall: passing pairs available were i 745,
+  m 427, d_R 123.
+- **Labelling tool (owner, after the registration):**
+  - label_kit_targeted/label.html and label_server.py (stdlib only), at http://localhost:8765. The server serves items
+    by number only and never reads the mapping.
+  - **Change to the registered CSV (owner instruction):** labels.csv now holds item, label and time, written the
+    moment each label is made (atomic rewrite; latest label per item). Every label is also appended to
+    labels_log.csv.
+  - The file / image / pair id mapping moved out of the kit folder to targeted_key.csv (SHA-256 `404876b53de5bad4`).
+    The sample record with pass / fail is targeted_sample.json (`46d73d5c35c09b52`).
+  - Blindness checks: no image name or pair id in any text file of the kit folder; no text chunks in the PNGs; the API
+    returns only item numbers and labels. A bad label is refused (400) without writing.
+- **Code:** training/tools/reflection_followups.py.
+- **Outputs** (training/outputs/reflection_sizing/; SHA-256 prefixes): followups/followups.md `547d3bf679c211d515d0`,
+  followups.json `843822e20f2dceefbea3`, followup1.csv `618913a3939cbeceab9f`, followup2.csv
+  `a4bd79bf99481fdd31ef`, followup3.csv `504186df9ed1854ae860`, longrange_d_pairs.csv `f23284051a3efbc6f15d`;
+  label_kit_targeted/label.html `53cc57c02eb1eb0299dd`, label_server.py `5e972096ccec62ae483f`, README.md
+  `8526a8972f97a8aecac2`; the 1,442 item PNGs concatenated in name order `ade718bd949a1427fae0`.
+- **Labels are not read or used until the owner says labelling is done.** Then labels.csv's SHA-256 is logged here and
+  the registered failing-vs-passing comparison runs.
