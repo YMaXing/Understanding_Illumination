@@ -5745,3 +5745,129 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - Each named pair: its calls at the top three settings; one plot at the top setting: left, b(t) with the reference
   window(s), the interior or bright side, ℓ, ℓ − m1 and ℓ + m2; right, the crop (2 Rp + 20 px square) with the pool
   tinted, the corridor edges, x and e.
+
+## Illumination ceiling, second iteration: shadow-shift pooling, like-with-like levels, a softness gate and ridge masks (owner; diagnostic only; registered 2026-12-12, before any computation of this run)
+
+- **Where:** branch sobel-base.
+  - Library: edges/ceiling.py (additions only; the first run's functions are unchanged); tests in
+    edges/tests/test_ceiling.py.
+  - Driver: illumination_edge/ceiling2_run.py (log_chromaticity env); outputs in illumination_edge/outputs/ceiling2/.
+  - Regions: edge_pipeline/tools/ceiling2_regions.py (metrics env); outputs in edge_pipeline/outputs/ceiling2_regions/.
+  - Outputs are git-ignored, with SHA-256 in DECISIONS.md. **At most 8 parallel workers.**
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image.
+  - **Nothing is adopted.** Annotations never feed the rule: s_χ and the dense masks are label-free and written
+    (hashed) before any labelled readout that uses them.
+- **Decision scope:** val without 084 (c49faf1), with val with 084 beside every number. Choices are made on train and
+  confirmed on val without 084.
+- **Further scopes:** the 42, the 38, glossy and not glossy (glossy_pool). Image bootstrap: 2000 resamples, rng 0;
+  shares are ratios of sums over images.
+- **Inherited unchanged from the first run** (section "Illumination ceiling for bright lightness-like material edges",
+  item 1):
+  - b, χ, the near-saturated exclusion and the profile at x;
+  - the descriptors on b(t), the classes, the level windows and their medians, the reference χ̄;
+  - the corridor and the 200-pixel pool minimum. **Rp is fixed at 80 px.**
+  - x = the pair's k = 7 argmax point in Stage 1, an edge centre in Stage 2; missed m pairs = relaxed by the discrete
+    candidate (veto_w8_stageA).
+
+### Faults addressed (owner)
+
+1. **Shadow χ shift:** the lit and shadowed sides of a shadow differ in χ (first run: median 0.138 at train i steps
+   called material), so a pool matched to a shadowed side lost its lit counterpart.
+2. **Unlike statistics:** the flank median was compared with the pool's 75th percentile; on texture the median sits
+   below P75.
+3. **Scattered dense calls in texture.**
+
+### 1. Image shadow shift s_χ (label-free, per image; computed and hashed before any annotation file is read)
+
+- **Candidates:** Sobel-base k = 7 edge centres (shadow_isd.edge_centres) that are:
+  - **steps:** β < 0.5 on b(t);
+  - **strong:** |v|_7 ≥ the image's 90th percentile of finite |v|_7 over all pixels;
+  - **soft:** r ≤ r_s, r_s ∈ {1.2, 1.35}, with r = |v|_3 / |v|_9 at the centre (caches; NaN excluded);
+  - **ISD-aligned:** θ = atan2(‖v − (v·n)n‖, |v·n|) ≤ 10°, with v = the k = 7 cache's v and n = the unit map ISD at the
+    centre.
+- **Per candidate:** d = χ̄_bright − χ̄_dark. χ̄ of a side is the mean of χ(t) over that side's valid samples, t ∈ [3, 8]
+  and [−8, −3]; bright = the side with the larger median b. A candidate needs both sides valid.
+- **s_χ = the component-wise median of d** (a 3-vector).
+- **Spread:** the median of ‖d − s_χ‖. The count is reported.
+- **Fallback:** fewer than 50 candidates → s_χ = 0 (shift pooling then equals off), counted and said.
+- **Validation (labelled; validation only):**
+  - per image, s_i = the component-wise median of d at its i pairs that are steps at x (same side windows), for
+    images with ≥ 3 such pairs;
+  - reported per image: ‖s_χ‖, ‖s_i‖, ∠(s_χ, s_i) and ‖s_χ − s_i‖ against ‖s_i‖;
+  - across images: the median angle, the share with ‖s_χ − s_i‖ < ‖s_i‖ (closer than no shift), and the Pearson and
+    Spearman correlations of the norms.
+- **Table:** per image and r_s: count, s_χ, ‖s_χ‖, spread, fallback.
+
+### 2. The rule (per point x)
+
+- **Pool:** as the first run (|p − x| ≤ 80, inside the image, not near-saturated, outside the corridor), with χ test:
+  - **shift off:** ‖χ(p) − χ̄_ref‖ ≤ δ;
+  - **shift on:** ‖χ(p) − χ̄_ref‖ ≤ δ or ‖χ(p) − (χ̄_ref + s_χ)‖ ≤ δ (the reference's lit counterpart; s_χ of the
+    setting's r_s).
+  - δ ∈ {0.06, 0.10}. Fewer than 200 pool pixels → no decision.
+- **Like-with-like levels** (numpy linear percentiles):
+  - **reference samples:** the profile samples of the reference window(s) that are valid. Bands: both flanks, t ∈
+    [−12, −8] ∪ [8, 12]. Steps: the dark side.
+  - **reference lit:** P_L(reference samples) ≥ P_L(pool b) − m1, with P_L ∈ {75, 90};
+  - **above the ceiling:** median(b_bright) ≥ P_H(pool b) + m2, with P_H ∈ {90, 95}. b_bright is the band interior
+    window (bands) or the bright side (steps), as in the first run.
+  - m1, m2 ∈ {0.1, 0.2}.
+- **Softness gate:** material only if r ≥ r_g, r_g ∈ {none, 1.3, 1.5} (r at x from the caches; non-finite r fails a
+  gate). Synthetic reference: sharp step 1.83, 2 px penumbra 1.49, 4 px 1.23.
+- **Scope:** bright bands only (bb), or bright bands + steps (bs). Out-of-scope classes and dark bands are "not
+  applicable".
+- **Calls:** material / not material / no decision (empty level window, pool < 200) / not applicable.
+- **Grid (owner):** r_s {1.2, 1.35} × shift {off, on} × δ {0.06, 0.10} × P_L {75, 90} × P_H {90, 95} × m1 {0.1, 0.2} × m2
+  {0.1, 0.2} × r_g {none, 1.3, 1.5} × scope {bb, bs} = **768**.
+  - With shift off, r_s has no effect, so those 192 pairs of settings are identical. They are reported once (r_s "–"):
+    **576 distinct settings**.
+  - Ids: sh<0|1>_rs<1.2|1.35|->_d<δ>_L<P_L>_H<P_H>_a<m1>_b<m2>_g<none|1.3|1.5>_<bb|bs>.
+- **Reference:** the first run's top setting (R80_P75_d0.06_a0.2_b0.2) from its stored calls, in the same tables.
+- **Gate check:** at the pair points, r from the caches equals the stored edge_profile_v2 r.
+
+### 3. Stage 1 readouts (pair points; labelled)
+
+- **Per setting and scope:**
+  - missed m caught; all m caught; i called material; b called (separately); no-decision and not-applicable shares per
+    type;
+  - split by class (bright band / step).
+  - Scopes: train; **val without 084 (decision)**; val with 084; the 42; the 38; glossy; not glossy.
+- **Train score** = missed m caught − i called.
+- **Gate (fixed now):** a setting passes if, on train, i called ≤ 5 % and missed m caught ≥ 15 %. Stage 2 takes up to
+  the top three passing settings by train score (ties: the larger caught share, then grid order).
+  - **If none passes, the run stops after Stage 1, and this is said.**
+- **Lists:**
+  - every i pair called material at the chosen settings (if none passes, at the three best train scores overall, for
+    information);
+  - of the first run's 498 false-called i pairs, those the chosen (or best) settings clear.
+
+### 4. Stage 2 (only if the gate passes)
+
+- **Dense calls:** at every k = 7 edge centre, for each chosen setting.
+- **Ridge filter:** keep only the 8-connected components of the called centres with at least L pixels
+  (cv2.connectedComponentsWithStats), L ∈ {10, 20}. The centres are one pixel wide, so the pixel count stands for the
+  ridge length.
+- **Masks:** written and hashed (manifest) before any readout.
+- **Subtraction:** as the first run, m1' = m1_cand ∪ C and illum = raw & ~(dist_to(m1') ≤ 4).
+  - Readouts against the discrete candidate: Δ i recall, Δ m false relaxation, net, paired CIs; thin-shadow i pairs
+    un-relaxed; mask sizes.
+  - Holds: net > 0 on val without 084 with the CI excluding 0.
+- **Regions:** C OR-ed into the occlusion mask on the region candidate (as the first run).
+  - Readouts as the region sweep, with region counts; net against the region candidate and against frozen.
+- **Scopes as item 3.**
+
+### 5. Spot checks
+
+- **Pairs:**
+  - 075: painted lines t=1794166422173 and t=1794166444532; postbox t=1794171635191 and t=1794171617879;
+  - 070: under the car, t=1794165897383;
+  - 084: the "wall cast shadow" i pairs;
+  - the first run's five most-called i pairs (acharya_mrudula_076 t=1794792115214; taiwei_cui_097 t=1794691931122
+    and t=1794691932964; taiwei_cui_100 t=1794680109267; adke_neel_037 t=1794551876376).
+- **Setting:** the first chosen setting (if none passes the gate, the best train score overall), and the same setting
+  with the shift toggled.
+- **Each pair:** its calls at both, and one plot:
+  - b(t) with the reference window(s), P_L(reference), median(b_bright), P_L(pool) − m1 and P_H(pool) + m2 for shift
+    off and on;
+  - the crop with the shift-off and the shift-on pools.

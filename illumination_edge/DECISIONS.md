@@ -11504,3 +11504,39 @@ confirmation.
   - edge_pipeline/outputs/ceiling_regions/: results.json `c457af260095d56b5ce2`, tables.md `b89b27eb9a25573e666d`,
     timing.json `2a1df45f373b72972fe5` (3 arms × 80 builds in 4.8 min).
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Illumination ceiling, second iteration (owner; REGISTRATION, before any computation of this run; branch sobel-base)
+
+- **Definitions, grids, the gate and readouts:** METRICS.md "Illumination ceiling, second iteration: shadow-shift
+  pooling, like-with-like levels, a softness gate and ridge masks". Decision scope: val without 084 (c49faf1), val
+  with 084 beside every number.
+- **Fixes (owner):**
+  - an image shadow shift s_χ and shift pooling;
+  - like-with-like percentiles (P_L of the reference against P_L of the pool; the median bright level against P_H of
+    the pool);
+  - a softness gate;
+  - a bands-only scope;
+  - ridge-length filtering of the dense masks.
+- **Grid (owner):** r_s {1.2, 1.35} × shift {off, on} × δ {0.06, 0.10} × P_L {75, 90} × P_H {90, 95} × m1 {0.1, 0.2} × m2
+  {0.1, 0.2} × r_g {none, 1.3, 1.5} × scope {bb, bs} = 768 (576 distinct: r_s does nothing with the shift off). Rp 80.
+- **Gate (owner, fixed now):** train i called ≤ 5 % and train missed m caught ≥ 15 %. Up to the top three passing
+  settings by train score go to Stage 2. If none passes, stop after Stage 1.
+- **Choices of mine, registered:**
+  - **s_χ:**
+    - "top decile" = the 90th percentile of finite |v|_7 over all pixels;
+    - "within 10° of the map ISD" = θ of the k = 7 v at the centre ≤ 10°;
+    - d = the difference of the side-window χ means;
+    - the component-wise median;
+    - the spread = the median ‖d − s_χ‖;
+    - the fallback s_χ = 0 below 50 candidates.
+  - **Validation:** per-image i-pair medians at steps (≥ 3 pairs).
+  - **Reference percentile:** over the valid profile samples of the reference window(s).
+  - **r:** read from the caches at x, gated equal to the stored edge_profile_v2 r; a non-finite r fails a softness
+    gate.
+  - **Out-of-scope classes** count as not applicable.
+  - **Collapsing duplicates:** shift-off settings are reported once.
+  - **Tie-break:** larger caught share, then grid order.
+  - **Ridge:** an 8-connected component's pixel count ≥ L.
+  - **Spot-check setting:** the first chosen setting, or the best train score if the gate fails.
+- **Workers:** at most 8 (owner).
+- **Nothing is adopted. Stop and report.**
