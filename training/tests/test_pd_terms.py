@@ -211,3 +211,106 @@ def test_compiled_solve_matches_reference(var):
     assert float((r["x"] - ref["x"]).abs().max()) < 1e-3
     o1, o2 = Pg.objective(r["x"], r["ct"])["total"], Pg.objective(ref["x"], ref["ct"])["total"]
     assert abs(o1 - o2) <= 1e-4 * abs(o2)
+
+
+# ---- convergence remedies (registered 2026-12-12, before Stage 2) ----
+def _KtSK(T, pc, x, ct):
+    ab = PT.active_blocks(T)
+    v2 = pc["s2"] * T.K2(x, ct)
+    gx, gc = T.K2T(v2)
+    if ab["k1"]:
+        zx, zy = T.K1(x)
+        gx = gx + T.K1T(pc["s1x"] * zx, pc["s1y"] * zy)
+    if ab["k4"]:
+        gx = gx + T.K4T(pc["s4"] * T.K4(x))
+    return gx, gc
+
+
+@pytest.mark.parametrize("var", ["first", "hessian", "laplacian", "mix"])
+@pytest.mark.parametrize("s", [0.25, 1.0])
+def test_pc_steps_satisfy_condat_vu(var, s):
+    """KᵀΣK ⪯ T⁻¹ − (L_f / 2)·I: the largest eigenvalue of D^{-1/2} KᵀΣK D^{-1/2}, D = T⁻¹ − L_f/2, is ≤ 1."""
+    lI, n, w, reg, el = case(11)
+    T = PT.TermProblem(lI, n, w, reg, el, 0.95, 1.0, 1e-4, 1e-6, variant=var, k=1.9)
+    pc = PT.pc_steps(T, s)
+    Dx = 1 / pc["tx"] - T.L_f / 2
+    Dc = 1 / pc["tc"]
+    assert bool((Dx > 0).all())
+    g = torch.Generator().manual_seed(0)
+    x = torch.randn((2, T.H, T.W), generator=g, dtype=torch.float64)
+    ct = torch.randn((T.R, T.C), generator=g, dtype=torch.float64)
+    for _ in range(300):
+        nrm = math.sqrt(float(x.pow(2).sum() + ct.pow(2).sum()))
+        x, ct = x / nrm, ct / nrm
+        gx, gc = _KtSK(T, pc, x / Dx.sqrt(), ct / Dc.sqrt())
+        x, ct = gx / Dx.sqrt(), gc / Dc.sqrt()
+        lam = math.sqrt(float(x.pow(2).sum() + ct.pow(2).sum()))
+    assert lam <= 1.0 + 1e-9, lam
+
+
+def test_power_norm_below_bound_and_close():
+    lI, n, w, reg, el = case(12, H=40, W=50)
+    for var in ("hessian", "laplacian", "mix"):
+        T = PT.TermProblem(lI, n, w, reg, el, 0.95, 1.0, 1e-4, 1e-6, variant=var, k=1.4)
+        est = PT.power_norm2(T, 300)
+        assert est <= T.normK2 + 1e-9
+        assert est > 0.5 * T.normK2
+
+
+@pytest.mark.parametrize("var", ["hessian", "laplacian", "mix"])
+def test_pc_solve_gap_falls(var):
+    lI, n, w, reg, el = case(8)
+    T = PT.TermProblem(lI, n, w, reg, el, 0.95, 1.0, 1e-4, 1e-6, variant=var, k=1.0)
+    pc = PT.pc_steps(T, 1.0)
+    lo, hi = -T.lam * T.q, T.lam * (1 - T.q)
+    st = T.init4()
+    gaps = []
+    for it in range(1, 6001):
+        st = PT.step4_pc(T, *st, pc, lo, hi)
+        if it % 500 == 0:
+            gaps.append(T.gap_tight4(*st)["rel"])
+    assert all(g >= -1e-9 for g in gaps)
+    assert gaps[-1] < 0.35 * gaps[0]
+
+
+@cuda
+@pytest.mark.parametrize("var", ["first", "hessian", "laplacian", "mix"])
+def test_padded_pc_step_equals_reference(var):
+    lI, n, w, reg, el = case(13)
+    T = PT.TermProblem(lI, n, w, reg, el, 0.95, 1.0, 1e-4, 1e-6, variant=var, k=1.3, device="cuda")
+    tau, sigma, lo, hi = PT.steps(T, 0.25)
+    pc = PT.pc_steps(T, 1.0)
+    data, pad, crop = PT.padded_any(T, tau, sigma, lo, hi)
+    Hp, Wp = data[0].shape[1:]
+    pcd = PT.pad_pc(T, pc, Hp, Wp)
+    st = T.init4()
+    sp = pad(*st)
+    for _ in range(40):
+        st = PT.step4_pc(T, *st, pc, lo, hi)
+        sp = PT._step_pc(*sp, *data, *pcd, op=T.op)
+    for a, b in zip(st[:5], crop(*sp)[:5]):
+        assert float((a - b).abs().max()) < 1e-10
+    if T.op:
+        assert float((st[5] - crop(*sp)[5]).abs().max()) < 1e-10
+
+
+@cuda
+def test_first_variant_constant_steps_equal_plain_iteration():
+    """solve_conv's first-variant "bound" path (the pc step with constant τ, σ) is pd_param's iteration."""
+    lI, n, w, reg, el = case(14)
+    P = PP.ParamProblem(lI, n, w, reg, el, 0.95, 1.0, 1e-4, 1e-6, kind="an_bg", device="cuda")
+    T = PT.TermProblem(lI, n, w, reg, el, 0.95, 1.0, 1e-4, 1e-6, variant="first", device="cuda")
+    tau, sigma, lo, hi = PP.steps(P, 0.25)
+    cst = dict(tx=torch.full((2, T.H, T.W), tau, dtype=torch.float64, device="cuda"), tc=torch.full((T.R, T.C), tau, dtype=torch.float64, device="cuda"),
+               s1x=torch.full((T.H, T.W - 1), sigma, dtype=torch.float64, device="cuda"), s1y=torch.full((T.H - 1, T.W), sigma, dtype=torch.float64, device="cuda"),
+               s2=torch.full((T.N, T.C), sigma, dtype=torch.float64, device="cuda"), s4=torch.full((T.H - 2, T.W - 2), sigma, dtype=torch.float64, device="cuda"))
+    data, pad, crop = PT.padded_any(T, tau, sigma, lo, hi)
+    Hp, Wp = data[0].shape[1:]
+    pcd = PT.pad_pc(T, cst, Hp, Wp)
+    sp = pad(*(T.init4()[:5] + (None,)))
+    st = PP.init_state(P)
+    for _ in range(40):
+        st = P.step(*st, tau, sigma, lo, hi)
+        sp = PT._step_pc(*sp, *data, *pcd, op=None)
+    for a, b in zip(st[:5], crop(*sp)[:5]):
+        assert float((a - b).abs().max()) < 1e-10
