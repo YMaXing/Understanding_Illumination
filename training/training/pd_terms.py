@@ -615,7 +615,7 @@ def solve_conv(Pf: TermProblem, Pg: TermProblem, mode="bound", s=0.25, tol=PD.TO
                 if cont_factor:
                     xt, ctt, *_ = crop(*st)
                     x_tol, ct_tol = d64(xt).clone(), d64(ctt).clone()
-                    cap = int(cont_factor * it_tol)
+                    cap = min(cap, int(cont_factor * it_tol))      # never past the registered cap (fixed 2026-12-13)
                 elif stop:
                     break
     torch.cuda.synchronize()

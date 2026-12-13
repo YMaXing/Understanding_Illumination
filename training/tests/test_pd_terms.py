@@ -314,3 +314,16 @@ def test_first_variant_constant_steps_equal_plain_iteration():
         sp = PT._step_pc(*sp, *data, *pcd, op=None)
     for a, b in zip(st[:5], crop(*sp)[:5]):
         assert float((a - b).abs().max()) < 1e-10
+
+
+@cuda
+def test_continuation_never_passes_the_cap():
+    """cont_factor continues to cont_factor · it_tol, but never past cap (amir_adnan_096's mix solve ran to 240k)."""
+    lI, n, w, reg, el = case(15, H=24, W=31)
+    args = (lI, n, w, reg, el, 0.95, 1.0, 1e-4, 1e-6)
+    Pf = PT.TermProblem(*args, variant="mix", k=1.0, device="cuda", dtype=torch.float32)
+    Pg = PT.TermProblem(*args, variant="mix", k=1.0, device="cuda")
+    r = PT.solve_conv(Pf, Pg, mode="bound", tol=1e9, cap=3000, check_every=1000, stop=False, cont_factor=2)
+    assert r["it_tol"] == 1000 and r["it"] == 2000
+    r = PT.solve_conv(Pf, Pg, mode="bound", tol=1e9, cap=1500, check_every=1000, stop=False, cont_factor=2)
+    assert r["it_tol"] == 1000 and r["it"] == 1500

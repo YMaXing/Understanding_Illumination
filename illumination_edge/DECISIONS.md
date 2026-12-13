@@ -9995,3 +9995,15 @@ confirmation.
       the stored 20k solution.
     - **Arm:** d_soft_conf.g_none.r_frozen.cap40k, `1c030437986fb3cc56e64f05f7825c8a5f7b70fd999f0870abaac0af74e8905d`.
     - **Outputs:** `runs/d_soft_conf.g_none.r_frozen.cap40k/amir_adnan_096/`. The 20k solution is not touched.
+- **Correction (2026-12-13; my bug, found after the mix60 solves, before anything was handed on):**
+  - **The bug:** pd_terms.solve_conv set the continuation target to cont_factor · it_G without the registered cap.
+    amir_adnan_096's d + mix solve reached G only at 120,000 and was continued to 240,000, past amendment 6's cap of
+    200,000.
+  - **Scope:** it is the only solve affected. Every Stage 2 and Stage 3 solve reached G by 49k, so 2·it_G ≤ 98k.
+  - **Fixed:** the target is now min(cap, cont_factor · it_G), with a unit test
+    (tests/test_pd_terms.py::test_continuation_never_passes_the_cap).
+  - **The over-cap output** is moved, not deleted, to `runs/d_soft_conf.g_none.r_frozen.l_mix.overcap240k/`, with
+    its G stop in `….l_mix.stopG.overcap240k/`.
+  - **That one image is re-solved under the rule:** stop at G, continue to 2·it_G or 200,000, whichever comes first.
+    Here 2·it_G is expected to exceed the cap, so its "2×" solution will sit at 200,000, about 1.67·it_G. That is
+    reported to the CPU session.
