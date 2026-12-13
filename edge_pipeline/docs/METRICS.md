@@ -7053,3 +7053,54 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
   - Its proxy prediction and different-material guard are computed as for the other variants.
   - Group maps are written only if its estimated Δlong-range beats v2_cand_c0.10_a200_g0.7 (−2.91 vs frozen) and its
     estimated Δsplit vs frozen is ≤ +0.5.
+
+## Reflection labels: comparison, mechanism and gloss-robust chromaticity (owner, 2026-12-13; ANALYSIS ONLY; registered after labelling was complete, before any label is analysed)
+
+- **Labels:** label_kit_targeted/labels.csv (1,442 items, all labelled; SHA-256 in DECISIONS.md), joined to pairs
+  through targeted_sample.json.
+  - **Val labels are used only in step 1.** Steps 2–4 read only train images.
+  - No bundle, no solve, no group map.
+  - Code: training/tools/reflection_labels.py. Outputs: training/outputs/reflection_labels/.
+- **Step 1:** the registered comparison (follow-up 4 and its amendment):
+  - the yes rate in failing vs passing pairs, and failing − passing, overall and per type (i, m, d);
+  - 95% bootstrap over the 17 images (10,000, default_rng(0)); unsure counted as yes, then as no;
+  - d first; also without the 52 pre-amendment labels (information).
+- **Step 2: mechanism, d pairs (d_R) of the kit on the 13 glossy train images.**
+  - **(a) Separating boundary,** under frozen and under candidate regions:
+    - one group;
+    - split with the boundary type of the failure-mode analysis (depth, material, other, off-segment, a patch with no
+      group);
+    - under the candidate, the label is "α rule" when the pair is one group under frozen and split under the
+      cone-1.5° map X.
+  - **(b) Raw chromaticity distance** between the pair's two candidate regions (n/a when both patches are in one
+    region): as now, and with one ISD per image.
+  - **Readouts:** the yes rate by category (unsure as yes and as no), the median distance for yes vs no pairs, and the
+    AUC of distance for yes vs no, with an image bootstrap (2,000, default_rng(0); 13 images).
+- **Step 3: gloss-robust region chromaticity** (candidate regions, train; per-pixel ISD as now, and one ISD per image
+  beside it). The region value is always the per-channel median of χ over the kept pixels of the current pixel set
+  (interior 2 px, valid).
+  - **(a) Brightest pixels dropped:** a region's brightest 10 %, or 25 %, of pixels by b = mean log are removed.
+  - **(b) Pixels shifted toward the illuminant dropped.**
+    - **Illuminant estimate** (white patch): e = the per-channel mean linear RGB of the image's brightest 0.5 % of
+      valid pixels (by min channel, so that all three channels are bright), normalised to unit sum. l_e = log e.
+    - **Rule:** a pixel is dropped if ‖χ_px − χ_e‖ < ‖χ̃ − χ_e‖ − 0.05.
+      - χ_e is l_e projected with the same ISD as the pixel;
+      - χ̃ is the region's median χ before the drop.
+      - In words: the pixel sits at least 0.05 closer to the illuminant's chromaticity than the region's median.
+  - **(c) Specular-free image:**
+    - I′ = I / (3e) (illuminant-normalised);
+    - SF = I′ − min_c I′ + mean over valid pixels of min_c I′ (the min channel removed; the mean minimum is added back
+      to keep logarithms finite, the "modified specular-free" image);
+    - χ from log SF, with one ISD per image.
+  - **Per variant:**
+    - the median distance of the 322 (glossy and non-glossy separately);
+    - the AUC against different-material d pairs and against adjacent m pairs (same-material = the 322 ∪ 67);
+    - the same for the reflection-labelled pairs alone: train d pairs labelled yes, in two candidate regions; median
+      distance and AUC with those as the same-material set;
+    - CIs: image bootstrap, 2,000, default_rng(0).
+- **Step 4: verdict and an optional variant.**
+  - The mechanism that carries gloss's long-range penalty is read from step 2.
+  - A fix is worth a linking variant only if a step-3 chromaticity lowers the glossy 322's median distance below the
+    one-ISD variant (b of the drift analysis) and neither AUC falls by more than 0.02.
+  - Then V2's rule with that chromaticity (δχ 0.10 and 0.15, candidate regions) gets a proxy prediction and the
+    guards. No group maps.
