@@ -9681,3 +9681,79 @@ confirmation.
     - k per image as registered;
     - persistent workers, concurrency 1;
     - the first-derivative runs reuse Stage 1.
+
+## 2026-12-12: Pipeline study, GPU side: Stage 1 expansion complete (192 / 192, no failures); arm f's panels complete; second-derivative cost 0.8–1.2 ms per iteration solo, Stage 2 about 1.2 h; the Laplacian's drift sits at the border and in unanchored regions, and is also broad elsewhere (RESULTS; nothing adopted; branch training)
+
+- **Stage 1 expansion** (amendment 4, item 1). Started 20:58:57, once the CPU session's re-rank registration was
+  committed (pipeline-study 7c7e506); finished 23:21.
+  - **Run:** `run --imageset all80 --subset --train-only --label _train48 --conc 1`, from the __all80 bundles, on
+    the 48 train images of manifests_gpu/train48.json. No val image.
+  - First derivative, cap 20,000, Stage 1 settings. One persistent worker per arm.
+  - **Per arm** (completed / n, failed, makespan on the shared GPU, median wall, gap stops, median / max gap at stop,
+    pinned clean commit). The commits differ per arm because they are pinned at each arm's launch; the
+    first-derivative solve path, pd_fast.solve with e2e_solve's arguments, is the same throughout.
+
+    | Arm | completed / n | failed | makespan | median wall | gap stops | median gap | max gap | commit |
+    |---|---|---|---|---|---|---|---|---|
+    | c_disc_conf.g_none.r_frozen | 48 / 48 | 0 | 57.1 min | 69.8 s | 9 | 0.0040 | 0.082 | 57f3b89 |
+    | d_soft_conf.g_none.r_frozen | 48 / 48 | 0 | 39.5 min | 55.5 s | 11 | 0.0039 | 0.083 | 7043fa9 |
+    | e_sobel_cont.g_none.r_frozen | 48 / 48 | 0 | 26.6 min | 24.8 s | 12 | 0.0035 | 0.080 | 72cec4b |
+    | ceiling_contour_weight (f) | 48 / 48 | 0 | 16.7 min | 18.8 s | 8 | 0.0040 | 0.085 | 72cec4b |
+
+  - **Flag:** the expansion's largest gaps at stop (0.080–0.085) exceed G (0.0375). G was defined on screen12 only.
+  - **Status files (SHA-256):**
+    - c `61e7f7b2c16389a4cc745528116f4cceb71d4daf5148249f13ceda54be988f90`;
+    - d `9308e681df96de34335fb2fe56cc7c72b1961ed3d221782fcee803777a1f5d77`;
+    - e `1359d30c10f027a644507fa39027e2ccc99a520be3ec9ac83a4e858eac6c9ab6`;
+    - f `7fbdcb855f87cc16ddb4794c4b554ed7531ee3e34e500f82d46f3dd3ab1a1dd6`.
+- **Arm f's panels** (ceiling_contour_weight on panel4, concurrency 1):
+  - taiwei_cui_084 (val) was solved: 20k, gap 9.7e-3.
+  - taiwei_cui_070 and adke_neel_054 had already been solved by the expansion (train images outside screen12), and
+    taiwei_cui_075 in screen12. The harness skipped them.
+  - All four content hashes equal the panel4 manifest's.
+  - Status `e1c92ed2a9cc90136d422ae3e583392daaac5a85838b07f1b6247a247cdaaa70`.
+- **Every output's SHA-256:** `training/pipeline_study_sha/expansion_panels_convergence.sha256` (838 files: every
+  file of the 192 expansion runs and of taiwei_cui_084's panel run, the status files and logs, and every file under
+  runs/_conv). The list's own SHA-256 is `88fc9d98bc734501eac13c357fa6b7abc47ad0fd5008cf83390faf2c833e0236`.
+- **Solo per-iteration cost** (amendment 4, item 2):
+  - **Setup:** after the expansion, GPU otherwise idle; the 12 screening images, configuration 3's weight, 5,000
+    iterations with the gap check every 1,000 (as Stage 2); one persistent process.
+  - **Median (min–max) ms per iteration:** first 0.61 (0.60–1.41); hessian 1.20 (1.18–1.95); laplacian 0.82
+    (0.79–0.85); mix 1.21 (1.19–1.93).
+  - Compile is once per padded shape per process, at most 40.7 s.
+  - runs/_conv/solo_timing.json `9fc8f114e4b08ca6badc0d3e4a428227cd01b3028123f08f65f58a21434b1394`.
+- **Stage 2 budget** (amendment 6: cold baseline, to 2·it_G):
+  - **Iterations to G from the cold-baseline diagnosis** (two images): hessian 26k–28k, laplacian 32k–33k, mix
+    14k–15k. 2·it_G is therefore about 54k, 65k and 29k.
+  - **Time:** 24 runs each at 1.32, 0.82 and 1.44 ms per iteration (means) gives about 28 + 21 + 17 ≈ 66 min of
+    solving, plus at most about 10 min of compile over the 6 worker processes: about 1.2 h.
+  - **Worst case,** if every solve ran to the 200k cap: about 4.6 h.
+- **Where the Laplacian drifts** (amendment 6, item 3).
+  - **Source:** acharya_mrudula_113, arm d's weight, fix (i)'s stability pair (stop at G, 24k, against 2×, 48k).
+    The cold-baseline pair from Stage 2 follows only if Stage 2 includes arm d.
+  - **Measure:** |Δ log L| per pixel (max over channels).
+
+    | Class | pixel share | share of Σ \|Δ\| | pixels > 0.1 | max | median |
+    |---|---|---|---|---|---|
+    | border (≤ 5 px) | 2.3% | 7.3% | 4,409 | 6.45 | 0.010 |
+    | no material anchor | 10.9% | 24.2% | 29,120 | 2.79 | 0.051 |
+    | elsewhere | 86.9% | 68.4% | 73,583 | 0.58 | 0.009 |
+
+    - **Maximum:** at row 0, column 120 (the border). It is in region 3 (352 px, no eligible pixel; "small" mask),
+      so the material term never anchors it.
+    - **The no-anchor class by mask** (share of the total): band 17.0%, sky 5.9%, small 3.2%, saturated 0.1%.
+    - **For comparison:** the hessian moves 1,799 pixels by more than 0.1 (max 0.14); the mix moves log L by at most
+      0.11.
+    - **Reading:** the extreme drift is at the image border and in regions with no material anchor, where
+      harmonic functions in the Laplacian's null space are unconstrained. The moderate drift (> 0.1) is also
+      broad elsewhere (73,583 pixels).
+  - runs/_conv/drift_location_fix_i.json `47103b50cf05a5fd0c5a2d03fcf749ad9bcb465ba6ab11f1b95da02112bf9386`.
+- **Other outputs (SHA-256):**
+  - runs/_conv/diag_gap.png `356e12c414949e7432de95b1a6e9e7172d3e51e279403e4dc568b08d4831bd9e`;
+  - runs/_conv/flips_i_all.json `245480dad2be3ed5096fa333c4d2208e0c9241571f2d4cac639193d22d3bfc4b`;
+  - runs/_conv/stage1_stops.json `d42148e3cfa17a42fc93916ad9b89787329c9894799ff28e519e581c5ebde71c`.
+- **Stage 2 path tested before use:** pipeline_study's solver branch (fb61a81), smoke-tested on acharya_mrudula_101
+  with a loose stop, writing to the scratchpad. It ran cold: mode bound, ‖K‖² 24.6, τ 0.798, no warm start. It
+  stopped at the tolerance at 1,000, continued to 2,000, and saved both solutions with e2e_solve's files.
+- **Next:** wait for `pipeline_study/ready/stage2_weights.json` with its SHA-256 in a DECISIONS.md; then Stage 2
+  per amendment 6. Nothing is adopted.
