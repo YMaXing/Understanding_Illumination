@@ -9338,3 +9338,88 @@ confirmation.
     - Those region bundles failed their gate: the flag records region_route_passed false.
     - They are not to be used in any stage.
     - The harness refuses that bundle id, that flag and that bundle directory (07d4077).
+
+## 2026-12-12: Pipeline study, GPU side: parity passes within tolerance (not bitwise); safe concurrency 1 (about 4.4 h for 500 runs); harness and variants tested; Stage 1 complete, 6 arms × 12 screening images, no failures (PIPELINE STUDY, GPU SIDE; nothing adopted; no labelled metric read; branch training)
+
+- **Resources:**
+  - GPU: NVIDIA GeForce RTX 4090 Laptop, 16,376 MiB.
+  - CPU: 32 cores. Load average 0.1 at the start; 6–33 while the CPU session and the timing runs worked.
+  - RAM: 31 GiB, 30 GiB free.
+- **Parity (item 2):** amir_adnan_005, amir_adnan_080, taiwei_cui_071, cap 20,000.
+  - x is not bitwise equal on any image (expected; determinism_cfg3.json).
+  - Max |Δ x| 5.9e-5 to 1.2e-4. Max |Δ log R| = max |Δ log L| = 3.3e-5, 2.6e-5 and 1.9e-5, all ≤ 1e-3.
+  - **Grades:** the control regrade of the stored optimum equals snapshot_60.json on all 262 pairs, on the fields that
+    file holds (amendment 1).
+  - The fresh solves differ on 0 of 262 pairs in elig, fail and bin at 0.10 and 0.30. Their nL and nR move by at
+    most 6.0e-6 and 8.5e-6 against the control.
+  - **PASS, not exact:** configuration 3 was therefore run as a Stage 1 arm.
+- **Timing (item 3):**
+  - **Images:** acharya_mrudula_103, acharya_mrudula_113, adke_neel_099, amir_adnan_080, baskar_akilan_047,
+    gade_surabhi_003, taiwei_cui_083, taiwei_cui_090; cap 20,000.
+
+  | N | mean per-image wall | mean / max ratio to alone | throughput / h | makespan | peak GPU MiB |
+  |---|---|---|---|---|---|
+  | 1 | 31.3 s | 1.00 / 1.00 | 103 | 279 s | 990 |
+  | 2 | 58.9 s | 2.88 / 5.60 | 109 | 263 s | 1,959 |
+  | 4 | 119.7 s | 6.13 / 13.98 | 102 | 282 s | 3,774 |
+  | 8 | 240.1 s | 12.67 / 17.81 | 79 | 367 s | 6,745 |
+
+  - **Safe concurrency: 1.** Throughput does not rise with N: one process already keeps the GPU busy (each worker
+    holds about 0.7 GiB; memory is never the limit).
+  - **Each new worker pays about 110 s on its first image** (N = 1: 129 s against 15–21 s for the rest), despite
+    the warm-up pass, and that cost is in the means above. The steady state is about 17 s per image.
+  - **Budget:**
+    - 500 runs × 31.3 s ≈ 4.4 h by the registered rule (4.8 h from the measured throughput). This is under 16 h, so
+      no fallback is needed.
+    - With one long-lived worker per arm, it is nearer 500 × 17.4 s ≈ 2.4 h plus about 2 min per arm.
+  - **Contention:** the CPU session was running; the load average rose from 6 to 33 across the N = 2 to 8 modes.
+    That inflates the N > 1 slowdowns somewhat but cannot account for flat throughput.
+- **Harness and variants (items 4–5):** tests/test_pd_terms.py (22 passed) and tests/test_pipeline_study.py (8 passed).
+  - **First variant:** its step equals pd_param's iterates bitwise, and the harness calls pd_fast.solve with
+    e2e_solve's arguments.
+  - **Ramp:** the hessian and laplacian terms are 0. **On x² − y²:** the laplacian term is 0 and the hessian is not.
+  - **Also tested:** the adjoints; the ‖K‖² bounds (power iteration: D2 reaches more than 95% of 64); the scaling
+    bisection; the mix value equal to first at the reference; the compiled float32 path against the float64
+    reference.
+  - **Flag:** the second-derivative variants converge much more slowly at the same settings. The relative gap at 38k
+    iterations on a 14 × 17 test case is first 6e-4, mix 0.066, hessian 0.46, laplacian 0.48. The causes are ‖K‖²
+    132 against 20 (smaller steps) and the affine null space of the term. At the frozen cap of 20,000 on real
+    images, they will be much further from their optimum than configuration 3 is. This bears on any comparison of
+    loss terms; not run in this stage.
+- **Stage 1 (item 6, amendments 2–3):** concurrency 1, cap 20,000, geometry none, first derivative, frozen
+  regions. Every run pins its arm file, flag and manifest SHA-256, the bundle content hash, the input arrays'
+  SHA-256 and a clean code commit (3e29eb4, 76d096f or 0dfda06; the later commits changed only the deny list and
+  the CLI checks, not the solve path).
+
+  | Bundle id | set | completed / n | failed | makespan | median wall | gap stop | median rel. gap |
+  |---|---|---|---|---|---|---|---|
+  | a_cfg3.g_none.r_frozen | screen12 | 12 / 12 | 0 | 6.0 min | 19.1 s | 0 | 5.4e-3 |
+  | b_disc_cand.g_none.r_frozen | screen12 | 12 / 12 | 0 | 5.8 min | 18.9 s | 0 | 4.7e-3 |
+  | c_disc_conf.g_none.r_frozen | screen12 | 12 / 12 | 0 | 6.6 min | 19.8 s | 0 | 3.8e-3 |
+  | d_soft_conf.g_none.r_frozen | screen12 | 12 / 12 | 0 | 5.9 min | 18.9 s | 1 | 4.0e-3 |
+  | e_sobel_cont.g_none.r_frozen | screen12 | 12 / 12 | 0 | 5.7 min | 18.7 s | 1 | 3.7e-3 |
+  | ceiling_contour_weight (late arm) | screen12 | 12 / 12 | 0 | 5.9 min | 17.4 s | 0 | 4.3e-3 |
+  | a_cfg3 … e_sobel_cont (panel4) | panel4 | 4 / 4 each | 0 | 2.9–3.7 min | 17.4–20.1 s | 0 | 6.5e-3–8.9e-3 |
+
+  - **The late arm's flag** is named `__screen` but its manifest records `imageset: screen12`. The harness's strict
+    set check stopped the first attempt. It was rerun with `--manifest-imageset screen12` (0dfda06). The manifest's
+    stems equal screen12's; its geometry is none and its regions frozen.
+  - **Not run:** the `ceiling_contour_weight__all80` and `__panel4` flags, which the owner did not ask for; and
+    `ceiling_contour__all80`, which is refused.
+- **Outputs** (`<Project>/pipeline_study/runs/`, outside the repository; SHA-256):
+  - parity/parity_solve.json `46b3c15f73a9076d908e378c5edd9301e7cb009867a53acc62155b138f1b7201`;
+  - parity/parity_grade.json `0958a222b12952ed707834263cdcebaef2c111c6bc458c9449ddf7e72224c567`;
+  - timing/timing.json `9c77e8456cf557a0fd68dba6d2306eb83490bc8f66cf0f8360d865103190b60d`;
+  - a_cfg3.g_none.r_frozen/_status__screen12.json `bba32e7b4ebc358fdff150fe730a6190b4b2ae7461a6cdb7409ea31bfb387b95`;
+  - b_disc_cand.g_none.r_frozen/_status__screen12.json `98128db7fee2ced1559675f399e00883923253c45804071e05480e9a2b388da8`;
+  - c_disc_conf.g_none.r_frozen/_status__screen12.json `e14d1e24f6921d995629763d61be07e74d368f4778affeb1b558dafe6ca30fc9`;
+  - d_soft_conf.g_none.r_frozen/_status__screen12.json `157101d7fc4adf9a3af2376bdc4eab72f2209ad932d7dd20275f5161c6ce6c9a`;
+  - e_sobel_cont.g_none.r_frozen/_status__screen12.json `5d26fef38fa76d556f04f45aa106d61b2bfede802a165329f970efa3bc887a52`;
+  - ceiling_contour_weight/_status__screen.json `c482435ed35d6c8631bc8c7cc951b89659d2a1353f0bda3a8ccf1b4c2277225d`;
+  - a_cfg3.g_none.r_frozen/_status__panel4.json `3364608a14750ef7dbd680d08bc9d7097695b9dfaaeb77625a3d8b13c210076c`;
+  - b_disc_cand.g_none.r_frozen/_status__panel4.json `4877502c9016bc2cc4b07103a4937c2e9b90bd8feaeb818478bbd83a9a9f7618`;
+  - c_disc_conf.g_none.r_frozen/_status__panel4.json `a16350aa0d45b7991481927b755e7da3dee755ffefd9f860ecd88d348d35cbe2`;
+  - d_soft_conf.g_none.r_frozen/_status__panel4.json `ca679e42ebdcec747039e4ae99bdc999fd3ded03161f01252173390dfc2a75ac`;
+  - e_sobel_cont.g_none.r_frozen/_status__panel4.json `02737d8d1adaf4e71c5d6c1953ea50e41b0b518adee2dcfdfe590251ef5e12dc`.
+- **Next:** the CPU session evaluates Stage 1, including the late arm, for the top-2 choice. Nothing is adopted;
+  the frozen method is unchanged.
