@@ -11539,3 +11539,42 @@ confirmation.
   - ref_parity.json `77116f2578e7d786a1ac`;
   - timing.json `879e30abf95976ce619a`.
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Soft step detector + confidence-weighted material suppression (owner; REGISTRATION, before any labelled computation of this run; branch confidence-sub)
+
+### Step 0: the soft step detector, retrieved before any computation
+
+- **Phase 1b s_soft** (branch cbase-p1; registration 6176d5b, results ba8b8ea, 2026-12-11):
+  - Code: edges/soft_step.py, illumination_edge/cbase_p1b_check.py, cbase_p1b_zones.py and cbase_p1b_pairs.py.
+  - Outputs: ../codebase-cbase/illumination_edge/outputs/cbase_p1b/ (pairs_results.json `83925545…`, zones.json
+    `92129e5a…`, check/results.json `d6a119f8…`, panels). No maps were cached.
+- **Design:** the frozen step detector's evidence, with each hard decision replaced by a logistic of width 0.05.
+  - A soft hysteresis band on mag_σ / k_σ (midpoint 0.30);
+  - a soft step test on the two-sided contrast dc_σ (midpoint ln 1.4);
+  - a soft fine-to-coarse exclusion (disk max, radius 2σ);
+  - s = the max over σ ∈ {2, 4, 8, 16}.
+- **Hard stages left:** none of NMS, hysteresis or length pruning. Phase 1b removed them all, and s is dense. Only the
+  scale set, the disk-max exclusion and the validity mask are fixed.
+- **Phase 1b results** (weighted, θ 0.5, against frozen; recall / harm with geometry):
+  - s_soft Δ 0: the 42 +0.33 / +1.69, the 38 −1.54 / +0.83.
+  - No Δ in {−0.10 … +0.10} passed in both sets, so it was **not adopted**. It used 27–35 % less relaxed area.
+  - s_soft_r (a ramp check in place of NMS) lost recall at every Δ.
+  - Raw-step sanity: 0.92 of frozen raw-step pixels had s > 0.5.
+- **Owner decisions after retrieval (2026-12-12):**
+  - **(1)** Run the detector unchanged in its edges env, flagged as an inherited exception to "OpenCV + numpy only" (the
+    frozen raw step detector also uses scikit-image).
+    - Guard every skimage / scipy call on dtype and value range.
+    - Compare skimage's gaussian with cv2.GaussianBlur on one image and report the max difference.
+    - All new code stays OpenCV + numpy.
+  - **(2)** Test three readings of "relaxation from its ridges" as a grid dimension: (a) dense dilation, (b) NMS ridges
+    (my addition, flagged) and (c) direct, R = s. That gives 3 × 36 = 108 configurations, reported per reading.
+- **Definitions:** METRICS.md "Soft step detector + confidence-weighted material suppression". Decision scope: val
+  without 084.
+- **Choices of mine, registered:**
+  - the ridge NMS direction from the structure tensor (σ 1.5);
+  - relaxation = 0.95 R (configuration 3's transfer);
+  - binary-subtraction references act on the source s before the reading;
+  - "tie" means the paired ΔAUC CI spans 0, and "beat" means the CI is above 0;
+  - temperature = the width of both logistics together (0.5×, 1×, 2× the registered 0.05);
+  - Δ = 0.
+- **Nothing is adopted. Stop and report.**

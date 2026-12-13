@@ -5691,3 +5691,92 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
     seams and painted lines; the five outside-084 thin shadows.
   - Panels: the weight maps of the top configuration beside the best discrete + confidence, for 084, 070, 075,
     baskar_akilan_013, visaria_keval_069 and amir_adnan_071. Written to illumination_edge/outputs/soft_align/panels/.
+
+## Soft step detector + confidence-weighted material suppression (owner; pair-level diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** branch confidence-sub, worktree ../codebase-confsub.
+  - **Maps:** illumination_edge/soft_step_maps.py, run in Phase 1b's own edges env (../codebase-cbase/edges/.venv,
+    read-only, no bytecode).
+  - **Readouts:** illumination_edge/soft_step_conf.py (log_chromaticity env).
+  - **Outputs:** illumination_edge/outputs/soft_step_conf/ (git-ignored; SHA-256 in DECISIONS.md).
+  - **Workers:** at most 8.
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image. Pair level only.
+  - **Nothing is adopted.**
+- **Decision scope:** val without 084 (c49faf1), with val with 084 beside it.
+- **Hypothesis (owner, registered):**
+  - The step test's texture rejection is what lets confidence work on the discrete base.
+  - A soft (logistic) step test keeps that rejection while removing hard thresholds.
+  - So soft step + confidence should rank about as well as discrete + confidence, while being closer to Maxwell's
+    continuous form.
+
+### The soft step detector (retrieved; unchanged)
+
+- **Source:** edges/soft_step.py, Phase 1b s_soft (cbase-p1 6176d5b / ba8b8ea). Byte-identical here; so are
+  canny_edges.py and continuous_base.py. Input: CB.luma_log of the step-6 image (tifffile).
+- **Per σ ∈ {2, 4, 8, 16}:**
+  - e_σ = logistic((mag_σ / k_σ − 0.30) / w) · logistic((dc_σ − ln 1.4) / w), where dc_σ = |S_a(p + d n) − S_a(p − d n)|,
+    a = max(σ, 4) and d = 3a;
+  - a soft fine-to-coarse exclusion (× (1 − disk max, radius 2σ, of the finer scales));
+  - s = the max over scales; Δ = 0.
+- **There is no NMS, hysteresis, threshold, morphology or length pruning:** s is dense. The scales, the disk-max exclusion
+  and the validity mask are the only fixed (non-soft) parts.
+- **Temperature:** the registered logistic width w = **0.05** (both logistics); the grid is w ∈ {0.025, 0.05, 0.10}.
+- **Inherited library exception (owner decision, 2026-12-12):**
+  - The detector runs unchanged with skimage gaussian, scipy.ndimage (map_coordinates, sobel, binary_erosion,
+    maximum_filter1d) and tifffile on image data.
+  - **Guard:** every such call is wrapped.
+    - It asserts float dtype on input and output (bool for binary_erosion; the image stays uint16).
+    - For gaussian, map_coordinates (linear) and maximum_filter1d, the output lies within [min(input, cval), max(input,
+      cval)] (± 1e-9 relative).
+    - For sobel, the output stays finite wherever the input is finite.
+    - A violation stops the run. The calls are counted.
+  - **One-image check** (taiwei_cui_075, σ 2): skimage gaussian (mode constant, truncate 4) of the masked luma, against
+    cv2.GaussianBlur at the same σ with the kernel size 2·ceil(4σ) + 1 and a zero border. The max |difference| is
+    reported.
+  - All new code is OpenCV + numpy.
+- **Reproduction check:** at w = 0.05, the share of frozen raw-step pixels with s > 0.5 on all 80 must be about 0.92
+  (Phase 1b step 5). It is reported.
+
+### Readings (owner: all three, as a grid dimension)
+
+- Band k(d) = policy.kernel(d, r0 2, σ 1): 1 for d ≤ 2, exp(−(d − 2)² / 2) up to d ≤ 5, else 0.
+- **(a) dense:** R(x) = max over all pixels y of s(y) · k(|x − y|) (integer offsets, |offset| ≤ 5).
+- **(b) ridges** (my addition, flagged):
+  - non-max suppression of s along its across-ridge direction (the dominant eigenvector of the structure tensor of s;
+    cv2.Sobel 3 × 3, Gaussian σ 1.5);
+  - ridge iff s(p) > 0 and s(p) ≥ s(p ± n) (cv2.remap, linear);
+  - then R(x) = max over ridge y of s(y) · k(|x − y|).
+- **(c) direct:** R(x) = s(x).
+- **Relaxation** = 0.95 · R, which is configuration 3's transfer with floor 0.05. Then × (1 − c_spread) for the
+  confidence arms.
+
+### Material confidence (as confidence_sub)
+
+- Fine NMS ridges, coarse factor on, s = 1; normaliser ∈ {frozen, capveto}; D0 ∈ {2, 3, 4}; σd ∈ {2, 3}.
+- **108 configurations:** 3 readings × 3 temperatures × 12 material settings. Ids: <a|b|c>_w<w>_<norm>_D<D0>_sd<σd>.
+
+### References
+
+- configuration 3; the discrete candidate; the best discrete + confidence (disc_capveto_D4_s1.0_coarse_sd3);
+- **soft step alone**, per reading at w 0.05;
+- **soft step with binary subtraction**, per reading at w 0.05:
+  - s is set to 0 at source pixels within t of the material mask, then the reading is applied (the subtraction acts on
+    the step evidence, as in the discrete pipelines);
+  - frozen m1 at t = 2; the candidate's material (veto_w8_stageA m1) at t = 4.
+
+### Readouts (as confidence_sub; continuous_screen.eval_cfg)
+
+- **Per scope** (train; **val without 084**; val with 084; the 42; the 38): AUC, ρ tables {0.3, 0.5, 0.7}, the matched
+  comparison at the discrete candidate's i recall, thin-shadow i relaxed.
+- **Every readout is reported per reading.**
+- **Top three by train AUC** among the 108, and the reading each uses. Paired comparisons (ΔAUC, Δmatched; train / val
+  without 084 / val) against (a) the best discrete + confidence and (b) the discrete candidate.
+- **The question:** does soft step + confidence tie (paired ΔAUC CI spanning 0) or beat (CI above 0) discrete +
+  confidence on val without 084?
+- **The material term on the soft step base:** per reading at w 0.05, alone against binary (2 px frozen, 4 px
+  candidate) against the best confidence setting (by train AUC). Paired ΔAUC and Δmatched against alone.
+- **Spot checks for the top three:** the 084 groups (i, m); 070 t=1794176887209 and t=1794165897383; the 075 postbox,
+  seams and painted lines; the five outside-084 thin shadows.
+- **Panels:** the top configuration's weight beside the best discrete + confidence, for the six spot-check images, in
+  illumination_edge/outputs/soft_step_conf/panels/.
