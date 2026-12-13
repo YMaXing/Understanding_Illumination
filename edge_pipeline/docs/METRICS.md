@@ -6825,3 +6825,42 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
   - The glossy gap in d splitting = glossy − non-glossy of the 42, per arm, and its change from frozen.
 - **"Linking closes the glossy gap"** iff candlink's gap CI includes 0 and its change from frozen has a CI entirely
   below 0. **Cost:** candlink's change in the m same-group share from frozen and from cand, with CIs.
+
+## Region building and linking: failure-mode analysis (owner, 2026-12-13; ANALYSIS ONLY; train only; registered before computing)
+
+- **Where:** branch reflection-sizing (../codebase-reflection). Code: training/tools/region_failure.py (grader env).
+  Outputs: training/outputs/region_failure/.
+- **Scope:** the 60 train images only. **No val grade is read:** rows are filtered to train stems as they are loaded.
+  No bundle is built and nothing is solved. Read-only inputs: the Stage 0 region bundles, ../codebase-linking (code and
+  results), <Project>/pipeline_study/runs and eval.
+
+### 1. Pair-level proxy (registered here first)
+
+- **Region maps:** <Project>/pipeline_study/bundles/a_cfg3.g_none.r_<v>, v = frozen (configuration 3), cand (α rule +
+  depth bounds), candlink (+ tier-2 linking). They hold group_ids and the material term's masks.
+- **Group relation of a pair:**
+  - Each patch's group is the majority group id over its grader pixels outside band, sky, saturated and small, ties
+    to the lower id (as the Stage 4 pre-check); a patch with no such pixel has no group.
+  - Relation **same** = both patches have a group and the two are equal; **different** = both have a group and the two
+    differ; **none** = either patch has no group.
+- **Right relation:** i and d_R pairs are right when same; m pairs are right when not same (different or none).
+- **Pairs:** the grader's i, m and d_R pairs eligible at τ* 0.30 on the 60 train images (τ 0.10 beside).
+- **Failing weight** (the pipeline-study tool's pair weights on the train-60 scope):
+  - an i or m pair weighs 100 / (2 n_k) in split-error points, with n_k the eligible pairs of the kind;
+  - a d_R pair weighs 100 / n_d in long-range points.
+- **Validation against solved outcomes** (the evaluation session's graded rows; train stems only):
+  - frozen on the 60: eval/stage1_rerank60/rows.json, runs d_soft_conf.g_none.r_frozen (the carried weight) and
+    a_cfg3.snapshot20k (configuration 3) beside it;
+  - frozen, cand and candlink on the 12 screening images: eval/stage4/rows.json, runs d_soft_conf.g_none.r_<v> (each
+    map scored on its own solve), with g_depth beside;
+  - on the 60 for cand and candlink when the evaluation session commits its region re-rank (same code).
+- **Readouts:**
+  - the pass rate (1 − fail at τ*) by type × relation, with n and 95% image-bootstrap CIs (10,000, default_rng(0));
+  - per type, how well the relation predicts the outcome: pass rate when right − pass rate when wrong (Δpass), with a
+    CI; phi coefficient; the share of failing pairs whose relation is wrong;
+  - on the 12, paired: for pairs whose relation changes between maps, the change in pass rate.
+- **Proxy estimate of an error change** between two maps:
+  - Δerror_k ≈ − Σ over pairs of kind k whose rightness changes of (±1) × Δpass_k × the pair's weight, with + for
+    wrong → right. Δpass_k comes from the frozen-on-60 validation (d_soft_conf).
+  - Checked against the actual Stage 4 Δsplit and Δlong-range on the 12 (cand − frozen, candlink − frozen).
+- Items 2–6 are registered in an addendum after the code reading and before they are computed.
