@@ -7239,3 +7239,40 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
     one ISD per image for v2b), plus an adjacency flag and the covered share of the shared boundary.
   - Check: lut[s2] equals the written group map.
   - Files <stem>.npz, RULE.md, manifest.json (SHA-256 in DECISIONS.md).
+
+## Absorption check and a lift-only merge guard (owner, 2026-12-13; ANALYSIS ONLY; train only; registered before computing)
+
+- **Code:** training/tools/absorption.py (grader env). **Outputs:** training/outputs/absorption/, and group maps under
+  training/outputs/region_failure/group_maps/. No bundle, no solve.
+- **Levels:**
+  - y = the channel mean of log R in arm d's solve on the same base regions: runs/d_soft_conf.g_none.r_frozen for
+    frozen-based variants, runs/d_soft_conf.g_none.r_cand for candidate-based ones (train images only).
+  - A member's (base region's) own level = P95 of y over its eligible pixels (outside band, sky, saturated and small).
+  - The merged level = P95 of y over the merged group's eligible pixels.
+  - **Lowered** if merged < own − 0.1; **lifted** if merged > own + 0.1; else unchanged.
+- **1. Check (the twelve variants' solves on the 12):**
+  - For the 454 newly failing m cases of the forensics (their moved side), the side's base region and its variant
+    group. Reported: the share on a lowered member, and that member's area share of its merged group. Cases whose
+    group is not merged (a single base region) are reported apart.
+  - For the newly passing d pairs (fail under frozen, pass under the variant), the moved side (the larger |Δy| vs the
+    frozen solve, as the forensics): the share on a lifted vs a lowered member.
+  - **The hypothesis holds** if more than half of the failing m cases in merged groups are on lowered members, and
+    more than half of the passing d pairs in merged groups have their moved side lifted, with lifted > lowered.
+- **2. If it holds: lift-only merge guard, δ ∈ {0.1, 0.2}**, on V2 with frozen regions (v2_frozen_c0.10_a200_g0.7)
+  and V2 with one ISD per image on candidate regions (v2b_cand_c0.10_a200_g0.7). Four variants.
+  - **Algorithm:** average linkage carried out step by step, as scipy (Lance–Williams average update over member
+    counts; the same D, guard and cut at 1).
+  - Before each merge, the merged level of the union is computed. **The merge is refused if any member's own level
+    exceeds it by more than δ**; that pair's distance is then set to ∞ and linkage continues.
+  - Check: with no guard (δ = ∞) the procedure reproduces the written unguarded maps.
+- **3. If it does not hold: size cap.** No merge may produce a group of more than N base regions, with N = the P75 and
+  P90 of the helpful groups' sizes (base regions; the forensics, the 12). Same reporting, plus what does separate
+  helpful from harmful merges.
+- **Reporting for each written variant (60 train images):**
+  - group sizes against the unguarded version: merged groups, base regions per merged group (median, P90),
+    pixels;
+  - on the 12, how many of the forensics' harmful cases (for the matching unguarded variant) are prevented: the
+    moved side's member is no longer lowered by more than 0.1, or no longer in a merged group;
+  - how many helpful cases are kept: the newly passing d pair's two base regions are still in one group;
+  - the simple proxy (accuracy, estimated Δsplit and Δlong-range vs frozen) and the different-material d guard.
+- Group maps: <stem>.npz (group_ids), RULE.md, manifest.json, SHA-256 in DECISIONS.md.
