@@ -13502,3 +13502,40 @@ confirmation.
 - **Every result is also reported without taiwei_cui_075, for information only** (the forensics put a third of the
   variants' material cost on it). It is not a selection input.
   - The eval tool gains a scope train_without_075.
+
+## 2026-12-13: Pipeline study, exploratory weight cues on top of arm d, and one shared exploratory val check (owner; REGISTRATION, before any of these solves; the final pipeline and Stage 6 are unaffected; branch pipeline-study)
+
+- **Cues (owner):** the α-gated ceiling contour, the contour ratio test and contour continuity, as registered by the
+  contour session.
+  - **State at this entry (14:30):** contour-on-d c341fd9 reports d + ceiling contour failing its bar (train net
+    +1.72 [−0.31, +3.98]; only the α-low tercile clears 0) and the ratio test failing its sizing bar (9.4 % < 20 %,
+    not built).
+  - Neither the α-gated cue nor contour continuity is registered there yet. Each cue's definition and pair-level
+    screen are pinned here from that session's registration before anything is built.
+- **For each cue that passes its pair-level screen:**
+  - **A registered weight configuration on top of arm d:** "arm d's weight modified by the cue". A new R through the
+    weight export gate (as arm f), with a pinned manifest and consistency checks against the contour session's
+    stored readout. Geometry none; frozen regions.
+  - **Bundles** for the 60 train images through the Stage 0 gates.
+  - **ready/cue60.json:** for the α-gated cue, only the images it changes. An image whose weight equals arm d's bit for
+    bit reuses arm d's solve. SHA-256 here.
+- **Decision on the 60 (per cue):**
+  - pass if ΔS (cue − arm d, the d first-derivative 60 solves with amir_adnan_096 on 40k) < 0 with the paired 95% CI
+    excluding 0;
+  - and the guards and the tolerance rule against configuration 3 pass (stage kind weights: leak and the continuous
+    errors, margin 0.5).
+  - **Reported:** per scope (42, 38), per α tercile (< 4.70°, 4.70–7.20°, ≥ 7.20°), the ER_i / ER_m split, and with and
+    without taiwei_cui_075 (information).
+- **One exploratory val check, after every exploratory arm (cues and linking) is decided on train:**
+  - each passing arm alone and all passing arms combined, on the 20 val images; ready/exploreval.json (SHA-256 here);
+  - reported beside Stage 6 as exploratory, stating how many val looks there were (Stage 6 included);
+  - Stage 6's readout and configuration 3 from its stored 20k batch solves.
+  - **This replaces the per-arm val checks for the linking arms of 86bb008 / 00f2a1b:** a qualifying soft or hard link
+    arm joins this one check.
+- **My readings, registered:**
+  - **"All passing arms combined":** a weight cue changes the smoothness weight, a linking arm changes the groups, so a
+    cue and a linking arm combine in one bundle. Two cues combine by the min of their weights, the analogue of the
+    geometry min. If two linking arms pass, only the one with the lower train S enters the combination, since they
+    are alternative group maps of the same regions; this is stated.
+  - **The combination is not re-decided on train.** It is a val look, never selectable, like the information rows.
+  - **If no exploratory arm passes on train,** no exploreval.json is written.
