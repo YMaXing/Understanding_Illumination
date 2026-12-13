@@ -13020,3 +13020,9 @@ confirmation.
   rows.json `bcaf8293e61d7e124dbf`, tables.md `5d38672703cbc296ece2`, stage3_rank.json `0b3105119c028635f55a`,
   stage3_rank.md `d3614d034f1ab4842741`. Code: training/tools/pipeline_rank.py stage3.
 - **Nothing adopted.**
+- **Hand-off (after f494de3):**
+  - screen12 ready flags for d_soft_conf.g_{none, depth}.r_{cand, candlink}: manifests `6877562b…`, `b2a482f2…`,
+    `1b560981…`, `87a8bd21…`;
+  - **ready/stage4_combos.json**, SHA-256 `6fe655d2d756d553c121edf51b3f19822d1ac6af893dea74d4e47409883e500a`: 6
+    combinations (2 carried × frozen / cand / candlink). Frozen is reused; loss term first-derivative; 48 new solves.
+    Each combination's Stage 4 reference is its frozen-region solve.
