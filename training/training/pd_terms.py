@@ -559,9 +559,10 @@ def pad_pc(P, pc, Hp, Wp):
 
 
 def solve_conv(Pf: TermProblem, Pg: TermProblem, mode="bound", s=0.25, tol=PD.TOL, cap=200000, check_every=1000, x0=None,
-               ct0=None, stop=True, power_est=None):
+               ct0=None, stop=True, power_est=None, cont_factor=None):
     """GPU solve of any variant with the remedies. mode: "bound" (registered ‖K‖² bound), "power" (a), "pc" (b).
     x0 (2, H, W) / ct0 (R, 3) warm start (c, d); duals start at 0. stop=False runs to the cap (diagnosis).
+    cont_factor: on reaching tol at it_tol, keep (x, ct) there and continue the same run to cont_factor · it_tol.
     Returns x, ct (float64), it, it_tol (first check at gap ≤ tol), seconds, seconds_tol, compile_seconds, hist, steps."""
     info = dict(mode=mode, s=s, k=Pf.kscale, variant=Pf.variant, normK2_bound=Pf.normK2)
     if mode == "power":
@@ -601,6 +602,7 @@ def solve_conv(Pf: TermProblem, Pg: TermProblem, mode="bound", s=0.25, tol=PD.TO
     d64 = lambda t: None if t is None else t.to(torch.float64)
     t0 = time.time()
     it, G, hist, it_tol, sec_tol = 0, None, [], None, None
+    x_tol = ct_tol = None
     while it < cap:
         st = call(st)
         it += 1
@@ -610,9 +612,13 @@ def solve_conv(Pf: TermProblem, Pg: TermProblem, mode="bound", s=0.25, tol=PD.TO
             hist.append(dict(it=it, rel=G["rel"], NP=G["NP"], seconds=time.time() - t0))
             if G["rel"] <= tol and it_tol is None:
                 it_tol, sec_tol = it, time.time() - t0
-                if stop:
+                if cont_factor:
+                    xt, ctt, *_ = crop(*st)
+                    x_tol, ct_tol = d64(xt).clone(), d64(ctt).clone()
+                    cap = int(cont_factor * it_tol)
+                elif stop:
                     break
     torch.cuda.synchronize()
     xc, ctc, *_ = crop(*st)
     return dict(x=d64(xc), ct=d64(ctc), it=it, it_tol=it_tol, seconds=time.time() - t0, seconds_tol=sec_tol, compile_seconds=compile_s,
-                gap=G, hist=hist, converged=it_tol is not None, info=info)
+                gap=G, hist=hist, converged=it_tol is not None, info=info, x_tol=x_tol, ct_tol=ct_tol)

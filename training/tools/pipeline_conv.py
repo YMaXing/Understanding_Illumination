@@ -34,6 +34,8 @@ TERMS = ("hessian", "laplacian", "mix")
 CAP = 200000
 LEVEL_CAP = 50000
 TOL = 1e-3
+G = 0.0374725623221707          # amendment 5: the largest Stage 1 gap at stop (configuration 3, baskar_akilan_051)
+D_ID = "d_soft_conf.g_none.r_frozen"
 
 
 def _torch():
@@ -147,7 +149,7 @@ def run(case, var, combo, s, stop=True, cap=CAP, inp=None, keep_x=False, warm=No
     return rec
 
 
-def solve_inputs(inp, var, k, combo, s, stop=True, cap=CAP, warm=None, facs=(4, 2), keep_x=False, tol=TOL):
+def solve_inputs(inp, var, k, combo, s, stop=True, cap=CAP, warm=None, facs=(4, 2), keep_x=False, tol=TOL, cont_factor=None):
     """The registered remedies on one set of inputs (lI, n, w, regions, eligible; channels last). combo letters as above;
     warm: callable Pg -> (x0, ct0) or None."""
     torch = _torch()
@@ -179,7 +181,7 @@ def solve_inputs(inp, var, k, combo, s, stop=True, cap=CAP, warm=None, facs=(4, 
             xc, ctc, Pprev = r["x"], r["ct"], Pcg
             del Pcf
         x0, ct0 = carry(xc, ctc, Pprev, Pg)
-    r = PT.solve_conv(Pf, Pg, mode=mode, s=s_used, tol=tol, cap=cap, x0=x0, ct0=ct0, stop=stop)
+    r = PT.solve_conv(Pf, Pg, mode=mode, s=s_used, tol=tol, cap=cap, x0=x0, ct0=ct0, stop=stop, cont_factor=cont_factor)
     lev_s = sum(l["seconds"] for l in levels)
     rec.update(info={k_: v for k_, v in r["info"].items()}, it=r["it"], it_tol=r["it_tol"], converged=r["converged"], gap_final=r["gap"]["rel"],
                seconds=r["seconds"], seconds_tol=r["seconds_tol"], compile_seconds=r["compile_seconds"], levels=levels,
@@ -187,6 +189,7 @@ def solve_inputs(inp, var, k, combo, s, stop=True, cap=CAP, warm=None, facs=(4, 
                wall_seconds=time.time() - t_all, hist=r["hist"])
     if keep_x:
         rec["_x"], rec["_ct"], rec["_Pg"] = r["x"], r["ct"], Pg
+        rec["_x_tol"] = r.get("x_tol")
     del Pf
     torch.cuda.empty_cache()
     return rec
@@ -276,14 +279,14 @@ def cmd_checka(a):
     combo = set(FIXES[a.fix])
     d = OUT / "checka" / a.fix
     d.mkdir(parents=True, exist_ok=True)
-    res = dict(fix=a.fix, combo=FIXES[a.fix], stop_rule="gap <= 1e-3 or cap 20,000", per_image={})
+    res = dict(fix=a.fix, combo=FIXES[a.fix], stop_rule=f"gap <= G = {G} or cap 20,000 (amendment 5)", per_image={})
     for s in PS.PARITY_STEMS:
         li = CM.loss_inputs(str(PS.C3B), s)
         K, IO, cfg = CM.grader_modules()
         lI = IO.load_image(cfg, s, path=PS.CANON_IMG / s / "images" / f"{s}.tif")["lI"]
         inp = dict(lI=lI, n=li["n"], w=li["w"], regions=li["regions"], eligible=li["eligible"])
         warm = stored_warm(PS.RUNS / "parity" / s / f"{s}_optimum.npz") if "c" in combo else None
-        rec = solve_inputs(inp, "first", 1.0, combo, 1.0, stop=True, cap=PS.FROZEN_CAP, warm=warm, keep_x=True)
+        rec = solve_inputs(inp, "first", 1.0, combo, 1.0, stop=True, cap=PS.FROZEN_CAP, warm=warm, keep_x=True, tol=G)
         x = rec["_x"].float().cpu().numpy()
         np.savez_compressed(d / f"{s}.npz", x=x)
         L1 = log_L_of(x, li["n"])
@@ -314,38 +317,116 @@ def cmd_checka_grade(a):
 
 def cmd_checkb(a):
     """Check (b) on acharya_mrudula_101 (configuration 3's weight): each second-derivative term under the fix, cold
-    (the fix without c) against warm (Stage 1 configuration-3 solution); if the cold start misses the gap within the
-    cap, two warm starts instead: configuration 3's and arm d's Stage 1 first-derivative solutions (amendment 4, item 4)."""
+    (the fix without c) against warm (Stage 1 configuration-3 solution), each to gap <= G or 200k; if the cold start
+    misses G, configuration 3's against arm d's Stage 1 solution as two warm starts. Solutions saved for flips."""
     combo = set(FIXES[a.fix])
     case = IMAGES[0]
     inp = inputs_of(case)
-    li_n = inp["n"]
     d = OUT / "checkb" / a.fix
     d.mkdir(parents=True, exist_ok=True)
-    res = dict(fix=a.fix, case=case, per_term={})
+    res = dict(fix=a.fix, case=case, tol=G, per_term={})
     w_c3 = stored_warm(PS.RUNS / C3_ID / case / f"{case}_optimum.npz")
-    w_d = stored_warm(PS.RUNS / "d_soft_conf.g_none.r_frozen" / case / f"{case}_optimum.npz")
+    w_d = stored_warm(PS.RUNS / D_ID / case / f"{case}_optimum.npz")
     for var in a.terms:
         k = k_of(case, var)
         out = {}
-        cold = solve_inputs(inp, var, k, combo - {"c"}, 1.0, stop=True, cap=CAP, warm=None, keep_x=True)
-        warm = solve_inputs(inp, var, k, combo | {"c"}, 1.0, stop=True, cap=CAP, warm=w_c3, keep_x=True)
-        out["cold"] = dict(it=cold["it"], it_tol=cold["it_tol"], gap=cold["gap_final"], levels=cold["levels"])
-        out["warm_c3"] = dict(it=warm["it"], it_tol=warm["it_tol"], gap=warm["gap_final"], levels=warm["levels"])
-        if cold["converged"]:
-            A, B, how = cold, warm, "cold vs warm (configuration 3)"
+        sols = {}
+        for nm, cmb, wf in (("cold", combo - {"c"}, None), ("warm_c3", combo | {"c"}, w_c3)):
+            r = solve_inputs(inp, var, k, cmb, 1.0, stop=True, cap=CAP, warm=wf, keep_x=True, tol=G)
+            out[nm] = dict(it=r["it"], it_tol=r["it_tol"], gap=r["gap_final"], converged=r["converged"])
+            sols[nm] = r["_x"].float().cpu().numpy()
+        if not out["cold"]["converged"]:
+            r = solve_inputs(inp, var, k, combo | {"c"}, 1.0, stop=True, cap=CAP, warm=w_d, keep_x=True, tol=G)
+            out["warm_d"] = dict(it=r["it"], it_tol=r["it_tol"], gap=r["gap_final"], converged=r["converged"])
+            sols["warm_d"] = r["_x"].float().cpu().numpy()
+            A, B = "warm_d", "warm_c3"
         else:
-            wd = solve_inputs(inp, var, k, combo | {"c"}, 1.0, stop=True, cap=CAP, warm=w_d, keep_x=True)
-            out["warm_d"] = dict(it=wd["it"], it_tol=wd["it_tol"], gap=wd["gap_final"], levels=wd["levels"])
-            A, B, how = wd, warm, "warm (arm d) vs warm (configuration 3): the cold start missed the gap"
-        dl = np.abs(log_L_of(A["_x"].cpu().numpy(), li_n) - log_L_of(B["_x"].cpu().numpy(), li_n))
-        out.update(compared=how, both_converged=bool(A["converged"] and B["converged"]), log_L_max_abs=float(dl.max()),
+            A, B = "cold", "warm_c3"
+        for nm, x in sols.items():
+            np.savez_compressed(d / f"{case}__{var}__{nm}.npz", x=x)
+        dl = np.abs(log_L_of(sols[A], inp["n"]) - log_L_of(sols[B], inp["n"]))
+        out.update(compared=[A, B], both_converged=bool(out[A]["converged"] and out[B]["converged"]), log_L_max_abs=float(dl.max()),
                    log_L_p999=float(np.quantile(dl, 0.999)), log_L_median=float(np.median(dl)))
-        out["pass"] = bool(out["both_converged"] and out["log_L_max_abs"] <= 1e-3)
         res["per_term"][var] = out
-        print(var, {k_: v for k_, v in out.items() if k_ not in ("cold", "warm_c3", "warm_d")}, flush=True)
-    res["pass"] = all(v["pass"] for v in res["per_term"].values())
-    (d / "checkb.json").write_text(json.dumps(res, indent=1, default=float))
+        print(var, out, flush=True)
+    (d / "checkb_solve.json").write_text(json.dumps(res, indent=1, default=float))
+
+
+def cmd_stability(a):
+    """Grade stability (amendment 5): arm d's weight on the two diagnosis images; each second-derivative term under the
+    fix, warm from arm d's Stage 1 solution, stopped at gap <= G (it_G) and continued to 2 · it_G."""
+    combo = set(FIXES[a.fix])
+    d = OUT / "stability" / a.fix
+    d.mkdir(parents=True, exist_ok=True)
+    res = dict(fix=a.fix, weight=D_ID, tol=G, per={})
+    for case in IMAGES:
+        li = CM.loss_inputs(str(PS.PS_BUNDLES / D_ID), case)
+        K, IO, cfg = CM.grader_modules()
+        lI = IO.load_image(cfg, case, path=PS.CANON_IMG / case / "images" / f"{case}.tif")["lI"]
+        inp = dict(lI=lI, n=li["n"], w=li["w"], regions=li["regions"], eligible=li["eligible"])
+        wf = stored_warm(PS.RUNS / D_ID / case / f"{case}_optimum.npz")
+        for var in a.terms:
+            k = k_of(case, var)
+            r = solve_inputs(inp, var, k, combo, 1.0, stop=False, cap=CAP, warm=wf, keep_x=True, tol=G, cont_factor=2)
+            if r["_x_tol"] is None:
+                res["per"][f"{case}__{var}"] = dict(it_G=None, note="gap <= G not reached within 200k")
+                continue
+            xs, x2 = r["_x_tol"].float().cpu().numpy(), r["_x"].float().cpu().numpy()
+            np.savez_compressed(d / f"{case}__{var}__stop.npz", x=xs)
+            np.savez_compressed(d / f"{case}__{var}__double.npz", x=x2)
+            dl = np.abs(log_L_of(xs, inp["n"]) - log_L_of(x2, inp["n"]))
+            res["per"][f"{case}__{var}"] = dict(it_G=r["it_tol"], it_end=r["it"], gap_end=r["gap_final"], k=k, log_L_max_abs=float(dl.max()),
+                                                log_L_p999=float(np.quantile(dl, 0.999)))
+            print(case, var, res["per"][f"{case}__{var}"], flush=True)
+    (d / "stability_solve.json").write_text(json.dumps(res, indent=1, default=float))
+
+
+def flips(pairs, bundle_id):
+    """pairs: list of (stem, npz_A, npz_B). Grades A and B (train grader, τ 0.10 and 0.30, pairs used in the loss left
+    out; n from bundle_id) and counts pass/fail flips among pairs eligible in both, per comparison."""
+    import phase7l as P7
+    import phase7m_L as ML
+    graders = {}
+    out = {}
+    for stem, fa, fb in pairs:
+        if stem not in graders:
+            graders[stem] = P7.grader("train", PS.TAUS, images=[stem])
+        g = graders[stem]
+        n = ML.read(PS.PS_BUNDLES / bundle_id, stem)["n"].astype(np.float64)
+        rows = []
+        for f in (fa, fb):
+            x = np.load(f)["x"].astype(np.float64)
+            res = g.grade({stem: g.log_I[stem] - (x[0][..., None] * n + x[1][..., None] * PS.G3)})
+            rows.append({p["rec"]["id"]: p for p in res["pairs"] if not p["rec"]["used_in_loss"] and p["rec"]["image"] == stem})
+        A, B = rows
+        rec = {}
+        for t in PS.TAUS:
+            el = [i for i in A if i in B and not P7.J(A[i], t)["exclusions"] and not P7.J(B[i], t)["exclusions"]]
+            fl = [i for i in el if bool(P7.J(A[i], t)["pass_wide"]) != bool(P7.J(B[i], t)["pass_wide"])]
+            rec[f"{t:.2f}"] = dict(eligible_both=len(el), changed=len(fl), share=len(fl) / len(el) if el else None,
+                                  eligibility_changed=sum(1 for i in A if i in B and bool(P7.J(A[i], t)["exclusions"]) != bool(P7.J(B[i], t)["exclusions"])))
+        out[f"{stem}|{Path(fa).name}|{Path(fb).name}"] = rec
+    return out
+
+
+def cmd_flips(a):
+    """Grader env: flips for check (a), check (b) and grade stability, from their saved solutions."""
+    res = {}
+    if a.what in ("checka", "all"):
+        d = OUT / "checka" / a.fix
+        res["checka"] = flips([(s, d / f"{s}.npz", PS.SNAP / f"{s}.npz") for s in PS.PARITY_STEMS], C3_ID)
+    if a.what in ("checkb", "all"):
+        d = OUT / "checkb" / a.fix
+        sv = json.loads((d / "checkb_solve.json").read_text())
+        res["checkb"] = flips([(sv["case"], d / f"{sv['case']}__{v}__{o['compared'][0]}.npz", d / f"{sv['case']}__{v}__{o['compared'][1]}.npz")
+                               for v, o in sv["per_term"].items()], C3_ID)
+    if a.what in ("stability", "all"):
+        d = OUT / "stability" / a.fix
+        sv = json.loads((d / "stability_solve.json").read_text())
+        res["stability"] = flips([(k.split("__")[0], d / f"{k}__stop.npz", d / f"{k}__double.npz") for k, v in sv["per"].items() if v.get("it_G")], D_ID)
+    f = OUT / f"flips_{a.fix}_{a.what}.json"
+    f.write_text(json.dumps(res, indent=1, default=float))
+    print(json.dumps(res, indent=1, default=float))
 
 
 def cmd_plot(a):
@@ -389,12 +470,14 @@ def main():
     p.add_argument("--tag")
     p.add_argument("--force", action="store_true")
     sub.add_parser("plot")
-    for nm in ("checka", "checka-grade", "checkb"):
+    for nm in ("checka", "checka-grade", "checkb", "stability", "flips"):
         p = sub.add_parser(nm)
         p.add_argument("--fix", required=True, choices=sorted(FIXES))
         p.add_argument("--terms", nargs="+", default=list(TERMS))
+        p.add_argument("--what", default="all", choices=["checka", "checkb", "stability", "all"])
     a = ap.parse_args()
-    dict(stops=cmd_stops, diag=cmd_diag, remedy=cmd_remedy, plot=cmd_plot, checka=cmd_checka, checkb=cmd_checkb,
+    dict(stops=cmd_stops, diag=cmd_diag, remedy=cmd_remedy, plot=cmd_plot, checka=cmd_checka, checkb=cmd_checkb, stability=cmd_stability,
+         flips=cmd_flips,
          **{"checka-grade": cmd_checka_grade})[a.cmd](a)
 
 
