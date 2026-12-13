@@ -13390,3 +13390,55 @@ confirmation.
   report.md `fb42d2d34c592fa69e89`, summary.json `e6b0cd3d09309956a6c0`. RULE.md prefixes: v2_frozen
   `f0c186e4af183d3c7003`, v2b_cand `3f39d8ba4dd638751691`.
 - **Code:** training/tools/variant_forensics.py, link_lists.py.
+
+## 2026-12-13: Absorption hypothesis does not hold (failing m sides are not mostly lowered); size-capped V2 maps written per the registered fallback; the caps do not prevent the harm (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Registration:** METRICS.md "Absorption check and a lift-only merge guard" (b567926), before computing. Train only.
+  No bundle, no solve.
+- **1. Check** (the twelve variants' solves on the 12):
+  - **Levels:** P95 of channel-mean log R in arm d's solve on the variant's base regions (frozen or candidate),
+    member vs merged group; ±0.1.
+  - **Newly failing m (moved side):** 438 of the 454 cases have a base region and group (16 have no eligible pixel in
+    the patch). 418 are in merged groups: **lowered 131 (31 %)**, lifted 156 (37 %), unchanged 131; not merged 20.
+    - The lowered members are tiny: median area share of their merged group 1.4 % (P75 4.8 %).
+  - **Newly passing d (moved side):** 155 of 156 are in merged groups: **lifted 95 (61 %)**, lowered 2 (1 %),
+    unchanged 58.
+  - **The hypothesis does not hold:** the d half does, but failing m cases are not mostly on lowered members. By
+    variant, lowered m cases are 3–16 of 25–39.
+  - So the lift-only guard (step 2) was **not built**, and the size cap (step 3) was.
+- **What does separate helpful from harmful merges** (forensics groups on the 12; 38 helpful, 221 harmful
+  (variant, group) cells):
+  - **size, moderately:** pixels AUC 0.71 (medians 43,257 harmful vs 18,871 helpful), base regions AUC 0.67 (15 vs
+    9);
+  - **the moved member's area share:** median 8.5 % for failing m vs 14.3 % for passing d;
+  - **not brightness:** in-group brightness IQR AUC 0.48, member brightness spread AUC 0.47.
+  - Nothing measured separates them cleanly.
+- **3. Size-capped maps:** N = 14 and 35 (P75 and P90 of the helpful groups' base-region counts).
+  - **Linkage:** carried out step by step (Lance–Williams average update); a merge whose union would exceed N base
+    regions is refused. Without the cap the procedure reproduces v2_frozen and v2b_cand exactly on all 60.
+  - **Results on the 60:**
+
+    | variant | merged groups; regions median / P90 / max | refused | accuracy i / m / d | est. Δsplit / Δlong-range vs frozen | m in one group | diff-material d (of 40) | harmful (12): unmerged / no longer lowered / moved side's group regions | helpful d kept |
+    |---|---|---|---|---|---|---|---|---|
+    | v2_frozen (unguarded) | 1,314; 5 / 17 / 123 | – | 84.5 / 63.6 / 51.1 | +0.04 / −3.61 | 560 | 11 | – / – / 12 | 2 / 2 |
+    | **v2_frozen cap 14** | 1,532; 6 / 13 / 14 | 832 | 84.3 / 63.5 / 49.8 | +0.13 / −3.04 | 562 | 11 | 0/30 / 1/13 / 12 | 2 / 2 |
+    | **v2_frozen cap 35** | 1,329; 5 / 18 / 35 | 43 | 84.5 / 63.6 / 51.1 | +0.05 / −3.61 | 560 | 11 | 0/30 / 0/13 / 12 | 2 / 2 |
+    | v2b_cand (unguarded) | 1,308; 7 / 18 / 87 | – | 82.6 / 68.7 / 51.1 | −0.60 / −3.61 | 481 | 9 | – / – / 13 | 2 / 2 |
+    | **v2b_cand cap 14** | 1,573; 8 / 13 / 14 | 1,048 | 82.7 / 69.1 / 48.9 | −0.70 / −2.66 | 475 | 9 | 0/35 / 0/4 / 9 | 2 / 2 |
+    | **v2b_cand cap 35** | 1,325; 7 / 19 / 35 | 47 | 82.6 / 68.7 / 51.0 | −0.60 / −3.54 | 481 | 9 | 0/35 / 0/4 / 13 | 2 / 2 |
+
+  - **Reading:**
+    - The caps only split the few very large groups.
+    - No harmful case on the 12 leaves its merged group (the harmful groups have a median 12–13 regions, under or
+      near N).
+    - m merges barely change (−6 to +2).
+    - Cap 14 gives up part of the long-range gain (−3.61 → −3.04 / −2.66).
+    - The helpful d merges kept are 2 of 2: only 2 newly passing d pairs are joined by these two variants on the 12.
+- **Manifest SHA-256** (group_maps/<variant>/; 60 npz each, RULE.md and manifest.json):
+  - v2_frozen_c0.10_a200_g0.7_cap14 `26ca76a191908c21f9899659102338382035ea1e4915a42312363534f914c141`
+  - v2_frozen_c0.10_a200_g0.7_cap35 `5778e8c48514a901b044c19767b9686a3666127d008fb13afa6da8f01dee5a7e`
+  - v2b_cand_c0.10_a200_g0.7_cap14 `b7e078c37c5d620f839a1408f0ab340347ac653dd017626234df90e1aace10fd`
+  - v2b_cand_c0.10_a200_g0.7_cap35 `48cc3f8894575e6aba8e4e38e4275de4d7969771bd62a9a57273e1761a7d7d15`
+- **Outputs** (training/outputs/absorption/; SHA-256 prefixes): check.json `704bf736bd69bc516d73`, check.md
+  `1c0f5676a0ddc06de85e`, cap.json `6eaaf613fd6cc492184b`, cap.md `6c10d2834c70c3b41584`.
+- **Code:** training/tools/absorption.py.
