@@ -13442,3 +13442,62 @@ confirmation.
     reusable. This session has not opened or graded them.
 - **Confirmation:** ΔS < 0 with the CI excluding 0 on val without 084; the rest reported beside, as registered. Evaluated
   when the solves land, committed, then stop.
+
+## 2026-12-13: Ceiling contour on arm d fails its bar (train net +1.72 [−0.31, +3.98]); the contour ratio test fails its sizing bar (9.4% < 20%), not built (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Ceiling contour on arm d, and a contour ratio test", committed 56f068f before any
+  labelled computation. Branch contour-on-d (worktree ../codebase-contour-d), cut from pipeline-study dc1959b.
+  - Train only (60). No val image or val grade, no GPU.
+  - Code: illumination_edge/contour_on_d.py.
+- **Checks:**
+  - d's pair relaxations equal the Stage 3 pre-screen's stored values on all 4,653 train i / m / b pairs (max |diff| 0);
+  - R_f ≤ R_b everywhere (max(R_f − R_b) = 0);
+  - every R file, m1 mask and dense-centre file matched its manifest.
+- **Fix before reading any result:** the first run's task 2 shares used a numerator not restricted to the denominator's
+  pairs, so they read above 100%. The counts were right, and task 1 was unaffected. The numerator was fixed and the run
+  repeated. The numbers below are from the second run.
+- **Task 1, d + ceiling contour against d alone** (R_d set to 0 where f's subtraction lowers the candidate's R; relaxed
+  at ≥ 0.5):
+
+  | scope | caught m (n, % of m) | lost i (n, % of i) | net, points [95% CI] |
+  |---|---|---|---|
+  | train (60) | 95, 4.80 | 70, 3.08 | **+1.72 [−0.31, +3.98]** |
+  | the 42 (32) | 71, 4.63 | 53, 3.51 | +1.12 [−1.28, +3.73] |
+  | the 38 (28) | 24, 5.38 | 17, 2.23 | +3.16 [−0.61, +6.94] |
+  | α low (17) | 48, 9.11 | 24, 3.34 | +5.77 [+1.85, +10.77] |
+  | α mid (21) | 19, 3.11 | 30, 4.46 | −1.35 [−4.28, +1.38] |
+  | α high (22) | 28, 3.33 | 16, 1.81 | +1.52 [−1.15, +4.71] |
+
+  - **AUC** (i vs m): d 0.8583, d + f 0.8614, Δ +0.0030 [−0.0100, +0.0185].
+  - **m false relaxation at d's own i recall** (88.0%): d 33.43%, d + f 32.58%, Δ −0.86 [−3.39, +3.60] points.
+  - Caught m are 14.4% [10.0, 18.5] of the 662 m pairs d relaxes. 19 b pairs are newly unrelaxed.
+  - **Bar (train net > 0, CI excluding 0): fails.** No combined-weight code or bundle is written for the evaluation
+    session.
+  - **Why** (the first two bullets are information, not registered readouts):
+    - **The removal is barely selective at pair level.** f's removal mask reaches the segment of 196 of d's 662 relaxed
+      m pairs, and of 221 of its 2,003 relaxed i pairs. It fully unrelaxes 95 of those m pairs and 70 of those i pairs.
+    - **i pairs are much more numerous,** so the 70 lost i cost 3.1 points of i recall against 4.8 points of m caught.
+    - **The ranking does not improve.** ΔAUC and the matched m false relaxation both have CIs spanning 0. The
+      combination mostly moves d along its own operating curve rather than past it.
+    - **Only α low clears 0** (+5.8 [+1.9, +10.8]). α mid is negative, and that tercile drives the train CI below 0.
+      This split is information only; the bar is on train.
+- **Task 2, sizing** (d-relaxed k = 7 centres linked into curves; crossings of B = candidate m1 ∪ frozen region
+  boundary; pair within 3 px of a crossing curve, crossing within 50 px):
+
+  | scope | wrongly relaxed m on a crossing curve | d-relaxed i on a crossing curve |
+  |---|---|---|
+  | train | **62 of 662, 9.4% [4.0, 14.4]** | 11.9% [9.1, 15.2] |
+  | the 42 / the 38 | 10.1% [2.7, 16.7] / 7.4% [3.0, 11.6] | 12.6% / 10.4% |
+  | α low / mid / high | 15.1% / 3.4% / 6.5% | 10.6% / 11.7% / 13.1% |
+
+  - **Bar (≥ 20% on train): fails**, with even the CI's upper bound below 20%. The ratio test was not built.
+    `contour_on_d.py test` refuses.
+  - **Where it falls short** (information):
+    - 58.9% of the wrongly relaxed m lie on a linked d-relaxed curve, against 88.8% of the relaxed i;
+    - of 6,397 boundary sites on curves, only 1,060 are crossings (transverse and two-sided);
+    - median 12 crossings per image.
+- **Outputs** (illumination_edge/outputs/contour_on_d/, git-ignored; SHA-256): results.json `a6c85d996d15034370bacc99383c7e4463e6a20cf7b2ebb64bdd81aa32f895e4`,
+  rows.json `781bea4fad75da9aa3183b6dd1347fc8c53971bfb27fef7dfaa82251c1f946c8`, tables.md
+  `6c99ec81ab71dbacbe136adef9a4064643792dfed267e15b58c072c7139ca314`, info.json
+  `25bab763e096162b8ab429b83856e7b728b2999fbe346321cf714e2b56aab04a`; geometry/ (60 × npz + json, label-free).
+- **Nothing adopted.**
