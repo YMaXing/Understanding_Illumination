@@ -13309,3 +13309,19 @@ confirmation.
   rows.json `9acfe00b37015801d2e9`, tables.md `1db44b3b0ca58196624b`, stage4_rank.json `a0097bec99c1cce0cbb6`,
   stage4_rank.md `6491c839752cf7f99bd6`.
 - No val grade read. Nothing adopted.
+
+## 2026-12-13: Pipeline study, B addition: two late region variants (V2 with one ISD per image, on candidate regions, δχ 0.10 and 0.15) (owner; REGISTRATION, before building or solving them and before any variant result; branch pipeline-study)
+
+- **Variants (owner):** V2 with one ISD per image, on candidate regions, at δχ 0.10 and δχ 0.15. Group maps by the
+  reflection session (reflection-sizing ae61284, tools/chroma_v2b.py):
+  - v2b_cand_c0.10_a200_g0.7, manifest.json SHA-256
+    `6f5b89f77bc8cfdc433921e6b60762e1bb6bc83963ac75b7fc24d4bf619b03e8`;
+  - v2b_cand_c0.15_a200_g0.7, `914052d56ab038dc56b8fff871084372019e153b55a53b462247f3bbb75d59ef`.
+  - Both files match their pins (checked at 12:22). Added to region_variants_pins.json.
+- **Built like the other ten** (same gates, all 60 train images; bundle ids d_soft_conf.g_none.r_<variant>).
+  regionvars12.json was already written, so **ready/regionvars12_late.json** holds these two on the 12 screening
+  images, with its SHA-256 here.
+- **Screened under the same rule against frozen** (the Stage 4 rule; guards against configuration 3).
+- **The carry to the 60 is decided only after all twelve variants are evaluated** (the ten plus these two).
+- **Proxy and guard beside the actual** (reflection ae61284; est. Δsplit / Δlong-range against frozen;
+  different-material d pairs in one group, of 40): v2b c0.10 −0.60 / −3.61, 9; v2b c0.15 −0.59 / −4.62, 9.

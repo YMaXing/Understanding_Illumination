@@ -162,7 +162,7 @@ PROXY = {  # reflection-sizing 541a234 (DECISIONS): est. dsplit / dlong-range vs
     "v1_cand_c0.10_a200": (-0.19, -6.52, 13), "v1_cand_c0.08_a50": (-0.53, -4.68, 10), "v2_cand_c0.10_a200_g0.7": (-0.81, -2.91, 8),
     "v2_frozen_c0.10_a200_g0.7": (0.04, -3.61, 11), "v3_frozen_tier2_c0.06_a200": (0.26, -3.73, 13), "split_cand_far0.15": (-0.68, -2.85, 8),
     "split_cand_far0.20": (-0.70, -3.04, 8), "split_frozen_far0.15": (0.12, -3.92, 10), "split_frozen_far0.20": (0.03, -4.36, 11),
-    "v4_frozen": (0.39, -4.74, 11), "cand": (None, None, 6), "candlink": (-0.55, -2.78, 10), "frozen": (None, None, 8)}
+    "v4_frozen": (0.39, -4.74, 11), "v2b_cand_c0.10_a200_g0.7": (-0.60, -3.61, 9), "v2b_cand_c0.15_a200_g0.7": (-0.59, -4.62, 9), "cand": (None, None, 6), "candlink": (-0.55, -2.78, 10), "frozen": (None, None, 8)}
 
 
 def variants(ev, ref, arms, carry_rule=True):
