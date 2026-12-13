@@ -12595,6 +12595,40 @@ confirmation.
 - **Outputs** (edge_pipeline/outputs/pipeline_study/geom_prescreen/; SHA-256 prefixes): results.json
   `e08f5801874140cb9440`, tables.md `5fdd8597f2ff11eb5789`, pair_values.npz `6a44419005c26eb02ae2`, pair_meta.json
   `f3f13c902b96f2675db3`.
+
+## 2026-12-12: Pipeline study, amendment before Stage 2: the reference grade drift D, and Stage 2 ranks solves at gap ≤ G (owner; REGISTRATION, before D is computed and before Stage 2 runs; branch pipeline-study)
+
+- **Why (owner):** the first-derivative term never reached the 1e-3 bar. The Stage 1 solves stopped at the 20k cap on
+  11–12 of 12 images (gap about 0.4–0.5 %). The 1e-3 rule of the hand-off (7c7e506) would compare Stage 2's terms
+  against a bar the reference itself does not meet.
+- **1. D, the reference grade drift:**
+  - **What:** configuration 3's 20k solves (Part M batch_cfg3: training/outputs/phase7m/M/batch_cfg3/<stem>/
+    <stem>_optimum.npz) against its cached 40k-cap solves (e2e_cfg3/<stem>/<stem>_optimum.npz). These are the folders
+    the report session named in its amendment on report-assets (be28ee1).
+  - **Images:** the 60 train images.
+  - **Same loss inputs (checked before registration, label-free):** the two folders' bundles are array-equal in w,
+    isd, group_ids and the band / sky / saturated / small masks on all 60. Only the provenance meta (and so the
+    content hash) differs, so D isolates the cap.
+  - **Readout** (pipeline_eval.py, the grader at τ 0.10 and 0.30, widened rule, pairs not used_in_loss):
+    - **graded pairs changed:** pairs whose call (fail or pass) differs between the two, among pairs eligible in
+      both (eligibility is image-only), at τ 0.30 and 0.10, in total and per image, by kind;
+    - **ΔS** = S(40k) − S(20k) on the 60, with the paired image-bootstrap CI (2000, rng 0); per scope (the 42, the 38)
+      beside it;
+    - **information:** the same between the stored 20k snapshot (iters_cfg3/cap_20000, the re-rank's reference) and
+      batch_cfg3.
+  - Committed when computed.
+- **2. Hand-off amended (replaces the 1e-3 rule of 7c7e506 for Stage 2):**
+  - **G** = the largest gap at stop among the 72 Stage 1 solves (6 arms × screen12), as the GPU session registers it.
+    My own read of the 72 solve records gives max gap_rel 0.0375 (a_cfg3 on baskar_akilan_051; 2 of 72 converged).
+    The GPU session's registered G is used; a mismatch is reported.
+  - **A Stage 2 solve is ranked if its gap at stop ≤ G.** Solves above G are reported with their gap and are not
+    ranked.
+  - **First-derivative solves** reuse Stage 1 and count by definition. They are ranked with the Stage 2 terms. This
+    replaces my earlier reading (7c7e506) that kept them out.
+  - **My reading, kept:** S needs a configuration's whole image set. A configuration (term × weight) is ranked if all
+    12 of its solves are ≤ G. One with any solve above G is reported per image with its gaps and not ranked.
+  - The rest of the hand-off stands: rank by S, stage rule (top two, a third within 0.5), guards against
+    configuration 3 under the tolerance rule (stage kind weights), commit, stop.
 - **Outputs** (<Project>/pipeline_study/eval/; SHA-256 prefixes):
   - stage1/: results.json `f7be5b4edf2b248c443b`, rows.json `05e103707f0e020abc98`, tables.md `c0eadc1e84206eb9fd23`,
     panels/taiwei_cui_075.png `caf582ec773c11b362e8`;
