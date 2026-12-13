@@ -12357,3 +12357,47 @@ confirmation.
   research session's masks and stored readout, and on label-free maps.
 - Arm f is therefore an addition after Stage 1's registration (ad1b70e) and after Stage 1 solving had begun, but before
   any Stage 1 result was evaluated.
+
+## 2026-12-12: Pipeline study, Stage 0: bundles, manifests and ready flags written for the screening set and all 80; the evaluation tool reproduces Part L2's rows (STAGE 0 OUTPUTS; branch pipeline-study)
+
+- **Order, as registered:**
+  - The screening bundles for arms a–e (geometry none, regions frozen) were built and read back by the training repo's
+    readers, and the registration was committed (ad1b70e). Only then were ready/<id>__screen12 and __panel4 written.
+  - Then all 60 arm × geometry × region bundle ids for all 80 images: 4,800 bundles (4,725 new and 75 kept), 7
+    workers, 35 min.
+  - Then arm f (after its addendum, 6ade659): bundle id ceiling_contour_weight, with __screen, __panel4 and __all80.
+- **Checks at write time (every bundle):**
+  - the content hash is recomputed with bundle_reader and the bundle is read back with the env hash checked;
+  - the R file passes the export gate;
+  - the geometry file is the configuration-3 bundle's input;
+  - candlink files match manifest_winner `fb901154…`.
+  - a_cfg3.g_none.r_frozen's arrays equal the canonical configuration-3 bundle's bit for bit on all 80.
+- **Load check with the training readers** (training env, 10 bundles): training.common.loss_inputs (e2e_solve's call,
+  with an absolute bundle folder) and training.matinputs.read accept them and return the same w.
+  - Mean w on taiwei_cui_075 / amir_adnan_071: a 0.811 / 0.838, b 0.877 / 0.910, c 0.876 / 0.912, d 0.884 / 0.918,
+    e 0.965 / 0.977.
+  - Arms c and d never reach the floor (min w 0.052–0.064).
+- **Ready flags:** 128, every manifest's SHA-256 verified against its flag. The index is
+  edge_pipeline/outputs/pipeline_study/ready_index.json, SHA-256
+  `ba30019cdb4491197da5cddd2dc579db646dac56d79be3fc1d4d7a5bf576c025`.
+  - Screening flags (manifest SHA-256 prefixes):
+    - a_cfg3 `1960d66c1f6928fe`;
+    - b_disc_cand `03d8332fe0ba922e`;
+    - c_disc_conf `e139f20d3078c927`;
+    - d_soft_conf `e3bd5bf57c354d6e`;
+    - e_sobel_cont `7c71a65269d30a8b`;
+    - ceiling_contour_weight `1a32dc389ddce34d`.
+  - 61 bundle ids × all80 and × panel4. Bundles take 45 GB on F: (503 GB free before).
+- **Shared README:** <Project>/pipeline_study/README.md (layout, e2e_solve call, the exclusion).
+- **The evaluation tool** (training/tools/pipeline_eval.py, grader env), tested on configuration 3's stored outputs
+  (e2e_cfg3, cap 40,000) for taiwei_cui_075 and amir_adnan_071, against configuration 3's 20k snapshot:
+  - it runs end to end in 18 s: grading, the log L check, scopes, paired CIs and a panel;
+  - **reproduction:** the 20k snapshot's rows (eligible and fail at τ 0.10 and 0.30) equal Part L2's stored base rows
+    on all 174 pairs of the two images;
+  - the 40k stored outputs differ from them on one pair at τ 0.10 (amir_adnan_071): ΔS 0.00, ΔSplit 0.10 +0.009.
+  - Outputs: edge_pipeline/outputs/pipeline_study/eval_test/: results.json `1e8756b745a21816f844`, rows.json
+    `476f07bf2cc0f928567e`, tables.md `b47bad1c9bcbe2d3d564`, panels/taiwei_cui_075.png `65bcd4e192ddcfaca892`.
+- **Code changes since the registration commit** (6ade659):
+  - pipeline_bundles: arm f's bundle-id alias and a --flag-set name;
+  - pipeline_eval: refuses the excluded region bundles and finds the "__screen" manifest for screen12.
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the solver and the optimum are untouched.
