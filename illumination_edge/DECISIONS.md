@@ -10241,3 +10241,16 @@ confirmation.
     files appeared (linkfix12, linkfix60, cue60, exploreval). A job never interrupts another.
   - **Checks:** amendment 10's "solvable as specified" checks apply.
   - **After each:** a SHA-256 list is committed and a report sent.
+- **linkfix12, conditions verified while Stage 6's d + mix ran:**
+  - **The ready file exists:** `ready/linkfix12.json`, SHA-256
+    `e7f95b8337208ab5c73a0c753d4e6c1cfb2f89845a1d6783c9f06d86a3267f6a`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study 3dc7ee9; its registration 00f2a1b).
+  - **4 variants,** first derivative, screen12, 48 solves.
+  - **Every variant is solvable as specified:** manifest, flag and file SHA-256 equal; stems equal screen12's;
+    geometry none; a clean harness read; at most 54 eligible regions.
+  - **Arm files:**
+    - v2_frozen_c0.10_a200_g0.7_cap14 `d8a310a145e7316e36af55a441053f32f36c65f76e5add3a8f5b8dc71418937d`;
+    - v2_frozen_c0.10_a200_g0.7_cap35 `dccfe27d0eb4f026fc148c235b425568d20590f5a78d11fe2931340e4fbf2caa`;
+    - v2b_cand_c0.10_a200_g0.7_cap14 `9efd977a034aa5c41f3b061eb49c34075086efc1c7b6d76fb2fb3bc4358b84c9`;
+    - v2b_cand_c0.10_a200_g0.7_cap35 `8a2c48cb52c2a87634026242418cd3c76f2831874c647f7ca0d27dafe6f7bb75`.
+  - **Run:** after Stage 6's driver ends, concurrency 1.
