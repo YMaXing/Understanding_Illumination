@@ -13285,3 +13285,54 @@ confirmation.
   0 %).
 - Step 4 therefore adds **t = 0.15 and 0.20** to the registered {0.3, 0.5, 0.7, 1.0}. Stated before step 4 was
   computed.
+
+## 2026-12-13: Iterative linking, CPU part: a first-pass R gate cannot tell the links linking needs from the harmful ones; the anchor-aware proxy does not validate, so no group maps (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Registration:** METRICS.md "Iterative linking, CPU part" (eb58c45). Gate values were added before step 4
+  (cda6ff0). Train only, and every rows.json was filtered to train at load. No bundle, no solve, no group map.
+- **Check:** the twelve solved variant bundles' group_ids equal group_maps/ on all 12 images.
+- **Step 1:** per-region first-pass level R̄ (median channel-mean log R over interior valid pixels; arm d frozen
+  solve) for frozen and candidate regions on the 60.
+- **Step 2, |ΔR̄| between the two regions:**
+
+  | group | n | median | share ≤ 0.3 | ≤ 1.0 |
+  |---|---|---|---|---|
+  | same-material d split, **failing** | 154 | **0.548** | 14 % | 85 % |
+  | same-material d split, passing | 213 | 0.131 | 92 % | 100 % |
+  | m across adjacent regions | 799 | 0.549 | 29 % | 78 % |
+  | different-material d | 31 | 0.371 | 42 % | 77 % |
+  | variant links joining a same-material d pair (12) | 187 | 0.154 | 76 % | 95 % |
+  | variant links with a newly failing m pair (12) | 17 | **0.215** | 88 % | 100 % |
+
+  - **The gate cannot help.** The same-material pairs that linking must join (the failing ones) differ in first-pass R
+    as much as adjacent m pairs do (AUC 0.47); they fail because their first-pass R differs.
+  - The harmful links are the opposite case: they join regions of similar first-pass R (all < 0.30), i.e. material
+    edges whose lightness the first pass already matched.
+  - A gate only removes them below t ≈ 0.18 (17 links), where it also drops 39 % of the d-joining links.
+- **Step 3, anchor-aware proxy vs the twelve variants on the 12: does not validate.**
+  - ΔER_m: 12/12 signs, ρ +0.56, but predicted +15 to +21 vs actual +5.6 to +12.
+  - **Δlong-range: 7/12 signs, ρ −0.07.**
+  - Δsplit: 12/12 signs, ρ +0.54, about 2–3× too large.
+  - The simple group-relation proxy gets all 12 long-range signs right (ρ +0.16) but misses the split cost.
+- **What the proxy misses:**
+  1. **Flattening inside a merged group.** The solve pulls R within a group to one level: d pairs newly merged by the
+     variants pass 93.3 % under the variants vs 75.1 % under frozen (209 pairs, the 12). The model moves each patch
+     only by its group's anchor change, keeping the first-pass deviation from the anchor, so it misses the
+     long-range gain.
+  2. **Base calibration.** Plain τ without the widened texture slack and the profile term, with my log-I patch
+     medians. On frozen it predicts ER_m 59.0 and long-range 33.1 against the actual 42.5 and 20.3, which inflates
+     every Δ.
+  3. **The solve's global response:** smoothness and material terms re-balance across groups. Anchor offsets alone
+     do not capture that.
+- **Step 4, gated v2b variants on the 60:** 28 variants (candidate / frozen × δχ 0.10 / 0.15 × t ∈ {0.15, 0.20,
+  0.3, 0.5, 0.7, 1.0, none}). Information only, given step 3.
+  - Tightening t lowers the predicted ΔER_m and the long-range gain together. The simple proxy's long-range gain
+    shrinks from −3.6 to −1.1 (candidate, δχ 0.10) as t goes from none to 0.15.
+  - Different-material d in one group: 8–11 of 40 throughout.
+  - The t = none rows reproduce v2b's simple proxy (candidate δχ 0.10: −0.60 / −3.61).
+- **Step 5:** step 3 did not validate, so **no group maps were written**.
+- **Outputs** (training/outputs/iter_link/; SHA-256 prefixes): prep.json `790da2f44df7790bc736`, links12.json
+  `0f00e53004890875b185`, step2.json `075f39e30d23ba60e9ed`, step2.md `6a289f3dbd665e98d1cd`, step3.json
+  `b57a4f3b29f863fe447f`, step3.md `3ec606cff835e201b1eb`, step4.json `febe4047d3fd70ca487e`, step4.md
+  `56436ce4d510a8c651bb`.
+- **Code:** training/tools/iter_link.py.
