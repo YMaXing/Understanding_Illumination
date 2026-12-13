@@ -6926,3 +6926,58 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **Verified here (train only, no val image):** both exports, written to a local folder, equal round 2's maps bit for bit
   on the 60 train images, and their pair relaxations equal round 2's rows exactly.
   - Without --out, export refuses to write into a folder that resolves into another worktree.
+
+## Contour on d, round 3: level controls for arms g and h, and the ratio test extended (owner; pair-level; registered 2026-12-13, before any labelled computation of this round)
+
+- **Where:** branch contour-on-d, after c49a563. Code: illumination_edge/contour_on_d.py, command `round3`; outputs in
+  illumination_edge/outputs/contour_on_d/round3/. Controls' export code: pipeline_weight_contour_d.py.
+- **In-sample (registered):** both tasks follow round 2's results on the same 60 train images.
+  - Task 1 follows round 2's observation that arms g and h leave AUC and matched false relaxation unchanged.
+  - Task 2 follows round 2's best threshold sitting at the top of its grid.
+- **Scope, inputs, pairs, relaxation (≥ 0.5) and bootstrap:** as rounds 1–2. Train only (60), no val image or val
+  grade, no GPU, OpenCV + numpy, at most 4 workers. Nothing adopted.
+
+### Task 1: level controls (information; no bar)
+
+- **Control of an arm:**
+  - weight w_c = w_d^p on the images the arm changes, w_d elsewhere, with p ∈ (0, 1). So d relaxes less there.
+  - Affected images: g, the 17 with α_map ≤ 4.70°; h, all 60.
+  - As an R map (for the registered shaping): R_c = (1 − w_d^p) / 0.95, computed in float64 from w_d = shape(R_d) and
+    stored as float32. Shaping it returns w_d^p up to float rounding.
+- **Pair level:** the readout (max of 1 − w over the segment band) is monotone in w. So a pair's relaxation under the
+  control is 1 − (1 − r_d)^p, with r_d its relaxation under d, and an i pair d relaxes is lost iff r_d < τ = 1 − 0.5^(1/p).
+- **Choice of p** (from round 2's stored d values; label use is in-sample, as registered):
+  - k = the arm's lost i on all 60 in round 2 (g: 24; h: 164);
+  - sort the relaxations of the i pairs d relaxes on the affected images, r_(1) ≤ r_(2) ≤ …;
+  - τ = (r_(k) + r_(k+1)) / 2, so the control loses exactly k i pairs; p = ln 0.5 / ln(1 − τ).
+  - If r_(k) = r_(k+1) there is no exact match: τ is then taken between the next distinct values above, and this is said.
+  - p is fixed for the bootstrap.
+  - Information: the range of caught m over every τ in (r_(k), r_(k+1)] (the same lost i).
+- **Check:** the pair values from the control's maps equal 1 − (1 − r_d)^p within 1e-6, and the control loses exactly k
+  i pairs.
+- **Reported** (all 60; for g also the 17 affected images):
+  - the common readouts of the control against d (caught m, lost i, net with CI, AUC, matched m false relaxation);
+  - the paired difference arm − control in caught m (count and rate, CI) and in net (CI).
+- **Arm ids** d_lvl_g and d_lvl_h. Their rule and code are written like g and h, whatever the result.
+
+### Task 2: the ratio test, extended
+
+- **Whole-contour version** (round 2's rule): t ∈ {0.1, 0.2, 0.3, 0.5, 0.8, 1.2} log units. The first three must reproduce
+  round 2's pair values exactly.
+- **Local version:**
+  - each crossing (round 1's crossings, round 2's δ) with δ > t un-relaxes only the nodes of its curve within 15 px
+    (Euclidean) of its point q. The crossing is judged by its own δ;
+  - Z = the union over such crossings; the 5 px attribution as round 2;
+  - t over the same six values.
+- **Covered pairs:**
+  - whole-contour: as round 2;
+  - local: pairs within 3 px of a node that lies within 15 px of a crossing q on its own curve. Score = the max δ of
+    those crossings.
+- **Reported, per version and t, as round 2's task 2:**
+  - the common readouts on all 60;
+  - on the covered pairs: m un-relaxed, i un-relaxed and net, with CIs;
+  - the AUC of δ (m vs i) on the covered pairs.
+- **Screen bar (as before):**
+  - the best of the 12 settings by the all-60 net point estimate passes if its net is > 0 and its lower 95% CI bound
+    is above −0.5 points;
+  - if it passes, its rule and code are written for the evaluation session.
