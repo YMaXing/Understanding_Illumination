@@ -1,6 +1,6 @@
 # Report assets: figures and tables for Monday's presentation and Wednesday's report
 
-Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit 7c4eb85 or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
+Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit 6d0eef9 or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
 
 ## Layout
 
@@ -328,7 +328,7 @@ Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit
 
 - `slides_ablation1.py [--eval DIR --tag N]`: forest of ΔS against configuration 3 (arms b–f, smooth d / e vs discrete b / c / f), the controlled pairs d − c and e − b once the evaluation outputs carry them, and per-scope bars (the 42 vs the 38). Rerun on the 60-image re-rank with `--eval <folder> --tag 60`; both versions are kept (file names end in _12img / _60img).
 - `slides_panel_054.py`: adke_neel_054 input and the weight maps of arms a–f (f appears when its bundle exists), one colour scale, crop on the cast shadow.
-- `slides_ablation2.py --eval <Stage 2 eval folder> --gap-threshold G --gap-source <DECISIONS entry> [--first-from <stage1 eval>]`: S by loss term × weight; a point is hollow when any of its solves stopped with relative gap above G (G as the GPU session registers it in DECISIONS.md; no G is registered yet, so the script refuses to run without it). Self-tested on the Stage 1 outputs; not yet run on Stage 2.
+- `slides_ablation2.py --eval <Stage 2 eval folder> [--first-from <stage1 eval>]`: S by loss term × weight on the 2× solutions. A term × weight is hollow when unranked under the Stage 2 stability rule (S moves > 0.5 points between the stop-at-G and 2× solutions, or an image lacks a save; pipeline-study 517cd6f). The evaluation session's own mark is used when present; otherwise the status is derived from the same results.json (<run> vs <run>.stopG), and the figure says which. Labels give ΔS and the median gap at G / at 2×. The Laplacian column is marked not identifiable (amendment 6). Self-tested on synthetic data; not yet run on Stage 2.
 
 **AB1_forest_dS_12img** (figure)
 - Files: `slides/AB1_forest_dS_12img.png`, `report/AB1_forest_dS_12img.png`
