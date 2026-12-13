@@ -12831,3 +12831,58 @@ confirmation.
       reporting no failure.
     - e: the three e folders, likewise.
     - Neither wait requires the GPU runner to be idle, because the other arm may still be solving.
+
+## 2026-12-13: Pipeline study, Stage 2 (d and c): every second-derivative term recovers the shadow residual, but the Hessian and the Laplacian do it by pushing material edges into L and are blocked; mix is stable and unblocked; the stage rule carries d first-derivative and d + mix (RESULT; e follows as an addendum; branch pipeline-study)
+
+- **Inputs:** the 72 solves for d and c (3 terms × 2 weights × screen12), all landed by 01:03, 0 failed.
+  - Each has its stop-at-G save, G = 0.03747 (GPU-registered). The largest gap at the G save was 3.73e-2.
+  - The 2× solutions' gaps are at most 1.27e-2.
+  - Configuration 3 = the 20k snapshot. The first-derivative solves are Stage 1's.
+- **Stability (|S(2×) − S(G)| ≤ 0.5 points; all 12 images have both saves):**
+  - d: hessian +0.00, mix +0.10, laplacian +0.19;
+  - c: hessian +0.38, mix +0.27, **laplacian +0.65 (unstable)**.
+- **Train, screen12** (points; Δ against configuration 3 with paired 95% CI; configuration 3 S 32.75):
+  | combination | S | ΔS | ΔER_i | ΔER_m | Δleak | Δlong-range | blocked by |
+  |---|---|---|---|---|---|---|---|
+  | d first-derivative | 27.31 | −5.44 [−10.42, −1.26] | −4.86 | −6.02 | −1.41 | −4.73 | none |
+  | **d + mix** | **28.05** | −4.70 [−8.98, −1.21] | −7.89 [−17.28, +0.00] | −1.50 [−4.94, +2.96] | −2.82 | −4.05 | none |
+  | c first-derivative | 30.35 | −2.40 [−5.65, −0.08] | −1.42 | −3.38 | −3.29 | −2.70 | none |
+  | c + mix | 30.93 | −1.82 [−4.08, +0.48] | −6.28 [−11.78, −1.16] | +2.63 [−0.35, +7.30] | −2.35 | −1.35 | none |
+  | d + hessian | 36.55 | +3.80 [−0.86, +8.43] | −9.31 | +16.92 [+11.95, +21.88] | −4.23 | +6.08 | mean E m, leaked m |
+  | c + hessian | 37.45 | +4.70 [+0.43, +8.87] | −7.89 | +17.29 | −1.88 | +6.08 | mean E m, leaked m |
+  | d + laplacian | 37.52 | +4.77 | −8.50 | +18.05 | −2.82 | +5.41 | mean E m, leaked m |
+  | c + laplacian | 38.78 | +6.03 | −7.49 | +19.55 | −2.35 | +4.05 | mean E m, leaked m (and unstable) |
+  - **The Hessian and Laplacian guard failures** (worsening against configuration 3, points):
+    - material mean E +8.8 to +10.8 (lower bounds +5.8 to +7.7);
+    - material leaked fraction +24.8 to +30.5;
+    - blocked at 0.25, 0.5 and 1.0.
+  - **Mix passes:** its largest worsening is material leaked fraction +4.20 [−1.97, +11.84] (d) and +2.62 [−0.38,
+    +5.26] (c).
+- **The owner's question, the shadow residual** (shadow-pair mean E on the 2× solutions, points; paired CIs):
+  | combination | mean E i | vs configuration 3 | vs same weight's first derivative | ΔER_i vs first derivative |
+  |---|---|---|---|---|
+  | d + hessian | 0.1000 | −3.95 [−6.84, −1.98] | −3.53 [−5.52, −1.28] | −4.45 [−7.10, −1.94] |
+  | d + mix | 0.1136 | −2.59 [−5.67, −0.66] | −2.17 [−3.43, −0.70] | −3.04 [−4.55, −1.36] |
+  | d + laplacian | 0.0985 | −4.10 [−6.79, −2.33] | −3.68 [−5.71, −1.11] | −3.64 [−5.57, −2.03] |
+  | c + hessian | 0.1117 | −2.79 [−4.42, −1.50] | −2.35 [−4.01, −0.76] | −6.48 [−11.79, −1.60] |
+  | c + mix | 0.1207 | −1.89 [−3.39, −0.84] | −1.45 [−2.42, −0.44] | −4.86 [−8.92, −1.06] |
+  | c + laplacian | 0.1125 | −2.70 [−4.05, −1.62] | −2.26 [−3.82, −0.50] | −6.07 [−11.36, −1.74] |
+  - **Yes, every second-derivative term recovers it.** Against its own first-derivative solve, shadow-pair mean E
+    falls (every CI below 0), to below configuration 3's, and shadow failures fall by 3–6.5 points.
+  - **The cost is on material pairs.** Against the first derivative, ER_m rises +20.7 to +24.1 (Hessian, Laplacian)
+    and +4.5 / +6.0 (mix, d / c). Long-range error rises +6.8 to +10.8 for the Hessian and Laplacian.
+  - Mix against its first derivative: ΔS +0.74 [−1.02, +3.16] (d), +0.58 [−1.49, +3.17] (c).
+- **By scope (S):**
+  - the 42: d + mix 26.85 against d 27.29;
+  - the 38: d + mix 35.84 against d 31.49.
+  - The material cost falls on the 38.
+- **Stage rule** over the ranked (stable, unblocked) combinations, the Laplacian excluded from the carry:
+  - by train S: d first-derivative 27.31, d + mix 28.05, c first-derivative 30.35, c + mix 30.93;
+  - c is not within 0.5 points of 28.05.
+  - **Carried to Stage 3 so far: d first-derivative and d + mix.** e's addendum may change this when the stage rule is
+    re-applied (3d95598).
+- **Outputs** (<Project>/pipeline_study/eval/stage2_dc/; SHA-256 prefixes): results.json `3b429b27d02454145b78`,
+  rows.json `e3959495b837d449018e`, tables.md `c1ef6c91cc47bfa45299`, stage2_rank.json `77ee0b571f0a04e750ab`,
+  stage2_rank.md `bae435034f797b70178b`.
+  - Code: training/tools/pipeline_stage2.py (the ranking rules), with pipeline_eval.py.
+- **Nothing adopted.**
