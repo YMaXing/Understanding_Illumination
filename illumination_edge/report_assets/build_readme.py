@@ -140,12 +140,12 @@ if sl:
           "output) and _60img (re-rank, pipeline-study febbf31; arms c–f, b has only its 12-image result; d − c train −1.70 [−3.09, −0.37], the 42 "
           "−0.68, the 38 −3.33; every plotted number checked against the febbf31 entry).",
           "- `slides_panel_054.py`: adke_neel_054 input and the weight maps of arms a–f (f appears when its bundle exists), one colour scale, crop on the cast shadow.",
-          "- `slides_ablation2.py --eval <Stage 2 eval folder> [--first-from <stage1 eval>]`: S by loss term × weight on the 2× solutions. "
-          "A term × weight is hollow when unranked under the Stage 2 stability rule (S moves > 0.5 points between the stop-at-G and 2× solutions, "
-          "or an image lacks a save; pipeline-study 517cd6f). The evaluation session's own mark is used when present; otherwise the status is derived "
-          "from the same results.json (<run> vs <run>.stopG), and the figure says which. Labels give ΔS and the median gap at G / at 2×. "
-          "The Laplacian column is marked not identifiable (amendment 6). If Stage 2 includes arm e, it is a third weight labelled "
-          "\"reference arm, requested (blocked at Stage 1 by the shadow-pair guard)\". Self-tested on synthetic data; not yet run on Stage 2.", ""]
+          "- `slides_ablation2.py --eval <eval folder> --weights d c e --gap-threshold G --gap-source <entry>`: three panels per loss term × weight "
+          "(S, shadow failure rate ER_i, material failure rate ER_m; configuration 3 as lines). Hollow = unranked under the Stage 2 stability rule "
+          "(517cd6f), read from the evaluation's stage2_rank.json; labels give ΔS (2× − stop) and the median gap at G / at 2×; tolerance-rule blocks are "
+          "noted per column; the Laplacian is marked not identifiable; arm e is labelled the requested reference arm. Run on eval/stage2_all "
+          "(f9cf5ad, 679c629) with the registered G = 0.0374725623221707 (amendments 5–6; the rounded 0.03747 sits just below the largest stop-at-G gap, "
+          "0.0374714); every plotted S, stability change and ΔER_i / ΔER_m matches the two results entries.", ""]
     for f in sl:
         d = json.loads(f.read_text())
         for it in d["items"]:

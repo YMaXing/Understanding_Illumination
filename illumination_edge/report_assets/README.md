@@ -1,6 +1,6 @@
 # Report assets: figures and tables for Monday's presentation and Wednesday's report
 
-Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit 75e680f or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
+Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit e0c137f or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
 
 ## Layout
 
@@ -328,7 +328,7 @@ Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit
 
 - `slides_ablation1.py [--eval DIR --tag N]`: three panels: ΔS against configuration 3 (smooth d / e vs discrete b / c / f), each arm's ΔS split into Δ shadow (ER_i) and Δ material (ER_m) failure rate, and the controlled pairs (d − c, e − b) per scope from the evaluation output's `compare` block; plus per-scope bars (the 42 vs the 38). Both versions kept: _12img (Stage 1 screen, arms b–f; controlled pairs not in that output) and _60img (re-rank, pipeline-study febbf31; arms c–f, b has only its 12-image result; d − c train −1.70 [−3.09, −0.37], the 42 −0.68, the 38 −3.33; every plotted number checked against the febbf31 entry).
 - `slides_panel_054.py`: adke_neel_054 input and the weight maps of arms a–f (f appears when its bundle exists), one colour scale, crop on the cast shadow.
-- `slides_ablation2.py --eval <Stage 2 eval folder> [--first-from <stage1 eval>]`: S by loss term × weight on the 2× solutions. A term × weight is hollow when unranked under the Stage 2 stability rule (S moves > 0.5 points between the stop-at-G and 2× solutions, or an image lacks a save; pipeline-study 517cd6f). The evaluation session's own mark is used when present; otherwise the status is derived from the same results.json (<run> vs <run>.stopG), and the figure says which. Labels give ΔS and the median gap at G / at 2×. The Laplacian column is marked not identifiable (amendment 6). If Stage 2 includes arm e, it is a third weight labelled "reference arm, requested (blocked at Stage 1 by the shadow-pair guard)". Self-tested on synthetic data; not yet run on Stage 2.
+- `slides_ablation2.py --eval <eval folder> --weights d c e --gap-threshold G --gap-source <entry>`: three panels per loss term × weight (S, shadow failure rate ER_i, material failure rate ER_m; configuration 3 as lines). Hollow = unranked under the Stage 2 stability rule (517cd6f), read from the evaluation's stage2_rank.json; labels give ΔS (2× − stop) and the median gap at G / at 2×; tolerance-rule blocks are noted per column; the Laplacian is marked not identifiable; arm e is labelled the requested reference arm. Run on eval/stage2_all (f9cf5ad, 679c629) with the registered G = 0.0374725623221707 (amendments 5–6; the rounded 0.03747 sits just below the largest stop-at-G gap, 0.0374714); every plotted S, stability change and ΔER_i / ΔER_m matches the two results entries.
 
 **AB1_forest_dS_12img** (figure)
 - Files: `slides/AB1_forest_dS_12img.png`, `report/AB1_forest_dS_12img.png`
@@ -359,6 +359,11 @@ Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit
 - Files: `slides/AB1_scopes_dS_12img.png`, `report/AB1_scopes_dS_12img.png`
 - Caption: ΔS against configuration 3 per scope (12 images), the 42 vs the 38: d -0.85 / -10.73; e +1.03 / -10.51; f -0.93 / -5.41; c -0.97 / -3.58; b +0.07 / -2.48.
 - Sources: `pipeline_study/eval/stage1/results.json`
+
+**AB2_loss_terms_stage2** (figure)
+- Files: `slides/AB2_loss_terms_stage2.png`, `report/AB2_loss_terms_stage2.png`
+- Caption: Ablation 2 (12 images): configuration 3 S 32.75, ER_i 17.0 %, ER_m 48.5 %; soft step + confidence / first: S 27.31, ER_i 12.1 %, ER_m 42.5 %; discrete + confidence / first: S 30.35, ER_i 15.6 %, ER_m 45.1 %; Sobel continuous: reference arm, requested (blocked at Stage 1 by the shadow-pair guard) / first: S 28.67, ER_i 13.4 %, ER_m 44.0 % (blocked: stage1_guard); soft step + confidence / hessian: S 36.55, ER_i 7.7 %, ER_m 65.4 % (blocked: meanE_m, leakfrac_m); soft step + confidence / mix: S 28.05, ER_i 9.1 %, ER_m 47.0 %; soft step + confidence / laplacian: S 37.52, ER_i 8.5 %, ER_m 66.5 % (blocked: meanE_m, leakfrac_m); discrete + confidence / hessian: S 37.45, ER_i 9.1 %, ER_m 65.8 % (blocked: meanE_m, leakfrac_m); discrete + confidence / mix: S 30.93, ER_i 10.7 %, ER_m 51.1 %; discrete + confidence / laplacian: S 38.78, ER_i 9.5 %, ER_m 68.0 % (unranked, ΔS +0.65); Sobel continuous: reference arm, requested (blocked at Stage 1 by the shadow-pair guard) / hessian: S 36.83, ER_i 7.5 %, ER_m 66.2 % (blocked: meanE_m, leakfrac_m); Sobel continuous: reference arm, requested (blocked at Stage 1 by the shadow-pair guard) / mix: S 29.40, ER_i 9.9 %, ER_m 48.9 %; Sobel continuous: reference arm, requested (blocked at Stage 1 by the shadow-pair guard) / laplacian: S 36.05, ER_i 6.7 %, ER_m 65.4 % (unranked, ΔS -0.58). The Laplacian is marked not identifiable.
+- Sources: `pipeline_study/eval/stage2_all/results.json`; `pipeline_study/eval/stage2_all/stage2_rank.json`
 
 **AB1_panel_adke_neel_054** (figure)
 - Files: `slides/AB1_panel_adke_neel_054.png`, `report/AB1_panel_adke_neel_054.png`
