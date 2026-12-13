@@ -13539,3 +13539,27 @@ confirmation.
     are alternative group maps of the same regions; this is stated.
   - **The combination is not re-decided on train.** It is a val look, never selectable, like the information rows.
   - **If no exploratory arm passes on train,** no exploreval.json is written.
+
+## 2026-12-13: Pipeline study, exploratory hard linking: the lift-only guard was not built (its check failed), so the four size-capped fallback variants are built and handed to the GPU (BUILD; branch pipeline-study)
+
+- **Source:** reflection-sizing 636322b (registered b567926). Its absorption check failed:
+  - newly failing m sides in merged groups were lowered in 31 %, not mostly;
+  - newly passing d pairs were lifted in 61 %.
+  - So, as registered, the lift-only guard was not built and the size cap was. The reflection session notes that the
+    caps do not prevent the harm on the 12.
+- **The four variants** (the amendment 00f2a1b allows the size-capped fallback). Manifest SHA-256 values, all matching:
+  - v2_frozen_c0.10_a200_g0.7_cap14 `26ca76a191908c21f9899659102338382035ea1e4915a42312363534f914c141`;
+  - v2_frozen_c0.10_a200_g0.7_cap35 `5778e8c48514a901b044c19767b9686a3666127d008fb13afa6da8f01dee5a7e`;
+  - v2b_cand_c0.10_a200_g0.7_cap14 `b7e078c37c5d620f839a1408f0ab340347ac653dd017626234df90e1aace10fd`;
+  - v2b_cand_c0.10_a200_g0.7_cap35 `48cc3f8894575e6aba8e4e38e4275de4d7969771bd62a9a57273e1761a7d7d15`.
+  - Cap 14 is the P75 and cap 35 the P90 of the helpful merged groups' sizes on the 12. All four are added to
+    region_variants_pins.json.
+- **Build:** 240 bundles (4 × 60 train images), with every gate passing. The capped maps hold only group_ids (no labels,
+  no per-image json), so the builder takes:
+  - the base bundle from the parent variant's per-image json, itself checked against the parent's pinned manifest;
+  - labels from the base;
+  - groups through the one-group-per-region gate.
+  - The other gates are as B.
+  - The machine was heavily loaded by other sessions (load 35 on 32 cores); 6 workers.
+- **Hand-off:** screen12 flags and **ready/linkfix12.json**, SHA-256
+  `e7f95b8337208ab5c73a0c753d4e6c1cfb2f89845a1d6783c9f06d86a3267f6a`: 4 variants × 12 = 48 solves.

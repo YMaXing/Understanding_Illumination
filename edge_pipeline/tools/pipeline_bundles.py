@@ -367,11 +367,22 @@ def build_variant(job):
         return stem, bid, "kept", BR.read_bundle(dest, stem, expect_env_hash=ENV_HASH)["content_hash"]
     files = variant_manifest(variant)
     mdir = VARMAPS / variant
-    for ext in ("npz", "json"):
+    # size-capped variants (<parent>_capN) store only <stem>.npz (group_ids); the base comes from the parent's json
+    exts = ("npz", "json") if (mdir / f"{stem}.json").exists() else ("npz",)
+    for ext in exts:
         key = next((k for k in files if k.endswith(f"{stem}.{ext}")), None)
         if key is None or files[key] != WE.sha(mdir / f"{stem}.{ext}"):
             raise SystemExit(f"{variant}/{stem}.{ext}: not the file listed in the variant manifest")
-    mj = json.loads((mdir / f"{stem}.json").read_text())
+    if "json" in exts:
+        mj = json.loads((mdir / f"{stem}.json").read_text())
+    else:
+        parent = variant.rsplit("_cap", 1)[0]
+        pf = variant_manifest(parent)
+        pkey = next((k for k in pf if k.endswith(f"{stem}.json")), None)
+        if pkey is None or pf[pkey] != WE.sha(VARMAPS / parent / f"{stem}.json"):
+            raise SystemExit(f"{variant}/{stem}: the parent {parent}'s json is not the one its pinned manifest lists")
+        mj = json.loads((VARMAPS / parent / f"{stem}.json").read_text())
+        mj["rule"] = f"size cap of {parent} (RULE.md of {variant})"
     base = Path(mj["base_bundle"])
     if WE.sha(base) != mj["base_bundle_sha256"]:
         raise SystemExit(f"{variant}/{stem}: the map's base bundle changed since the map was written")
@@ -386,7 +397,7 @@ def build_variant(job):
             raise SystemExit(f"{variant}/{stem}: region slot of the map's base differs from arm d's base ({k})")
     z = np.load(mdir / f"{stem}.npz")
     L = arrays["group_ids"].astype(np.int64)
-    labels = z["labels"]
+    labels = z["labels"] if "labels" in z.files else np.unique(L)
     if not np.array_equal(labels, np.unique(L)):
         raise SystemExit(f"{variant}/{stem}: map labels differ from the base's region labels")
     if "groups" in z.files:
