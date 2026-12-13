@@ -459,8 +459,10 @@ def cmd_parity_grade(a):
     S = {r["id"]: r for r in snap}
     _, ctrl = grade_rows(lambda s: SNAP / f"{s}.npz", stems)
     C = {r["id"]: r for r in ctrl}
-    control = dict(n_snapshot=len(S), n_regraded=len(C), same_ids=set(S) == set(C),
-                   n_field_differences=sum(1 for i in S if i in C and S[i] != C[i]))
+    # Amendment 1: snapshot_60.json predates the nI / nL / nR / alpha columns (2e2ff99); compare the fields it holds
+    sub = lambda r, ref: {k: r[k] for k in ref}
+    control = dict(n_snapshot=len(S), n_regraded=len(C), same_ids=set(S) == set(C), fields=sorted(next(iter(S.values()))),
+                   n_field_differences=sum(1 for i in S if i in C and sub(C[i], S[i]) != S[i]))
     control["pass"] = control["same_ids"] and control["n_field_differences"] == 0
     res = dict(stems=stems, snapshot_rows=str(SNAP_ROWS), snapshot_rows_sha256=sha_file(SNAP_ROWS), control=control)
     if control["pass"]:
@@ -470,8 +472,8 @@ def cmd_parity_grade(a):
         diff = {i: [k for k in keys if F[i][k] != S[i][k]] for i in S if i in F}
         res["fresh"] = dict(n=len(F), same_ids=set(F) == set(S), n_pairs_differing=sum(1 for v in diff.values() if v),
                             differing=[dict(id=i, fields=v) for i, v in diff.items() if v],
-                            nL_max_abs=float(max(abs(F[i]["nL"] - S[i]["nL"]) for i in S)),
-                            nR_max_abs=float(max(abs(F[i]["nR"] - S[i]["nR"]) for i in S)))
+                            nL_max_abs_vs_control=float(max(abs(F[i]["nL"] - C[i]["nL"]) for i in C)),
+                            nR_max_abs_vs_control=float(max(abs(F[i]["nR"] - C[i]["nR"]) for i in C)))
         res["pass"] = res["fresh"]["same_ids"] and res["fresh"]["n_pairs_differing"] == 0
     else:
         res["pass"] = False

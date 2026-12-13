@@ -9290,3 +9290,11 @@ confirmation.
 - **Parity rule:** Part M's, unchanged (x bitwise, or max |Δ log R| ≤ 1e-3; log L held to the same). Grades are
   checked against snapshot_60.json after a control regrade of the stored optimum.
 - **Safe concurrency:** mean per-image slowdown ≤ 1.20 against running alone, and peak GPU memory ≤ 90%.
+- **Amendment 1 (2026-12-12; after the first control regrade, before any grade of the fresh solves):**
+  - **Why:** the control "failed" on all 262 rows only because snapshot_60.json predates the nI / nL / nR / alpha
+    columns that 2e2ff99 added to oracle_headroom_solve.py grade. Its rows hold id, image, kind, ax, ay, bx, by,
+    ar, br and elig / fail / bin at 0.10 and 0.30.
+  - **The control** now compares exactly the fields snapshot_60.json holds.
+  - **The fresh grades** are compared with snapshot_60.json on elig / fail / bin. Their nL and nR are compared with
+    the control regrade, which has those columns.
+  - The pass rule is otherwise unchanged.
