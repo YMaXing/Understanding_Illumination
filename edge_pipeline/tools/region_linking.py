@@ -486,18 +486,18 @@ def tablesB(res, scopes, T1, top3, show):
     print("\n".join(L[-45:]))
 
 
-def crops(rows, top):
+def crops(rows, top, dest=None, iname="candidate"):
     import cv2
     from edge_pipeline import material_linking as ML
     I = inputs()
-    d = OUT / "B" / "crops"
+    d = dest if dest is not None else OUT / "B" / "crops"
     d.mkdir(parents=True, exist_ok=True)
     pal = np.random.default_rng(1).integers(40, 255, (1 << 16, 3)).astype(np.uint8)
     paths = []
     for r in rows:
         s = r["image"]
-        L = load_L(I["candidate"](s))
-        gz = np.load(OUT / "groups" / "candidate" / s / "groups.npz")
+        L = load_L(I[iname](s))
+        gz = np.load(OUT / "groups" / iname / s / "groups.npz")
         G = ML.group_map(L, ML.Descriptors(labels=gz["labels"], **{k: None for k in ("area", "n_int", "med_l", "chi", "b", "sigma", "hist", "anchor")}), gz[top])
         img = ML.load_rgb(image_paths(s)[0]).astype(np.float64)
         disp = np.clip(img / max(np.percentile(img, 99), 1.0), 0, 1) ** (1 / 2.2)

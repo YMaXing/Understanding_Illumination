@@ -11525,3 +11525,6 @@ confirmation.
   - The load check uses matinputs.read through a temporary rule entry in the checking process only; no tracked file is
     edited.
 - **Nothing is adopted. Stop and report.**
+- **Branch A label-free outputs pinned before any labelled readout (2026-12-12):** 48 settings linked on the candidate
+  (80 images, 8 workers, 0.7 min). Manifest outputs/region_linking2/branchA/manifest_labelfree.json (240 files),
+  SHA-256 `3ef4c020a882ba7065e172455775ea6f3a3edf6d6cf40019628a6b7be9bd7dd6`.
