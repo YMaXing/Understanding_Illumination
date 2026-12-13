@@ -10392,3 +10392,31 @@ confirmation.
       floor.
 - **GPU tool:** `run --round1 A|B`. Outputs go to training/outputs/three_layer/runs/<option>/<setting>/. Rounds ≥ 2
   compile a second step (about 110 s more per process).
+
+## 2026-12-13: Three-layer prototype, amendment 2 tests: neither A nor B passes (23 pass, 4 fail); S per round and where the rest goes (RESULTS, CPU only; branch three-layer)
+
+- **23 tests pass:**
+  - the unit tests (including the per-pixel quantile problem and the link stiffening);
+  - parity for none, A and B (bit-equal to pd_fast.solve on the real crop);
+  - the warm restart, the precondition and the power test;
+  - for both options, the R and L rule, and rounds and identity.
+- **4 fail** (tolerances as written): the S test and the shadow check, for both A and B.
+- **Σ S per round** (true 82,896; λ_S 15; cap 20,000 per round):
+
+  | option | round 1 | round 2 | round 3 | round 4 | stop | rel. L1 R / G / B | peak R / G / B (true 1500 / 1200 / 600) |
+  |---|---|---|---|---|---|---|---|
+  | A | 77,591 (93.6 %) | 76,691 (92.5 %) | 76,432 (92.2 %) | – | S change 0.35 % | 0.079 / 0.089 / **0.153** | 1475 / 1183 / 573 |
+  | B | 12,380 (14.9 %) | 38,916 (46.9 %) | 63,221 (76.3 %) | 72,698 (87.7 %) | K (change 15 %) | **0.236 / 0.245 / 0.342** | 1405 / 1126 / 533 |
+
+- **Where the rest goes** (blob pixels within 3 σ; the registered split):
+  - A: 6,188 missing; 29 % in L, 68 % in R, 4 % noise and floor.
+  - B: 19,651 missing; 30 % in L, 69 % in R, 1 %.
+- **The shadow check** fails by count only, the same way under both options:
+  - S is non-zero at 2 of the 160 M ∩ shadow pixels (1.25 % against ≤ 1 %), pixels (26, 17) and (32, 17).
+  - The values there are at most 0.2 (A) and 1.1 (B) raw. Σ S on M ∩ shadow is 0.000 % (A) and 0.002 % (B) of the
+    true Σ S.
+  - The recovered L step across the shadow inside M is within 0.0004 of the truth in every channel. The shadow lands
+    in L.
+- **Also outside tolerance, in both** (not reached by the test, which stops at its first failing assert): S is non-zero
+  at 4.3 % (A) and 4.5 % (B) of the masked pixels more than 4 blob σ from the blob, against ≤ 1 %.
+- **Decision rule:** neither option passes, so the GPU prompt is not updated. Stopped.
