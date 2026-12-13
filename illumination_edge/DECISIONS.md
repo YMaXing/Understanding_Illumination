@@ -13026,3 +13026,32 @@ confirmation.
   - **ready/stage4_combos.json**, SHA-256 `6fe655d2d756d553c121edf51b3f19822d1ac6af893dea74d4e47409883e500a`: 6
     combinations (2 carried × frozen / cand / candlink). Frozen is reused; loss term first-derivative; 48 new solves.
     Each combination's Stage 4 reference is its frozen-region solve.
+
+## 2026-12-13: Pipeline study, conditional start of Stage 5 if d + mix wins the 60-image loss-term re-rank (owner; REGISTRATION, before the 60-image loss-term result is read and before Stage 4's result; branch pipeline-study)
+
+- **Rule (owner):**
+  - **If** the 60-image comparison (5b42734) puts d + mix ahead of d first derivative: Stage 5 begins by checking d +
+    mix under Stage 4's carried region arm (with depth, if depth is in the final carry) on the 12 screening images,
+    against d + mix with frozen regions, under the Stage 4 rule, before anything goes to Stage 6.
+  - **If** d first derivative stays ahead, nothing changes.
+- **My readings, registered:**
+  - **"Stage 4's carried region arm":** the non-frozen region arm (cand or candlink) of a Stage 4 carried combination.
+    - If several carried combinations have region arms, each distinct (region arm, geometry) pair is checked.
+    - If Stage 4 carries only frozen-region combinations, there is no region arm to check. d + mix goes on with
+      frozen regions, and this is reported.
+  - **Geometry:** depth if a depth combination is in Stage 4's final carry, matching that combination's region arm.
+    Otherwise none.
+  - **Solves:** d + mix (Stage 2 solver: stop at G, continue to 2×) on the bundle d_soft_conf.g_<geometry>.r_<region
+    arm> on screen12 (12 new).
+    - The reference is d + mix with frozen regions at the same geometry, reusing Stage 2 (none) or Stage 3 (depth)
+      solves.
+  - **Stage 4 rule:** the check passes if, against that reference:
+    - long-range error improves (paired CI entirely below 0);
+    - the lower CI bound of ΔS is ≤ 0.5 points;
+    - the continuous-error guards pass against configuration 3;
+    - the run is stable (|S(2×) − S(G)| ≤ 0.5, both saves on all 12).
+  - **Outcome:** if it passes, d + mix with that region arm (and geometry) is what goes on toward Stage 6. If it fails,
+    the reference stays (d + mix with frozen regions), as in Stage 4.
+  - **Hand-off:** if the condition holds, ready/stage5_mix_regions.json (bundle ids, manifest hashes, loss term mix,
+    reference runs) is written with its SHA-256 in DECISIONS.md. It is evaluated when it lands. Otherwise no file is
+    written.
