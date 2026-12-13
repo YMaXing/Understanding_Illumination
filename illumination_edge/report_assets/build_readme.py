@@ -138,8 +138,9 @@ if sl:
           "controlled pairs d − c and e − b once the evaluation outputs carry them, and per-scope bars (the 42 vs the 38). Rerun on the 60-image "
           "re-rank with `--eval <folder> --tag 60`; both versions are kept (file names end in _12img / _60img).",
           "- `slides_panel_054.py`: adke_neel_054 input and the weight maps of arms a–f (f appears when its bundle exists), one colour scale, crop on the cast shadow.",
-          "- `slides_ablation2.py --eval <Stage 2 eval folder> [--first-from <stage1 eval>]`: S by loss term × weight; runs stopped at the cap drawn "
-          "hollow with their median gap (self-tested on the Stage 1 outputs; not yet run, no Stage 2 results exist).", ""]
+          "- `slides_ablation2.py --eval <Stage 2 eval folder> --gap-threshold G --gap-source <DECISIONS entry> [--first-from <stage1 eval>]`: "
+          "S by loss term × weight; a point is hollow when any of its solves stopped with relative gap above G (G as the GPU session registers it in "
+          "DECISIONS.md; no G is registered yet, so the script refuses to run without it). Self-tested on the Stage 1 outputs; not yet run on Stage 2.", ""]
     for f in sl:
         d = json.loads(f.read_text())
         for it in d["items"]:

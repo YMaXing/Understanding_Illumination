@@ -11798,6 +11798,12 @@ confirmation.
   - The 42 / the 38 split: configuration 3 36.0 / 38.6; selected classic 48.9 / 51.5; selected colour 49.2 / 50.2.
   - **Reading:** no Retinex setting separates i from m. Split stays at the trivial ≈ 50, and leak and long-range are
     worse than configuration 3 (all-L "wins" those two by putting everything in L, with ER_m = 1).
+  - **Which pair type fails** (owner request; ER_i / ER_m at τ*, %; added to tables J1–J3, same stored results):
+    - val without 084: configuration 3 14.2 / 54.5; all-R 100 / 0; all-L 0 / 100;
+    - selected classic 97.4 / 2.9; selected colour 99.8 / 1.1; Phase 7 classic 100 / 0; Phase 7 colour 100 / 0.7.
+    - Retinex's split near 50 is all-R-like: shading edges go to reflectance, and almost no m pair fails.
+    - Loosening the thresholds only trades one failure for the other (train): classic 0.16 is 91.8 / 18.8 (S 55.3), and
+      colour T_Y 0.2 / T_ρ 0.02 is 90.9 / 12.7 (S 51.8).
   - Val with 084 does not change the reading.
 - **screen12** (12 train images): configuration 3 32.75; selected classic 51.5; selected colour 49.9; all-R and all-L
   50.0. The same reading.

@@ -1,6 +1,6 @@
 # Report assets: figures and tables for Monday's presentation and Wednesday's report
 
-Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit a77e619 or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
+Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit 7c4eb85 or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
 
 ## Layout
 
@@ -296,7 +296,7 @@ Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit
 
 **J1_baseline_rows_all80** (table)
 - Files: `tables/J1_baseline_rows_all80_main.md`, `tables/J1_baseline_rows_all80_main.csv`, `tables/J1_baseline_rows_all80_sets.md`, `tables/J1_baseline_rows_all80_sets.csv`
-- Caption: All 80 images, val without 084 split / leak / long-range (points): configuration 3 34.3 / 5.8 / 29.2; all-R (log R = log I) 50.0 / 9.2 / 77.0; all-L (log R = 0) 50.0 / 0.0 / 0.0; classic Retinex, threshold 0.08 (selected on train) 50.2 / 7.9 / 72.7; colour Retinex, T_Y 0.05 / T_ρ 0.02 (selected on train) 50.5 / 8.6 / 73.7; classic Retinex, threshold 0.005 (Phase 7 setting) 50.0 / 12.7 / 77.0; colour Retinex, T_Y 0.05 / T_ρ 0.005 (Phase 7 setting) 50.3 / 10.3 / 74.6; with val with 084, train, the 42, the 38 and glossy beside it and paired Δ against configuration 3.
+- Caption: All 80 images, val without 084 split / leak / long-range (points): configuration 3 34.3 / 5.8 / 29.2; all-R (log R = log I) 50.0 / 9.2 / 77.0; all-L (log R = 0) 50.0 / 0.0 / 0.0; classic Retinex, threshold 0.08 (selected on train) 50.2 / 7.9 / 72.7; colour Retinex, T_Y 0.05 / T_ρ 0.02 (selected on train) 50.5 / 8.6 / 73.7; classic Retinex, threshold 0.005 (Phase 7 setting) 50.0 / 12.7 / 77.0; colour Retinex, T_Y 0.05 / T_ρ 0.005 (Phase 7 setting) 50.3 / 10.3 / 74.6; i / m failure rates beside split show Retinex is all-R-like (selected classic 97.4 / 2.9 %, colour 99.8 / 1.1 %, against configuration 3's 14.2 / 54.5 %); with val with 084, train, the 42, the 38 and glossy beside it and paired Δ against configuration 3.
 - Sources: `report_assets/retinex/eval/all80/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 924b5b2f26bb…; no registered hash); `report_assets/retinex/eval/screen12/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 abcc6f9b6beb…; no registered hash); `report_assets/retinex/eval/selection.json` (report-assets retinex_eval.py; sha256 15508e1998fa…; no registered hash)
 
 **J2_baseline_rows_screen12** (table)
@@ -328,7 +328,7 @@ Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit
 
 - `slides_ablation1.py [--eval DIR --tag N]`: forest of ΔS against configuration 3 (arms b–f, smooth d / e vs discrete b / c / f), the controlled pairs d − c and e − b once the evaluation outputs carry them, and per-scope bars (the 42 vs the 38). Rerun on the 60-image re-rank with `--eval <folder> --tag 60`; both versions are kept (file names end in _12img / _60img).
 - `slides_panel_054.py`: adke_neel_054 input and the weight maps of arms a–f (f appears when its bundle exists), one colour scale, crop on the cast shadow.
-- `slides_ablation2.py --eval <Stage 2 eval folder> [--first-from <stage1 eval>]`: S by loss term × weight; runs stopped at the cap drawn hollow with their median gap (self-tested on the Stage 1 outputs; not yet run, no Stage 2 results exist).
+- `slides_ablation2.py --eval <Stage 2 eval folder> --gap-threshold G --gap-source <DECISIONS entry> [--first-from <stage1 eval>]`: S by loss term × weight; a point is hollow when any of its solves stopped with relative gap above G (G as the GPU session registers it in DECISIONS.md; no G is registered yet, so the script refuses to run without it). Self-tested on the Stage 1 outputs; not yet run on Stage 2.
 
 **AB1_forest_dS_12img** (figure)
 - Files: `slides/AB1_forest_dS_12img.png`, `report/AB1_forest_dS_12img.png`

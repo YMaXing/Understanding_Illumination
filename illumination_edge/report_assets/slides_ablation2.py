@@ -1,13 +1,15 @@
 """Monday slides, ablation 2 (loss term × weight), ready to run on the evaluation session's Stage 2 results. da3 env.
 
-    python slides_ablation2.py --eval <Project>/pipeline_study/eval/stage2 [--runs-root <Project>/pipeline_study/runs]
-                               [--first-from <Project>/pipeline_study/eval/stage1] [--scope train] [--name AB2_loss_terms]
+    python slides_ablation2.py --eval <Project>/pipeline_study/eval/stage2 --gap-threshold G --gap-source "DECISIONS <commit>"
+                               [--runs-root <Project>/pipeline_study/runs] [--first-from <Project>/pipeline_study/eval/stage1]
+                               [--scope train] [--name AB2_loss_terms]
 
 S (100 × Split at τ*, with the tool's 95% CI) by loss term (first derivative, Hessian, Laplacian, first + Hessian 0.5/0.5)
 × smoothness weight, from the evaluation tool's results.json. Each run's term and weight are read from its solves'
-<stem>_optimum.json (fields variant, arm, converged, gap_rel, cap) in the runs root, falling back to the run name. A run
-with any image stopped at the cap (converged false) is drawn hollow and labelled with its median relative gap and the
-count at the cap: under the matched-convergence rule such runs are reported, not ranked. With --first-from, a weight
+<stem>_optimum.json (fields variant, arm, gap_rel, cap) in the runs root, falling back to the run name. A point is drawn
+hollow when any of its solves stopped with relative gap above G (the GPU session registers G in DECISIONS.md; it is
+passed with --gap-threshold and its source with --gap-source, both required and printed on the figure), and is labelled
+with the count above G and the median gap: under the matched-convergence rule such runs are reported, not ranked. With --first-from, a weight
 with no first-derivative run in the Stage 2 results takes it from that evaluation (marked "Stage 1").
 """
 import argparse
@@ -55,6 +57,9 @@ def solves(root, run, stems):
     return recs
 
 
+G = None   # set from --gap-threshold in main()
+
+
 def collect(res, root, scope, P, tag):
     sc = res["scopes"][scope]
     out = []
@@ -64,10 +69,12 @@ def collect(res, root, scope, P, tag):
             pass
         variant = recs[0].get("variant") if recs else None
         arm = recs[0].get("arm") if recs else run
-        conv = [bool(r.get("converged")) for r in recs]
         gaps = [r.get("gap_rel") for r in recs if r.get("gap_rel") is not None]
+        if len(gaps) < len(recs):
+            P.mismatches.append(f"{run}: {len(recs) - len(gaps)} solve records without gap_rel (counted as above G)")
         out.append(dict(run=run, term=term_of(variant, run), weight=weight_of(arm) or weight_of(run), S=blk["S"]["value"], ci=blk["S"]["ci"],
-                        n=len(recs), n_cap=sum(1 for c in conv if not c), gap_med=float(np.median(gaps)) if gaps else None, src=tag))
+                        n=len(recs), n_cap=sum(1 for r in recs if r.get("gap_rel") is None or r["gap_rel"] > G), gap_med=float(np.median(gaps)) if gaps else None,
+                        src=tag))
     return out
 
 
@@ -78,7 +85,11 @@ def main():
     ap.add_argument("--first-from", type=Path)
     ap.add_argument("--scope", default="train")
     ap.add_argument("--name", default="AB2_loss_terms")
+    ap.add_argument("--gap-threshold", type=float, required=True, help="G: a solve whose relative gap at stop exceeds G is drawn hollow")
+    ap.add_argument("--gap-source", required=True, help="where G is registered, e.g. 'DECISIONS.md <commit> (GPU session)'")
     a = ap.parse_args()
+    global G
+    G = a.gap_threshold
     P = Part(f"slides_ablation2_{a.name}", "Monday slides, ablation 2")
     res = P.json(a.eval / "results.json", "evaluation session (pipeline_eval output)")
     R = collect(res, a.runs_root, a.scope, P, "Stage 2")
@@ -113,7 +124,7 @@ def main():
                             label=st["name"] if i == min(k for k, (tt, _) in enumerate(TERMS) if any(q["weight"] == w and q["term"] == tt for q in R)) else None)
                 lab = f"{r['S']:.1f}"
                 if hollow:
-                    lab += f"\ncap {r['n_cap']}/{r['n']}" + (f"\ngap {r['gap_med'] * 100:.2g} %" if r["gap_med"] is not None else "")
+                    lab += f"\n{r['n_cap']}/{r['n']} > G" + (f"\ngap {r['gap_med'] * 100:.2g} %" if r["gap_med"] is not None else "")
                 if r["src"] != "Stage 2":
                     lab += f"\n({r['src']})"
                 ax.annotate(lab, (x, r["ci"][1]), textcoords="offset points", xytext=(0, 6 + (28 if mode == "slides" else 11) * (j % 2)), ha="center",
@@ -127,14 +138,14 @@ def main():
         ax.set_ylabel("S = 100 × Split at τ* 0.30 (lower is better)")
         ax.grid(axis="x", visible=False)
         ax.legend(loc="best", fontsize=base * 0.72)
-        ax.set_title(f"Ablation 2: S by loss term × weight ({n_img} images; hollow = stopped at the cap)")
+        ax.set_title(f"Ablation 2: S by loss term × weight ({n_img} images; hollow = gap at stop > G = {G:g})")
         note(fig, f"Source: {a.eval}/results.json (pipeline_eval; scope '{a.scope}'), solve records in {a.runs_root}/<run>/<stem>/<stem>_optimum.json "
-                  "(variant, arm, converged, gap_rel). 95 % image-bootstrap CIs.", base)
+                  f"(variant, arm, gap_rel). G = {G:g} from {a.gap_source}. 95 % image-bootstrap CIs.", base)
         return fig
 
     files = figure(a.name, draw)
     P.add("figure", a.name, "Ablation 2: S by loss term × weight; " + "; ".join(
-        f"{ARMS[WEIGHT_KEY[r['weight']]]['name'] if r['weight'] else r['run']} / {r['term']} {r['S']:.2f}" + (f" (cap {r['n_cap']}/{r['n']})" if r["n_cap"] else "")
+        f"{ARMS[WEIGHT_KEY[r['weight']]]['name'] if r['weight'] else r['run']} / {r['term']} {r['S']:.2f}" + (f" ({r['n_cap']}/{r['n']} solves with gap > G = {G:g})" if r["n_cap"] else "")
         for r in R) + ".", files, [str(a.eval / "results.json")])
     P.write()
 

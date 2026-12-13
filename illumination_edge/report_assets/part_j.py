@@ -51,6 +51,11 @@ def cell(blk, h):
     return f"{d['value'] * s:.1f} [{d['ci'][0] * s:.1f}, {d['ci'][1] * s:.1f}]"
 
 
+def ercell(blk):
+    f = lambda k: f"{blk[k]['value'] * 100:.1f} [{blk[k]['ci'][0] * 100:.1f}, {blk[k]['ci'][1] * 100:.1f}]"
+    return f"{f('ER_i@0.30')} / {f('ER_m@0.30')}"
+
+
 def dcell(blk, h):
     if "headline_vs_ref" not in blk:
         return "–"
@@ -68,20 +73,24 @@ def headline_table(res, name, title, setlab):
             row = [lab(r)]
             for sc in scs:
                 if sc not in res["scopes"]:
-                    row += ["–"] * 2
+                    row += ["–"] * 4
                     continue
                 b = res["scopes"][sc]["runs"][r]
-                row.append(" / ".join(cell(b, h) for h in H))
+                row.append(cell(b, "split"))
+                row.append(ercell(b))
+                row.append(" / ".join(cell(b, h) for h in ("leak", "long_range")))
                 row.append(" / ".join(dcell(b, h) for h in H))
             rows.append(row)
         hdr = ["row"]
         for sc in scs:
             n = res["scopes"].get(sc, {}).get("n_images", 0)
             nm = {"val_without_084": "val without 084", "val": "val with 084", "non_glossy": "non-glossy"}.get(sc, sc.replace("the", "the "))
-            hdr += [f"{nm} ({n}): split / leak / long-range", f"{nm}: Δ vs configuration 3"]
+            hdr += [f"{nm} ({n}): split", f"{nm}: i / m failure rate %", f"{nm}: leak / long-range", f"{nm}: Δ split / leak / long-range vs configuration 3"]
         files_all += table(f"{name}_{sc_group}", hdr, rows, f"{title} ({setlab}; {'decision scope first' if sc_group == 'main' else 'the 42, the 38, glossy'})",
                            ["Scored by the pipeline-study evaluation tool (training/tools/pipeline_eval.py, read-only from ../codebase-pipeline), unchanged: "
                             "split = 100 × (ER_i + ER_m) / 2 at τ* 0.30; leak = 100 × ER_s_random at τ*; long-range = 100 × ER_d_R at τ*; points, lower is better.",
+                            "i / m failure rate = ER_i / ER_m at τ* (%), the two halves of split: a split near 50 with ER_i ≈ 100 and ER_m ≈ 0 means shading is "
+                            "put into reflectance (all-R-like); ER_i ≈ 0 and ER_m ≈ 100 means reflectance changes are put into shading (all-L-like).",
                             "[CI] image bootstrap (2000, rng 0); Δ = row − configuration 3 on the same resamples (paired).",
                             "Configuration 3 = Part M's 20,000-cap batch solve (batch_cfg3; parity with Stage 1's a_cfg3 runs max |Δ log R| ≤ 8e-4). "
                             "Retinex and the two trivial rows are baseline rows only, never arms of the study.",
@@ -95,7 +104,8 @@ f1 = headline_table(A80, "J1_baseline_rows_all80", "Baseline rows beside configu
 v = lambda r, sc="val_without_084", h="split": A80["scopes"][sc]["runs"][r][H[h]]["value"] * SCL[h]
 P.add("table", "J1_baseline_rows_all80",
       "All 80 images, val without 084 split / leak / long-range (points): " + "; ".join(f"{lab(r)} {v(r):.1f} / {v(r, h='leak'):.1f} / {v(r, h='long_range'):.1f}" for r in ROWS)
-      + "; with val with 084, train, the 42, the 38 and glossy beside it and paired Δ against configuration 3.", f1, SRC)
+      + "; i / m failure rates beside split show Retinex is all-R-like (selected classic 97.4 / 2.9 %, colour 99.8 / 1.1 %, against configuration 3's 14.2 / 54.5 %); "
+      "with val with 084, train, the 42, the 38 and glossy beside it and paired Δ against configuration 3.", f1, SRC)
 f2 = headline_table(S12, "J2_baseline_rows_screen12", "Baseline rows beside configuration 3 on the 12 screening images", "screen12")
 v12 = lambda r, sc="train", h="split": S12["scopes"][sc]["runs"][r][H[h]]["value"] * SCL[h]
 st1 = STAGE1["scopes"]["train"]["runs"][REF]["S"]["value"]
@@ -110,11 +120,13 @@ rows = []
 for rid, fam, par in GRID:
     sc = A80["scopes"]
     rows.append([fam, (f"{par:g}" if fam == "classic" else f"{par[0]:g} / {par[1]:g}"),
-                 f"{sc['train']['runs'][rid]['S']['value']:.2f}", f"{sc['val_without_084']['runs'][rid]['S']['value']:.2f}",
+                 f"{sc['train']['runs'][rid]['S']['value']:.2f}",
+                 f"{sc['train']['runs'][rid]['ER_i@0.30']['value'] * 100:.1f} / {sc['train']['runs'][rid]['ER_m@0.30']['value'] * 100:.1f}", f"{sc['val_without_084']['runs'][rid]['S']['value']:.2f}",
                  f"{sc['val']['runs'][rid]['S']['value']:.2f}", ("selected" if rid in pick.values() else "") + (" Phase 7" if rid in PH7 else "")])
-rows.append(["configuration 3", "–", f"{A80['scopes']['train']['runs'][REF]['S']['value']:.2f}", f"{A80['scopes']['val_without_084']['runs'][REF]['S']['value']:.2f}",
+rows.append(["configuration 3", "–", f"{A80['scopes']['train']['runs'][REF]['S']['value']:.2f}",
+             f"{A80['scopes']['train']['runs'][REF]['ER_i@0.30']['value'] * 100:.1f} / {A80['scopes']['train']['runs'][REF]['ER_m@0.30']['value'] * 100:.1f}", f"{A80['scopes']['val_without_084']['runs'][REF]['S']['value']:.2f}",
              f"{A80['scopes']['val']['runs'][REF]['S']['value']:.2f}", "reference"])
-f3_ = table("J3_retinex_grid_selection", ["family", "threshold (classic) / T_Y / T_ρ (colour)", "train split S", "val without 084 S", "val S", "note"], rows,
+f3_ = table("J3_retinex_grid_selection", ["family", "threshold (classic) / T_Y / T_ρ (colour)", "train split S", "train i / m failure rate %", "val without 084 S", "val S", "note"], rows,
             "Retinex grids on all 80 images: split S per setting (selection on train only; ties to the larger thresholds)",
             ["Grids: classic × 0.5–32 of 0.005; colour T_Y × 0.5–4 of 0.05 × T_ρ × 0.5–4 of 0.005 (registered 5507635).",
              f"numpy DCT backend check against scipy (synthetic arrays): max |Δ| {max(max(x.values()) for x in DCT['check'].values()):.1e}."])
