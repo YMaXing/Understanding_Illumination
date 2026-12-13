@@ -1,0 +1,39 @@
+{
+ "id": "d_cont_L20",
+ "arm": "h",
+ "params": {
+  "relax_rule": "d_contour_continuity",
+  "base": "d_soft_conf registered R",
+  "nodes": {
+   "dense_dir": "../codebase-contour/illumination_edge/outputs/ceiling_contour/dense",
+   "dense_manifest_sha256": "6eaf10ad56a2661d48ab465dd5deb569e19489dc5585bbcd3f3ff3c4b49257f9",
+   "rule": "k = 7 edge centres with 1 - w_d >= rho",
+   "rho": 0.5
+  },
+  "links": [
+   {
+    "omega_deg": 40.0,
+    "g": 0
+   },
+   {
+    "omega_deg": 20.0,
+    "g": 11
+   }
+  ],
+  "contour_vote_sha256": "4332438123fed279b4a9110d832ff7191284cf72fa5a74ecab3fc7fc476019fd",
+  "L": 20,
+  "attribution_px": 5.0,
+  "zero_rule": "R = 0 at pixels within attribution_px of nodes on components with < L centres and strictly nearer them than the other nodes (exact distances, ties kept), and at pixels with 1 - w_d >= rho and no node within attribution_px",
+  "inputs": {
+   "d_soft_conf": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_soft_conf/manifest.json",
+    "manifest_sha256": "0e700a16bd2a9caefef779c1f4aac78a457646be8a6463bd379eaba1ab53d1f3"
+   }
+  },
+  "source": "METRICS.md 'Contour on d, round 2', task 3 (branch contour-on-d)"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_cont_L20/manifest.json",
+  "manifest_sha256": ""
+ }
+}

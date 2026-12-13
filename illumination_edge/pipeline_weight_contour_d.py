@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""Pipeline study: two smoothness-weight arms on top of arm d that passed the contour-on-d round 2 pair-level screen
+(METRICS.md "Contour on d, round 2"; in-sample on the 60 train images; nothing adopted). For the evaluation session to
+export R, register, and build bundles with pipeline_bundles.py. log_chromaticity env, label-free:
+
+    illumination_edge/run.sh pipeline_weight_contour_d.py export   --arm d_ceil_a470 [--stems S ...] [--out DIR] [--workers 4]
+    illumination_edge/run.sh pipeline_weight_contour_d.py register --arm d_ceil_a470      # writes the manifest; pin its SHA-256
+    illumination_edge/run.sh pipeline_weight_contour_d.py verify   --arm d_cont_L20 --out DIR   # train only: vs round 2
+
+Arms (R = the relaxation map before shaping; weight = configuration 3's shaping, as every arm):
+  d_ceil_a470  (g) R = R_d, except on images with alpha_map <= 4.70 deg: R = 0 where R_b - R_f > 1e-6
+                   (R_b, R_d, R_f = the registered R of b_disc_cand, d_soft_conf, f_cand_ceiling)
+  d_cont_L20   (h) nodes = k = 7 edge centres (ceiling contour dense/) with 1 - w_d >= 0.5; links contour_vote
+                   (omega 40, g 0) U (omega 20, g 11); Z = nodes of components with < 20 centres; R = 0 at pixels within
+                   5 px of Z and strictly nearer Z than the other nodes, and at pixels with 1 - w_d >= 0.5 and no node
+                   within 5 px; R_d elsewhere. Distances are exact (integer offsets), so R is bit-reproducible.
+Without --out, export writes to edge_pipeline/outputs/pipeline_study/weights/<arm>/ and refuses if that folder lies in
+another worktree (a symlinked read-only input).
+"""
+
+import argparse
+import json
+import multiprocessing
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+import common as C
+
+EP = C.CODEBASE / "edge_pipeline"
+for p in (EP, EP / "tools", C.CODEBASE / "edges"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+import contour_vote as CV  # noqa: E402
+import pipeline_bundles as PB  # noqa: E402
+from edge_pipeline import weight_export as WE  # noqa: E402
+
+ARMS = ("d_ceil_a470", "d_cont_L20")
+CONTOUR_VOTE_SHA = "4332438123fed279b4a9110d832ff7191284cf72fa5a74ecab3fc7fc476019fd"   # ceiling-contour b95ffba, unchanged
+
+
+def cfg_path(arm):
+    return PB.CFG_DIR / "weights" / f"{arm}.json"
+
+
+def arm_R_checked(arm, stem):
+    """A registered input arm's R file, checked against its pinned manifest."""
+    cfg = json.loads(cfg_path(arm).read_text())
+    man = C.CODEBASE / cfg["reference"]["manifest"]
+    if WE.sha(man) != cfg["reference"]["manifest_sha256"]:
+        raise SystemExit(f"{arm}: manifest is not the pinned one")
+    f = man.parent / f"{stem}.npz"
+    if json.loads(man.read_text())["images"][stem]["file_sha256"] != WE.sha(f):
+        raise SystemExit(f"{f}: not the registered R file")
+    return np.load(f)["R"]
+
+
+def R_ceil_alpha(stem, p):
+    Rd = arm_R_checked("d_soft_conf", stem)
+    a = json.loads((C.CODEBASE / p["alpha_source"]).read_text())[stem]["alpha_map"]
+    if not a <= p["alpha_gate_deg"]:
+        return Rd, dict(alpha_map=a, gated=False, removed_px=0)
+    Rb, Rf = arm_R_checked("b_disc_cand", stem), arm_R_checked("f_cand_ceiling", stem)
+    M = (Rb.astype(np.float64) - Rf.astype(np.float64)) > p["eps"]
+    return np.where(M, np.float32(0), Rd).astype(Rd.dtype), dict(alpha_map=a, gated=True, removed_px=int(M.sum()))
+
+
+def _min_d2(sel_mask, rad):
+    """Exact squared distance to the nearest True pixel within rad (integer offsets); inf beyond."""
+    H, W = sel_mask.shape
+    out = np.full((H, W), np.inf)
+    r2 = rad * rad
+    k = int(np.floor(rad))
+    pad = np.zeros((H + 2 * k, W + 2 * k), bool)
+    pad[k:k + H, k:k + W] = sel_mask
+    for dy in range(-k, k + 1):
+        for dx in range(-k, k + 1):
+            d2 = dy * dy + dx * dx
+            if d2 > r2 + 1e-9:
+                continue
+            hit = pad[k + dy:k + dy + H, k + dx:k + dx + W]
+            np.minimum(out, np.where(hit, float(d2), np.inf), out=out)
+    return out
+
+
+def R_cont(stem, p):
+    if WE.sha(C.CODEBASE / "edges" / "contour_vote.py") != CONTOUR_VOTE_SHA:
+        raise SystemExit("edges/contour_vote.py differs from ceiling-contour b95ffba")
+    Rd = arm_R_checked("d_soft_conf", stem)
+    relax_d = 1.0 - WE.shape(Rd)[0].astype(np.float64)
+    dense_dir = (C.CODEBASE / p["nodes"]["dense_dir"]).resolve()
+    man = {}
+    for line in (dense_dir.parent / "dense_sha256.txt").read_text().splitlines():
+        h, _, name = line.partition("  ")
+        man[Path(name.strip()).name] = h
+    if WE.sha(dense_dir.parent / "dense_sha256.txt") != p["nodes"]["dense_manifest_sha256"]:
+        raise SystemExit("dense_sha256.txt is not the pinned one")
+    f = dense_dir / f"{stem}.npz"
+    if man.get(f.name) != WE.sha(f):
+        raise SystemExit(f"{f}: differs from dense_sha256.txt")
+    D = np.load(f)
+    if tuple(int(v) for v in D["shape"]) != Rd.shape:
+        raise SystemExit(f"{stem}: dense shape differs from R")
+    rows, cols, ang = D["rows"].astype(np.int64), D["cols"].astype(np.int64), D["ang"].astype(np.float64)
+    sel = relax_d[rows, cols] >= p["nodes"]["rho"]
+    r, c, t = rows[sel], cols[sel], ang[sel]
+    E = np.concatenate([CV.link_edges(r, c, t, Rd.shape, lk["omega_deg"], lk["g"]) for lk in p["links"]])
+    lab = CV.components(len(r), E)
+    clen = np.bincount(lab)[lab] if len(lab) else np.zeros(0, np.int64)
+    z = clen < p["L"]
+    Zm, Km = np.zeros(Rd.shape, bool), np.zeros(Rd.shape, bool)
+    Zm[r[z], c[z]] = True
+    Km[r[~z], c[~z]] = True
+    rad = p["attribution_px"]
+    dz2, dk2 = _min_d2(Zm, rad), _min_d2(Km, rad)
+    zero = (dz2 <= rad * rad + 1e-9) & (dz2 < dk2)
+    stray = (relax_d >= p["nodes"]["rho"]) & ~np.isfinite(np.minimum(dz2, dk2))
+    out = Rd.copy()
+    out[zero | stray] = 0
+    return out, dict(nodes=int(len(r)), short_nodes=int(z.sum()), zero_px=int(zero.sum()), stray_px=int(stray.sum()))
+
+
+FN = {"d_ceil_a470": R_ceil_alpha, "d_cont_L20": R_cont}
+
+
+def one(job):
+    arm, stem, out = job
+    cv2.setNumThreads(1)
+    cfg = WE.load_weight_config(cfg_path(arm), require_pinned=False)
+    R, info = FN[arm](stem, cfg["params"])
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(out / f"{stem}.npz", R=R)
+    (out / f"{stem}.json").write_text(json.dumps(dict(stem=stem, weight_config=WE.record(cfg), entry=WE.entry(R), info=info,
+                                                      code=dict(pipeline_weight_contour_d=WE.sha(Path(__file__)))), indent=1))
+    return stem, info
+
+
+def out_dir(arm, out):
+    if out:
+        return Path(out)
+    d = PB.OUTW / arm
+    if not str(d.resolve()).startswith(str(C.CODEBASE.resolve())):
+        raise SystemExit(f"{d} resolves into another worktree ({d.resolve()}); pass --out")
+    return d
+
+
+def export(arm, stems, out, workers):
+    stems = stems or PB.all80()
+    d = out_dir(arm, out)
+    with ProcessPoolExecutor(min(workers, 4), mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = list(ex.map(one, [(arm, s, str(d)) for s in stems]))
+    print(json.dumps(dict(arm=arm, out=str(d), images=len(res)), indent=1))
+
+
+def register(arm, out):
+    cfg = WE.load_weight_config(cfg_path(arm), require_pinned=False)
+    d = out_dir(arm, out)
+    ent = {}
+    for s in PB.all80():
+        R = np.load(d / f"{s}.npz")["R"]
+        rec = json.loads((d / f"{s}.json").read_text())
+        if WE.entry(R) != rec["entry"] or rec["weight_config"]["param_hash"] != cfg["param_hash"]:
+            raise SystemExit(f"{s}: file differs from its export record")
+        ent[s] = dict(WE.entry(R), file_sha256=WE.sha(d / f"{s}.npz"))
+    print(arm, "manifest SHA-256 to pin:", WE.write_manifest(cfg, ent, d / "manifest.json"))
+
+
+def verify(arm, out):
+    """Train only: the exported R equals round 2's map (contour_on_d), and pair values equal round 2's rows."""
+    import contour_on_d as X
+    import m_confusion as MC
+    import material_trace as MT
+    import subprocess
+    import sobel_base_run as SBR
+    d = Path(out)
+    st = PB.split_table()
+    train = sorted(s for s, r in st.items() if r["split"] == "train")
+    man = X.manifests()
+    rows2 = {(q["image"], q["id"]): q for q in json.loads((X.OUT2 / "rows.json").read_text())}
+    al = X.alpha_map()
+    res = {}
+    for s in train:
+        R = np.load(d / f"{s}.npz")["R"]
+        Rd = np.load(X.PB.OUTW / "d_soft_conf" / f"{s}.npz")["R"]
+        if arm == "d_ceil_a470":
+            Rb = np.load(X.PB.OUTW / "b_disc_cand" / f"{s}.npz")["R"]
+            Rf = np.load(X.PB.OUTW / "f_cand_ceiling" / f"{s}.npz")["R"]
+            ref = np.where((Rb.astype(np.float64) - Rf.astype(np.float64)) > 1e-6, np.float32(0), Rd) if al[s] <= 4.70 else Rd
+            key = "df" if al[s] <= 4.70 else None
+        else:
+            relax_d = 1.0 - WE.shape(Rd)[0].astype(np.float64)
+            G = X.geometry(s, relax_d, man)
+            Nm = np.zeros(Rd.shape, bool)
+            Nm[G["r"], G["c"]] = True
+            stray = (relax_d >= X.RHO) & (C.dist_to(Nm) > X.ATTR_D)
+            ref = X.unrelax(Rd, G["r"], G["c"], G["comp_len"] < 20, stray)
+            key = "L20"
+        relax = 1.0 - WE.shape(R)[0].astype(np.float64)
+        txt = subprocess.run(["git", "show", f"{SBR.TAG}:metrics/annotations/{s}.json"], cwd=SBR.ROOT, check=True,
+                             capture_output=True, text=True).stdout
+        ones = np.ones(R.shape, bool)
+        dmax = 0.0
+        for p in json.loads(txt)["pairs"]:
+            if p["type"] not in X.TYPES:
+                continue
+            b = MC.seg_hits(MT.qd(p), ones)
+            q = rows2[(s, p["id"])]
+            want = q["v"][key] if key else q["d"]
+            dmax = max(dmax, abs(float(relax[b[:, 0], b[:, 1]].max()) - want))
+        res[s] = dict(R_equal=bool(np.array_equal(R, ref)), max_abs_dR=float(np.max(np.abs(R.astype(np.float64) - ref))),
+                      pair_max_abs=dmax)
+    summ = dict(arm=arm, images=len(res), R_equal_all=all(v["R_equal"] for v in res.values()),
+                max_abs_dR=max(v["max_abs_dR"] for v in res.values()), pair_max_abs=max(v["pair_max_abs"] for v in res.values()))
+    summ["passed"] = bool(summ["max_abs_dR"] <= WE.R_TOL and summ["pair_max_abs"] <= 1e-6)
+    (d / "verify.json").write_text(json.dumps(dict(summary=summ, images=res), indent=1))
+    print(json.dumps(summ, indent=1))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=("export", "register", "verify"))
+    ap.add_argument("--arm", required=True, choices=ARMS)
+    ap.add_argument("--stems", nargs="*")
+    ap.add_argument("--out")
+    ap.add_argument("--workers", type=int, default=4)
+    a = ap.parse_args()
+    if a.cmd == "export":
+        export(a.arm, a.stems, a.out, a.workers)
+    elif a.cmd == "register":
+        register(a.arm, a.out)
+    else:
+        verify(a.arm, a.out)
+
+
+if __name__ == "__main__":
+    main()

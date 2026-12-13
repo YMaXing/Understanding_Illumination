@@ -1,0 +1,782 @@
+#!/usr/bin/env python3
+"""Ceiling contour on arm d, and a contour ratio test (owner; pair-level diagnostic only; METRICS.md "Ceiling contour on
+arm d, and a contour ratio test"). Train images only (60); no val image is read. log_chromaticity env:
+
+    illumination_edge/run.sh contour_on_d.py run [--workers 4]     # task 1 and task 2 sizing
+    illumination_edge/run.sh contour_on_d.py test [--workers 4]    # task 2 ratio test (refused unless the sizing bar passed)
+
+Task 1: R_df = 0 where R_b - R_f > 1e-6 (f's subtraction lowers the discrete candidate's relaxation), else R_d; weight =
+the registered shaping. Readouts against d alone: caught m, lost i, net, AUC, matched m false relaxation at d's i recall.
+Task 2: d-relaxed k = 7 centres linked into curves (contour_vote, omega 40 g 0 + omega 20 g 11; >= 10 centres), crossings
+with B = candidate m1 | frozen region boundary (transverse, two-sided), pair sizing within 3 px / 50 px.
+"""
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import multiprocessing
+import subprocess
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+import common as C
+import continuous_screen as CSN
+import m_confusion as MC
+import material_trace as MT
+import sobel_base_run as SBR
+
+EP = C.CODEBASE / "edge_pipeline"
+for p in (EP, EP / "tools"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+import pipeline_bundles as PB  # noqa: E402
+from edge_pipeline import weight_export as WE  # noqa: E402
+
+PROJECT = C.CODEBASE.parent
+CONTOUR = PROJECT / "codebase-contour"
+_spec = importlib.util.spec_from_file_location("contour_vote", CONTOUR / "edges" / "contour_vote.py")
+CV = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(CV)
+sys.path.insert(0, str(C.CODEBASE / "edges"))
+import sobel_base as SB  # noqa: E402
+
+DENSE = CONTOUR / "illumination_edge" / "outputs" / "ceiling_contour" / "dense"
+DENSE_MAN = DENSE.parent / "dense_sha256.txt"
+M1_DIR = C.OUT / "thin_veto" / "masks" / "veto_w8_stageA"
+M1_MAN = C.OUT / "thin_veto" / "masks_sha256.txt"
+M1_MAN_SHA = "2b0e16e4eef43eee0833db255e8f30e1d332fb3cb33e7b2c9faea3773f85e9ff"
+FROZEN = PB.SHARED / "bundles" / "d_soft_conf.g_none.r_frozen"
+PRESCREEN = EP / "outputs" / "pipeline_study" / "geom_prescreen"
+OUT = C.OUT / "contour_on_d"
+ARMS = ("b_disc_cand", "d_soft_conf", "f_cand_ceiling")
+TYPES = ("i", "m", "b")
+RHO = 0.5
+B_BOOT, SEED = 2000, 0
+# task 2 (registered)
+OMEGA_ADJ, OMEGA_GAP, G_GAP, L_MIN = 40.0, 20.0, 11, 10
+HIT_LINK, TAN_R, TAN_K = 3.0, 6.0, 5
+TRANS_DEG, COH_MIN = 30.0, 0.3
+SIDE_R, SIDE_PROJ, SIDE_N, SIDE_DB = 20.0, 3.0, 3, 2.0
+ON_CURVE, NEAR_X = 3.0, 50.0
+SIZING_BAR = 0.20
+STEP_T, STEP_SIG, EPS = 3.0, 1.0, 0.02
+
+
+def sha(p):
+    return WE.sha(p)
+
+
+def manifests():
+    """Per-arm file SHA-256 from each registered manifest (pinned in the arm's configuration)."""
+    out = {}
+    for a in ARMS:
+        cfg = json.loads((PB.CFG_DIR / "weights" / f"{a}.json").read_text())
+        man = C.CODEBASE / cfg["reference"]["manifest"]
+        if sha(man) != cfg["reference"]["manifest_sha256"]:
+            raise SystemExit(f"{a}: manifest is not the pinned one")
+        out[a] = {s: e["file_sha256"] for s, e in json.loads(man.read_text())["images"].items()}
+    if sha(M1_MAN) != M1_MAN_SHA:
+        raise SystemExit("thin_veto manifest is not 2b0e16e4...")
+    m1 = {}
+    for line in M1_MAN.read_text().splitlines():
+        h, _, name = line.partition("  ")
+        m1[name.strip()] = h
+    dense = {}
+    for line in DENSE_MAN.read_text().splitlines():
+        h, _, name = line.partition("  ")
+        dense[Path(name.strip()).name] = h
+    return dict(arms=out, m1=m1, dense=dense)
+
+
+# ---------------------------------------------------------------- task 2 geometry (label-free)
+def b_mask(stem, shape, man):
+    f = M1_DIR / f"{stem}.npz"
+    if man["m1"].get(f"./veto_w8_stageA/{stem}.npz") != sha(f):
+        raise SystemExit(f"{f}: not the registered candidate mask")
+    m1 = np.load(f)["m1"].astype(bool)
+    g = np.load(FROZEN / f"{stem}.npz")["group_ids"]
+    rb = np.zeros(g.shape, bool)
+    rb[:, :-1] |= g[:, :-1] != g[:, 1:]
+    rb[:-1, :] |= g[:-1, :] != g[1:, :]
+    if m1.shape != shape or rb.shape != shape:
+        raise SystemExit(f"{stem}: shape mismatch")
+    return m1 | rb, m1, rb
+
+
+def structure(Bm):
+    """B's tangent orientation (rad, in (col, row)) and coherence from its structure tensor."""
+    f = cv2.GaussianBlur(Bm.astype(np.float32), (0, 0), 1.0)
+    gx = cv2.Sobel(f, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(f, cv2.CV_32F, 0, 1, ksize=3)
+    jxx = cv2.GaussianBlur(gx * gx, (0, 0), 2.0).astype(np.float64)
+    jyy = cv2.GaussianBlur(gy * gy, (0, 0), 2.0).astype(np.float64)
+    jxy = cv2.GaussianBlur(gx * gy, (0, 0), 2.0).astype(np.float64)
+    psi = 0.5 * np.arctan2(2 * jxy, jxx - jyy)              # dominant gradient direction
+    tr = jxx + jyy
+    coh = np.where(tr > 1e-12, np.sqrt((jxx - jyy) ** 2 + 4 * jxy ** 2) / np.maximum(tr, 1e-12), 0.0)
+    return psi + np.pi / 2, coh
+
+
+def axial_mean(a):
+    return 0.5 * np.arctan2(np.sin(2 * a).sum(), np.cos(2 * a).sum())
+
+
+def group_hits(h):
+    """Single linkage within HIT_LINK px of hit pixels h (n, 2) -> labels."""
+    n = len(h)
+    if n <= 1:
+        return np.zeros(n, np.int64)
+    hi = h.astype(np.int64)
+    o = hi.min(0)
+    hr, hc = hi[:, 0] - o[0], hi[:, 1] - o[1]
+    idx = np.full((hr.max() + 1, hc.max() + 1), -1, np.int64)
+    idx[hr, hc] = np.arange(n)                       # hits are unique pixels
+    R_ = int(np.floor(HIT_LINK))
+    E = []
+    for dy in range(0, R_ + 1):
+        for dx in range(-R_, R_ + 1):
+            if (dy == 0 and dx <= 0) or dy * dy + dx * dx > HIT_LINK ** 2 + 1e-9:
+                continue
+            r2, c2 = hr + dy, hc + dx
+            ok = (r2 < idx.shape[0]) & (c2 >= 0) & (c2 < idx.shape[1])
+            i = np.nonzero(ok)[0]
+            j = idx[r2[i], c2[i]]
+            E.append(np.stack([i[j >= 0], j[j >= 0]], 1))
+    return CV.components(n, np.concatenate(E))
+
+
+def geometry(stem, relax_d, man):
+    """Nodes, curves, B and crossings for one image (label-free)."""
+    f = DENSE / f"{stem}.npz"
+    if man["dense"].get(f.name) != sha(f):
+        raise SystemExit(f"{f}: differs from dense_sha256.txt")
+    D = np.load(f)
+    shape = tuple(int(v) for v in D["shape"])
+    if shape != relax_d.shape:
+        raise SystemExit(f"{stem}: dense shape {shape} != R {relax_d.shape}")
+    rows, cols, ang = D["rows"].astype(np.int64), D["cols"].astype(np.int64), D["ang"].astype(np.float64)
+    sel = relax_d[rows, cols] >= RHO
+    r, c, t = rows[sel], cols[sel], ang[sel]
+    E = np.concatenate([CV.link_edges(r, c, t, shape, OMEGA_ADJ, 0), CV.link_edges(r, c, t, shape, OMEGA_GAP, G_GAP)])
+    lab = CV.components(len(r), E)
+    L = np.bincount(lab) if len(lab) else np.zeros(0, int)
+    keep = L[lab] >= L_MIN if len(lab) else np.zeros(0, bool)
+    # curve ids 0..K-1 over kept components; -1 elsewhere
+    kc = np.unique(lab[keep])
+    remap = np.full(len(L), -1, np.int64)
+    remap[kc] = np.arange(len(kc))
+    curve = remap[lab] if len(lab) else np.zeros(0, np.int64)
+    Bm, m1, rb = b_mask(stem, shape, man)
+    btan, bcoh = structure(Bm)
+    dB = C.dist_to(Bm)
+    distB = dB[r, c]
+    # hits: centres in B, plus link segment pixels in B (links within kept curves)
+    hit_rc, hit_k = [], []
+    on = (curve >= 0) & Bm[r, c]
+    hit_rc.append(np.stack([r[on], c[on]], 1))
+    hit_k.append(curve[on])
+    if len(E):
+        e = E[(curve[E[:, 0]] >= 0)]
+        dr, dc = r[e[:, 1]] - r[e[:, 0]], c[e[:, 1]] - c[e[:, 0]]
+        ln = np.hypot(dr, dc)
+        e, dr, dc, ln = e[ln > 1.5], dr[ln > 1.5], dc[ln > 1.5], ln[ln > 1.5]
+        if len(e):
+            ns = int(np.ceil(2 * ln.max())) + 1
+            # sample every 0.5 px: u = j / (2 ln), j = 1 .. floor(2 ln) - 1
+            j = np.arange(1, ns)[None, :]
+            u = j / (2 * ln[:, None])
+            valid = u < 1.0
+            rr = np.rint(r[e[:, 0], None] + u * dr[:, None]).astype(np.int64)
+            cc = np.rint(c[e[:, 0], None] + u * dc[:, None]).astype(np.int64)
+            rr, cc = np.clip(rr, 0, shape[0] - 1), np.clip(cc, 0, shape[1] - 1)
+            hb = valid & Bm[rr, cc]
+            ii, jj = np.nonzero(hb)
+            hit_rc.append(np.stack([rr[ii, jj], cc[ii, jj]], 1))
+            hit_k.append(curve[e[ii, 0]])
+    H = np.concatenate(hit_rc) if hit_rc else np.zeros((0, 2), np.int64)
+    HK = np.concatenate(hit_k) if hit_k else np.zeros(0, np.int64)
+    if len(H):
+        u = np.unique(np.concatenate([HK[:, None], H], 1), axis=0)
+        HK, H = u[:, 0], u[:, 1:]
+    sites, sides = [], []
+    for k in np.unique(HK):
+        h = H[HK == k].astype(np.float64)
+        g = group_hits(h)
+        kn = np.nonzero(curve == k)[0]
+        P = np.stack([r[kn], c[kn]], 1).astype(np.float64)
+        for gi in range(int(g.max()) + 1 if len(g) else 0):
+            hg = h[g == gi]
+            q = hg[np.argmin(((hg - hg.mean(0)) ** 2).sum(1))]
+            d = np.hypot(*(P - q).T)
+            near = d <= TAN_R
+            if not near.any():
+                near = np.zeros(len(d), bool)
+                near[np.argsort(d, kind="stable")[:TAN_K]] = True
+            phi = axial_mean(t[kn][near] + np.pi / 2)            # K's tangent at q, in (col, row)
+            qr, qc = int(q[0]), int(q[1])
+            dtheta = float(CV._dang(np.array([btan[qr, qc]]), np.array([phi]))[0])
+            transverse = bool(dtheta >= np.radians(TRANS_DEG) or bcoh[qr, qc] < COH_MIN)
+            tv = np.array([np.sin(phi), np.cos(phi)])              # tangent as (row, col)
+            proj = (P - q) @ tv
+            ok = (d <= SIDE_R) & (np.abs(proj) >= SIDE_PROJ) & (distB[kn] > SIDE_DB)
+            nneg, npos = int((ok & (proj < 0)).sum()), int((ok & (proj > 0)).sum())
+            two = nneg >= SIDE_N and npos >= SIDE_N
+            sites.append(dict(curve=int(k), q=[qr, qc], phi=float(phi), dtheta_deg=float(np.degrees(dtheta)),
+                              coh=float(bcoh[qr, qc]), transverse=transverse, n_neg=nneg, n_pos=npos, two_sided=two,
+                              crossing=bool(transverse and two), n_hits=int(len(hg))))
+            sides.append((kn[ok & (proj < 0)], kn[ok & (proj > 0)]))
+    stats = dict(centres=int(len(rows)), nodes=int(len(r)), curves=int(len(kc)),
+                 nodes_on_curves=int((curve >= 0).sum()), B_px=int(Bm.sum()), m1_px=int(m1.sum()), rb_px=int(rb.sum()),
+                 sites=len(sites), crossings=int(sum(s["crossing"] for s in sites)))
+    comp_len = L[lab] if len(lab) else np.zeros(0, np.int64)
+    return dict(r=r, c=c, t=t, curve=curve, distB=distB, sites=sites, stats=stats, sides=sides, comp_len=comp_len)
+
+
+def pair_geo(x, G):
+    """Pair at x (row, col): on a curve within ON_CURVE px; nearest crossing on those curves within NEAR_X px."""
+    on = (G["curve"] >= 0) & (np.hypot(G["r"] - x[0], G["c"] - x[1]) <= ON_CURVE + 1e-9)
+    ks = set(int(k) for k in np.unique(G["curve"][on]))
+    best, bd = [], np.inf
+    for si, s in enumerate(G["sites"]):
+        if not s["crossing"] or s["curve"] not in ks:
+            continue
+        d = float(np.hypot(s["q"][0] - x[0], s["q"][1] - x[1]))
+        if d > NEAR_X + 1e-9:
+            continue
+        if d < bd - 1e-9:
+            best, bd = [si], d
+        elif abs(d - bd) <= 1e-9:
+            best.append(si)
+    return dict(on_curve=bool(ks), on_xcurve=bool(best), nearest=best, nearest_d=(bd if best else None))
+
+
+# ---------------------------------------------------------------- per image
+def at7_map():
+    out = {}
+    for line in open(C.OUT / "sobel_base" / "pairs.jsonl"):
+        q = json.loads(line)
+        out[(q["image"], q["id"])] = q["at7"]
+    return out
+
+
+def one(job):
+    stem, at7, man = job
+    cv2.setNumThreads(1)
+    R = {}
+    for a in ARMS:
+        f = PB.OUTW / a / f"{stem}.npz"
+        if man["arms"][a][stem] != sha(f):
+            raise SystemExit(f"{f}: not the registered R file")
+        R[a] = np.load(f)["R"]
+    Rb, Rd, Rf = R["b_disc_cand"], R["d_soft_conf"], R["f_cand_ceiling"]
+    viol = float((Rf - Rb).max())
+    M = (Rb.astype(np.float64) - Rf.astype(np.float64)) > 1e-6
+    Rdf = np.where(M, np.float32(0), Rd).astype(Rd.dtype)
+    relax_d = 1.0 - WE.shape(Rd)[0].astype(np.float64)
+    relax_df = 1.0 - WE.shape(Rdf)[0].astype(np.float64)
+    G = geometry(stem, relax_d, man)
+    txt = subprocess.run(["git", "show", f"{SBR.TAG}:metrics/annotations/{stem}.json"], cwd=SBR.ROOT, check=True,
+                         capture_output=True, text=True).stdout
+    ones = np.ones(Rd.shape, bool)
+    rows = []
+    for p in json.loads(txt)["pairs"]:
+        if p["type"] not in TYPES:
+            continue
+        b = MC.seg_hits(MT.qd(p), ones)
+        x = at7[(stem, p["id"])]
+        pg = pair_geo(x, G)
+        rows.append(dict(image=stem, id=p["id"], type=p["type"], d=float(relax_d[b[:, 0], b[:, 1]].max()),
+                         df=float(relax_df[b[:, 0], b[:, 1]].max()), in_M=bool(M[b[:, 0], b[:, 1]].any()), at7=x, **pg))
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "geometry").mkdir(exist_ok=True)
+    np.savez_compressed(OUT / "geometry" / f"{stem}.npz", r=G["r"], c=G["c"], t=G["t"], curve=G["curve"], distB=G["distB"])
+    (OUT / "geometry" / f"{stem}.json").write_text(json.dumps(dict(stats=G["stats"], sites=G["sites"])))
+    info = dict(rf_minus_rb_max=viol, M_px=int(M.sum()), M_and_d_relaxed_px=int((M & (relax_d >= RHO)).sum()),
+                **G["stats"])
+    return stem, rows, info
+
+
+# ---------------------------------------------------------------- aggregation
+def scopes_of(stems):
+    st = PB.split_table()
+    al = {s: v["alpha_map"] for s, v in json.loads(PB.ALPHA.read_text()).items()}
+
+    def terc(a):
+        return "low" if a < 4.70 else ("mid" if a < 7.20 else "high")
+    sc = {"train": list(stems), "the42": [s for s in stems if st[s]["set"] != "draw54"],
+          "the38": [s for s in stems if st[s]["set"] == "draw54"]}
+    for t_ in ("low", "mid", "high"):
+        sc[f"alpha_{t_}"] = [s for s in stems if terc(al[s]) == t_]
+    return sc
+
+
+def boot(stems, img):
+    ix = {s: i for i, s in enumerate(stems)}
+    idx = np.random.default_rng(SEED).integers(0, len(stems), (B_BOOT, len(stems)))
+    cnt = np.stack([np.bincount(r, minlength=len(stems)) for r in idx]).astype(float)
+    return cnt[:, np.array([ix[s] for s in img])]
+
+
+def ci(v):
+    v = np.asarray(v, float)
+    if np.isfinite(v).mean() < 0.95:
+        return [float("nan")] * 2
+    return np.percentile(v[np.isfinite(v)], [2.5, 97.5]).tolist()
+
+
+def rate(num, den, w):
+    """Ratio of sums; w (n,) or (B, n)."""
+    return (w * num).sum(-1) / np.maximum((w * den).sum(-1), 1e-300)
+
+
+def task1(rows, scopes):
+    out = {}
+    for sc, stems in scopes.items():
+        rr = [q for q in rows if q["image"] in stems]
+        img = np.array([q["image"] for q in rr])
+        typ = np.array([q["type"] for q in rr])
+        d, df = np.array([q["d"] for q in rr]), np.array([q["df"] for q in rr])
+        Wb = boot(stems, img)
+        one_w = np.ones(len(rr))
+        isel, msel, bsel = typ == "i", typ == "m", typ == "b"
+        rd, rdf = d >= RHO, df >= RHO
+        cm, li, nb = msel & rd & ~rdf, isel & rd & ~rdf, bsel & rd & ~rdf
+
+        def blk(w):
+            return dict(caught_m=rate(cm, msel, w), lost_i=rate(li, isel, w), net=rate(cm, msel, w) - rate(li, isel, w),
+                        caught_of_relaxed_m=rate(cm, msel & rd, w), b_unrelaxed=rate(nb, bsel, w),
+                        i_recall_d=rate(isel & rd, isel, w), mfr_d=rate(msel & rd, msel, w),
+                        i_recall_df=rate(isel & rdf, isel, w), mfr_df=rate(msel & rdf, msel, w))
+        pt, bt = blk(one_w), blk(Wb)
+        m_ = isel | msel
+
+        def auc(x, w):
+            return CSN.weighted_auc(x[m_], isel[m_], (w[None] if w.ndim == 1 else w)[:, m_])
+
+        def mfr(x, w):
+            r0 = rate(isel & rd, isel, w)
+            if rate(isel & (x > 0), isel, w) < r0:
+                return float("nan")
+            return CSN.matched_fr(x[isel], w[isel], x[msel], w[msel], r0)
+        A_d, A_df = float(auc(d, one_w)[0]), float(auc(df, one_w)[0])
+        Ab_d, Ab_df = auc(d, Wb), auc(df, Wb)
+        M_d, M_df = mfr(d, one_w), mfr(df, one_w)
+        Mb_d = np.array([mfr(d, Wb[k]) for k in range(B_BOOT)])
+        Mb_df = np.array([mfr(df, Wb[k]) for k in range(B_BOOT)])
+        res = dict(n_images=len(stems), n={t_: int((typ == t_).sum()) for t_ in TYPES},
+                   counts=dict(caught_m=int(cm.sum()), lost_i=int(li.sum()), b_unrelaxed=int(nb.sum()),
+                               d_relaxed_m=int((msel & rd).sum()), d_relaxed_i=int((isel & rd).sum()),
+                               newly_relaxed=int((~rd & rdf).sum())),
+                   **{k: dict(v=float(pt[k]), ci=ci(bt[k])) for k in pt},
+                   auc_d=dict(v=A_d, ci=ci(Ab_d)), auc_df=dict(v=A_df, ci=ci(Ab_df)), d_auc=dict(v=A_df - A_d, ci=ci(Ab_df - Ab_d)),
+                   mfr_matched_d=dict(v=M_d, ci=ci(Mb_d)), mfr_matched_df=dict(v=M_df, ci=ci(Mb_df)),
+                   d_mfr_matched=dict(v=M_df - M_d, ci=ci(Mb_df - Mb_d)))
+        out[sc] = res
+    t = out["train"]["net"]
+    out["bar"] = dict(rule="train net > 0 with the 95% CI excluding 0", net=t["v"], ci=t["ci"],
+                      passed=bool(t["v"] > 0 and t["ci"][0] > 0))
+    return out
+
+
+def task2_sizing(rows, scopes, info):
+    out = {}
+    for sc, stems in scopes.items():
+        rr = [q for q in rows if q["image"] in stems]
+        img = np.array([q["image"] for q in rr])
+        typ = np.array([q["type"] for q in rr])
+        rd = np.array([q["d"] for q in rr]) >= RHO
+        xc = np.array([q["on_xcurve"] for q in rr])
+        oc = np.array([q["on_curve"] for q in rr])
+        Wb = boot(stems, img)
+        one_w = np.ones(len(rr))
+        res = dict(n_images=len(stems))
+        for name, den in (("wrong_m", (typ == "m") & rd), ("relaxed_i", (typ == "i") & rd),
+                          ("all_m", typ == "m"), ("all_i", typ == "i")):
+            res[name] = dict(n=int(den.sum()), on_xcurve=int((xc & den).sum()), on_curve=int((oc & den).sum()),
+                             share=dict(v=float(rate(xc & den, den, one_w)), ci=ci(rate(xc & den, den, Wb))),
+                             share_on_curve=dict(v=float(rate(oc & den, den, one_w)), ci=ci(rate(oc & den, den, Wb))))
+        res["crossings_per_image_median"] = float(np.median([info[s]["crossings"] for s in stems]))
+        res["curves_per_image_median"] = float(np.median([info[s]["curves"] for s in stems]))
+        out[sc] = res
+    s = out["train"]["wrong_m"]["share"]["v"]
+    out["bar"] = dict(rule="train share of wrongly relaxed m on a crossing curve >= 0.20", share=s, passed=bool(s >= SIZING_BAR))
+    return out
+
+
+def prescreen_check(rows):
+    meta = json.loads((PRESCREEN / "pair_meta.json").read_text())
+    pv = np.load(PRESCREEN / "pair_values.npz")["d_soft_conf__none"]
+    ref = {(m["image"], m["id"]): float(v) for m, v in zip(meta, pv)}
+    diffs = [abs(q["d"] - ref[(q["image"], q["id"])]) for q in rows]
+    return dict(n=len(diffs), max_abs=float(max(diffs)), passed=bool(max(diffs) <= 1e-6))
+
+
+def fmt(x, p=1):
+    return f"{100 * x['v']:+.{p}f} [{100 * x['ci'][0]:+.{p}f}, {100 * x['ci'][1]:+.{p}f}]"
+
+
+def fmt0(x, p=1):
+    return f"{100 * x['v']:.{p}f} [{100 * x['ci'][0]:.{p}f}, {100 * x['ci'][1]:.{p}f}]"
+
+
+def tables(T1, T2, chk, info):
+    L = ["# Ceiling contour on arm d, and the contour ratio test sizing (train only)", "",
+         f"Pair check against the Stage 3 pre-screen's d values: {chk['n']} pairs, max |diff| {chk['max_abs']:.2e}, passed {chk['passed']}.",
+         f"R_f <= R_b check: max(R_f - R_b) over the 60 = {max(v['rf_minus_rb_max'] for v in info.values()):.2e}.", "",
+         "## Task 1: d + ceiling contour against d alone (relaxed = relaxation >= 0.5)", "",
+         "Rates in % of all pairs of the type in the scope; 95% image-bootstrap CIs.", "",
+         "| scope | imgs | n i / m / b | caught m (n) | lost i (n) | caught m % | lost i % | **net** % | caught / d-relaxed m % | b unrelaxed (n) |",
+         "|---|---|---|---|---|---|---|---|---|---|"]
+    for sc, r in T1.items():
+        if sc == "bar":
+            continue
+        L.append(f"| {sc} | {r['n_images']} | {r['n']['i']} / {r['n']['m']} / {r['n']['b']} | {r['counts']['caught_m']} | "
+                 f"{r['counts']['lost_i']} | {fmt0(r['caught_m'], 2)} | {fmt0(r['lost_i'], 2)} | **{fmt(r['net'], 2)}** | "
+                 f"{fmt0(r['caught_of_relaxed_m'])} | {r['counts']['b_unrelaxed']} |")
+    L += ["", "| scope | d i recall % | d m FR % | d+f i recall % | d+f m FR % | AUC d | AUC d+f | ΔAUC | matched m FR d % | matched m FR d+f % | Δ matched % |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for sc, r in T1.items():
+        if sc == "bar":
+            continue
+        dm = r["d_mfr_matched"]
+        L.append(f"| {sc} | {100 * r['i_recall_d']['v']:.1f} | {100 * r['mfr_d']['v']:.1f} | {100 * r['i_recall_df']['v']:.1f} | "
+                 f"{100 * r['mfr_df']['v']:.1f} | {r['auc_d']['v']:.4f} | {r['auc_df']['v']:.4f} | "
+                 f"{r['d_auc']['v']:+.4f} [{r['d_auc']['ci'][0]:+.4f}, {r['d_auc']['ci'][1]:+.4f}] | "
+                 f"{100 * r['mfr_matched_d']['v']:.2f} | {100 * r['mfr_matched_df']['v']:.2f} | "
+                 + (fmt(dm, 2) if np.isfinite(dm["v"]) else "n/a") + " |")
+    b = T1["bar"]
+    L += ["", f"**Bar ({b['rule']}):** net {100 * b['net']:+.2f} [{100 * b['ci'][0]:+.2f}, {100 * b['ci'][1]:+.2f}] → "
+          f"{'PASSES' if b['passed'] else 'FAILS'}.", "",
+          "## Task 2: sizing (pairs on a d-relaxed curve, within 3 px, with a crossing of B within 50 px)", "",
+          "| scope | imgs | wrongly relaxed m: n, on crossing curve % | d-relaxed i: n, % | all m % | all i % | wrong m on any curve % | relaxed i on any curve % | crossings / img (median) |",
+          "|---|---|---|---|---|---|---|---|---|"]
+    for sc, r in T2.items():
+        if sc == "bar":
+            continue
+        L.append(f"| {sc} | {r['n_images']} | {r['wrong_m']['n']}, {fmt0(r['wrong_m']['share'])} | {r['relaxed_i']['n']}, "
+                 f"{fmt0(r['relaxed_i']['share'])} | {fmt0(r['all_m']['share'])} | {fmt0(r['all_i']['share'])} | "
+                 f"{fmt0(r['wrong_m']['share_on_curve'])} | {fmt0(r['relaxed_i']['share_on_curve'])} | {r['crossings_per_image_median']:.0f} |")
+    b = T2["bar"]
+    L += ["", f"**Bar ({b['rule']}):** {100 * b['share']:.1f}% → {'PASSES (build the test)' if b['passed'] else 'FAILS (stop)'}.", ""]
+    return "\n".join(L)
+
+
+def run(workers):
+    man = manifests()
+    st = PB.split_table()
+    train = sorted(s for s, r in st.items() if r["split"] == "train")
+    if len(train) != 60:
+        raise SystemExit(f"train has {len(train)} images, not 60")
+    at7 = at7_map()
+    with ProcessPoolExecutor(min(workers, 4), mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = list(ex.map(one, [(s, {k: v for k, v in at7.items() if k[0] == s}, man) for s in train]))
+    rows = [q for _, R_, _ in res for q in R_]
+    info = {s: i for s, _, i in res}
+    chk = prescreen_check(rows)
+    if not chk["passed"]:
+        raise SystemExit(f"d pair values differ from the pre-screen: {chk}")
+    if max(v["rf_minus_rb_max"] for v in info.values()) > 1e-6:
+        raise SystemExit("R_f > R_b somewhere")
+    sc = scopes_of(train)
+    T1 = task1(rows, sc)
+    T2 = task2_sizing(rows, sc, info)
+    (OUT / "rows.json").write_text(json.dumps(rows))
+    (OUT / "info.json").write_text(json.dumps(info, indent=1))
+    (OUT / "results.json").write_text(json.dumps(dict(check=chk, scopes={k: v for k, v in sc.items()}, task1=T1, task2_sizing=T2),
+                                                  indent=1, default=float))
+    md = tables(T1, T2, chk, info)
+    (OUT / "tables.md").write_text(md)
+    print(md)
+
+
+# ---------------------------------------------------------------- round 2 (METRICS.md "Contour on d, round 2")
+OUT2 = OUT / "round2"
+ATTR_D = 5.0
+T_GRID = (0.1, 0.2, 0.3)
+L_GRID = (10, 20, 40, 80)
+GATES = (4.70, 3.43)
+
+
+def unrelax(R, r, c, zsel, extra=None):
+    """R_d = 0 at pixels within ATTR_D of the node set Z = zsel and strictly nearer Z than the other nodes."""
+    out = R.copy()
+    if zsel.any():
+        Zm = np.zeros(R.shape, bool)
+        Zm[r[zsel], c[zsel]] = True
+        Km = np.zeros(R.shape, bool)
+        Km[r[~zsel], c[~zsel]] = True
+        dz, dk = C.dist_to(Zm), C.dist_to(Km)
+        out[(dz <= ATTR_D) & (dz < dk)] = 0
+    if extra is not None:
+        out[extra] = 0
+    return out
+
+
+def log_steps(stem, G):
+    """delta per crossing site (log units), from side medians of Delta(p) = l(p + 3e) - l(p - 3e)."""
+    img = SB.load_rgb(SBR.img_path(stem))
+    ell = cv2.GaussianBlur(SB.log_image(img), (0, 0), STEP_SIG)
+    r, c, t = G["r"], G["c"], G["t"]
+    ex, ey = np.cos(t), np.sin(t)                                   # (col, row)
+
+    def samp(dx, dy, idx):
+        mx = (c[idx] + dx[idx]).astype(np.float32)[None, :]
+        my = (r[idx] + dy[idx]).astype(np.float32)[None, :]
+        return cv2.remap(ell, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[0].astype(np.float64)
+    delta = {}
+    for si, s in enumerate(G["sites"]):
+        if not s["crossing"]:
+            continue
+        nq = np.array([np.cos(s["phi"] + np.pi / 2), np.sin(s["phi"] + np.pi / 2)])
+        med = []
+        for idx in G["sides"][si]:
+            D_ = samp(STEP_T * ex, STEP_T * ey, idx) - samp(-STEP_T * ex, -STEP_T * ey, idx)
+            sgn = np.where(ex[idx] * nq[0] + ey[idx] * nq[1] < 0, -1.0, 1.0)
+            med.append(np.median(D_ * sgn[:, None], axis=0))
+        delta[si] = float(np.linalg.norm(med[1] - med[0]))
+    return delta
+
+
+def one2(job):
+    stem, at7, man = job
+    cv2.setNumThreads(1)
+    R = {}
+    for a in ARMS:
+        f = PB.OUTW / a / f"{stem}.npz"
+        if man["arms"][a][stem] != sha(f):
+            raise SystemExit(f"{f}: not the registered R file")
+        R[a] = np.load(f)["R"]
+    Rb, Rd, Rf = R["b_disc_cand"], R["d_soft_conf"], R["f_cand_ceiling"]
+    M = (Rb.astype(np.float64) - Rf.astype(np.float64)) > 1e-6
+    relax_d = 1.0 - WE.shape(Rd)[0].astype(np.float64)
+    G = geometry(stem, relax_d, man)
+    r, c = G["r"], G["c"]
+    delta = log_steps(stem, G)
+    dK = {}
+    for si, v in delta.items():
+        k = G["sites"][si]["curve"]
+        dK[k] = max(dK.get(k, -np.inf), v)
+    node_dK = np.array([dK.get(int(k), np.nan) if k >= 0 else np.nan for k in G["curve"]])
+    maps = {"df": np.where(M, np.float32(0), Rd).astype(Rd.dtype)}
+    for tt in T_GRID:
+        maps[f"t{tt}"] = unrelax(Rd, r, c, np.nan_to_num(node_dK, nan=-1.0) > tt)
+    Nm = np.zeros(Rd.shape, bool)
+    Nm[r, c] = True
+    stray = (relax_d >= RHO) & (C.dist_to(Nm) > ATTR_D)
+    for L_ in L_GRID:
+        maps[f"L{L_}"] = unrelax(Rd, r, c, G["comp_len"] < L_, stray)
+    relax = {k: 1.0 - WE.shape(v)[0].astype(np.float64) for k, v in maps.items()}
+    txt = subprocess.run(["git", "show", f"{SBR.TAG}:metrics/annotations/{stem}.json"], cwd=SBR.ROOT, check=True,
+                         capture_output=True, text=True).stdout
+    ones = np.ones(Rd.shape, bool)
+    rows = []
+    for p in json.loads(txt)["pairs"]:
+        if p["type"] not in TYPES:
+            continue
+        b = MC.seg_hits(MT.qd(p), ones)
+        x = at7[(stem, p["id"])]
+        near = (np.hypot(r - x[0], c - x[1]) <= ON_CURVE + 1e-9) & np.isfinite(node_dK)
+        score = float(node_dK[near].max()) if near.any() else None
+        rows.append(dict(image=stem, id=p["id"], type=p["type"], d=float(relax_d[b[:, 0], b[:, 1]].max()),
+                         v={k: float(m[b[:, 0], b[:, 1]].max()) for k, m in relax.items()}, covered=score is not None,
+                         score=score))
+    info = dict(crossings=len(delta), delta=sorted(delta.values()), curves_with_crossing=len(dK),
+                stray_px=int(stray.sum()), relaxed_px=int((relax_d >= RHO).sum()),
+                zeroed_px={k: int(((maps[k] == 0) & (Rd > 0)).sum()) for k in maps})
+    return stem, rows, info
+
+
+def alpha_map():
+    return {s: v["alpha_map"] for s, v in json.loads(PB.ALPHA.read_text()).items()}
+
+
+def compare(rows, stems, val, sel=None):
+    """Common readouts of the variant values val (per row) against d, on the rows of stems (and sel)."""
+    keep = [i for i, q in enumerate(rows) if q["image"] in stems and (sel is None or sel[i])]
+    rr = [rows[i] for i in keep]
+    img = np.array([q["image"] for q in rr])
+    typ = np.array([q["type"] for q in rr])
+    d = np.array([q["d"] for q in rr])
+    x = np.array([val[i] for i in keep])
+    Wb = boot(sorted(set(img)), img)
+    one_w = np.ones(len(rr))
+    isel, msel = typ == "i", typ == "m"
+    rd, rx = d >= RHO, x >= RHO
+    cm, li = msel & rd & ~rx, isel & rd & ~rx
+
+    def blk(w):
+        return dict(caught_m=rate(cm, msel, w), lost_i=rate(li, isel, w), net=rate(cm, msel, w) - rate(li, isel, w),
+                    caught_of_relaxed_m=rate(cm, msel & rd, w), lost_of_relaxed_i=rate(li, isel & rd, w))
+    pt, bt = blk(one_w), blk(Wb)
+    mi = isel | msel
+
+    def auc(v, w):
+        return CSN.weighted_auc(v[mi], isel[mi], (w[None] if w.ndim == 1 else w)[:, mi])
+
+    def mfr(v, w):
+        r0 = rate(isel & rd, isel, w)
+        if rate(isel & (v > 0), isel, w) < r0:
+            return float("nan")
+        return CSN.matched_fr(v[isel], w[isel], v[msel], w[msel], r0)
+    A_d, A_x = float(auc(d, one_w)[0]), float(auc(x, one_w)[0])
+    Ab_d, Ab_x = auc(d, Wb), auc(x, Wb)
+    M_d, M_x = mfr(d, one_w), mfr(x, one_w)
+    Mb_d = np.array([mfr(d, Wb[k]) for k in range(B_BOOT)])
+    Mb_x = np.array([mfr(x, Wb[k]) for k in range(B_BOOT)])
+    return dict(n_images=len(set(img)), n_i=int(isel.sum()), n_m=int(msel.sum()),
+                counts=dict(caught_m=int(cm.sum()), lost_i=int(li.sum()), d_relaxed_m=int((msel & rd).sum()),
+                            d_relaxed_i=int((isel & rd).sum()), newly_relaxed=int((~rd & rx).sum())),
+                **{k: dict(v=float(pt[k]), ci=ci(bt[k])) for k in pt},
+                auc_d=dict(v=A_d, ci=ci(Ab_d)), auc_x=dict(v=A_x, ci=ci(Ab_x)), d_auc=dict(v=A_x - A_d, ci=ci(Ab_x - Ab_d)),
+                mfr_d=dict(v=M_d, ci=ci(Mb_d)), mfr_x=dict(v=M_x, ci=ci(Mb_x)), d_mfr=dict(v=M_x - M_d, ci=ci(Mb_x - Mb_d)))
+
+
+def score_auc(rows, stems, sel):
+    keep = [i for i, q in enumerate(rows) if q["image"] in stems and sel[i] and q["type"] in ("i", "m")]
+    rr = [rows[i] for i in keep]
+    if not rr:
+        return None
+    img = np.array([q["image"] for q in rr])
+    pos = np.array([q["type"] == "m" for q in rr])
+    sc = np.array([q["score"] for q in rr], float)
+    Wb = boot(sorted(set(img)), img)
+    return dict(n_i=int((~pos).sum()), n_m=int(pos.sum()), v=float(CSN.weighted_auc(sc, pos, np.ones((1, len(rr))))[0]),
+                ci=ci(CSN.weighted_auc(sc, pos, Wb)))
+
+
+def bar(res):
+    n = res["net"]
+    return dict(net=n["v"], ci=n["ci"], passed=bool(n["v"] > 0 and n["ci"][0] > -0.005))
+
+
+def round2(workers):
+    man = manifests()
+    st = PB.split_table()
+    train = sorted(s for s, r in st.items() if r["split"] == "train")
+    if len(train) != 60:
+        raise SystemExit(f"train has {len(train)} images, not 60")
+    at7 = at7_map()
+    with ProcessPoolExecutor(min(workers, 4), mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = list(ex.map(one2, [(s, {k: v for k, v in at7.items() if k[0] == s}, man) for s in train]))
+    rows = [q for _, R_, _ in res for q in R_]
+    info = {s: i for s, _, i in res}
+    chk = prescreen_check(rows)
+    if not chk["passed"]:
+        raise SystemExit(f"d pair values differ from the pre-screen: {chk}")
+    r1 = {(q["image"], q["id"]): q["df"] for q in json.loads((OUT / "rows.json").read_text())}
+    df_same = max(abs(q["v"]["df"] - r1[(q["image"], q["id"])]) for q in rows)
+    sc = scopes_of(train)
+    al = alpha_map()
+    out = dict(check=chk, df_equals_round1_max_abs=df_same, task1={}, task2={}, task3={})
+    # task 1
+    for g in GATES:
+        val = [q["v"]["df"] if al[q["image"]] <= g else q["d"] for q in rows]
+        gated = [s for s in train if al[s] <= g]
+        blk = dict(gated_images=gated, gated=compare(rows, gated, val))
+        for k, stems in sc.items():
+            blk[k] = compare(rows, stems, val)
+        out["task1"][f"{g:.2f}"] = blk
+    out["task1"]["bar"] = dict(setting="4.70", **bar(out["task1"]["4.70"]["train"]))
+    # task 2
+    cov = np.array([q["covered"] for q in rows])
+    rel = np.array([q["d"] >= RHO for q in rows])
+    for tt in T_GRID:
+        val = [q["v"][f"t{tt}"] for q in rows]
+        blk = {k: compare(rows, stems, val) for k, stems in sc.items()}
+        blk["covered"] = compare(rows, train, val, cov)
+        out["task2"][f"{tt}"] = blk
+    out["task2"]["score_auc_covered"] = score_auc(rows, train, cov)
+    out["task2"]["score_auc_covered_relaxed"] = score_auc(rows, train, cov & rel)
+    out["task2"]["covered_n"] = {t_: int((cov & (np.array([q["type"] for q in rows]) == t_)).sum()) for t_ in ("i", "m")}
+    best2 = max(T_GRID, key=lambda tt: out["task2"][f"{tt}"]["train"]["net"]["v"])
+    out["task2"]["bar"] = dict(setting=f"{best2}", **bar(out["task2"][f"{best2}"]["train"]))
+    # task 3
+    for L_ in L_GRID:
+        val = [q["v"][f"L{L_}"] for q in rows]
+        out["task3"][f"{L_}"] = {k: compare(rows, stems, val) for k, stems in sc.items()}
+    best3 = max(L_GRID, key=lambda L_: out["task3"][f"{L_}"]["train"]["net"]["v"])
+    out["task3"]["bar"] = dict(setting=f"{best3}", **bar(out["task3"][f"{best3}"]["train"]))
+    OUT2.mkdir(parents=True, exist_ok=True)
+    (OUT2 / "rows.json").write_text(json.dumps(rows))
+    (OUT2 / "info.json").write_text(json.dumps(info))
+    (OUT2 / "results.json").write_text(json.dumps(out, indent=1, default=float))
+    md = tables2(out, info)
+    (OUT2 / "tables.md").write_text(md)
+    print(md)
+
+
+def row2(name, r):
+    dm = r["d_mfr"]
+    return (f"| {name} | {r['n_images']} | {r['counts']['caught_m']} | {r['counts']['lost_i']} | {fmt0(r['caught_m'], 2)} | "
+            f"{fmt0(r['lost_i'], 2)} | **{fmt(r['net'], 2)}** | {r['auc_x']['v']:.4f} | "
+            f"{r['d_auc']['v']:+.4f} [{r['d_auc']['ci'][0]:+.4f}, {r['d_auc']['ci'][1]:+.4f}] | "
+            f"{100 * r['mfr_x']['v']:.2f} | " + (fmt(dm, 2) if np.isfinite(dm["v"]) and np.isfinite(dm["ci"][0]) else "n/a") + " |")
+
+
+HDR2 = ["| row | imgs | caught m | lost i | caught m % | lost i % | **net** points | AUC | ΔAUC vs d | matched m FR % | Δ matched |",
+        "|---|---|---|---|---|---|---|---|---|---|---|"]
+
+
+def tables2(out, info):
+    L = ["# Contour on d, round 2 (train only; in-sample screens)", "",
+         f"Pair check (d vs the pre-screen): max |diff| {out['check']['max_abs']:.1e}; d + f equals round 1: max |diff| {out['df_equals_round1_max_abs']:.1e}.",
+         "Rates in % of all pairs of the type in the row's scope; net = caught m rate − lost i rate; 95% image-bootstrap CIs. "
+         "Screen bar: best setting's all-60 net > 0 and its lower CI bound > −0.5 points.", "",
+         "## Task 1: α-gated ceiling contour on d", ""] + HDR2
+    for g in ("4.70", "3.43"):
+        b = out["task1"][g]
+        L.append(row2(f"α ≤ {g}: gated images", b["gated"]))
+        for k in ("train", "the42", "the38", "alpha_low", "alpha_mid", "alpha_high"):
+            L.append(row2(f"α ≤ {g}: {'all 60' if k == 'train' else k}", b[k]))
+    b = out["task1"]["bar"]
+    L += ["", f"**Bar (α ≤ 4.70 on all 60):** net {100 * b['net']:+.2f} [{100 * b['ci'][0]:+.2f}, {100 * b['ci'][1]:+.2f}] → "
+          f"{'PASSES' if b['passed'] else 'FAILS'}.", "", "## Task 2: contour ratio test on crossings", "",
+          f"Covered pairs: i {out['task2']['covered_n']['i']}, m {out['task2']['covered_n']['m']}; crossings per image median "
+          f"{np.median([v['crossings'] for v in info.values()]):.0f}; δ over all crossings: median "
+          f"{np.median([x for v in info.values() for x in v['delta']]):.3f}, quartiles "
+          f"{np.percentile([x for v in info.values() for x in v['delta']], [25, 75]).round(3).tolist()} log units.", ""]
+    a, ar = out["task2"]["score_auc_covered"], out["task2"]["score_auc_covered_relaxed"]
+    L += [f"AUC of δ (m vs i) on covered pairs: {a['v']:.3f} [{a['ci'][0]:.3f}, {a['ci'][1]:.3f}] (i {a['n_i']}, m {a['n_m']}); "
+          f"on covered pairs d relaxes: {ar['v']:.3f} [{ar['ci'][0]:.3f}, {ar['ci'][1]:.3f}] (i {ar['n_i']}, m {ar['n_m']}).", ""] + HDR2
+    for tt in T_GRID:
+        b = out["task2"][f"{tt}"]
+        L.append(row2(f"t {tt}: covered pairs", b["covered"]))
+        for k in ("train", "the42", "the38", "alpha_low", "alpha_mid", "alpha_high"):
+            L.append(row2(f"t {tt}: {'all 60' if k == 'train' else k}", b[k]))
+    b = out["task2"]["bar"]
+    L += ["", f"**Bar (best t = {b['setting']}, all 60):** net {100 * b['net']:+.2f} [{100 * b['ci'][0]:+.2f}, {100 * b['ci'][1]:+.2f}] → "
+          f"{'PASSES' if b['passed'] else 'FAILS'}.", "", "## Task 3: contour continuity", "",
+          f"Relaxed pixels with no node within 5 px (zeroed at every L): median {np.median([v['stray_px'] / max(v['relaxed_px'], 1) for v in info.values()]) * 100:.1f}% per image.", ""] + HDR2
+    for L_ in L_GRID:
+        b = out["task3"][f"{L_}"]
+        for k in ("train", "the42", "the38", "alpha_low", "alpha_mid", "alpha_high"):
+            L.append(row2(f"L {L_}: {'all 60' if k == 'train' else k}", b[k]))
+    b = out["task3"]["bar"]
+    L += ["", f"**Bar (best L = {b['setting']}, all 60):** net {100 * b['net']:+.2f} [{100 * b['ci'][0]:+.2f}, {100 * b['ci'][1]:+.2f}] → "
+          f"{'PASSES' if b['passed'] else 'FAILS'}.", ""]
+    return "\n".join(L)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=("run", "test", "round2"))
+    ap.add_argument("--workers", type=int, default=4)
+    a = ap.parse_args()
+    if a.cmd == "run":
+        run(a.workers)
+    elif a.cmd == "round2":
+        round2(a.workers)
+    else:
+        res = json.loads((OUT / "results.json").read_text())
+        if not res["task2_sizing"]["bar"]["passed"]:
+            raise SystemExit(f"sizing bar failed ({res['task2_sizing']['bar']['share']:.3f} < 0.20): the test is not built")
+        raise SystemExit("ratio test: not implemented until the sizing bar passes")
+
+
+if __name__ == "__main__":
+    main()

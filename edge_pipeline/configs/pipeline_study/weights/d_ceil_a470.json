@@ -1,0 +1,32 @@
+{
+ "id": "d_ceil_a470",
+ "arm": "g",
+ "params": {
+  "relax_rule": "d_with_ceiling_contour_removal_alpha_gated",
+  "base": "d_soft_conf registered R",
+  "removal": "R = 0 where R_b - R_f > eps (b_disc_cand, f_cand_ceiling registered R)",
+  "eps": 1e-06,
+  "alpha_gate_deg": 4.7,
+  "gate_rule": "alpha_map <= alpha_gate_deg; elsewhere R = R_d",
+  "alpha_source": "illumination_edge/outputs/shadow_isd/shadow_isd.json",
+  "inputs": {
+   "b_disc_cand": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/b_disc_cand/manifest.json",
+    "manifest_sha256": "1e2f0b2779b362358c8525cd87af2a9ee26c6a12740989ecf89a40da400bda29"
+   },
+   "d_soft_conf": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_soft_conf/manifest.json",
+    "manifest_sha256": "0e700a16bd2a9caefef779c1f4aac78a457646be8a6463bd379eaba1ab53d1f3"
+   },
+   "f_cand_ceiling": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/f_cand_ceiling/manifest.json",
+    "manifest_sha256": "2185546ebf4467c706d932b1be9744d31d9f0f9f522b0aef0fa015582feb3b13"
+   }
+  },
+  "source": "METRICS.md 'Contour on d, round 2', task 1 (branch contour-on-d)"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_ceil_a470/manifest.json",
+  "manifest_sha256": ""
+ }
+}

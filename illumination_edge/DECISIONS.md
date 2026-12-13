@@ -13474,6 +13474,65 @@ confirmation.
   - The solver and its stop rule for the soft-link term are those of the soft-link session's registration. Its
     solves are evaluated when they land, then committed.
 
+## 2026-12-13: Ceiling contour on arm d fails its bar (train net +1.72 [−0.31, +3.98]); the contour ratio test fails its sizing bar (9.4% < 20%), not built (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Ceiling contour on arm d, and a contour ratio test", committed 56f068f before any
+  labelled computation. Branch contour-on-d (worktree ../codebase-contour-d), cut from pipeline-study dc1959b.
+  - Train only (60). No val image or val grade, no GPU.
+  - Code: illumination_edge/contour_on_d.py.
+- **Checks:**
+  - d's pair relaxations equal the Stage 3 pre-screen's stored values on all 4,653 train i / m / b pairs (max |diff| 0);
+  - R_f ≤ R_b everywhere (max(R_f − R_b) = 0);
+  - every R file, m1 mask and dense-centre file matched its manifest.
+- **Fix before reading any result:** the first run's task 2 shares used a numerator not restricted to the denominator's
+  pairs, so they read above 100%. The counts were right, and task 1 was unaffected. The numerator was fixed and the run
+  repeated. The numbers below are from the second run.
+- **Task 1, d + ceiling contour against d alone** (R_d set to 0 where f's subtraction lowers the candidate's R; relaxed
+  at ≥ 0.5):
+
+  | scope | caught m (n, % of m) | lost i (n, % of i) | net, points [95% CI] |
+  |---|---|---|---|
+  | train (60) | 95, 4.80 | 70, 3.08 | **+1.72 [−0.31, +3.98]** |
+  | the 42 (32) | 71, 4.63 | 53, 3.51 | +1.12 [−1.28, +3.73] |
+  | the 38 (28) | 24, 5.38 | 17, 2.23 | +3.16 [−0.61, +6.94] |
+  | α low (17) | 48, 9.11 | 24, 3.34 | +5.77 [+1.85, +10.77] |
+  | α mid (21) | 19, 3.11 | 30, 4.46 | −1.35 [−4.28, +1.38] |
+  | α high (22) | 28, 3.33 | 16, 1.81 | +1.52 [−1.15, +4.71] |
+
+  - **AUC** (i vs m): d 0.8583, d + f 0.8614, Δ +0.0030 [−0.0100, +0.0185].
+  - **m false relaxation at d's own i recall** (88.0%): d 33.43%, d + f 32.58%, Δ −0.86 [−3.39, +3.60] points.
+  - Caught m are 14.4% [10.0, 18.5] of the 662 m pairs d relaxes. 19 b pairs are newly unrelaxed.
+  - **Bar (train net > 0, CI excluding 0): fails.** No combined-weight code or bundle is written for the evaluation
+    session.
+  - **Why** (the first two bullets are information, not registered readouts):
+    - **The removal is barely selective at pair level.** f's removal mask reaches the segment of 196 of d's 662 relaxed
+      m pairs, and of 221 of its 2,003 relaxed i pairs. It fully unrelaxes 95 of those m pairs and 70 of those i pairs.
+    - **i pairs are much more numerous,** so the 70 lost i cost 3.1 points of i recall against 4.8 points of m caught.
+    - **The ranking does not improve.** ΔAUC and the matched m false relaxation both have CIs spanning 0. The
+      combination mostly moves d along its own operating curve rather than past it.
+    - **Only α low clears 0** (+5.8 [+1.9, +10.8]). α mid is negative, and that tercile drives the train CI below 0.
+      This split is information only; the bar is on train.
+- **Task 2, sizing** (d-relaxed k = 7 centres linked into curves; crossings of B = candidate m1 ∪ frozen region
+  boundary; pair within 3 px of a crossing curve, crossing within 50 px):
+
+  | scope | wrongly relaxed m on a crossing curve | d-relaxed i on a crossing curve |
+  |---|---|---|
+  | train | **62 of 662, 9.4% [4.0, 14.4]** | 11.9% [9.1, 15.2] |
+  | the 42 / the 38 | 10.1% [2.7, 16.7] / 7.4% [3.0, 11.6] | 12.6% / 10.4% |
+  | α low / mid / high | 15.1% / 3.4% / 6.5% | 10.6% / 11.7% / 13.1% |
+
+  - **Bar (≥ 20% on train): fails**, with even the CI's upper bound below 20%. The ratio test was not built.
+    `contour_on_d.py test` refuses.
+  - **Where it falls short** (information):
+    - 58.9% of the wrongly relaxed m lie on a linked d-relaxed curve, against 88.8% of the relaxed i;
+    - of 6,397 boundary sites on curves, only 1,060 are crossings (transverse and two-sided);
+    - median 12 crossings per image.
+- **Outputs** (illumination_edge/outputs/contour_on_d/, git-ignored; SHA-256): results.json `a6c85d996d15034370bacc99383c7e4463e6a20cf7b2ebb64bdd81aa32f895e4`,
+  rows.json `781bea4fad75da9aa3183b6dd1347fc8c53971bfb27fef7dfaa82251c1f946c8`, tables.md
+  `6c99ec81ab71dbacbe136adef9a4064643792dfed267e15b58c072c7139ca314`, info.json
+  `25bab763e096162b8ab429b83856e7b728b2999fbe346321cf714e2b56aab04a`; geometry/ (60 × npz + json, label-free).
+- **Nothing adopted.**
+
 ## 2026-12-13: Pipeline study, amendment to the exploratory linking registration: 8 soft-link settings and 4 hard-link variants with a lift-only merge guard; the 12-image screen is in-sample for them (owner; REGISTRATION, before any of these solves; amends 86bb008; branch pipeline-study)
 
 - **Soft linking: 8 settings.** Two link sets × (lift-only at three λ, plus symmetric at one λ), as registered by the
@@ -13563,6 +13622,80 @@ confirmation.
   - The machine was heavily loaded by other sessions (load 35 on 32 cores); 6 workers.
 - **Hand-off:** screen12 flags and **ready/linkfix12.json**, SHA-256
   `e7f95b8337208ab5c73a0c753d4e6c1cfb2f89845a1d6783c9f06d86a3267f6a`: 4 variants × 12 = 48 solves.
+
+## 2026-12-13: Contour on d, round 2 (in-sample screens on the 60): α-gated ceiling contour passes (+1.37 [−0.11, +3.19]), contour continuity passes (L 20, +3.40 [−0.15, +6.91]), the contour ratio test fails (best t 0.3, −4.14 [−7.60, −1.40]); arms g and h handed off (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Contour on d, round 2", committed 2ff404f before any labelled computation of this round.
+  - All three tasks are in-sample on the 60 train images that produced round 1's results. Task 1 follows the α-tercile
+    result and task 3 the continuity observation.
+  - Train only. No val image or val grade, no GPU.
+- **Screen bar:** the best setting's all-60 net (caught m rate − lost i rate, points) > 0, with the lower 95% CI bound
+  above −0.5.
+- **Checks:**
+  - d's pair values equal the pre-screen's (max |diff| 0);
+  - d + f equals round 1 (max |diff| 0).
+- **Task 1, α-gated ceiling contour on d** (round 1's rule on images with α_map ≤ 4.70°; 17 gated):
+
+  | row | caught m | lost i | net, points [95% CI] | ΔAUC | Δ matched m FR, points |
+  |---|---|---|---|---|---|
+  | **α ≤ 4.70, all 60** | 48 (2.42%) | 24 (1.05%) | **+1.37 [−0.11, +3.19]** | +0.0081 [−0.0026, +0.0219] | −0.30 [−2.61, +1.99] |
+  | α ≤ 4.70, gated images | 48 (9.11%) | 24 (3.34%) | +5.77 [+1.85, +10.77] | +0.0225 [−0.0065, +0.0574] | −3.04 [−9.74, +6.28] |
+  | α ≤ 3.43, all 60 (information) | 12 | 11 | +0.12 [−0.37, +0.68] | −0.0005 | +0.30 |
+  | α ≤ 3.43, gated images (10) | 12 | 11 | +3.76 [+0.69, +7.14] | +0.0074 | −2.87 |
+
+  - **Bar: passes** (net > 0; lower bound −0.11 > −0.5). The CI still includes 0.
+- **Task 2, contour ratio test on crossings** (δ = ‖Δ+ − Δ−‖ of side-median 3-channel log steps; a curve is un-relaxed
+  if its max δ > t):
+  - **Coverage:** 653 i and 137 m pairs. δ over crossings has median 0.525 log units (quartiles 0.209, 1.368).
+  - **AUC of δ (m vs i) on covered pairs:** 0.718 [0.595, 0.819]; 0.724 on the covered pairs d relaxes.
+
+  | t | covered: m un-relaxed / i un-relaxed / net | all 60: caught m / lost i | all 60: net |
+  |---|---|---|---|
+  | 0.1 | 67.9% / 48.9% / +19.0 [+2.7, +31.8] | 116 / 326 | −8.47 [−12.87, −4.46] |
+  | 0.2 | 66.4% / 39.7% / +26.8 [+10.8, +38.1] | 111 / 263 | −5.95 [−9.85, −2.70] |
+  | 0.3 | 53.3% / 30.2% / +23.1 [+5.4, +43.0] | 93 / 201 | −4.14 [−7.60, −1.40] |
+
+  - **Bar: fails** (best t 0.3, net −4.14 [−7.60, −1.40]).
+  - **Why:**
+    - the covered set holds about 5 i pairs per m pair;
+    - un-relaxing whole curves also removes relaxation beyond the covered pairs, reaching 4 to 7 more i pairs than
+      covered;
+    - so the i loss outweighs the caught m when both are counted as rates over all pairs;
+    - ΔAUC is −0.03 to −0.06, with CIs below 0.
+- **Task 3, contour continuity** (un-relax nodes on components with < L centres, plus relaxed pixels with no node within
+  5 px):
+
+  | L | caught m | lost i | net, points [95% CI] | ΔAUC | Δ matched m FR |
+  |---|---|---|---|---|---|
+  | 10 | 170 (8.59%) | 121 (5.32%) | +3.27 [+0.31, +6.24] | −0.0004 [−0.0052, +0.0048] | −1.52 [−3.84, +1.38] |
+  | **20** | 210 (10.61%) | 164 (7.21%) | **+3.40 [−0.15, +6.91]** | −0.0054 [−0.0139, +0.0024] | −0.91 [−4.10, +3.29] |
+  | 40 | 258 | 256 | +1.78 [−3.11, +6.48] | −0.0214 [−0.0374, −0.0075] | +3.18 |
+  | 80 | 298 | 396 | −2.36 [−8.25, +3.16] | −0.0455 [−0.0660, −0.0249] | +17.53 |
+
+  - **Bar: passes at L 20,** the best point estimate (lower bound −0.15 > −0.5).
+  - L 10 has a net CI excluding 0 (+0.31). It is 0.13 points lower and was not the registered choice.
+  - The 38 gains much more than the 42 at every L: at L 20, +9.25 [+4.44, +14.24] against +1.24 [−3.47, +5.57].
+  - Neither passing arm improves the ranking: ΔAUC and the matched m false relaxation span 0. Like round 1's
+    combination, both move d along its operating curve. The pair-level net is what the screen measures.
+- **Hand-off (METRICS.md, the hand-off section of round 2):**
+  - arm g d_ceil_a470 and arm h d_cont_L20;
+  - configurations: d_ceil_a470.json SHA-256 `bc1fa8e9c84d51606422b07e966ea45cfb9a9d66cacb22ffad8324e09d6c681a`,
+    d_cont_L20.json `5425b2d90d051c679c2394b56162cc294cab5f3af2c894003b71668616097f9c`. Their manifests are unpinned: the
+    evaluation session pins them at registration;
+  - code: illumination_edge/pipeline_weight_contour_d.py `6cd0347debdd287943603a7c581c02c31e38c8cdd43ac659f50c22e46ecb4c0d`,
+    plus edges/contour_vote.py and its tests, checked out unchanged from b95ffba (`4332438123fed279b4a9110d832ff7191284cf72fa5a74ecab3fc7fc476019fd`).
+  - **Verify (60 train images, local folder):** R equals round 2's maps bit for bit, and pair values equal round 2's rows
+    exactly, for both arms. verify.json SHA-256: g `fa87bc3d5f2aec6bbeee96ac837792816462785414b07cdade3bd813ac75ba2b`,
+    h `9894f51724605f1a5c2f1f06ba7641eac56350620d9e98bd2abe4f12be022ed5`.
+  - The contour_vote tests were not re-run here: the linked edges env has no cv2. The file is byte-identical to the
+    tested one.
+  - No R map was exported for val, nothing was written to codebase-pipeline or pipeline_study/, and no bundle was built.
+- **Outputs** (illumination_edge/outputs/contour_on_d/round2/, git-ignored): results.json
+  `3806eda2b056d8ceb02f16f9eebf3419e992f4ac9e8fb6033dfbe04ed6b06bf9`, rows.json
+  `0c4318daf5e5dc7318e3464d629baa4433f1b1ea463604d894ab68a8330a4f2a`, tables.md
+  `d4ab0285499a6b053886188606d26bf01b46644ff6b38785b8b03e237813ad8b`, info.json
+  `4caf7c5f41fbe5c29ab0933279957816b89281d3b26cd9f45e03277235d15725`.
+- **Nothing adopted.** These are screens; any GPU result on these arms is an in-sample follow-up of this round.
 
 ## 2026-12-13: Pipeline study, amendment to the exploratory linking registration: size-capped variants cancelled; lift-only merge-guard variants instead; a "never brighter than lit" arm (owner; REGISTRATION, before any of these solves; amends 00f2a1b, d058ab9; branch pipeline-study)
 
