@@ -12945,3 +12945,37 @@ confirmation.
   −0.53). V2 and V3's picks would be unaffected under "≤ frozen + 5"; V3 frozen + link has 13.
 - Outputs (training/outputs/region_failure/; SHA-256 prefixes): guard_diffmat.json `de56f852c893dad7bf37`,
   guard_diffmat.md `7a835db3019de3a01bcb`. Code: training/tools/region_failure_guard.py.
+
+## 2026-12-13: Variant V4 (relaxed-boundary forced links on V2): rejoins split shadow pairs and long-range pairs, but merges many more material pairs (ANALYSIS ONLY; proxy; branch reflection-sizing)
+
+- **Registration:** METRICS.md addendum "variant V4" (4e31de8).
+  - Forced links join adjacent regions whose shared boundary is ≥ 70 % relaxed by arm d's weight (w < 0.5) and
+    unmarked by the material detector (beyond 2 px of p_mat ≥ 0.5). They come on top of V2 (δχ 0.10, A_min 200, guard
+    0.7).
+  - Bases: candidate and frozen regions.
+  - Check: V2 on cand here equals the grid's V2 c0.1 a200 guard0.7 on every pair.
+  - Forced links: cand 744 in total (median 6 per image); frozen 173 (median 1).
+- **Proxy, 60 train images:**
+
+  | variant | accuracy i / m / d (%) | est. Δsplit / Δlong-range vs frozen | vs candlink | m pairs in one group (vs candlink 491) | different-material d in one group (of 40) | of the 213 'other'-split i pairs rejoined |
+  |---|---|---|---|---|---|---|
+  | V2 cand | 83.1 / 69.1 / 49.5 | −0.81 / −2.91 | −0.26 / −0.13 | 476 | 8 | 19 |
+  | **V4 cand** | 86.4 / 57.8 / 60.6 | +0.81 / −7.72 | +1.37 / −4.93 | **649 (+158)** | 11 | **65** |
+  | V2 frozen | 84.5 / 63.6 / 51.1 | +0.04 / −3.61 | +0.59 / −0.82 | 560 | 11 | 55 |
+  | **V4 frozen** | 86.4 / 59.8 / 53.7 | +0.39 / −4.74 | +0.94 / −1.96 | **619 (+128)** | 11 | **71** |
+
+  - For reference, frozen alone already has 42 of the 213 in one group.
+- **Reading:**
+  - The forced links rejoin a third of the "other"-split i pairs and lift d accuracy by 4–11 points.
+  - They also merge 128–158 more m pairs than candlink, because arm d's weight relaxes many material edges the
+    detector does not mark: 89 % of failing m pairs are relaxed (2026-12-12 entry).
+  - Under the proposal rule (estimated Δsplit vs frozen ≤ +0.5), V4 cand is out (+0.81) and V4 frozen is in (+0.39;
+    Δlong-range −4.74).
+  - The proxy's split estimates are not reliable to ±1 point (the estimator check), so the m-merge count is the safer
+    readout.
+- **Judgement calls:**
+  - min(w) over the two pixels of a crack element;
+  - forced links skip A_min and the guard, as registered;
+  - arm d's weight from d_soft_conf.g_none.r_frozen.
+- Outputs (training/outputs/region_failure/; SHA-256 prefixes): v4.json `6bfd3168eab8da867225`, v4.md
+  `af2eb4c0f5a036ccebb8`. Code: training/tools/region_failure_v4.py.
