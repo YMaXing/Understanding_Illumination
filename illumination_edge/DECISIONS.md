@@ -13200,3 +13200,48 @@ confirmation.
   `1fe1bffc6cfcec1ea2d9`, v2illum_predict.json `0a32974a236131a17cee`, v2illum_predict.md `f56d26d875af129cbbbe`,
   d_acc_glossy_ref.json `7ddbdf31dcbce9ae6552`.
 - **Code:** training/tools/reflection_labels.py, reflection_v2illum.py. **No group maps, bundles or solves.**
+
+## 2026-12-13: Specular surfaces (DMS46 glass / metal / mirror): the mask catches half the visible reflections at low precision; the anchor is not inflated; one group per flagged surface barely moves anything; a masked treatment is not worth implementing now (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Registration:** METRICS.md "Specular surfaces ..." (d3ad7e2), before computing. Train images only: arm d's 60 train
+  solves. The run folder's one val image was not read.
+- **1. Mask vs reflection labels** (kit pairs on the 13 glossy train images):
+  - **DMS-flagged:** 49 of 97 yes pairs (50.5 %) vs 181 of 1,095 no pairs (16.5 %), and 13 of 17 unsure. By type, yes
+    vs no: d 7/9 vs 14 %, m 50 % vs 20 %, i 36 % vs 12 %.
+  - **Precision:** of the 230 flagged yes + no pairs, 21 % show a visible reflection.
+  - **What it misses:** the 48 unflagged yes pairs fall on Paint/plaster/enamel (57 patches; glossy paint, e.g. car
+    bodies), Plastic, non-clear (29), Concrete (9) and Foliage (1).
+  - **Not gloss-specific:** flagged pixels are 14.0 % on glossy images vs 14.7 % on non-glossy ones (per-image medians
+    9.0 % and 12.3 %). DMS46 flags windows and metal everywhere.
+  - No Mirror component reached 500 px.
+- **2. Size of the problem now** (arm d, frozen regions; y = the per-pixel mean over channels of log R):
+  - **Spread:** within the 325 flagged components (148 Glass, 177 Metal; 56 images), log R spreads more than in
+    area-matched unflagged regions:
+    - IQR 0.391 vs 0.227 (paired +0.167 [+0.064, +0.264]);
+    - P90 − P10 0.874 vs 0.479 (+0.373 [+0.218, +0.601]).
+  - **Anchor gap (P95 − median):** no excess. Flagged groups 0.247 vs matched unflagged 0.236 (+0.014 [−0.027,
+    +0.053], 1,947 matched). Inside flagged groups, flagged pixels 0.235 vs unflagged 0.239.
+  - Highlights do not lift the 95th-percentile anchor at group level.
+- **3. One group per flagged surface (frozen regions):**
+  - 3,007 regions join 165 surfaces on 49 images.
+  - Accuracy i / m / d: 83.2 / 65.4 / 42.7 → 84.0 / 63.4 / 45.5.
+  - m pairs in one group: 532 → 564 (+32). Different-material d pairs: 8 → 8.
+  - Estimated Δsplit +0.25, Δlong-range −1.20 vs frozen.
+  - It groups 6 of the 68 reflection-labelled pairs not already in one group.
+- **Verdict: a masked treatment is not worth implementing now.**
+  - **Body-reflectance anchor from non-highlight pixels:** there is nothing to correct; the anchor gap is the same with
+    or without the mask.
+  - **Smoothness relaxed inside the mask so L can take the reflection:** log R does vary more inside flagged surfaces.
+    But the mask covers only half the visible reflections and is 79 % non-reflective where it fires (windows, frames,
+    transmitted scenes). Step 1 of the reflection labels showed reflections do not go with long-range failures (d
+    +0.0); their excess is in m pairs (+7.7).
+  - **One group per flagged surface:** a small long-range gain (−1.2 estimated) for more m merges (+32). Proxy
+    split estimates are only directional.
+  - **What it cannot do:**
+    - L spans two directions per pixel (the ISD n and grey). A coloured reflection, such as sky blue on paint, whose
+      chroma lies off span{n, grey} cannot move into L however much smoothness is relaxed; it stays in R. The
+      reflection-labelled d pairs sit about 0.38 apart in chromaticity, which suggests such coloured shifts.
+    - Glossy paint and plastic, the larger share of the unflagged reflections, are outside DMS46's specular classes.
+- **Outputs** (training/outputs/specular_check/; SHA-256 prefixes): report.md `850f8a9677a331503066`, results.json
+  `7d884d38b545ce027757`.
+- **Code:** training/tools/specular_check.py. No bundles, solves or group maps.
