@@ -1,6 +1,6 @@
 # Report assets: figures and tables for Monday's presentation and Wednesday's report
 
-Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit 6d0eef9 or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
+Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit 06502df or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
 
 ## Layout
 
@@ -326,9 +326,29 @@ Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit
 
 ## Monday slides: ablations (rerunnable)
 
-- `slides_ablation1.py [--eval DIR --tag N]`: forest of ΔS against configuration 3 (arms b–f, smooth d / e vs discrete b / c / f), the controlled pairs d − c and e − b once the evaluation outputs carry them, and per-scope bars (the 42 vs the 38). Rerun on the 60-image re-rank with `--eval <folder> --tag 60`; both versions are kept (file names end in _12img / _60img).
+- `slides_ablation1.py [--eval DIR --tag N]`: three panels: ΔS against configuration 3 (smooth d / e vs discrete b / c / f), each arm's ΔS split into Δ shadow (ER_i) and Δ material (ER_m) failure rate, and the controlled pairs (d − c, e − b) per scope from the evaluation output's `compare` block; plus per-scope bars (the 42 vs the 38). Both versions kept: _12img (Stage 1 screen, arms b–f; controlled pairs not in that output) and _60img (re-rank, pipeline-study febbf31; arms c–f, b has only its 12-image result; d − c train −1.70 [−3.09, −0.37], the 42 −0.68, the 38 −3.33; every plotted number checked against the febbf31 entry).
 - `slides_panel_054.py`: adke_neel_054 input and the weight maps of arms a–f (f appears when its bundle exists), one colour scale, crop on the cast shadow.
 - `slides_ablation2.py --eval <Stage 2 eval folder> [--first-from <stage1 eval>]`: S by loss term × weight on the 2× solutions. A term × weight is hollow when unranked under the Stage 2 stability rule (S moves > 0.5 points between the stop-at-G and 2× solutions, or an image lacks a save; pipeline-study 517cd6f). The evaluation session's own mark is used when present; otherwise the status is derived from the same results.json (<run> vs <run>.stopG), and the figure says which. Labels give ΔS and the median gap at G / at 2×. The Laplacian column is marked not identifiable (amendment 6). Self-tested on synthetic data; not yet run on Stage 2.
+
+**AB1_forest_dS_12img** (figure)
+- Files: `slides/AB1_forest_dS_12img.png`, `report/AB1_forest_dS_12img.png`
+- Caption: Ablation 1 (12 images): ΔS against configuration 3 (S 32.75) with paired CIs, ordered by S: d soft step + confidence -5.44; e Sobel continuous -4.08; f discrete candidate + ceiling contour -2.72; c discrete + confidence -2.40; b discrete candidate -1.00; split into Δ shadow / Δ material failure rate (points): d -4.86 / -6.02; e -3.64 / -4.51; f +0.20 / -5.64; c -1.42 / -3.38; b +1.01 / -3.01. Controlled pairs pending.
+- Sources: `pipeline_study/eval/stage1/results.json`; `pipeline_study/eval/stage1/tables.md`
+
+**AB1_scopes_dS_12img** (figure)
+- Files: `slides/AB1_scopes_dS_12img.png`, `report/AB1_scopes_dS_12img.png`
+- Caption: ΔS against configuration 3 per scope (12 images), the 42 vs the 38: d -0.85 / -10.73; e +1.03 / -10.51; f -0.93 / -5.41; c -0.97 / -3.58; b +0.07 / -2.48.
+- Sources: `pipeline_study/eval/stage1/results.json`
+
+**AB1_forest_dS_60img** (figure)
+- Files: `slides/AB1_forest_dS_60img.png`, `report/AB1_forest_dS_60img.png`
+- Caption: Ablation 1 (60 images): ΔS against configuration 3 (S 36.84) with paired CIs, ordered by S: d soft step + confidence -4.60; e Sobel continuous -3.66; c discrete + confidence -2.90; f discrete candidate + ceiling contour -2.28; split into Δ shadow / Δ material failure rate (points): d -0.36 / -8.84; e +1.51 / -8.84; c -0.67 / -5.13; f +0.31 / -4.87. Controlled pair d − c: train -1.70 [-3.09, -0.37]; the 42 -0.68 [-2.00, +0.75]; the 38 -3.33 [-5.73, -0.94]
+- Sources: `pipeline_study/eval/stage1_rerank60/results.json`; `pipeline_study/eval/stage1_rerank60/tables.md`
+
+**AB1_scopes_dS_60img** (figure)
+- Files: `slides/AB1_scopes_dS_60img.png`, `report/AB1_scopes_dS_60img.png`
+- Caption: ΔS against configuration 3 per scope (60 images), the 42 vs the 38: d -3.28 / -7.17; e -2.17 / -6.92; c -2.60 / -3.84; f -2.00 / -2.73.
+- Sources: `pipeline_study/eval/stage1_rerank60/results.json`
 
 **AB1_forest_dS_12img** (figure)
 - Files: `slides/AB1_forest_dS_12img.png`, `report/AB1_forest_dS_12img.png`

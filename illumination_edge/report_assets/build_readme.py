@@ -134,9 +134,11 @@ for k in ORDER:
 sl = sorted((OUT / "sources").glob("part_slides_*.json"))
 if sl:
     L += ["## Monday slides: ablations (rerunnable)", "",
-          "- `slides_ablation1.py [--eval DIR --tag N]`: forest of ΔS against configuration 3 (arms b–f, smooth d / e vs discrete b / c / f), the "
-          "controlled pairs d − c and e − b once the evaluation outputs carry them, and per-scope bars (the 42 vs the 38). Rerun on the 60-image "
-          "re-rank with `--eval <folder> --tag 60`; both versions are kept (file names end in _12img / _60img).",
+          "- `slides_ablation1.py [--eval DIR --tag N]`: three panels: ΔS against configuration 3 (smooth d / e vs discrete b / c / f), each arm's ΔS "
+          "split into Δ shadow (ER_i) and Δ material (ER_m) failure rate, and the controlled pairs (d − c, e − b) per scope from the evaluation output's "
+          "`compare` block; plus per-scope bars (the 42 vs the 38). Both versions kept: _12img (Stage 1 screen, arms b–f; controlled pairs not in that "
+          "output) and _60img (re-rank, pipeline-study febbf31; arms c–f, b has only its 12-image result; d − c train −1.70 [−3.09, −0.37], the 42 "
+          "−0.68, the 38 −3.33; every plotted number checked against the febbf31 entry).",
           "- `slides_panel_054.py`: adke_neel_054 input and the weight maps of arms a–f (f appears when its bundle exists), one colour scale, crop on the cast shadow.",
           "- `slides_ablation2.py --eval <Stage 2 eval folder> [--first-from <stage1 eval>]`: S by loss term × weight on the 2× solutions. "
           "A term × weight is hollow when unranked under the Stage 2 stability rule (S moves > 0.5 points between the stop-at-G and 2× solutions, "
