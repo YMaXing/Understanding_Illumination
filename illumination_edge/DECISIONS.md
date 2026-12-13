@@ -13825,3 +13825,32 @@ confirmation.
 - **Remaining exploratory arms:** soft linking, the "never brighter than lit" constraint and the contour cues. None is
   registered yet by its source session.
 - No val grade read beyond Stage 6. Nothing adopted.
+
+## 2026-12-13: Pipeline study, exploratory weight cues: arms g (d_ceil_a470) and h (d_cont_L20) from the contour session, their level controls, and cue-against-control reporting (owner; REGISTRATION, before any of these exports or solves; under d058ab9; branch pipeline-study)
+
+- **Source:** contour-on-d c49a563 (round 2, registered 2ff404f). Both passed their in-sample pair-level screens on the
+  60: g +1.37 [−0.11, +3.19], h (L 20) +3.40 [−0.15, +6.91]. The ratio test failed.
+  - Merged into pipeline-study (30ed4ed; DECISIONS sections kept in time order, no text edits).
+  - Hand-off files checked:
+    - d_ceil_a470.json `bc1fa8e9…`;
+    - d_cont_L20.json `5425b2d9…`;
+    - pipeline_weight_contour_d.py `6cd0347d…`;
+    - edges/contour_vote.py `43324381…`.
+- **Build (owner), following the contour session's hand-off:** export, register, pin the manifest SHA-256 in each
+  configuration, then build with pipeline_bundles.py.
+  - **Train images only.** g and its control on the **17 gated images** (α_map ≤ 4.70°; listed in cue60.json); h and
+    its control on **all 60**.
+  - **Level controls d_lvl_g and d_lvl_h:** built the same way when the contour session delivers them.
+  - **A passing ratio-test setting:** built the same way if one comes back.
+- **ready/cue60.json** (SHA-256 here): the arms' bundle ids, manifests and image lists.
+  - g's 43 ungated images have R = R_d by definition. They reuse arm d's solves, checked by the R array hash equal to
+    arm d's.
+- **Decision (as d058ab9), per arm, on the 60:** ΔS (arm − arm d) < 0 with the paired 95% CI excluding 0, plus the guards
+  and the tolerance rule against configuration 3.
+  - **Scoring scope (my reading):** for g, S over all 60 with arm d's solves on the 43 ungated images (R identical), so
+    ΔS is on the same 60 as h. ΔS on the 17 gated images alone is reported beside it.
+  - **The level controls are eligible arms in their own right under the same rule.**
+- **Each cue against its level control** (paired ΔS with CI): **information only.** A cue that does not beat its
+  control is a level change, not a new cue.
+- **Reported:** per scope (42, 38), per α tercile, the ER_i / ER_m split, with and without taiwei_cui_075.
+- **Val:** the shared exploratory val check at the end (d058ab9).
