@@ -10094,3 +10094,19 @@ confirmation.
     - a manifest covering the requested images.
     - Anything else stops the chain.
   - **Order:** one step at a time on the GPU, concurrency 1.
+
+## 2026-12-13: Pipeline study, regions60 (step 1) solves complete: 96 / 96 (d first derivative × cand, candlink × the 48), no failures; three solves stop above G (SOLVES ONLY; no labelled metric read; branch training)
+
+- **Run:** 11:25–12:02, concurrency 1, cap 20,000, clean commit e2bb371.
+
+  | Arm | completed / n | failed | makespan | gap stops | median gap | max gap |
+  |---|---|---|---|---|---|---|
+  | g_none.r_cand | 48 / 48 | 0 | 17.8 min | 11 | 2.7e-3 | 8.3e-2 |
+  | g_none.r_candlink | 48 / 48 | 0 | 17.5 min | 11 | 2.5e-3 | 7.3e-2 |
+
+- **Above G at the cap (information; step 1's settings ask for no continuation):**
+  - r_cand: amir_adnan_096 (0.0829);
+  - r_candlink: amir_adnan_096 (0.0730) and visaria_keval_018 (0.0657).
+- **Every output's SHA-256** (389 files): `training/pipeline_study_sha/regions60.sha256`, whose own SHA-256 is
+  `44cd7aefcc49eb802bdb63f8f910bea8db9c3dd3a969719d537b7e38e23b35e8`.
+- **Next:** `regionvars12.json` (step 2), not yet written.
