@@ -10134,3 +10134,14 @@ confirmation.
     - split_frozen_far0.20 `902fd696c4531b8a04bfd49a84fd24f33f9c7ee7cb2d50418fa639d448de12e7`;
     - v4_frozen `07de9a14c67395a9632562cd24dc221acb7585e523abdb945bbcf230c309af9f`.
   - **Run:** concurrency 1, in the file's order, about 60 min.
+- **Amendment 11 (owner, 2026-12-13; registered while step 2 runs):** if `pipeline_study/ready/regionvars12_late.json`
+  appears, with its SHA-256 in a committed DECISIONS.md:
+  - its variants are solved on the 12 screening images with step 2's settings: d first derivative, geometry none,
+    Stage 1 (cap 20,000);
+  - the same "solvable as specified" checks apply;
+  - it runs whenever it appears, and before any step-3 solve.
+  - **Reading (mine), flagged:** the GPU runs one job at a time.
+    - If the late file exists when step 2 ends, or when step 3 would start, it runs first.
+    - If it appears while a step-3 job is already solving, that job is not interrupted. The late variants run next,
+      before any further step-3 or step-4 solve.
+    - Step 3 does not wait indefinitely for a late file that may never come.
