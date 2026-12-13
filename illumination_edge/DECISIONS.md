@@ -13563,3 +13563,34 @@ confirmation.
   - The machine was heavily loaded by other sessions (load 35 on 32 cores); 6 workers.
 - **Hand-off:** screen12 flags and **ready/linkfix12.json**, SHA-256
   `e7f95b8337208ab5c73a0c753d4e6c1cfb2f89845a1d6783c9f06d86a3267f6a`: 4 variants × 12 = 48 solves.
+
+## 2026-12-13: Pipeline study, amendment to the exploratory linking registration: size-capped variants cancelled; lift-only merge-guard variants instead; a "never brighter than lit" arm (owner; REGISTRATION, before any of these solves; amends 00f2a1b, d058ab9; branch pipeline-study)
+
+- **Cancelled: the size-capped variants** (3dc7ee9). The reflection session showed the caps don't split any harmful group.
+  - **State at cancellation (14:44):** the GPU session had verified linkfix12.json and queued it after Stage 6
+    (training 833fcce). No capped solve had run.
+  - ready/linkfix12.json (`e7f95b83…`) is moved to ready/linkfix12.sizecap_cancelled.json.
+  - A note, ready/linkfix12_CANCELLED_sizecap.json (`c382bae6c2c20829a578d952c476ece7fcdd849f33e0ca6bd5927fd2e5cc4544`),
+    tells the GPU session not to solve it.
+  - The 240 capped bundles stay on disk unused. Their pins stay in region_variants_pins.json for the record.
+- **Instead: hard linking with a lift-only merge guard,** four variants: V2 frozen (v2_frozen_c0.10_a200_g0.7) and V2
+  with one ISD per image on candidate regions (v2b_cand_c0.10_a200_g0.7), at δ = 0.1 and 0.2. They come from the
+  reflection session's maps, with every file checked against the SHA-256 its DECISIONS.md records.
+  - Not written at this entry. Its last commit, 636322b, built the cap fallback instead.
+  - **Bundles** for all 60 train images through the Stage 0 gates (as B). A **new ready/linkfix12.json** (the 12
+    screening images) replaces the cancelled one, with its SHA-256 here.
+- **New exploratory arm, if the soft-link session delivers it:** arm d with a "never brighter than lit" constraint on
+  log L, at three margins.
+  - **On frozen regions** it is a change to the base pipeline. Decision on the 60: ΔS against arm d (the 60 solves,
+    amir_adnan_096 on 40k) < 0 with the paired CI excluding 0, and the guards and the tolerance rule against
+    configuration 3 (stage kind weights). As the cues (d058ab9).
+  - **Combined with linking:** the Stage 4 rule against frozen.
+  - **My reading:** the three margins are screened on the 12 under the same point-estimate carry as the other
+    exploratory arms. The setting names, margins and the constraint's definition are pinned here from the soft-link
+    session's registration before any of its solves is evaluated.
+- **Carry rule on the 12, as before:**
+  - point estimates (long-range change < 0, ΔS ≤ +0.5, not blocked; for the constraint arm on frozen regions: ΔS < 0
+    against arm d, not blocked);
+  - at most two carried across all exploratory arms (soft link, hard link, constraint, cues);
+  - in-sample for the linking designs; **the 60 decides**.
+- **One combined val check at the end** (d058ab9), stating how many val looks there were.
