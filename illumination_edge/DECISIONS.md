@@ -11639,3 +11639,28 @@ confirmation.
   - edge_pipeline/outputs/ceiling2_regions/: results.json `aea5e665ae09f10378db`, tables.md `c6d7e2560fe6f75d745d`,
     timing.json `fbb846332b041cb4713e` (6 arms × 80 in 5.0 min).
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
+
+## 2026-12-12: Calibration prep: the weight-shaping exponent p that matches each arm's train i recall to the discrete candidate's (owner; REGISTRATION, before computing; branch report-assets)
+
+- **Definitions:** METRICS.md "Calibration prep: weight-shaping exponent p matching the discrete candidate's train i
+  recall".
+- **Branch:** worktree ../codebase-report, branch report-assets, cut from sobel-base 1f7c5c2. This is the
+  results-and-figures session. Apart from this calibration it re-plots registered results only.
+- **Arms:** discrete + confidence, soft step + confidence and Sobel continuous: the pipeline study's arms c, d and e,
+  with their gate columns. The reference is the discrete candidate (arm b).
+- **Shaping:** w' = w^p on the arm's pair-run illumination weight w = 1 − r. The shaped pair relaxation is
+  1 − (1 − max r)^p, read from the stored per-pair max relaxation.
+- **Target, with a mismatch recorded before computing:**
+  - The run brief gives the discrete candidate's train i recall at ρ 0.5 as 96.6 %.
+  - The stored train value is 92.79 % (continuous_screen results.json `2c866666…`, discrete_cand, train, ρ 0.5).
+    96.6 % is its val-without-084 value (96.57 %).
+  - **Primary target:** the brief's definition, the train value (92.79 %).
+  - **Secondary target** (reported beside it, not picked): the quoted 96.6 %.
+  - Both p values are written, labelled, to <Project>/pipeline_study/manifests/calibration.json.
+- **Search:** a 25-point log grid on [0.25, 4], then bisection on log p to 1e-9. p* is the smallest p whose train i
+  recall reaches the target. It is checked against the analytic order statistic.
+- **Readouts at p*:** i recall and m false relaxation at ρ 0.5 on train, val without 084 (decision scope) and val with
+  084, with the 42 and the 38 as information. Image-bootstrap CIs (p fixed). The candidate's and each arm's unshaped
+  values are shown beside them.
+- **Nothing is adopted.** No weight file, bundle or optimum is written or changed. Only the calibration manifest is
+  written, for Stage 5. **Stop and report.**

@@ -5871,3 +5871,47 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - b(t) with the reference window(s), P_L(reference), median(b_bright), P_L(pool) − m1 and P_H(pool) + m2 for shift
     off and on;
   - the crop with the shift-off and the shift-on pools.
+
+## Calibration prep: weight-shaping exponent p matching the discrete candidate's train i recall (owner; pair level; registered 2026-12-12, before computing)
+
+- **Where:** branch report-assets (worktree ../codebase-report, cut from sobel-base 1f7c5c2).
+  - Script: illumination_edge/report_assets/part_i_calibration.py (metrics env, numpy only).
+  - Output: <Project>/pipeline_study/manifests/calibration.json, and the readout tables in <Project>/report_assets/.
+- **Scope:** stored per-pair values only. No image, cache, loss, weight file, bundle or optimum is read or changed; no
+  test image. **Nothing is adopted;** the p values are prepared for the pipeline study's Stage 5.
+- **Arms and their stored per-pair max relaxation r** (the columns the pipeline study's consistency gate names,
+  METRICS "Pipeline study, Stage 0" §2):
+  - discrete + confidence: confidence_sub disc_capveto_D4_s1.0_coarse_sd3 (confidence-sub 919a1d3);
+  - soft step + confidence: soft_step_conf c_w0.1_capveto_D3_sd3 (8c426ab);
+  - Sobel continuous: continuous_screen k9_s0.1_cos460_cand_soft3 (sobel-base 78806a2).
+  - Reference: the discrete candidate, continuous_screen discrete_cand (78806a2).
+- **Shaping:** the arm's illumination weight as its pair run read it is w = 1 − r per pixel. The shaped weight is
+  w' = w^p, so the shaped relaxation is r' = 1 − (1 − r)^p.
+  - r' is monotone increasing in r for every p > 0. So the per-pair max of r' over the pixels within 1 px of the A–B
+    segment equals 1 − (1 − max r)^p, and it can be read from the stored per-pair max r without any map.
+  - No clip is applied to w^p. A clip at 0.05 would only cap r' at 0.95, which does not change any count at ρ = 0.5.
+  - Sobel continuous: its pair run read w = max(1 − R, 0.05). Its bundle weight 1 − 0.95·R differs by at most 0.05·R
+    (Stage 0 §1). p is fitted on the pair-run weight; Stage 5 should note the difference.
+- **Target:** the discrete candidate's **train** i recall at ρ = 0.5, read from the stored values (pooled share of train
+  i pairs with max relaxation ≥ 0.5, as continuous_screen.py computes it).
+  - **Mismatch, recorded before computing:** the run brief quotes this as 96.6 %. The stored train value is 92.79 %
+    (continuous_screen results.json, discrete_cand, train, ρ 0.5). 96.6 % is the candidate's val-without-084 i recall at
+    ρ 0.5 (96.57 %).
+  - The brief's definition ("train i recall") is kept as the **primary** target (92.79 %). The quoted 96.6 % is
+    computed as a **secondary** target and reported beside it, so neither is picked silently. Both go in
+    calibration.json, labelled.
+- **Search, per arm and target:**
+  - i recall(p) = share of train i pairs with 1 − (1 − r)^p ≥ 0.5. It is non-decreasing in p.
+  - Log grid: 25 points, log-spaced from 0.25 to 4 (ends included).
+  - The first grid interval [p_k, p_k+1] with recall(p_k) < target ≤ recall(p_k+1) is bisected on log p until the
+    interval is below 1e-9 in log p. p* is its upper end: the smallest p whose train i recall reaches the target.
+  - If recall(0.25) ≥ target, p* = 0.25 and that is flagged; if recall(4) < target, p* = 4 and that is flagged.
+  - Check: p* equals the analytic value. Pair j qualifies once p ≥ ln 0.5 / ln(1 − r_j); p* is the ⌈target · n_i⌉-th
+    smallest of these.
+- **Readouts at p*** (ρ = 0.5; image bootstrap, 2000, default_rng(0), stems in the 42 + 38 job order, p held fixed):
+  - p* per arm and target;
+  - i recall and m false relaxation on train, **val without 084** (the decision scope) and val with 084;
+  - the 42 and the 38 as information;
+  - the discrete candidate's own values beside them;
+  - the arm's unshaped values (p = 1).
+- **Decision rule:** none. **Stop and report.**
