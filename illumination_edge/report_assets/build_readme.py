@@ -87,6 +87,32 @@ L += ["", f"Discrete candidate for reference: train m FR {c['train']['m_false_re
       f"{c['val_without_084']['m_false_relax']['v'] * 100:.1f} %, val {c['val']['m_false_relax']['v'] * 100:.1f} %. "
       f"calibration.json SHA-256 `{ires['calibration_json']['sha256']}`.", ""]
 
+# ---- Retinex addition (retrieval only)
+L += ["## Retinex baseline: retrieved, not added (no cached outputs)", "",
+      "- **What exists:** two Retinex forms, both evaluation-only reference rows (Phase 6 ruling 5: never used in training).",
+      "  - **Classic Retinex:** `metrics/core/retinex.classic_retinex`. Small log-I gradients go to L and the rest to R, then a Poisson "
+      "reintegration; threshold 0.005, channel_norm.",
+      "    - Picked on train in metrics Checkpoint 8 (3f0d15a) and re-swept on the frozen annotations-v1.1 (65f8c5c); the pick is unchanged.",
+      "    - Sweep in `metrics/reference/retinex_sweep.json`: no threshold reaches a mid-range Split; the minimum is the all-R end.",
+      "  - **Colour Retinex, the MIT intrinsic-images form** (the \"detector variant\"): `training/training/retinex.py`, built in Phase 7 "
+      "(registration 25130fe, results 450678f, branch training).",
+      "    - A 4-neighbour log-I link goes to R iff |ΔℓY| > T_Y or ‖Δρ‖₂ > T_ρ; ℓR_Y comes from a Neumann Poisson solve; ℓL is grey.",
+      "    - Grid T_Y {0.05, 0.1, 0.2, 0.4} × T_ρ {0.005, 0.01, 0.02, 0.04, ∞}; selected T_Y 0.05 / T_ρ 0.005 (the grid's most-to-R corner).",
+      "    - Definitions: METRICS.md \"Phase 7\", Part D.",
+      "- **Earlier results** (DECISIONS 2026-11-27 Phase 7 results; `training/outputs/phase7/refs.json`):",
+      "  - Split, train / val: trivial 0.4996 / 0.5000; classic Retinex 0.4996 / 0.5000; colour Retinex 0.5068 [0.4989, 0.5140] / "
+      "0.5190 [0.5045, 0.5440].",
+      "  - All 20 colour configurations are worse than trivial on train.",
+      "  - On the Phase 7d region-correct subset, colour Retinex scores 0.504 [0.493, 0.515].",
+      "- **Why it was not added:** both forms ran in process inside the grader (`training/tools/grade_refs.py`, "
+      "`metrics/tools/retinex_sweep.py`), and only grades were written.",
+      "  - No reflectance / illumination maps are cached.",
+      "  - No colour-Retinex link (edge) map is cached.",
+      "  - The only stored R / L values are samples along pair profiles (`metrics/runs/baselines_*/profiles.npz`), from the "
+      "pre-split 100-image baseline runs.",
+      "  - The pipeline-study evaluation tool needs full log R / log L maps, and the pair-level AUC needs an edge or relaxation map.",
+      "  - As instructed, the addition stops here: nothing was rebuilt or registered, and no baseline row or detector AUC was computed.", ""]
+
 # ---- per part
 L += ["## Figures and tables", ""]
 for k in ORDER:
