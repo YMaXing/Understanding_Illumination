@@ -12769,3 +12769,26 @@ confirmation.
   `8526a8972f97a8aecac2`; the 1,442 item PNGs concatenated in name order `ade718bd949a1427fae0`.
 - **Labels are not read or used until the owner says labelling is done.** Then labels.csv's SHA-256 is logged here and
   the registered failing-vs-passing comparison runs.
+
+## 2026-12-12: Targeted kit amendment (d block first; 52 pre-amendment labels carried over) and a Stage 4 region-map pre-check, registered before either is done (owner; ANALYSIS ONLY; REGISTRATION; branch reflection-sizing)
+
+- **1. Kit order amendment (owner, before the labelling proper):**
+  - The 206 d_R items (103 failing, 103 passing) become items 1–206, shuffled within the block. The shuffle is
+    numpy default_rng(20261213).permutation over the d items taken in their current item order.
+  - The other 1,236 follow as items 207–1,442, in their current relative order (the registered shuffle).
+  - **This reveals pair type for the first block, not pass / fail.**
+  - The item PNGs get their new numbers. targeted_key.csv and targeted_sample.json are kept as the first numbering
+    (`_v1`), and new ones are written for the new numbering. The server restarts on the new order.
+  - **Labels already made (owner's ruling):** labels.csv was not empty. It held 52 labelled items, with 53 entries
+    in labels_log.csv, last written 23:00. SHA-256: labels.csv `70dde5b76b51d64c63d6885e3589091e3a48d9ffcce284ffa927b63639df7fbd`,
+    labels_log.csv `bbed860b7ba0fa32a7c4575af4b31e75dfc176e4f79148d3fce9243252443946`. The owner chose to **carry
+    them over**: each label moves to its pair's new item number, values and times unchanged, and the old-numbered
+    files are archived outside the kit folder. The remap reads item numbers only; no label value is read, counted or
+    shown. The 52 new item numbers are recorded as "labelled before the amendment"; they were labelled under the
+    fully shuffled order.
+  - **d-block comparison (when the owner says the d block is done):** log labels.csv's SHA-256 at that point. Then
+    report the registered comparison on d_R pairs alone: the yes rate in failing vs passing d pairs, and failing −
+    passing with a 95% bootstrap CI over the glossy images that hold d items (10,000, default_rng(0)). Unsure is
+    counted as yes and as no. Also with the pre-amendment labels left out (information). This comes before the rest.
+- **2. Stage 4 region-map pre-check (label-free maps; pair types used; descriptive):** METRICS.md "Reflection / gloss
+  sizing", addendum "Stage 4 region-map pre-check".

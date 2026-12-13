@@ -6799,3 +6799,29 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
     results are reported. Per-type rates are reported beside the pooled rates.
   - **Kit:** the existing item PNGs, with their old item number replaced by the new one. The CSV lists file, image,
     pair id and an empty label column. Pass / fail and the sample record are kept outside the kit folder.
+  - **Amendment (owner, 2026-12-12; DECISIONS.md):** the 206 d_R items come first, shuffled within the block. Their
+    comparison is reported alone, when the owner says the block is done.
+
+### Addendum: Stage 4 region-map pre-check (owner, 2026-12-12; ANALYSIS ONLY; registered before computing)
+
+- **Region maps:** the Stage 0 region bundles <Project>/pipeline_study/bundles/a_cfg3.g_none.r_<v> for v = frozen
+  (configuration 3), cand (α rule + depth bounds), candlink (+ tier-2 linking), read through bundle_reader.
+  - Each must carry group_ids and the region masks band, sky, saturated and small: the material term's inputs
+    (training/training/common.loss_inputs). **If any bundle lacks them, stop and report.**
+- **Patch group:** as the follow-up 3 addition. It is the majority group id over the patch's grader pixels outside
+  band, sky, saturated and small, ties to the lower id; none if no such pixel.
+- **Pairs:** the d_R and m pairs eligible at τ* in configuration 3's grading (the set of follow-up 3; eligibility
+  does not depend on the region map).
+- **Per arm and pair group, the share of pairs whose patches:**
+  - share a group (**same**);
+  - have different groups;
+  - include a patch with no group.
+  - For d pairs, "different" is the splitting rate: frozen gives 76 % on glossy images vs 60 % on non-glossy images of
+    the 42, pooled. For m pairs, "same" is a merge across a real material edge.
+- **Pair groups:** pairs on glossy images (17), on non-glossy images of the 42 (25), and on the 38.
+- **Scopes:** train + val pooled (descriptive) and val.
+- **CIs:** 95% percentile image bootstrap, 10,000, default_rng(0), ratios of sums.
+  - Paired differences use the same resamples: arm − frozen, and candlink − cand, per pair group.
+  - The glossy gap in d splitting = glossy − non-glossy of the 42, per arm, and its change from frozen.
+- **"Linking closes the glossy gap"** iff candlink's gap CI includes 0 and its change from frozen has a CI entirely
+  below 0. **Cost:** candlink's change in the m same-group share from frozen and from cand, with CIs.
