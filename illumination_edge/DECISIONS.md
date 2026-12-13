@@ -12503,6 +12503,13 @@ confirmation.
   arms a–e). On adke_neel_054, d relaxes a wide continuous band along the cast shadow where the discrete arms leave a
   broken line; e's weight is sparse and speckled over texture.
 - **Caveats:** 12 images, 6 per group; the CIs are wide. Stage 1 screens; nothing is confirmed.
+- **Outputs** (<Project>/pipeline_study/eval/; SHA-256 prefixes):
+  - stage1/: results.json `f7be5b4edf2b248c443b`, rows.json `05e103707f0e020abc98`, tables.md `c0eadc1e84206eb9fd23`,
+    panels/taiwei_cui_075.png `caf582ec773c11b362e8`;
+  - stage1_panel4/: results.json `f3c45657471334b175ed`, tables.md `ccde5569b8880abd173f`; panels adke_neel_054
+    `ee8f145270ee1955bd92`, taiwei_cui_070 `c232df34d61d5f0000bd`, taiwei_cui_075 `709b2ee99173c020609e`,
+    taiwei_cui_084 `3a583975af4235c51114`.
+- **Nothing adopted.**
 
 ## 2026-12-12: Pipeline study, Stage 1 re-rank on all 60 train images, and the overnight hand-off to Stage 2 (owner; REGISTRATION, before the GPU solves any expansion image; branch pipeline-study)
 
@@ -12768,10 +12775,23 @@ confirmation.
   - It names d_soft_conf.g_none.r_frozen (screen12 manifest `e3bd5bf5…`, all80 `a764f86f…`) and
     c_disc_conf.g_none.r_frozen (screen12 `e139f20d…`, all80 `5a0d3ff7…`).
   - It also records why e and f are not carried.
-- **Outputs** (<Project>/pipeline_study/eval/; SHA-256 prefixes):
-  - stage1/: results.json `f7be5b4edf2b248c443b`, rows.json `05e103707f0e020abc98`, tables.md `c0eadc1e84206eb9fd23`,
-    panels/taiwei_cui_075.png `caf582ec773c11b362e8`;
-  - stage1_panel4/: results.json `f3c45657471334b175ed`, tables.md `ccde5569b8880abd173f`; panels adke_neel_054
-    `ee8f145270ee1955bd92`, taiwei_cui_070 `c232df34d61d5f0000bd`, taiwei_cui_075 `709b2ee99173c020609e`,
-    taiwei_cui_084 `3a583975af4235c51114`.
-- **Nothing adopted.**
+
+## 2026-12-12: Pipeline study: ruling on "points" for continuous errors (confirmed), the carry stays d and c, and a Stage 2 addition on the shadow residual (owner; RULING + REGISTRATION, before any Stage 2 result lands; branch pipeline-study)
+
+- **Ruling (owner):** the registered reading stands. 0.5 points on a continuous error = 0.005 log units (points = 100
+  × log units, the same scale as S), as registered before computing (7ba22fc). It is recorded in METRICS.md as
+  confirmed for the rest of the study.
+- **The carry is d_soft_conf and c_disc_conf.** ready/stage2_weights.json stays as written (SHA-256 `0b227297…`).
+- **Stage 2 addition (owner):**
+  - For every term × weight, report the shadow-pair mean E (‖ΔℓR‖ at τ 0.10 eligibility, the shadow residual) and
+    ER_i at τ*. Each is compared against configuration 3 (the 20k snapshot) and against the same weight's
+    first-derivative solve (Stage 1, screen12), with paired 95% image-bootstrap CIs (2000, rng 0), in points.
+  - The question: does a second-derivative term recover the shadow residual that every weight arm worsened?
+    (Re-rank: mean E_i +1.3 to +2.8 points for every arm.)
+  - Reported for all six term × weight combinations (the Laplacian included), on the 2× solutions. The stop-at-G
+    solutions are beside them as information.
+  - Reporting only; ranking, stability and guards as amended (517cd6f).
+- **Tool:** pipeline_eval.py --compare X=Y now also gives ΔER_i, ΔER_m and Δ mean E i, in points with paired CIs.
+- **Housekeeping (no text changed):** the Stage 1 results entry's "Outputs" and "Nothing adopted" bullets had been
+  separated from their entry. The re-rank registration (7c7e506) was inserted after that entry's "Caveats" line, so
+  later entries went between. They are moved back under "Caveats"; the file's line multiset is unchanged.

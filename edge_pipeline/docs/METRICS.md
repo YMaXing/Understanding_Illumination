@@ -6592,6 +6592,8 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - **Points for the continuous errors** (my reading, registered): 100 × the metric's own unit.
     - mean E is in natural-log units, so 0.5 points = 0.005 log units;
     - the mean leaked fraction is a share, so 0.5 points = 0.5 percentage points.
+    - **Confirmed by the owner (ruling, 2026-12-12, after the Stage 1 re-rank), for the rest of the study:** points =
+      100 × log units, the same scale as S. 0.5 points on a continuous error = 0.005 log units.
   - The continuous-error guard of the previous addendum now uses this rule. Its zero-margin flags (CI excluding 0)
     stay in the tables as information.
   - Scopes: the stage's train images; at confirmation also val without 084. The reference is configuration 3, the

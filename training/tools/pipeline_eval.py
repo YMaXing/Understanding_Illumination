@@ -292,7 +292,8 @@ def paired(rows, x, y, images):
     Ax, Ay = per_image(rows[x], images), per_image(rows[y], images)
     vx, vy, bx, by = stats(Ax.sum(0)), stats(Ay.sum(0)), stats(Ax[idx].sum(1)), stats(Ay[idx].sum(1))
     out = {}
-    for h, (m, sc_) in {**HEADLINE3, "S_eq": (f"Seq@{TS:.2f}", 1.0)}.items():
+    for h, (m, sc_) in {**HEADLINE3, "S_eq": (f"Seq@{TS:.2f}", 1.0), "ER_i": (f"ER_i@{TS:.2f}", 100.0),
+                        "ER_m": (f"ER_m@{TS:.2f}", 100.0), "meanE_i": ("meanE_i", 100.0)}.items():
         out[h] = dict(value=float(vx[m] - vy[m]) * sc_, ci=[None if c is None else c * sc_ for c in ci(bx[m] - by[m])])
     return out
 
@@ -442,10 +443,12 @@ def tables(res):
             L.append(f"| {sc} | {r} | {p_('S')} | {p_(f'ER_i@{TS:.2f}', 100.0)} | {p_(f'ER_m@{TS:.2f}', 100.0)} |")
     L.append("")
     for nm, byscope in res.get("compare", {}).items():
-        L += [f"### Paired comparison {nm} (points; 95% CI)", "", "| scope | ΔS | ΔS_eq | Δleak | Δlong-range |", "|---|---|---|---|---|"]
+        L += [f"### Paired comparison {nm} (points; 95% CI; mean E i in 100 × log units)", "",
+              "| scope | ΔS | ΔS_eq | Δleak | Δlong-range | ΔER_i | ΔER_m | Δ mean E i (shadow residual) |", "|---|---|---|---|---|---|---|---|"]
         for sc, d in byscope.items():
             pt = lambda x: f"{x['value']:+.2f} [{x['ci'][0]:+.2f}, {x['ci'][1]:+.2f}]" if x["ci"][0] is not None and np.isfinite(x["value"]) else "–"
-            L.append(f"| {sc} | {pt(d['split'])} | {pt(d['S_eq'])} | {pt(d['leak'])} | {pt(d['long_range'])} |")
+            L.append(f"| {sc} | {pt(d['split'])} | {pt(d['S_eq'])} | {pt(d['leak'])} | {pt(d['long_range'])} | {pt(d['ER_i'])} | "
+                     f"{pt(d['ER_m'])} | {pt(d['meanE_i'])} |")
         L.append("")
     if res.get("per_image_S"):
         rr = [r for r in res["runs"] if r != res["ref"]]
