@@ -145,6 +145,9 @@ def point_levels(logI, chi, satf, rows, cols, ang) -> dict:
     plus_bright = ~(sm > sp)                       # ties (and NaN) -> the + side is bright
     dark_m = np.where(plus_bright[:, None], SIDE_M[None, :], SIDE_P[None, :]) & ok
     chi_step = _wmean(X, dark_m)
+    bright_m = np.where(plus_bright[:, None], SIDE_P[None, :], SIDE_M[None, :]) & ok
+    chi_bright_step = _wmean(X, bright_m)
+    refmask = np.where(band[:, None], flank & ok, dark_m)
     ref = np.where(band, ref_band, np.where(plus_bright, sm, sp))
     hi = np.where(band, int_band, np.where(plus_bright, sp, sm))
     chi_ref = np.where(band[:, None], chi_band, chi_step)
@@ -153,7 +156,8 @@ def point_levels(logI, chi, satf, rows, cols, ang) -> dict:
     n_excl = (~ok).sum(1)
     lev_ok = np.isfinite(ref) & np.isfinite(hi) & np.isfinite(chi_ref).all(1)
     return dict(cls=cls, beta=beta, pol=pol, W=W, W_cens=D["W_cens"], tl=tl, tr=tr, tstar=D["tstar"], ref=ref, hi=hi,
-                chi_ref=chi_ref, lo_c=lo_c, hi_c=hi_c, n_excl=n_excl, lev_ok=lev_ok, b=b, ok=ok, plus_bright=plus_bright)
+                chi_ref=chi_ref, lo_c=lo_c, hi_c=hi_c, n_excl=n_excl, lev_ok=lev_ok, b=b, ok=ok, plus_bright=plus_bright,
+                refmask=refmask, chi_dark_step=chi_step, chi_bright_step=chi_bright_step)
 
 
 # ---------------------------------------------------------------- pools
@@ -180,8 +184,9 @@ class Pools:
             self._offs[Rp] = (oy, ox, (oy * self.Wp + ox).astype(np.int64))
         return self._offs[Rp]
 
-    def ell(self, rows, cols, ang, lo_c, hi_c, chi_ref, Rp, delta, Ps, chunk=48):
-        """(N, len(Ps)) lit levels (NaN where the pool has < MIN_POOL pixels) and (N,) pool sizes."""
+    def ell(self, rows, cols, ang, lo_c, hi_c, chi_ref, Rp, delta, Ps, chunk=48, chi_alt=None):
+        """(N, len(Ps)) lit levels (NaN where the pool has < MIN_POOL pixels) and (N,) pool sizes.
+        chi_alt (N, 3), second iteration's shift pooling: also keep pixels within delta of chi_alt."""
         oy, ox, off = self.offsets(Rp)
         rows, cols = np.asarray(rows, np.int64), np.asarray(cols, np.int64)
         if self.stride > 1:
@@ -200,20 +205,28 @@ class Pools:
             sc = ox[None, :] * ca[sl, None] + oy[None, :] * sa[sl, None]
             keep = np.isfinite(bg) & ((sc < lo_c[sl, None]) | (sc > hi_c[sl, None]))
             dc = G[..., 1:] - chi_ref[sl, None, :].astype(np.float32)
-            keep &= (dc * dc).sum(-1) <= d2
+            near = (dc * dc).sum(-1) <= d2
+            if chi_alt is not None:
+                da = G[..., 1:] - chi_alt[sl, None, :].astype(np.float32)
+                near |= (da * da).sum(-1) <= d2
+            keep &= near
             cnt = keep.sum(1)
             npool[sl] = cnt
             for j in np.nonzero(cnt >= MIN_POOL)[0]:
                 out[s + j] = np.percentile(bg[j][keep[j]].astype(np.float64), qs)
         return out, npool
 
-    def mask(self, row, col, ang, lo_c, hi_c, chi_ref, Rp, delta):
+    def mask(self, row, col, ang, lo_c, hi_c, chi_ref, Rp, delta, chi_alt=None):
         """Pool pixels of one point as (rows, cols) image coordinates."""
         oy, ox, off = self.offsets(Rp)
         G = self.F[(row + self.R) * self.Wp + (col + self.R) + off]
         sc = ox * np.cos(ang) + oy * np.sin(ang)
         dc = G[:, 1:] - np.asarray(chi_ref, np.float32)[None, :]
-        keep = np.isfinite(G[:, 0]) & ((sc < lo_c) | (sc > hi_c)) & ((dc * dc).sum(-1) <= delta * delta)
+        near = (dc * dc).sum(-1) <= delta * delta
+        if chi_alt is not None:
+            da = G[:, 1:] - np.asarray(chi_alt, np.float32)[None, :]
+            near |= (da * da).sum(-1) <= delta * delta
+        keep = np.isfinite(G[:, 0]) & ((sc < lo_c) | (sc > hi_c)) & near
         return row + oy[keep], col + ox[keep]
 
 
@@ -270,3 +283,53 @@ def texture(bimg, satf, row, col, ang, tl, tr):
     with np.errstate(all="ignore"):
         score = abs(np.log(sb / sf)) if (np.isfinite(sb) and np.isfinite(sf) and sb > 0 and sf > 0) else np.nan
     return dict(score=score, s_band=sb, s_flank1=s1, s_flank2=s2)
+
+
+# ---------------------------------------------------------------- second iteration
+def ref_percentiles(L: dict, Ps) -> np.ndarray:
+    """(N, len(Ps)) percentiles of b over each point's valid reference samples (NaN if none)."""
+    b, m = L["b"], L["refmask"]
+    out = np.full((len(b), len(Ps)), np.nan)
+    for j in np.nonzero(m.any(1))[0]:
+        out[j] = np.percentile(b[j][m[j]], np.asarray(Ps, float))
+    return out
+
+
+def theta(v, n):
+    """Angle (rad) of v to the axis n: atan2(|v - (v.n) n|, |v.n|)."""
+    v = np.asarray(v, np.float64)
+    n = np.asarray(n, np.float64)
+    vn = (v * n).sum(-1)
+    return np.arctan2(np.linalg.norm(v - vn[..., None] * n, axis=-1), np.abs(vn))
+
+
+def shift_estimate(d: np.ndarray, min_n=50) -> dict:
+    """s_chi = component-wise median of side differences d (N, 3); spread = median |d - s_chi|; 0 below min_n."""
+    d = np.asarray(d, np.float64)
+    d = d[np.isfinite(d).all(1)]
+    if len(d) < min_n:
+        return dict(s=[0.0, 0.0, 0.0], n=int(len(d)), spread=float("nan"), fallback=True)
+    s = np.median(d, 0)
+    return dict(s=s.tolist(), n=int(len(d)), spread=float(np.median(np.linalg.norm(d - s, axis=1))), fallback=False)
+
+
+def calls2(cls, lev_ok, refPL, poolPL, hi, poolPH, r, m1, m2, rg, scope):
+    """Second-iteration calls. scope 'bb' (bright bands) or 'bs' (bright bands + steps); rg None or a float."""
+    out = np.full(len(cls), NO_DECISION)
+    inscope = (cls == CLS_BRIGHT_BAND) | ((cls == CLS_STEP) if scope == "bs" else False)
+    out[~inscope] = NOT_APPLICABLE
+    app = inscope & lev_ok & np.isfinite(poolPL) & np.isfinite(poolPH) & np.isfinite(refPL)
+    with np.errstate(invalid="ignore"):
+        mat = (refPL >= poolPL - m1) & (hi >= poolPH + m2)
+        if rg is not None:
+            mat &= np.isfinite(r) & (r >= rg)
+    out[app] = np.where(mat[app], MATERIAL, NOT_MATERIAL)
+    return out
+
+
+def ridge_filter(C: np.ndarray, L: int) -> np.ndarray:
+    """Keep the 8-connected components of C with at least L pixels."""
+    n, lab, st, _ = cv2.connectedComponentsWithStats(C.astype(np.uint8), connectivity=8)
+    keep = np.zeros(n, bool)
+    keep[1:] = st[1:, cv2.CC_STAT_AREA] >= L
+    return keep[lab]

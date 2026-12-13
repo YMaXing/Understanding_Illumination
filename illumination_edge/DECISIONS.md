@@ -11540,3 +11540,102 @@ confirmation.
   - **Spot-check setting:** the first chosen setting, or the best train score if the gate fails.
 - **Workers:** at most 8 (owner).
 - **Nothing is adopted. Stop and report.**
+
+## 2026-12-12: Illumination ceiling, second iteration: the gate passes (95 settings); like-with-like levels and the softness gate cut i calls from 18 % to under 5 % (train); shift pooling never helps (s_χ does not match the i-pair shift); ridge masks are near neutral (subtraction val without 084 +0.6 to +0.9, regions −0.4 to +1.0); nothing holds; nothing adopted (DIAGNOSTIC, DEVELOPMENT DATA; branch sobel-base)
+
+- **Code:**
+  - edges/ceiling.py (additions: reference percentiles, side χ, shift pooling, calls2, ridge filter, s_χ estimate);
+  - edges/tests/test_ceiling.py (10 tests pass);
+  - illumination_edge/ceiling2_run.py and edge_pipeline/tools/ceiling2_regions.py.
+- **Gates:**
+  - r from the caches equals the stored edge_profile_v2 r at every pair point.
+  - With an empty mask, the subtraction rebuilds the candidate's illum on all 80.
+  - Stage 1 and Stage 2 calls come from the same calls2 path.
+  - Every region-build mask is checked against the manifest.
+- **s_χ** (label-free; shift.json `bfcea621…`, hashed before the pairs were read):
+  - no fallback at either r_s; candidates per image 99–2,578 (median 422) at r_s 1.2 and 217–4,020 (1,055) at
+    r_s 1.35;
+  - ‖s_χ‖ median 0.062 (0.007–0.328) at r_s 1.2 and 0.056 at r_s 1.35;
+  - the spread (median ‖d − s_χ‖) is about 0.10, larger than δ.
+- **Validation** (75 images with ≥ 3 i steps):
+  - median ∠(s_χ, s_i) 50.7° (r_s 1.2) and 49.8° (r_s 1.35);
+  - ‖s_χ − s_i‖ < ‖s_i‖ (closer than no shift) in 33 % and 39 %;
+  - median ‖s_χ‖ 0.053 against ‖s_i‖ 0.035; norm correlations Pearson 0.07 / 0.08, Spearman 0.10 / 0.06.
+  - **The image-level shift does not predict the shift at i pairs.** The first run's 0.138 was the shift at the falsely
+    called pairs, not a typical one.
+- **Stage 1** (576 distinct settings, all scopes: illumination_edge/outputs/ceiling2/tables.md):
+  - 506 settings have train i called ≤ 5 %; 165 have missed m caught ≥ 15 %; **95 pass both**.
+  - **The gate passed.** Chosen (top three passing by train score), all with the shift off, δ 0.10, P_L 75, m1 0.2 and
+    bright bands + steps:
+    - **A** = H90 m2 0.1 r_g 1.5;
+    - **B** = H90 m2 0.2 r_g 1.3;
+    - **C** = H95 m2 0.1 r_g 1.3.
+  - Missed m caught / i called / score (train; **val − 084**; val):
+    - A: 21.9 / 3.8 / +18.1 [+12.1, +23.6]; **14.9 [7.8, 22.7] / 4.1 / +10.8 [+3.9, +18.5]**; +10.9;
+    - B: 22.1 / 4.8 / +17.3; **16.0 / 4.1 / +12.0**; +11.9;
+    - C: 20.9 / 3.8 / +17.2; **14.4 / 3.4 / +10.9**; +10.9.
+    - The 42: +15.9 to +17.4. The 38: +14.4 to +15.3. Glossy: +18.6 to +21.1. Not glossy: +14.1 to +14.4.
+  - **The first run's top setting, in the same tables:** 26.5 / 18.2 / +8.3 (train); 23.2 / 12.4 / +10.8 (val − 084).
+  - **The best train scores overall do not pass:** +19.0 with i called 6.9–9.5 % (δ 0.06, the shift off).
+  - **Factor marginals** (train mean score, unregistered information):
+    - shift off +11.6 vs on +9.3;
+    - bands + steps +12.5 vs bands only +7.6. No bands-only setting passes.
+    - The softness gate lowers i called (3.5 → 2.2 → 1.6 %) and missed m caught (13.5 → 12.4 → 11.5 %) together.
+  - **Shift on minus off, paired over the 192 shift-off settings** (unregistered information): the median train score
+    is −2.2 (r_s 1.2) and −2.3 (r_s 1.35), and higher in 0 of 192. It lowers missed m caught by about 3 points and i
+    called by 0.3. On val − 084 the score is −1.9.
+- **False calls:**
+  - 143 i pairs are called material at the chosen three (train 118, val 25; glossy images 54; 91 steps and 52 bright
+    bands). 80 are called at all three.
+  - The most come from visaria_keval_076 (14), baskar_akilan_013 (13), visaria_keval_018 (9), baskar_akilan_051 (8)
+    and visaria_keval_090 (8).
+  - Of the first run's 498 false-called i pairs, A clears 411, B 390 and C 413.
+- **Stage 2 masks:**
+  - dense calls median 12k–16k centres per image; after the ridge filter, L 10 keeps 3.4k–3.6k and L 20 keeps
+    1.2k–1.8k. Most dense calls are still scattered.
+  - Manifest `e0a9bee3…`. 25.3 min on 8 workers (median 133 s per image).
+- **3a, subtraction against the discrete candidate** (net pp; train / **val − 084** / val; the 42 / the 38):
+  - A L10: +1.9 [+0.5, +3.5] / **+0.9 [−1.7, +3.4]** / +0.1; +1.7 / +1.5. Δ i recall −1.1 / −1.9; Δ m false
+    relaxation −3.0 / −2.8.
+  - A L20: +0.8 / **−0.4** / −0.6.
+  - B L10: +2.1 [+0.3, +4.2] / **+0.7** / +0.1. B L20: +0.9 / **−0.0** / −0.3.
+  - C L10: +2.3 [+0.7, +4.1] / **+0.6 [−1.6, +2.7]** / +0.5; +1.9 / +1.8. C L20: +1.3 [+0.2, +2.4] / **+0.2** /
+    −0.2.
+  - Glossy: +0.5 to +1.9, with CIs above 0.
+  - **None holds on val without 084.**
+  - Thin-shadow i pairs un-relaxed: 0–4 of 294 on train; 4–5 of 98 on val − 084. In the first run this was 31 and 17.
+- **3b, regions against the region candidate** (net pp; train / **val − 084** / val; median regions train / val − 084;
+  candidate 238 / 247):
+  - A L10: +0.3 / **+0.7 [−1.6, +3.0]** / +0.2; 256 / 294. A L20: +0.8 [+0.1, +1.8] / **+0.4** / −0.1; 241 / 264.
+  - B L10: +0.4 / **+0.3** / −0.1; 255 / 289. B L20: +0.5 / **+0.5** / +0.1; 242 / 269.
+  - C L10: +0.8 / **+0.1** / −0.2; 256 / 283.
+  - C L20: +0.8 / **+1.0 [+0.0, +2.1]** / +0.5; 243 / 266. Its CI's low end is exactly 0.0, so it **does not hold**
+    under the registered rule (> 0); it is at the boundary.
+  - Against frozen, every arm is +6.9 to +7.7 on val − 084. The candidate alone is +6.7.
+- **Spot checks** (shift off = A; shift on = A with the shift at r_s 1.2; first run → off / on):
+  - **075 painted lines** t=…422173 and t=…444532: not → **material / material**.
+    - In 3a, t=…422173 is un-relaxed by all six masks, while t=…444532 stays relaxed.
+    - In regions, both stay in one region in every arm: a line boundary does not close.
+  - **075 postbox:** t=…635191 material → not / not (r 1.49 < 1.5). t=…617879 stays no decision (saturated bright
+    side).
+  - **070 under the car:** no decision (pool too small) in all.
+  - **084 wall cast shadow i (6):** the first run called 3; now 0 off and 0 on. Their relaxation is unchanged (0.67).
+  - **The five first-run most-called i pairs:** 076, 097 ×2 and adke_neel_037 are now not called. taiwei_cui_100
+    t=…109267 (r 2.09, a sharp step at a planter's rim) is still called with the shift off and cleared with it on.
+  - Plots: illumination_edge/outputs/ceiling2/profiles/ (16; b(t) with the shift-off and shift-on levels, and both
+    pools on crops).
+- **Unregistered additions:** the factor marginals and the paired shift-on-minus-off comparison (information).
+- **Outputs** (git-ignored; SHA-256 prefixes):
+  - illumination_edge/outputs/ceiling2/:
+    - shift.json `bfcea621c02c4ece721a`;
+    - pairs.jsonl `34db71a6559f25c76768`;
+    - calls.npy `3911759b69b7b2109caf`;
+    - stage1.json `90270cca87cbbfbf82c3`;
+    - masks_sha256.txt `e0a9bee3f84dfaf1a1a6`;
+    - mask_stats.json `6fd3460e7cf9d137ee68`;
+    - results2.json `5d09755e83c929a881cd`;
+    - spots.json `837c4f7450ed7b1a6d74`;
+    - tables.md `ff072bf382784d2f6973`.
+  - edge_pipeline/outputs/ceiling2_regions/: results.json `aea5e665ae09f10378db`, tables.md `c6d7e2560fe6f75d745d`,
+    timing.json `fbb846332b041cb4713e` (6 arms × 80 in 5.0 min).
+- **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched.
