@@ -13351,3 +13351,9 @@ confirmation.
 - **My readings:**
   - ties in S go to the larger long-range gain, then the variant order of 33b5d49 / 8526258;
   - "blocked by a guard" means the tolerance rule (lower CI bound of the worsening > 0.5 points).
+- **Late variants built (after 9b6d98d):** 120 bundles, 2 variants × 60 train images, with every gate passing.
+  - Their maps store group_ids and labels only, with no labels → groups table. The builder now derives the table from
+    the map, with a gate that each base region carries exactly one group id. Otherwise the build is as for the ten.
+  - screen12 flags: manifests `d975dd4f…` (δχ 0.10), `4cdd4c32…` (δχ 0.15).
+  - **ready/regionvars12_late.json**, SHA-256 `ada0524a8f687bd70c78128c81106b3cdbdcf888fe781dc3103eceb9d016656a`: 2
+    variants × 12 = 24 solves.

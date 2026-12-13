@@ -386,9 +386,16 @@ def build_variant(job):
             raise SystemExit(f"{variant}/{stem}: region slot of the map's base differs from arm d's base ({k})")
     z = np.load(mdir / f"{stem}.npz")
     L = arrays["group_ids"].astype(np.int64)
-    labels, groups = z["labels"], z["groups"]
+    labels = z["labels"]
     if not np.array_equal(labels, np.unique(L)):
         raise SystemExit(f"{variant}/{stem}: map labels differ from the base's region labels")
+    if "groups" in z.files:
+        groups = z["groups"]
+    else:      # maps that store only group_ids (v2b): each base region must carry exactly one group id
+        pr = np.unique(np.stack([L.ravel(), z["group_ids"].astype(np.int64).ravel()], 1), axis=0)
+        if len(pr) != len(labels) or not np.array_equal(pr[:, 0], labels):
+            raise SystemExit(f"{variant}/{stem}: a base region spans more than one group in the map")
+        groups = pr[:, 1]
     lut = np.zeros(int(labels.max()) + 1, np.int32)
     lut[labels] = groups
     gm = lut[L].astype(np.int32)
