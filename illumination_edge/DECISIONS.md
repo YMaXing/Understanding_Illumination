@@ -12670,6 +12670,32 @@ confirmation.
 - **Tool:** pipeline_eval.py tables add "ΔS split into ΔER_i and ΔER_m" for every scope. Tested on the Stage 0 test
   pair.
 - Reporting only; the ranking, stage rule and guards are unchanged.
+
+## 2026-12-12: Pipeline study, amendment to the Stage 2 ranking: rank on the 2× solutions, only where S is stable within 0.5 points; the Laplacian is never carried (owner; REGISTRATION, before any Stage 2 result lands; replaces "ranked if gap ≤ G" of 5d29938; branch pipeline-study)
+
+- **Solutions:** the GPU session saves each second-derivative solve twice: when it reaches gap ≤ G, and at twice that
+  solve's iteration count (the 2× solution).
+- **Rule (owner):**
+  - **Rank on the 2× solutions,** and only term × weight combinations whose S moves by ≤ 0.5 points between the two
+    solutions. That is |S(2×) − S(at G)| over the 12 screening images, S = 100 × Split at τ*.
+  - **The others are reported, unranked,** with that change and their gaps (per image, at both saves).
+  - **The Laplacian is reported but never carried to Stage 3.**
+  - **First-derivative solves reuse Stage 1** (the carried arms' screen12 solves at the 20k cap) and count by
+    definition.
+- **My readings, registered:**
+  - **Missing solutions:** a combination is stability-tested only if all 12 images have both saves. One with any
+    image that never reached gap ≤ G (so it has no G or 2× save) is reported with its gaps, unranked.
+  - **The Laplacian** is shown in the tables with its S and stability. It is excluded from the stage rule's carry and
+    from "the stage's best" used for the paired comparisons.
+  - **The ranked set:** the stable Hessian and mix combinations on their 2× solutions, plus the first-derivative
+    solves of the two carried weights. They are ranked by train S on the 12 screening images.
+  - **Stage rule:** top two, plus a third within 0.5 points.
+  - **Guards:** against configuration 3 (the 20k snapshot on screen12) under the tolerance rule (stage kind weights:
+    leak and the continuous errors, margin 0.5). Blocked combinations are named. The carry decision is the owner's,
+    as in Stage 1.
+  - The stability check uses the same grader readout (τ 0.30, widened rule, pairs not used_in_loss). It is computed
+    for every second-derivative combination, the Laplacian included.
+- The rest of the hand-off stands. After evaluating Stage 2: commit, and stop.
 - **Outputs** (<Project>/pipeline_study/eval/; SHA-256 prefixes):
   - stage1/: results.json `f7be5b4edf2b248c443b`, rows.json `05e103707f0e020abc98`, tables.md `c0eadc1e84206eb9fd23`,
     panels/taiwei_cui_075.png `caf582ec773c11b362e8`;
