@@ -1,0 +1,62 @@
+{
+ "id": "d_ratio_lo08",
+ "arm": "i",
+ "params": {
+  "relax_rule": "d_contour_ratio_test_local",
+  "base": "d_soft_conf registered R",
+  "nodes": {
+   "dense_dir": "../codebase-contour/illumination_edge/outputs/ceiling_contour/dense",
+   "dense_manifest_sha256": "6eaf10ad56a2661d48ab465dd5deb569e19489dc5585bbcd3f3ff3c4b49257f9",
+   "rho": 0.5
+  },
+  "links": [
+   {
+    "omega_deg": 40.0,
+    "g": 0
+   },
+   {
+    "omega_deg": 20.0,
+    "g": 11
+   }
+  ],
+  "curve_min_centres": 10,
+  "contour_vote_sha256": "4332438123fed279b4a9110d832ff7191284cf72fa5a74ecab3fc7fc476019fd",
+  "material_boundary": {
+   "m1": "illumination_edge/outputs/thin_veto/masks/veto_w8_stageA (m1; manifest 2b0e16e4...)",
+   "regions": "frozen group_ids (<Project>/pipeline_study/bundles/d_soft_conf.g_none.r_frozen), right/lower neighbour change"
+  },
+  "crossing": {
+   "hit_link_px": 3.0,
+   "tangent_px": 6.0,
+   "tangent_k": 5,
+   "transverse_deg": 30.0,
+   "coherence_min": 0.3,
+   "side_px": 20.0,
+   "side_proj_px": 3.0,
+   "side_min": 3,
+   "side_dist_B_px": 2.0,
+   "B_tensor": "GaussianBlur 1, Sobel 3, tensor blur 2"
+  },
+  "step": {
+   "offset_px": 3.0,
+   "log_blur_sigma": 1.0,
+   "statistic": "|| median side+ - median side- ||_2 (natural log, 3 channels)"
+  },
+  "t": 0.8,
+  "local_px": 15.0,
+  "attribution_px": 5.0,
+  "zero_rule": "each crossing with delta > t: nodes of its curve within local_px of q; R = 0 at pixels within attribution_px of those nodes and strictly nearer them than the other nodes (exact distances, ties kept)",
+  "code": "illumination_edge/contour_on_d.py geometry(exact=True), log_steps",
+  "inputs": {
+   "d_soft_conf": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_soft_conf/manifest.json",
+    "manifest_sha256": "0e700a16bd2a9caefef779c1f4aac78a457646be8a6463bd379eaba1ab53d1f3"
+   }
+  },
+  "source": "METRICS.md 'Contour on d, round 3' (branch contour-on-d), task 2"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_ratio_lo08/manifest.json",
+  "manifest_sha256": ""
+ }
+}

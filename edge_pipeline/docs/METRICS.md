@@ -6981,3 +6981,23 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - the best of the 12 settings by the all-60 net point estimate passes if its net is > 0 and its lower 95% CI bound
     is above −0.5 points;
   - if it passes, its rule and code are written for the evaluation session.
+
+### Hand-off: three more arms for the evaluation session (written after the round 3 results)
+
+- **Arm d_lvl_g** (configuration d_lvl_g.json): w = w_d^p with p = 0.7707843687845775 on images with α_map ≤ 4.70°, and
+  w_d elsewhere. As R: (1 − w_d^p) / 0.95, float64 → float32. It is the level control of g, matched on its 24 lost i.
+- **Arm d_lvl_h** (d_lvl_h.json): w = w_d^p with p = 0.6840504538480918 on every image. It is the level control of h,
+  matched on its 164 lost i.
+- **Arm d_ratio_lo08** (d_ratio_lo08.json; it passed round 3's screen bar):
+  - the local contour ratio test at t 0.8 log units;
+  - round 1's d-relaxed curves and crossings, round 2's δ;
+  - each crossing with δ > 0.8 un-relaxes its curve's nodes within 15 px of q, through the 5 px attribution.
+  - **Exact distances:** contour_on_d.geometry(exact=True) tests "more than 2 px from B" by integer offsets, and the
+    attribution uses integer offsets, so R is bit-reproducible.
+  - It reads the image (the log step), the candidate's m1 and the frozen bundle's group_ids, as round 1.
+- **Code:** pipeline_weight_contour_d.py (export / register / verify; the arms above join d_ceil_a470 and d_cont_L20).
+  The procedure is as in round 2's hand-off: merge, export, register, pin the printed manifest SHA-256, then
+  pipeline_bundles build --arms <id>.
+- **Verified here (train only, local folder):** each export equals round 3's maps bit for bit on the 60 train images,
+  and the pair relaxations equal round 3's rows exactly. g and h still verify after contour_on_d.py switched to the
+  in-branch edges/contour_vote.py, which is byte-identical.

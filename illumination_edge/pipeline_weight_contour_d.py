@@ -14,6 +14,11 @@ Arms (R = the relaxation map before shaping; weight = configuration 3's shaping,
                    (omega 40, g 0) U (omega 20, g 11); Z = nodes of components with < 20 centres; R = 0 at pixels within
                    5 px of Z and strictly nearer Z than the other nodes, and at pixels with 1 - w_d >= 0.5 and no node
                    within 5 px; R_d elsewhere. Distances are exact (integer offsets), so R is bit-reproducible.
+  d_lvl_g      level control of g: w = w_d^p (p 0.7708) on images with alpha_map <= 4.70 deg, w_d elsewhere
+  d_lvl_h      level control of h: w = w_d^p (p 0.6841) on every image
+  d_ratio_lo08 local contour ratio test: crossings of d-relaxed curves with material boundaries (round 1) whose
+               3-channel log-step difference delta > 0.8 un-relax the curve's nodes within 15 px of the crossing
+               (5 px attribution, exact distances)
 Without --out, export writes to edge_pipeline/outputs/pipeline_study/weights/<arm>/ and refuses if that folder lies in
 another worktree (a symlinked read-only input).
 """
@@ -38,7 +43,7 @@ import contour_vote as CV  # noqa: E402
 import pipeline_bundles as PB  # noqa: E402
 from edge_pipeline import weight_export as WE  # noqa: E402
 
-ARMS = ("d_ceil_a470", "d_cont_L20")
+ARMS = ("d_ceil_a470", "d_cont_L20", "d_lvl_g", "d_lvl_h", "d_ratio_lo08")
 CONTOUR_VOTE_SHA = "4332438123fed279b4a9110d832ff7191284cf72fa5a74ecab3fc7fc476019fd"   # ceiling-contour b95ffba, unchanged
 
 
@@ -123,7 +128,44 @@ def R_cont(stem, p):
     return out, dict(nodes=int(len(r)), short_nodes=int(z.sum()), zero_px=int(zero.sum()), stray_px=int(stray.sum()))
 
 
-FN = {"d_ceil_a470": R_ceil_alpha, "d_cont_L20": R_cont}
+def R_level(stem, p):
+    """Level control: w = w_d^p on the arm's images (R_c = (1 - w_d^p) / 0.95), R_d elsewhere."""
+    Rd = arm_R_checked("d_soft_conf", stem)
+    if p.get("alpha_gate_deg") is not None:
+        a = json.loads((C.CODEBASE / p["alpha_source"]).read_text())[stem]["alpha_map"]
+        if not a <= p["alpha_gate_deg"]:
+            return Rd, dict(alpha_map=a, applied=False)
+    w = WE.shape(Rd)[0].astype(np.float64)
+    return ((1.0 - w ** p["p"]) / 0.95).astype(np.float32), dict(applied=True)
+
+
+def R_ratio_local(stem, p):
+    """Local contour ratio test: crossings with delta > t un-relax their curve's nodes within local_px of q."""
+    import contour_on_d as X
+    if WE.sha(C.CODEBASE / "edges" / "contour_vote.py") != CONTOUR_VOTE_SHA:
+        raise SystemExit("edges/contour_vote.py differs from ceiling-contour b95ffba")
+    Rd = arm_R_checked("d_soft_conf", stem)
+    relax_d = 1.0 - WE.shape(Rd)[0].astype(np.float64)
+    G = X.geometry(stem, relax_d, X.manifests(), exact=True)
+    delta = X.log_steps(stem, G)
+    r, c = G["r"], G["c"]
+    z = np.zeros(len(r), bool)
+    for si, v in delta.items():
+        if v > p["t"]:
+            s = G["sites"][si]
+            z |= (G["curve"] == s["curve"]) & (np.hypot(r - s["q"][0], c - s["q"][1]) <= p["local_px"] + 1e-9)
+    Zm, Km = np.zeros(Rd.shape, bool), np.zeros(Rd.shape, bool)
+    Zm[r[z], c[z]] = True
+    Km[r[~z], c[~z]] = True
+    rad = p["attribution_px"]
+    dz2, dk2 = _min_d2(Zm, rad), _min_d2(Km, rad)
+    out = Rd.copy()
+    out[(dz2 <= rad * rad + 1e-9) & (dz2 < dk2)] = 0
+    return out, dict(crossings=len(delta), firing=int(sum(v > p["t"] for v in delta.values())), z_nodes=int(z.sum()))
+
+
+FN = {"d_ceil_a470": R_ceil_alpha, "d_cont_L20": R_cont, "d_lvl_g": R_level, "d_lvl_h": R_level,
+      "d_ratio_lo08": R_ratio_local}
 
 
 def one(job):
@@ -181,12 +223,33 @@ def verify(arm, out):
     train = sorted(s for s, r in st.items() if r["split"] == "train")
     man = X.manifests()
     rows2 = {(q["image"], q["id"]): q for q in json.loads((X.OUT2 / "rows.json").read_text())}
+    rows3 = {(q["image"], q["id"]): q for q in json.loads((X.OUT3 / "rows.json").read_text())}
+    res3 = json.loads((X.OUT3 / "results.json").read_text())
     al = X.alpha_map()
     res = {}
     for s in train:
         R = np.load(d / f"{s}.npz")["R"]
         Rd = np.load(X.PB.OUTW / "d_soft_conf" / f"{s}.npz")["R"]
-        if arm == "d_ceil_a470":
+        rowsK = rows2
+        if arm in ("d_lvl_g", "d_lvl_h"):
+            P = res3["p_g" if arm == "d_lvl_g" else "p_h"]["p"]
+            on = arm == "d_lvl_h" or al[s] <= 4.70
+            ref = X.control_R(Rd, P) if on else Rd
+            key = ("ctl_g" if arm == "d_lvl_g" else "ctl_h") if on else None
+            rowsK = rows3
+        elif arm == "d_ratio_lo08":
+            relax_d = 1.0 - WE.shape(Rd)[0].astype(np.float64)
+            G = X.geometry(s, relax_d, man)
+            delta = X.log_steps(s, G)
+            z = np.zeros(len(G["r"]), bool)
+            for si, v in delta.items():
+                if v > 0.8:
+                    q_ = G["sites"][si]["q"]
+                    z |= (G["curve"] == G["sites"][si]["curve"]) & (np.hypot(G["r"] - q_[0], G["c"] - q_[1]) <= 15.0 + 1e-9)
+            ref = X.unrelax(Rd, G["r"], G["c"], z)
+            key = "Lo0.8"
+            rowsK = rows3
+        elif arm == "d_ceil_a470":
             Rb = np.load(X.PB.OUTW / "b_disc_cand" / f"{s}.npz")["R"]
             Rf = np.load(X.PB.OUTW / "f_cand_ceiling" / f"{s}.npz")["R"]
             ref = np.where((Rb.astype(np.float64) - Rf.astype(np.float64)) > 1e-6, np.float32(0), Rd) if al[s] <= 4.70 else Rd
@@ -208,7 +271,7 @@ def verify(arm, out):
             if p["type"] not in X.TYPES:
                 continue
             b = MC.seg_hits(MT.qd(p), ones)
-            q = rows2[(s, p["id"])]
+            q = rowsK[(s, p["id"])]
             want = q["v"][key] if key else q["d"]
             dmax = max(dmax, abs(float(relax[b[:, 0], b[:, 1]].max()) - want))
         res[s] = dict(R_equal=bool(np.array_equal(R, ref)), max_abs_dR=float(np.max(np.abs(R.astype(np.float64) - ref))),

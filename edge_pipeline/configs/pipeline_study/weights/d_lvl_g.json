@@ -1,0 +1,24 @@
+{
+ "id": "d_lvl_g",
+ "arm": "g_lvl",
+ "params": {
+  "relax_rule": "d_level_control",
+  "base": "d_soft_conf registered R",
+  "rule": "w = w_d^p on images with alpha_map <= alpha_gate_deg (R = (1 - w_d^p) / 0.95, float64 -> float32); R_d elsewhere",
+  "p": 0.7707843687845775,
+  "alpha_gate_deg": 4.7,
+  "alpha_source": "illumination_edge/outputs/shadow_isd/shadow_isd.json",
+  "matched_to": "arm g d_ceil_a470: 24 lost i on the 60 train images",
+  "inputs": {
+   "d_soft_conf": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_soft_conf/manifest.json",
+    "manifest_sha256": "0e700a16bd2a9caefef779c1f4aac78a457646be8a6463bd379eaba1ab53d1f3"
+   }
+  },
+  "source": "METRICS.md 'Contour on d, round 3' (branch contour-on-d), task 1"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_lvl_g/manifest.json",
+  "manifest_sha256": ""
+ }
+}

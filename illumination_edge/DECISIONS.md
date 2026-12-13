@@ -13575,3 +13575,63 @@ confirmation.
   `d4ab0285499a6b053886188606d26bf01b46644ff6b38785b8b03e237813ad8b`, info.json
   `4caf7c5f41fbe5c29ab0933279957816b89281d3b26cd9f45e03277235d15725`.
 - **Nothing adopted.** These are screens; any GPU result on these arms is an in-sample follow-up of this round.
+
+## 2026-12-13: Contour on d, round 3 (in-sample on the 60): arms g and h beat their level controls by 12 and 14 m pairs, with CIs spanning 0; the local ratio test at t 0.8 passes the screen (+0.32 [−0.09, +0.83]; 9 m caught, 3 i lost); controls and the local arm handed off (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Contour on d, round 3", committed 295b11d before any labelled computation of this round.
+  In-sample on the same 60 train images. No val image or val grade, no GPU.
+- **Checks:**
+  - d against the pre-screen: max |diff| 0;
+  - whole-contour t 0.1–0.3 against round 2: max |diff| 0;
+  - control pair values against 1 − (1 − r_d)^p: max |diff| 6.5e-8 (g) and 7.5e-8 (h).
+- **Task 1, level controls** (w_d^p on the arm's images; p chosen so the control loses exactly the arm's lost i):
+  - **g:** k 24, p = 0.7708 (τ 0.5931). Over the whole same-lost-i interval of τ, caught m is 36 (no spread).
+  - **h:** k 164, p = 0.6841 (τ 0.6370). Over that interval, caught m is 196.
+
+  | row (all 60) | caught m | lost i | net, points [95% CI] |
+  |---|---|---|---|
+  | arm g | 48 | 24 | +1.37 [−0.11, +3.19] |
+  | control d_lvl_g | 36 | 24 | +0.76 [−0.53, +2.19] |
+  | arm h | 210 | 164 | +3.40 [−0.15, +6.91] |
+  | control d_lvl_h | 196 | 164 | +2.69 [−0.00, +5.35] |
+
+  - **Arm − control:**
+    - g: +12 caught m, +0.61 [−0.47, +2.33] points (on its 17 images: +2.28 [−2.38, +8.59]);
+    - h: +14 caught m, +0.71 [−0.58, +2.30] points.
+    - The net differences are +0.61 [−0.89, +2.70] (g) and +0.71 [−2.05, +3.60] (h).
+  - **Reading:**
+    - most of each arm's gain is what a plain reduction of d's relaxation gives at the same i loss: 36 of g's 48
+      caught m, and 196 of h's 210;
+    - the excess over the control is positive for both, but its CI spans 0.
+- **Task 2, ratio test extended:**
+  - **Whole contour:** the net rises with t but stays ≤ 0. t 0.5: −2.83 [−6.37, +0.01]; t 0.8: −0.88 [−3.75, +1.43];
+    t 1.2: −0.52 [−3.46, +1.76].
+  - **Local (15 px around the crossing):** coverage is 83 i and 21 m pairs. AUC of δ (m vs i) on the covered pairs is
+    0.827 [0.674, 0.959], against 0.718 for the whole-contour coverage. Net on all 60:
+    - t 0.1: −0.54;
+    - t 0.2: −0.02;
+    - t 0.3: +0.12 [−0.40, +0.66];
+    - t 0.5: +0.15 [−0.28, +0.67];
+    - **t 0.8: +0.32 [−0.09, +0.83] (9 m, 3 i);**
+    - t 1.2: +0.31 [−0.02, +0.76] (7 m, 1 i).
+  - **Bar (best of 12 = local t 0.8): passes.** The effect is small: 0.45% of m caught, 0.13% of i lost.
+    - The 9 caught m come from 5 images (3 from baskar_akilan_047). 8 b pairs are also un-relaxed.
+    - Information, not registered: a level reduction of d losing the same 3 i pairs catches 5 m.
+- **Hand-off (METRICS.md, round 3's hand-off section):**
+  - configurations: d_lvl_g.json `20d64e3ae7a65291c3a3acd25c51208ba2dfe5c2df163790ac764e2fdb2ced58`, d_lvl_h.json
+    `fb06a0a3bfa33d7b9703e3fcfe70c3bb0f79be3f587c1c6b386267752033afa9`, d_ratio_lo08.json
+    `bafaa8173333d2f74d946f2a4e0e35b92a94e627bf02660c6329a4828a2540ce` (manifests unpinned);
+  - code: pipeline_weight_contour_d.py `7cc1634d4df95ab6417e2669782a37b24e4a127dbb9c13954cda7b063650078e`, and
+    contour_on_d.py `0d3d06d9237e0191122dd666e17028899ec53f46395c278fc9691c08704d04c9`. contour_on_d.py now imports
+    the in-branch contour_vote and has geometry(exact=True).
+  - **Verify (60 train, local folder):** bit-equal to round 3's maps, with pair values exact, for all three arms.
+    verify.json: d_lvl_g `b094968725a9ad0ae457d088cf4f9f8703da752da58bf76d18ab96a338c731cc`, d_lvl_h
+    `b20e55588c32992a6a73d49ba3f7e5e5b45e278a16913b4ca135ea611ac1c242`, d_ratio_lo08
+    `3375e7b03df993bd377161e9a5ff8a35e7658f95ed8bb5f5aa9acc8d334d5ce1`. g and h re-verify unchanged.
+  - No val R map, no bundle, and nothing written to codebase-pipeline or pipeline_study/.
+- **Outputs** (illumination_edge/outputs/contour_on_d/round3/, git-ignored): results.json
+  `919617b42cdf373421a584280e785563eda6621dcda68397e70f48f6bc6dd639`, rows.json
+  `e03f372418bb3e52e9256f35229674f917e05472da5a4c3a73ddacd9edb6e543`, tables.md
+  `f904c03de7b6d612013edde1a634deb93079f827068a58d128672a0f90737715`, info.json
+  `8558bad19ae9562fbca2975585640b75fbcf07c45b88d45eae03dd1f67f3a701`.
+- **Nothing adopted.**
