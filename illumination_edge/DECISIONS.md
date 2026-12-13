@@ -12639,3 +12639,61 @@ confirmation.
   - **Bootstrap seed 0**, the project's convention, with the owner's 10,000 resamples.
   - **The labelling kit's display** is the Phase 8i tone-mapped PNG (the DMS46 / SAM input), so labellers see what the
     material model saw.
+
+## 2026-12-12: Reflection / gloss sizing results: glossy images hold a quarter to a third of val's split error, but two thirds of it is material pairs the weight relaxes, as on other images; the reflection-layer bar is not met (ANALYSIS ONLY; branch reflection-sizing)
+
+- **Sanity (passed):** configuration 3's val split error at τ* from pipeline_eval.grade is 0.3546 (0.355) and 0.3468
+  without 084 (0.347), equal to Part L's at 3 decimals. Source: training/outputs/phase7m/M/e2e_cfg3 (cap 40,000).
+- **Deviation from the registration (hash check):** the registration named the run a_cfg3.g_none.r_frozen so the tool
+  would check content hashes against that bundle's manifest. The check failed on the first image: the e2e_cfg3 solves
+  carry the canonical configuration-3 bundle's hash, and the pipeline-study bundle's own hash differs by its added meta
+  block. The run is renamed configuration_3_e2e, so the tool skips the check. Instead, every one of the 80 solve
+  hashes is checked against that bundle's recorded pipeline_study.base.content_hash. All 80 are equal. Nothing else
+  changes.
+- **Join (Part 0 e):** all 5,325 eligible i / m pairs have an edge verdict. No failing pair lacks one.
+- **Val, all 80, without 084 (decision scope), τ\*, points [95% CI]; glossy = 4 images (fewer than 5):**
+
+  | subset | split error | leak error | long-range error | i failure rate | m failure rate | ceiling gain |
+  |---|---|---|---|---|---|---|
+  | all pairs | 34.7 [27.4, 40.6] | 5.8 | 29.2 | 14.2 | 55.2 | – |
+  | non-glossy images | 37.1 [31.1, 42.6] | 5.9 | 26.2 | 12.9 | 61.4 | 25.2 [15.1, 36.2] |
+  | glossy images | 30.5 [7.9, 46.0] | 5.5 | 41.5 | 18.1 | 43.0 | 9.5 [0.9, 19.3] |
+  | metal / glass on glossy (6 m pairs, 1 image) | n/a | n/a | n/a | n/a | 83.3 | 0.6 [0.0, 1.9] |
+  | glossy − non-glossy | −6.6 [−27.9, +9.3] | −0.5 | +15.3 [−20.2, +52.5] | +5.2 | −18.5 [−48.4, +7.6] | – |
+
+  - 111 of 10,000 resamples hold no glossy image and are dropped for the glossy cells.
+  - Train + val pooled (descriptive; in-sample for train): glossy and non-glossy split errors are equal (35.5 vs
+    37.2, difference −1.8 [−10.6, +6.3]). Long-range error is higher on glossy images (+24.2 [+14.5, +34.3]) and leak
+    error lower (−4.4 [−7.3, −1.5]).
+- **Mechanism (val without 084, τ\*):** glossy failing weight 9.49 points. Of it, i pairs handled correctly 2.25 (21
+  pairs), i missed 0, m handled correctly 0.79 (7), m wrongly relaxed 6.45 (57; 5 of them metal / glass). Share on
+  correctly handled edges: **32.1 % [26.4, 45.9]**. Pooled train + val: 34.6 %.
+  - Information (not registered): configuration 3's weight relaxes 89 % of the failing m pairs on glossy images and 89
+    % on non-glossy ones (val), against 38 % and 48 % of the passing m pairs. The wrongly-relaxed share is the same off
+    glossy images.
+- **Reflection-layer bar:** gain 9.49 ≥ 3 (met). Share on correctly handled edges 32.1 % ≤ 50 % (not met). **No
+  reflection layer is recommended.** Val with 084 (7.93; 31.9 %) and the 42's val (11.15; 32.6 %) agree.
+- **Glossy images by failing weight (pooled):** acharya_mrudula_076 (2.52; 19 failing metal / glass pairs),
+  baskar_akilan_030 (1.70, mostly i pairs handled correctly), acharya_mrudula_048 (1.49), visaria_keval_069 (1.13).
+- **Stage 1 arms by subset (screening rows, train; ΔS against configuration 3):**
+  - the 42 glossy (2 images): d +1.95, e +3.81;
+  - the 42 non-glossy (4): d −3.20 [−4.81, −1.87], e −1.62 [−5.38, +2.68];
+  - the 38 (6, none glossy): d −10.73, e −10.51.
+  - The 42's flat result (d −0.85, e +1.03) is partly its two glossy images. Its non-glossy images also gain far less
+    than the 38's. Every 42 cell has fewer than 5 images.
+  - The 60-image re-run waits for the evaluation session's re-rank rows: d and e have no 60-image solves yet.
+- **DMS46 agreement (pooled train + val; no score):** on glossy images, 102 of 140 metal / glass-labelled pairs (72.9
+  %) are DMS-flagged, against 352 of 2,689 other pairs (13.1 %). On the 38, there are no labelled pairs, and 251 of
+  2,721 other pairs (9.2 %) are flagged. On val's 4 glossy images: labelled 2 / 7, other 120 / 415 (28.9 %).
+- **Labelling kit (built; nothing labelled):** 2,829 pairs on the 17 glossy images, one PNG each, in shuffled order,
+  plus labels.csv (file, image, pair id, empty label) and a README with the protocol.
+- **Code:** training/tools/reflection_sizing.py.
+- **Outputs** (training/outputs/reflection_sizing/ in ../codebase-reflection, git-ignored; SHA-256 prefixes):
+  results.json `6b6ef9d8e048cc0198d8`, report.md `f2d2c9622ccfd6e69bc9`, pairs.csv `e7361b011df3717d6cc9`, errors.csv
+  `20840532429acc5ba1fa`, mechanism.csv `b3a9085cf7ee77823ace`, glossy_images.csv `dcf054038fc455930e91`,
+  stage1_by_subset.csv `2fecb1a2507566a436d9`, stage1_by_subset_screen12.json `ab396628d0e292c8236a`, dms46.json
+  `a28f5d0e46f9632e273a`, dms46.md `fc607dca868597b6bfda`, dms46_pairs.csv `a018e1d4779970b4d3b4`, rows_cfg3.json
+  `478eee4558f28ae65ffa`, sanity.json `ad85de0f0d4513668f6d`, grade_checks.json `29f2aea1219711aa79b6`,
+  label_kit/labels.csv `4ece3890d78c2027d864`, label_kit/README.md `fe1dc344dc5883540c46`; the 2,829 item PNGs
+  concatenated in name order `921a7c0cde31eeed300e`.
+- **Nothing adopted; no rule of the pipeline study changes.**
