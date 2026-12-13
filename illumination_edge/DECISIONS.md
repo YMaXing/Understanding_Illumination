@@ -13899,3 +13899,46 @@ confirmation.
   - **My reading, registered:** cue solves that stop above G are continued to 40k (as Stage 6 and the loss-term
     re-rank), because arm d's reference on the 60 uses amir_adnan_096's 40k solution.
 - **Level controls d_lvl_g / d_lvl_h:** not delivered yet; built the same way when they are.
+
+## 2026-12-13: Pipeline study, Stage 6 diagnostics: registration; val now used for diagnosis; the combined exploratory val check held (owner; REGISTRATION, before any diagnostic computation; analysis only, no solves; branch pipeline-study)
+
+- **Val is now used for diagnosis (owner).** From here on, no choice made from these results can be confirmed on val.
+  Any fix would need a separate held-out check, to be decided with Prof. Maxwell.
+- **Hold (owner):** the combined exploratory val check is held. Train-side evaluation of the exploratory arms continues
+  as registered, but ready/exploreval.json is not written until the owner says so.
+- **Inputs:** no new solve, no new grade beyond reading the stored ones.
+  - Val: eval/stage6 rows (τ* 0.30, widened rule; final = d first derivative on its longer solution, c on its longer
+    solution, configuration 3 = batch_cfg3).
+  - Train: eval/losscheck60 (d and the configuration-3 snapshot on 60) and eval/stage1_rerank60 (c).
+  - Pair relaxations: weights/export_pairs.json (the five arms' pair readout on all 80; label-free plus segment
+    geometry).
+  - Profiles: edge_profile_v2 pairs.jsonl (k = 7 argmax, cos7, W).
+  - Maps: soft_step_conf maps (s_w0.1) and the arms' registered R files.
+- **1. Per image (val; 084 marked):** ΔS, ΔER_i and ΔER_m (points, τ*) for d and for c against configuration 3. The
+  images are ranked by d's ΔER_i; the shadow loss is named by the images carrying most of the newly failing shadow
+  pairs.
+- **2. Shadow pairs failing under d and passing under configuration 3 (val, τ*):**
+  - **relaxed:** d's relaxation at the pair (max over the pixels within 1 px of the segment, as every pair readout;
+    0.95·R_d) ≥ 0.5. Then the pair failed on the solve side.
+  - **If not relaxed (my reading of the causes):**
+    - **weak soft-step response:** max over the band of 0.95·s_w0.1 < 0.5. The step map alone would not relax it.
+    - **suppressed by the confidence term (cap + veto):** 0.95·s ≥ 0.5 somewhere on the band, but 0.95·s·(1 −
+      c_spread) < 0.5 everywhere on it.
+    - **outside the cone:** among the suppressed, the pair's colour change lies outside the material detector's ISD
+      cone, θ = arccos(cos7) > 3.43° (tan 0.06) at the k = 7 argmax (edge_profile_v2). Inside the cone, the
+      suppression comes from texture or strength, not colour.
+  - **The same pairs under c:** relaxed (0.95·R_c ≥ 0.5); else **raw step missed** (max over the band of 0.95·k(dist to
+    raw step) < 0.5) or **suppressed** (inside / outside the cone as for d).
+  - Counts and shares, with per-image counts.
+- **3. Train against val, shadow pairs (i, eligible at τ*):** distributions (median, quartiles; difference of medians
+  with an image-bootstrap CI, 2000, rng 0), separately for pairs d relaxes (≥ 0.5) and pairs it misses, of:
+  - edge contrast ‖ΔℓI‖ (the grader's nI);
+  - penumbra width W (edge_profile_v2; censored widths reported as counts);
+  - the image's α_map (shadow_isd.json);
+  - the distance from the pair's k = 7 argmax to the nearest frozen material edge (the runner's material mask).
+- **4. Level:**
+  - d's relaxation rate on all shadow pairs at ρ 0.5, train (60) against val (20);
+  - the pair-level i recall (relaxation ≥ 0.5) of d, c and configuration 3 on each set;
+  - the same on the eligible pairs at τ*.
+- **5. Verdict:** one paragraph (level, suppression, or something else), from 1–4.
+- **Outputs:** eval/stage6_diag/ (tables.md, results.json). Code: training/tools/stage6_diag.py.
