@@ -126,7 +126,7 @@ def out_name(a):
     return n
 
 
-def bundle_ready(a, imageset):
+def bundle_ready(a, imageset, manifest_imageset=None):
     """ready/<bundle id>__<set>.json must exist and hold the SHA-256 of manifests/<bundle id>__<set>.json."""
     fl = READY / f"{a['bundle_id']}__{imageset}.json"
     if fl.name in DENY_FLAGS or a["bundle_id"] in DENY_BUNDLE_IDS:
@@ -139,7 +139,7 @@ def bundle_ready(a, imageset):
     if got != fj["manifest_sha256"]:
         raise SystemExit(f"{mf}: SHA-256 {got[:12]} != the flag's {fj['manifest_sha256'][:12]}")
     m = json.loads(mf.read_text())
-    if m["bundle_id"] != a["bundle_id"] or m.get("imageset") != imageset:
+    if m["bundle_id"] != a["bundle_id"] or m.get("imageset") != (manifest_imageset or imageset):
         raise SystemExit(f"{mf}: bundle id / image set mismatch")
     deny_dir(PS / m["bundle_dir"])
     if m.get("env_hash") and m["env_hash"] != CM.sha256(CM.EDGE_ENV_LOCK):
@@ -363,7 +363,7 @@ def completed(out_dir, stem):
 def cmd_worker(a):
     arm = load_arm(a.arm)
     if "bundle_id" in arm:
-        _, _, arm["_manifest"] = bundle_ready(arm, a.imageset)
+        _, _, arm["_manifest"] = bundle_ready(arm, a.imageset, a.manifest_imageset or None)
     out = Path(a.out)
     locks = out / ".locks"
     locks.mkdir(parents=True, exist_ok=True)
@@ -391,7 +391,7 @@ def cmd_worker(a):
             lk.unlink(missing_ok=True)
 
 
-def spawn(arm_file, stems, out, n, cap, meta, log, imageset=""):
+def spawn(arm_file, stems, out, n, cap, meta, log, imageset="", manifest_imageset=""):
     out = Path(out)
     locks = out / ".locks"
     if locks.exists():
@@ -404,7 +404,8 @@ def spawn(arm_file, stems, out, n, cap, meta, log, imageset=""):
     with open(log, "a") as lf:
         for i in range(n):
             cmd = [sys.executable, str(Path(__file__).resolve()), "worker", "--arm", str(arm_file), "--out", str(out),
-                   "--cap", str(cap), "--wid", str(i), "--meta", json.dumps(meta), "--imageset", imageset, "--stems", *stems]
+                   "--cap", str(cap), "--wid", str(i), "--meta", json.dumps(meta), "--imageset", imageset,
+                   "--manifest-imageset", manifest_imageset, "--stems", *stems]
             procs.append(subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT, cwd=str(CM.ROOT)))
         codes = [p.wait() for p in procs]
     return dict(makespan=time.time() - t0, exit_codes=codes)
@@ -449,7 +450,7 @@ def status_of(out, stems):
 def cmd_run(a):
     arm = load_arm(a.arm)
     if "bundle_id" in arm:
-        stems, flag, man = bundle_ready(arm, a.imageset)
+        stems, flag, man = bundle_ready(arm, a.imageset, a.manifest_imageset)
         if a.stems and set(a.stems) != set(stems):
             raise SystemExit("--stems differ from the manifest's")
         if a.same_stems_as:
@@ -473,7 +474,7 @@ def cmd_run(a):
         raise SystemExit(f"code is dirty ({meta['code']['dirty_files']}): commit first, or --allow-dirty")
     t0 = time.time()
     out.mkdir(parents=True, exist_ok=True)
-    sp = spawn(arm["_path"], stems, out, a.conc, a.cap, meta, out / f"_workers__{a.imageset}.log", a.imageset)
+    sp = spawn(arm["_path"], stems, out, a.conc, a.cap, meta, out / f"_workers__{a.imageset}.log", a.imageset, a.manifest_imageset or "")
     res = dict(arm=arm["name"], arm_file=arm["_path"], arm_sha256=arm["_sha256"], imageset=a.imageset, flag=flag, conc=a.conc,
                cap=a.cap, code=meta["code"], driver_seconds=time.time() - t0, **sp, **status_of(out, stems))
     (out / f"_status__{a.imageset}.json").write_text(json.dumps(res, indent=1, default=float))
@@ -681,6 +682,7 @@ def main():
     p.add_argument("--imageset", required=True)
     p.add_argument("--stems", nargs="+")
     p.add_argument("--conc", type=int, required=True)
+    p.add_argument("--manifest-imageset", help="the image set name the manifest records, when the flag's file name uses another")
     p.add_argument("--same-stems-as", help="a manifest file name whose stems the arm's manifest must equal")
     p.add_argument("--expect", nargs="+", help="k=v: manifest top-level fields that, if present, must equal v")
     p.add_argument("--cap", type=int, default=FROZEN_CAP)
@@ -696,6 +698,7 @@ def main():
     p.add_argument("--wid", type=int, default=0)
     p.add_argument("--meta", default="")
     p.add_argument("--imageset", default="")
+    p.add_argument("--manifest-imageset", default="")
     p.add_argument("--stems", nargs="+", required=True)
     a = ap.parse_args()
     {"init": cmd_init, "parity": cmd_parity, "parity-grade": cmd_parity_grade, "timing": cmd_timing, "run": cmd_run,
