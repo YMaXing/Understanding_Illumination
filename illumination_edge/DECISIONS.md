@@ -13287,3 +13287,25 @@ confirmation.
   | split_frozen_far0.20 | +0.03 / −4.36 | 11 |
   | v4_frozen | +0.39 / −4.74 | 11 |
   - For reference: frozen 8, cand 6, candlink 10.
+
+## 2026-12-13: Pipeline study, A (region re-rank on 60): neither cand nor candlink qualifies under the Stage 4 rule; cand worsens long-range and the shadow residual, candlink improves long-range but fails the split tolerance (RESULT; the final region choice is made in C; branch pipeline-study)
+
+- **Inputs:** 96 new solves (cand and candlink × the 48 train images outside screen12, 0 failed, cap 20,000) plus the
+  Stage 4 screen12 solves. The frozen reference is the existing 60 (amir_adnan_096 on its 40k solution).
+  Configuration 3 = the 20k snapshot.
+- **Train, 60** (points; against frozen, S 32.24, long-range 24.5):
+  | arm | S | ΔS vs frozen | Δlong-range vs frozen | ΔER_i vs frozen | ΔER_m vs frozen | guards vs configuration 3 | qualifies |
+  |---|---|---|---|---|---|---|---|
+  | cand | 31.15 | −1.09 [−2.21, −0.12] | **+3.52 [+0.60, +6.73]** (worse) | +1.78 [+0.57, +3.14] | −3.96 [−5.81, −2.17] | **blocked:** shadow mean E +3.86 [+1.38, +6.48], leaked i +2.30 [+0.50, +4.14] | no |
+  | candlink | 34.57 | **+2.33 [+1.25, +3.46]** (tolerance fails: lower bound 1.25 > 0.5) | −5.73 [−9.31, −2.04] (improves) | +0.04 | +4.61 [+2.43, +7.00] | pass | no |
+  - **Under A alone, frozen stays.**
+  - The 12-image readings hold on 60: cand trades long-range and shadow error for material error; candlink is the
+    reverse.
+- **By scope (S; Δlong-range against configuration 3):**
+  - the 42: frozen 32.65, cand 31.84, candlink 34.81; candlink's long-range −10.09 [−14.93, −5.26];
+  - the 38: frozen 33.27, cand 31.19, candlink 36.22.
+- **Long-range error on the 42, glossy / non-glossy:** frozen 42.2 / 25.1, cand 47.0 / 29.1, candlink 29.7 / 21.5.
+- **Outputs** (<Project>/pipeline_study/eval/regions60_A/; SHA-256 prefixes): results.json `c47bc1fbcc79b55fc59c`,
+  rows.json `9acfe00b37015801d2e9`, tables.md `1db44b3b0ca58196624b`, stage4_rank.json `a0097bec99c1cce0cbb6`,
+  stage4_rank.md `6491c839752cf7f99bd6`.
+- No val grade read. Nothing adopted.
