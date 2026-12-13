@@ -44,6 +44,7 @@ KINDS = ("i", "m", "s_random", "d_R")
 X084 = "taiwei_cui_084"
 B, SEED = 2000, 0
 REF = "a_cfg3.g_none.r_frozen"
+RUN_DIRS = {}
 GUARD = ("meanE_i", "meanE_m", "meanE_s_random", "meanE_d_R", "leakfrac_i", "leakfrac_m")
 # The three headline errors in points (100 x rate; S is already in points). Split ranks.
 HEADLINE3 = {"split": ("S", 1.0), "leak": (f"ER_s_random@{TS:.2f}", 100.0), "long_range": (f"ER_d_R@{TS:.2f}", 100.0)}
@@ -99,6 +100,25 @@ def load_run(run_dir: Path, stem: str):
     return rd(rp), (rd(lp) if lp else None), rec, str(rp)
 
 
+# Configuration 3's stored 20k snapshot as a run (owner, Stage 1 re-rank): coefficients x only; log L = x0 n + x1 g with
+# n the configuration-3 bundle's isd, log R = ℓI − log L (as Part L / L2 graded it). Files pinned by snapshot_60.json.
+SNAPSHOT_RUN = "a_cfg3.snapshot20k"
+SNAPSHOT = dict(dir=CM.CODEBASE.parent / "codebase" / "training" / "outputs" / "phase7m" / "M" / "iters_cfg3" / "cap_20000",
+                bundle=SHARED / "bundles" / "a_cfg3.g_none.r_frozen", manifest=SHARED / "manifests" / "snapshot_60.json", cap=20000)
+G3 = np.ones(3) / np.sqrt(3)
+
+
+def load_snapshot(stem, lI):
+    m = json.loads(SNAPSHOT["manifest"].read_text())
+    f = SNAPSHOT["dir"] / f"{stem}.npz"
+    if m["files"].get(stem) != CM.sha256(f):
+        raise SystemExit(f"{f}: not the snapshot file pinned in snapshot_60.json")
+    x = np.load(f)["x"].astype(np.float64)
+    n = CM.bundle_reader().read_bundle(SNAPSHOT["bundle"], stem)["isd"].astype(np.float64)
+    L = x[0][..., None] * n + x[1][..., None] * G3
+    return lI - L, L, dict(cap=SNAPSHOT["cap"], source="stored 20k snapshot"), str(f)
+
+
 def bundle_dir_of(run, override):
     if run in override:
         return Path(override[run])
@@ -127,7 +147,7 @@ def grade(runs, stems, root, setname):
             P, L, src = {}, {}, {}
             man = manifest_hashes(run, setname)
             for s in G.stems:
-                lR, lL, rec, f = load_run(root / run, s)
+                lR, lL, rec, f = (load_snapshot(s, G.log_I[s]) if run == SNAPSHOT_RUN else load_run(RUN_DIRS.get(run, root / run), s))
                 P[s] = lR
                 if lL is not None:
                     L[s] = lL
@@ -266,6 +286,30 @@ def scope_block(rows, runs, images, ref, best, kind="weights"):
     return out
 
 
+def paired(rows, x, y, images):
+    """Paired differences x − y (same resampled images as scope_block) for S, S_eq and the three headline errors."""
+    idx = np.random.default_rng(SEED).integers(0, len(images), (B, len(images)))
+    Ax, Ay = per_image(rows[x], images), per_image(rows[y], images)
+    vx, vy, bx, by = stats(Ax.sum(0)), stats(Ay.sum(0)), stats(Ax[idx].sum(1)), stats(Ay[idx].sum(1))
+    out = {}
+    for h, (m, sc_) in {**HEADLINE3, "S_eq": (f"Seq@{TS:.2f}", 1.0)}.items():
+        out[h] = dict(value=float(vx[m] - vy[m]) * sc_, ci=[None if c is None else c * sc_ for c in ci(bx[m] - by[m])])
+    return out
+
+
+def per_image_S(rows, runs, images, ref):
+    """Per image: S = 100 × (ER_i + ER_m) / 2 at τ* over that image's eligible pairs (n/a without i or m), and ΔS vs ref."""
+    out = {}
+    for s in images:
+        rec = {}
+        for r in runs:
+            A = per_image(rows[r], [s])[0]
+            ni, nm = A[col(TS, "i") + 1], A[col(TS, "m") + 1]
+            rec[r] = None if not (ni and nm) else 100 * (A[col(TS, "i")] / ni + A[col(TS, "m")] / nm) / 2
+        out[s] = dict(S=rec, dS={r: (None if rec[r] is None or rec[ref] is None else rec[r] - rec[ref]) for r in runs if r != ref})
+    return out
+
+
 def scopes(images):
     st = CM.split_table()
     g = lambda s: "the38" if st[s]["set"] == "draw54" else "the42"
@@ -386,6 +430,20 @@ def tables(res):
                 for g, x in t.items():
                     L.append(f"| {r} | {g} | {pt(x)} | {x['blocked']} | {x['passes_at_0.25']} | {x['passes_at_1.0']} |")
             L.append("")
+    for nm, byscope in res.get("compare", {}).items():
+        L += [f"### Paired comparison {nm} (points; 95% CI)", "", "| scope | ΔS | ΔS_eq | Δleak | Δlong-range |", "|---|---|---|---|---|"]
+        for sc, d in byscope.items():
+            pt = lambda x: f"{x['value']:+.2f} [{x['ci'][0]:+.2f}, {x['ci'][1]:+.2f}]" if x["ci"][0] is not None and np.isfinite(x["value"]) else "–"
+            L.append(f"| {sc} | {pt(d['split'])} | {pt(d['S_eq'])} | {pt(d['leak'])} | {pt(d['long_range'])} |")
+        L.append("")
+    if res.get("per_image_S"):
+        rr = [r for r in res["runs"] if r != res["ref"]]
+        L += ["### Per-image ΔS against the reference (points; S per image = 100 × (ER_i + ER_m) / 2 at τ*)", "",
+              "| image | S ref | " + " | ".join(f"Δ {r}" for r in rr) + " |", "|---|---|" + "---|" * len(rr)]
+        f2 = lambda v: "–" if v is None else f"{v:+.1f}"
+        for s, v in res["per_image_S"].items():
+            L.append(f"| {s} | {'–' if v['S'][res['ref']] is None else format(v['S'][res['ref']], '.1f')} | " + " | ".join(f2(v["dS"][r]) for r in rr) + " |")
+        L.append("")
     if res.get("stage_rule"):
         sr = res["stage_rule"]
         L += [f"Stage rule (train S): order {sr['order']}; carried {sr['carry']} (information; the decision is the owner's).",
@@ -406,10 +464,13 @@ def main():
     ap.add_argument("--bundle", nargs="*", default=[], help="RUN=DIR: bundle folder for a run's weight panel")
     ap.add_argument("--stems", nargs="*", help="override the set's images (tests)")
     ap.add_argument("--no-panels", action="store_true")
+    ap.add_argument("--compare", nargs="*", default=[], help="X=Y: paired differences X − Y per scope")
+    ap.add_argument("--run-dir", nargs="*", default=[], help="RUN=DIR: read a run from DIR instead of runs/RUN")
     ap.add_argument("--allow-mixed-cap", action="store_true", help="tests only: runs solved at different caps")
     ap.add_argument("--stage-kind", choices=sorted(STAGE_KINDS), default="weights",
                     help="weights: stages 1-3; regions: stage 4; cross: stage 5; confirm: stage 6")
     a = ap.parse_args()
+    RUN_DIRS.update({k: Path(v) for k, v in (x.split("=", 1) for x in a.run_dir)})
     bad = [r for r in a.runs if r in EXCLUDED]
     if bad:
         raise SystemExit(f"{bad}: excluded from every stage (region bundles that failed their gate)")
@@ -441,6 +502,11 @@ def main():
             q = sorted(q, key=lambda r: (T[r][HEADLINE3["long_range"][0]]["value"], a.runs.index(r)))
             res["stage_rule"]["stage4"] = dict(qualifying=q, winner=q[0] if q else a.ref,
                                                rule="long-range improves vs the reference (CI excluding 0) and split passes the tolerance rule; best long-range wins; else the reference stays")
+    res["per_image_S"] = per_image_S(rows, a.runs, stems, a.ref)
+    res["compare"] = {}
+    for pr in a.compare:
+        x, y = pr.split("=")
+        res["compare"][f"{x} - {y}"] = {k: paired(rows, x, y, v) for k, v in sc.items()}
     out.mkdir(parents=True, exist_ok=True)
     if not a.no_panels:
         pan = [s for s in sets["panel4"] if s in stems]

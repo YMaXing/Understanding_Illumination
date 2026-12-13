@@ -12503,6 +12503,53 @@ confirmation.
   arms a–e). On adke_neel_054, d relaxes a wide continuous band along the cast shadow where the discrete arms leave a
   broken line; e's weight is sparse and speckled over texture.
 - **Caveats:** 12 images, 6 per group; the CIs are wide. Stage 1 screens; nothing is confirmed.
+
+## 2026-12-12: Pipeline study, Stage 1 re-rank on all 60 train images, and the overnight hand-off to Stage 2 (owner; REGISTRATION, before the GPU solves any expansion image; branch pipeline-study)
+
+- **Re-rank (owner):**
+  - Arms c_disc_conf, d_soft_conf, e_sobel_cont and ceiling_contour_weight (f) on all 60 train images.
+  - The 12 screening images reuse their Stage 1 solves. The 48 others are new: 192 expansion solves, cap 20,000,
+    bundles from the existing __all80 flags (the GPU runner's --subset --train-only).
+  - Arms a and b are not re-run.
+- **Configuration 3 = the stored 20k snapshot:** training/outputs/phase7m/M/iters_cfg3/cap_20000/<stem>.npz.
+  - Pinned by <Project>/pipeline_study/manifests/snapshot_60.json (SHA-256
+    `140129244212955f8956fef2ceb9fcc5b8b4b480561d651fd5563c0486993310`; 60 files).
+  - log L = x₀·n + x₁·g, with n the isd of bundles/a_cfg3.g_none.r_frozen; log R = ℓI − log L (as Part L / L2).
+  - The eval tool reads it as run a_cfg3.snapshot20k.
+  - It reproduced the fresh Stage 1 solve on all 1,263 screening pairs.
+  - Checked again here through the tool: on all 60 train images it reproduces Part L2's stored base rows, 12,908
+    pair × τ calls, 0 differences.
+- **The 60-image ranking replaces the 12-image ranking, whatever it says.** Same stage rule (top two, a third within
+  0.5 points), same guards and tolerance rule (stage kind weights: leak and the continuous errors guarded against
+  configuration 3, margin 0.5). Val is not touched.
+- **Reported as in Stage 1, plus:**
+  - the 42 and the 38 (train: 32 and 28 images);
+  - the d − c paired comparison (ΔS, ΔS_eq, Δleak, Δlong-range per scope);
+  - per-image ΔS for each arm (S per image = 100 × (ER_i + ER_m) / 2 at τ*, n/a without an eligible i or m pair).
+- **Stage 2's weights** are the two (or three) arms this re-rank carries.
+- **Wait condition (fixed; the Stage 1 one also waited for unrequested panel solves):**
+  - all 192 requested files runs/<arm>/<stem>/<stem>_optimum.json exist (4 arms × the 48 images);
+  - each of the 4 arm folders holds a _status__*.json newer than this registration;
+  - no GPU runner process (training/tools/pipeline_study.py) is running.
+  - It stops early if a new status file reports failures.
+  - taiwei_cui_070 and adke_neel_054 already have Stage 1 panel solves for c, d and e. They are read only after the
+    expansion's status files exist, so a re-solve is never read half-written.
+- **Overnight hand-off (owner):**
+  1. When the 192 have landed: run the registered re-rank, commit its results entry, and write
+     <Project>/pipeline_study/ready/stage2_weights.json naming the carried arms (bundle ids and manifest SHA-256 of
+     their screen12 and all80 manifests). Record the file's SHA-256 in DECISIONS.md.
+  2. Then wait for Stage 2's 72 solves (3 second-derivative terms × 2 weights × the 12 screening images; the GPU
+     session's registration 427f0f4) and evaluate them under the registered rules:
+     - **matched convergence (GPU session's rule):** only runs that reached relative gap ≤ 1e-3 are ranked; runs at
+       the cap are reported with their gap;
+     - rank by S with the usual guards (stage kind weights), commit, and stop.
+- **My readings for Stage 2, registered now:**
+  - **Reference for the guards:** configuration 3 = the snapshot, on the 12 screening images.
+  - **A configuration is ranked only if** all 12 of its images reached the gap. A configuration with any image at the
+    cap is reported (per image gap) and not ranked, because S over a partial image set is not comparable.
+  - **The first-derivative runs of the two carried weights** (Stage 1 solves at the cap) are reported beside them as
+    information. They are not at matched convergence, so they are not ranked against the converged terms.
+  - **Stage rule** among the ranked Stage 2 configurations: top two, plus a third within 0.5 points.
 - **Outputs** (<Project>/pipeline_study/eval/; SHA-256 prefixes):
   - stage1/: results.json `f7be5b4edf2b248c443b`, rows.json `05e103707f0e020abc98`, tables.md `c0eadc1e84206eb9fd23`,
     panels/taiwei_cui_075.png `caf582ec773c11b362e8`;
