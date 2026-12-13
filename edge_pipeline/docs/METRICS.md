@@ -6649,3 +6649,56 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   session solves.
 - **Code and outputs:** illumination_edge/pipeline_geom_prescreen.py; edge_pipeline/outputs/pipeline_study/
   geom_prescreen/.
+
+### Addendum: Stage 3 (geometry), Stage 4 (regions) and the loss-term re-rank on 60 (owner, 2026-12-13; registered before any of their solves)
+
+- **Common to all three:**
+  - **Solvers:**
+    - first-derivative = Stage 1's (cap 20,000), counted by definition;
+    - mix = Stage 2's (stop at gap ≤ G = 0.03747, continue to 2×). It is ranked on the 2× solution only if
+      |S(2×) − S(G)| ≤ 0.5 points over the images scored, and only if every image has both saves.
+  - **Guards:** the tolerance rule (margin 0.5 points, confirmed scale) against configuration 3 (the 20k snapshot).
+  - **Uncertainty:** paired 95% image-bootstrap CIs (2000, rng 0).
+  - **Reported:** the three headline errors (S = split, leak, long-range), the ER_i / ER_m split of ΔS, shadow-pair mean
+    E, per scope (train; the 42; the 38).
+- **Stage 3 (geometry):**
+  - **Combinations:** the Stage 2 carry {d_soft_conf first-derivative, d_soft_conf + mix} × geometry {none, depth,
+    depthfold, full} (§4: geometry weight combined with the smoothness weight by min), regions frozen, on screen12.
+    That is bundle ids d_soft_conf.g_<geometry>.r_frozen.
+    - Geometry none reuses the Stage 1 and Stage 2 solves.
+    - New: 2 terms × 3 geometries × 12 = 72 solves.
+  - **Ranking:** by train S over the stable (mix) and unblocked combinations. Stage rule: top two, plus a third within
+    0.5 points. Guards: stage kind weights (leak and the continuous errors).
+  - **Beside each result, the pre-screen's prediction** for d × that geometry (pair level, 60 train images, geom_prescreen
+    results.json): newly relaxed i and m shares at ρ 0.5, ΔAUC, and Δ matched m false relaxation.
+  - Paired comparisons against the same term at geometry none.
+- **Stage 4 (regions):**
+  - **Combinations:** each Stage 3 carried combination (term × geometry) × regions {frozen (reuses its Stage 3 solve),
+    cand (α rule + depth bounds), candlink (+ tier-2 linking, branch A)}, on screen12. That is bundle ids
+    d_soft_conf.g_<geometry>.r_<regions>.
+  - **Rule** (registered 7ba22fc, stage kind regions), applied per carried combination; its frozen-region solve is the
+    Stage 4 reference:
+    - a region arm qualifies if its long-range error improves against the reference (paired CI entirely below 0),
+      it passes the tolerance rule on split error against the reference (lower CI bound of ΔS ≤ 0.5 points), it passes
+      the continuous-error guards against configuration 3, and, for mix, it is stable;
+    - among qualifiers the best (lowest) long-range error wins;
+    - if none qualifies, the reference (frozen) stays.
+  - **My reading, registered:** each carried combination is first set to its Stage 4 winner. The Stage 4 carry is then
+    the stage rule (top two by train S, a third within 0.5) over those.
+  - **Also reported:** long-range error on the glossy and the non-glossy images of the 42 (screen12: 2 glossy, 4
+    non-glossy), with CIs.
+- **Loss-term re-rank on 60 (after Stage 4):**
+  - **GPU:**
+    - d_soft_conf + mix (geometry none, regions frozen; Stage 2 solver) on the 48 train images outside screen12;
+    - every d first-derivative expansion solve that stopped above G is continued to 40,000 iterations, keeping the 20k
+      solution. One image: amir_adnan_096, gap 0.0834; the 12 screening solves are ≤ G by G's definition.
+  - **Comparison on all 60 train images:** d + mix (2× solutions) against d first-derivative. Reported: paired CIs, per
+    scope, the ER_i / ER_m split, shadow-pair mean E, and the guards and tolerance rule against configuration 3.
+  - **Stability:**
+    - mix: |S(2×) − S(G)| over the 60 ≤ 0.5;
+    - d first-derivative: |S(with the 40k solution on the continued image) − S(20k)| over the 60 ≤ 0.5.
+    - Each term is scored on its longer solution (2× for mix, 40k on the continued image for d first-derivative) if it
+      is stable. Otherwise it is reported, unranked.
+  - **Decision:** the stable, unblocked term with the lower S on the 60 is the loss term for Stages 5 and 6. The
+    60-image comparison replaces the 12-image ordering, whatever it says. If neither qualifies, it is reported and the
+    owner decides.

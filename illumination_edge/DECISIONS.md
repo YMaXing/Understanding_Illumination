@@ -12926,3 +12926,48 @@ confirmation.
   rows.json `52e771cf63f4d71f2dc1`, tables.md `89cdf0588a71c5f5fdfe`, stage2_rank.json `3af5642b9fbc40792b87`,
   stage2_rank.md `c5fd13e4e5da0c7f522f`.
 - **Stopped.** Nothing adopted.
+
+## 2026-12-13: Pipeline study, Stages 3 and 4 and the loss-term re-rank on 60: registration (owner; REGISTRATION, before any of their solves; branch pipeline-study)
+
+- **Definitions:** METRICS.md "Addendum: Stage 3 (geometry), Stage 4 (regions) and the loss-term re-rank on 60".
+- **Stage 3 (owner):**
+  - The Stage 2 carry (d first-derivative, d + mix) × geometry none (reused), depth, depth + folds, full geom_v1_1.
+    The geometry weight is combined with the smoothness weight by min; regions frozen; the 12 screening images.
+  - Mix follows the Stage 2 ruling (stop at G, continue to 2×; ranked on 2× only if S moves ≤ 0.5 points).
+  - Same stage rule, guards and tolerance rule against configuration 3.
+  - Reported: the three headline errors, the ER_i / ER_m split, shadow-pair mean E, per scope (42, 38), with the
+    geometry pre-screen's prediction beside each result.
+  - 72 new solves.
+- **Stage 4 (owner):**
+  - The Stage 3 carry × region arms α rule + depth bounds, and + tier-2 linking (frozen reused). Same rules.
+  - Also reported: long-range error on the glossy and the non-glossy images of the 42.
+- **Loss-term re-rank on 60 (owner):**
+  - After Stage 4, the GPU solves d + mix (geometry none, frozen regions; Stage 2 ruling) on the 48 train images
+    outside the screening set. It continues every d first-derivative expansion solve that stopped above G to 40k
+    iterations, keeping the 20k solution.
+  - Compared with d first derivative on all 60: paired CIs, per scope (42, 38), the ER_i / ER_m split, shadow-pair mean
+    E, guards and the tolerance rule against configuration 3, and the stability rule (for d first derivative, 20k
+    against 40k on the continued images).
+  - The 60-image comparison replaces the 12-image ordering for the loss term that goes to Stages 5 and 6, whatever it
+    says.
+- **Found at registration (label-free; solve records only):** of d's 60 first-derivative train solves, one stopped
+  above G. It is the expansion image amir_adnan_096, gap 0.0834 (median 0.0041). It is the only image to continue.
+- **My readings, registered:**
+  - **Stage 3:** first-derivative solves at the new geometries count by definition, as in Stage 2.
+  - **Stage 4:**
+    - the reference is each carried combination's own frozen-region solve;
+    - "passes the tolerance rule on split error" = the lower CI bound of ΔS (arm − reference) ≤ 0.5 points;
+    - continuous errors are guarded against configuration 3;
+    - per carried combination, its Stage 4 winner (or frozen) is kept, and the Stage 4 carry is the stage rule over
+      those.
+  - **Loss-term re-rank:**
+    - each term is scored on its longer solution (mix: 2×; d first-derivative: 40k on amir_adnan_096, 20k elsewhere)
+      if stable;
+    - the stable, unblocked term with the lower S on the 60 goes to Stages 5 and 6;
+    - if neither qualifies, it is reported and the owner decides.
+- **Hand-offs:**
+  - ready/stage3_combos.json now;
+  - ready/stage4_combos.json after Stage 3 is evaluated and committed;
+  - ready/mix60.json now (the GPU runs it after Stage 4).
+  - Each file's SHA-256 goes in DECISIONS.md. Evaluate each stage when its solves land, commit, and stop after the
+    loss-term re-rank.
