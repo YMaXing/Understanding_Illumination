@@ -12836,3 +12836,80 @@ confirmation.
   - Outputs (training/outputs/reflection_sizing/region_precheck/; SHA-256 prefixes): precheck.md
     `a5c736cd469c43ae3dd5`, precheck.json `d52dadefb9070b55f272`, pairs.csv `57c57b13cbf0ab673234`.
 - **Nothing adopted; Stage 4's rules are unchanged.**
+
+## 2026-12-13: Region building and linking failure modes (train only): group relation predicts outcomes strongly, but the proxy's error estimates miss effects through unchanged pairs; d pairs split across chromatically distant regions are the largest mode; linking's wrong merges sit on covered shared boundaries, not on χ distance (ANALYSIS ONLY; branch reflection-sizing)
+
+- **Registration:** METRICS.md "Region building and linking: failure-mode analysis" (item 1: e506b9b; items 2–6:
+  d22bf92, after the code reading and before computing).
+  - Train only. Every rows.json was filtered to train stems at load, and no val grade was read.
+  - No bundle was built and nothing was solved. Variant maps existed only in memory.
+- **Code facts used:**
+  - 17 of the 60 train images take the 1.5° cone.
+  - The linking recompute from the cached descriptors equals candlink's groups on all 60.
+  - Linking is chromaticity-only and never checks adjacency.
+- **1. Proxy validation (pass rate %, frozen map, arm d solve, 60):**
+  - i: same group 91.3, split 35.2 (Δpass +55.4 [+43.5, +66.8]);
+  - m: same 24.1, not same 68.0 (+45.1);
+  - d: same **100.0 (291 of 291)**, split 58.0 (+43.1).
+  - Configuration 3's 20k snapshot agrees.
+  - On the 12, each map scored on its own solve gives the same picture. Pairs whose relation changes move the
+    predicted way: m 0 → 44 % pass when the candidate separates them; d 76 → 94 % when linking joins them.
+  - **Estimator check (the 12, proxy vs actual Stage 4 change):**
+    - cand − frozen: Δsplit −1.13 vs −3.01; Δlong-range +0.00 vs **+4.05**;
+    - candlink − frozen: Δsplit −0.59 vs **+1.11**; Δlong-range −4.66 vs −2.70.
+    - Part of the real effect runs through pairs whose relation does not change. The candidate's long-range loss on
+      the 12 comes from split d pairs whose pass rate falls (79.5 → 75.3 %).
+    - **The proxy's error estimates are directional at best. Its split estimates are not reliable to ±1 point.**
+- **2. Candidate vs frozen (60):**
+  - **Group accuracy, i / m / d:** frozen 83.2 / 65.4 / 42.7; cand 81.0 / 71.3 / 39.4; candlink 83.0 / 68.1 / 49.2.
+  - The α rule (cone 1.5°) makes most of the changes. It separates m pairs, mostly at material boundaries (39 pairs),
+    but it also splits d pairs (21, at other and depth boundaries) and i pairs (44).
+  - Depth bounds separate 23 m pairs at depth boundaries and split 8 d pairs.
+  - Expected change: Δsplit −0.72 (α −0.49, depth −0.22); Δlong-range +1.45 (α +1.33, depth +0.13).
+- **3. Linking (cand → candlink):**
+  - It merges 163 pairs: 50 wrong (m) and 113 right (67 d, 46 i). No i pair can be merged wrongly.
+  - **Separating the wrong merges from the right ones:**
+    - χ distance does not separate them (AUC 0.50), and neither does the join height (0.47). The median dχ is 0.028
+      for wrong merges vs 0.030 for right ones.
+    - **What does:** the two regions are adjacent (47/50 wrong vs 68/113 right) and their shared boundary is covered
+      (material or depth coverage share, AUC 0.79). A threshold of ≥ 0.29 flags 34/50 wrong merges and 21/113 right
+      ones.
+  - **Missed links:** 346 d pairs are still split after linking.
+    - 77 % have both regions eligible but join only above χ 0.10 (median dχ 0.155).
+    - 9 % join at 0.08–0.10 and 8 % at ≤ 0.08.
+    - 6 % have a patch with no group.
+- **4. Interaction:** the candidate separates 106 m pairs that frozen merged. Linking merges back 11 of them (10 %).
+- **5. Gloss (train, d pairs split):** depth boundaries split 31 % of the glossy d pairs (frozen), against 14 % on
+  non-glossy images of the 42 and 1 % on the 38. Material boundaries split 28 % vs 35 % vs 22 %. The glossy excess is
+  depth-bound.
+- **6. Failure modes under candlink (expected weight):**
+
+  | rank | mode | pairs | weight |
+  |---|---|---|---|
+  | 1 | d split, linkable but χ too far | 322 | 20.4 long-range points: material boundary 9.36, depth 6.45, other 4.55 |
+  | 2 | m merged during region building | 441 | 6.46 split points |
+  | 3 | i split by other boundaries | 213 | 2.62 |
+  | 4 | m merged by linking | 50 | 0.73 |
+
+  - **Proposals** (selection rule fixed before the grid was computed: per family, estimated Δsplit vs frozen ≤ +0.5,
+    then the lowest estimated Δlong-range):
+    - **V1, linking cut δχ 0.10, A_min 200:** d accuracy 57.9 %, m 64.3 %. vs frozen: Δsplit −0.19, Δlong-range −6.52.
+      vs candlink: +0.36 / −3.73. **It sits at the grid's edge.**
+    - **V2, linking with a covered-boundary guard 0.7 at δχ 0.10, A_min 200:** vs frozen −0.81 / −2.91; vs candlink
+      −0.26 / −0.13. It keeps m accuracy (69.1 %) at candlink's d accuracy.
+    - **V3, frozen regions + linking:** vs frozen +0.26 / −3.73. m accuracy falls to 62.4 %.
+    - Given the estimator check, these rank directions only.
+  - **Mode 2 (m merged in GAEC) has no in-memory variant.** Its levers (the R weight, the coverage radius) need a
+    region rebuild, which this run excludes.
+- **Judgement calls:**
+  - the proposal selection rule above;
+  - "other" boundary = a crossing with neither depth nor material coverage within 2 px;
+  - the occlusion mask is nearest-upsampled with cv2 INTER_NEAREST (pipeline.py's rule, reimplemented);
+  - cone-1.5° images are identified by the existence of region_sweep/phi1.5/<stem>/bundle_depth_default.
+- **The 60-image validation of cand and candlink waits** for the evaluation session's region re-rank: it has not been
+  committed (the latest is 6c0b387).
+- **Code:** training/tools/region_failure.py, region_failure_modes.py, region_failure_report.py.
+- **Outputs** (training/outputs/region_failure/; SHA-256 prefixes): pairs.json `f51729e4068ef97134cd`, proxy.json
+  `dfb16c1fff18e8f5ca10`, proxy.md `1fdb6f9583cc6d8ca5ad`, modes_collect.json `6f3d2b511c2c7d44da65`, modes.json
+  `e380c179208698133c42`, modes.md `b866456da62422912cb5`.
+- **Nothing adopted.**
