@@ -5746,6 +5746,128 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   window(s), the interior or bright side, ℓ, ℓ − m1 and ℓ + m2; right, the crop (2 Rp + 20 px square) with the pool
   tinted, the corridor edges, x and e.
 
+## Confidence-weighted material suppression on the discrete and continuous bases (owner; pair-level diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** worktree ../codebase-confsub, branch confidence-sub (off sobel-base aad7c0b).
+  - Code: illumination_edge/confidence_sub.py (log_chromaticity env).
+  - Outputs: illumination_edge/outputs/confidence_sub/ (git-ignored; SHA-256 in DECISIONS.md).
+  - The other outputs this run reads are linked read-only from ../codebase-sobel.
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image. Pair level only.
+  - **Nothing is adopted.**
+- **Decision scope:** val without 084 (c49faf1), with val with 084 beside it.
+- **Bootstrap:** image bootstrap, 2000 resamples, rng 0.
+- **The earlier attempt** (Phase 2a / 2b, cbase-p1) is summarised in DECISIONS.md, with how this run differs. No arm
+  here reproduces it exactly.
+
+### 1. Material confidence (owner's grids)
+
+- **Strength maps:** the material-trace replica (material_trace.pipeline), gated, run before any threshold:
+  - D_fine = the fine strength;
+  - D_coarse = the coarse strength upsampled to full resolution (stages' Sc);
+  - ridge = the fine pass's non-max-suppression mask (stages' nms) & valid.
+- **Normaliser:**
+  - **frozen:** the frozen replica.
+  - **cap+veto:** the capped replica, with the caps at the image medians of N, as tol4_cap. A ridge pixel is vetoed
+    (c = 0) iff it is a stage-A pixel and a dark thin band:
+    - stage A: a fine candidate under the cap but not under frozen, ((S·nms) > lo);
+    - dark thin band: the edge-profile sampler at the pixel along the k = 7 e_angle, on the unit map ISD, gives
+      polarity −1, β ≥ 0.5 and W ≤ 8.
+    - This is the discrete candidate's stage-A veto, applied to ridge pixels.
+- **Confidence on ridge pixels** (0 elsewhere): c = σ((D_fine − D0) / s), with D0 ∈ {2, 3, 4} and s ∈ {0.25, 0.5, 1.0}.
+  σ is the logistic.
+- **Coarse support** ∈ {none; c × σ((D_coarse − 2) / s)}.
+- **Spread:** c_spread(x) = max over ridge pixels y with |x − y| ≤ 3σd of c(y) · exp(−|x − y|² / 2σd²), σd ∈ {2, 3}
+  px (integer offsets).
+- **The grid:** 2 × 3 × 3 × 2 × 2 = 72 confidence maps. Ids: <frozen|capveto>_D<D0>_s<s>_<nocoarse|coarse>_sd<σd>.
+
+### 2. Bases (144 configurations)
+
+- **Discrete base:** relaxation = 0.95 · policy.kernel(dist_to(raw step), 2, 1). That is 1 − the configuration-3 weight
+  of the raw step mask with no subtraction: band r0 2, σ 1, floor 0.05. Then × (1 − c_spread).
+  - References: the discrete candidate (1 − w_cand, the continuous screen's discrete weights) and frozen configuration
+    3 (1 − w_illum_term).
+- **Continuous base:** relaxation = min(m · g · (1 − c_spread), 0.95), with k9, σ 0.1 and cos⁴⁶⁰ (the continuous screen's
+  definitions).
+  - Reference: k9_s0.1_cos460_cand_soft3, the same base with the candidate material's soft binary mask (σd 3).
+
+### 3. Readouts (as in the continuous screen; its code is reused)
+
+- **Per pair:** the max relaxation over the pixels within 1 px of the centre segment.
+- **AUC (i vs m)** with a CI, and its paired difference against the discrete candidate.
+- **ρ ∈ {0.3, 0.5, 0.7}:** i recall, m false relaxation, and the net against configuration 3, with paired CIs.
+- **Matched comparison:** at the discrete candidate's i recall at ρ 0.5, against the candidate's own m false relaxation
+  (negative = dominates).
+- **Thin-shadow i pairs relaxed.**
+- **Scopes:** train; **val without 084 (decision)**; val with 084; the 42; the 38.
+- **Train frontier** (AUC ↑, matched ↓) with val without 084 beside it.
+- **Top three per base, by train AUC and by train matched,** with the holds flags of the continuous screen:
+  - AUC: the difference against the candidate > 0 with the CI excluding 0;
+  - matched: < 0 with the CI excluding 0.
+- **Confidence against binary per base:**
+  - Take the best confidence configuration by train AUC and the best by train matched.
+  - Compare each with its base's binary reference: the discrete candidate for the discrete base, and
+    k9_s0.1_cos460_cand_soft3 for the continuous base.
+  - Paired image-bootstrap CI of the AUC difference and of the matched-Δ difference, on train and val without 084.
+
+### 4. Spot checks
+
+- **Configurations:** the top three per base, beside the references.
+- **Pairs:** 084 "upper rail line" and "wall cast shadow" (i, m); 070 t=1794176887209 and t=1794165897383; the 075
+  postbox, seams and painted lines; the five outside-084 thin shadows erased by tol4_cap.
+- **Panels:** per spot-check image, the weight map (1 − relaxation) of the top configuration per base (by train AUC),
+  beside its binary reference. Written to illumination_edge/outputs/confidence_sub/panels/.
+
+## Softened alignment on the continuous Sobel base with confidence-weighted material suppression (owner; pair-level diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** branch confidence-sub, worktree ../codebase-confsub.
+  - Code: illumination_edge/soft_align.py (reuses confidence_sub and continuous_screen).
+  - Outputs: illumination_edge/outputs/soft_align/ (git-ignored; SHA-256 in DECISIONS.md).
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image. Pair level only.
+  - **Nothing is adopted.**
+- **Decision scope:** val without 084 (c49faf1), with val with 084 beside it. Choose on train; confirm on val without
+  084.
+- **Hypothesis (owner, registered):** on the continuous base, the steep alignment term (cos⁴⁶⁰) does most of the material
+  separation. That leaves confidence little to add and makes the base brittle to ISD error (084). With mild or no
+  alignment, confidence-weighted material suppression should do the separating, as it does on the discrete base.
+
+### Grid (owner)
+
+- **Base:** Sobel k = 9; m = |v|² / (|v|² + σ²), σ ∈ {0.05, 0.10}; g ∈ {1 (none), cos¹⁰θ, cos³⁰θ, cos¹⁰⁰θ}. θ is as in the
+  continuous screen.
+- **Material confidence** (as confidence_sub, with coarse factor on and s = 1): normaliser ∈ {frozen, capveto}; D0 ∈ {2,
+  3, 4}; σd ∈ {2, 3}.
+- **Relaxation** = min(m · g · (1 − c_spread), 0.95). That is **96 configurations**. Ids: s<σ>_g<1|10|30|100>_<norm>_D<D0>_sd<σd>.
+- **Information only (mine):** the same with g = cos⁴⁶⁰ (24 columns, ids …_g460_…), to extend the alignment trend to
+  the previous exponent. They are excluded from every selection.
+- **References:**
+  - the previous best continuous: k9_s0.1_cos460_cand_soft3;
+  - the best discrete + confidence: disc_capveto_D4_s1.0_coarse_sd3, as in confidence_sub;
+  - the discrete candidate;
+  - configuration 3.
+
+### Readouts (as confidence_sub; continuous_screen.eval_cfg)
+
+- **Per scope** (train; **val without 084**; val with 084; the 42; the 38):
+  - the i-vs-m AUC of the segment max relaxation, with a CI, and its difference against the discrete candidate;
+  - the ρ tables at {0.3, 0.5, 0.7} (net against configuration 3);
+  - the matched comparison at the discrete candidate's i recall (ρ 0.5);
+  - the thin-shadow i pairs relaxed.
+- **The top three by train AUC** (among the 96), each with paired image-bootstrap comparisons (ΔAUC and Δmatched, train /
+  val without 084 / val) against:
+  - (a) the best discrete + confidence;
+  - (b) the previous best continuous.
+- **Alignment-exponent trend:**
+  - The best material setting = the (σ, normaliser, D0, σd) whose mean train AUC over the four g is highest.
+  - At it, for g ∈ {1, 10, 30, 100} plus 460 (information): AUC (train / val without 084 / val) and 084's upper-rail-line
+    mean max relaxation (i and m).
+- **Spot checks for the top three:**
+  - 084 "upper rail line" and "wall cast shadow" (i, m); 070 t=1794176887209 and t=1794165897383; the 075 postbox,
+    seams and painted lines; the five outside-084 thin shadows.
+  - Panels: the weight maps of the top configuration beside the best discrete + confidence, for 084, 070, 075,
+    baskar_akilan_013, visaria_keval_069 and amir_adnan_071. Written to illumination_edge/outputs/soft_align/panels/.
+
 ## Illumination ceiling, second iteration: shadow-shift pooling, like-with-like levels, a softness gate and ridge masks (owner; diagnostic only; registered 2026-12-12, before any computation of this run)
 
 - **Where:** branch sobel-base.
@@ -5871,3 +5993,92 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - b(t) with the reference window(s), P_L(reference), median(b_bright), P_L(pool) − m1 and P_H(pool) + m2 for shift
     off and on;
   - the crop with the shift-off and the shift-on pools.
+
+## Soft step detector + confidence-weighted material suppression (owner; pair-level diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** branch confidence-sub, worktree ../codebase-confsub.
+  - **Maps:** illumination_edge/soft_step_maps.py, run in Phase 1b's own edges env (../codebase-cbase/edges/.venv,
+    read-only, no bytecode).
+  - **Readouts:** illumination_edge/soft_step_conf.py (log_chromaticity env).
+  - **Outputs:** illumination_edge/outputs/soft_step_conf/ (git-ignored; SHA-256 in DECISIONS.md).
+  - **Workers:** at most 8.
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image. Pair level only.
+  - **Nothing is adopted.**
+- **Decision scope:** val without 084 (c49faf1), with val with 084 beside it.
+- **Hypothesis (owner, registered):**
+  - The step test's texture rejection is what lets confidence work on the discrete base.
+  - A soft (logistic) step test keeps that rejection while removing hard thresholds.
+  - So soft step + confidence should rank about as well as discrete + confidence, while being closer to Maxwell's
+    continuous form.
+
+### The soft step detector (retrieved; unchanged)
+
+- **Source:** edges/soft_step.py, Phase 1b s_soft (cbase-p1 6176d5b / ba8b8ea). Byte-identical here; so are
+  canny_edges.py and continuous_base.py. Input: CB.luma_log of the step-6 image (tifffile).
+- **Per σ ∈ {2, 4, 8, 16}:**
+  - e_σ = logistic((mag_σ / k_σ − 0.30) / w) · logistic((dc_σ − ln 1.4) / w), where dc_σ = |S_a(p + d n) − S_a(p − d n)|,
+    a = max(σ, 4) and d = 3a;
+  - a soft fine-to-coarse exclusion (× (1 − disk max, radius 2σ, of the finer scales));
+  - s = the max over scales; Δ = 0.
+- **There is no NMS, hysteresis, threshold, morphology or length pruning:** s is dense. The scales, the disk-max exclusion
+  and the validity mask are the only fixed (non-soft) parts.
+- **Temperature:** the registered logistic width w = **0.05** (both logistics); the grid is w ∈ {0.025, 0.05, 0.10}.
+- **Inherited library exception (owner decision, 2026-12-12):**
+  - The detector runs unchanged with skimage gaussian, scipy.ndimage (map_coordinates, sobel, binary_erosion,
+    maximum_filter1d) and tifffile on image data.
+  - **Guard:** every such call is wrapped.
+    - It asserts float dtype on input and output (bool for binary_erosion; the image stays uint16).
+    - For gaussian, map_coordinates (linear) and maximum_filter1d, the output lies within [min(input, cval), max(input,
+      cval)] (± 1e-9 relative).
+    - For sobel, the output stays finite wherever the input is finite.
+    - A violation stops the run. The calls are counted.
+  - **One-image check** (taiwei_cui_075, σ 2): skimage gaussian (mode constant, truncate 4) of the masked luma, against
+    cv2.GaussianBlur at the same σ with the kernel size 2·ceil(4σ) + 1 and a zero border. The max |difference| is
+    reported.
+  - All new code is OpenCV + numpy.
+- **Reproduction check:** at w = 0.05, the share of frozen raw-step pixels with s > 0.5 on all 80 must be about 0.92
+  (Phase 1b step 5). It is reported.
+
+### Readings (owner: all three, as a grid dimension)
+
+- Band k(d) = policy.kernel(d, r0 2, σ 1): 1 for d ≤ 2, exp(−(d − 2)² / 2) up to d ≤ 5, else 0.
+- **(a) dense:** R(x) = max over all pixels y of s(y) · k(|x − y|) (integer offsets, |offset| ≤ 5).
+- **(b) ridges** (my addition, flagged):
+  - non-max suppression of s along its across-ridge direction (the dominant eigenvector of the structure tensor of s;
+    cv2.Sobel 3 × 3, Gaussian σ 1.5);
+  - ridge iff s(p) > 0 and s(p) ≥ s(p ± n) (cv2.remap, linear);
+  - then R(x) = max over ridge y of s(y) · k(|x − y|).
+- **(c) direct:** R(x) = s(x).
+- **Relaxation** = 0.95 · R, which is configuration 3's transfer with floor 0.05. Then × (1 − c_spread) for the
+  confidence arms.
+
+### Material confidence (as confidence_sub)
+
+- Fine NMS ridges, coarse factor on, s = 1; normaliser ∈ {frozen, capveto}; D0 ∈ {2, 3, 4}; σd ∈ {2, 3}.
+- **108 configurations:** 3 readings × 3 temperatures × 12 material settings. Ids: <a|b|c>_w<w>_<norm>_D<D0>_sd<σd>.
+
+### References
+
+- configuration 3; the discrete candidate; the best discrete + confidence (disc_capveto_D4_s1.0_coarse_sd3);
+- **soft step alone**, per reading at w 0.05;
+- **soft step with binary subtraction**, per reading at w 0.05:
+  - s is set to 0 at source pixels within t of the material mask, then the reading is applied (the subtraction acts on
+    the step evidence, as in the discrete pipelines);
+  - frozen m1 at t = 2; the candidate's material (veto_w8_stageA m1) at t = 4.
+
+### Readouts (as confidence_sub; continuous_screen.eval_cfg)
+
+- **Per scope** (train; **val without 084**; val with 084; the 42; the 38): AUC, ρ tables {0.3, 0.5, 0.7}, the matched
+  comparison at the discrete candidate's i recall, thin-shadow i relaxed.
+- **Every readout is reported per reading.**
+- **Top three by train AUC** among the 108, and the reading each uses. Paired comparisons (ΔAUC, Δmatched; train / val
+  without 084 / val) against (a) the best discrete + confidence and (b) the discrete candidate.
+- **The question:** does soft step + confidence tie (paired ΔAUC CI spanning 0) or beat (CI above 0) discrete +
+  confidence on val without 084?
+- **The material term on the soft step base:** per reading at w 0.05, alone against binary (2 px frozen, 4 px
+  candidate) against the best confidence setting (by train AUC). Paired ΔAUC and Δmatched against alone.
+- **Spot checks for the top three:** the 084 groups (i, m); 070 t=1794176887209 and t=1794165897383; the 075 postbox,
+  seams and painted lines; the five outside-084 thin shadows.
+- **Panels:** the top configuration's weight beside the best discrete + confidence, for the six spot-check images, in
+  illumination_edge/outputs/soft_step_conf/panels/.
