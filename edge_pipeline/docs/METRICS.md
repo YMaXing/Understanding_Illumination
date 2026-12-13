@@ -7162,3 +7162,48 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
   - When the owner says marking is done, each mask is regenerated from its selection and the SAM map and checked
     against the saved PNG. A manifest.json with every file's SHA-256 is then written and logged in DECISIONS.md.
 - **No analysis** is run as part of this step.
+
+## Iterative linking, CPU part: first-pass reflectance as a linking gate (owner, 2026-12-13; ANALYSIS ONLY; train only; registered before computing)
+
+- **Code:** training/tools/iter_link.py (grader env). **Outputs:** training/outputs/iter_link/. No bundle and no solve.
+  Group maps are written only under step 5's condition. Every rows.json is filtered to train stems at load.
+- **First pass:** arm d's frozen-region solves (pipeline_study/runs/d_soft_conf.g_none.r_frozen; cap 20,000; the 60
+  train images).
+- **Step 1, per-region first-pass level:** y = the per-pixel channel mean of log R. A region's level R̄ is the median
+  of y over interior valid pixels, the linking interior: a 5 × 5 window of one label, every channel in (0, 65000). It is
+  computed for the frozen and the candidate s2 regions.
+- **Step 2, distributions of |ΔR̄| between a pair's two regions:**
+  - same-material d pairs split across frozen regions, passing and failing separately (arm d frozen solve, 60);
+  - different-material d pairs in two frozen regions;
+  - m pairs across adjacent frozen regions;
+  - **links of the twelve solved variants** (on the 12, from the solved bundles' group_ids, checked against
+    group_maps/):
+    - a link = two base regions (s2) of one group, both holding a pair patch;
+    - split by whether an m pair whose patches lie in the two regions newly fails (fails under the variant's solve,
+      passes under the frozen solve, from eval/regionvars12 rows);
+    - also links that joined a same-material d pair.
+  - Reported: quantiles, AUC, and the best Youden threshold separating same-material links (and same-material split d
+    pairs) from newly failing m links (and adjacent m pairs).
+- **Step 3, anchor-aware proxy:**
+  - For a group map, each group's anchor a_g,c = the per-channel 95th percentile of first-pass log R over the group's
+    eligible pixels (outside band, sky, saturated and small; as the material term).
+  - A patch's predicted log R = its first-pass patch median (grader patch pixels) + (a_g′ − a_g), with g the patch's
+    group under frozen and g′ under the map. That is, every patch moves with its group's anchor.
+  - Predicted errors per pair, plain τ 0.30 (the widened texture slack and the profile term H are not modelled):
+    - i and d: E = ‖ΔℓR‖;
+    - m: E = ‖ΔℓI − ΔℓR‖ with ℓI from grader patch medians of log I.
+  - Predicted ER_m, split error and long-range error. The change vs frozen is predicted minus predicted (the same
+    model under frozen).
+  - **Validation on the 12** against eval/regionvars12 (variant − frozen, arm d solves). The proxy validates if:
+    - (a) the predicted ΔER_m has the actual sign for ≥ 10 of 12 variants, and Spearman ρ(predicted, actual) ≥ 0.5;
+    - (b) the same holds for Δlong-range.
+  - The simple group-relation proxy is reported beside it.
+- **Step 4, gated variants:** V2 with one ISD per image (the v2b rule: covered-boundary guard 0.7, A_min 200, average
+  linkage), on candidate and on frozen regions, δχ 0.10 and 0.15.
+  - **Gate:** D = ∞ between two regions whose |ΔR̄| > t, with t ∈ {0.3, 0.5, 0.7, 1.0} log units. Other values may be
+    used only if step 2 shows them to be better, stated in DECISIONS.md before step 4 is computed.
+  - For each variant on the 60: the anchor-aware prediction (Δsplit and Δlong-range vs frozen, ΔER_m), the simple
+    proxy, and the different-material d guard.
+- **Step 5:** if step 3 validates, group maps are written for the two gated variants with the lowest predicted split
+  error among those with a predicted long-range gain (rule in RULE.md, SHA-256 in DECISIONS.md). If not, nothing is
+  written and the report says what the proxy misses.
