@@ -12980,3 +12980,43 @@ confirmation.
   - **ready/mix60.json**, SHA-256 `22936a02573b6a9e741b608b156e8b5030fd4ad9bfeb24583276a283b9364221`: d + mix on the 48
     train images outside screen12 (bundle d_soft_conf.g_none.r_frozen, all80 manifest `a764f86f…`), and the
     continuation of d first-derivative on amir_adnan_096 (gap 0.0834 at 20k) to 40,000, keeping the 20k solution.
+
+## 2026-12-13: Pipeline study, Stage 3 (geometry): no geometry option improves on none; the stage rule carries d first-derivative with geometry none and with depth; the realised material cost follows the pre-screen's order (RESULT; branch pipeline-study)
+
+- **Inputs:** 72 new solves (d first-derivative and d + mix × depth, depthfold, full; screen12), landed by 09:33, 0
+  failed. Mix runs have both saves for all 12 images. Geometry none reuses the Stage 1 and Stage 2 solves. Reference:
+  configuration 3 (the 20k snapshot), S 32.75.
+- **Train, screen12** (points; Δ against configuration 3; the pre-screen's prediction for d × that geometry, pair level
+  on 60, beside it):
+  | combination | S | ΔS | ΔER_i | ΔER_m | Δ mean E i | stable | blocked | pre-screen new i / m at ρ 0.5; ΔAUC; Δ matched m FR |
+  |---|---|---|---|---|---|---|---|---|
+  | none, first-derivative | 27.31 | −5.44 [−10.42, −1.26] | −4.86 | −6.02 | −0.42 | – | none | – |
+  | **depth, first-derivative** | **27.39** | −5.36 [−9.80, −1.56] | −5.47 | −5.26 | −1.13 | – | none | 0.3 / 5.3 %; −0.044; +0.048 |
+  | none, mix | 28.05 | −4.70 [−8.98, −1.21] | −7.89 | −1.50 | −2.59 | +0.10 | none | – |
+  | depthfold, first-derivative | 28.33 | −4.42 [−8.84, −0.84] | −5.47 | −3.38 | −0.84 | – | none | 1.4 / 13.4 %; −0.060; +0.111 |
+  | depth, mix | 28.41 | −4.34 [−8.46, −0.87] | −8.30 | −0.38 | −3.16 | +0.10 | none | as depth |
+  | depthfold, mix | 29.55 | −3.20 [−7.12, +0.07] | −7.89 | +1.50 | −2.98 | +0.48 | none | as depthfold |
+  | full, first-derivative | 29.87 | −2.88 [−7.13, +1.17] | −6.88 | +1.13 | −2.07 | – | none | 2.9 / 27.5 %; −0.175; +0.225 |
+  | full, mix | 30.32 | −2.43 [−6.58, +1.16] | −10.12 | +5.26 | −3.16 | +0.07 | **leaked m +9.91 [+1.36, +21.44]** | as full |
+- **Against the same term at geometry none** (paired, train; ΔS; ΔER_m):
+  - first-derivative: depth +0.07 [−1.25, +1.96]; +0.75. depthfold +1.01 [−0.44, +2.76]; +2.63 [+0.00, +5.50]. full
+    +2.56 [−0.20, +6.09]; **+7.14 [+2.55, +12.99]**.
+  - mix: depth +0.36; +1.13. depthfold +1.50 [+0.09, +3.13]; +3.01 [+0.25, +6.25]. full +2.27; +6.77 [+1.07, +12.82].
+  - Geometry lowers ER_i slightly (−0.4 to −2.2) and shadow-pair mean E (depth first-derivative −0.71 [−1.41, −0.04]).
+- **Pre-screen against the result:**
+  - **Agreement:** the predicted material cost (new m relaxed 5 → 13 → 28 %, Δ matched m FR +0.05 → +0.11 → +0.23)
+    has the same order as the realised ΔER_m (depth < depthfold < full). Depth, which the pre-screen ranked least
+    harmful, is the only option with ΔS against none near 0.
+  - **Where the pre-screen fell short:** its predicted shadow gain (new i relaxed 0.3–2.9 %) shows as only a small fall
+    in ER_i.
+- **By scope (S):**
+  - the 42: none 27.29, depth 27.10, none mix 26.85, depth mix 26.95; all within ±1.1 of configuration 3's 28.14.
+  - the 38: none 31.49, depth 32.87, depthfold 34.22, full 38.99 (configuration 3 42.22). Geometry's material cost
+    falls on the 38: full mix ΔER_m +18.18 [+8.93, +28.89].
+- **Stage rule** (stable, unblocked; by train S): none first-derivative 27.31, depth first-derivative 27.39, none mix
+  28.05 (0.66 behind the second, outside 0.5), …
+  - **Carried to Stage 4: d_soft_conf first-derivative × geometry none, and × depth** (regions frozen in Stage 3).
+- **Outputs** (<Project>/pipeline_study/eval/stage3/; SHA-256 prefixes): results.json `84800b435effd2ed479e`,
+  rows.json `bcaf8293e61d7e124dbf`, tables.md `5d38672703cbc296ece2`, stage3_rank.json `0b3105119c028635f55a`,
+  stage3_rank.md `d3614d034f1ab4842741`. Code: training/tools/pipeline_rank.py stage3.
+- **Nothing adopted.**
