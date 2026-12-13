@@ -13854,3 +13854,23 @@ confirmation.
   control is a level change, not a new cue.
 - **Reported:** per scope (42, 38), per α tercile, the ER_i / ER_m split, with and without taiwei_cui_075.
 - **Val:** the shared exploratory val check at the end (d058ab9).
+
+## 2026-12-13: Pipeline study, amendment: the "never brighter than lit" arm becomes a soft one-sided penalty; the lift-only guard maps are final (owner; REGISTRATION, before any solve of that arm; amends b921992; branch pipeline-study)
+
+- **"Never brighter than lit":**
+  - **Now:** a soft one-sided penalty with a label-free lit level. The settings are those the soft-link session
+    registers: three penalty weights at its recommended percentile and margin. This replaces the three hard-constraint
+    margins of b921992.
+  - **Same decision rules as registered:**
+    - on the 12, the point-estimate carry (on frozen regions: ΔS < 0 against arm d, not blocked), at most two carried
+      across all exploratory arms;
+    - on the 60, ΔS against arm d < 0 with the CI excluding 0, plus the guards and the tolerance rule against
+      configuration 3;
+    - combined with linking, the Stage 4 rule against frozen;
+    - then the one shared val check.
+  - Not registered by the soft-link session at this entry. The three weights, the percentile, the margin and the term
+    are pinned here from its registration before any of its solves is evaluated.
+- **The four lift-only guard maps are final (owner).** As registered, their bundles were already built and
+  ready/linkfix12.json written (b4beb2d, `8f05f6c2…`), and the 12-image screen evaluated (a271324).
+  - No variant was point-eligible (ΔS +2.0 to +5.0 against frozen), so none is carried and no linkfix60.json is written.
+  - Nothing to redo.
