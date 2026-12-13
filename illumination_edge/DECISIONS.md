@@ -13661,3 +13661,34 @@ confirmation.
     continued images.
 - **Nothing adopted. Configuration 3 stays the default.** The exploratory arms (linking, constraint, cues) continue on
   train as registered; their one val check is reported as further looks.
+
+## 2026-12-13: Pipeline study, exploratory hard linking (lift-only merge guard) on the 12: all four raise S against frozen (+2.0 to +5.0; +1.7 to +2.8 without taiwei_cui_075); none is point-eligible, none carried; the guard does not reduce the material cost (RESULT, in-sample screen; branch pipeline-study)
+
+- **Inputs:** linkfix12.json (`8f05f6c2…`), 48 solves (0 failed, cap 20,000), against frozen (d first derivative,
+  geometry none; Stage 1 solves, S 27.31). Guards against configuration 3. In-sample for these designs (b921992).
+- **Train, the 12** (points; Δ against frozen with paired CI):
+  | variant | S | ΔS | Δlong-range | ΔER_i | ΔER_m | blocked | point-eligible |
+  |---|---|---|---|---|---|---|---|
+  | v2b_cand lift 0.1 | 29.35 | +2.04 [−2.47, +6.02] | −4.73 [−9.55, +0.00] | −0.81 | +4.89 | none | no |
+  | v2b_cand lift 0.2 | 29.84 | +2.53 [−1.95, +5.95] | −3.38 [−8.50, +1.36] | −0.20 | +5.26 | leaked m | no |
+  | v2_frozen lift 0.1 | 31.23 | +3.92 [−0.15, +7.97] | −2.03 [−7.59, +4.73] | −0.81 | +8.65 | none | no |
+  | v2_frozen lift 0.2 | 32.26 | +4.95 [−0.35, +9.16] | −6.76 [−11.28, −2.27] | −1.01 | +10.90 | none | no |
+  - **Without taiwei_cui_075** (11 images; information): ΔS +1.67 / +2.20 (v2b lift 0.1 / 0.2) and +1.89 / +2.77
+    (v2_frozen), still all > +0.5.
+  - **By scope:**
+    - the 42: ΔS +3.79 to +7.31, long-range −4.7 to −11.6;
+    - the 38: ΔS −1.13 to −5.66 (better).
+    - The same split as B's variants.
+  - **The 42, glossy / non-glossy long-range:** frozen 48.1 / 27.1; the variants 33.3–44.4 / 16.9–25.4.
+  - **Against their unguarded parents on the 12:**
+    - v2_frozen +3.53 → +3.92 / +4.95;
+    - v2b_cand +2.31 → +2.04 / +2.53.
+    - The lift-only guard does not reduce the material cost (ER_m +4.9 to +10.9).
+- **Carry (point estimates; at most two across all exploratory arms):** no hard-link variant is eligible.
+  **ready/linkfix60.json is not written.** The 60-image hard-link step does not run.
+- **Outputs** (<Project>/pipeline_study/eval/linkfix12/; SHA-256 prefixes): results.json `1ab46338de00fa6c1e4a`,
+  rows.json `f2b7409363d7ee56d529`, tables.md `e3b48fe5428c9f802de4`, variants_rank.json `419fccd5bae1df938f9e`,
+  variants_rank.md `19a2c9ac4417b184f28d`.
+- **Remaining exploratory arms:** soft linking, the "never brighter than lit" constraint and the contour cues. None is
+  registered yet by its source session.
+- No val grade read beyond Stage 6. Nothing adopted.
