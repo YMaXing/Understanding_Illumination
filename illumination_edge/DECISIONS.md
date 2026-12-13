@@ -13370,3 +13370,54 @@ confirmation.
   - bundle ids, all80 manifest hashes, loss term and solver, and the stability rule for any solve that stops above G.
   - Its SHA-256 goes in DECISIONS.md.
 - Stage 6 is evaluated when its solves land, then committed; then stop.
+
+## 2026-12-13: Pipeline study, B (region variants on the 12): every variant improves long-range error but raises S against frozen by +2.3 to +5.6, so none meets the amended point-estimate condition and none is carried; C (final region choice on 60): frozen stays (RESULT; branch pipeline-study)
+
+- **Inputs:** 144 screening solves (12 variants × screen12; 0 failed, cap 20,000). The reference is d first derivative,
+  geometry none, frozen (Stage 1 solves, S 27.31). Guards against configuration 3 (the 20k snapshot). The carry was
+  decided after all twelve were evaluated (13:32).
+- **Against frozen, train, the 12** (points; paired 95% CI; reflection proxy in brackets; different-material d pairs in
+  one group, of 40):
+  | variant | S | ΔS (proxy) | Δlong-range (proxy) | ΔER_i | ΔER_m | diff-mat d |
+  |---|---|---|---|---|---|---|
+  | v2b_cand_c0.10_a200_g0.7 | 29.63 | +2.31 [−1.74, +5.65] (−0.60) | −5.41 [−10.90, −0.63] (−3.61) | −1.01 | +5.64 | 9 |
+  | v3_frozen_tier2_c0.06_a200 | 29.71 | +2.40 [−2.29, +5.55] (+0.26) | −3.38 [−8.45, +1.46] (−3.73) | −1.21 | +6.02 | 13 |
+  | v1_cand_c0.08_a50 | 29.80 | +2.49 [−1.66, +5.13] (−0.53) | −6.08 [−11.51, −0.67] (−4.68) | −1.42 | +6.39 | 10 |
+  | v1_cand_c0.10_a200 | 29.99 | +2.67 [−1.58, +6.11] (−0.19) | −6.08 [−12.50, −0.68] (−6.52) | −1.42 | +6.77 | 13 |
+  | v2b_cand_c0.15_a200_g0.7 | 30.58 | +3.27 [−1.19, +6.55] (−0.59) | −4.73 [−11.88, +1.47] (−4.62) | −0.61 | +7.14 | 9 |
+  | v2_frozen_c0.10_a200_g0.7 | 30.84 | +3.53 [−1.74, +7.40] (+0.04) | −4.05 [−9.76, +2.08] (−3.61) | −1.21 | +8.27 | 11 |
+  | v2_cand_c0.10_a200_g0.7 | 31.12 | +3.80 [−1.43, +7.26] (−0.81) | −6.76 [−13.01, −1.38] (−2.91) | −1.42 | +9.02 | 8 |
+  | split_cand_far0.15 | 31.23 | +3.92 [−1.03, +7.30] (−0.68) | −7.43 [−15.00, −0.77] (−2.85) | −0.81 | +8.65 | 8 |
+  | split_cand_far0.20 | 31.67 | +4.35 [+1.22, +7.10] (−0.70) | −6.76 [−13.02, −0.77] (−3.04) | −1.82 | +10.53 | 8 |
+  | split_frozen_far0.15 | 32.16 | +4.84 [−0.02, +8.38] (+0.12) | −7.43 [−13.38, −2.10] (−3.92) | −1.21 | +10.90 | 10 |
+  | split_frozen_far0.20 | 32.82 | +5.51 [+0.54, +9.20] (+0.03) | −7.43 [−15.13, −0.70] (−4.36) | −1.01 | +12.03 | 11 |
+  | v4_frozen | 32.94 | +5.62 [+0.84, +9.25] (+0.39) | −5.41 [−10.18, −0.72] (−4.74) | −0.40 | +11.65 | 11 |
+  - No variant is blocked by a guard.
+- **The amended screen (9b6d98d):** a variant is eligible if long-range change < 0, ΔS ≤ +0.5 and it is not blocked.
+  - **Every variant fails ΔS ≤ +0.5** (its ΔS is +2.31 to +5.62), so no variant is point-eligible and no variant is
+    carried.
+  - **ready/regionvars60.json is not written.** C follows.
+  - **For the record, the replaced CI rule** (33b5d49) would have qualified six: v2b c0.10, v1 c0.08, v1 c0.10,
+    v2_cand, split_cand 0.15, split_frozen 0.15. Their ΔS CIs reach below +0.5. The owner replaced that rule before
+    any variant result was read.
+- **Proxy against actual:**
+  - The proxy predicted the long-range gains about right: actual −3.4 to −7.4 against predicted −2.9 to −6.5.
+  - It missed the split cost: actual ΔS +2.3 to +5.6 against predicted −0.8 to +0.4. Every variant raises material
+    failures (+5.6 to +12.0); the group-relation proxy does not see the solve's material leak.
+- **By scope (S; long-range error):**
+  - **the 42 (6):** frozen 27.3; 33.7. Variants S 31.6–35.3 (worse), long-range 19.8–26.7 (better).
+  - **the 38 (6):** frozen 31.5; 1.6. Variants S 24.7–31.1 (better), long-range 0.0–3.2.
+  - **the 42, glossy / non-glossy long-range:** frozen 48.1 / 27.1; variants 25.9–40.7 / 16.9–23.7.
+  - The linking gain in long-range sits in the 42 (and its glossy images); the S cost also sits in the 42.
+- **C, final region choice on 60:**
+  - **Contenders:** cand and candlink from A. No variant was carried.
+  - Under the full Stage 4 rule on the 60 (5d3fa9a):
+    - cand fails (long-range +3.52 [+0.60, +6.73]; blocked on shadow mean E);
+    - candlink fails (ΔS +2.33 [+1.25, +3.46] against the 0.5 tolerance).
+  - **Final region choice: frozen.** The final pipeline is d first derivative (discrete + confidence → soft step +
+    confidence, arm d_soft_conf), geometry none, frozen regions: bundle d_soft_conf.g_none.r_frozen.
+  - Committed at 13:35, before the 16:30 time-box. No val grade read.
+- **Outputs** (<Project>/pipeline_study/eval/regionvars12/; SHA-256 prefixes): results.json `9f01fb6aac5ce1415e6b`,
+  rows.json `574665de24681af4b866`, tables.md `185bb50e255d5c80db56`, variants_rank.json `7d31ee0fee5b29a613b4`,
+  variants_rank.md `4367f321a12304c6a6a8`.
+- **Next:** ready/stage6.json, as instructed (841a75f). Nothing adopted.
