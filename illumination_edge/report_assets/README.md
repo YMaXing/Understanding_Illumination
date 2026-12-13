@@ -1,6 +1,6 @@
 # Report assets: figures and tables for Monday's presentation and Wednesday's report
 
-Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit 4f651ec or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
+Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit a77e619 or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
 
 ## Layout
 
@@ -22,24 +22,27 @@ Generated on branch **report-assets** (worktree ../codebase-report, cut from sob
   - discrete candidate + ceiling contour: `#D55E00`, marker `P`
 
 - Non-arm ordered categories (k, n, tercile, run) use a brown ramp, so they never borrow an arm's hue.
+- **Configuration 3** (the GPU session's registration, branch training, 2026-12-12): log L = a·n + b·g (g the grey axis); smoothness = Charbonnier (ε 1e-3) on 4-neighbour differences of log L, jointly over the three channels; link weight min(w_p, w_q), floor 0.05, normalised by the weight sum; primal–dual solver, gap 1e-3 or the 20,000 cap.
 - Plain names only: e.g. "discrete + confidence" = confidence_sub `disc_capveto_D4_s1.0_coarse_sd3`, the pipeline study's arm c. Each table names the stored column it reads.
 
 ## Resources
 
-32 cores. Load average 4.9 / 7.3 / 9.2 (1 / 5 / 15 min) at the start, 1.3 / 2.0 / 3.3 at the end. Every script ran as a single process (limit 2). Nothing was written to another session's worktree or branch. The one write outside report_assets/ is pipeline_study/manifests/calibration.json, as the brief asks.
+32 cores. Load average 4.9 / 7.3 / 9.2 (1 / 5 / 15 min) at the first session's start, 5.4 at the peak of the Retinex build. At most 2 worker processes throughout. Nothing was written to another session's worktree or branch. Writes outside report_assets/: only pipeline_study/manifests/calibration.json, as asked.
 
 ## Mismatches between stored values and results entries
 
-- 63 source reads; 56 carry a SHA-256 (or prefix) quoted in their results entry or pinned manifest, and 56 of those match.
+- 164 source reads; 68 carry a SHA-256 (or prefix) quoted in their results entry or pinned manifest, and 68 of those match.
 - No stored value disagrees with the number quoted in its results entry. Every quoted number checked by the scripts matched to its quoted precision; the checks are the `P.check` lines in each part script.
-- **The brief, not a results entry:** it gives the discrete candidate's train i recall at ρ 0.5 as 96.6 %. The stored train value is 92.79 %; 96.6 % (96.57 %) is its val-without-084 value. Part I therefore fits both, labelled (primary = train 92.79 %, secondary = 96.6 %), and picks neither for Stage 5.
+- **The brief, not a results entry:** it gave the discrete candidate's train i recall at ρ 0.5 as 96.6 %; the stored train value is 92.79 % (96.6 % is its val-without-084 value). Owner ruling: train 92.79 % is the target; the 96.6 % fits are kept in calibration.json, labelled secondary and unused.
 
 ### Notes on definitions (not mismatches)
 
 - Part B: alpha_img (alpha run) = angle(component-wise median map ISD, grey): median 6.12°, range 1.05–12.94°. The Sobel-base entry's 0.9–12.8° / median 6.0° is the angle of each image's mean ISD (a different estimator), so it is not compared. The signed-lightness run's tercile cut 7.19° comes from per-image median per-pixel α (stored cuts 4.703° / 7.191°), the alpha run's 7.20° from α_img (4.699° / 7.198°): two definitions, not a mismatch.
 - Part E: Soft step + confidence is the pipeline-study arm d column c_w0.1_capveto_D3_sd3 (the one configuration that held on AUC against the candidate); the 8c426ab entry's headline 'top arm' is capveto D4 (val without 084 AUC 0.832, ρ 0.5 87.8 / 38.7).
 - Part E: Discrete candidate + ceiling contour: AUC, CI, ρ curves and thin-shadow share are computed here from the stored per-pair max relaxation (pipeline_study weights/f_cand_ceiling/export_pairs.json, SHA-256 d17735516a…, pinned in 6ade659) with the continuous screen's own AUC / bootstrap code; no results entry reports them. Arms a–e reproduce their stored AUC, CI and ρ readouts exactly with the same code.
-- Part I: calibration.json written: /mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/manifests/calibration.json (SHA-256 fc561f276a046d9eb7992eaac83512532b0726001209d068dea56b8007e8febf).
+- Part I: calibration.json written: /mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/manifests/calibration.json (SHA-256 74edca10e47240b2b8ad94c3af42d0ac6683d6b6f9b80c764097ea6fcfd18fdb).
+- Part I_seg: Sobel bundle gate: {'n_pairs': 5488, 'max_abs_dev': 7.748603814139443e-08, 'passes': True}
+- Part J: screen12 parity: configuration 3 (batch_cfg3) train S 32.750 vs Stage 1 a_cfg3 32.750.
 
 ## Where val with 084 changes the reading
 
@@ -53,36 +56,24 @@ Generated on branch **report-assets** (worktree ../codebase-report, cut from sob
 
 Everywhere else the reading is the same with and without 084 (the size can differ).
 
-## Calibration p values (Part I; written to pipeline_study/manifests/calibration.json, nothing adopted)
+## Calibration p values (Part I; pipeline_study/manifests/calibration.json; Stage 5 uses the primary p; nothing adopted)
 
-| arm | p (primary: train 92.79 %) | train m FR at p | val w/o 084 m FR at p | val m FR at p | p (secondary: 96.6 %) |
+| arm | primary p (train 92.79 %) | val w/o 084 i recall at p | val i recall at p | Δ m FR vs candidate, train (pp) | Δ m FR vs candidate, val w/o 084 (pp) |
 |---|---|---|---|---|---|
-| discrete + confidence | 0.8208 | 48.1 % | 50.9 % | 49.0 % | 1.7148 |
-| soft step + confidence | 1.2802 | 40.6 % | 43.3 % | 39.1 % | 1.9647 |
-| Sobel continuous | 2.7726 | 56.2 % | 56.9 % | 53.6 % | 4.0000 (bound 4; train recall reaches only 94.86 %) |
+| discrete + confidence | 0.8208 | 98.1 % | 92.7 % | +0.7 [−1.5, +2.5] | +4.0 [−0.2, +8.4] |
+| soft step + confidence | 1.2802 | 94.0 % | 90.1 % | −6.9 [−11.5, −2.7] | −3.6 [−8.1, +0.6] |
+| Sobel continuous (pair-run weight) | 2.7726 | 97.2 % | 88.7 % | +8.7 [+4.2, +13.8] | +10.1 [+1.1, +20.6] |
+| Sobel continuous (bundle weight) | 2.9383 | 97.2 % | 88.7 % | +8.7 [+4.2, +13.8] | +10.1 [+1.1, +20.6] |
 
-Discrete candidate for reference: train m FR 47.5 %, val without 084 46.9 %, val 45.1 %. calibration.json SHA-256 `fc561f276a046d9eb7992eaac83512532b0726001209d068dea56b8007e8febf`.
+Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit (2.7726) by +0.1657 > 0.01, so it replaces the pair-run fit in calibration.json. The same pairs cross ρ 0.5 under both, so the readouts are identical. Discrete candidate: i recall val w/o 084 96.6 %, val 92.9 %. calibration.json SHA-256 `74edca10e47240b2b8ad94c3af42d0ac6683d6b6f9b80c764097ea6fcfd18fdb`.
 
-## Retinex baseline: retrieved, not added (no cached outputs)
+## Retinex baseline rows (Part J)
 
-- **What exists:** two Retinex forms, both evaluation-only reference rows (Phase 6 ruling 5: never used in training).
-  - **Classic Retinex:** `metrics/core/retinex.classic_retinex`. Small log-I gradients go to L and the rest to R, then a Poisson reintegration; threshold 0.005, channel_norm.
-    - Picked on train in metrics Checkpoint 8 (3f0d15a) and re-swept on the frozen annotations-v1.1 (65f8c5c); the pick is unchanged.
-    - Sweep in `metrics/reference/retinex_sweep.json`: no threshold reaches a mid-range Split; the minimum is the all-R end.
-  - **Colour Retinex, the MIT intrinsic-images form** (the "detector variant"): `training/training/retinex.py`, built in Phase 7 (registration 25130fe, results 450678f, branch training).
-    - A 4-neighbour log-I link goes to R iff |ΔℓY| > T_Y or ‖Δρ‖₂ > T_ρ; ℓR_Y comes from a Neumann Poisson solve; ℓL is grey.
-    - Grid T_Y {0.05, 0.1, 0.2, 0.4} × T_ρ {0.005, 0.01, 0.02, 0.04, ∞}; selected T_Y 0.05 / T_ρ 0.005 (the grid's most-to-R corner).
-    - Definitions: METRICS.md "Phase 7", Part D.
-- **Earlier results** (DECISIONS 2026-11-27 Phase 7 results; `training/outputs/phase7/refs.json`):
-  - Split, train / val: trivial 0.4996 / 0.5000; classic Retinex 0.4996 / 0.5000; colour Retinex 0.5068 [0.4989, 0.5140] / 0.5190 [0.5045, 0.5440].
-  - All 20 colour configurations are worse than trivial on train.
-  - On the Phase 7d region-correct subset, colour Retinex scores 0.504 [0.493, 0.515].
-- **Why it was not added:** both forms ran in process inside the grader (`training/tools/grade_refs.py`, `metrics/tools/retinex_sweep.py`), and only grades were written.
-  - No reflectance / illumination maps are cached.
-  - No colour-Retinex link (edge) map is cached.
-  - The only stored R / L values are samples along pair profiles (`metrics/runs/baselines_*/profiles.npz`), from the pre-split 100-image baseline runs.
-  - The pipeline-study evaluation tool needs full log R / log L maps, and the pair-level AUC needs an edge or relaxation map.
-  - As instructed, the addition stops here: nothing was rebuilt or registered, and no baseline row or detector AUC was computed.
+- Retrieved: classic Retinex (metrics/core/retinex.classic_retinex, threshold 0.005, metrics-v1 65f8c5c) and colour Retinex (training/training/retinex.py, MIT form, T_Y 0.05 / T_ρ 0.005; Phase 7, 25130fe / 450678f); earlier only grades were stored (training/outputs/phase7/refs.json: Split train / val trivial 0.4996 / 0.5000, classic 0.4996 / 0.5000, colour 0.507 / 0.519).
+- Rebuilt (registered 5507635, amendment be28ee1) with saved maps in report_assets/retinex/runs/: Phase 7 code unchanged except a numpy DCT backend (OpenCV + numpy only on image data). Scored by the pipeline-study evaluation tool, read-only and unchanged.
+- Selected on train S: classic retinex_classic_t0.08, colour retinex_colour_y0.05_r0.02. Tables J1–J4, figure J1.
+- Detector variant (colour-Retinex link map, pair level): beats the discrete candidate: no (table J5).
+- Baseline rows only: never arms of the study; nothing goes to the GPU.
 
 ## Figures and tables
 
@@ -193,7 +184,7 @@ Discrete candidate for reference: train m FR 47.5 %, val without 084 46.9 %, val
 
 **E1_pair_level_auc** (table)
 - Files: `tables/E1_pair_level_auc.md`, `tables/E1_pair_level_auc.csv`
-- Caption: i-vs-m AUC, val without 084 / val with 084: configuration 3 configuration 3 0.699 / 0.695, discrete candidate 0.767 / 0.759, discrete + confidence 0.866 / 0.833, soft step + confidence 0.835 / 0.828, Sobel continuous 0.828 / 0.790, discrete candidate + ceiling contour 0.787 / 0.781; plus i recall / m false relaxation / thin-shadow recall at ρ 0.5 (discrete candidate 96.6 / 46.9 / 94.6 without 084).
+- Caption: i-vs-m AUC, val without 084 / val with 084: configuration 3 0.699 / 0.695, discrete candidate 0.767 / 0.759, discrete + confidence 0.866 / 0.833, soft step + confidence 0.835 / 0.828, Sobel continuous 0.828 / 0.790, discrete candidate + ceiling contour 0.787 / 0.781; plus i recall / m false relaxation / thin-shadow recall at ρ 0.5 (discrete candidate 96.6 / 46.9 / 94.6 without 084).
 - Sources: `codebase-confsub/illumination_edge/outputs/confidence_sub/pair_values.npz` (919a1d3; sha256 a50c87a74cb6…; hash ✓); `codebase-confsub/illumination_edge/outputs/confidence_sub/results.json` (919a1d3; sha256 66c5a1274281…; hash ✓); `codebase-confsub/illumination_edge/outputs/soft_step_conf/pair_values.npz` (8c426ab; sha256 87257842b57a…; hash ✓); `codebase-confsub/illumination_edge/outputs/soft_step_conf/results.json` (8c426ab; sha256 667bd5024d90…; hash ✓); `codebase-pipeline/edge_pipeline/outputs/pipeline_study/weights/f_cand_ceiling/export_pairs.json` (6ade659; sha256 d17735516a20…; hash ✓); `codebase-sobel/illumination_edge/outputs/continuous_screen/pair_values.npz` (78806a2; sha256 032329030aaf…; hash ✓); `codebase-sobel/illumination_edge/outputs/continuous_screen/results.json` (78806a2; sha256 2c866666fd48…; hash ✓)
 
 **E1_recall_vs_false_relaxation_curves** (figure)
@@ -288,13 +279,71 @@ Discrete candidate for reference: train m FR 47.5 %, val without 084 46.9 %, val
 
 **I1_calibration_p** (table)
 - Files: `tables/I1_calibration_p.md`, `tables/I1_calibration_p.csv`
-- Caption: Calibration p per arm: discrete + confidence p = 0.821 (train m FR 48.1 %, val w/o 084 50.9 %); soft step + confidence p = 1.280 (train m FR 40.6 %, val w/o 084 43.3 %); Sobel continuous p = 2.773 (train m FR 56.2 %, val w/o 084 56.9 %), against the candidate's 47.5 / 46.9 %; the secondary fit to the quoted 96.6 % is beside it.
-- Sources: `codebase-sobel/illumination_edge/outputs/continuous_screen/pair_meta.json` (78806a2; sha256 a42d585f0b24…; hash ✓); `codebase-sobel/illumination_edge/outputs/continuous_screen/pair_values.npz` (78806a2; sha256 032329030aaf…; hash ✓); `codebase-confsub/illumination_edge/outputs/confidence_sub/pair_values.npz` (919a1d3; sha256 a50c87a74cb6…; hash ✓); `codebase-confsub/illumination_edge/outputs/soft_step_conf/pair_values.npz` (8c426ab; sha256 87257842b57a…; hash ✓); `codebase-pipeline/edge_pipeline/outputs/pipeline_study/weights/f_cand_ceiling/export_pairs.json` (6ade659; sha256 d17735516a20…; hash ✓); `codebase-sobel/illumination_edge/outputs/edge_profile/results.json` (adeba50; sha256 75678ab95910…; hash ✓); `codebase-sobel/illumination_edge/outputs/alpha/results.json` (5b2e5a7; sha256 203f6090c8f4…; hash ✓); `codebase-sobel/illumination_edge/outputs/continuous_screen/results.json` (78806a2; sha256 2c866666fd48…; hash ✓)
+- Caption: Primary calibration p per arm: discrete + confidence p = 0.821 (val w/o 084 i recall 98.1 %, Δ m FR vs candidate train +0.7 / val w/o 084 +4.0 pp); soft step + confidence p = 1.280 (val w/o 084 i recall 94.0 %, Δ m FR vs candidate train -6.9 / val w/o 084 -3.6 pp); Sobel continuous (pair-run weight) p = 2.773 (val w/o 084 i recall 97.2 %, Δ m FR vs candidate train +8.7 / val w/o 084 +10.1 pp); Sobel continuous (bundle weight) p = 2.938 (val w/o 084 i recall 97.2 %, Δ m FR vs candidate train +8.7 / val w/o 084 +10.1 pp).
+- Sources: `codebase-sobel/illumination_edge/outputs/continuous_screen/pair_meta.json` (78806a2; sha256 a42d585f0b24…; hash ✓); `codebase-sobel/illumination_edge/outputs/continuous_screen/pair_values.npz` (78806a2; sha256 032329030aaf…; hash ✓); `codebase-confsub/illumination_edge/outputs/confidence_sub/pair_values.npz` (919a1d3; sha256 a50c87a74cb6…; hash ✓); `codebase-confsub/illumination_edge/outputs/soft_step_conf/pair_values.npz` (8c426ab; sha256 87257842b57a…; hash ✓); `codebase-pipeline/edge_pipeline/outputs/pipeline_study/weights/f_cand_ceiling/export_pairs.json` (6ade659; sha256 d17735516a20…; hash ✓); `codebase-sobel/illumination_edge/outputs/edge_profile/results.json` (adeba50; sha256 75678ab95910…; hash ✓); `codebase-sobel/illumination_edge/outputs/alpha/results.json` (5b2e5a7; sha256 203f6090c8f4…; hash ✓); `codebase-sobel/illumination_edge/outputs/continuous_screen/results.json` (78806a2; sha256 2c866666fd48…; hash ✓); `report_assets/sources/pair_segments.npz` (report-assets pair_segments.py (gate in pair_segments_gate.json); sha256 e855dbae0f6e…; no registered hash)
+
+**I2_calibration_secondary_unused** (table)
+- Files: `tables/I2_calibration_secondary_unused.md`, `tables/I2_calibration_secondary_unused.csv`
+- Caption: Secondary (unused) fits to 96.6 % and the unshaped arms, for the record.
+- Sources: `codebase-sobel/illumination_edge/outputs/continuous_screen/pair_meta.json` (78806a2; sha256 a42d585f0b24…; hash ✓); `codebase-sobel/illumination_edge/outputs/continuous_screen/pair_values.npz` (78806a2; sha256 032329030aaf…; hash ✓); `codebase-confsub/illumination_edge/outputs/confidence_sub/pair_values.npz` (919a1d3; sha256 a50c87a74cb6…; hash ✓); `codebase-confsub/illumination_edge/outputs/soft_step_conf/pair_values.npz` (8c426ab; sha256 87257842b57a…; hash ✓); `codebase-pipeline/edge_pipeline/outputs/pipeline_study/weights/f_cand_ceiling/export_pairs.json` (6ade659; sha256 d17735516a20…; hash ✓); `codebase-sobel/illumination_edge/outputs/edge_profile/results.json` (adeba50; sha256 75678ab95910…; hash ✓); `codebase-sobel/illumination_edge/outputs/alpha/results.json` (5b2e5a7; sha256 203f6090c8f4…; hash ✓); `codebase-sobel/illumination_edge/outputs/continuous_screen/results.json` (78806a2; sha256 2c866666fd48…; hash ✓); `report_assets/sources/pair_segments.npz` (report-assets pair_segments.py (gate in pair_segments_gate.json); sha256 e855dbae0f6e…; no registered hash)
 
 **I1_calibration_recall_vs_p** (figure)
 - Files: `slides/I1_calibration_recall_vs_p.png`, `report/I1_calibration_recall_vs_p.png`
-- Caption: Train i recall at ρ 0.5 against p for the three arms, with the primary target (92.79 %) and the quoted 96.6 %: discrete + confidence p 0.821 / 1.715; soft step + confidence p 1.280 / 1.965; Sobel continuous p 2.773 / 4.000 (bound).
-- Sources: `report_assets/sources/I_calibration_results.json` (report-assets (part_i_calibration.py output); sha256 2f15b855ff0d…; no registered hash)
+- Caption: Train i recall at ρ 0.5 against p for the three arms, with the primary target (92.79 %, used by Stage 5) and the brief's erroneous 96.6 % (secondary fits, unused): discrete + confidence p 0.821 / 1.715; soft step + confidence p 1.280 / 1.965; Sobel continuous p 2.773 / 4.000 (bound).
+- Sources: `report_assets/sources/I_calibration_results.json` (report-assets (part_i_calibration.py output); sha256 a9a0c5f62f8b…; no registered hash)
+
+### J. Retinex baseline rows and the two trivial rows (baseline only; registered before computing)
+
+**J1_baseline_rows_all80** (table)
+- Files: `tables/J1_baseline_rows_all80_main.md`, `tables/J1_baseline_rows_all80_main.csv`, `tables/J1_baseline_rows_all80_sets.md`, `tables/J1_baseline_rows_all80_sets.csv`
+- Caption: All 80 images, val without 084 split / leak / long-range (points): configuration 3 34.3 / 5.8 / 29.2; all-R (log R = log I) 50.0 / 9.2 / 77.0; all-L (log R = 0) 50.0 / 0.0 / 0.0; classic Retinex, threshold 0.08 (selected on train) 50.2 / 7.9 / 72.7; colour Retinex, T_Y 0.05 / T_ρ 0.02 (selected on train) 50.5 / 8.6 / 73.7; classic Retinex, threshold 0.005 (Phase 7 setting) 50.0 / 12.7 / 77.0; colour Retinex, T_Y 0.05 / T_ρ 0.005 (Phase 7 setting) 50.3 / 10.3 / 74.6; with val with 084, train, the 42, the 38 and glossy beside it and paired Δ against configuration 3.
+- Sources: `report_assets/retinex/eval/all80/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 924b5b2f26bb…; no registered hash); `report_assets/retinex/eval/screen12/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 abcc6f9b6beb…; no registered hash); `report_assets/retinex/eval/selection.json` (report-assets retinex_eval.py; sha256 15508e1998fa…; no registered hash)
+
+**J2_baseline_rows_screen12** (table)
+- Files: `tables/J2_baseline_rows_screen12_main.md`, `tables/J2_baseline_rows_screen12_main.csv`, `tables/J2_baseline_rows_screen12_sets.md`, `tables/J2_baseline_rows_screen12_sets.csv`
+- Caption: The 12 screening images, train split / leak / long-range: configuration 3 32.8 / 9.9 / 25.0; all-R (log R = log I) 50.0 / 15.5 / 77.0; all-L (log R = 0) 50.0 / 0.0 / 0.0; classic Retinex, threshold 0.08 (selected on train) 51.5 / 14.1 / 75.0; colour Retinex, T_Y 0.05 / T_ρ 0.02 (selected on train) 49.9 / 17.4 / 77.0; classic Retinex, threshold 0.005 (Phase 7 setting) 50.0 / 17.8 / 77.0; colour Retinex, T_Y 0.05 / T_ρ 0.005 (Phase 7 setting) 49.9 / 16.4 / 77.7. Parity: configuration 3's train S here 32.75 against Stage 1's stored 32.75.
+- Sources: `report_assets/retinex/eval/all80/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 924b5b2f26bb…; no registered hash); `report_assets/retinex/eval/screen12/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 abcc6f9b6beb…; no registered hash); `report_assets/retinex/eval/selection.json` (report-assets retinex_eval.py; sha256 15508e1998fa…; no registered hash); `pipeline_study/eval/stage1/results.json` (training (GPU) / pipeline-study Stage 1 eval; sha256 f7be5b4edf2b…; no registered hash)
+
+**J3_retinex_grid_selection** (table)
+- Files: `tables/J3_retinex_grid_selection.md`, `tables/J3_retinex_grid_selection.csv`
+- Caption: Retinex grid selection on train S: classic picks retinex_classic_t0.08, colour picks retinex_colour_y0.05_r0.02.
+- Sources: `report_assets/retinex/eval/all80/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 924b5b2f26bb…; no registered hash); `report_assets/retinex/eval/screen12/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 abcc6f9b6beb…; no registered hash); `report_assets/retinex/eval/selection.json` (report-assets retinex_eval.py; sha256 15508e1998fa…; no registered hash)
+
+**J4_phase7_connection** (table)
+- Files: `tables/J4_phase7_connection.md`, `tables/J4_phase7_connection.csv`
+- Caption: At the Phase 7 thresholds the rebuilt rows reproduce the old Phase 7 Split exactly at τ 0.10 (all-R / classic 0.4996 / 0.5000, colour 0.5068 / 0.5190, train / val); at τ* 0.30 colour Retinex reads 0.4956 / 0.5028.
+- Sources: `report_assets/retinex/eval/all80/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 924b5b2f26bb…; no registered hash); `report_assets/retinex/eval/screen12/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 abcc6f9b6beb…; no registered hash); `report_assets/retinex/eval/selection.json` (report-assets retinex_eval.py; sha256 15508e1998fa…; no registered hash); `codebase/training/outputs/phase7/refs.json` (450678f (Phase 7 results); sha256 c831499ecb8d…; no registered hash)
+
+**J1_baseline_rows_all80** (figure)
+- Files: `slides/J1_baseline_rows_all80.png`, `report/J1_baseline_rows_all80.png`
+- Caption: Split, leak and long-range errors with CIs for configuration 3, all-R, all-L and the Retinex rows on all 80 images (train, val without 084, val with 084).
+- Sources: `report_assets/retinex/eval/all80/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 924b5b2f26bb…; no registered hash); `report_assets/retinex/eval/screen12/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 abcc6f9b6beb…; no registered hash); `report_assets/retinex/eval/selection.json` (report-assets retinex_eval.py; sha256 15508e1998fa…; no registered hash)
+
+**J5_colour_retinex_detector** (table)
+- Files: `tables/J5_colour_retinex_detector.md`, `tables/J5_colour_retinex_detector.csv`
+- Caption: Colour-Retinex detector variant (retinex_colour_y0.05_r0.02): AUC val without 084 0.571 (Δ vs candidate -0.196), matched m false relaxation 87.3 % (Δ +40.4 pp); beats the candidate: no.
+- Sources: `report_assets/retinex/eval/all80/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 924b5b2f26bb…; no registered hash); `report_assets/retinex/eval/screen12/results.json` (report-assets retinex_eval.py (pipeline_eval, read-only); sha256 abcc6f9b6beb…; no registered hash); `report_assets/retinex/eval/selection.json` (report-assets retinex_eval.py; sha256 15508e1998fa…; no registered hash); `report_assets/retinex/pair_edge_links.npz` (report-assets retinex_rebuild.py pairs; sha256 3e829c8f5895…; no registered hash)
+
+## Monday slides: ablations (rerunnable)
+
+- `slides_ablation1.py [--eval DIR --tag N]`: forest of ΔS against configuration 3 (arms b–f, smooth d / e vs discrete b / c / f), the controlled pairs d − c and e − b once the evaluation outputs carry them, and per-scope bars (the 42 vs the 38). Rerun on the 60-image re-rank with `--eval <folder> --tag 60`; both versions are kept (file names end in _12img / _60img).
+- `slides_panel_054.py`: adke_neel_054 input and the weight maps of arms a–f (f appears when its bundle exists), one colour scale, crop on the cast shadow.
+- `slides_ablation2.py --eval <Stage 2 eval folder> [--first-from <stage1 eval>]`: S by loss term × weight; runs stopped at the cap drawn hollow with their median gap (self-tested on the Stage 1 outputs; not yet run, no Stage 2 results exist).
+
+**AB1_forest_dS_12img** (figure)
+- Files: `slides/AB1_forest_dS_12img.png`, `report/AB1_forest_dS_12img.png`
+- Caption: Ablation 1 (12 images): ΔS against configuration 3 (S 32.75) with paired CIs, ordered by S: d soft step + confidence -5.44; e Sobel continuous -4.08; f discrete candidate + ceiling contour -2.72; c discrete + confidence -2.40; b discrete candidate -1.00. Controlled pairs pending.
+- Sources: `pipeline_study/eval/stage1/results.json`; `pipeline_study/eval/stage1/tables.md`
+
+**AB1_scopes_dS_12img** (figure)
+- Files: `slides/AB1_scopes_dS_12img.png`, `report/AB1_scopes_dS_12img.png`
+- Caption: ΔS against configuration 3 per scope (12 images), the 42 vs the 38: d -0.85 / -10.73; e +1.03 / -10.51; f -0.93 / -5.41; c -0.97 / -3.58; b +0.07 / -2.48.
+- Sources: `pipeline_study/eval/stage1/results.json`
+
+**AB1_panel_adke_neel_054** (figure)
+- Files: `slides/AB1_panel_adke_neel_054.png`, `report/AB1_panel_adke_neel_054.png`
+- Caption: adke_neel_054: input and the smoothness weight maps of arms a, b, c, d, e, f on one colour scale (0.05–1), with a crop on the cast shadow crossing the tactile paving (x 150–450, y 330–630).
+- Sources: `pipeline_study/bundles/a_cfg3.g_none.r_frozen/adke_neel_054.npz`; `pipeline_study/bundles/b_disc_cand.g_none.r_frozen/adke_neel_054.npz`; `pipeline_study/bundles/c_disc_conf.g_none.r_frozen/adke_neel_054.npz`; `pipeline_study/bundles/d_soft_conf.g_none.r_frozen/adke_neel_054.npz`; `pipeline_study/bundles/e_sobel_cont.g_none.r_frozen/adke_neel_054.npz`; `pipeline_study/bundles/ceiling_contour_weight/adke_neel_054.npz`
 
 ## Reproduce
 

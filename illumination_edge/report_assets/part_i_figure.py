@@ -43,7 +43,7 @@ def draw(mode, base):
 
 files = figure("I1_calibration_recall_vs_p", draw)
 P.add("figure", "I1_calibration_recall_vs_p",
-      "Train i recall at ρ 0.5 against p for the three arms, with the primary target (92.79 %) and the quoted 96.6 %: "
+      "Train i recall at ρ 0.5 against p for the three arms, with the primary target (92.79 %, used by Stage 5) and the brief's erroneous 96.6 % (secondary fits, unused): "
       + "; ".join(f"{ARMS[a]['name']} p {res['arms'][a]['fits']['primary_train_recall']['p']:.3f} / {res['arms'][a]['fits']['secondary_quoted_0.966']['p']:.3f}"
                   + (" (bound)" if res['arms'][a]['fits']['secondary_quoted_0.966']['flag'] else "") for a in ("dconf", "sconf", "cont")) + ".",
       files, [str(OUT / "sources" / "I_calibration_results.json")])

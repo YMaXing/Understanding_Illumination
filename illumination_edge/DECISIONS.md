@@ -11692,3 +11692,131 @@ confirmation.
   - link weight min(w_p, w_q), floor 0.05, normalised by the weight sum;
   - solver: primal–dual, gap 1e-3 or the 20,000 cap.
 - **Stop and report** after the results entry.
+
+## 2026-12-12: Calibration prep results: primary p (train target 92.79 %) is 0.821 for discrete + confidence, 1.280 for soft step + confidence and 2.938 for Sobel continuous (bundle weight, replacing the pair-run fit 2.773); every arm's val-without-084 i recall at its p is at least the target; soft step + confidence relaxes fewer m pairs than the discrete candidate on train (−6.9 pp), Sobel continuous more (+8.7); nothing adopted (CALIBRATION PREP FOR STAGE 5; branch report-assets)
+
+- **Registration:** 5c6eb69 (calibration prep) and 5507635 (amendment 1), both before computing.
+- **Code:**
+  - illumination_edge/report_assets/part_i_calibration.py (metrics env, numpy only);
+  - pair_segments.py (the bundle minima), pairs_data.py (the stored columns).
+- **Inputs:** the stored per-pair max relaxation of the pipeline study's gate columns (5,991 pairs), and Sobel
+  continuous's bundle weight (pipeline_study/bundles/e_sobel_cont.g_none.r_frozen, key w, read-only).
+  - Every bundle file's SHA-256 is in the all80 manifest.
+- **Target (owner ruling):** train 92.79 %, the discrete candidate's stored train i recall at ρ 0.5 (2,111 of 2,275
+  train i pairs). Stage 5 uses the primary p.
+  - The fits to the brief's 96.6 % stay in calibration.json, labelled secondary and unused:
+    - discrete + confidence 1.715;
+    - soft step + confidence 1.965;
+    - Sobel continuous: the p = 4 bound, train recall 94.9 % (bundle 94.6 %).
+- **Search check:** the bisection p equals the analytic order statistic (the 2,111th smallest per-pair threshold) for
+  every arm, within 1e-6 in log p.
+- **Bundle gate:** wherever the stored pair-run relaxation r < 0.95 (5,488 pairs), 1 − w_min = 0.95·r within 7.7e-8.
+  The segment code (m_confusion.seg_hits, copied verbatim) and the bundle agree with the pair run.
+- **Primary p and readouts** (ρ 0.5; image bootstrap 2000, rng 0, p fixed; Δ = arm − discrete candidate, paired):
+
+  | arm | p | val − 084 i recall | val i recall | train Δ m FR | val − 084 Δ m FR | val Δ m FR |
+  |---|---|---|---|---|---|---|
+  | discrete + confidence | 0.8208 | 98.1 [96.5, 99.4] | 92.7 [83.8, 99.1] | +0.7 [−1.5, +2.5] | +4.0 [−0.2, +8.4] | +3.8 [+0.4, +7.6] |
+  | soft step + confidence | 1.2802 | 94.0 [88.8, 97.4] | 90.1 [82.5, 96.8] | **−6.9 [−11.5, −2.7]** | −3.6 [−8.1, +0.6] | −6.1 [−11.4, −0.7] |
+  | Sobel continuous, pair-run weight | 2.7726 | 97.2 [93.7, 99.7] | 88.7 [74.4, 99.2] | +8.7 [+4.2, +13.8] | +10.1 [+1.1, +20.6] | +8.5 [+1.0, +18.3] |
+  | Sobel continuous, bundle weight | **2.9383** | 97.2 | 88.7 | +8.7 | +10.1 | +8.5 |
+  | discrete candidate (reference) | – | 96.6 [95.0, 98.2] | 92.9 [86.8, 97.8] | m FR 47.5 % | 46.9 % | 45.1 % |
+
+  - Absolute m false relaxation at p (train / val − 084):
+    - discrete + confidence 48.1 / 50.9 %;
+    - soft step + confidence 40.6 / 43.3 %;
+    - Sobel continuous 56.2 / 56.9 %.
+  - The 42 / the 38 i recall (information): discrete + confidence 91.0 / 96.4, soft step + confidence 91.7 / 93.3,
+    Sobel continuous 89.4 / 97.1.
+- **Does the train-fitted p transfer?** On val without 084, every arm's i recall at its primary p is at least the train
+  target: 94.0–98.1 %, against the candidate's 96.6 %. Soft step + confidence lands 2.6 points below the candidate there.
+  - On val with 084, all arms and the candidate drop to 88.7–92.9 % (084's handrail shadows).
+- **Δ m false relaxation against the candidate at matched train recall:**
+  - Only soft step + confidence is lower on train with the CI excluding 0. On val without 084 its CI reaches +0.6; on
+    val with 084 it is −6.1 [−11.4, −0.7].
+  - Discrete + confidence is level on train and +4.0 on val without 084 (CI reaches −0.2).
+  - Sobel continuous relaxes more m in every scope (CIs above 0).
+- **Sobel continuous, bundle weight against pair-run weight:**
+  - The pair-run fit is p 2.7726. The fit on the GPU study's bundle weight (1 − 0.95·R) is p 2.9383, a difference of
+    +0.166.
+  - That exceeds 0.01, so **the bundle fit replaces the pair-run fit** in calibration.json (registered rule). The
+    pair-run fit is kept there as information.
+  - The readouts are identical: both weights are monotone in R, and at the two fitted p the same pairs cross ρ 0.5 in
+    every scope.
+- **Output:** <Project>/pipeline_study/manifests/calibration.json, SHA-256
+  `74edca10e47240b2b8ad94c3af42d0ac6683d6b6f9b80c764097ea6fcfd18fdb`, written by script commit a77e619. Primary p per
+  arm: c 0.8208, d 1.2802, e 2.9383 (fitted on the bundle weight).
+  - Tables: report_assets/tables/I1_calibration_p (primary) and I2_calibration_secondary_unused.
+  - Figure: report_assets/{slides,report}/I1_calibration_recall_vs_p.
+- **Nothing adopted.** No weight, bundle or optimum is written or changed.
+
+## 2026-12-12: Retinex baseline rows: rebuilt with saved maps; every Retinex setting scores split ≈ 50, like the trivial decompositions, against configuration 3's 34.3 (val without 084; Δ +15.8 to +16.1, CIs above 0); the rebuild reproduces Phase 7's grades exactly; the colour-Retinex link map does not beat the discrete candidate (AUC 0.571 vs 0.767); baseline rows only, nothing to the GPU (BASELINE ROW; branch report-assets)
+
+- **Registration:** 5507635, with amendment be28ee1, both before computing.
+  - Amendment be28ee1 adds the two cheats (owner): the trivial all-R and all-L rows.
+  - It also corrects the configuration-3 source, recorded before any grade was read.
+- **Code** (scripts commit a77e619):
+  - illumination_edge/report_assets/retinex_rebuild.py: the maps, the trivial rows, the pair edge links;
+  - retinex_eval.py: the pipeline_eval driver;
+  - part_j.py: the tables, the figure and the detector readouts.
+- **Rebuild:** the Phase 7 code, unchanged and imported read-only from ../codebase-pipeline.
+  - classic_retinex: metrics-v1 65f8c5c, file SHA-256 2b9d86c9… equal to the working copy.
+  - colour_retinex: training/training/retinex.py, unchanged since 450678f.
+  - **The one change:** core.retinex's DCT backend is a numpy FFT implementation. Against scipy on synthetic arrays
+    (768 × 1023, 7 × 5, 1 × 9, 6 × 4), max |Δ| is 3.1e-15. No scipy call touches image data.
+  - ℓI is the grader's own (Grader keep_log_I).
+  - 25 rows × 80 images, float32 log_R and log_L (savez_compressed), 23 GB in report_assets/retinex/runs/.
+  - Wall time: 23 min for the 23 Retinex rows (2 workers; median 1.0–2.2 s per image per row), plus 3 min for the
+    trivial rows.
+- **The evaluation tool scores these maps:** pipeline_eval.py from ../codebase-pipeline, read-only and unchanged, via its
+  grade.sh.
+  - Runs that come with no solve record skip the bundle-hash check, and the tool takes them as is.
+  - Eligibility was identical for every run; the tool checks this and would have stopped otherwise.
+- **Configuration-3 reference:** Part M's 20,000-cap batch solve (batch_cfg3), npz only.
+  - It agrees with Stage 1's a_cfg3 runs within the parity tolerance (max |Δ log R| ≤ 8e-4 over 15 images).
+  - On screen12, its train S equals Stage 1's stored value exactly (32.75).
+- **Connection to the old grades:** at the Phase 7 thresholds, the tool's Split at τ 0.10 reproduces refs.json to four
+  decimals: all-R and classic 0.4996 / 0.5000; colour 0.5068 / 0.5190 (train / val).
+- **Selection on train S** (the 60 train images of the all80 run):
+  - classic: **threshold 0.08** (× 16), S 49.40;
+  - colour: **T_Y 0.05 / T_ρ 0.02**, S 49.25. T_ρ 0.02 is the loose end of its grid (× 4).
+  - Grid range: every Retinex row scores train S 49.2–49.98, except classic 0.16 (55.3) and colour T_Y 0.2 / T_ρ ≥ 0.01
+    (51.3–51.8). Trivial all-R 49.98, all-L 50.00; configuration 3 36.84.
+  - Most-to-R settings are all-R-like (classic ≤ 0.005 equals all-R to two decimals).
+- **Headline errors, all 80** (points; split S / leak / long-range; Δ split vs configuration 3 with paired CI):
+
+  | row | val without 084 | Δ split | val with 084 | train |
+  |---|---|---|---|---|
+  | configuration 3 | 34.3 / 5.8 / 29.2 | – | 35.3 / 5.4 / 30.4 | 36.8 / 6.3 / 26.4 |
+  | all-R | 50.0 / 9.2 / 77.0 | +15.7 [+9.8, +22.8] | 50.0 / 8.7 / 77.2 | 50.0 / 8.5 / 75.6 |
+  | all-L | 50.0 / 0.0 / 0.0 | +15.7 [+9.8, +22.8] | 50.0 / 0.0 / 0.0 | 50.0 / 0.0 / 0.0 |
+  | classic 0.08 (selected) | 50.2 / 7.9 / 72.7 | +15.8 [+9.9, +22.5] | 50.2 / 7.4 / 73.2 | 49.4 / 8.8 / 72.4 |
+  | colour 0.05 / 0.02 (selected) | 50.5 / 8.6 / 73.7 | +16.1 [+10.0, +23.4] | 50.4 / 8.0 / 74.1 | 49.2 / 9.8 / 74.2 |
+  | classic 0.005 (Phase 7) | 50.0 / 12.7 / 77.0 | +15.7 | 50.0 / 11.9 / 77.2 | 50.0 / 10.6 / 75.6 |
+  | colour 0.05 / 0.005 (Phase 7) | 50.3 / 10.3 / 74.6 | +16.0 | 50.3 / 9.6 / 75.0 | 49.6 / 9.9 / 75.3 |
+
+  - The 42 / the 38 split: configuration 3 36.0 / 38.6; selected classic 48.9 / 51.5; selected colour 49.2 / 50.2.
+  - **Reading:** no Retinex setting separates i from m. Split stays at the trivial ≈ 50, and leak and long-range are
+    worse than configuration 3 (all-L "wins" those two by putting everything in L, with ER_m = 1).
+  - Val with 084 does not change the reading.
+- **screen12** (12 train images): configuration 3 32.75; selected classic 51.5; selected colour 49.9; all-R and all-L
+  50.0. The same reading.
+- **Detector variant** (colour-Retinex link map at the selected T_Y 0.05 / T_ρ 0.02; pair level):
+  - Every i / m pair has an edge link.
+  - **Binary decision:** the link goes to L for 0–0.8 % of i pairs and 0 % of m pairs. At these thresholds every real
+    edge goes to R.
+  - **AUC:** 0.571 [0.489, 0.659] on val without 084 (val 0.481, train 0.547), against the discrete candidate's 0.767.
+    Δ −0.196 [−0.283, −0.103].
+  - **Matched** (threshold set on train to the candidate's train i recall, 92.79 %): m false relaxation 87.3 % on val
+    without 084, Δ +40.4 pp [+24.5, +54.2] against the candidate.
+  - **It does not beat the discrete candidate.** Nothing goes to the GPU study.
+- **Outputs** (SHA-256 prefixes):
+  - report_assets/retinex/eval/all80/results.json `924b5b2f26bb96acabe1`, tables.md `20432be5fbefd2dbba5c`;
+  - screen12/results.json `abcc6f9b6bebd06d0ffe`;
+  - selection.json `15508e1998fab7acf3a2`;
+  - pair_edge_links.npz `3e829c8f589594b0580f`;
+  - dct_check.json `78d5891f5663c49514e0`;
+  - report_assets/sources/pair_segments.npz `e855dbae0f6eaa30b5f0`, J_detector.json `560399e60a6d7eb60558`.
+  - Tables J1–J5 and figure J1 are in report_assets.
+- **Baseline rows only.** Retinex and the trivial rows are never arms of the study; no bundle, weight or optimum was
+  written.

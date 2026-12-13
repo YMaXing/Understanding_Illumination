@@ -93,8 +93,8 @@ files = table("E1_pair_level_auc",
                "FR = m false relaxation; thin i = thin-shadow i pairs relaxed (β ≥ 0.5, W ≤ 10).",
                (flag or "The AUC order of the arms is the same with and without 084.")])
 P.add("table", "E1_pair_level_auc",
-      "i-vs-m AUC, val without 084 / val with 084: configuration 3 " + ", ".join(
-          f"{ARMS[a]['name']} {R[a]['val_without_084']['auc']:.3f} / {R[a]['val']['auc']:.3f}" for a in ARM_ORDER).replace("configuration 3 configuration 3", "configuration 3")
+      "i-vs-m AUC, val without 084 / val with 084: " + ", ".join(
+          f"{ARMS[a]['name']} {R[a]['val_without_084']['auc']:.3f} / {R[a]['val']['auc']:.3f}" for a in ARM_ORDER)
       + "; plus i recall / m false relaxation / thin-shadow recall at ρ 0.5 (discrete candidate 96.6 / 46.9 / 94.6 without 084).",
       files, SRCS, flag084=flag)
 
