@@ -6962,3 +6962,35 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
   - the m pairs and different-material d pairs put into one group;
   - how many of the 213 i pairs split by "other" boundaries under candlink are rejoined.
   - Step 1 alone (V2 on each base) is shown beside it.
+
+### Addendum: group maps for the 60 train images (owner, 2026-12-13; registered before writing them)
+
+- **Ten variants**, each a group map (group_ids, int32, full resolution) for each of the 60 train images. All use
+  average linkage on material_linking descriptors (tier 2: chromaticity only). Groups are numbered 1..G in the order
+  of each group's smallest region label, and regions that cannot link stay singletons.
+  1. **v1_cand_c0.10_a200:** candidate regions; δχ 0.10, A_min 200.
+  2. **v1_cand_c0.08_a50:** candidate regions; δχ 0.08, A_min 50.
+  3. **v2_cand_c0.10_a200_g0.7:** candidate regions; δχ 0.10, A_min 200; adjacent regions whose shared boundary is
+     ≥ 70 % covered get D = ∞ (the guard).
+  4. **v2_frozen_c0.10_a200_g0.7:** as 3, on frozen regions.
+  5. **v3_frozen_tier2_c0.06_a200:** frozen regions; the tier-2 winner setting (δχ 0.06, A_min 200, no guard).
+  6–9. **split_{cand,frozen}_far{0.15,0.20}: the split rule** on candidate or frozen regions, A_min 200:
+     - adjacent regions: D = dχ / 0.10 if their shared boundary is < 70 % covered, else D = ∞;
+     - non-adjacent regions: D = dχ / δχ_far, with δχ_far 0.15 or 0.20;
+     - cut at D = 1.
+  10. **v4_frozen:** V4 on frozen regions (4, plus forced links across shared boundaries ≥ 70 % relaxed by arm d's
+      weight and unmarked by the material detector, as the V4 addendum).
+- **Common definitions:**
+  - **covered share** = rag covered / |Γ| summed over the S1 rows mapped to the s2 pair (material, or material or depth
+    for the candidate);
+  - **adjacent** = at least one rag row between the two regions;
+  - **descriptors:** the cached ones for candidate regions (region_linking2/branchA/descr/map); material_linking.describe
+    on frozen s2 for frozen regions;
+  - **region masks and s2** are the base bundle's, unchanged.
+- **Files:** training/outputs/region_failure/group_maps/<variant>/<stem>.npz (group_ids, labels, groups) and
+  <stem>.json (rule, base bundle and its SHA-256, descriptor source, code SHA-256). RULE.md and manifest.json (SHA-256
+  of every file) sit in each variant folder. The manifests' SHA-256 go in DECISIONS.md.
+- **Beside each variant (information, not a selection constraint):** the proxy prediction (group accuracy, estimated
+  Δsplit and Δlong-range against frozen and against candlink) and the different-material d-pair guard.
+  - Pair relations are read back from the written files.
+  - For variants 1–5 and 10 they must equal the earlier in-memory relations.
