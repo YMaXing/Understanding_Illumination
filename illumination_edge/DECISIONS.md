@@ -10308,3 +10308,16 @@ confirmation.
     - v2b_cand_…_lift0.2 `c0e35d4ebaeef0f6538a525739d8a5629ec9ea1dd12794a53d144cfd0a31583c`.
   - **Withdrawal guard:** the driver re-checks the ready file's SHA-256 before each variant and stops if it has
     been withdrawn or changed.
+- **linkfix12 (replacement) solved:** 15:03–15:24, clean commit 204d530.
+  - 48 / 48 completed, 0 failed, none above G. Unchanged file at every variant.
+
+    | Variant | gap stops | median gap | max gap |
+    |---|---|---|---|
+    | v2_frozen_…_lift0.1 | 2 | 3.2e-3 | 2.1e-2 |
+    | v2_frozen_…_lift0.2 | 2 | 4.8e-3 | 2.1e-2 |
+    | v2b_cand_…_lift0.1 | 2 | 2.9e-3 | 2.2e-2 |
+    | v2b_cand_…_lift0.2 | 2 | 3.0e-3 | 2.3e-2 |
+
+  - **Every output's SHA-256** (201 files): `training/pipeline_study_sha/linkfix12.sha256`, whose own SHA-256 is
+    `8a772f9cffaf87e9d7ec6790bda4b47e1233ba9b9c97a4be231839f07be4bde0`.
+  - **Pending:** linkfix60, cue60, exploreval.
