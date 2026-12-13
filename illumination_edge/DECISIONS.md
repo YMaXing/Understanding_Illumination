@@ -10110,3 +10110,27 @@ confirmation.
 - **Every output's SHA-256** (389 files): `training/pipeline_study_sha/regions60.sha256`, whose own SHA-256 is
   `44cd7aefcc49eb802bdb63f8f910bea8db9c3dd3a969719d537b7e38e23b35e8`.
 - **Next:** `regionvars12.json` (step 2), not yet written.
+- **Step 2 start (conditions verified, before any of its solves):**
+  - **The ready file exists:** `ready/regionvars12.json`, SHA-256
+    `68cab0c525a4aa1403133d772feec4a1d5aeb24c3fbcda0e5560ab3f4a209c92`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study 0ab9b83; its registration 33b5d49).
+  - **It lists 10 region variants,** all d_soft_conf.g_none.r_<variant>, first derivative, Stage 1 settings,
+    screen12: 120 solves.
+  - **Each is solvable as specified (checked before launch):**
+    - the bundle exists;
+    - the manifest's SHA-256 equals the file's and the flag's;
+    - the manifest's stems equal screen12's; its geometry is none;
+    - a bundle reads through the harness (bundle_reader, env hash, content hash);
+    - its eligible region count is at most 69 (R_PAD is 384).
+  - **Arm files (SHA-256):**
+    - v1_cand_c0.10_a200 `1443ae2770756eb89cc7ada24f4beac52ece1045ecdd229f1c09071501bdab1d`;
+    - v1_cand_c0.08_a50 `e16c7a734f684ab71e9933b16a7b132d1c2284e574fc9c5e13154b080b9ab11f`;
+    - v2_cand_c0.10_a200_g0.7 `b5da90bd1e227dff177ba64ec529feafe159188603d7dfaae0525858c95e9895`;
+    - v2_frozen_c0.10_a200_g0.7 `ce8df3b857f1421fb8ae20c00fef002f34fe33dcec769e710239cfac09d9d35e`;
+    - v3_frozen_tier2_c0.06_a200 `091e01ad41b000dd2ec9ed049ab0135ddc9a6f16d79a5877d1f4de04eef1c2b6`;
+    - split_cand_far0.15 `0b67ff9a9702380d6ed8a28f3ef6ec0288a4ab9749139f268c847d424253ab18`;
+    - split_cand_far0.20 `f4102c94c19efbc581a2a3b2f94ce7851041e9e6cf2491f1ed2d4ad0e4178817`;
+    - split_frozen_far0.15 `4a5bc53fa6062b4ac149f9ae4da5321565dbdd9c435a4e7fa9191067ecd45ddd`;
+    - split_frozen_far0.20 `902fd696c4531b8a04bfd49a84fd24f33f9c7ee7cb2d50418fa639d448de12e7`;
+    - v4_frozen `07de9a14c67395a9632562cd24dc221acb7585e523abdb945bbcf230c309af9f`.
+  - **Run:** concurrency 1, in the file's order, about 60 min.
