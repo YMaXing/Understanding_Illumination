@@ -12696,6 +12696,73 @@ confirmation.
   - The stability check uses the same grader readout (τ 0.30, widened rule, pairs not used_in_loss). It is computed
     for every second-derivative combination, the Laplacian included.
 - The rest of the hand-off stands. After evaluating Stage 2: commit, and stop.
+
+## 2026-12-12: Pipeline study, Stage 1 re-rank on all 60 train images: by S the order is d, e, c, f; e and f are blocked by the tolerance rule (shadow-pair mean E worsens beyond 0.5 points), so the carried weights are d_soft_conf and c_disc_conf (RESULT, replaces the 12-image ranking; branch pipeline-study)
+
+- **Registration:** 7c7e506, with the additions 339a8a6 (ΔS split) and 5d29938 / 517cd6f (Stage 2 amendments).
+- **Inputs:** the 192 expansion solves, all landed by 23:21: 4 arms × 48, 0 failed, cap 20,000, each status file new.
+  - With the 12 screening solves, each arm has 60 train images.
+  - Configuration 3 = the stored 20k snapshot (snapshot_60.json).
+  - Val is not touched.
+- **Train, 60 images** (S = 100 × Split at τ*; Δ against configuration 3 with paired 95% CI; points):
+  | arm | S | ΔS | ΔER_i | ΔER_m | Δleak | Δlong-range | S_eq |
+  |---|---|---|---|---|---|---|---|
+  | configuration 3 | 36.84 | – | – | – | – | – | 26.60 |
+  | d_soft_conf | 32.24 | −4.60 [−6.89, −2.33] | −0.36 [−4.31, +3.37] | −8.84 [−11.71, −6.33] | −1.11 [−2.42, +0.00] | −1.76 [−4.00, +0.49] | 23.59 |
+  | e_sobel_cont | 33.18 | −3.66 [−5.98, −1.50] | +1.51 [−1.65, +4.40] | −8.84 [−12.02, −5.99] | −0.93 [−2.29, +0.27] | +0.29 [−2.01, +2.55] | 24.61 |
+  | c_disc_conf | 33.94 | −2.90 [−4.61, −1.31] | −0.67 [−2.57, +1.16] | −5.13 [−7.62, −2.98] | −1.86 [−3.21, −0.72] | −1.91 [−3.94, +0.00] | 24.21 |
+  | ceiling_contour_weight | 34.56 | −2.28 [−3.63, −1.02] | +0.31 [−1.31, +1.96] | −4.87 [−7.25, −2.65] | −1.30 [−2.60, −0.25] | +0.29 [−1.94, +2.64] | 25.21 |
+  - **Every arm's gain comes from material pairs** (ΔER_m −4.9 to −8.8). ΔER_i is within ±1.5 points and spans 0 for
+    every arm.
+- **ΔS split, the 42 (32 images) and the 38 (28):**
+  - **the 42:**
+    - d −3.28 [−6.18, −0.52] (ER_i +2.28 [−2.00, +6.62], ER_m −8.84);
+    - e −2.17 [−4.85, +0.32] (ER_i **+4.09 [+1.44, +6.52]**, ER_m −8.42);
+    - c −2.60 [−4.80, −0.53] (ER_i −0.54, ER_m −4.67);
+    - f −2.00 [−3.60, −0.34] (ER_i +1.01, ER_m −5.00).
+  - **the 38:**
+    - d −7.17 [−10.07, −3.97] (ER_i −5.53 [−12.22, +0.90], ER_m −8.82);
+    - e −6.92 [−9.98, −4.22] (ER_i −3.55, ER_m −10.29);
+    - c −3.84 [−6.09, −1.65] (ER_i −0.92, ER_m −6.76);
+    - f −2.73 [−4.96, −0.74] (ER_i −1.05, ER_m −4.41).
+- **d − c (paired):**
+  - train: ΔS −1.70 [−3.09, −0.37], Δleak +0.74 [+0.19, +1.37], Δlong-range +0.15 [−1.17, +1.57], ΔS_eq −0.63
+    [−1.43, +0.16];
+  - the 42: ΔS −0.68 [−2.00, +0.75];
+  - the 38: ΔS −3.33 [−5.73, −0.94].
+- **Per-image ΔS** (tables.md lists every image; one image is n/a, with no eligible i or m pair at τ*), better / worse
+  / equal:
+  - c 34 / 16 / 9 (from −25.4 to +11.5);
+  - d 39 / 16 / 4 (−26.0 to +15.4);
+  - e 37 / 19 / 3 (−38.0 to +11.1);
+  - f 28 / 18 / 13 (−15.4 to +15.4).
+- **Guards (tolerance rule, margin 0.5 points; train):** the shadow-pair mean E (‖ΔℓR‖) rises for every arm against
+  configuration 3 (0.183 log units → c 0.196, d 0.206, f 0.206, e 0.211). Worsening in points (100 × log units):
+  - c +1.30 [−0.25, +2.79]: passes;
+  - d +2.28 [+0.16, +4.55]: passes (lower bound 0.16 ≤ 0.5);
+  - **e +2.76 [+0.78, +4.56]: blocked;**
+  - **f +2.22 [+0.92, +3.49]: blocked.**
+  - At margin 1.0 all four pass; at 0.25, e and f fail (f also on leaked fraction i, +1.33 [+0.45, +2.22]).
+  - The leak error improves for every arm, so no leak block.
+  - Zero-margin flags (information): d mean E_i; e and f mean E_i and leaked i.
+- **Stage rule (§9) with the guards:**
+  - by S alone: d 32.24, e 33.18, c 33.94, f 34.56;
+  - e and f are blocked, and a blocked arm is not carried;
+  - among the unblocked: d, then c (33.94); no third (f is blocked).
+  - **Carried to Stage 2: d_soft_conf and c_disc_conf.**
+- **The carry depends on a registered reading (7ba22fc):** "points" for mean E means 100 × log units, so 0.5 points =
+  0.005 log units.
+  - The owner had not explicitly confirmed it. Under any margin from 0.92 points up (e.g. 1.0), e is not blocked, and
+    the carry would be d and e (by S).
+  - I applied the registered rule. The owner can overrule before Stage 2 is evaluated; Stage 2's weights are in
+    ready/stage2_weights.json.
+- **Replaces the 12-image ranking, as registered.** Stage 1's screen had carried d and e (e was not blocked on 12
+  images).
+- **Panels:** eval/stage1_rerank60/panels/ (070, 075, adke_neel_054; the train panel images).
+- **Outputs** (<Project>/pipeline_study/eval/stage1_rerank60/; SHA-256 prefixes): results.json
+  `64087bd3e99c3f5aa01f`, rows.json `b8c726ef5bd7e31b46d8`, tables.md `777ae415476ad9bd0994`; panels adke_neel_054
+  `49119554feba95caee2b`, taiwei_cui_070 `6bee934dea86f9d186b3`, taiwei_cui_075 `5d31c9cc484da7a4112d`.
+- **Nothing adopted.**
 - **Outputs** (<Project>/pipeline_study/eval/; SHA-256 prefixes):
   - stage1/: results.json `f7be5b4edf2b248c443b`, rows.json `05e103707f0e020abc98`, tables.md `c0eadc1e84206eb9fd23`,
     panels/taiwei_cui_075.png `caf582ec773c11b362e8`;
