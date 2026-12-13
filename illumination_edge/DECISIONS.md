@@ -13607,3 +13607,57 @@ confirmation.
     × 12 = 48 solves. It supersedes the cancelled capped file.
   - Proxy (reflection, against frozen, est. Δsplit / Δlong-range): v2_frozen lift 0.1 +0.01 / −3.29, lift 0.2 +0.01 /
     −3.35; v2b_cand lift 0.1 −0.49 / −2.97, lift 0.2 −0.67 / −3.04.
+
+## 2026-12-13: Pipeline study, Stage 6 (val confirmation): the final pipeline is NOT confirmed. On val without 084, ΔS +1.43 [−0.55, +3.34] against configuration 3; the shadow guards fail on val; the train gain was carried by material pairs and does not transfer (RESULT; val look 1; branch pipeline-study)
+
+- **Inputs:** stage6.json (`7f09e850…`): the final pipeline d first derivative (soft step + confidence), geometry none,
+  frozen regions, on the 20 val images. Configuration 3 = its stored 20k batch solves (batch_cfg3). All solves landed
+  by 14:57, 0 failed.
+- **Stability rule:** first-derivative val solves that stopped above G (0.03747) were continued to 40k by the GPU
+  session (runs/<bundle>.cap40k).
+  - Final pipeline: acharya_mrudula_094 0.068 → 0.052, adke_neel_026 0.096 → 0.011, baskar_akilan_005 0.189 → 0.015.
+  - c: 4 images; e: 3; cand: 2.
+  - S(longer) − S(20k) = 0.00 for every row (no pair call changed), so all are stable. The longer solutions are scored.
+  - d + mix reached G on every val image.
+- **Confirmation (registered: ΔS < 0 with the CI excluding 0 on val without 084): not met.**
+  | scope | configuration 3 S | final S | ΔS | ΔER_i | ΔER_m | Δleak | Δlong-range | Δ shadow mean E |
+  |---|---|---|---|---|---|---|---|---|
+  | **val without 084 (19)** | 34.34 | 35.78 | **+1.43 [−0.55, +3.34]** | +5.58 [+2.11, +9.22] | −2.71 [−7.19, +1.65] | −0.68 | +0.96 | +5.28 [+1.17, +9.01] |
+  | val (20) | 35.27 | 36.28 | +1.01 [−0.82, +2.86] | +6.75 [+3.03, +9.93] | −4.73 [−9.13, +0.43] | −0.64 | +0.89 | +8.08 |
+  | the 42 (10) | 36.74 | 37.43 | +0.68 [−1.32, +2.87] | +9.02 | −7.65 | −0.55 | +3.20 | +11.68 |
+  | the 38 (10) | 32.52 | 34.72 | +2.20 [−0.54, +5.51] | +1.71 | +2.68 | −0.78 | −2.02 | +0.12 |
+  | taiwei_cui_084 | 38.82 | 37.44 | −1.37 | +12.37 | −15.12 | 0.00 | 0.00 | +21.75 |
+  | glossy (4) | 30.53 | 31.63 | +1.10 | +6.90 | −4.70 | 0.00 | +4.88 | +9.06 |
+  | non-glossy (16) | 36.91 | 37.89 | +0.98 | +6.71 | −4.75 | −0.84 | 0.00 | +7.83 |
+- **Guards on val without 084** (tolerance rule against configuration 3, margin 0.5; reported beside, as registered;
+  the owner decides on a flagged guard):
+  - **shadow-pair mean E +5.28 [+1.17, +9.01] and shadow leaked fraction +3.67 [+0.73, +6.57]: both fail** (lower bound
+    > 0.5);
+  - leak, material and long-range guards pass. The long-range rule: regions as configuration 3's, so long-range is
+    under the tolerance rule: +0.96 [−2.49, +3.90], passes.
+- **What happened:**
+  - On train the gain was material (ΔER_m −8.84 on 60) at a small, non-significant shadow cost (ΔER_i −0.36; mean E
+    +2.28, inside the guard on train).
+  - On val the shadow cost is larger (ER_i +5.6 to +6.8, mean E +5.3 to +8.1) and the material gain is smaller and not
+    significant.
+  - The 42 carry the shadow cost (ER_i +9.0). The 38 lose on both sides (S +2.20).
+- **Information rows (never selectable; Δ against configuration 3, val without 084):**
+  - **c first derivative:** S 34.18, ΔS −0.16 [−1.42, +1.02]; shadow mean E +1.96 [−0.34, +4.14].
+    - **d − c (ablation 1, paired): +1.59 [+0.47, +2.94]**: c beats d on val, the reverse of train (d − c −1.70
+      [−3.09, −0.37]).
+  - **e first derivative:** S 34.75, ΔS +0.40 [−2.04, +2.91].
+  - **d + mix (ablation 2):** S 36.97, ΔS +2.62 [+0.54, +4.79]; final − mix −1.19 [−2.65, +0.43].
+    - Mix's shadow advantage holds on val (the final's shadow mean E is +3.05 [+1.36, +4.66] higher), but its material
+      cost (ER_m +4.52) outweighs it.
+  - **Region candidate:** S 33.57, ΔS −0.78 [−3.31, +1.87]; ER_m −9.28 [−12.97, −4.63] but ER_i +7.73 and long-range
+    +3.83 (the 42: +9.60 [+1.56, +19.52]). Final − candidate +2.21 [+0.10, +4.26].
+- **Val looks:** this is val look 1 of the study. Earlier val numbers (Stage 0's d / c / e panel solves of 084) were
+  never graded by this session.
+- **Panels:** eval/stage6/panels/taiwei_cui_084.png.
+- **Outputs** (<Project>/pipeline_study/eval/stage6/; SHA-256 prefixes): results.json `0cbee1117ae97fe52dc5`,
+  rows.json `ad5f1244ab888099d93d`, tables.md `b16f476178ee742cbe42`, panels/taiwei_cui_084.png
+  `688168fa3c47b9b5255b`.
+  - Longer-solution runs are folders of links (scratch): runs/<bundle>/<stem>, and runs/<bundle>.cap40k/<stem> for the
+    continued images.
+- **Nothing adopted. Configuration 3 stays the default.** The exploratory arms (linking, constraint, cues) continue on
+  train as registered; their one val check is reported as further looks.
