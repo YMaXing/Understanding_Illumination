@@ -10294,3 +10294,17 @@ confirmation.
   - the GPU-side summary, runs/stage6_gpu_summary.json
     `76ecdacc5bb05854fe8accfbfaeeb5dd997e773350cdef96c72028418756749a`.
 - **Next:** the CPU session evaluates Stage 6. Pending ready files: a new linkfix12, linkfix60, cue60, exploreval.
+- **linkfix12, replacement: conditions verified (before any of its solves):**
+  - **The ready file exists:** `ready/linkfix12.json`, SHA-256
+    `8f05f6c264d41606dc078bfacd3b1ea11700502c8a673896a17960d945b7b607`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study b4beb2d; registration b921992). It supersedes the cancelled e7f95b83.
+  - **4 lift-only merge-guard hard-link variants,** first derivative, screen12, 48 solves.
+  - **Every variant is solvable as specified:** manifest, flag and file SHA-256 equal; stems equal screen12's;
+    geometry none; a clean read; at most 68 eligible regions.
+  - **Arm files:**
+    - v2_frozen_…_lift0.1 `3ac76911ad6507cc91be5de720d3811b15313dbc7f01a4546e2d6f2deb8cae08`;
+    - v2_frozen_…_lift0.2 `9b5e2782b5a4643090deed11af5bcdd76ace16fe4ebed683991ea1a47a3fd809`;
+    - v2b_cand_…_lift0.1 `94d4d461423c63c592c2790b3c446c6f704743fd287c91b8e129413def889b0b`;
+    - v2b_cand_…_lift0.2 `c0e35d4ebaeef0f6538a525739d8a5629ec9ea1dd12794a53d144cfd0a31583c`.
+  - **Withdrawal guard:** the driver re-checks the ready file's SHA-256 before each variant and stops if it has
+    been withdrawn or changed.
