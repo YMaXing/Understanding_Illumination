@@ -9268,3 +9268,25 @@ confirmation.
   - grades/l2_R_glossy.json `09a49c1a7b3034d18ba5e9947346dd7a3b07289cdae04cb232d00d41845f25a6`.
 - **The frozen method is unchanged:** configuration 3 at cap 20,000.
 - **Next:** owner's call. Parts E and F continue; the test split stays untouched.
+
+## 2026-12-12: Pipeline study, GPU side: parity, timing, harness, loss-term variants, Stage 1 (owner; REGISTRATION, before any labelled computation of this stage; branch training)
+
+- **Registered:** METRICS.md "Pipeline study, GPU side", before any solve or grade of this stage. Nothing is adopted
+  in this stage.
+- **Roles:**
+  - The CPU session (branch pipeline-study, ../codebase-pipeline) builds the bundles and evaluates.
+  - This session runs the per-image optimum.
+  - New outputs go under `<Project>/pipeline_study/runs/`.
+- **Configuration 3 as found** (differs from the task's wording; recorded, not changed):
+  - log L = a·n + b·g, not a·n.
+  - The smoothness Charbonnier acts on the link differences of log L jointly over channels, not on ∇a.
+  - The solver is Condat–Vũ primal–dual at cap 20,000, not a gradient optimiser.
+  - The bundle reader is phase7m_L.read / common.loss_inputs (bundle_reader with the env-hash check);
+    matinputs.read is the same reader keyed by rule name, with no configuration-3 key.
+- **Readings (mine), flagged:**
+  - The second-derivative variants act on log L as the current term does.
+  - Charbonnier ε "scaled by the same ratio" is read as ρ_ε(k·D² log L) = k·ρ_{ε/k}(D² log L).
+  - k is per image, on configuration 3's bundle w and its stored 20k optimum, and reused across arms.
+- **Parity rule:** Part M's, unchanged (x bitwise, or max |Δ log R| ≤ 1e-3; log L held to the same). Grades are
+  checked against snapshot_60.json after a control regrade of the stored optimum.
+- **Safe concurrency:** mean per-image slowdown ≤ 1.20 against running alone, and peak GPU memory ≤ 90%.

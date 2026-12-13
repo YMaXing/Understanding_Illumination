@@ -3273,3 +3273,150 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - The PNGs go under training/outputs/oracle_headroom/severe_lg/sheets/; their paths and SHA-256 are listed in
     DECISIONS.md.
 - **Then a summary entry in DECISIONS.md, stop and report.**
+
+## Pipeline study, GPU side: parity, timing, harness, loss-term variants, Stage 1 (owner, 2026-12-12; registered before any labelled computation of this stage)
+
+**Header for every report and output:** PIPELINE STUDY, GPU SIDE. Nothing is adopted in this stage. Train and val
+images only; the test split is refused (CM.assert_allowed). The frozen outputs and caches are not touched; every new
+output goes under `<Project>/pipeline_study/runs/` (`<Project>` = the folder that holds `codebase/`). A separate CPU
+session builds every input bundle and evaluates; this session solves the per-image optimum and computes no labelled
+metric, except the parity grade of item 2, which compares grades and reports only agreement.
+Code: `training/training/pd_terms.py` (loss-term variants), `training/tools/pipeline_study.py` (parity, timing,
+harness), `training/tests/test_pd_terms.py`, `training/tests/test_pipeline_study.py`.
+
+### 1. Configuration 3 as it runs (a fact about the code, recorded so the variants below are read against it)
+- log L = a·n + b·g with g = (1, 1, 1)/√3 (kind an_bg), not log L = a·n alone.
+- The smoothness term is the Charbonnier ρ_ε on the 4-neighbour link differences of log L, jointly over the three
+  channels, ε 1e-3, link weight w_ℓ = min(w_p, w_q), normalised by Σ w_ℓ; w = clip(1 − 0.95·R_i, 0.05, 1)
+  (floor 0.05), geometry_term false. It is not a Charbonnier on ∇a.
+- Material term λ_m 1, q 0.95 pinball against per-region levels on the S2 group ids; δ 1e-4, η 1e-6.
+- Solver: Condat–Vũ primal–dual, float32 compiled, s 0.25, relative gap ≤ 1e-3 or the frozen cap 20,000.
+- Bundles are read with bundle_reader.read_bundle and its env-hash check (expected env_hash = SHA-256 of
+  edge_pipeline/env.lock) through phase7m_L.read / common.loss_inputs; the configuration-3 bundle is
+  edge_pipeline/outputs/phase7m/bundles/illum_only_regions_v3_soft_b4_g0.5. (matinputs.read is the same reader keyed
+  by a rule name; it has no configuration-3 key.)
+
+### 2. Parity
+- **Images:** the three train images of Part M's reproduction check, amir_adnan_005, amir_adnan_080, taiwei_cui_071
+  (phase7m_M.five()[:3]).
+- **Run:** the harness's configuration-3 path (item 4: frozen bundle, geometry none, first-derivative loss), cap
+  20,000, into runs/parity/<stem>/.
+- **Reference:** the stored configuration-3 optimum training/outputs/phase7m/M/iters_cfg3/cap_20000/<stem>.npz (the
+  source of training/outputs/oracle_headroom/rows/snapshot_60.json).
+- **Pass rule (Part M's, unchanged):** x bitwise equal, or max |Δ log R| ≤ 1e-3 over every pixel; max |Δ log L| is
+  held to the same 1e-3. The solve is known not to be bitwise repeatable on the GPU (determinism_cfg3.json: max
+  7.7e-5), so "bit-exact" is expected to fail and the float tolerance is the rule.
+- **Grades:** the fresh solves are graded on the three images exactly as oracle_headroom_solve.py grade (τ 0.10
+  and 0.30, pairs used in the loss excluded).
+  - **Control first:** the stored optimum graded the same way on the three images must reproduce snapshot_60.json's
+    rows for them field for field; otherwise the grade comparison is not interpretable and the step stops.
+  - **Then:** for every pair, elig, fail and bin at 0.10 and 0.30 must equal snapshot_60.json.
+  - Only agreement is reported (counts of differing pairs and the max |Δ| of nL and nR); no rate is computed.
+- **Exact parity** means x bitwise equal on all three. Only then does Stage 1 reuse the stored configuration-3
+  outputs; otherwise configuration 3 is run as an arm.
+- Any failure: stop and report.
+
+### 3. Timing and concurrency
+- **Images:** 8 train images, np.random.default_rng(20261212).choice over the sorted train stems, without
+  replacement.
+- **Solve:** configuration 3 (frozen bundle), cap 20,000.
+- **Warm-up:** first one pass at cap 200 over the 8, so that every padded shape is compiled and in the inductor
+  cache; it is not timed.
+- **Modes:** N ∈ {1, 2, 4, 8} worker processes on the one GPU draining a queue of the 8 images; each image solved
+  once per mode.
+- **Per-image time:** wall time in its worker from claiming the image to its outputs being written (bundle read,
+  setup, compile or cache load, solve, write).
+- **Throughput:** 8 / makespan; the makespan runs from launching the workers to the last exit, process start-up
+  included.
+- **Memory:** peak total GPU memory used (nvidia-smi, sampled every 0.5 s), and each worker's
+  torch.cuda.max_memory_reserved.
+- **CPU load** (1-minute load average) is recorded at the start and end of each mode: the CPU session may be running.
+- **Safe concurrency:** the largest N whose mean over the 8 images of t_N(image) / t_1(image) is ≤ 1.20 and whose
+  peak total GPU memory is ≤ 90% of the card's.
+- **Budget:** hours = 500 runs (240 screening + 260 confirmation) × the mean per-image time at the safe N / N.
+  Over 16 hours is reported; the fallback is then 8 screening images and confirming only the top 2.
+
+### 4. The harness
+- **An arm:** (smoothness weight manifest, geometry weight manifest or none, region/group manifest or frozen,
+  loss-term variant). It is defined in a JSON arm file, whose SHA-256 is recorded.
+- **Readiness:**
+  - The harness refuses an arm over an image set unless `<Project>/pipeline_study/ready/<arm>__<imageset>.json`
+    exists.
+  - Only flagged bundles are read.
+  - Configuration 3 needs no flag: its inputs are the frozen bundle.
+- **Inputs:**
+  - n, the masks and the eligible set come from the region source: the configuration-3 bundle when regions are
+    frozen.
+  - w comes from the smoothness manifest's entry for the image.
+  - The region ids come from the region manifest, or from the configuration-3 bundle's group_ids when frozen.
+  - log I comes from the grader's loader.
+  - An edge_pipeline bundle is read with bundle_reader and the env-hash check; any other file listed in a manifest
+    must match the SHA-256 the manifest records for it.
+  - Each input manifest's SHA-256 and each flag's SHA-256 are recorded in every run's metadata.
+- **Geometry switch:** with a geometry manifest, the final weight is min(smoothness weight, geometry weight) per
+  pixel; without one, the smoothness weight unchanged.
+- **Outputs:** runs/<arm>/<stem>/<stem>_optimum.npz (x, c, log R, log L), <stem>_R.tiff, <stem>_L.tiff (as
+  e2e_solve), and <stem>_run.json.
+  - The metadata pins every input: arm file, manifests and flag SHA-256, bundle content hashes, the w,
+    region and eligible arrays' SHA-256.
+  - It also pins the code commit with a dirty flag, the environment, the solver settings, the variant and its scale,
+    the timings and the status.
+- **Resumable:** an image with a completed run.json is skipped. A worker claims an image by an exclusive lock file.
+  Locks without a completed run are cleared when the driver starts.
+- **Concurrency:** the safe N of item 3.
+- Configuration 3's own path (e2e_solve.py, pd_fast.py, pd_param.py) is not modified. With the first-derivative
+  variant and no geometry, the harness calls pd_fast.solve exactly as e2e_solve.py does.
+
+### 5. Loss-term variants (implemented and unit-tested; not run in this stage)
+- **Reading (mine), flagged:** the task writes the variants on a. Configuration 3's smoothness term acts on log L
+  = a·n + b·g jointly over channels (item 1). So every variant acts on log L in the same way: a link or site value
+  is the 3-channel vector, and ρ_ε is taken of its norm. Where n is constant and b = 0, this is the derivative of a
+  times |n|. The unit tests are stated in that setting.
+- **first (current):** configuration 3's term, unchanged.
+- **hessian:** at each interior pixel p = (r, c), 1 ≤ r ≤ H−2, 1 ≤ c ≤ W−2:
+  - L_xx = L(r, c−1) − 2L(r, c) + L(r, c+1);
+  - L_yy = L(r−1, c) − 2L(r, c) + L(r+1, c);
+  - L_xy = L(r, c) − L(r, c+1) − L(r+1, c) + L(r+1, c+1) (forward differences);
+  - the site value is ‖·‖² = Σ_ch (L_xx² + 2·L_xy² + L_yy²).
+- **laplacian:** L_xx + L_yy at each interior pixel (5-point), joint over channels.
+- **Site weight:** ω_p = min of w over the stencil's pixels (6 for hessian, 5 for laplacian); the term is
+  Σ ω_p ρ_ε(k·D²_p log L) / Σ ω_p. ε is 1e-3, the same ρ_ε as the first-derivative term.
+- **mix:** γ·first + β·hessian with (γ, β) = (0.5, 0.5), the hessian part with the same k.
+- **Scaling rule:** k > 0 is set per image so that the second-derivative term's value on configuration 3's optimum
+  equals the first-derivative term's value there.
+  - Both values are taken on the configuration-3 bundle's w, at the stored optimum iters_cfg3/cap_20000/<stem>.npz.
+  - k is solved by bisection: the value is increasing in k, from 0 at k = 0.
+  - It is computed once per image and reused for every arm.
+  - Since ρ_ε(k·v) = k·ρ_{ε/k}(v), the term is the unscaled second-derivative term multiplied by k, with its
+    Charbonnier ε in second-difference units scaled by the same ratio (ε/k).
+  - **Reading (mine), flagged:** "ε scaled by the same ratio" is read this way: the kink sits at the same place
+    once the values are rescaled.
+- **Unchanged in every variant:** the material term, δ·Q (on first differences of log L, link weights w_ℓ), η·E,
+  the solver settings, the cap and the stop rule.
+- **Solver:**
+  - Condat–Vũ as pd_param, with one more dual block for the second-derivative term (the same conjugate prox as the
+    first-derivative term).
+  - ‖K‖² ≤ max(10, [8β² if γ > 0] + 2β² + 64·k²·β²), with β² = max_p ‖B_p‖²; 64 bounds both
+    ‖(D_xx, √2·D_xy, D_yy)‖² and ‖Δ‖².
+  - The tight gap certificate gains that term's Fenchel–Young part.
+- **Unit tests:**
+  - on a linear ramp in a, the hessian and laplacian terms are 0;
+  - on a = x² − y², the laplacian term is 0 and the hessian term is not;
+  - the first-derivative variant reproduces configuration 3 exactly: the harness calls pd_fast.solve with
+    e2e_solve's arguments, and the generalised step with (γ, β) = (1, 0) equals pd_param's iterates;
+  - each operator's adjoint, and the ‖K‖² bound by power iteration;
+  - the scaling bisection hits its target;
+  - each variant's gap certificate falls on a small problem.
+
+### 6. Stage 1 (only if item 2 passed and the ready flags of the five weight arms on the screening set exist)
+- **Arms:** five smoothness-weight arms on the 12 screening images registered by the CPU session:
+  - configuration 3;
+  - discrete candidate;
+  - discrete + confidence;
+  - soft step + confidence;
+  - Sobel continuous.
+- **Fixed:** geometry none, the first-derivative loss, frozen regions.
+- **Configuration 3:** run as an arm unless item 2's parity was exact.
+- **Run:** at the safe concurrency.
+- **Report:** per arm, completed, failed and time. No labelled metric is read.
+- **Waiting:** if the flags are not there after items 1–4, the report says "waiting for bundles".
