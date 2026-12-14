@@ -12308,3 +12308,25 @@ confirmation.
   100.0–100.7 %.
 - Per-image top-15 tables are in concentration.md.
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Texture share β closed (owner): no cell labels; summary of the diagnostic (DIAGNOSTIC ONLY; val; no registered number changed; branch report-assets)
+
+- **Status:** closed by the owner. No cell labels will be collected. Nothing was adopted. METRICS.md's "Diagnostics
+  (not part of S)" section and every registered number stand as they are.
+- **Findings:**
+  - **Where the gap sits.** The d − cfg3 texture gap sits on fine edges that configuration 3 relaxes and d does not.
+    The disagreement set (configuration 3 relaxation ≥ 0.8, d < 0.8; a median 3.6 % of M) carries nearly all of each
+    image's d − cfg3 (9bda163, 10071cf). Removing it removes the gap at w 0.8, k 0, and reverses it once its 3–6 px
+    neighbourhood is removed too. d's own relaxed pixels carry none of it.
+  - **How spread it is.** It takes 17–30 cells to reach 50 % of the disagreement-set contribution and 41–69 to reach
+    80 %. Almost every cell with disagreement pixels adds to the gap (64d11da).
+  - **visaria_keval_017.** The sunlit pillar cells carry about 23 % of the gap from about 5 % of the disagreement
+    pixels. F8, G4, G5, G6, G8, H5 and H6 give 23.4 % of the contribution from 5.3 % of the magenta pixels; with G7,
+    24.8 % from 5.6 %. Calling them the sunlit pillar is by eye from the overlay (3d0eab5).
+- **Code:** all texture-share scripts are committed in illumination_edge/report_assets/: texture_share.py,
+  texture_share_thin.py, texture_share_eave.py, texture_share_edges.py, texture_share_edges_arm.py,
+  texture_share_overlays.py, texture_share_cells.py and texture_share_concentration.py. None is left uncommitted.
+- **Outputs:** in <Project>/report_assets/texture_share/, outside the repository. Each output's SHA-256 is in its
+  results entry; for the concentration outputs see the entry above (concentration.md 360332cd…, concentration.json
+  ae998750…).
+- Val images only; no test-split image or result was read.
