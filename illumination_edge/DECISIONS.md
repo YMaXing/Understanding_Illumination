@@ -10374,3 +10374,24 @@ confirmation.
   - **Every output's SHA-256** (327 files): `training/pipeline_study_sha/cue60.sha256`, whose own SHA-256 is
     `7d45f7244ef91151ec3850b04534bb3c57cc16a09872367a04e8e0be82b5665f`.
   - **Pending:** the soft-link / lit-penalty batch (prompt not yet arrived) and exploreval.
+- **Amendment 15 (owner, 2026-12-13; registered before any test-image access):**
+  - **What:** when `pipeline_study/ready/test.json` exists with its SHA-256 in a committed DECISIONS.md, its arms are
+    solved on the 20 test images, after everything else queued.
+    - **First-derivative arms:** as in Stage 1. Any solve that stops above G is continued to 40k, keeping both.
+    - **d + mix:** amendment 6.
+    - No labelled metric is read. SHA-256 lists are committed and a report sent.
+  - **The test guard is lifted only by this gate, and only narrowly.**
+    - This is the first test-image access of the study. The session brief said "no test images", and the test split
+      has been refused in code everywhere (common.assert_allowed, e2e_solve, the harness). The owner's instruction,
+      gated on test.json, authorizes this access only.
+    - **The narrowest lift:** inside the harness process, and only for the stems test.json lists, once the gate is
+      met; the gate is re-checked at launch. common.assert_allowed and every other refusal stay unchanged.
+    - **No test image is graded or read for labels here.** The grader is never called with test=True.
+  - **Reading (mine), flagged; a likely stop:**
+    - d + mix needs k per image from configuration 3's stored optimum (iters_cfg3/cap_20000). That exists only for the
+      80 train and val images.
+    - If test.json provides configuration 3's solve for the test images, k is computed from it. That is the same
+      definition on a fresh configuration-3 solve, and it is recorded.
+    - Otherwise d + mix on test is not solvable as specified: it is stopped and reported, not improvised.
+  - **The usual checks apply** (bundles, flags, manifests, coverage, geometry, R < R_PAD), and the withdrawal guard
+    before each job.
