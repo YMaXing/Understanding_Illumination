@@ -7246,3 +7246,54 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - and its descriptor's AUC among relaxed pairs (point estimate, abstained at D = 0) is > 0.6.
 - **If the best passes:** code is written for every setting that meets all three conditions on its own (arm ids
   c_tex_<setting>), and the round stops.
+
+## Contour on d, round 7: SAM 2.1 segment boundaries (c_sam) (owner; quick screen; registered 2026-12-14, before any labelled computation of this round)
+
+- **Where:** branch contour-on-d, after e85615b. Code: illumination_edge/sam_run.py (log_chromaticity env). Outputs:
+  illumination_edge/outputs/contour_on_d/round7/.
+- **Splits:** train (60) for every readout that chooses; acharya_mrudula_039 (val) as development (one count); the test
+  split is never read.
+- **In-sample:** it follows rounds 4–6 on the same images.
+- No GPU (cached maps only; SAM is not run). OpenCV + numpy. At most 4 workers. Nothing adopted.
+- **Label maps (cached, read-only):** ../codebase-prep-8a/edge_pipeline/outputs/phase8j/sam_bplus/masks/<stem>.npz
+  ("label").
+  - This is SAM 2.1 hiera-base-plus (facebook/sam2.1-hiera-base-plus @ b7320756; 32 × 32 grid, predicted IoU ≥ 0.8,
+    stability ≥ 0.92, box NMS 0.7, masks ≥ 100 px). Each pixel carries the smallest kept mask covering it; 0 = no mask.
+  - It is the cache the SAM object-regions registration (2026-12-01) used. The arm uses only this cache.
+  - Information (diagnostic only): the SAM 2.1 hiera-small cache (phase8i/sam/masks).
+  - Each file's SHA-256 is recorded. The map's shape must equal the image's.
+- **Segment boundary:** pixels with a 4-neighbour of a different label (label 0 included).
+
+### 1. Diagnostic (labelled; train)
+
+- **Patch label:** the most frequent label within the annotated radius r (ties to the smaller label;
+  region_sweep_eval.patch_label). A pair is in **different segments** if its two patch labels differ.
+- **Reported:**
+  - the share of i pairs and of m pairs in different segments (all pairs, and the pairs c relaxes);
+  - the AUC of "different segment" (binary; m vs i; ties ½) among the pairs c relaxes, with an image-bootstrap CI;
+  - the small model's numbers beside them.
+
+### 2. Arm c_sam (ids c_sam_s05, c_sam_s08)
+
+- **Contours:**
+  - nodes = the k = 7 edge centres (dense/, manifest-checked) with c's relaxation 1 − w_c ≥ 0.5, as c_floor and c_tex;
+  - linked as round 2: contour_vote links (ω 40°, g 0) ∪ (ω 20°, g 11); a contour is a connected component;
+  - its length is its number of centres. There is no minimum length.
+- **Boundary share of a contour:** the share of its centres within 2 px (exact Euclidean) of a segment boundary.
+- **Rule at s ∈ {0.5, 0.8}:**
+  - Z = the nodes of contours with boundary share ≥ s;
+  - R_c = 0 within 5 px of Z and strictly nearer Z than the other nodes (exact distances, ties kept; as c_floor);
+    elsewhere R_c.
+- **Pair score (for the bar's AUC):** the largest boundary share among the contours with a node within 3 px of at7. A
+  pair with no such contour scores 0.
+
+### 3. Readouts and bar (as rounds 5–6)
+
+- **Per setting** (train; all 60, the 42, the 38, α low / mid / high): caught m, lost i, net with CI, AUC and ΔAUC, and m
+  false relaxation at c's own i recall. Also a level control (w_c^p matched on lost i) with the paired difference.
+- **039:** how many of its 25 failing m (configuration 3, τ* 0.30) each setting un-relaxes.
+- **Bar:** the best setting by all-60 net passes if its net is > 0, its lower CI bound is > −0.5 points, and the AUC of
+  the pair score (m vs i) among the pairs c relaxes is > 0.6.
+  - The diagnostic's "different segment" AUC is reported beside it and is not the bar's.
+  - If the best passes, code is written for each setting meeting all three on its own (arm ids c_sam_<setting>), and
+    the round stops.
