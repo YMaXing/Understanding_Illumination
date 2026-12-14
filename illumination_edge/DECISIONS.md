@@ -15268,3 +15268,33 @@ separate held-out check, to be decided with Prof. Maxwell.
   - **The pooled rule (196a811) at 18:00 today,** with whatever has complete pooled solves by then. Then the final
     candidate is committed and ready/test.json written.
   - **The test evaluation stays held** until Tuesday 9 AM or Prof. Maxwell's reply, whichever comes first.
+
+## 2026-12-14: Pipeline study, re-run lift-only soft link on the 12: every setting raises S against its base and against frozen; none is eligible, so the exploratory carry is empty (RESULT, in-sample screen; under 281aa4d; branch pipeline-study)
+
+- **Eval:** pipeline_eval.py stage liftfc12 on screen12, weights kind, against configuration 3's 20k snapshot,
+  --allow-mixed-cap.
+  - 40k solutions where they exist: v2f l1e-3 1 image, v2f l1e-2 3, v2b l1e-2 3.
+  - **S on the 12:** configuration 3 32.75; d frozen 27.31; d cand 24.31.
+- **Results** (paired 95% CI; ΔER_i / ΔER_m; Δlong-range):
+
+  | arm (S) | against its base | against frozen | blocked |
+  |---|---|---|---|
+  | v2f liftfc 3e-4 (31.16) | +3.85 [+0.72, +7.84]; −0.20 / +7.89; LR +2.70 | (base) | no |
+  | v2f liftfc 1e-3 (32.88) | +5.57 [+2.69, +9.43]; +0.61 / +10.53; LR +2.70 | (base) | leak m |
+  | v2f liftfc 1e-2 (33.65) | +6.33 [+2.51, +10.85]; +1.01 / +11.65; LR +4.73 | (base) | leak m |
+  | v2b liftfc 3e-4 (27.98) | +3.67 [+0.66, +6.44] against cand; LR −2.03 | +0.67 [−5.23, +5.57]; LR +2.03 | no |
+  | v2b liftfc 1e-3 (32.04) | +7.74 [+2.54, +12.84] against cand | +4.73 [−2.95, +11.65] | leak m |
+  | v2b liftfc 1e-2 (33.95) | +9.64 [+3.61, +15.84] against cand | +6.64 [−2.00, +14.52] | leak m |
+
+  - **Without taiwei_cui_075:** v2f +1.88 / +3.62 / +4.16; v2b against cand +2.63 / +5.37 / +6.68; v2b 3e-4 against
+    frozen −0.89.
+  - **Reading:** lifting linked groups toward their partners costs material pairs (+7 to +18 ER_m) and does not buy
+    long-range against frozen. Raising λ makes it worse.
+- **Carry (281aa4d, against frozen: long-range change < 0, ΔS ≤ +0.5, not blocked): no liftfc arm is eligible.**
+  - The closest, v2b 3e-4, has ΔS +0.67 and long-range +2.03 against frozen.
+  - The symmetric arms were not eligible either (e4c8d10), nor were the lit arms.
+  - **The exploratory carry is empty:** nothing is carried, and no softlink60.json or val ready file is written.
+- **Outputs (eval/liftfc12/, SHA-256):**
+  - results.json f7a45ad52d2703b6f3517b74b036df5a0b80464987c0feee502681dc8c7a4ff8
+  - rows.json 9409cac0a3f9fb22d36069d1f85df20b04bf85692e0c79469c55039b84317c75
+  - tables.md 07cc0006a76fdacf1d69f5da66e6bce5e6b4d60402ee61cda08f58193d04ace3
