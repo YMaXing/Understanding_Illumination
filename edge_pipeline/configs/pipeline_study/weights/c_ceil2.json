@@ -1,0 +1,33 @@
+{
+ "id": "c_ceil2",
+ "arm": "c_ceil2",
+ "params": {
+  "relax_rule": "c_with_ceiling_contour_groove_fix",
+  "base_arm": "c_disc_conf",
+  "groove": "dense centre with class dark band, W <= 4 (finite, not censored), flank medians (t in [-12,-8], [8,12]) differ >= 0.1, on a lab_w40_g0 contour >= 10",
+  "groove_rule": "setting C on the flanks: P75(dark flank) >= P75(pool) - 0.2, median(bright flank) >= P95(pool) + 0.1, r >= 1.3; pool Rp 80, chi within 0.10 of the dark flank's mean chi, band corridor",
+  "vote": {
+   "setting": "C_w40_g0_v0.3_L10",
+   "L": 10,
+   "v": 0.3
+  },
+  "nodes": {
+   "dense_dir": "../codebase-contour/illumination_edge/outputs/ceiling_contour/dense",
+   "dense_manifest_sha256": "6eaf10ad56a2661d48ab465dd5deb569e19489dc5585bbcd3f3ff3c4b49257f9"
+  },
+  "subtraction": "illum2 = raw & ~(d(m1_cand | C2) <= 4); M2 = k(d(illum_cand)) > k(d(illum2)), exact distances; R = 0 on M2, else R_c",
+  "contour_vote_sha256": "4332438123fed279b4a9110d832ff7191284cf72fa5a74ecab3fc7fc476019fd",
+  "code": "illumination_edge/floor_run.py ceil2_map",
+  "inputs": {
+   "c_disc_conf": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_disc_conf/manifest.json",
+    "manifest_sha256": "f67c214a317c5ee13e43bb2b2a83ab918d7bea0d4b6d4d249fd0505df425d4eb"
+   }
+  },
+  "source": "METRICS.md 'Contour on d, round 5' (branch contour-on-d)"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_ceil2/manifest.json",
+  "manifest_sha256": ""
+ }
+}

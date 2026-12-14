@@ -1,0 +1,35 @@
+{
+ "id": "c_floor_q1_m01",
+ "arm": "c_floor",
+ "params": {
+  "relax_rule": "c_illumination_floor",
+  "base_arm": "c_disc_conf",
+  "q": 1,
+  "margin": 0.1,
+  "depth": {
+   "source": "<Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen/<stem>/<stem>_optimum.npz (x[0] = a)",
+   "rule": "P_{100-q}(opening(A)) - P_q(closing(A)), A = a * mean(isd), 9x9 ellipse, pixels not sky / saturated (c bundle masks)",
+   "solve_cap": 20000
+  },
+  "solve_cap": 20000,
+  "nodes": {
+   "dense_dir": "../codebase-contour/illumination_edge/outputs/ceiling_contour/dense",
+   "dense_manifest_sha256": "6eaf10ad56a2661d48ab465dd5deb569e19489dc5585bbcd3f3ff3c4b49257f9",
+   "rule": "k = 7 centres with 1 - w_c >= 0.5"
+  },
+  "step": "|median b over t in [6, 12] - median b over t in [-12, -6]| (edges.ceiling.point_levels profile; >= 3 valid samples per window)",
+  "zero_rule": "R_c = 0 within 5 px of nodes with step > depth + margin, strictly nearer them than the other nodes (exact distances, ties kept)",
+  "code": "illumination_edge/floor_run.py floor_map",
+  "inputs": {
+   "c_disc_conf": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_disc_conf/manifest.json",
+    "manifest_sha256": "f67c214a317c5ee13e43bb2b2a83ab918d7bea0d4b6d4d249fd0505df425d4eb"
+   }
+  },
+  "source": "METRICS.md 'Contour on d, round 5' (branch contour-on-d)"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_floor_q1_m01/manifest.json",
+  "manifest_sha256": ""
+ }
+}
