@@ -10361,3 +10361,16 @@ confirmation.
       interrupted.
     - The soft-link / lit-penalty batch's prompt had not arrived. If it arrives while cue60 runs, it goes next.
   - **Reading (mine), flagged:** exploreval is not in the owner's list, so it goes after these three.
+- **cue60 solved:** 15:40–16:19, clean commit f378890, unchanged file at every job. 77 / 77 new solves, 0 failed.
+
+  | Arm | completed | makespan | gap stops | median gap | max gap | above G |
+  |---|---|---|---|---|---|---|
+  | g, d_ceil_a470 (17 gated) | 17 / 17 | 8.7 min | 1 | 1.7e-2 | 0.082 | amir_adnan_096 |
+  | h, d_cont_L20 (60) | 60 / 60 | 20.4 min | 12 | 4.0e-3 | 0.083 | amir_adnan_096 |
+
+  - **40k continuations** (amir_adnan_096 in each arm; reading above):
+    - the 20k iterate equals the stored 20k solution to 4.7e-5 (g) and 7.5e-5 (h);
+    - the gap at 40k is 0.052 in both, still above G, as for arm d.
+  - **Every output's SHA-256** (327 files): `training/pipeline_study_sha/cue60.sha256`, whose own SHA-256 is
+    `7d45f7244ef91151ec3850b04534bb3c57cc16a09872367a04e8e0be82b5665f`.
+  - **Pending:** the soft-link / lit-penalty batch (prompt not yet arrived) and exploreval.
