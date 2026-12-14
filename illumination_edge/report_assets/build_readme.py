@@ -188,6 +188,28 @@ if vp.exists():
           "Stage 6 entry (87f7ae3), the diagnostics (d807f41) and the strength checks (64317e3); per-image S counted from rows.json equals the stored "
           f"per-image S; eligibility identical across arms; {len(d['mismatches'])} mismatches. Sources and SHA-256 in `sources/part_val_page.json`.", ""]
 
+# ---- per-image val exports and the region trade-off figure
+if (OUT / "sources" / "part_val_exports.json").exists():
+    L += ["### Per-image exports (val comparison page)", "",
+          "- `val_pairs_measure.py` (metrics env, run from codebase-pipeline/training with uv): re-runs the evaluator read-only on the "
+          "Stage 6 val solves (configuration 3, d, c) and keeps every pair's full record (‖Δ log R‖, ‖Δ log L‖, patch centres). Gate: E, ‖Δ log I‖, "
+          "split fraction and eligible / fail at τ 0.10 and 0.30 reproduce rows.json on all 5,667 pair × arm rows, else nothing is written. "
+          "Output `val_page/pairs_measured.json`.",
+          "- `val_exports.py` (da3): `val_page/per_image/<image>_row.jpg` (the page's row as one composite, numbers printed on it) and "
+          "`<image>_pairs.csv` (every annotated pair: type, patch centres, per arm call at τ* 0.30, R and L difference, stored relaxation "
+          "from the Stage 0 export, disagreement with configuration 3); `COLUMNS.md` defines the columns. 1,889 pairs over the 20 val images.", ""]
+if (OUT / "sources" / "part_region_tradeoff.json").exists():
+    L += ["## Region trade-off (report and email)", "",
+          "- `region_tradeoff_data.py` (metrics env): ΔS and Δlong-range against d with frozen regions, paired 95% CIs, for every region / "
+          "linking arm on the 12 screening images (twelve hard-link variants, four hard links with the lift-only merge guard, two symmetric soft "
+          "links, region candidate, candidate + linking), with pipeline_eval.paired on each stage's stored rows.json; on the 12 and on the 11 "
+          "without taiwei_cui_075. 52 checks against the stored rank / compare blocks pass. Extra eval folders (the re-issued lift-only soft-link "
+          "arms, once scored) are passed by name. Output `sources/region_tradeoff.json`.",
+          "- `region_tradeoff.py` (da3): `REG_tradeoff_12img` and `REG_tradeoff_12img_without_075` (slides and report): ΔS against Δlong-range, "
+          "error bars = paired CIs, shaded = the registered acceptance region (long-range improves, ΔS ≤ +0.5), numbered points with a key "
+          "of plain names. On the 12 no arm is inside; without 075, candidate + linking (Stage 4) is inside at point estimates "
+          "(+0.11, −3.05; information only).", ""]
+
 L += ["## Reproduce", "",
       "From `illumination_edge/report_assets/` (single process each; figures in the `da3` env, which has matplotlib and OpenCV; "
       "the calibration in the metrics env, numpy only):", "",
