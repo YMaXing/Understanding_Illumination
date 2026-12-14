@@ -14662,3 +14662,11 @@ separate held-out check, to be decided with Prof. Maxwell.
     (TEST20_NO_CAP_REFERENCE=1). No file of the 80 is moved or touched. The recorded cap_m1 gate must then read None.
 - **ready/test.json (owner):** configuration 3's test solves come first, because the mix's per-image scaling reads
   its optimum.
+- **Result: passes.** With the mask root pointed at an empty folder (it stayed empty), taiwei_cui_070's weights equal
+  the stored ones exactly (max |difference| 0) for configuration 3, c and d.
+  - The recorded cap_m1 gate reads None for c and d. frozen_m1 is True.
+  - verify passes. Its report is identical to the first validation's (4ced2bcd…).
+  - So the reference mask is a recorded replica gate only and does not affect the method. Test weights computed
+    without it are the same method as the 80's.
+  - Report: edge_pipeline/outputs/test20_validate_070_nocap/reports/nocap_compare.json, SHA-256
+    8957549ffc77084e815f4d2e65dc255ac0ced7423fb1602e0cf24c77d0e8f812.
