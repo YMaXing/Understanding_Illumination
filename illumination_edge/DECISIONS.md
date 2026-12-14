@@ -13861,3 +13861,45 @@ confirmation.
   `a67f9a0bba7819ce07c64c6bd204f24150297fb353e975793af595ff47bfd178`, tables.md
   `51ad36415c819c18795b12d0a4f1c6ec7cb287edd9f1ab9853e13cdbc1494e06`.
 - **Nothing adopted. Round stopped as registered.**
+
+## 2026-12-14: Contour on d, round 8: SAM 2.1 at each edge point's own two sides (c_samp) ranks edges (AUC 0.62–0.67) but every setting has a negative net (best −2.37 [−7.00, +1.89]); fails (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Contour on d, round 8", committed dac8acf before any labelled computation.
+  - **In-sample:** the design follows round 7's diagnostic on the same 60 train images.
+  - 039 (val) as development; the test split was never read. Cached SAM 2.1 maps; no GPU, no solve.
+  - Code: illumination_edge/samp_run.py.
+- **Checks:**
+  - **synthetic:** the side patches of a vertical two-label boundary give labels 2 / 1 with purity 1 and pass every
+    setting; a one-label map passes none;
+  - c's pair values equal the pre-screen's (max |diff| 0).
+- **Results** (all 60 train; sorted by net; "both" = base-plus and small agree; worst-case guard from c's graded solve):
+
+  | setting | caught m | lost i | net, points [95% CI] | AUC among relaxed (binary at at7) | arm − control caught m | Δ ER_i τ*, points | Δ shadow mean E, points | 039 |
+  |---|---|---|---|---|---|---|---|---|
+  | **o5 p5 π0.7 both** | 215 | 301 | **−2.37 [−7.00, +1.89]** | 0.667 [0.631, 0.700] | −304 | +11.9 [+8.7, +15.4] | +23.9 [+17.4, +31.1] | 5 / 25 |
+  | o5 p3 π0.7 both | 208 | 296 | −2.51 [−6.98, +1.72] | 0.662 | −307 | +11.6 | +23.5 | 5 / 25 |
+  | o5 p3 π0.9 both | 188 | 282 | −2.90 | 0.650 | −323 | +11.2 | +22.8 | 5 / 25 |
+  | … (8 "both" settings) | 136–215 | 247–301 | −2.37 to −3.99 | 0.62–0.67 | −304 to −340 | +9.8 to +11.9 | +20.2 to +23.9 | 5 / 25 |
+  | … (8 base-plus-alone settings) | 179–258 | 340–416 | −5.14 to −5.90 | 0.63–0.66 | −345 to −376 | +13.4 to +16.2 | +27.6 to +33.2 | 5 / 25 |
+
+  - **ΔAUC of the arm's relaxation against c:** −0.05 to −0.08 in every setting. The m false relaxation at c's i recall
+    is n/a: the arm never reaches c's i recall.
+  - **By scope (best setting):** the 42 −1.96, the 38 −3.52, α low +1.90, α mid +2.02, α high −8.47 [−16.38, −1.11].
+  - **039:** every setting un-relaxes 5 of its 25 failing m, with 0 of its 33 c-relaxed i lost.
+- **Bar: fails.**
+  - The AUC criterion holds (0.62–0.67 > 0.6), but no setting has net > 0.
+  - Every setting is also dominated by its level control (−300 to −376 m), and the worst-case guard estimates are large
+    (shadow failure +10 to +16 points, mean E +20 to +33 points).
+  - No code is written.
+- **Reading (not registered):**
+  - SAM 2.1 splits shadows from their lit surroundings often enough: 27% of shadow pairs' patches already fall in
+    different segments (round 7). c relaxes about twice as many i as m pairs (2,141 against 1,051), so each un-relaxed
+    edge point loses more shadow pairs than it catches material ones.
+  - Requiring both models to agree cuts the shadow loss by about a quarter (247–301 against 340–416), but not enough.
+  - The cue ranks edges, but at this base rate it cannot be used as a hard veto.
+- **Outputs** (illumination_edge/outputs/contour_on_d/round8/, git-ignored): results.json
+  `5fccc70362b6346ade74ab33869d2f1188681b7021e046eb553dab209622743a`, rows.json
+  `9d889f33bb803574fcc152d957d9e7eb6496705cd63803d644fc2712835a5747`, info.json
+  `ab843317d0cc64471e2b481dd11061a616b026f326eb2f0aee309712ab803a58`, tables.md
+  `6f850c3c50ffd131e96b0c0c4e9018c9db5e71c6d7d808cf6d917133c90a68b8`.
+- **Nothing adopted. Round stopped as registered.**
