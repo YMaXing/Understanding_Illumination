@@ -15335,3 +15335,42 @@ separate held-out check, to be decided with Prof. Maxwell.
     18:00.
 - **If they arrive later (my reading, by analogy with c_tex; the owner did not say):** built and scored as exploratory,
   outside the pooled selection. The owner may say otherwise.
+
+## 2026-12-14: Pipeline study, c_fuse_q02 / q05 / q10 registered as exploratory arms under the pooled rule; test readiness listed, not built (owner; REGISTRATION, before the merge, export, build or any grade; under 196a811 and 281aa4d; branch pipeline-study)
+
+- **Source:** contour-on-d 3160cd0 (round 9, registered 37f6a00).
+- **Definition:** cue fusion on arm c.
+  - 13 label-free features at c-relaxed k = 7 centres: c's relaxation, cone angle, soft step, confidence, step, α, SAM
+    2.1 base-plus and small "different" and purity, texture distance and abstention, and the ceiling call.
+  - A depth-3 gradient-boosted-tree P(material).
+  - R_c is set to 0 within 5 px of centres with P ≥ t_q, strictly nearer them than the other centres (exact distances).
+  - **Thresholds:** q02 0.8259, q05 0.6454, q10 0.4792. They lose 2 / 5 / 10 % of c-relaxed shadow pairs out of fold.
+- **Files (SHA-256):**
+  - configurations: c_fuse_q02.json 23f9506b…, c_fuse_q05.json 4676b377…, c_fuse_q10.json f4d76797…;
+  - models: fold0 38060e00…, fold1 15fbcb2e…, fold2 24cc0fc2…, fold3 70857b37…, fold4 e27792d4…, all60 b8f2b918…;
+    folds.json 0e235287…;
+  - code: fuse_run.py cf93bc26…, pipeline_weight_contour_d.py 39955ad9….
+  - The contour session's verify: pair values exact on the 60 train images (fold models) and on 039 (all60). verify.json
+    q02 25df6fb9…, q05 815a901e…, q10 88333ed5….
+- **Owner's notes:**
+  - **The feature set was chosen on the same 60 train images** (rounds 4–8). Cross-validation guards the model's fit,
+    not the choice of features.
+  - **Which model each image uses:** a train image uses its own fold's model (out of fold). A val image uses the all-60
+    refit, so val is out of sample for the model, but not for the feature choice.
+- **The screen (contour session, train, against c):** net +6.68 / +11.07 / +14.22. It beats the level controls by +125 /
+  +149 / +161 m. On the worst-case shadow guard, only q02 stays inside 0.5 points.
+- **Status:** three exploratory arms, eligible for the pooled train + val final-candidate rule (196a811). They join the
+  18:00 rule if their pooled solves are complete by then (281aa4d).
+- **Build:**
+  - merge 3160cd0; export the three arms on all 80;
+  - verify on train against round 9; register; pin;
+  - bundles c_fuse_q0X.g_none.r_frozen for the 60 train and 20 val images;
+  - **ready/cfuse.json, in the order q02, q05, q10.** Stage 1 first derivative, cap 20k, continued to 40k above G.
+- **Inputs for the 80, checked present:** SAM 2.1 base-plus (prep-8a phase8j/sam_bplus) and small (phase8i/sam) for
+  all 80; setting C's mask and the dense centres for all 80.
+- **Scoring when solved, as c_ceil (95fef91):** against c and configuration 3, pooled 79 and per split, with the
+  ER_i / ER_m split, the headline errors, and the guards and tolerance rule. The partial-relaxation share is beside it.
+- **Test readiness (owner): listed, not built.**
+  - The exporter's needs on the 20 test images beyond the existing front end, with a GPU prompt for the SAM 2.1 runs
+    under the override.
+  - **c_fuse test bundles are built only if a c_fuse arm is the final candidate.**
