@@ -7349,3 +7349,62 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   relaxed pairs is > 0.6.
 - If it passes, code is written for up to two passing settings, the best two by net (arm ids c_samp_<setting>), and the
   round stops.
+
+## Contour on d, round 9: cue fusion in a small classifier (c_fuse) (owner; registered 2026-12-14, before any labelled computation of this round)
+
+- **In-sample (owner, registered):** the feature set follows this weekend's rounds (4–8) on the same 60 train images.
+  The cross-validation below guards the model's fit, not the choice of features.
+- **Where:** branch contour-on-d, after 1ab0b0a. Code: illumination_edge/fuse_run.py (log_chromaticity env). Outputs:
+  illumination_edge/outputs/contour_on_d/round9/.
+- **Splits:** train labels only (60 images); acharya_mrudula_039 (val) as development (one count); the test split is
+  never read.
+- No GPU. OpenCV + numpy on image data. At most 4 workers. Hard stop 12:30. Nothing adopted.
+- **Models:** the project's numpy implementations in edge_pipeline/edge_pipeline/shadow_score.py, unchanged.
+  - logistic regression (cues.fit_logistic, L2, C 1; standardised features, NaN at 0 after standardising);
+  - gradient-boosted trees (fit_gbt: depth 3, 100 trees, learning rate 0.1, min leaf 20, λ 1, 32 quantile bins; NaN set
+    to the training median).
+  - scikit-learn is not installed in any project env.
+
+### Units and features
+
+- **Training units:** the annotated i and m pairs that c relaxes (≥ 0.5; 2,141 i, 1,051 m), at x = at7 with the k = 7
+  e_angle there.
+- **Map units:** the k = 7 edge centres (dense/, manifest-checked) with c's relaxation ≥ 0.5, with their stored angle.
+- **Features at a point** (all label-free):
+  1. c's relaxation 1 − w_c at the point;
+  2. cone alignment: the angle (degrees) between the k = 7 log-gradient vector v and the unit map ISD n,
+     atan2(‖v − (v·n)n‖, |v·n|);
+  3. soft-step strength: s_soft (w 0.10) from soft_step_conf/maps;
+  4. confidence factor: R_c / k(d(x, raw step)), with k the band kernel and exact distances (NaN where k = 0). It is
+     1 − c_spread wherever the raw step is within reach;
+  5. step magnitude: round 5's flank step |median b[6, 12] − median b[−12, −6]| (NaN when a window has < 3 valid
+     samples);
+  6. image α (α_map);
+  7–10. SAM, round 8's side patches at offset 5, patch 5: different majority label for base-plus and for small (0 / 1),
+     and the smaller side purity for each;
+  11–12. texture: round 6's D at window 7, offset 3, and its abstain flag;
+  13. ceiling contour call: a pixel of setting C's voted mask within 2 px.
+
+### Cross-validation and the arm
+
+- **Folds:** 5 folds by image, from a numpy default_rng(0) permutation of the sorted train stems (12 images each).
+- **Out-of-fold P(material)** for every training unit and every map unit of a train image comes from the model fitted on
+  the other four folds.
+- **Reported:** pooled out-of-fold AUC (m vs i) for each model, with an image-bootstrap CI (predictions fixed).
+- **The arm uses the model with the higher pooled out-of-fold AUC** (ties: logistic).
+- **Thresholds:** t_q = the (1 − q) quantile of out-of-fold P over the relaxed i pairs, so a share q of relaxed shadow
+  pairs score ≥ t_q. q ∈ {2%, 5%, 10%}; ids c_fuse_q02, q05, q10. The realised lost i is reported.
+- **Rule:** un-relax map units with P(material) ≥ t_q. R_c = 0 within 5 px, strictly nearer them than the other units
+  (exact distances; as rounds 5–8).
+- **For val / test** the model is refit on all 60 train images; 039 uses that refit. t_q stays as set above.
+
+### Readouts and bar
+
+- **Per setting:**
+  - as round 8: caught m, lost i, net with CI, AUC and ΔAUC, m false relaxation at c's i recall, the level control,
+    scopes and α terciles;
+  - round 8's worst-case shadow-guard estimate;
+  - 039's failing m caught.
+- **Bar:** the best setting by all-60 net passes if its net is > 0, its lower CI bound is > −0.5 points, and the arm
+  model's pooled out-of-fold AUC is > 0.75.
+  - If it passes, the rule and code are written (arm c_fuse_<q>), and the round stops.
