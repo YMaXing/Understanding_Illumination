@@ -14711,3 +14711,54 @@ separate held-out check, to be decided with Prof. Maxwell.
   - Every result is also reported without taiwei_cui_075 (information).
 - **Carry decision: HELD (owner)** until the re-issued lift-only arms are scored, or the owner says. The eligibility
   of each scored arm is reported; nothing is carried and no softlink60.json is written.
+
+## 2026-12-13: Pipeline study, soft-link (symmetric) and lit scores on the 12: every scored arm raises S; none is point-eligible; carry still held (RESULT, in-sample screen; under 4fe9431; branch pipeline-study)
+
+- **Eval:** pipeline_eval.py on screen12, stage kind weights, against configuration 3's 20k snapshot. No panels. The
+  stages are softlink12 and lit12. No arm is blocked by a guard or the tolerance rule; no zero-margin flags.
+- **S on the 12:**
+  - configuration 3: 32.75;
+  - d frozen: 27.31;
+  - d cand: 24.31.
+- **Symmetric soft link** (points; paired 95% CI):
+
+  | arm | against | ΔS | ΔER_i | ΔER_m | Δlong-range | Δ mean E i |
+  |---|---|---|---|---|---|---|
+  | sl_v2f_sym_l1e-3 (S 30.94) | its base = d frozen | +3.63 [−1.53, +7.43] | −1.01 [−3.06, +0.63] | +8.27 [−2.47, +16.62] | −4.05 [−9.76, +2.08] | −0.71 [−1.30, −0.23] |
+  | sl_v2b_sym_l1e-3 (S 29.73) | its base = d cand | +5.42 [+2.87, +7.71] | −0.81 [−3.66, +1.48] | +11.65 [+7.77, +15.31] | −9.46 [−15.11, −4.52] | −1.04 [−1.95, −0.20] |
+  | sl_v2b_sym_l1e-3 | d frozen | +2.41 [−1.50, +5.65] | −0.81 | +5.64 | −5.41 [−10.90, −0.63] | −0.70 |
+
+  - **Without taiwei_cui_075:** v2f +1.67 [−3.29, +4.28]; v2b +5.52 [+2.40, +8.02] against its base, and +1.99
+    [−2.41, +5.87] against frozen.
+  - **The 42 / the 38:** v2f +5.71 / −5.45; v2b against its base +6.64 / +1.84.
+  - **Reading:** like the hard merges they approximate, both improve long-range and the shadow mean E, and both cost
+    material pairs. v2b costs more than its cand base gains over frozen.
+  - **Registered eligibility (against frozen: long-range change < 0, ΔS ≤ +0.5, not blocked): neither is eligible.**
+    Long-range improves, but ΔS is +3.63 and +2.41.
+- **Lit penalty against d frozen:**
+
+  | arm | S | ΔS | ΔER_i | ΔER_m | Δlong-range | Δ mean E i |
+  |---|---|---|---|---|---|---|
+  | lit_p95_m0.1_l0.3 | 28.17 | +0.85 [−1.70, +3.78] | +0.20 | +1.50 | −0.68 | +0.57 [+0.02, +1.03] |
+  | lit_p95_m0.1_l1 | 29.12 | +1.81 [−0.85, +4.50] | +0.61 | +3.01 | 0.00 | +0.76 [+0.16, +1.25] |
+  | lit_p95_m0.1_l3 | 29.12 | +1.81 [−0.85, +4.50] | +0.61 | +3.01 | 0.00 | +0.76 [+0.16, +1.26] |
+  | lit_p95_m0.2_l0.3 | 28.15 | +0.84 [−1.47, +3.70] | −0.20 | +1.88 | 0.00 | +0.19 [−0.27, +0.57] |
+  | lit_p95_m0.2_l1 | 28.82 | +1.50 [−1.02, +4.46] | 0.00 | +3.01 | −0.68 | +0.34 [−0.12, +0.72] |
+  | lit_p95_m0.2_l3 | 28.82 | +1.50 [−1.02, +4.46] | 0.00 | +3.01 | −0.68 | +0.34 [−0.12, +0.72] |
+
+  - **λ 1 and λ 3 give the same pass/fail on every pair at τ\*,** at each margin. They are distinct solves (different
+    optima and E).
+  - **Without taiwei_cui_075:** +1.31 to +1.96.
+  - **The 38:** −1.82 (m 0.1) and −0.69 / +0.22 (m 0.2). **The 42:** +1.05 to +2.93.
+  - **Registered eligibility (on frozen regions: ΔS < 0 against arm d, not blocked): none is eligible.** Every
+    setting raises S, mostly through material pairs (+1.5 to +3.0). The shadow mean E rises at margin 0.1.
+- **Excluded, as registered:** the six lift-only arms (unconverged).
+- **Carry: HELD (owner).** No scored arm would be eligible. The decision waits for the re-issued lift-only arms, or the
+  owner.
+- **Outputs (SHA-256):**
+  - eval/softlink12: results.json a90490d2e05df138a78da613350b638082e85b18430c2c239ae1dcadfe6b0a96, rows.json
+    864f112d084de659eaa0e473cabab6519171e72706c7f2a89206cb86835dbd16, tables.md
+    7613e73bce7d7fb4abdb42110a922e65ec8e80a3bf6d38abf8d954372ed529fb;
+  - eval/lit12: results.json ac4e71b6749eee1db431e54e5c04f8805458473dae38431abaf61a905974c094, rows.json
+    d1e425a3bdef88d36025ad0e039d941c934d2b7e8c86cfee37fee730648097ae, tables.md
+    618484fe6b0352465df10a5e93a83af496b8aa116c27dcef8aff285bc3d497d3.
