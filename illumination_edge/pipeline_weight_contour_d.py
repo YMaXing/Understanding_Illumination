@@ -19,6 +19,8 @@ Arms (R = the relaxation map before shaping; weight = configuration 3's shaping,
   d_ratio_lo08 local contour ratio test: crossings of d-relaxed curves with material boundaries (round 1) whose
                3-channel log-step difference delta > 0.8 un-relax the curve's nodes within 15 px of the crossing
                (5 px attribution, exact distances)
+  c_ceil       c + ceiling contour: R = R_c, 0 where R_b - R_f > 1e-6 (every image)
+  c_lvl        level control of c_ceil: w = w_c^p (p 0.6522) on every image
 Without --out, export writes to edge_pipeline/outputs/pipeline_study/weights/<arm>/ and refuses if that folder lies in
 another worktree (a symlinked read-only input).
 """
@@ -43,7 +45,7 @@ import contour_vote as CV  # noqa: E402
 import pipeline_bundles as PB  # noqa: E402
 from edge_pipeline import weight_export as WE  # noqa: E402
 
-ARMS = ("d_ceil_a470", "d_cont_L20", "d_lvl_g", "d_lvl_h", "d_ratio_lo08")
+ARMS = ("d_ceil_a470", "d_cont_L20", "d_lvl_g", "d_lvl_h", "d_ratio_lo08", "c_ceil", "c_lvl")
 CONTOUR_VOTE_SHA = "4332438123fed279b4a9110d832ff7191284cf72fa5a74ecab3fc7fc476019fd"   # ceiling-contour b95ffba, unchanged
 
 
@@ -64,10 +66,14 @@ def arm_R_checked(arm, stem):
 
 
 def R_ceil_alpha(stem, p):
-    Rd = arm_R_checked("d_soft_conf", stem)
-    a = json.loads((C.CODEBASE / p["alpha_source"]).read_text())[stem]["alpha_map"]
-    if not a <= p["alpha_gate_deg"]:
-        return Rd, dict(alpha_map=a, gated=False, removed_px=0)
+    """Base arm (d unless params.base_arm) with R = 0 where R_b - R_f > eps; on images with alpha_map <= the gate, or on
+    every image when alpha_gate_deg is None."""
+    Rd = arm_R_checked(p.get("base_arm", "d_soft_conf"), stem)
+    a = None
+    if p.get("alpha_gate_deg") is not None:
+        a = json.loads((C.CODEBASE / p["alpha_source"]).read_text())[stem]["alpha_map"]
+        if not a <= p["alpha_gate_deg"]:
+            return Rd, dict(alpha_map=a, gated=False, removed_px=0)
     Rb, Rf = arm_R_checked("b_disc_cand", stem), arm_R_checked("f_cand_ceiling", stem)
     M = (Rb.astype(np.float64) - Rf.astype(np.float64)) > p["eps"]
     return np.where(M, np.float32(0), Rd).astype(Rd.dtype), dict(alpha_map=a, gated=True, removed_px=int(M.sum()))
@@ -129,8 +135,9 @@ def R_cont(stem, p):
 
 
 def R_level(stem, p):
-    """Level control: w = w_d^p on the arm's images (R_c = (1 - w_d^p) / 0.95), R_d elsewhere."""
-    Rd = arm_R_checked("d_soft_conf", stem)
+    """Level control: w = w_base^p on the arm's images (R = (1 - w^p) / 0.95), R_base elsewhere (base d unless
+    params.base_arm)."""
+    Rd = arm_R_checked(p.get("base_arm", "d_soft_conf"), stem)
     if p.get("alpha_gate_deg") is not None:
         a = json.loads((C.CODEBASE / p["alpha_source"]).read_text())[stem]["alpha_map"]
         if not a <= p["alpha_gate_deg"]:
@@ -165,7 +172,7 @@ def R_ratio_local(stem, p):
 
 
 FN = {"d_ceil_a470": R_ceil_alpha, "d_cont_L20": R_cont, "d_lvl_g": R_level, "d_lvl_h": R_level,
-      "d_ratio_lo08": R_ratio_local}
+      "d_ratio_lo08": R_ratio_local, "c_ceil": R_ceil_alpha, "c_lvl": R_level}
 
 
 def one(job):
@@ -231,7 +238,20 @@ def verify(arm, out):
         R = np.load(d / f"{s}.npz")["R"]
         Rd = np.load(X.PB.OUTW / "d_soft_conf" / f"{s}.npz")["R"]
         rowsK = rows2
-        if arm in ("d_lvl_g", "d_lvl_h"):
+        if arm in ("c_ceil", "c_lvl"):
+            res4 = json.loads((X.OUT4 / "cceil.json").read_text())
+            rows4 = {(q["image"], q["id"]): q for q in json.loads((X.OUT4 / "cceil_rows.json").read_text())}
+            Rc = np.load(X.PB.OUTW / "c_disc_conf" / f"{s}.npz")["R"]
+            if arm == "c_ceil":
+                Rb = np.load(X.PB.OUTW / "b_disc_cand" / f"{s}.npz")["R"]
+                Rf = np.load(X.PB.OUTW / "f_cand_ceiling" / f"{s}.npz")["R"]
+                ref = np.where((Rb.astype(np.float64) - Rf.astype(np.float64)) > 1e-6, np.float32(0), Rc)
+                key = "cf"
+            else:
+                ref = X.control_R(Rc, res4["p"]["p"])
+                key = "ctl"
+            rowsK = {k_: dict(v={key: q[key]}, d=q["d"]) for k_, q in rows4.items()}
+        elif arm in ("d_lvl_g", "d_lvl_h"):
             P = res3["p_g" if arm == "d_lvl_g" else "p_h"]["p"]
             on = arm == "d_lvl_h" or al[s] <= 4.70
             ref = X.control_R(Rd, P) if on else Rd
