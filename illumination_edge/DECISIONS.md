@@ -15642,3 +15642,56 @@ separate held-out check, to be decided with Prof. Maxwell.
   - It runs the PNGs, then both SAM models on the 20 test images under the override, on CPU with 8 threads, for
     consistency with the cache. CUDA was not checked for equality.
   - Outputs go to pipeline_study/test20_sam/. A record goes to manifests/test20_sam.json.
+
+## 2026-12-14: Pipeline study, c_fuse at the optimum (pooled 79 and per split): every setting lowers S against c on the pooled set and on val without 084; q02 passes every guard; q05 and q10 are blocked by the shadow mean E (RESULT; development; nothing decided here; under d33241c; branch pipeline-study)
+
+- **Solves:** 240 / 240, no failures.
+  - Each setting stopped above G on the same 6 images (acharya_mrudula_094, adke_neel_026, amir_adnan_096,
+    baskar_akilan_004, baskar_akilan_005, visaria_keval_018). All 18 were continued to 40k.
+  - At 40k, 094 and 096 stay above G (0.052–0.053), as for every arm.
+- **Eval:** as c_ceil (20158c6). Stages cfuse_train and cfuse_val (weights; --allow-mixed-cap), pooled with
+  cceil_pool.py --prefix cfuse (pipeline_eval's own scope_block and paired code). Pair relaxations from cceil_relax.py
+  --arms (train and val only).
+- **S:**
+
+  | scope | configuration 3 | c | q02 | q05 | q10 |
+  |---|---|---|---|---|---|
+  | pooled 79 | 36.39 | 34.04 | **33.62** (not blocked) | 33.13 (blocked: mean E i) | 33.15 (blocked: mean E i) |
+  | train 60 | 36.84 | 33.94 | 33.62 | 33.10 | 32.98 |
+  | val without 084 | 34.34 | 34.18 | 33.38 | 33.04 | 33.67 |
+  | val 20 (084 beside) | 35.27 | 34.99 | 34.31 | 34.11 | 34.72 |
+
+- **Paired ΔS** (points, 95% CI; ΔER_i / ΔER_m):
+
+  | pair | pooled 79 | train 60 | val without 084 |
+  |---|---|---|---|
+  | q02 − c | −0.42 [−0.95, +0.17] (+0.52 / −1.36) | −0.32 [−0.94, +0.30] | −0.80 [−1.91, +0.14] (+0.43 / −2.04) |
+  | q05 − c | **−0.91 [−1.58, −0.23]** (+0.40 / −2.22) | −0.84 [−1.63, −0.06] | −1.14 [−2.57, +0.24] (+0.43 / −2.71) |
+  | q10 − c | **−0.90 [−1.72, −0.05]** (+0.88 / −2.68) | −0.96 [−1.89, −0.03] | −0.51 [−2.55, +1.62] (+2.15 / −3.17) |
+  | q02 − configuration 3 | −2.77 [−4.26, −1.38] | −3.22 [−5.01, −1.62] | −0.96 [−3.05, +0.80] |
+  | q05 − configuration 3 | −3.26 [−4.80, −1.86] | −3.74 [−5.65, −2.06] | −1.30 [−3.56, +0.45] |
+  | q10 − configuration 3 | −3.25 [−4.91, −1.70] | −3.86 [−5.91, −2.10] | −0.67 [−3.38, +1.67] |
+
+  - **Val 20 against c:** q02 −0.67, q05 −0.88, q10 −0.27.
+  - **Pooled, the 42 / the 38 against c:** q02 −0.28 / −0.72; q05 −0.73 / −1.33; q10 −0.43 / −1.90.
+  - **First on val:** unlike c_ceil and c_lvl, every setting lowers S against c on val without 084. The gain is
+    material pairs, with ER_i nearly unchanged at q02 and q05; q10 starts losing shadows on val (+2.15).
+- **Guards against configuration 3 (pooled 79):**
+  - q02 passes every guard and the tolerance rule.
+  - q05 and q10 are blocked by the shadow mean E. Their Δ mean E i against c is +0.42 [−0.11, +1.03] and +1.00
+    [+0.31, +1.77]; against configuration 3, +1.83 and +2.41.
+  - On val without 084, c and all three settings carry c's long-range mean E flag (meanE_d_R). On val 20, q02 is the
+    only one with no flag.
+- **Shadow pairs relaxed only 0.5–0.9** (pooled; share, its failure rate): c 25.7 %, 33.4 %; q02 25.4 %, 34.6 %; q05
+  25.1 %, 33.7 %; q10 24.6 %, 34.4 %. c_fuse barely changes c's relaxation profile; it un-relaxes selected nodes.
+- **Reading (information):**
+  - c_fuse is the first exploratory arm whose gain over c shows on val without 084 as well as on train, with the CI
+    excluding 0 on the pooled 79 at q05 and q10.
+  - Val is out of sample for its model (all60) but not for its feature choice. The pooled rule at 18:00 decides,
+    under its guards.
+- **Outputs (SHA-256):**
+  - eval/cfuse/: results.json 08cfe69f6dc24a44180cd3b92b0b6bf16edf16721fa794c6c96d1860d5449396, tables.md
+    b58ec043238dd93a32d046340f210160c812a353b9877b2498cc47ecc7dda2ea, pair_relax.json
+    fae295132db4d238fef1091656d7ebfc4bf20a82b50ca9b7bdab9db447bd189b;
+  - eval/cfuse_train/: results 7060b784…, rows 3a222417…, tables ca8267b6…;
+  - eval/cfuse_val/: results 69c91ab7…, rows ec6becd8…, tables 04f06156….
