@@ -10395,3 +10395,18 @@ confirmation.
     - Otherwise d + mix on test is not solvable as specified: it is stopped and reported, not improvised.
   - **The usual checks apply** (bundles, flags, manifests, coverage, geometry, R < R_PAD), and the withdrawal guard
     before each job.
+- **Amendment 16 (owner, 2026-12-13 ~18:20; queue order from now; no labelled metric at any step):**
+  1. linkfix12 (done, 4a5648e);
+  2. the soft-link + lit batch (running from ../codebase-softlink since 16:41);
+  3. cue60;
+  4. the test front-end prompt the evaluation session will send;
+  5. `ready/test.json`.
+  - **cue60 means the rewritten file:** `ready/cue60.json`, SHA-256
+    `288318c955ecf27451968bda345eeb28bd6c425ecf3a38b51ccf717b0f23c2e5`, written 16:23. That SHA-256 is in the CPU
+    session's committed DECISIONS.md (pipeline-study a2970a7).
+    - It marks g and h as already solved (the previous file ec77ee24, now `ready/cue60_round2_ec77ee24.json`).
+    - It adds d_lvl_g (17 gated), d_lvl_h (60) and d_ratio_lo08 (60): 137 new solves, with the same 40k stability
+      rule.
+  - **Reading (mine), flagged:** exploreval (amendment 13) is not in this order, and the CPU session's end-of-study
+    protocol (196a811) released it as development. It is kept waiting and is not solved ahead of the listed jobs.
+    If it appears, it is reported and held for the owner's word on where it goes.
