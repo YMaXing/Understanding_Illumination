@@ -14546,3 +14546,18 @@ separate held-out check, to be decided with Prof. Maxwell.
     source maps.
 - **Test bundles:** configuration 3, d, c, d + mix and the region candidate. The final candidate's bundles follow once
   it is fixed.
+- **Override mechanism (logged as the owner asked):** edge_pipeline/edge_pipeline/test_override.py (SHA-256
+  c7c6d2a80bf3b4da722ffd784e06a40998d03ca16610b58ce369ffb54cef02fc).
+  - **Where it plugs in:** used by both split guards (edge_pipeline/sources.py and training/common.py
+    assert_allowed). allowed(), admit_rows() and training's stems("test") are unchanged and still refuse.
+  - **Flag:** environment variable PIPELINE_TEST_FRONTEND set to the exact-set token, which is the SHA-256 of the
+    sorted 20 test stems joined by newlines:
+    c730eb88f70c0a9429c5e1b528083f9b7abfdbbedbd954df10a4169ced6a57a6.
+    - With any other value, or none, test stems are refused as before.
+  - **Annotation refusal:** the first admission installs a process-wide audit hook. It refuses any open, listdir or
+    scandir under metrics/annotations, and any subprocess whose arguments mention annotations, such as git show
+    annotations-v1.1. Audit hooks cannot be removed.
+  - **Tested:** refused without the flag and with a wrong token; admitted with the token by both guards; train still
+    admitted; annotation open, listdir and git show refused.
+  - **The 20 test stems:** acharya_mrudula_016, 034, 063, 075; adke_neel_006, 007, 052; amir_adnan_006, 016, 026,
+    044; baskar_akilan_052, 058; gade_surabhi_018, 022, 026, 035; taiwei_cui_092; visaria_keval_020, 042.

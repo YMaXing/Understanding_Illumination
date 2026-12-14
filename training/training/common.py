@@ -58,6 +58,11 @@ def assert_allowed(stem: str) -> None:
     if r is None:
         raise KeyError(f"{stem} is not in split100.json")
     if r["split"] == "test":
+        spec = importlib.util.spec_from_file_location("_test_override", EDGE / "edge_pipeline" / "test_override.py")
+        _TO = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_TO)         # owner-approved narrow override (DECISIONS 2026-12-13); image-only
+        if _TO.admits(stem):
+            return
         raise SplitRefused(f"{stem} is in the test split: refused (training layer)")
 
 

@@ -50,6 +50,9 @@ def split_of(stem: str) -> str:
 
 def assert_allowed(stem: str) -> None:
     if split_of(stem) == "test":
+        from . import test_override as _TO      # owner-approved narrow override (DECISIONS 2026-12-13); image-only
+        if _TO.admits(stem):
+            return
         raise SplitExcludedError(f"{stem} is in the network test split; excluded from every phase (ruling 5)")
 
 
