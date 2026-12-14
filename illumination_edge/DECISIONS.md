@@ -14896,3 +14896,34 @@ separate held-out check, to be decided with Prof. Maxwell.
   - solves above G are continued to 40k into runs/c_ceil.g_none.r_frozen.cap40k;
   - queue: after the test front end (owner).
 - **c_lvl:** not built (flagged in 23ca857).
+
+## 2026-12-13: Pipeline study, c_ceil and c_lvl as exploratory arms; partial-relaxation readout added; cceil.json to carry both, c_ceil first (owner; REGISTRATION, before c_lvl is built and before any grade of either; amends 23ca857 / 490393b; branch pipeline-study)
+
+- **Arms (owner):** c_ceil and c_lvl, the contour session's hand-off (a0e59d1). Both are exploratory and eligible for
+  the pooled train + val final-candidate rule (196a811).
+  - **c_ceil:** as pinned in 23ca857 and built in c631ee8 (manifest b7aa5419…).
+  - **c_lvl** (c_lvl.json dcb910fc2b7514bf7f41ff876196c96717d83b343f0d887d28e5088b68a94182): w = w_c^p with
+    p = 0.6521999335231207, on every image. As R: (1 − w_c^p) / 0.95, float64 → float32.
+    - It is c_ceil's level control, matched on c_ceil's 80 lost shadow pairs on train.
+    - The contour session's train verify: bit-equal to control_R, with pair values within 7.6e-8 of the analytic
+      1 − (1 − r_c)^p (verify.json 8f05b4a2…).
+- **Owner's note:** at pair level c_lvl was favoured: it catches 90 more material pairs than c_ceil at the same 80 lost
+  shadow pairs. But uniform weakening creates partial relaxations, and those fail more at the solve (strength checks
+  64317e3 on d: 33 % at 0.5–0.8 against 6 % at ≥ 0.9). **The solve decides.**
+- **Build, as c_ceil:** export c_lvl (all 80), verify on train against round 4, register, pin, then bundles
+  c_lvl.g_none.r_frozen for the 60 train and 20 val images.
+- **ready/cceil.json is replaced by one carrying both arms, c_ceil first.**
+  - The file written in c631ee8 (2ff93bda…, c_ceil only) is kept unchanged as ready/cceil_v1_2ff93bda.json.
+  - No c_ceil solve existed when it was replaced.
+- **Evaluation when solved (each arm):**
+  - against c and against configuration 3, pooled (79: 60 train + 19 val without 084) and per split (train 60; val
+    without 084, with 084 beside);
+  - ΔS with paired 95% CI, the ER_i / ER_m split, the headline errors, and the guards and tolerance rule (stage kind
+    weights);
+  - **the share of shadow pairs relaxed only 0.5–0.9 (owner):** among eligible i pairs at τ\*, the share whose pair
+    relaxation lies in [0.5, 0.9).
+    - It is read for c_ceil, c_lvl, c and configuration 3. The pair relaxation is the maximum over the pair's band of
+      1 − w(R), as every pair readout.
+    - Each share's failure rate is beside it, pooled and per split.
+    - These readouts use the pair bands (annotations) on train and val only, never on test.
+- **Selection:** nothing is decided at evaluation. Both arms join the pooled rule on Monday.
