@@ -12330,3 +12330,111 @@ confirmation.
   results entry; for the concentration outputs see the entry above (concentration.md 360332cd…, concentration.json
   ae998750…).
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Material term B2, groupings pinned before solving (owner; DIAGNOSTIC ONLY; val; information only; branch report-assets)
+
+- **Scope:** linking across thin boundaries on amir_adnan_023 and adke_neel_083 (val), solved for configuration 3 and d.
+  - Nothing adopted: no method, METRICS.md or registered number changes.
+  - Scripts are illumination_edge/report_assets/mt_b_regions.py, mt_b_variants.py, mt_b_tiles.py and mt_b_jobs.py,
+    all uncommitted.
+  - Outputs go to <Project>/report_assets/review/material_term/.
+- **Linking test:** regions_v5.ratio_link on configuration 3's own regions. Configuration 3 itself applies no linking.
+  - Candidates are every pair of linkable S1 units in the image: area ≥ 0.0005·H·W, core pixels, finite texture
+    energy. There is no adjacency rule and no distance cap.
+  - ×k scales τ_c, δ_link and the same-light tolerance together.
+- **Owner choices:**
+  - Bridge reading "u". For region pairs that are not 4-adjacent and have a gap < w px, a direct region link is added
+    when the unit test passes at ×1 (min unit d ≤ 1) between their linkable units. This drops only the average-linkage
+    condition; the material-boundary guard still applies.
+  - On amir_adnan_023, u3 groups exactly like ×1, so it is solved once (as k1).
+  - Stairs oracle: the 93 tread / riser regions (≥ 50 % stair pixels) in one group. The 11 rail-class regions
+    (≥ 30 % rail-mask pixels) are left out. The earlier stairs oracle's 99 regions included 6 of them.
+- **adke_neel_083 oracle (owner's tile sets).** Region ids are configuration 3's S2 regions, which equal its groups.
+  - slab = region 1, and region 5 minus its paver piece.
+  - light = regions 56, 71.
+  - dark = regions 19, 33, 49, 72, 90, 92, 119, 126, 129, 138, 152, and region 5's paver piece.
+  - Region 5's paver piece = its pixels outside the slab polygon (mt_b_regions.SLAB_083) inside x 357–586,
+    y 471–668: 20,809 px, the shaded paver between 49 and 72.
+  - Seam regions 87 and 55 stay out.
+- **Pixel-level oracle map, core erosion k ∈ {0, 3, 6}.**
+  - Each member (each listed region; region 5's slab part and its paver piece separately) is eroded by k px: pixels
+    whose Euclidean distance to the member's outside is > k.
+  - Core pixels take the set's new group id (161 slab, 162 light, 163 dark). Every other pixel keeps its stored group.
+  - The eligible mask is unchanged.
+  - Core pixels slab / light / dark: k 0 401,273 / 71,103 / 238,681; k 3 390,234 / 65,377 / 215,334; k 6
+    377,991 / 59,694 / 193,239.
+- **Group maps** (SHA-256 of the int64 (H, W) array as mt_common.sha_arr: bytes + dtype + shape; groups in brackets):
+  - amir_adnan_023:
+    - stored e09e8727d0bb1858e71ea9090ab3ca97c72d7d69a0ec73a0f36e31cbe9681f88 (352)
+    - k1 895d1896fb312300b1f4a6ffbdf6696889ec38fdd32ec314215fbc13e71d9c64 (219)
+    - k1.5 0008dec71ba062a631efacc384594ce6dd141fdeb05aa8c8ad044aec1a186f60 (200)
+    - k2 e51cee51c16b7863694e34242b73e4108c6dfec3006f8d894bf7d8fc00f2938c (185)
+    - k3 1a07e5d589b9b31edcd44ad5c7d3fe1ca4911d6c7d6208552e088126a300e0a0 (178)
+    - u6 df166db2188a53b6d8170db14915c1f09aa915089f280e9c8c0c2b59fb13221e (219)
+    - u10 9bd07f3345e0427ee8d0caa41f959419e776ac49cbf3900e3cf73e2583e6f81f (220)
+    - oracle 3da6142cfb8f15a365c225bb2ffabe40d4b0acbf961c1df49b952c6195b92281 (260)
+  - adke_neel_083:
+    - stored 441ab7a92c7169f7e9b6b45a14eeab15719946947ac78c66a63dd55b27e5256a (160)
+    - k1 d5c1fa6c50561a061140053c9c8ded6754d283d34ad8c3e7f00d2876407ceb45 (130)
+    - k1.5 19a7732ab5a554157c72766dfdfc48128d5f9f7aec969371bda2a1d8638cc840 (125)
+    - k2 4ab29b98b10607db512b99c1611a2e1eb8c4805a5f9141e552902ef47387b451 (120)
+    - k3 00edcb34909c014002079f00ef9684ddcc9a0b57cb50f01f5eee9d497c612b36 (110)
+    - u3 bacf53b13299138d1addea5257568b1889d7097e32be3f856df52324b3bc08bd (129)
+    - u6 5cf9bfbe8210e17556e76cd8806b9b4b032478d626b279bf42b32ef8e8ba3b22 (130)
+    - u10 aa6e0badcd9af32e4ac5284185dee5bd0a4d26bb83bc9b9de5f4b17b22549d47 (128)
+    - oracle_k0 9158acff55784dc300dec08f62f9ef4448d1d89bd0e84ff4e29282bf93a52930 (148)
+    - oracle_k3 c036cf9e4e54caf6b81cdaad4e0cacbaf5f1daba38bef813b747435a311f2a6b (163)
+    - oracle_k6 3d5be32e66b3fab52c0f14ea8779d715ced487278836573b013cb38e61837be1 (163)
+- **Input files** (<Project>/report_assets/review/material_term/work/B/), SHA-256:
+  - group_maps.json c4a2760eea7f49fd250f79b585d6f3686cade23d794706161396d1e7afcc0ef0
+  - jobs.json b1b70cd36ee7b7cadc33d3f53919c54bd646993d8e1a32eb32ab5b05fab519de
+  - adke_neel_083_oracle_px.npz 91edecc58a1f9d173e787720a60dfac6ac3081bc40a91c16a8e1ceec5669da62
+  - amir_adnan_023_variants.npz d5088a1436ec9fb778c6855eb43f4d0caf70b5bd3e5032faaa8bdac74a397fda
+  - adke_neel_083_variants.npz 5158e4c1a565ee9bd12e95dde3c5ddf9c8b3d586e3d48857e200c712652099cb
+- **Solves:** 17 groupings × 2 arms = 34, at cap 20,000 as stored. Only the group ids change; eligible, w and n stay
+  each arm's own.
+  - Configuration 3 runs through e2e_solve.solve_stem (mt_solve.py).
+  - d runs through the pipeline-study harness's solve_image (mt_solve_d.py). Gate: d's inputs equal the stored d
+    solve's array SHA-256s, and d's regions equal configuration 3's.
+  - The GPU pipeline session goes first: each job waits while a pipeline_study worker runs.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Material term B2, results (groupings pinned in the entry above; DIAGNOSTIC ONLY; val; information only; branch report-assets)
+
+- **Solves:** 34 / 34 completed.
+  - cfg3 ran at cap 20,000. In d, oracle_k0 and oracle_k3 on adke_neel_083 met the convergence criterion at 17,000.
+  - Every solve's recorded group-map hash equals the pinned one: cfg3 via job.json (mt_common.sha_arr); d via the
+    harness's own arrays_sha256 regions (pipeline_study.sha_arr).
+  - Run note: the first launch's configuration-3 driver also took d jobs. It was stopped before writing anything, and
+    mt_solve.py now skips non-cfg3 jobs. That launch's d step (mt_solve_d.py, the correct driver) then ran all 17 d
+    solves while the relaunch ran the cfg3 ones, so two solves shared the GPU for about 13 min. Results are unaffected.
+- **Grading:** mt_grade.py B, τ 0.30. Gate: the stored cfg3 and d solves reproduce the review CSVs on every pair
+  (0 differences). Reports are written by mt_b2_report.py.
+- **Outputs** (<Project>/report_assets/review/material_term/), SHA-256:
+  - B2/b2.md 1aaf425bcbd588fb95c6402717a6aea67fbc956fe2d0407b55b06fd3ecaaa6c0
+  - B2/b2.json 212924919fbc07dfca47093e6eb1f0081196d44cdd3b909f99d05194b6c30ce7
+  - work/grades_B.json 218eb886f922e81c9143d963426ff1e28ea1707a0decba6d89669e6ac73d8ed0
+- **amir_adnan_023, eligible passes / 96** (cfg3; d):
+  - stored 57; 52.
+  - k1 70; 62. k1.5 65; 58. k2 64; 56. k3 69; 62.
+  - u6 70; 62. u10 71; 62.
+  - oracle (93 regions) 66; 56.
+  - D1 and D2 pass in every linking variant and in the oracle, for both arms.
+  - False links (m / b): 0 / 1 at k1, u6 and u10; 3 / 0 at k1.5; 4 / 0 at k2; 1 / 0 at k3; 0 / 1 for the oracle.
+  - Handrail pixels are linked: rail-class regions 266 and 323 share a group with tread regions at k1, u6 and u10.
+    More rail regions join at k1.5–k3 (245, 295, 306, 342). The oracle joins none.
+- **d's 8 handrail-shadow pairs** (S11, S12, S15–S20) fail in every variant, ||Δ log R|| 0.60–1.06. Configuration 3
+  passes all eight in every variant.
+- **adke_neel_083, eligible passes / 49** (cfg3; d):
+  - stored 39; 39.
+  - k1–k3 36–37; 36–37. u3 / u6 / u10 37–38; 37–38.
+  - oracle k0 39; 42. k3 38; 42. k6 37; 38.
+  - False links m: 6 for k1–k3, u3 and u6; 3 for u10; 10 / 9 / 7 for the oracle at k 0 / 3 / 6.
+- **adke_neel_083, std over tiles of the per-tile median log R, dark set (12 tiles + region 5's paver piece), r g b:**
+  - cfg3: stored 0.34 0.35 0.39; linking variants 0.25–0.28 / 0.27–0.30 / 0.33–0.36; oracle k0 0.16 0.17 0.20,
+    k3 0.21 0.22 0.28, k6 0.25 0.27 0.34.
+  - d: stored 0.31 0.33 0.37; oracle k0 0.20 0.22 0.27, k3 0.22 0.25 0.31, k6 0.26 0.28 0.35.
+  - The slab (2) and light (2) sets are ≤ 0.08 throughout.
+- **Part C:** not proposed. Its condition (d's handrail-shadow pairs move back into L with no new false links) is
+  not met.
+- Val images only; no test-split image or result was read.
