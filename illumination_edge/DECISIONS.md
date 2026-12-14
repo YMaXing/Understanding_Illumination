@@ -14943,3 +14943,41 @@ separate held-out check, to be decided with Prof. Maxwell.
   - queue: after the test front end.
 - **The superseded file:** ready/cceil_v1_2ff93bda.json, c_ceil only, kept unchanged. No c_ceil or c_lvl run existed
   when it was replaced.
+
+## 2026-12-13: Pipeline study, cue run complete on the 60 train images: none of g, h, d_lvl_g, d_lvl_h or d_ratio_lo08 passes; neither cue beats its level control (RESULT, train; decision lines final; under 4744a0e and 902d667; branch pipeline-study)
+
+- **Solves:** d_lvl_g 17, d_lvl_h 60 and d_ratio_lo08 60, all completed. Each stopped above G only on amir_adnan_096,
+  continued to 40k (gap 0.051–0.052), as d_long.
+- **Runs:**
+  - lvlg_long: d_lvl_g's 17 gated solves plus arm d's on the 43 ungated (R equal by array).
+  - lvlh_long and ratio_long: the arm's 60 solves.
+  - g_long and h_long: as f2aabea.
+  - Reference d_long; configuration 3's 20k snapshot.
+- **Eval:** pipeline_eval.py stage cue60 (weights, --allow-mixed-cap), then cue_report.py.
+- **Decision lines (ΔS against d on the 60, paired 95% CI; final):**
+
+  | arm | ΔS vs d | ΔER_i | ΔER_m | Δlong-range | blocked | decision |
+  |---|---|---|---|---|---|---|
+  | g (d_ceil_a470) | −0.07 [−0.26, +0.14] | +0.31 | −0.45 | +0.15 | no | fails |
+  | h (d_cont_L20) | −0.06 [−0.55, +0.39] | +1.11 | −1.23 | +1.03 | mean E i | fails |
+  | d_lvl_g | −0.03 [−0.21, +0.15] | +0.13 | −0.19 | +0.29 | no | fails |
+  | d_lvl_h | +0.21 [−0.33, +0.74] | +1.33 | −0.91 | +1.32 | mean E i | fails |
+  | d_ratio_lo08 | +0.03 [−0.09, +0.16] | +0.31 | −0.26 | 0.00 | no | fails |
+
+  - **Without taiwei_cui_075:** −0.08, −0.04, −0.03, +0.22 and +0.02. All CIs span 0.
+  - **The 42 / the 38:** d_lvl_g +0.05 / −0.21; d_lvl_h +0.70 / −1.13; d_ratio_lo08 +0.03 / +0.07. For g and h, as
+    f2aabea.
+  - **Gated 17 (g / d_lvl_g):** −0.31 [−0.69, +0.61] and −0.13 [−0.76, +0.49].
+  - **Low α tercile:** g −0.28, h −0.35, d_lvl_g −0.12, d_lvl_h −0.10, d_ratio_lo08 −0.05. All CIs span 0.
+- **Cue against level control (information):**
+  - g − d_lvl_g: −0.04 [−0.28, +0.21] (gated 17: −0.18 [−0.79, +0.92]);
+  - h − d_lvl_h: −0.27 [−0.75, +0.22].
+  - Both point the cue's way, but neither CI excludes 0. On the solve, neither cue is shown to be more than a level
+    change of d.
+- **Exploratory val check:** none of the five passes its train rule. None enters ready/exploreval.json.
+- **Outputs (eval/cue60/, SHA-256):**
+  - results.json ffb729273a9900714a74926839cd62cf68c400862ce2bed521d370caff00ee68
+  - rows.json 2c2270eb029063434a315e418cb05109eff31e42098aba2983be670e1a024ee0
+  - tables.md 8d7c1b8b40a609e764e92483818d5c63c1a7cb86ebe2a03a565f8dfc9f8f63bd
+  - cue_report.json 23632286051694c3cd24825f47ba849085372e647e9a8a5ee057912aa50a57a4
+  - cue_report.md 994eebf9d8c3776c52741303552302c848099943133a9f8b088088d61264bb20
