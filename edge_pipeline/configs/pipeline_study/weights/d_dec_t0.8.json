@@ -1,0 +1,21 @@
+{
+ "id": "d_dec_t0.8",
+ "arm": "d_dec",
+ "params": {
+  "relax_rule": "decisive",
+  "base": "d_soft_conf registered R",
+  "t": 0.8,
+  "rule": "R' = 1 where 1 - w(R_d) >= t (configuration 3's shaping; the pair readout's relaxation), else R' = R_d",
+  "inputs": {
+   "d_soft_conf": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_soft_conf/manifest.json",
+    "manifest_sha256": "0e700a16bd2a9caefef779c1f4aac78a457646be8a6463bd379eaba1ab53d1f3"
+   }
+  },
+  "source": "DECISIONS strength checks 23f6e14, item 5 (item 4 did not validate: t 0.6 and 0.8 as fixed in advance by the owner)"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_dec_t0.8/manifest.json",
+  "manifest_sha256": null
+ }
+}

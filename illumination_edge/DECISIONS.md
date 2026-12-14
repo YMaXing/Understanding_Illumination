@@ -14118,3 +14118,102 @@ separate held-out check, to be decided with Prof. Maxwell.
     (unpinned), and a self-check that the exported maps' pair readouts equal the predicted v′.
     - No bundles, ready file or solves until the owner says so.
 - **Outputs:** eval/strength/ (tables.md, results.json). Code: training/tools/strength_checks.py.
+
+## 2026-12-13: Pipeline study, strength checks on train: the strength-only model does not validate; partial shadow relaxation comes mostly from the confidence factor; decisive t 0.6 and 0.8 written for export as fixed in advance, not solved (RESULT; analysis only, no solves; branch pipeline-study)
+
+- **Run:** strength_checks.py, about 45 s on CPU. Before the run: 32 cores, load 1.2, 26 GB free.
+- **Outputs (SHA-256):**
+  - results.json d0b5da9a1bef6229c9edde413c221c55f95c54e2db4c3064740253dc4acad7d4
+  - tables.md 948dc5ee4a4e15124872588f1aa228d03b52b060bf3f9bf8933cce55bb9bca12
+- **Gates:** every eligible pair has an export value, and the eligible sets agree across arms. In item 2, 0.95 ·
+  R_d(x\*) reproduces the export value within 5.1e-8.
+- **Addition not in the registration (information only):** the same pairs under d and under an arm that relaxes them
+  at ≥ 0.9 (configuration 3 or c, shared setup), by d's band. It is the nearest stored counterfactual for saturating a
+  pair.
+- **1. Material pairs by d's band (train; ΔER_m of d against configuration 3 = −8.84 [−11.71, −6.33]):**
+
+  | d band | n | fail d | fail configuration 3 | contribution (points) |
+  |---|---|---|---|---|
+  | < 0.5 | 923 | 27.6 % | 35.5 % | −4.74 [−6.84, −2.66] |
+  | 0.5–0.8 | 361 | 62.0 % | 78.1 % | −3.77 [−5.29, −2.44] |
+  | 0.8–0.9 | 128 | 89.1 % | 92.2 % | −0.26 [−0.79, +0.29] |
+  | ≥ 0.9 | 127 | 96.1 % | 96.9 % | −0.06 [−0.23, +0.00] |
+
+  - d's material gain comes entirely from pairs it relaxes below 0.8, and 43 % of it from the 0.5–0.8 band. Any
+    saturation of d's partial values risks giving that 0.5–0.8 share back.
+- **2. Sources of partial relaxation (d in [0.5, 0.9), train):**
+  - **Shadow pairs, n 1059:**
+    - step 319 (fail 13.2 %);
+    - confidence suppression inside the cone 401 (fail 24.2 %);
+    - cone alignment, i.e. confidence on an off-cone colour change, 339 (fail 36.0 %).
+    - The confidence factor alone would hold 765 below 0.9, the step alone 392, and both 179.
+    - Medians: f_step 0.974, f_conf 0.914.
+  - **Material pairs, n 489:** step 124, confidence inside the cone 74, cone alignment 291.
+  - **For shadows, 70 % of the partial pairs are partial because of the confidence factor, not the soft step.** The
+    step-sourced partial shadow pairs fail least (13 %).
+  - **Selective-d not built:** the step sources 30.1 % of the partial shadow pairs, under the registered 50 %.
+- **3. d against c at matched strength (each arm's own band):** the difference does not vanish on any set. At matched
+  strength, d fails fewer shadow pairs and more material pairs than c.
+
+  | set | type | raw d − c | matched d − c |
+  |---|---|---|---|
+  | train | i | +0.31 [−2.65, +3.09] | −5.61 [−8.27, −2.98] |
+  | train | m | −3.70 [−5.02, −2.28] | +9.38 [+6.91, +12.11] |
+  | val without 084 (diagnosis) | i | +3.86 [+1.39, +6.93] | −3.90 [−7.92, +0.92] |
+  | val without 084 (diagnosis) | m | −0.68 [−2.50, +1.42] | +9.18 [+6.11, +11.90] |
+  | val, 084 included | i | +3.91 [+1.66, +6.52] | −6.59 [−9.81, −0.57] |
+  | val, 084 included | m | −1.33 [−2.88, +0.77] | +10.53 [+6.88, +13.34] |
+
+  - d's strength sorts pairs by ease. A shadow pair d relaxes strongly is an easier pair than one c relaxes at the same
+    strength, and the reverse holds for material pairs. So strength is not the cause of failure by itself.
+- **4. Strength model (fit on train d; only the two lowest shadow bins merged, to [0, 0.2)):** it does not validate.
+  Error is actual − predicted, in points.
+
+  | arm | ER_i error | ER_m error | S error |
+  |---|---|---|---|
+  | b (the 12) | +10.23 [+4.13, +18.19] | −10.84 [−16.88, −3.24] | −0.30 [−4.86, +5.84] |
+  | c | +5.66 [+3.02, +8.30] | −9.80 [−12.98, −7.04] | −2.07 [−4.21, −0.08] |
+  | e | −1.03 [−4.55, +2.03] | +7.13 [+3.66, +9.88] | +3.05 [+0.56, +5.27] |
+  | configuration 3 (information) | +11.19 [+6.61, +16.29] | −14.88 [−19.13, −9.72] | −1.84 [−5.18, +2.06] |
+
+  - The model is far too optimistic about shadows at 0.95 and far too pessimistic about materials. This is the
+    selection effect of item 3.
+  - b's S error is small only because the two errors cancel.
+- **Addition, the same pairs (train):** pairs that d relaxes at 0.5–0.8 and another arm relaxes at ≥ 0.9.
+  - **Shadow pairs:** fail 31.7 % under d against 26.9 % under configuration 3 (n 461); 12.8 % against 8.5 % under c
+    (n 164).
+  - **Material pairs:** fail 65.4 % under d against 84.8 % under configuration 3 (n 309); 69.3 % against 82.7 % under
+    c (n 75).
+  - **At 0.8–0.9:** shadow pairs show no gain (17.0 % against 18.1 % under configuration 3), and material pairs cost
+    +4.8 points.
+  - Saturating these pairs is associated with a few points fewer shadow failures and 13–19 points more material
+    failures on the same pairs. This is far from the 33 % → 6 % the strength model implied.
+- **5. Variants:** item 4 did not validate. As the owner fixed in advance, **the recommendation is decisive-d t = 0.6
+  and t = 0.8** for solves.
+  - **The model's predictions are reported but should not be relied on:**
+
+    | t | ΔS against d (predicted) |
+    |---|---|
+    | 0.5 | −0.04 |
+    | 0.6 | −1.26 [−2.98, +0.27] |
+    | 0.7 | −1.77 |
+    | 0.8 | −1.13 [−1.87, −0.45] |
+
+    These come from a model that fails its check in the direction that flatters them.
+  - **My reading:** items 1, 3 and the same-pair addition suggest the decisive variants are unlikely to beat d on
+    train. At t 0.6 the shadow gain is small and the material cost on the 0.5–0.8 band is large. t 0.8 changes little
+    either way. I recommend them because the rule says so; the owner may prefer not to spend the solves.
+  - **Code:** illumination_edge/pipeline_weight_decisive.py (export / register / verify). Arms d_dec_t0.5–0.8; configs
+    for d_dec_t0.6 and d_dec_t0.8 in configs/pipeline_study/weights/, unpinned.
+    - Rule: R′ = 1 where 1 − w(R_d) ≥ t, else R_d, from d's registered R checked against its pinned manifest.
+    - Self-check on the 60 train images, exported to the scratchpad, not registered: every annotated pair's readout
+      equals the predicted value (0.95 at or above t, d's value below) within 1.2e-8. Passed for both arms: 2703 and
+      1964 saturated pairs of 4653.
+  - No bundle, manifest pin, ready file or solve. These wait for the owner.
+- **Correction to the Stage 6 verdict (d807f41; that entry stays as written):**
+  - The verdict said "level, not suppression". There, "suppression" meant suppression below 0.5, as registered.
+  - Item 2 shows that on train, the partial (0.5–0.9) relaxation of shadow pairs comes mostly from the confidence
+    factor (70 %), cone alignment included, not from the soft step's softness.
+  - So the lower "level" named in that verdict is largely partial confidence suppression. Items 3 and the same-pair
+    addition also show that much of it reflects harder pairs, which saturation would not fix.
+- **Combined exploratory val check:** still HELD. ready/exploreval.json has not been written.
