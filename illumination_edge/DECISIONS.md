@@ -15596,3 +15596,49 @@ separate held-out check, to be decided with Prof. Maxwell.
   - order q02, q05, q10; 240 solves;
   - Stage 1 first derivative, cap 20k, continued to 40k above G;
   - next in the GPU queue, so the arms can be scored before the 18:00 pooled rule.
+
+## 2026-12-14: Pipeline study, c_fuse test readiness: what its exporter needs on the 20 test images; SAM 2.1 prompt written (nothing built for test; image-only; under d33241c; branch pipeline-study)
+
+- **c_fuse's exporter on a test image** (fuse_run.node_map via pipeline_weight_contour_d.py; the all60 model, since
+  folds.json lists no test stem):
+  - **Already in the test front end (deb4a59):** the image and step6 inputs (raw step, ISD), Sobel caches k3 / k7 /
+    k9, soft-step s_w0.1, the label-free α (shadow_isd_test20.json), and c's R (test weights with a test manifest).
+  - **Computed on the fly, no cache:** the texture descriptors (tex_run.image_arrays from the image), the confidence
+    terms, the cone angle and the step.
+  - **New inputs needed:**
+    1. **SAM 2.1 label maps, small and base-plus,** exactly as the 80 cached ones (below).
+    2. **Ceiling-contour products** (the contour session's contour_run.py, label-free, CPU, log_chromaticity env):
+       - `dense`: ceiling v2 calls A / B / C at every k = 7 edge centre, plus a dense_sha256.txt manifest;
+       - `contours`: the ω × g contours and their lab_w40_g0 labels;
+       - setting C's voted mask C_w40_g0_v0.3_L10.
+       - Its job lists and output roots are for the 80. For test they need the same redirect as test20_frontend.py.
+  - **Exporter redirects for test:**
+    - arm_R_checked("c_disc_conf") reads the test R and test manifest;
+    - PB.ALPHA points to the test α;
+    - floor_run.RAW and the soft-step root point to the test step6 and soft-step roots;
+    - sam_run.SAM points to the test SAM roots;
+    - contour_on_d's DENSE / CMASK / contours point to the test contour root.
+  - **Not done, as instructed:** no c_fuse test bundle and no test contour or SAM product. They are built only if a
+    c_fuse arm is the final candidate.
+- **The SAM 2.1 recipe of the cached maps** (prep-8a; Phase 8i Part D and 8j):
+  - **Code:** edge_pipeline/tools/phase8i_sam.py (ff0c4b9387bfb464cd2152ade5a8615d7dbb87ae69f1b7b1de2ad9ea8ec974c6), in
+    the isolated env segmodel/.venv: torch 2.14.1, torchvision 0.29.1, transformers 5.5.4; packages.txt 799d28f5….
+  - **Models:**
+    - facebook/sam2.1-hiera-small @ ee5bba1d82bb, model.safetensors 0a4067b1…;
+    - facebook/sam2.1-hiera-base-plus @ b7320756, model.safetensors 2012733a….
+    - Every file hash is in segmodel/model_record*.json.
+  - **Settings:** 32 × 32 point grid; one positive point per prompt; three masks per prompt; predicted IoU ≥ 0.8;
+    stability ≥ 0.92; box NMS 0.7 by predicted IoU; minimum 100 px. The label map paints the smallest covering mask.
+  - **Device:** CPU (every cached sidecar says cpu).
+  - **Input:** an 8-bit tone-mapped PNG. The 99.5th percentile of the per-pixel channel maximum maps to 1, then gamma
+    1/2.2.
+- **Checks here (train / val only):**
+  - **illumination_edge/test20_sam_png.py** (7647680ce6778f3c189dd4a7adf961055d38b33ed3bad82942962de6c7b7c153)
+    reproduces the cached PNG byte for byte on acharya_mrudula_039, taiwei_cui_070 and adke_neel_074.
+  - **phase8i_sam.py rerun on 039** (CPU, 8 threads, both models) gives label maps identical to the cache (0 differing
+    pixels; n_kept / n_after_nms 542 / 53 small, 513 / 59 base-plus).
+- **GPU prompt:** pipeline_study/handoff/test20_sam.md
+  (6f62cc814e3597061c5312144c477db7b34270442c1a143e0fc9b29704c63f26).
+  - It runs the PNGs, then both SAM models on the 20 test images under the override, on CPU with 8 threads, for
+    consistency with the cache. CUDA was not checked for equality.
+  - Outputs go to pipeline_study/test20_sam/. A record goes to manifests/test20_sam.json.
