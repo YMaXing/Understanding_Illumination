@@ -52,6 +52,6 @@
  },
  "reference": {
   "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_fuse_q02/manifest.json",
-  "manifest_sha256": ""
+  "manifest_sha256": "2f0ee818f5c8d598502c61f151b2e6b4bf6095080d85cda2b6083a0a1c3ca257"
  }
 }

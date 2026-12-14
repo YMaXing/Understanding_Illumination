@@ -15575,3 +15575,24 @@ separate held-out check, to be decided with Prof. Maxwell.
   - The exporter's needs on the 20 test images beyond the existing front end, with a GPU prompt for the SAM 2.1 runs
     under the override.
   - **c_fuse test bundles are built only if a c_fuse arm is the final candidate.**
+
+## 2026-12-14: Pipeline study, c_fuse_q02 / q05 / q10 exported, verified, pinned and built on the 80; ready/cfuse.json written (BUILD / HAND-OFF; under d33241c; branch pipeline-study)
+
+- **Merge:** contour-on-d 3160cd0 (ea042ec).
+  - DECISIONS sections in time order; the line multiset equals ours plus theirs' new lines.
+  - All 13 hand-off hashes match: the three configurations, six model files, folds.json, fuse_run.py and
+    pipeline_weight_contour_d.py.
+- **Export:** all 80, label-free.
+  - The export records show the model per image: train images their fold's model (fold0–4, 12 images each), val
+    images all60 (20). This matches the owner's note.
+- **Verify (train 60) against round 9:** R bit-equal and pair values exact (max |difference| 0) for all three.
+  verify.json q02 25df6fb9…, q05 815a901e… and q10 88333ed5… equal the contour session's.
+- **Pinned manifests:**
+  - c_fuse_q02 2f0ee818f5c8d598502c61f151b2e6b4bf6095080d85cda2b6083a0a1c3ca257;
+  - c_fuse_q05 dce673d5f9c28dee21cbbee335d36ae1abdb57e240a55bec0fd922bea8439c36;
+  - c_fuse_q10 9a9cad4850519db169c3b4eb4a6da79c23668222a31bb554301e531b3064127b.
+- **Bundles:** 240 (3 × 80; export gate and read-back). Manifests __all80: q02 74375c9f…, q05 a1ff0675…, q10 d4b06a22….
+- **ready/cfuse.json**, SHA-256 f0aae6e0cc70193de84bda52a239a1d2e4d23dfa52ac5859585bd1c295fc1c2c:
+  - order q02, q05, q10; 240 solves;
+  - Stage 1 first derivative, cap 20k, continued to 40k above G;
+  - next in the GPU queue, so the arms can be scored before the 18:00 pooled rule.
