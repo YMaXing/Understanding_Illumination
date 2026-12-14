@@ -10438,3 +10438,20 @@ confirmation.
   - **"When the current solve finishes":** cue60's driver is stopped between arms. The running d_lvl_g arm (17
     images) finishes; d_lvl_h and d_ratio_lo08, and any 40k continuations, resume after the front end. Completed
     solves are kept.
+- **Amendment 18 (owner, 2026-12-13 ~20:25; queue addition):** `ready/cceil.json` (c_ceil first, then c_lvl; 60
+  train and 20 val images).
+  - **Place:** after the test front end and the re-issued lift-only arms, before `ready/test.json`.
+  - **Settings:** Stage 1, with the continuation rule as corrected (above G to 40k, keeping both). No labelled metric.
+  - **The ready file:** `ready/cceil.json`, SHA-256
+    `2ff93bda0a43640cea6e07b9f4cbbf0f338036748104232d76b8623c8e95be49`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (registrations 490393b, 23ca857).
+  - **It lists only c_ceil** (c_ceil.g_none.r_frozen; 80 stems = 60 train + 20 val; all80 manifest and flag SHA-256
+    equal; geometry none; at most 367 eligible regions, R_PAD 384).
+    - No c_lvl arm, bundle or flag exists yet. c_lvl is solved only when a ready file lists it; it is not added here.
+  - **Arm files:** c_ceil `788e4a5bb8155b75ca1087f13961b4ea85d84d6a27b1294b613c482fda100fde`; c_ceil.cap40k
+    `f6f0de8b81c26669e0fbdf2e04304b193b0d4744ef6039b855a831922b7e3614`.
+  - **Reading (mine), flagged:** the re-issued lift-only arms have not been issued.
+    - c_ceil runs after the front end and cue60's chained remaining arms, which the file allows either way.
+    - If the lift-only re-issue arrives before c_ceil starts, it goes first. c_ceil does not wait indefinitely for it.
+  - **Access:** val stems are solved by the owner's instruction (val as development, CPU 196a811), via `--imageset
+    all80 --subset` (not --train-only). The test split stays refused here.
