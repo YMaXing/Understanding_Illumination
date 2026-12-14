@@ -14526,3 +14526,23 @@ separate held-out check, to be decided with Prof. Maxwell.
   - **GPU inference steps** (ISD network, geometry, depth) run with CUDA from this session, as the train/val caches did.
     They are inference only, not optimisation. Solves stay with the GPU session.
   - **Recorded:** each test input's SHA-256, and the image SHA-256s.
+
+## 2026-12-13: Pipeline study, owner decisions on the test front end; d_nocone dropped (owner; REGISTRATION; amends c6ce8fa; branch pipeline-study)
+
+- **d_nocone:** dropped, as recommended (a2970a7). Not pinned, not built.
+- **Split-guard override (owner-approved; this is its log):** a narrow override for the 20 test images of
+  split100.json.
+  - An explicit flag lets these stems through image-only steps. Every annotation read stays refused.
+  - The flag, the code paths it opens, and the refusal of annotation reads are logged in the build entry, with the
+    20 image SHA-256s.
+- **GPU front-end steps (owner; corrects my reading in c6ce8fa):** the ISD network, geometry and depth run in the GPU
+  session on CUDA, after its current queue, for bit-consistency with the train/val caches. They do not run from this
+  session.
+  - I write the GPU prompt (the 20 test images, image-only, with the override flag). The CPU chain runs when those
+    outputs land.
+- **Annotation-reading checks skipped for test (owner):**
+  - The Phase 4b image-hash check is replaced by recording every test image's SHA-256.
+  - The weight export's pair gate is replaced by a label-free check that the exported weights reproduce from their
+    source maps.
+- **Test bundles:** configuration 3, d, c, d + mix and the region candidate. The final candidate's bundles follow once
+  it is fixed.
