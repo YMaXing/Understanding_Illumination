@@ -10456,3 +10456,76 @@ confirmation.
   implemented in 14781eb (arm files `floor: true`).
 - **No further changes:** the eight soft-link settings, the six lit settings, the tests and the GPU prompt stand as
   committed in 14781eb.
+
+## 2026-12-13: Soft-link + lit batch on screen12, GPU solves: 168 / 168 completed; the six lift-only soft-link arms do not converge (relative gap 5–41 at 20k; log L blows up in a few pixels); the symmetric and lit arms converge as in Stage 1 (SOLVES ONLY; no labelled metric read; branch soft-link)
+
+- **Run:** 16:41–18:54, from this worktree.
+  - **HEAD:** 96f9db8. It differs from 14781eb only in this file (10 lines), so the code is 14781eb's. Clean apart
+    from the untracked DA3 symlink.
+  - Concurrency 1, `run --imageset screen12 --conc 1 --train-only`.
+  - **Stop rule:** Stage 1's, relative gap 1e-3 or the 20k cap.
+- **Checks (step 0), all passed:**
+  - the worktree is clean;
+  - the two link-list manifests, levels_p95_screen12.json and the two ready flags match the prompt's SHA-256;
+  - runs/d_soft_conf.g_none.r_frozen and r_cand are completed on all 12.
+- **Preflight (λ = 0, each arm's pd_link code path; amir_adnan_005):** both reproduce the stored Stage 1 solve,
+  `passes: true`.
+  - sl_v2f_lift_l3e-4: max |Δ log R| 1.23e-5, 20,000 iterations, gap 0.00184 against 0.00184;
+  - sl_v2b_sym_l1e-3: 1.98e-5, gap 0.00307 against 0.00307.
+- **Arm files** (pipeline_study/arms/): 8 soft-link (softlink-arms; no softlink12.json flag existed) and 6 lit
+  (lit-arms). SHA-256:
+  - sl_v2f_lift_l1e-2 `bb7b15b5…`, sl_v2f_lift_l1e-3 `0ceebb49…`, sl_v2f_lift_l3e-4 `cc93391d…`, sl_v2f_sym_l1e-3
+    `55a10fe4…`;
+  - sl_v2b_lift_l1e-2 `ff76be19…`, sl_v2b_lift_l1e-3 `06460390…`, sl_v2b_lift_l3e-4 `1874b7c2…`, sl_v2b_sym_l1e-3
+    `9a57110e…`;
+  - lit_p95_m0.1_l0.3 `797300ef…`, m0.1_l1 `23d5e10a…`, m0.1_l3 `766c33e0…`, m0.2_l0.3 `a4715bf0…`, m0.2_l1
+    `265b6dd0…`, m0.2_l3 `f1ac3992…`.
+  - The full hashes are in runs/softlit12_gpu_summary.json's inputs and in the SHA-256 list below.
+- **Solves:** 168 / 168 completed, 0 failed, clean commit 96f9db8; 7.5–9.2 min per arm. Medians over the 12 images:
+
+  | Arm | gap stops | median gap | max gap | above G (0.0375) |
+  |---|---|---|---|---|
+  | sl_v2f_lift_l1e-2 | 0 | 5.29 | 41.5 | 10 / 12 |
+  | sl_v2f_lift_l1e-3 | 0 | 8.12 | 30.8 | 10 / 12 |
+  | sl_v2f_lift_l3e-4 | 0 | 8.01 | 25.9 | 10 / 12 |
+  | sl_v2f_sym_l1e-3 | 0 | 0.0077 | 0.029 | 0 |
+  | sl_v2b_lift_l1e-2 | 0 | 6.47 | 23.3 | 12 / 12 |
+  | sl_v2b_lift_l1e-3 | 0 | 10.3 | 25.4 | 12 / 12 |
+  | sl_v2b_lift_l3e-4 | 0 | 8.52 | 19.3 | 11 / 12 |
+  | sl_v2b_sym_l1e-3 | 0 | 0.0075 | 0.031 | 0 |
+  | lit_p95 (six arms) | 2 each | 0.0017–0.0034 | 0.021 | 0 |
+
+- **Soft-link blocks (per record):**
+  - **Lift-only:** n_lowered_1e3 = 0 on every image of every lift arm, as the floor requires. n_lifted_1e3 totals
+    1,057–1,391 per arm. Deficit median 0 on every arm; mean (median over images) 0.005–0.072; max 3.9–7.3.
+    v2f: 6,441 pairs kept and 6,604 dropped over the 12; v2b: 8,063 kept and 7,266 dropped.
+  - **Symmetric:** anchor distance median (over images) 6.7e-4 (v2f) and 6.3e-4 (v2b); mean 0.0019 and 0.0023;
+    max 0.121 and 0.063.
+  - **Lit:** max_excess 1.71 (m0.1 λ0.3), 0.075 (m0.1 λ1), 0.026 (m0.1 λ3), 1.62 (m0.2 λ0.3), 0.073 (m0.2 λ1),
+    0.031 (m0.2 λ3). share_above median 0.0041 / 0.0024 / 0.0019 / 0.0029 / 0.0016 / 0.0013; max ≤ 0.015.
+- **The lift-only arms are not converged** (label-free check on amir_adnan_005 and taiwei_cui_075, against the base
+  solve d_soft_conf.g_none.r_frozen):
+  - log L departs by max 2.6 to 128 (99th percentile 0.7–2.8), against at most 1.7–2.6 for the symmetric and lit
+    arms;
+  - the relative gap is 5–17;
+  - P/N is 9–157% above the base's.
+  - At λ = 0 the same code path reproduces Stage 1, so the failure comes with λ_link > 0 in the lift form with its
+    pin and floor. Whether the iteration diverges, or the certificate's floor / pin minimisation is wrong, is not
+    settled here.
+  - **These 72 solves should not be scored as optima.**
+- **The registered 40k continuation (owner correction 1) was not run.**
+  - This branch's harness refuses snap_at and any out_suffix other than `.<setting>` for soft-link and lit arms
+    (check_softlink_arm, check_lit_arm, solve_image), so it cannot write a separate continuation run without a
+    code change.
+  - Only the lift-only solves stop above G (65 of 72), and a continuation from gap 5–17 is unlikely to reach G.
+  - Stopped for the owner.
+- **Every output's SHA-256** (703 files: the 168 runs, status files, logs, both parity records):
+  `training/pipeline_study_sha/softlit12.sha256`, whose own SHA-256 is
+  `998a1d62b98117c6e936d9d994738ae8fe0d741bdd0f519abc421c4902bfc175`.
+  - The GPU summary is pipeline_study/runs/softlit12_gpu_summary.json
+    (`07ed4dfdbf125090a42e8a4a5e99cb79dc62b120c1d14afebc7b2ff044648ef6`).
+- **Hand-off:** scoring is the pipeline-study session's (pipeline_eval.py).
+  - softlink12 (`--stage-kind regions`): the 8 runs plus r_frozen and r_cand, each against its base;
+  - lit12 (`--stage-kind weights`): the 6 runs against r_frozen.
+  - The lift-only arms are flagged as unconverged.
+  - Nothing adopted.
