@@ -7297,3 +7297,55 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - The diagnostic's "different segment" AUC is reported beside it and is not the bar's.
   - If the best passes, code is written for each setting meeting all three on its own (arm ids c_sam_<setting>), and
     the round stops.
+
+## Contour on d, round 8: SAM 2.1 tested at each edge point's own two sides (c_samp) (owner; registered 2026-12-14, before any labelled computation of this round)
+
+- **In-sample (owner, registered):** this design follows round 7's patch-level diagnostic (AUC 0.726) on the same 60
+  train images. It is not an independent test.
+- **Where:** branch contour-on-d, after 6c7500d. Code: illumination_edge/samp_run.py. Outputs:
+  illumination_edge/outputs/contour_on_d/round8/.
+- **Splits:** train (60) for every readout; acharya_mrudula_039 (val) as development (one count); the test split is
+  never read.
+- No GPU (cached maps; no solve). OpenCV + numpy. At most 4 workers. Nothing adopted.
+- **Label maps:** round 7's SAM 2.1 caches. base-plus = phase8j/sam_bplus, small = phase8i/sam (codebase-prep-8a,
+  read-only).
+
+### Rule (arm c_samp; 16 settings, ids c_samp_o<o>_p<P>_u<π×10>_<bp|both>)
+
+- **Points:** the k = 7 edge centres with c's relaxation 1 − w_c ≥ 0.5 (as rounds 5–7). e = (cos θ, sin θ) in (col, row)
+  from the stored k = 7 angle.
+- **Side patches:**
+  - for s = ±1, a P × P square of pixels centred at the pixel nearest p + s·(o + P/2)·e (rounded), so its near edge lies
+    about o px from p;
+  - P ∈ {3, 5}, o ∈ {3, 5}; pixels outside the image are dropped.
+- **Per side:** the majority label (ties to the smaller label) and its purity (the majority's share of the patch).
+- **Test for one source:** the two majority labels differ, and both purities are ≥ π, with π ∈ {0.7, 0.9}.
+- **Source:**
+  - bp = base-plus alone;
+  - both = the test holds on base-plus and on small, each with its own labels.
+- **Un-relax:** Z = the points passing the test. R_c = 0 within 5 px (the band kernel's reach) of Z, strictly nearer Z
+  than the other points (exact distances, ties kept; as rounds 5–7). Elsewhere R_c.
+
+### Readouts (as rounds 5–7)
+
+- **Per setting** (train; all 60, the 42, the 38, α low / mid / high): caught m, lost i, net with CI, AUC and ΔAUC of the
+  arm's relaxation, and m false relaxation at c's own i recall. Also a level control (w_c^p matched on lost i) with the
+  paired difference.
+- **AUC among relaxed pairs (the bar's):** the same test at the pair's at7 (with the k = 7 angle there), as a binary
+  score. It is P(score_m > score_i), ties ½, over the i and m pairs c relaxes, with an image-bootstrap CI.
+- **Anticipated shadow guard (my reading, registered; no solve):** from c's graded first solve on the 60 train images
+  (<Project>/pipeline_study/eval/stage1_rerank60/rows.json, run c_disc_conf.g_none.r_frozen; E = ‖ΔℓR‖, nI = ‖ΔℓI‖):
+  - every i pair the arm un-relaxes (lost i) is assumed to leak its whole image step into R: E' = max(E, nI). This is a
+    worst case;
+  - its fail at τ* 0.30 becomes E' > 0.30 if it was eligible at τ* (se_tex and the profile term are not in the rows).
+    Other pairs keep their rows;
+  - reported: Δ shadow failure rate (ER_i at τ*, points) and Δ shadow mean E (mean E of i at τ 0.10 eligibility,
+    points = 100 × log units), arm − c, with image-bootstrap CIs. Information; there is no bar on it.
+- **039:** how many of its 25 failing m (configuration 3, τ* 0.30) each setting un-relaxes.
+
+### Bar
+
+- The best setting by all-60 net passes if its net is > 0, its lower CI bound is > −0.5 points, and its AUC among
+  relaxed pairs is > 0.6.
+- If it passes, code is written for up to two passing settings, the best two by net (arm ids c_samp_<setting>), and the
+  round stops.
