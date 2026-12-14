@@ -14601,3 +14601,52 @@ separate held-out check, to be decided with Prof. Maxwell.
   - It runs isd and geom with CUDA, from codebase-pipeline with the token and --set e2e, into new per-image directories
     only.
   - On completion it writes manifests/test20_frontend_gpu.json.
+
+## 2026-12-13: Pipeline study, test front end: CPU driver written and validated on a train image (BUILD, step 2; image-only; no test image processed yet; branch pipeline-study)
+
+- **Patches (P2, P4), test stems only.** The behaviour for the 80 is unchanged.
+  - **export_fields.py cmd_run (paths mode):** test stems that test_override admits are no longer refused. The
+    admission installs the annotation refusal in that process. Without the token they are refused as before.
+  - **confidence_sub.py ridge_inputs:** the recorded (not enforced) cap_m1 replica gate is None when the
+    material_variants tol4_cap reference mask is absent. That mask exists for the 80, so their value is unchanged.
+- **Driver:** illumination_edge/test20_frontend.py, SHA-256
+  c4c37cdaeffdeb9010065954e719f95abbf258c6b91d8a7fe009e91c49defe64.
+  - It calls the existing per-image functions, with every output under edge_pipeline/outputs/test20/. Module roots
+    (step6, Sobel cache, soft-step and cone roots, the φ-sweep root, pipeline_bundles' weights / α / sweep / config
+    roots) are redirected in every process, spawned workers included.
+  - **Steps:**
+    - e2e CPU stages into the new per-image directories;
+    - step6-shaped links and the frozen runner;
+    - tifffile and loader parity, and Sobel k3, k7 and k9;
+    - soft-step maps;
+    - α (shadow_isd est, to shadow_isd_test20.json);
+    - weights a, c and d, with test manifests and test configurations. The configurations are in
+      configs/pipeline_study_test20/, with params identical to the registered ones, so the param_hash is unchanged;
+    - verify: the owner's label-free replacement of the pair gate. Each R is recomputed in fresh processes and must
+      match its manifest-listed file within WE.R_TOL; a_cfg3 is bit-equal to its canonical bundle;
+    - cone masks φ 1.5 for α < 4.7°, with a test manifest and a test copy of the cone configuration (same id and
+      params);
+    - the φ sweep and the depth-bounded bundles;
+    - pipeline_bundles build and ready, with flag set test20.
+  - No shared file of the 80 is written, and no register or manifest of the 80 is touched.
+- **Validation:** the whole chain, except the e2e stages that already exist for the 80, run on train image
+  taiwei_cui_070. That image has α 2.45°, so it takes the φ 1.5 path.
+  - It ran in validation mode: no token, and a separate root (edge_pipeline/outputs/test20_validate_070/). It never
+    used the real bundles, manifests or ready folders.
+  - **Every output equals the stored file of the 80, arrays bit for bit:**
+    - the frozen runner;
+    - Sobel k3, k7 and k9 (k3's cos has NaN at the same pixels);
+    - the soft-step s_w0.1;
+    - α, 2.4480910564461924;
+    - R of a, c and d (max |difference| 0);
+    - the φ 1.5 cone masks;
+    - the region-candidate bundle (all arrays);
+    - the four pipeline-study bundles (all arrays).
+  - verify passed for a, c and d (verify.json 4ced2bcd…; validate.json 6383aa9a…).
+  - **Fixes found in validation:**
+    - a manifest path outside the codebase is now recorded as absolute;
+    - the comparison of float arrays treats NaN as equal.
+  - **No shared file of the 80 changed:** none of their α file, soft-step info, Sobel parity, φ-sweep logs, runner
+    logs, weight manifests, bundles, manifests or ready flags is newer than the run's start.
+- **Next:** when the GPU session writes manifests/test20_frontend_gpu.json, the driver runs on the 20 test images with
+  the token, in the order of its docstring.

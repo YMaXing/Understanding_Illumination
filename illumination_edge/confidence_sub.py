@@ -86,8 +86,9 @@ def ridge_inputs(stem, D):
     """(per normaliser: D_fine, D_coarse, ridge (vetoed removed for capveto)), gates."""
     img, isd, raw, gw = CS.inputs(stem)
     Pf, Pc, _ = TV.run_pair(img, isd, raw, gw)
+    cap_ref = TV.MV / "tol4_cap" / f"{stem}.npz"       # replica gates (recorded, not enforced); None where no reference
     gates = dict(frozen_m1=bool(np.array_equal(Pf["m1"], np.load(CS.S6 / "runner" / "h29_h35sb" / f"{stem}.npz")["material"].astype(bool))),
-                 cap_m1=bool(np.array_equal(Pc["m1"], np.load(TV.MV / "tol4_cap" / f"{stem}.npz")["m1"].astype(bool))))
+                 cap_m1=(bool(np.array_equal(Pc["m1"], np.load(cap_ref)["m1"].astype(bool))) if cap_ref.exists() else None))
     Af, Ac = TV.passes(Pf), TV.passes(Pc)
     rf = (Pf["nms"] > 0) & Pf["fine"]["valid"]
     rc = (Pc["nms"] > 0) & Pc["fine"]["valid"]

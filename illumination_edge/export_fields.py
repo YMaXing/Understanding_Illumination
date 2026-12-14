@@ -323,6 +323,15 @@ def cmd_run(a):
     GS.check_frozen()
     check_copy_source()
     excl = test_split_stems()
+    if a.cmd == "paths":
+        # owner-approved narrow test override (DECISIONS 2026-12-13): explicit stems only, image-only; the admission
+        # installs this process's annotation refusal. Without the token every test stem is refused as before.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "_test_override", Path(__file__).resolve().parents[1] / "edge_pipeline" / "edge_pipeline" / "test_override.py")
+        TO = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(TO)
+        excl = [s for s in excl if not TO.admits(s)]
     jobs = []
     if a.cmd == "paths":
         bad_req = [s for s in a.stems if s in excl]
