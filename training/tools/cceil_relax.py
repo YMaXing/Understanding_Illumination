@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Pipeline study, c_ceil / c_lvl evaluation (DECISIONS 95fef91), step 1: pair relaxations of c_ceil and c_lvl on the 80
+train + val images (the maximum over each annotated pair's band of 1 − w(R), as every pair readout; c and configuration 3
+come from weights/export_pairs.json). Reads annotations: train / val only, never test. log_chromaticity env:
+
+    illumination_edge/run.sh ../training/tools/cceil_relax.py
+"""
+
+import json
+import multiprocessing
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+CB = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(CB / "illumination_edge"))
+import pipeline_weights as PW  # noqa: E402
+
+OUT = CB.parent / "pipeline_study" / "eval" / "cceil"
+ARMS = ("c_ceil", "c_lvl")
+
+
+def one(s):
+    import cv2
+    cv2.setNumThreads(1)
+    st = PW.SG.SBR.split_map()
+    if st[s] not in ("train", "val"):
+        raise SystemExit(f"{s}: train / val only")
+    out = {}
+    for arm in ARMS:
+        R = np.load(PW.OUTW / arm / f"{s}.npz")["R"]
+        x = 1.0 - PW.WE.shape(R)[0].astype(np.float64)
+        pairs, bands = PW.pair_bands(s, R.shape)
+        out[arm] = [dict(id=p["id"], type=p["type"], value=float(x[b[:, 0], b[:, 1]].max())) for p, b in zip(pairs, bands)]
+    return s, out
+
+
+def main():
+    st = PW.SG.SBR.split_map()
+    stems = sorted(s for s, v in st.items() if v in ("train", "val"))
+    with ProcessPoolExecutor(6, mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = dict(ex.map(one, stems))
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "pair_relax.json").write_text(json.dumps(res))
+    print(len(res), "images")
+
+
+if __name__ == "__main__":
+    main()

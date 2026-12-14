@@ -15035,3 +15035,74 @@ separate held-out check, to be decided with Prof. Maxwell.
 - **Next:** ready/test.json on Monday, after the pooled rule. Configuration 3's solves come first (ec1f789). The file
   will also say how the GPU worktree enables the override and where the mix's scaling reads configuration 3's test
   optimum.
+
+## 2026-12-14: Pipeline study, c_ceil and c_lvl at the optimum (pooled 79 and per split): c_ceil ties c (−0.04); c_lvl beats c on the pooled 79 (−0.91 [−1.70, −0.12]) through train, but is blocked by the shadow mean E and is worse than c on val (RESULT; development; nothing decided; under 95fef91; branch pipeline-study)
+
+- **Solves:**
+  - 160 / 160 completed, no failures.
+  - **Above G, continued to 40k:**
+    - c_ceil: 6 (acharya_mrudula_094, adke_neel_026, amir_adnan_096, baskar_akilan_004, baskar_akilan_005,
+      visaria_keval_018). At 40k, 094 and 096 are still above G (0.053), as for every arm.
+    - c_lvl: 4 (094, 026, 096, 005).
+  - **c's train solves (20k only, as registered) above G:** amir_adnan_096 and visaria_keval_018, listed as the
+    protocol requires.
+- **Eval:**
+  - Each split is graded against its registered runs: train against configuration 3's 20k snapshot and c's
+    stage1_rerank60 solves; val against cfg3.batch20k and info.c_long.
+  - Both use pipeline_eval.py (stages cceil_train and cceil_val; weights kind; --allow-mixed-cap).
+  - The splits are pooled with pipeline_eval's own scope_block and paired code (training/tools/cceil_pool.py). The
+    pair relaxations come from training/tools/cceil_relax.py, train and val only.
+- **S:**
+
+  | scope | configuration 3 | c | c_ceil | c_lvl |
+  |---|---|---|---|---|
+  | pooled 79 | 36.39 | 34.04 | 34.00 | 33.13 (blocked: mean E i) |
+  | train 60 | 36.84 | 33.94 | 33.66 | 32.67 |
+  | val without 084 | 34.34 | 34.18 | 35.14 | 34.89 |
+  | val 20 (084 beside) | 35.27 | 34.99 | 35.78 | 35.82 |
+
+- **Paired ΔS** (points, 95% CI), with ΔER_i / ΔER_m:
+
+  | pair | pooled 79 | train 60 | val without 084 |
+  |---|---|---|---|
+  | c_ceil − c | −0.04 [−0.60, +0.55] (+0.77 / −0.86) | −0.28 [−0.87, +0.33] | +0.96 [−0.32, +2.98] |
+  | c_lvl − c | **−0.91 [−1.70, −0.12]** (+0.55 / −2.37) | −1.27 [−2.17, −0.40] | +0.70 [−0.84, +2.73] (+3.22 / −1.81) |
+  | c_ceil − configuration 3 | −2.39 [−3.90, −0.97] | −3.18 [−5.01, −1.54] | +0.80 [−0.85, +2.82] |
+  | c_lvl − configuration 3 | −3.26 [−4.83, −1.77] | −4.17 [−6.10, −2.42] | +0.54 [−1.81, +3.09] |
+  | c_lvl − c_ceil (information) | −0.87 [−1.64, −0.13] | −0.99 [−1.88, −0.15] | −0.26 [−1.64, +1.29] |
+
+  - **Val 20, with 084:** c_ceil − c +0.79; c_lvl − c +0.84.
+  - **Pooled, the 42 / the 38:** c_ceil − c +0.03 / +0.09; c_lvl − c −0.26 / −2.09 [−3.53, −0.71].
+- **Guards against configuration 3:**
+  - Pooled: c_lvl is blocked by the shadow mean E (the tolerance rule). Its Δ mean E i against c is +1.12 [+0.56,
+    +1.69].
+  - On val (without 084): c, c_ceil and c_lvl are all blocked by the long-range mean E (meanE_d_R).
+  - c_ceil and c are not blocked on the pooled 79.
+- **Shadow pairs relaxed only 0.5–0.9** (eligible i at τ\*; share, its failure rate; then ≥ 0.9 and its failure rate):
+
+  | arm | pooled 79 | train 60 | val without 084 |
+  |---|---|---|---|
+  | configuration 3 | 0.5 %, 57 % · 96.5 %, 16.5 % | 0.5 %, 67 % · 96.2 %, 17.1 % | 0.4 %, 0 % · 97.9 %, 13.8 % |
+  | c | 25.7 %, 33.4 % · 69.8 %, 9.1 % | 25.4 %, 33.2 % | 26.8 %, 34.4 % |
+  | c_ceil | 24.3 %, 35.6 % · 67.7 %, 8.7 % | 23.9 %, 34.3 % | 26.0 %, 41.3 % |
+  | c_lvl | 92.1 %, 14.6 % · 0 % | 91.3 %, 13.9 % | 96.1 %, 17.9 % |
+
+  - **c_lvl's "partial" share is by construction.** With w = w_c^0.6522 and w ≥ 0.05, its relaxation cannot exceed
+    1 − 0.05^0.6522 = 0.858. Every pair it relaxes falls in 0.5–0.9, and those fail at 14.6 %, about c's overall rate.
+    So the band is not comparable across arms for c_lvl.
+  - **The owner's mechanism (partial relaxations fail more at the solve) shows on val:** c_lvl's ΔER_i against c is
+    +3.22 [+0.79, +6.75] without 084, and its shadow mean E rises on every scope. On train, ER_i is unchanged (0.00).
+- **Reading (information; nothing is decided here; both join the pooled rule on Monday):**
+  - **c_ceil adds nothing over c at the optimum:** a tie on the pooled 79; slightly better on train, worse on val.
+  - **c_lvl's pooled gain comes from train material pairs.** It does not hold on val, where it loses shadow pairs, and
+    the shadow mean E guard blocks it on the pooled set.
+- **c_ceil2 trigger (5609a23, my registered reading: c_ceil − c on the pooled 79 < 0 by point estimate): met, by
+  −0.04.**
+  - The CI spans 0, train gives −0.28 and val without 084 gives +0.96. As registered, c_ceil2 is built (next entry).
+    That a −0.04 tie meets the condition is flagged for the owner, who may cancel its ready file before any solve.
+- **Outputs (SHA-256):**
+  - eval/cceil/: results.json 09ca95a1b222ddc464b91c20f588b720f3a4abad643750f1345c9bec18e5d95e, tables.md
+    16203bd3d413c1da69303eb8e4f708d9cfa4f43d0e8312f082216f3dc4759e68, pair_relax.json
+    19053f6b8b9a0e81063f78de39e45c8435766c359b762095403a63a2171b046c;
+  - eval/cceil_train/: results 6f295725…, rows 57d0d0fb…, tables 54bee51e…;
+  - eval/cceil_val/: results aadf9e80…, rows e6e44660…, tables 18572363….
