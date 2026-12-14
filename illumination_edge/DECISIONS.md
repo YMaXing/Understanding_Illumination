@@ -14333,3 +14333,67 @@ separate held-out check, to be decided with Prof. Maxwell.
     - My reading: requiring both is the conservative choice. Configuration 3 has no confidence term; c has its own
       (D0 4), so neither is a clean stand-in alone.
 - **Outputs:** eval/conf_cone/ (tables.md, results.json). Code: training/tools/conf_cone_check.py.
+
+## 2026-12-13: Pipeline study, end-of-study protocol: val becomes development data, pooled final-candidate rule, one test look (owner; REGISTRATION, with the owner's timing amendment; before any further result is read; branch pipeline-study)
+
+- **State when registered:**
+  - Already read: the confidence-inside-the-cone check (e2c20ec), computed before this entry; its result entry follows
+    this one.
+  - Not read: no grade of g, h or the three round 3 arms. Their train solves exist for g and h only.
+  - No test image, bundle or annotation has been read.
+- **Val becomes development data (owner):**
+  - **Pooled development set:** 60 train + 19 val = 79 images. taiwei_cui_084 is excluded, as in the decision scope.
+  - **Release of the held exploratory val check:** released as development, not confirmation.
+    - ready/exploreval.json is written for exploratory arms that pass their train rules, as registered (d058ab9,
+      4744a0e, and e2c20ec's cue rules).
+    - It is written once every exploratory arm's train result is in, so the file is written once.
+- **Final candidate (pooled 79):**
+  - **Eligible:** among arms with complete solves on the 79, the one with the lowest pooled S that passes the guards and
+    the tolerance rule against configuration 3 on the pooled data.
+  - **If none beats configuration 3 by point estimate:** the final candidate is c, as the least-risk arm, for
+    information.
+  - **Arms and their stored solves (my reading: each arm on each split as the registered stage scored it):**
+
+    | arm | train (60) | val (19) |
+    |---|---|---|
+    | configuration 3 | stage1_rerank60 a_cfg3.snapshot20k | stage6 cfg3.batch20k |
+    | d | losscheck60 d_long | stage6 final.d_long |
+    | c | stage1_rerank60 c_disc_conf.g_none.r_frozen | stage6 info.c_long |
+    | e | stage1_rerank60 e_sobel_cont.g_none.r_frozen | stage6 info.e_long |
+    | d + mix | losscheck60 d_soft_conf.g_none.r_frozen.l_mix | stage6 d_soft_conf.g_none.r_frozen.l_mix |
+    | region candidate | regions60_A d_soft_conf.g_none.r_cand | stage6 info.cand_long |
+
+    - Any exploratory arm with solves on both splits joins the table.
+    - The val runs follow Stage 6's stopping rule: 20k, continued to 40k above G. On train, c, e and the region
+      candidate have only their 20k solves. Any of those that stopped above G is listed beside the result; nothing is
+      re-solved for this.
+  - **Scoring:** pooled as pipeline_eval: failures summed over the 79 images / eligible pairs. S = 100 × (ER_i +
+    ER_m) / 2.
+    - CI: paired image bootstrap over the 79 (2000, rng 0).
+    - Each arm's stage kind sets its guards and tolerance rule: the weights kind for weight and loss arms; the regions
+      kind for the region candidate, where long-range must improve because regions differ, as registered.
+    - The 42 / 38 and train / val parts are reported beside the pooled numbers.
+- **Test split, one look (owner):**
+  - **Images:** the 20 test images of split100.json, no exclusions.
+  - **Arms:** configuration 3, the final candidate, d, c, d + mix and the region candidate. Each is solved under Stage
+    6's solver settings: Stage 1 solver, 20k cap, continued to 40k above G, d + mix as its .l_mix run.
+  - **Primary:** final candidate against configuration 3. Confirmed if ΔS < 0 with the paired 95% CI excluding 0.
+  - **Secondary, Holm-corrected (family-wise 0.05; four hypotheses):**
+    - d against c (S);
+    - d + mix against d (S);
+    - region candidate against frozen regions (that is, d): long-range error, and S.
+    - Each p is two-sided from the paired image bootstrap (2000, rng 0): 2 × min(share ≤ 0, share ≥ 0), floored at
+      1/2000.
+  - **Guards:** as in the stages (pipeline_eval stage kinds, tolerance rule against configuration 3).
+  - **Power note (owner):** 20 images give CIs of about ±2 points.
+- **Timing (owner's amendment; rules unchanged):**
+  - **Tonight:** test bundles for the fixed arms (configuration 3, d, c, d + mix, the region candidate), built from
+    images only. No test annotation is read and nothing is graded.
+    - Any step that reads annotations is not run on test images. That includes the weight export's pair gate and its
+      pair readouts.
+    - Every input a test bundle needs is checked to be label-free before it is built. Any input that is not label-free
+      stops the build and is reported.
+    - If the final candidate is an exploratory arm, its test bundles are built once it is fixed.
+  - **Monday morning,** as soon as every exploratory arm's train and val development results are in: apply the pooled
+    rule, commit the final candidate, write ready/test.json for the registered arms, and report.
+  - **After the GPU's test solves land:** one evaluation as registered, commit, stop.
