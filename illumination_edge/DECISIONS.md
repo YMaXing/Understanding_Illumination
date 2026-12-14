@@ -12257,3 +12257,32 @@ confirmation.
     (num_d_D − num_cfg3_D) / den_total.
 - **No labels:** cells carry no label or interpretation. The owner sends labels back.
 - Val images only; no test-split image or result is read.
+
+## 2026-12-14: Disagreement-set cell tables written (registration 2eeb9cf; DIAGNOSTIC ONLY; val; no labels; branch report-assets)
+
+- **Run:** texture_share_cells.py (da3, read-only; 32 sources hashed, 0 mismatches). Checks, each to 1e-12:
+  - Σ num / Σ den over the cells reproduces the stored β_cfg3 and β_d on each image.
+  - Σ contrib_d_minus_cfg3 reproduces the stored β_d − β_cfg3.
+  - Σ magenta_px = |D|.
+- **Outputs** (<Project>/report_assets/texture_share/disagreement_overlays/), SHA-256:
+  - acharya_mrudula_039_cells_w0.8.csv a8db0e91f4a7acbb627c12eac6746037efe97379b7d270312096c38093c264e8
+  - gade_surabhi_008_cells_w0.8.csv c14dd4142b82e7823acadb27499fd9ab81768670fe9318ba63f6f3f2aa9346a8
+  - visaria_keval_069_cells_w0.8.csv 3987d7a9d070dbd417cc803d0eb94c42ec45b3d9d115aed75eb5e7a3536f7154
+  - gade_surabhi_013_cells_w0.8.csv 466792f27b8c708219c1aacffdad40c6abb27f8a9c4d057cc5b4e3e3a914e5aa
+  - visaria_keval_017_cells_w0.8.csv 9f5dc771e3a90cc1837b622619a06a3e7d9d891f55cc529b24c791cf1048e37c
+  - cells_summary.json 02ec271ef8a20aea6b5ec90ced07c8ece51ab68d986201fc4c3e5bf086b56ab8
+- **Summary per image** (|D|; cells with D / all cells; top-10 cells' share of D; Σ contrib_d_minus_cfg3_D against
+  the stored β_d − β_cfg3):
+
+  | image | \|D\| | cells with D | top-10 share of D | D's part of d − cfg3 | stored d − cfg3 |
+  |---|---|---|---|---|---|
+  | acharya_mrudula_039 | 85,653 | 165 / 192 | 19.1 % | −0.325 | −0.343 |
+  | gade_surabhi_008 | 69,451 | 172 / 192 | 15.2 % | −0.141 | −0.135 |
+  | visaria_keval_069 | 74,542 | 198 / 264 | 16.5 % | −0.154 | −0.146 |
+  | gade_surabhi_013 | 49,281 | 131 / 192 | 21.0 % | −0.125 | −0.126 |
+  | visaria_keval_017 | 61,701 | 217 / 264 | 15.4 % | −0.093 | −0.092 |
+
+  - On each image the D pixels carry nearly all of the per-image d − cfg3 difference. On 008, 069 and 017 they carry
+    slightly more than all of it: the rest of M leans the other way.
+  - D is spread over most cells: the 10 cells with the most magenta hold 15–21 % of it.
+- Val images only; no test-split image or result was read.
