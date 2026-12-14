@@ -14762,3 +14762,30 @@ separate held-out check, to be decided with Prof. Maxwell.
   - eval/lit12: results.json ac4e71b6749eee1db431e54e5c04f8805458473dae38431abaf61a905974c094, rows.json
     d1e425a3bdef88d36025ad0e039d941c934d2b7e8c86cfee37fee730648097ae, tables.md
     618484fe6b0352465df10a5e93a83af496b8aa116c27dcef8aff285bc3d497d3.
+
+## 2026-12-13: Pipeline study, standing plan for c_ceil if the contour session hands it off (owner; REGISTRATION of the procedure, before any hand-off, build or grade; under the end-of-study protocol 196a811; branch pipeline-study)
+
+- **State at this entry:** no c_ceil hand-off exists. contour-on-d's latest commit is 4d761bb (round 4 registration),
+  with uncommitted work.
+- **On hand-off, before building (owner):** a registration entry. It pins c_ceil's definition, configuration,
+  exporter and verify from the contour session's entry, with SHA-256s. It is an **exploratory arm, eligible for the
+  pooled train + val selection rule** (196a811's final-candidate rule on the 79 pooled images).
+- **Build, as for g and h:** merge, export (all 80, label-free), verify against the contour session's stored maps on
+  train, register, pin the manifest SHA-256, then pipeline_bundles build.
+  - **Bundles for the 60 train and the 20 val images (val as development):** c_ceil.g_none.r_frozen unless the
+    hand-off names otherwise.
+  - **ready/cceil.json** (SHA-256 here).
+  - **Queue position (owner):** after the test front end.
+- **Solver settings (my reading, so c_ceil is comparable with c's pooled solves):** Stage 1 solver, cap 20,000,
+  continued to 40k above G, keeping the 20k solution, as Stage 6 and the cues.
+  - **c's pooled solves (196a811):** train stage1_rerank60 c_disc_conf (20k); val stage6 info.c_long.
+  - Any c train solve above G is listed beside the result, as the protocol says.
+- **Evaluation when solved (owner):**
+  - **Comparisons:** c_ceil against c, and against configuration 3.
+  - **Scopes:** pooled (79: the 60 train and the 19 val without taiwei_cui_084) and per split (train 60; val without
+    084, with 084 beside).
+  - **Readouts:** paired ΔS with 95% CI (image bootstrap, 2000, rng 0); the ER_i / ER_m (shadow / material) split; the
+    three headline errors; the guards and the tolerance rule against configuration 3 (stage kind weights).
+  - Configuration 3 is a_cfg3.snapshot20k on train and cfg3.batch20k on val, as 196a811.
+- **Selection:** c_ceil joins the pooled final-candidate rule on Monday with the other arms that have pooled solves.
+  Nothing is decided at its evaluation.
