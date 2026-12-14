@@ -264,7 +264,7 @@ def softlink_inputs(a, stem, regions, content_hash):
         zt = np.load(d / f"{stem}_optimum.npz")
         c_hat = zt["c"].astype(np.float64)
         pin_x = None if sl.get("ceiling") else zt["x"].astype(np.float64).mean((1, 2))   # the pin (retired lift arms only)
-        prov |= dict(pin_x=pin_x.tolist(), targets=str(d / f"{stem}_optimum.npz"), targets_sha256=sha_file(d / f"{stem}_optimum.npz"),
+        prov |= dict(pin_x=None if pin_x is None else pin_x.tolist(), targets=str(d / f"{stem}_optimum.npz"), targets_sha256=sha_file(d / f"{stem}_optimum.npz"),
                      targets_it=rec["it"], targets_gap_rel=rec["gap_rel"])
     return pairs, c_hat, pin_x, prov
 
