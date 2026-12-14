@@ -210,6 +210,19 @@ if (OUT / "sources" / "part_region_tradeoff.json").exists():
           "of plain names. On the 12 no arm is inside; without 075, candidate + linking (Stage 4) is inside at point estimates "
           "(+0.11, −3.05; information only).", ""]
 
+# ---- val pair review
+if (OUT / "review" / "val_pairs" / "step2_adke_neel_074.md").exists():
+    L += ["## Val pair review (review/val_pairs/)", "",
+          "- `review_val_pairs.py` (metrics env): evaluator re-grade of the Stage 6 val solves keeping every thresholded quantity "
+          "(pairs_full.json; equal to rows.json on 5,667 rows); step2_adke_neel_074.md (per pair and arm: the quantities and the rule line that "
+          "returns fail); step4_counts.md (failing shadow results with R_diff < τ).",
+          "- `val_exports.py --csv-only`: the val pair CSVs with E / E_tol / H / H_tol / failed_test per arm, se_tex and H_I, and signed per-channel "
+          "d_logR, d_logL, d_logI (B − A); written to val_page/per_image/ and review/val_pairs/.",
+          "- `review_crops.py step4b`: newly failing shadow pairs by failed test, with the profile-only margins (step4b_newfail_by_test.md).",
+          "- `review_val_profiles.py <stems>` (metrics env) then `review_crops.py crops <stems>`: crop sheets <image>_crops_NN.png (pairs needing "
+          "review; input, R, L, 1 − w per arm from the full-resolution solves, nearest-neighbour, segment, band and patches drawn; the "
+          "evaluator's profiles with H against tolerance). Done: adke_neel_074, acharya_mrudula_039.", ""]
+
 L += ["## Reproduce", "",
       "From `illumination_edge/report_assets/` (single process each; figures in the `da3` env, which has matplotlib and OpenCV; "
       "the calibration in the metrics env, numpy only):", "",

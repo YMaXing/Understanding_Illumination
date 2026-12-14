@@ -27,6 +27,7 @@ from ra_common import OUT, PROJECT, Part
 from val_page import ARMS, BAD, CFG3_DIR, PS, REF, magma_lut, tone
 
 DEST = OUT / "val_page" / "per_image"
+REVIEW = OUT / "review" / "val_pairs"
 EXPORT = PROJECT / "codebase-pipeline" / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "export_pairs.json"
 EXP_ARM = {"cfg3": "a_cfg3", "d": "d_soft_conf", "c": "c_disc_conf"}
 TYPE_HEX = {"i": "#56B4E9", "m": "#CC79A7"}
@@ -193,6 +194,13 @@ def main():
     meas = P.json(OUT / "val_page" / "pairs_measured.json", "val_pairs_measure.py (gate: reproduces rows.json)")
     assert meas["gate"]["differences"] == 0 and meas["rows_sha256"] == P.sources[str(PS / "eval" / "stage6" / "rows.json")]["sha256"]
     exp = P.json(EXPORT, "Stage 0 weight export (pipeline-study)", "52c3bd0bea58ea45da73")
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--csv-only", action="store_true", help="write the pair CSVs only (skip the composite row images)")
+    args = ap.parse_args()
+    full = P.json(REVIEW / "pairs_full.json", "review_val_pairs.py (gate: reproduces rows.json)")
+    assert full["gate"]["differences"] == 0 and full["rows_sha256"] == P.sources[str(PS / "eval" / "stage6" / "rows.json")]["sha256"]
+    REVIEW.mkdir(parents=True, exist_ok=True)
     val = res["scopes"]["val"]["images"]
     DEST.mkdir(parents=True, exist_ok=True)
     lut = magma_lut()
@@ -216,6 +224,11 @@ def main():
                "A_x", "A_y", "A_r", "B_x", "B_y", "B_r", "length_px", "scored_in", "eligible_tau0.30", "not_eligible_reason"]
         for k in ("cfg3", "d", "c"):
             hdr += [f"{k}_call_tau0.30", f"{k}_R_diff", f"{k}_L_diff", f"{k}_relaxation"] + ([f"{k}_vs_cfg3"] if k != "cfg3" else [])
+        hdr += ["se_tex", "H_I"]
+        for k in ("cfg3", "d", "c"):
+            hdr += [f"E_{k}", f"E_tol_{k}", f"H_{k}", f"H_tol_{k}", f"failed_test_{k}"]
+            hdr += [f"d_log{q}_{ch}_{k}" for q in ("R", "L", "I") for ch in ("r", "g", "b")]
+        F = {k: {r["id"]: r for r in full["pairs"][k][stem]} for k in ("cfg3", "d", "c")}
         out_rows = []
         for p in ann["pairs"]:
             m3 = M["cfg3"][p["id"]]
@@ -236,12 +249,34 @@ def main():
                         row.append("newly failing" if m["fail0.30"] else "newly passing")
                     else:
                         row.append("")
+            f3 = F["cfg3"][p["id"]]
+            row += [fnum(f3["se_tex"]), fnum(f3["H_I"])]
+            for k in ("cfg3", "d", "c"):
+                f_ = F[k][p["id"]]
+                assert f_["kind"] == m3["kind"] and (f_["E_kind"] is None or abs(f_["E"] - (f_["nR"] if f_["E_kind"] == "R" else f_["nL"])) < 1e-12)
+                j = f_["J0.30"]
+                hasE, hasH = f_["E_kind"] is not None, f_["H_kind"] is not None
+                if hasE:
+                    mag = not (np.isfinite(f_["E"]) and f_["E"] <= j["tolE_wide"])
+                    prof = hasH and not (np.isfinite(f_["H"]) and f_["H"] <= j["tolH_wide"])
+                    ft = {(False, False): "none", (True, False): "magnitude", (False, True): "profile", (True, True): "both"}[(mag, prof)]
+                    assert (ft == "none") == bool(j["pass_wide"]), (stem, k, p["id"])
+                else:
+                    ft = ""
+                row += [fnum(f_["E"]) if hasE else "", fnum(j["tolE_wide"]) if hasE else "", fnum(f_["H"]) if hasH else "",
+                        fnum(j["tolH_wide"]) if hasH else "", ft]
+                dI = np.array(f_["PB_I"]) - np.array(f_["PA_I"])
+                dR = np.array(f_["PB_R"]) - np.array(f_["PA_R"])
+                row += [fnum(v) for v in (*dR, *(dI - dR), *dI)]
             out_rows.append(row)
-        with open(DEST / f"{stem}_pairs.csv", "w", newline="", encoding="utf-8") as fh:
-            w = csv.writer(fh)
-            w.writerow(hdr)
-            w.writerows(out_rows)
+        for dst in (DEST, REVIEW):
+            with open(dst / f"{stem}_pairs.csv", "w", newline="", encoding="utf-8") as fh:
+                w = csv.writer(fh)
+                w.writerow(hdr)
+                w.writerows(out_rows)
         total_pairs += len(out_rows)
+        if args.csv_only:
+            continue
         # ---- composite row (same inputs and display as val_page.py)
         el = {pid for pid, r in rr["cfg3"].items() if r["kind"] in "im" and r["el0.30"]}
         calls = {k: {pid: bool(rr[k][pid]["fail0.30"]) for pid in el} for k in rr}
@@ -285,6 +320,7 @@ def main():
         print(stem, len(out_rows), "pairs", bgr.shape[1], "x", bgr.shape[0], flush=True)
 
     (DEST / "COLUMNS.md").write_text(COLUMNS, encoding="utf-8")
+    (REVIEW / "COLUMNS.md").write_text(COLUMNS, encoding="utf-8")
     P.add("folder", "val_page/per_image", f"Per val image: <image>_row.jpg (the page's row as one composite) and <image>_pairs.csv "
           f"({total_pairs} annotated pairs over 20 images); COLUMNS.md defines the columns.", [str(DEST)],
           [str(PS / "eval" / "stage6" / "rows.json"), str(OUT / "val_page" / "pairs_measured.json"), str(EXPORT)],
@@ -316,6 +352,14 @@ stored 20k val solve), `d` = soft step + confidence, `c` = discrete + confidence
 | `<arm>`_L_diff | ‖Δ log L‖, the same for log L = log I − log R. This is the error for material pairs (target 0) |
 | `<arm>`_relaxation | the stored relaxation at the pair: the maximum of the arm's 1 − w over the pair's band (Stage 0 weight export, export_pairs.json; ≤ 0.95). Only shadow, material and both pairs have one; empty for s and d pairs |
 | d_vs_cfg3, c_vs_cfg3 | "newly failing" / "newly passing" where the arm's call differs from configuration 3's (both eligible); empty where they agree |
+
+| se_tex, H_I | once per pair (input only): the texture standard error of the two log-I patch medians (per channel √(se_A² + se_B²), se = 1.2533 × 1.4826 × MAD / √n, then RMS over channels) and the input's own profile excursion along the pair |
+| E_`<arm>` | the magnitude error the evaluator thresholds: ‖Δ log R‖ (= R_diff) for shadow, same-surface and same-material distant pairs; ‖Δ log L‖ (= L_diff) for material and same-light distant pairs; blank for both pairs and other distant labels |
+| E_tol_`<arm>` | its tolerance as the evaluator applies it at τ 0.30: max(τ, 2.5 · se_tex) for shadow, same-surface and same-material distant pairs; τ for material and same-light distant pairs |
+| H_`<arm>` | the profile excursion the evaluator thresholds: H_R for shadow and same-surface pairs, H_L for material pairs; blank for distant pairs (no profile test) and both pairs |
+| H_tol_`<arm>` | its tolerance: max(τ, H_I) + 1e-5 for shadow and same-surface pairs; τ for material pairs |
+| failed_test_`<arm>` | none / magnitude / profile / both: which of the two tests fails at τ 0.30 (none = pass). Evaluated whether or not the pair is eligible; `<arm>`_call_tau0.30 says whether it counts |
+| d_logR_`<ch>`_`<arm>`, d_logL_`<ch>`_`<arm>`, d_logI_`<ch>`_`<arm>` | signed per-channel differences, patch B minus patch A, of the per-channel patch medians (ch = r, g, b). d_logL = d_logI − d_logR exactly. d_logI depends only on the image, so it is the same for every arm |
 
 R_diff and L_diff come from re-running the evaluator read-only on the same solves (val_pairs_measure.py). It reproduces
 Stage 6's rows.json (E, ‖Δ log I‖, split fraction, eligibility and pass / fail at τ 0.10 and 0.30) on all 5,667 pair × arm

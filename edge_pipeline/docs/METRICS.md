@@ -6019,3 +6019,43 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
     as npz only, so the tool skips the bundle-hash check.
   - It matches Stage 1's a_cfg3.g_none.r_frozen runs within Part M's parity tolerance: max |Δ log R| ≤ 8e-4 < 1e-3 on
     the 15 images where both exist.
+
+## Evaluator rule: three clauses not stated above (documentation of existing behaviour; owner, 2026-12-13; no code or number changes)
+
+- **Scope:** this adds to "How the grader measures a pair, and what τ means" (the Phase 7 section above). It documents
+  what the evaluator already does. The evaluator (metrics/, untracked in this repository, the copy every pipeline-study
+  grade used through codebase-pipeline/metrics) is not changed. SHA-256 of the quoted files: core/pair_metrics.py
+  `4c113577b2e2a8b5`, core/patches.py `2dcba5dc8572c397`, core/profiles.py `cc485946fe86a2b4`, config.yaml
+  `120ab67000b8d3e1` (full hashes in DECISIONS.md).
+- **1. Eligibility guards.** A pair counts at τ only if it has no exclusion at τ (training/tools/pipeline_eval.py:167
+  `el = not j["exclusions"]`; pairs used in a loss are dropped first, :162). The exclusions (core/pair_metrics.py
+  judge):
+  - **low_snr:** :162 `low_snr = not (rec["se_noise"] <= tau / T["snr_divisor"])`, snr_divisor 3 (config.yaml:51).
+    se_noise is the sensor-noise standard error of the two log-I patch medians: per patch and channel
+    1.2533 · √(mean_i (g·I_i + r²) / I_i² / n), I in DN floored at 1 (patches.py:67–73); combined as the RMS over
+    channels of √(se_A² + se_B²) (patches.py:79–81; pair_metrics.py:97). A missing value counts as low_snr (`not (NaN
+    <= x)` is True): no noise model, or an empty patch.
+  - **invalid:** :131 `invalid=not (sIA["ok"] and sIB["ok"])`, with a patch ok when its valid share is at least
+    min_valid_frac 0.70 (patches.py:66; config.yaml:43). Valid = the evaluator's validity mask (saturation and the
+    other masks of config validity).
+  - **unsure:** :195 `if rec["confidence"] == "unsure"`.
+  - **low_contrast:** :167 `low_contrast=bool(k in ("i", "m") and rec["nI"] <= tau)`, for shadow and material pairs only:
+    ‖Δ log I‖ (the RMS channel norm of the log-I patch-median difference) ≤ τ.
+  - **Types not in the headline:** :199–201, b pairs (b_pair), targeted s pairs (targeted_s), same-light d pairs
+    (d_same_illumination) and other d label combinations (d_labels_unscored). The headline types are shadow, material,
+    random s and same-material d (:33 `HEADLINE`).
+  - The guards move with τ (low_snr and low_contrast are judged at each τ). On the 20 val images at τ 0.30 (Stage 6
+    solves): low_contrast 100 pairs; b 147, d other labels 8, d same light 7; no low_snr, invalid or unsure pair. The
+    same in all three Stage 6 arms (the guards depend on the image only).
+- **2. Non-finite values.** The comparisons are `_le(x, tol) = bool(np.isfinite(x) and x <= tol)` (:155–156), so a NaN
+  E or H fails its test. A NaN H arises when no profile sample is finite (profiles.py:148 `float(np.nanmax(dist)) if
+  np.isfinite(dist).any() else float("nan")`); a NaN patch median when a patch has no valid pixel (patches.py:48),
+  which also makes the pair invalid. The widened tolerances fall back to τ when their reference is not finite: :175
+  `tolE_w = max(tau, cfg["texture"]["k_tex"] * st) if np.isfinite(st) else tau` and :178 `tolH_w = max(tau, ref) if
+  np.isfinite(ref) else tau` (then + tie_slack, :180). On the 20 val images at τ 0.30 no eligible pair has a
+  non-finite E, H, se_tex or H_I in any of the three arms.
+- **3. No profile test for distant pairs.** :32 `PROFILE_KINDS = {"i": "H_R", "s_random": "H_R", "s_targeted": "H_R",
+  "m": "H_L"}`; :119–120 H is NaN for other kinds and H_kind None; :181 `has_H = rec["H_kind"] is not None`; :183 `ok =
+  _le(rec["E"], tE) and (not has_H or _le(rec["H"], tH))`. So a same-material distant pair (d_R, long-range) passes on
+  E = ‖Δ log R‖ ≤ max(τ, 2.5 · se_tex) alone, and a same-light distant pair (d_L, not scored) on E = ‖Δ log L‖ ≤ τ
+  alone. The evaluator's design notes call d "endpoint-only" (metrics/core/pair_metrics.py docstring; metrics/DESIGN.md).

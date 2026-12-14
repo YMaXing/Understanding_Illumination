@@ -1,6 +1,6 @@
 # Report assets: figures and tables for Monday's presentation and Wednesday's report
 
-Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit 3726585 or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
+Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit 151e5b3 or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
 
 ## Layout
 
@@ -409,6 +409,13 @@ Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit
 
 - `region_tradeoff_data.py` (metrics env): ΔS and Δlong-range against d with frozen regions, paired 95% CIs, for every region / linking arm on the 12 screening images (twelve hard-link variants, four hard links with the lift-only merge guard, two symmetric soft links, region candidate, candidate + linking), with pipeline_eval.paired on each stage's stored rows.json; on the 12 and on the 11 without taiwei_cui_075. 52 checks against the stored rank / compare blocks pass. Extra eval folders (the re-issued lift-only soft-link arms, once scored) are passed by name. Output `sources/region_tradeoff.json`.
 - `region_tradeoff.py` (da3): `REG_tradeoff_12img` and `REG_tradeoff_12img_without_075` (slides and report): ΔS against Δlong-range, error bars = paired CIs, shaded = the registered acceptance region (long-range improves, ΔS ≤ +0.5), numbered points with a key of plain names. On the 12 no arm is inside; without 075, candidate + linking (Stage 4) is inside at point estimates (+0.11, −3.05; information only).
+
+## Val pair review (review/val_pairs/)
+
+- `review_val_pairs.py` (metrics env): evaluator re-grade of the Stage 6 val solves keeping every thresholded quantity (pairs_full.json; equal to rows.json on 5,667 rows); step2_adke_neel_074.md (per pair and arm: the quantities and the rule line that returns fail); step4_counts.md (failing shadow results with R_diff < τ).
+- `val_exports.py --csv-only`: the val pair CSVs with E / E_tol / H / H_tol / failed_test per arm, se_tex and H_I, and signed per-channel d_logR, d_logL, d_logI (B − A); written to val_page/per_image/ and review/val_pairs/.
+- `review_crops.py step4b`: newly failing shadow pairs by failed test, with the profile-only margins (step4b_newfail_by_test.md).
+- `review_val_profiles.py <stems>` (metrics env) then `review_crops.py crops <stems>`: crop sheets <image>_crops_NN.png (pairs needing review; input, R, L, 1 − w per arm from the full-resolution solves, nearest-neighbour, segment, band and patches drawn; the evaluator's profiles with H against tolerance). Done: adke_neel_074, acharya_mrudula_039.
 
 ## Reproduce
 

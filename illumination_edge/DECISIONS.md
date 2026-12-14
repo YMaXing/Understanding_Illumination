@@ -11826,3 +11826,25 @@ confirmation.
   - Tables J1–J5 and figure J1 are in report_assets.
 - **Baseline rows only.** Retinex and the trivial rows are never arms of the study; no bundle, weight or optimum was
   written.
+
+## 2026-12-13: Evaluator rule: three clauses documented in METRICS.md (eligibility guards, non-finite values, no profile test for distant pairs); documentation of existing behaviour, no number changes (owner; DOCUMENTATION ONLY; branch report-assets)
+
+- **Why:** the val pair review (step 1) compared the evaluator's pass rule with METRICS.md's Phase 7 section "How the
+  grader measures a pair, and what τ means". That section states the magnitude test, the profile test and the widened
+  tolerances, but not these three clauses of the code:
+  - the eligibility guards (low_snr, invalid, unsure, low_contrast, types outside the headline);
+  - non-finite values (a NaN E or H fails; a NaN se_tex or H_I sends the widened tolerance back to τ);
+  - distant pairs have no profile test.
+- **What was added:** METRICS.md, new section "Evaluator rule: three clauses not stated above", quoting the code with
+  line numbers.
+- **What did not change:** the evaluator, its config, every cache, result and number. The section describes what every
+  grade already did. The evaluator files quoted (metrics/, untracked here; the copy used through codebase-pipeline/metrics):
+  - core/pair_metrics.py 4c113577b2e2a8b5ec90cdedd3d4e99ad0d9be5e50fac79dd714803be147adf1
+  - core/patches.py 2dcba5dc8572c397e3d7e8747a35190df423eec495863ccd493a06261158cb97
+  - core/profiles.py cc485946fe86a2b4c8491a2ba89f21d11abd912f949b6f39968fc0b75d776e69
+  - config.yaml 120ab67000b8d3e1bb0156ea18fc2846872eaf97ecea56a937aa95df68350787
+- **How often the clauses apply on val at τ 0.30** (the Stage 6 solves; re-graded read-only, equal to eval/stage6/rows.json
+  on all 5,667 pair × arm rows): low_contrast 100 pairs; types outside the headline 162 (b 147, d other labels 8, d same
+  light 7); no low_snr, invalid or unsure pair; no eligible pair with a non-finite E, H, se_tex or H_I. The same in all
+  three arms.
+- Val images only; no test-split image or result was read.
