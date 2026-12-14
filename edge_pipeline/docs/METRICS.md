@@ -7182,3 +7182,253 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - **Building c_floor for an image needs arm c solved on it first.** That is done for all 80.
 - **Verified on the 60 train images (local folder):** the exports' pair relaxations equal round 5's rows exactly for all
   three arms. The run's inline code and the export functions agree.
+
+## Contour on d, round 6: texture continuity across an edge (c_tex) (owner; registered 2026-12-14, before any labelled computation of this round)
+
+- **Where:** branch contour-on-d, after abf3e12. Code: illumination_edge/tex_run.py (log_chromaticity env). Outputs:
+  illumination_edge/outputs/contour_on_d/round6/.
+- **Splits:**
+  - train (60) for design and every readout that chooses;
+  - acharya_mrudula_039 (val) as development (one count);
+  - the test split is never read.
+- **In-sample:** it follows rounds 4–5 on the same images, and 039 was picked from its failures.
+- No GPU. OpenCV + numpy. At most 4 workers. Nothing adopted.
+- **Physics (owner):** a shadow multiplies the surface. In log space it shifts brightness but keeps the texture. A
+  material edge changes the texture. The cue uses no colour and no brightness levels.
+
+### 1. Descriptor (label-free)
+
+- **Log intensity:** ℓ = the channel mean of sobel_base.log_image.
+  - Gradients: cv2.Sobel 3 × 3 with scale 1/8 (per px), giving gx and gy.
+- **Points and windows:**
+  - points p carry the k = 7 e_angle θ: e = (cos θ, sin θ) in (col, row) across the edge, τ = (−sin θ, cos θ) along it;
+  - side s = ±1 window: W × W samples at p + s·u·e + v·τ, with u ∈ {o + 0.5, …, o + W − 0.5} and v ∈ {−(W−1)/2, …,
+    (W−1)/2};
+  - gx and gy are sampled bilinearly (cv2.remap, BORDER_REFLECT_101).
+- **Local mean removed (my reading):** in each window, ℓ's local mean and linear trend are removed. For gradients that
+  means subtracting the window's mean gradient vector from every sample. That removes smooth shading and keeps texture.
+- **Descriptor per window:**
+  - h = the magnitude-weighted histogram of unsigned gradient orientation (8 bins over [0, π)), normalised to sum 1;
+  - E = the mean of |g|² (after the mean removal).
+- **Dissimilarity:** D = χ²(h₊, h₋) + |ln(E₊ / E₋)|, with χ² = ½ Σ (h₊ − h₋)² / (h₊ + h₋) over bins with a non-zero
+  sum.
+- **Noise floor (my reading, registered):**
+  - σ = Immerkær's estimate on ℓ: √(π/2) · Σ|ℓ ∗ M| / (6 (W_img − 2)(H_img − 2)), with M = [[1, −2, 1], [−2, 4, −2],
+    [1, −2, 1]];
+  - E_noise = 0.375 σ², the expected |g|² of white noise under the scaled Sobel;
+  - **abstain** where both sides have E < 2·E_noise. An abstained point is never un-relaxed and has D = 0 in the AUC.
+- **Grid:** W ∈ {7, 11, 15} px × offset o ∈ {3, 5} px (6 descriptors).
+
+### 2. Arm c_tex (ids c_tex_w<W>_o<o>_p<pct>; 18 settings)
+
+- **Nodes:** the k = 7 edge centres (dense/, manifest-checked) at which c's relaxation 1 − w_c is ≥ 0.5, as c_floor.
+- **Threshold:** t = the 80th, 90th or 95th percentile of D over the non-abstained nodes of all 60 train images, pooled,
+  per descriptor. It is label-free and fixed before any pair is read.
+- **Rule:** Z = nodes with D > t and not abstained. R_c = 0 within 5 px of Z and strictly nearer Z than the other
+  nodes (exact distances, ties kept; as c_floor). Elsewhere R_c.
+
+### 3. Readouts (train; as rounds 4–5)
+
+- **Per setting:** caught m, lost i, net with CI, AUC and ΔAUC of the arm's relaxation, and m false relaxation at c's own
+  i recall. Scopes: all 60, the 42, the 38, α low / mid / high.
+- **Level control per setting:** w_c^p matched on lost i (round 3's rule), with the paired difference arm − control.
+- **AUC of the dissimilarity:**
+  - per descriptor: D at the pair's at7 (with the k = 7 e_angle there);
+  - P(D_m > D_i), ties ½, over the i and m pairs c relaxes (≥ 0.5), with abstained pairs at D = 0, and an
+    image-bootstrap CI;
+  - information: the same over measurable pairs only, and the abstained share per type.
+- **Development:** on 039, the number of its 25 failing m (configuration 3, τ* 0.30) that each setting un-relaxes.
+
+### 4. Bar
+
+- **Screen bar:** the best setting by all-60 net passes if:
+  - its net is > 0 with the lower 95% CI bound > −0.5 points;
+  - and its descriptor's AUC among relaxed pairs (point estimate, abstained at D = 0) is > 0.6.
+- **If the best passes:** code is written for every setting that meets all three conditions on its own (arm ids
+  c_tex_<setting>), and the round stops.
+
+## Contour on d, round 7: SAM 2.1 segment boundaries (c_sam) (owner; quick screen; registered 2026-12-14, before any labelled computation of this round)
+
+- **Where:** branch contour-on-d, after e85615b. Code: illumination_edge/sam_run.py (log_chromaticity env). Outputs:
+  illumination_edge/outputs/contour_on_d/round7/.
+- **Splits:** train (60) for every readout that chooses; acharya_mrudula_039 (val) as development (one count); the test
+  split is never read.
+- **In-sample:** it follows rounds 4–6 on the same images.
+- No GPU (cached maps only; SAM is not run). OpenCV + numpy. At most 4 workers. Nothing adopted.
+- **Label maps (cached, read-only):** ../codebase-prep-8a/edge_pipeline/outputs/phase8j/sam_bplus/masks/<stem>.npz
+  ("label").
+  - This is SAM 2.1 hiera-base-plus (facebook/sam2.1-hiera-base-plus @ b7320756; 32 × 32 grid, predicted IoU ≥ 0.8,
+    stability ≥ 0.92, box NMS 0.7, masks ≥ 100 px). Each pixel carries the smallest kept mask covering it; 0 = no mask.
+  - It is the cache the SAM object-regions registration (2026-12-01) used. The arm uses only this cache.
+  - Information (diagnostic only): the SAM 2.1 hiera-small cache (phase8i/sam/masks).
+  - Each file's SHA-256 is recorded. The map's shape must equal the image's.
+- **Segment boundary:** pixels with a 4-neighbour of a different label (label 0 included).
+
+### 1. Diagnostic (labelled; train)
+
+- **Patch label:** the most frequent label within the annotated radius r (ties to the smaller label;
+  region_sweep_eval.patch_label). A pair is in **different segments** if its two patch labels differ.
+- **Reported:**
+  - the share of i pairs and of m pairs in different segments (all pairs, and the pairs c relaxes);
+  - the AUC of "different segment" (binary; m vs i; ties ½) among the pairs c relaxes, with an image-bootstrap CI;
+  - the small model's numbers beside them.
+
+### 2. Arm c_sam (ids c_sam_s05, c_sam_s08)
+
+- **Contours:**
+  - nodes = the k = 7 edge centres (dense/, manifest-checked) with c's relaxation 1 − w_c ≥ 0.5, as c_floor and c_tex;
+  - linked as round 2: contour_vote links (ω 40°, g 0) ∪ (ω 20°, g 11); a contour is a connected component;
+  - its length is its number of centres. There is no minimum length.
+- **Boundary share of a contour:** the share of its centres within 2 px (exact Euclidean) of a segment boundary.
+- **Rule at s ∈ {0.5, 0.8}:**
+  - Z = the nodes of contours with boundary share ≥ s;
+  - R_c = 0 within 5 px of Z and strictly nearer Z than the other nodes (exact distances, ties kept; as c_floor);
+    elsewhere R_c.
+- **Pair score (for the bar's AUC):** the largest boundary share among the contours with a node within 3 px of at7. A
+  pair with no such contour scores 0.
+
+### 3. Readouts and bar (as rounds 5–6)
+
+- **Per setting** (train; all 60, the 42, the 38, α low / mid / high): caught m, lost i, net with CI, AUC and ΔAUC, and m
+  false relaxation at c's own i recall. Also a level control (w_c^p matched on lost i) with the paired difference.
+- **039:** how many of its 25 failing m (configuration 3, τ* 0.30) each setting un-relaxes.
+- **Bar:** the best setting by all-60 net passes if its net is > 0, its lower CI bound is > −0.5 points, and the AUC of
+  the pair score (m vs i) among the pairs c relaxes is > 0.6.
+  - The diagnostic's "different segment" AUC is reported beside it and is not the bar's.
+  - If the best passes, code is written for each setting meeting all three on its own (arm ids c_sam_<setting>), and
+    the round stops.
+
+## Contour on d, round 8: SAM 2.1 tested at each edge point's own two sides (c_samp) (owner; registered 2026-12-14, before any labelled computation of this round)
+
+- **In-sample (owner, registered):** this design follows round 7's patch-level diagnostic (AUC 0.726) on the same 60
+  train images. It is not an independent test.
+- **Where:** branch contour-on-d, after 6c7500d. Code: illumination_edge/samp_run.py. Outputs:
+  illumination_edge/outputs/contour_on_d/round8/.
+- **Splits:** train (60) for every readout; acharya_mrudula_039 (val) as development (one count); the test split is
+  never read.
+- No GPU (cached maps; no solve). OpenCV + numpy. At most 4 workers. Nothing adopted.
+- **Label maps:** round 7's SAM 2.1 caches. base-plus = phase8j/sam_bplus, small = phase8i/sam (codebase-prep-8a,
+  read-only).
+
+### Rule (arm c_samp; 16 settings, ids c_samp_o<o>_p<P>_u<π×10>_<bp|both>)
+
+- **Points:** the k = 7 edge centres with c's relaxation 1 − w_c ≥ 0.5 (as rounds 5–7). e = (cos θ, sin θ) in (col, row)
+  from the stored k = 7 angle.
+- **Side patches:**
+  - for s = ±1, a P × P square of pixels centred at the pixel nearest p + s·(o + P/2)·e (rounded), so its near edge lies
+    about o px from p;
+  - P ∈ {3, 5}, o ∈ {3, 5}; pixels outside the image are dropped.
+- **Per side:** the majority label (ties to the smaller label) and its purity (the majority's share of the patch).
+- **Test for one source:** the two majority labels differ, and both purities are ≥ π, with π ∈ {0.7, 0.9}.
+- **Source:**
+  - bp = base-plus alone;
+  - both = the test holds on base-plus and on small, each with its own labels.
+- **Un-relax:** Z = the points passing the test. R_c = 0 within 5 px (the band kernel's reach) of Z, strictly nearer Z
+  than the other points (exact distances, ties kept; as rounds 5–7). Elsewhere R_c.
+
+### Readouts (as rounds 5–7)
+
+- **Per setting** (train; all 60, the 42, the 38, α low / mid / high): caught m, lost i, net with CI, AUC and ΔAUC of the
+  arm's relaxation, and m false relaxation at c's own i recall. Also a level control (w_c^p matched on lost i) with the
+  paired difference.
+- **AUC among relaxed pairs (the bar's):** the same test at the pair's at7 (with the k = 7 angle there), as a binary
+  score. It is P(score_m > score_i), ties ½, over the i and m pairs c relaxes, with an image-bootstrap CI.
+- **Anticipated shadow guard (my reading, registered; no solve):** from c's graded first solve on the 60 train images
+  (<Project>/pipeline_study/eval/stage1_rerank60/rows.json, run c_disc_conf.g_none.r_frozen; E = ‖ΔℓR‖, nI = ‖ΔℓI‖):
+  - every i pair the arm un-relaxes (lost i) is assumed to leak its whole image step into R: E' = max(E, nI). This is a
+    worst case;
+  - its fail at τ* 0.30 becomes E' > 0.30 if it was eligible at τ* (se_tex and the profile term are not in the rows).
+    Other pairs keep their rows;
+  - reported: Δ shadow failure rate (ER_i at τ*, points) and Δ shadow mean E (mean E of i at τ 0.10 eligibility,
+    points = 100 × log units), arm − c, with image-bootstrap CIs. Information; there is no bar on it.
+- **039:** how many of its 25 failing m (configuration 3, τ* 0.30) each setting un-relaxes.
+
+### Bar
+
+- The best setting by all-60 net passes if its net is > 0, its lower CI bound is > −0.5 points, and its AUC among
+  relaxed pairs is > 0.6.
+- If it passes, code is written for up to two passing settings, the best two by net (arm ids c_samp_<setting>), and the
+  round stops.
+
+## Contour on d, round 9: cue fusion in a small classifier (c_fuse) (owner; registered 2026-12-14, before any labelled computation of this round)
+
+- **In-sample (owner, registered):** the feature set follows this weekend's rounds (4–8) on the same 60 train images.
+  The cross-validation below guards the model's fit, not the choice of features.
+- **Where:** branch contour-on-d, after 1ab0b0a. Code: illumination_edge/fuse_run.py (log_chromaticity env). Outputs:
+  illumination_edge/outputs/contour_on_d/round9/.
+- **Splits:** train labels only (60 images); acharya_mrudula_039 (val) as development (one count); the test split is
+  never read.
+- No GPU. OpenCV + numpy on image data. At most 4 workers. Hard stop 12:30. Nothing adopted.
+- **Models:** the project's numpy implementations in edge_pipeline/edge_pipeline/shadow_score.py, unchanged.
+  - logistic regression (cues.fit_logistic, L2, C 1; standardised features, NaN at 0 after standardising);
+  - gradient-boosted trees (fit_gbt: depth 3, 100 trees, learning rate 0.1, min leaf 20, λ 1, 32 quantile bins; NaN set
+    to the training median).
+  - scikit-learn is not installed in any project env.
+
+### Units and features
+
+- **Training units:** the annotated i and m pairs that c relaxes (≥ 0.5; 2,141 i, 1,051 m), at x = at7 with the k = 7
+  e_angle there.
+- **Map units:** the k = 7 edge centres (dense/, manifest-checked) with c's relaxation ≥ 0.5, with their stored angle.
+- **Features at a point** (all label-free):
+  1. c's relaxation 1 − w_c at the point;
+  2. cone alignment: the angle (degrees) between the k = 7 log-gradient vector v and the unit map ISD n,
+     atan2(‖v − (v·n)n‖, |v·n|);
+  3. soft-step strength: s_soft (w 0.10) from soft_step_conf/maps;
+  4. confidence factor: R_c / k(d(x, raw step)), with k the band kernel and exact distances (NaN where k = 0). It is
+     1 − c_spread wherever the raw step is within reach;
+  5. step magnitude: round 5's flank step |median b[6, 12] − median b[−12, −6]| (NaN when a window has < 3 valid
+     samples);
+  6. image α (α_map);
+  7–10. SAM, round 8's side patches at offset 5, patch 5: different majority label for base-plus and for small (0 / 1),
+     and the smaller side purity for each;
+  11–12. texture: round 6's D at window 7, offset 3, and its abstain flag;
+  13. ceiling contour call: a pixel of setting C's voted mask within 2 px.
+
+### Cross-validation and the arm
+
+- **Folds:** 5 folds by image, from a numpy default_rng(0) permutation of the sorted train stems (12 images each).
+- **Out-of-fold P(material)** for every training unit and every map unit of a train image comes from the model fitted on
+  the other four folds.
+- **Reported:** pooled out-of-fold AUC (m vs i) for each model, with an image-bootstrap CI (predictions fixed).
+- **The arm uses the model with the higher pooled out-of-fold AUC** (ties: logistic).
+- **Thresholds:** t_q = the (1 − q) quantile of out-of-fold P over the relaxed i pairs, so a share q of relaxed shadow
+  pairs score ≥ t_q. q ∈ {2%, 5%, 10%}; ids c_fuse_q02, q05, q10. The realised lost i is reported.
+- **Rule:** un-relax map units with P(material) ≥ t_q. R_c = 0 within 5 px, strictly nearer them than the other units
+  (exact distances; as rounds 5–8).
+- **For val / test** the model is refit on all 60 train images; 039 uses that refit. t_q stays as set above.
+
+### Readouts and bar
+
+- **Per setting:**
+  - as round 8: caught m, lost i, net with CI, AUC and ΔAUC, m false relaxation at c's i recall, the level control,
+    scopes and α terciles;
+  - round 8's worst-case shadow-guard estimate;
+  - 039's failing m caught.
+- **Bar:** the best setting by all-60 net passes if its net is > 0, its lower CI bound is > −0.5 points, and the arm
+  model's pooled out-of-fold AUC is > 0.75.
+  - If it passes, the rule and code are written (arm c_fuse_<q>), and the round stops.
+
+### Hand-off: c_fuse_q02, c_fuse_q05, c_fuse_q10 (written after the round 9 results; all three passed)
+
+- **Model files** (committed): edge_pipeline/configs/pipeline_study/weights/c_fuse/.
+  - fold0–4.json are the gradient-boosted trees fitted without each fold; all60.json is the refit on the 60 train
+    images; folds.json holds the folds, thresholds and feature names;
+  - each file's SHA-256 is pinned in the three configurations.
+  - The refit is deterministic: rerunning it reproduces the run's model file exactly.
+- **Which model each image uses:**
+  - a train image uses its fold's model (out of fold, as the screen did). Train-image bundles are therefore never scored
+    by a model that saw their own labels;
+  - every other image (val, test) uses all60.
+- **Rule:** as registered (13 label-free features at c-relaxed k = 7 centres; P(material) ≥ t_q; 5 px exact
+  un-relax).
+  - Thresholds: q02 0.8259, q05 0.6454, q10 0.4792 (full values in folds.json).
+- **Code:** illumination_edge/fuse_run.py (features, node_map; `models` writes the model files) and
+  pipeline_weight_contour_d.py (export / register / verify).
+- **Extra inputs** (read-only):
+  - the SAM 2.1 caches (codebase-prep-8a phase8j/sam_bplus and phase8i/sam);
+  - setting C's voted mask (codebase-contour);
+  - soft_step_conf maps, the raw step, the Sobel-base caches.
+  - The exporter refuses model files whose SHA-256 differs.
+- **Verified (local folder):** the exports' pair relaxations equal round 9's rows exactly on the 60 train images (fold
+  models) and on 039 (all60).

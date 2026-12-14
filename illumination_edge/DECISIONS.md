@@ -15316,6 +15316,95 @@ separate held-out check, to be decided with Prof. Maxwell.
 - **If it arrives later:** it is built and scored the same way, as exploratory and outside the pooled selection. It
   does not change the final candidate.
 
+## 2026-12-14: Contour on d, round 6: texture continuity (c_tex) fails the screen; the dissimilarity ranks m above i only weakly (AUC 0.56–0.60), no setting has a positive net, and every setting loses to its level control (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Contour on d, round 6", committed 2238bcd before any labelled computation.
+  - Train for design and readouts; 039 (val) as development; the test split was never read.
+  - Code: illumination_edge/tex_run.py.
+- **Checks:**
+  - **synthetic (label-free):** the same ribbed texture across a log shift of −1 gives D ≈ 0.003–0.025; ribbed against
+    smooth gives 6.4–6.6; horizontal against vertical ribs gives 1.2–1.4;
+  - c's pair values equal the pre-screen's (max |diff| 0).
+- **Thresholds** (label-free, pooled over the 60 train images' c-relaxed nodes; written and hashed before the labelled
+  pass): t80 2.07–2.75, t90 3.04–3.93, t95 3.99–5.00 by descriptor. nodes_info.json
+  `ef49ce1eac3860a171374c4089f75bb3205068b6207b40569530a2fae716268b`, nodes_sha256.txt
+  `a0a866d5b244edb286692b67aefc840fc56d8c783d142d8b348192adb2c578cb`.
+- **AUC of D (m vs i) among c-relaxed pairs** (2,141 i, 1,051 m; abstained at D = 0):
+
+  | descriptor | w7 o3 | w7 o5 | w11 o3 | w11 o5 | w15 o3 | w15 o5 |
+  |---|---|---|---|---|---|---|
+  | AUC [95% CI] | **0.604** [0.559, 0.647] | 0.599 [0.556, 0.643] | 0.572 | 0.588 | 0.561 | 0.571 |
+  | measurable only | 0.597 | 0.583 | 0.566 | 0.576 | 0.555 | 0.560 |
+  | abstained i / m | 10.2% / 5.7% | 11.3% / 5.5% | 6.5% / 3.9% | 7.5% / 3.5% | 4.1% / 2.2% | 5.3% / 2.2% |
+
+- **Arms against c** (all 60 train):
+  - **No setting has a positive net.** The best is w7 o3 p95: 26 m caught, 30 i lost, −0.01 [−1.04, +1.02]. The others
+    run from −0.43 (w7 o5 p95) to −7.11 (w15 o5 p80).
+  - The arm's own AUC drops against c in every setting (ΔAUC −0.004 to −0.076).
+  - **Every setting loses to its level control:** by 72 m (w7 o3 p95, −3.64 [−5.21, −2.14] points) to 399 m (w15 o5
+    p80).
+  - **By scope:**
+    - positive on the 38 at the small windows, e.g. w7 o5 p80 +3.81 [+1.17, +6.76] and w7 o3 p90 +2.35 [+1.02, +3.68];
+    - negative on the 42 throughout, e.g. w7 o3 p80 −3.33 and w11 o5 p80 −9.44;
+    - mostly negative on α high.
+- **039 (development):** of its 25 failing m (all relaxed by c), the arms un-relax 0–6. The 6 come from w7 o5 p80, with
+  no 039 i pair lost; most settings catch 1.
+- **Bar: fails.** The best setting's net is −0.01, not > 0, although its CI clears −0.5. Its AUC 0.604 clears 0.6 by
+  0.004, inside its CI [0.559, 0.647]. No code is written.
+- **Reading (not registered):**
+  - the texture cue separates materials a little better than chance;
+  - most shadow edges in the train set also change texture across the window: in log space a shadow keeps texture, but
+    shadows lie on geometric edges and junctions, and shading changes noise. The 42's shadows cost more than its
+    material edges gain;
+  - the 38 respond: positive at the small windows.
+- **Outputs** (illumination_edge/outputs/contour_on_d/round6/, git-ignored): results.json
+  `56fe4d4686d86c380d7376985605bbd3bc9c5a21a6c2139393a12d03f8f01016`, rows.json
+  `1ec4ddfae4f86bf25d9e26aac5c4577b8c9312d20ab9dafb2dba38930b5fa244`, run_info.json
+  `80a4a79a24c4b8841e6502fcb616853ffcb793da69b1dbf02e218342bbbf344c`, tables.md
+  `b90e82f353a6a5a0df4bfb4658cbc822955187162a70ccb2522190437442760a`; nodes/ (61 npz, label-free).
+- **Nothing adopted. Round stopped as registered.**
+
+## 2026-12-14: Contour on d, round 7: SAM 2.1 segments separate m from i at patch level (AUC 0.726), but the registered contour rule c_sam does not carry it (pair-score AUC 0.456; best s 0.8 net +1.57 [−1.42, +4.21]); fails (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Contour on d, round 7", committed 87e9028 before any labelled computation.
+  - Train only for readouts; 039 (val) as development; the test split was never read.
+  - Cached SAM 2.1 base-plus label maps (phase8j/sam_bplus); no SAM run, no GPU. Code: illumination_edge/sam_run.py.
+- **Check:** c's pair values equal the pre-screen's (max |diff| 0). Each label map's shape equals the image's, and its
+  SHA-256 is in info.json.
+- **1. Diagnostic** (patches in different segments; patch label = the most frequent label within r):
+
+  | model | i: all / c-relaxed | m: all / c-relaxed | AUC (m vs i), c-relaxed pairs |
+  |---|---|---|---|
+  | base-plus | 26.7% / 27.4% | 68.8% / 72.7% | **0.726 [0.688, 0.764]** (2,141 i, 1,051 m) |
+  | small (information) | 24.2% / 25.3% | 66.2% / 69.8% | 0.723 [0.682, 0.761] |
+
+- **2. Arm c_sam** (un-relax contours with ≥ s of their centres within 2 px of a base-plus segment boundary):
+
+  | setting | caught m | lost i | net, points [95% CI] | ΔAUC | control caught m | arm − control |
+  |---|---|---|---|---|---|---|
+  | s 0.5 | 243 | 415 | −5.97 [−11.96, −0.26] | −0.093 | 607 | −364, −18.38 [−23.97, −13.15] |
+  | **s 0.8** | 180 | 171 | **+1.57 [−1.42, +4.21]** | −0.024 | 395 | −215, −10.86 [−15.54, −6.64] |
+
+  - **By scope (s 0.8):** the 42 +0.66, the 38 +4.18 [−3.82, +11.16], α low / mid / high +2.56 / +2.33 / +0.16. All CIs
+    span 0.
+  - **039:** 0 of its 25 failing m un-relaxed, at both settings; no 039 i lost.
+- **The pair score's AUC** (the largest boundary share among the contours within 3 px of at7, over c-relaxed pairs) is
+  **0.456 [0.391, 0.513]**, below chance.
+- **Bar: fails.** The best (s 0.8) has net > 0, but its lower CI bound is −1.42 (< −0.5) and its pair-score AUC is 0.456
+  (≤ 0.6). No code is written.
+- **Reading (not registered):** the SAM signal is real at patch level, but the registered contour rule loses it.
+  - The contours are long linked components: a median of about 20 centres per contour per image, built with 11 px gap
+    links. A contour's boundary share mixes shadow and material stretches.
+  - SAM boundaries are dense (a median of 57 segments per image), so being within 2 px of one says little about this
+    edge's two sides.
+  - A rule that tests the edge's own two sides, as the diagnostic does, is untested. It would be a new, in-sample design.
+- **Outputs** (illumination_edge/outputs/contour_on_d/round7/, git-ignored): results.json
+  `2583146ff38dc568967de86c485c944e68d0c751bd1653a58994dc7a966eae35`, rows.json
+  `077d6acee7c7e10d233b5884791904045fe05880f5bc1c6fa72f51080958dfe0`, info.json
+  `a67f9a0bba7819ce07c64c6bd204f24150297fb353e975793af595ff47bfd178`, tables.md
+  `51ad36415c819c18795b12d0a4f1c6ec7cb287edd9f1ab9853e13cdbc1494e06`.
+- **Nothing adopted. Round stopped as registered.**
+
 ## 2026-12-14: Pipeline study, standing plan for c_samp hand-offs, with a 10:30 cutoff for the pooled rule (owner; REGISTRATION of the procedure, before any hand-off, build or grade; under 196a811 and 281aa4d; branch pipeline-study)
 
 - **State at this entry (09:18):** no c_samp configuration on contour-on-d.
@@ -15335,6 +15424,118 @@ separate held-out check, to be decided with Prof. Maxwell.
     18:00.
 - **If they arrive later (my reading, by analogy with c_tex; the owner did not say):** built and scored as exploratory,
   outside the pooled selection. The owner may say otherwise.
+
+## 2026-12-14: Contour on d, round 8: SAM 2.1 at each edge point's own two sides (c_samp) ranks edges (AUC 0.62–0.67) but every setting has a negative net (best −2.37 [−7.00, +1.89]); fails (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Contour on d, round 8", committed dac8acf before any labelled computation.
+  - **In-sample:** the design follows round 7's diagnostic on the same 60 train images.
+  - 039 (val) as development; the test split was never read. Cached SAM 2.1 maps; no GPU, no solve.
+  - Code: illumination_edge/samp_run.py.
+- **Checks:**
+  - **synthetic:** the side patches of a vertical two-label boundary give labels 2 / 1 with purity 1 and pass every
+    setting; a one-label map passes none;
+  - c's pair values equal the pre-screen's (max |diff| 0).
+- **Results** (all 60 train; sorted by net; "both" = base-plus and small agree; worst-case guard from c's graded solve):
+
+  | setting | caught m | lost i | net, points [95% CI] | AUC among relaxed (binary at at7) | arm − control caught m | Δ ER_i τ*, points | Δ shadow mean E, points | 039 |
+  |---|---|---|---|---|---|---|---|---|
+  | **o5 p5 π0.7 both** | 215 | 301 | **−2.37 [−7.00, +1.89]** | 0.667 [0.631, 0.700] | −304 | +11.9 [+8.7, +15.4] | +23.9 [+17.4, +31.1] | 5 / 25 |
+  | o5 p3 π0.7 both | 208 | 296 | −2.51 [−6.98, +1.72] | 0.662 | −307 | +11.6 | +23.5 | 5 / 25 |
+  | o5 p3 π0.9 both | 188 | 282 | −2.90 | 0.650 | −323 | +11.2 | +22.8 | 5 / 25 |
+  | … (8 "both" settings) | 136–215 | 247–301 | −2.37 to −3.99 | 0.62–0.67 | −304 to −340 | +9.8 to +11.9 | +20.2 to +23.9 | 5 / 25 |
+  | … (8 base-plus-alone settings) | 179–258 | 340–416 | −5.14 to −5.90 | 0.63–0.66 | −345 to −376 | +13.4 to +16.2 | +27.6 to +33.2 | 5 / 25 |
+
+  - **ΔAUC of the arm's relaxation against c:** −0.05 to −0.08 in every setting. The m false relaxation at c's i recall
+    is n/a: the arm never reaches c's i recall.
+  - **By scope (best setting):** the 42 −1.96, the 38 −3.52, α low +1.90, α mid +2.02, α high −8.47 [−16.38, −1.11].
+  - **039:** every setting un-relaxes 5 of its 25 failing m, with 0 of its 33 c-relaxed i lost.
+- **Bar: fails.**
+  - The AUC criterion holds (0.62–0.67 > 0.6), but no setting has net > 0.
+  - Every setting is also dominated by its level control (−300 to −376 m), and the worst-case guard estimates are large
+    (shadow failure +10 to +16 points, mean E +20 to +33 points).
+  - No code is written.
+- **Reading (not registered):**
+  - SAM 2.1 splits shadows from their lit surroundings often enough: 27% of shadow pairs' patches already fall in
+    different segments (round 7). c relaxes about twice as many i as m pairs (2,141 against 1,051), so each un-relaxed
+    edge point loses more shadow pairs than it catches material ones.
+  - Requiring both models to agree cuts the shadow loss by about a quarter (247–301 against 340–416), but not enough.
+  - The cue ranks edges, but at this base rate it cannot be used as a hard veto.
+- **Outputs** (illumination_edge/outputs/contour_on_d/round8/, git-ignored): results.json
+  `5fccc70362b6346ade74ab33869d2f1188681b7021e046eb553dab209622743a`, rows.json
+  `9d889f33bb803574fcc152d957d9e7eb6496705cd63803d644fc2712835a5747`, info.json
+  `ab843317d0cc64471e2b481dd11061a616b026f326eb2f0aee309712ab803a58`, tables.md
+  `6f850c3c50ffd131e96b0c0c4e9018c9db5e71c6d7d808cf6d917133c90a68b8`.
+- **Nothing adopted. Round stopped as registered.**
+
+## 2026-12-14: Contour on d, round 9: cue fusion (c_fuse) passes the screen at every threshold (out-of-fold AUC 0.907; net +6.68 to +14.22) and beats its level controls (+125 to +161 m); only q02 stays inside 0.5 points on the worst-case shadow guard; code handed off (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Contour on d, round 9", committed 37f6a00 before any labelled computation.
+  - **In-sample:** the feature set follows rounds 4–8 on the same 60 images. Cross-validation guards the model's fit,
+    not the choice of features.
+  - Train labels only; 039 (val) as development; the test split was never read. No GPU.
+  - Code: illumination_edge/fuse_run.py.
+- **Models:** the project's numpy logistic regression and depth-3 gradient-boosted trees (cues.fit_logistic,
+  shadow_score.fit_gbt), unchanged. scikit-learn is not installed in any project env.
+  - shadow_score.fit's missing-value indicator columns are tied to the 6b feature names, so the same routines are called
+    with its standardisation and median imputation and no indicators.
+  - Synthetic check: both fit a separable toy set (training AUC 0.93 / 1.00).
+- **Checks:**
+  - c's pair values equal round 5's (max |diff| 0);
+  - the features were written and hashed before the labelled pass: feats_sha256.txt
+    `d7cdf4e7c90dad868f973c57a0758eeb12a680236570cc4c49abc0a7a07267ad`.
+- **Out-of-fold AUC (m vs i; 2,141 i, 1,051 m c-relaxed pairs):**
+  - logistic 0.891 [0.858, 0.923];
+  - **gradient-boosted trees 0.907 [0.879, 0.936]** (the arm's model).
+- **Importances (all-60 fit):**
+  - trees: step 0.18, c's relaxation 0.15, SAM base-plus different 0.14, α 0.12, cone 0.12, confidence 0.09;
+  - logistic (|w|): confidence 1.15, step 0.90, SAM base-plus different 0.78, ceiling call 0.61.
+- **Arms against c** (all 60 train; thresholds from out-of-fold shadow scores):
+
+  | setting | caught m | lost i | net, points [95% CI] | ΔAUC [CI] | Δ matched m FR, points | arm − control caught m | Δ ER_i τ*, worst case | Δ shadow mean E, worst case | 039 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | **q02** (t 0.826) | 140 | 9 | **+6.68 [+4.65, +8.86]** | +0.016 [+0.009, +0.023] | −5.66 [−7.86, −1.50] | +125, +6.31 [+4.32, +8.40] | +0.27 [+0.00, +0.61] | +0.23 [+0.05, +0.46] | 2 / 25 |
+  | **q05** (t 0.645) | 247 | 32 | **+11.07 [+8.48, +14.07]** | +0.027 [+0.017, +0.037] | −6.41 [−11.02, +4.58] | +149, +7.53 [+4.75, +10.37] | +0.98 [+0.36, +1.67] | +1.10 [+0.47, +1.83] | 4 / 25 |
+  | **q10** (t 0.479) | 339 | 66 | **+14.22 [+10.93, +17.90]** | +0.026 [+0.014, +0.039] | +0.56 [−11.91, +16.41] | +161, +8.13 [+5.01, +11.44] | +1.95 [+0.86, +3.25] | +2.52 [+1.27, +3.91] | 6 / 25 |
+
+  - **Every scope and α tercile is positive,** with CIs above 0 in all three settings. At q02: the 42 +6.77, the 38
+    +6.33, α low +9.92, α mid +4.66, α high +6.07.
+  - **039:** 2 / 4 / 6 of its 25 failing m are un-relaxed, with none of its 33 c-relaxed i lost.
+  - **This is the first cue of the weekend that beats its level control** (the paired CIs exclude 0), and the first
+    that raises AUC and lowers matched false relaxation (q02) with CIs excluding 0.
+- **Bar: passes** at all three settings (net > 0, lower bound > −0.5, out-of-fold AUC 0.907 > 0.75). Code is written for
+  all three.
+- **Worst-case shadow guard** (every lost i pair leaks its full image step):
+  - q02 stays inside the 0.5-point tolerance on ER_i (+0.27 [+0.00, +0.61]) and on mean E (+0.23 [+0.05, +0.46]);
+  - q05 and q10 exceed it (lower bounds 0.36 / 0.86 on ER_i).
+  - These are bounds, not solves.
+- **Caveats:**
+  - the features were chosen on these 60 images, and the thresholds were set on their out-of-fold shadow scores;
+  - val confirmation is the next test.
+- **Hand-off (METRICS.md, round 9's hand-off section):**
+  - configurations: c_fuse_q02.json `23f9506be04f7d7fe3b475327190172caf500c3d2b2f10e0991bf35dd7d59a34`, c_fuse_q05.json
+    `4676b37786e27eedef0e534ad22c4bd973d5e1b3f1284cb9c900e91d280945bc`, c_fuse_q10.json
+    `f4d76797b87928ac6bde65919530161f16b5d9da0063db9b9a334cf79d478455` (manifests unpinned);
+  - model files (committed, pinned in the configurations):
+    - fold0 `38060e0066c65487f427181d8a49c6977d783fda49c3a107d5c8b0e1796460cd`;
+    - fold1 `15fbcb2edc04a450c97a912cb35b56e82d695c13ca894ae12af1ff89f9bc0a78`;
+    - fold2 `24cc0fc29252cf86fb8ff72677584778e640fc8897b96fe7d8ff5ed0719b84f9`;
+    - fold3 `70857b37f5da4f472bf24d553f90fdaa69634cf87bee1d0a14e942366771db42`;
+    - fold4 `e27792d42de0f1e7566dc9bf09acff6a9439605e7af701abc03e6bbaa5c48883`;
+    - all60 `b8f2b918ac59b6116e308cd8f5ea0f694a6ce1becef572a9cc56cc4d1a72f069` (equal to the run's model);
+    - folds.json `0e235287ce3c1f690c14eede3239178d31aee8df8ee94dd0d16e57f2ef7bfb7f`.
+  - code: fuse_run.py `cf93bc26f9d13baac69a4fa0552d625d2eabc4652874378db5ddc20f9fd822a6`, pipeline_weight_contour_d.py
+    `39955ad9acc644783f80c79197393ef4385afcdf5bd7db4c27dc8741c5d394af`.
+  - **Verify:** pair values equal round 9's rows exactly on the 60 train images (fold models) and on 039 (all60).
+    verify.json: q02 `25df6fb9373b14e8fb736fba05d60ae05997fe7964dc912e3f7ce48f91a62c7a`, q05
+    `815a901ef7e0fc8bce2ec5201f043e5d3d38983ee7a78e8f79ec973338053161`, q10
+    `88333ed565a1235a3c5e25674008114fbbfba51e290ad2b5bf8847aee29f21b1`.
+  - No val R map beyond 039, no bundle built, and nothing written to codebase-pipeline or pipeline_study/.
+- **Outputs** (illumination_edge/outputs/contour_on_d/round9/, git-ignored): results.json
+  `b9ee40f747d05e6b22bdc959c50ce137e1e89d682f99230a850c6b155c21bc0e`, rows.json
+  `f7810da6e5867bae3970290bab4516ec26d87e1c9ff24dc6408297889bb53c79`, tables.md
+  `d9eab11048858d9b3d4c91058a0f891986d4710284ceef691d6d9af12c60276f`, zinfo.json
+  `0f05549940b1482fdea841ddcd122d459c21026a9db274e8debb727bf5f227a2`.
+- **Nothing adopted. Round stopped as registered.**
 
 ## 2026-12-14: Pipeline study, c_fuse_q02 / q05 / q10 registered as exploratory arms under the pooled rule; test readiness listed, not built (owner; REGISTRATION, before the merge, export, build or any grade; under 196a811 and 281aa4d; branch pipeline-study)
 
