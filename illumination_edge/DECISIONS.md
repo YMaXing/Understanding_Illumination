@@ -12486,3 +12486,33 @@ confirmation.
   - work/link.json 2a79fca30be56f6fc341dbb14199abaa440dbc6f11783e2310cc0b2b594abe49 (not committed; nor the link-group
     npz files)
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Report assets, val comparison page with c_fuse_q02 added beside configuration 3, d and c (owner; information; val images only; branch report-assets)
+
+- **New page:** report_assets/val_page/val_comparison_stage6_cfuse.html, SHA-256
+  414b3d4987fd38138d0daea2067bb6504b76f64772cac752242e75b3493ab644 (21.8 MB). Built by
+  illumination_edge/report_assets/val_page_cfuse.py, a copy of val_page.py with a fourth arm.
+  - val_page.py and val_comparison_stage6.html are unchanged (the file is still the one of 2026-12-13 18:38).
+- **Fourth arm: c_fuse_q02.g_none.r_frozen** (pipeline-study build 4b091f2, result 471aaf2), on all 20 val images.
+  taiwei_cui_084 is included and marked as outside the decision scope, as before.
+  - **Solves:** the ones eval/cfuse_val scored. The 40k continuation (c_fuse_q02.g_none.r_frozen.cap40k) is used on its 4
+    continued val images: acharya_mrudula_094, adke_neel_026, baskar_akilan_004 and baskar_akilan_005. Each row is
+    labelled.
+    - The other two of the six images continued past the convergence bar (amir_adnan_096, visaria_keval_018) are
+      train images, not on this page.
+  - **Columns as for the other arms:** R, L, relaxation 1 − w, per-image S, shadow and material failure rates. Added:
+    the change against configuration 3 and against c (ΔS, ΔER), and the calls changed against both.
+  - **Summary:** c_fuse_q02 per scope from eval/cfuse_val (S with CI, Δ against configuration 3), and c_fuse_q02 − c
+    paired from eval/cfuse.
+    - Val without 084: S 33.38, −0.96 [−3.05, +0.80] against configuration 3, −0.80 [−1.91, +0.14] against c.
+    - Val 20: −0.96 and −0.67.
+- **Checks:**
+  - configuration 3's and c's rows in eval/cfuse_val equal Stage 6's on every image; their scope S values are equal;
+  - per-image S counted from the rows equals the stored per-image S for all four arms;
+  - eligibility is identical across arms; 0 mismatches.
+  - **The original rows are unchanged:** R / L display divisors are computed from configuration 3, d and c only, as on
+    the original page. All 200 original images, 60 overlays and 60 per-arm table rows appear byte-identical in the new
+    page.
+- **Sources:** report_assets/sources/part_val_page_cfuse.json, SHA-256
+  309d10454438c004f4a0753f1782c63c94dc9fc3b0ad8381a4f9d10e47cb1531 (not committed).
+- Val images only; no test-split image or result was read.
