@@ -7408,3 +7408,27 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **Bar:** the best setting by all-60 net passes if its net is > 0, its lower CI bound is > −0.5 points, and the arm
   model's pooled out-of-fold AUC is > 0.75.
   - If it passes, the rule and code are written (arm c_fuse_<q>), and the round stops.
+
+### Hand-off: c_fuse_q02, c_fuse_q05, c_fuse_q10 (written after the round 9 results; all three passed)
+
+- **Model files** (committed): edge_pipeline/configs/pipeline_study/weights/c_fuse/.
+  - fold0–4.json are the gradient-boosted trees fitted without each fold; all60.json is the refit on the 60 train
+    images; folds.json holds the folds, thresholds and feature names;
+  - each file's SHA-256 is pinned in the three configurations.
+  - The refit is deterministic: rerunning it reproduces the run's model file exactly.
+- **Which model each image uses:**
+  - a train image uses its fold's model (out of fold, as the screen did). Train-image bundles are therefore never scored
+    by a model that saw their own labels;
+  - every other image (val, test) uses all60.
+- **Rule:** as registered (13 label-free features at c-relaxed k = 7 centres; P(material) ≥ t_q; 5 px exact
+  un-relax).
+  - Thresholds: q02 0.8259, q05 0.6454, q10 0.4792 (full values in folds.json).
+- **Code:** illumination_edge/fuse_run.py (features, node_map; `models` writes the model files) and
+  pipeline_weight_contour_d.py (export / register / verify).
+- **Extra inputs** (read-only):
+  - the SAM 2.1 caches (codebase-prep-8a phase8j/sam_bplus and phase8i/sam);
+  - setting C's voted mask (codebase-contour);
+  - soft_step_conf maps, the raw step, the Sobel-base caches.
+  - The exporter refuses model files whose SHA-256 differs.
+- **Verified (local folder):** the exports' pair relaxations equal round 9's rows exactly on the 60 train images (fold
+  models) and on 039 (all60).

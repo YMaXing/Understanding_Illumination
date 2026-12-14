@@ -13903,3 +13903,73 @@ confirmation.
   `ab843317d0cc64471e2b481dd11061a616b026f326eb2f0aee309712ab803a58`, tables.md
   `6f850c3c50ffd131e96b0c0c4e9018c9db5e71c6d7d808cf6d917133c90a68b8`.
 - **Nothing adopted. Round stopped as registered.**
+
+## 2026-12-14: Contour on d, round 9: cue fusion (c_fuse) passes the screen at every threshold (out-of-fold AUC 0.907; net +6.68 to +14.22) and beats its level controls (+125 to +161 m); only q02 stays inside 0.5 points on the worst-case shadow guard; code handed off (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Contour on d, round 9", committed 37f6a00 before any labelled computation.
+  - **In-sample:** the feature set follows rounds 4–8 on the same 60 images. Cross-validation guards the model's fit,
+    not the choice of features.
+  - Train labels only; 039 (val) as development; the test split was never read. No GPU.
+  - Code: illumination_edge/fuse_run.py.
+- **Models:** the project's numpy logistic regression and depth-3 gradient-boosted trees (cues.fit_logistic,
+  shadow_score.fit_gbt), unchanged. scikit-learn is not installed in any project env.
+  - shadow_score.fit's missing-value indicator columns are tied to the 6b feature names, so the same routines are called
+    with its standardisation and median imputation and no indicators.
+  - Synthetic check: both fit a separable toy set (training AUC 0.93 / 1.00).
+- **Checks:**
+  - c's pair values equal round 5's (max |diff| 0);
+  - the features were written and hashed before the labelled pass: feats_sha256.txt
+    `d7cdf4e7c90dad868f973c57a0758eeb12a680236570cc4c49abc0a7a07267ad`.
+- **Out-of-fold AUC (m vs i; 2,141 i, 1,051 m c-relaxed pairs):**
+  - logistic 0.891 [0.858, 0.923];
+  - **gradient-boosted trees 0.907 [0.879, 0.936]** (the arm's model).
+- **Importances (all-60 fit):**
+  - trees: step 0.18, c's relaxation 0.15, SAM base-plus different 0.14, α 0.12, cone 0.12, confidence 0.09;
+  - logistic (|w|): confidence 1.15, step 0.90, SAM base-plus different 0.78, ceiling call 0.61.
+- **Arms against c** (all 60 train; thresholds from out-of-fold shadow scores):
+
+  | setting | caught m | lost i | net, points [95% CI] | ΔAUC [CI] | Δ matched m FR, points | arm − control caught m | Δ ER_i τ*, worst case | Δ shadow mean E, worst case | 039 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | **q02** (t 0.826) | 140 | 9 | **+6.68 [+4.65, +8.86]** | +0.016 [+0.009, +0.023] | −5.66 [−7.86, −1.50] | +125, +6.31 [+4.32, +8.40] | +0.27 [+0.00, +0.61] | +0.23 [+0.05, +0.46] | 2 / 25 |
+  | **q05** (t 0.645) | 247 | 32 | **+11.07 [+8.48, +14.07]** | +0.027 [+0.017, +0.037] | −6.41 [−11.02, +4.58] | +149, +7.53 [+4.75, +10.37] | +0.98 [+0.36, +1.67] | +1.10 [+0.47, +1.83] | 4 / 25 |
+  | **q10** (t 0.479) | 339 | 66 | **+14.22 [+10.93, +17.90]** | +0.026 [+0.014, +0.039] | +0.56 [−11.91, +16.41] | +161, +8.13 [+5.01, +11.44] | +1.95 [+0.86, +3.25] | +2.52 [+1.27, +3.91] | 6 / 25 |
+
+  - **Every scope and α tercile is positive,** with CIs above 0 in all three settings. At q02: the 42 +6.77, the 38
+    +6.33, α low +9.92, α mid +4.66, α high +6.07.
+  - **039:** 2 / 4 / 6 of its 25 failing m are un-relaxed, with none of its 33 c-relaxed i lost.
+  - **This is the first cue of the weekend that beats its level control** (the paired CIs exclude 0), and the first
+    that raises AUC and lowers matched false relaxation (q02) with CIs excluding 0.
+- **Bar: passes** at all three settings (net > 0, lower bound > −0.5, out-of-fold AUC 0.907 > 0.75). Code is written for
+  all three.
+- **Worst-case shadow guard** (every lost i pair leaks its full image step):
+  - q02 stays inside the 0.5-point tolerance on ER_i (+0.27 [+0.00, +0.61]) and on mean E (+0.23 [+0.05, +0.46]);
+  - q05 and q10 exceed it (lower bounds 0.36 / 0.86 on ER_i).
+  - These are bounds, not solves.
+- **Caveats:**
+  - the features were chosen on these 60 images, and the thresholds were set on their out-of-fold shadow scores;
+  - val confirmation is the next test.
+- **Hand-off (METRICS.md, round 9's hand-off section):**
+  - configurations: c_fuse_q02.json `23f9506be04f7d7fe3b475327190172caf500c3d2b2f10e0991bf35dd7d59a34`, c_fuse_q05.json
+    `4676b37786e27eedef0e534ad22c4bd973d5e1b3f1284cb9c900e91d280945bc`, c_fuse_q10.json
+    `f4d76797b87928ac6bde65919530161f16b5d9da0063db9b9a334cf79d478455` (manifests unpinned);
+  - model files (committed, pinned in the configurations):
+    - fold0 `38060e0066c65487f427181d8a49c6977d783fda49c3a107d5c8b0e1796460cd`;
+    - fold1 `15fbcb2edc04a450c97a912cb35b56e82d695c13ca894ae12af1ff89f9bc0a78`;
+    - fold2 `24cc0fc29252cf86fb8ff72677584778e640fc8897b96fe7d8ff5ed0719b84f9`;
+    - fold3 `70857b37f5da4f472bf24d553f90fdaa69634cf87bee1d0a14e942366771db42`;
+    - fold4 `e27792d42de0f1e7566dc9bf09acff6a9439605e7af701abc03e6bbaa5c48883`;
+    - all60 `b8f2b918ac59b6116e308cd8f5ea0f694a6ce1becef572a9cc56cc4d1a72f069` (equal to the run's model);
+    - folds.json `0e235287ce3c1f690c14eede3239178d31aee8df8ee94dd0d16e57f2ef7bfb7f`.
+  - code: fuse_run.py `cf93bc26f9d13baac69a4fa0552d625d2eabc4652874378db5ddc20f9fd822a6`, pipeline_weight_contour_d.py
+    `39955ad9acc644783f80c79197393ef4385afcdf5bd7db4c27dc8741c5d394af`.
+  - **Verify:** pair values equal round 9's rows exactly on the 60 train images (fold models) and on 039 (all60).
+    verify.json: q02 `25df6fb9373b14e8fb736fba05d60ae05997fe7964dc912e3f7ce48f91a62c7a`, q05
+    `815a901ef7e0fc8bce2ec5201f043e5d3d38983ee7a78e8f79ec973338053161`, q10
+    `88333ed565a1235a3c5e25674008114fbbfba51e290ad2b5bf8847aee29f21b1`.
+  - No val R map beyond 039, no bundle built, and nothing written to codebase-pipeline or pipeline_study/.
+- **Outputs** (illumination_edge/outputs/contour_on_d/round9/, git-ignored): results.json
+  `b9ee40f747d05e6b22bdc959c50ce137e1e89d682f99230a850c6b155c21bc0e`, rows.json
+  `f7810da6e5867bae3970290bab4516ec26d87e1c9ff24dc6408297889bb53c79`, tables.md
+  `d9eab11048858d9b3d4c91058a0f891986d4710284ceef691d6d9af12c60276f`, zinfo.json
+  `0f05549940b1482fdea841ddcd122d459c21026a9db274e8debb727bf5f227a2`.
+- **Nothing adopted. Round stopped as registered.**

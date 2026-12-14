@@ -26,6 +26,10 @@ Arms (R = the relaxation map before shaping; weight = configuration 3's shaping,
                depth_1 = P99(opening(a n̄)) - P1(closing(a n̄)) from arm c's first solve (needs runs/c_disc_conf.g_none.r_frozen)
   c_ceil2      c + ceiling with the groove fix: grooves (dark band, W <= 4, flanks differ >= 0.1) get setting C's step rule
                on their flanks, re-voted (L 10, v 0.3); R_c = 0 where k(d(illum_cand)) > k(d(illum2)) (exact distances)
+  c_fuse_q02 / q05 / q10  cue fusion (round 9): gradient-boosted trees on 13 label-free cues at c-relaxed k = 7 centres;
+               un-relax where P(material) >= the threshold losing 2 / 5 / 10% of relaxed train shadow pairs (out of fold);
+               train images use their fold's model, all other images the all-60 refit (edge_pipeline/configs/
+               pipeline_study/weights/c_fuse/, SHA-256 pinned)
 Without --out, export writes to edge_pipeline/outputs/pipeline_study/weights/<arm>/ and refuses if that folder lies in
 another worktree (a symlinked read-only input).
 """
@@ -50,7 +54,8 @@ import contour_vote as CV  # noqa: E402
 import pipeline_bundles as PB  # noqa: E402
 from edge_pipeline import weight_export as WE  # noqa: E402
 
-ARMS = ("d_ceil_a470", "d_cont_L20", "d_lvl_g", "d_lvl_h", "d_ratio_lo08", "c_ceil", "c_lvl", "c_floor_q1_m01", "c_floor_q1_m02", "c_ceil2")
+ARMS = ("d_ceil_a470", "d_cont_L20", "d_lvl_g", "d_lvl_h", "d_ratio_lo08", "c_ceil", "c_lvl", "c_floor_q1_m01", "c_floor_q1_m02", "c_ceil2",
+        "c_fuse_q02", "c_fuse_q05", "c_fuse_q10")
 CONTOUR_VOTE_SHA = "4332438123fed279b4a9110d832ff7191284cf72fa5a74ecab3fc7fc476019fd"   # ceiling-contour b95ffba, unchanged
 
 
@@ -176,6 +181,17 @@ def R_ratio_local(stem, p):
     return out, dict(crossings=len(delta), firing=int(sum(v > p["t"] for v in delta.values())), z_nodes=int(z.sum()))
 
 
+def R_fuse(stem, p):
+    """c_fuse: the round 9 classifier's map (fold model for train images, all-60 refit otherwise); model files pinned."""
+    import contour_on_d as X
+    import fuse_run as FR
+    for name, h in p["model_files_sha256"].items():
+        if WE.sha(FR.MODEL_DIR / f"{name}.json") != h:
+            raise SystemExit(f"c_fuse model file {name}.json differs from the pinned SHA-256")
+    Rc = arm_R_checked("c_disc_conf", stem)
+    return FR.node_map(stem, Rc, X.manifests(), q=p["q"])
+
+
 def _solve_check(stem, p):
     """Arm c's first solve (the depth source): its content hash must equal the c bundle's for the image."""
     import floor_run as F
@@ -206,7 +222,8 @@ def R_ceil2(stem, p):
 
 FN = {"d_ceil_a470": R_ceil_alpha, "d_cont_L20": R_cont, "d_lvl_g": R_level, "d_lvl_h": R_level,
       "d_ratio_lo08": R_ratio_local, "c_ceil": R_ceil_alpha, "c_lvl": R_level,
-      "c_floor_q1_m01": lambda s, p: R_floor(s, p), "c_floor_q1_m02": lambda s, p: R_floor(s, p), "c_ceil2": lambda s, p: R_ceil2(s, p)}
+      "c_floor_q1_m01": lambda s, p: R_floor(s, p), "c_floor_q1_m02": lambda s, p: R_floor(s, p), "c_ceil2": lambda s, p: R_ceil2(s, p),
+      "c_fuse_q02": lambda s, p: R_fuse(s, p), "c_fuse_q05": lambda s, p: R_fuse(s, p), "c_fuse_q10": lambda s, p: R_fuse(s, p)}
 
 
 def one(job):
@@ -272,7 +289,12 @@ def verify(arm, out):
         R = np.load(d / f"{s}.npz")["R"]
         Rd = np.load(X.PB.OUTW / "d_soft_conf" / f"{s}.npz")["R"]
         rowsK = rows2
-        if arm in ("c_floor_q1_m01", "c_floor_q1_m02", "c_ceil2"):
+        if arm.startswith("c_fuse_"):
+            rows9 = {(q["image"], q["id"]): q for q in json.loads((X.OUT / "round9" / "rows.json").read_text())}
+            key = arm.split("_")[-1]
+            ref = R
+            rowsK = {k_: dict(v={key: q["v"][key]}, d=q["d"]) for k_, q in rows9.items()}
+        elif arm in ("c_floor_q1_m01", "c_floor_q1_m02", "c_ceil2"):
             rows5 = {(q["image"], q["id"]): q for q in json.loads((X.OUT / "round5" / "rows.json").read_text())}
             key = {"c_floor_q1_m01": "q1_m0.1", "c_floor_q1_m02": "q1_m0.2", "c_ceil2": "ceil2"}[arm]
             ref = R                                     # map identity is by construction; the check is on pair values
