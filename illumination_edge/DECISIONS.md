@@ -10410,3 +10410,14 @@ confirmation.
   - **Reading (mine), flagged:** exploreval (amendment 13) is not in this order, and the CPU session's end-of-study
     protocol (196a811) released it as development. It is kept waiting and is not solved ahead of the listed jobs.
     If it appears, it is reported and held for the owner's word on where it goes.
+- **cue60 (rewritten), new arms verified while the soft-link batch runs:**
+  - **The three arms:** d_lvl_g.g_none.r_frozen (gated17, 17), d_lvl_h.g_none.r_frozen (train60, 60) and
+    d_ratio_lo08.g_none.r_frozen (train60, 60). First derivative, geometry none, frozen regions, Stage 1 settings.
+  - **Checks:** manifest, flag and file SHA-256 equal; every stem is train and covered; a clean read; at most 306
+    eligible regions.
+  - **Arm files:**
+    - d_lvl_g `e526ba7d9dfe9bea594d0c3b9c6a20320a1aac27701fcd39e1d99c0978060da0` (cap40k `eb459782…`);
+    - d_lvl_h `59073b6ba10d96c5755139176c43a666a6aaa2425d784ae1f6a580c4ed23616e` (cap40k `4897ed13…`);
+    - d_ratio_lo08 `983d3dd6fce1bb682fc6f1530de02e5a2af7c4ad5f3e0a433417dff8a056fcbf` (cap40k `75239b8c…`).
+  - **Run:** after the soft-link batch, concurrency 1. Solves above G are continued to 40k, as the file
+    specifies. The withdrawal guard is on 288318c9. About 50 min.
