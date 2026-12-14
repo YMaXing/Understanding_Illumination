@@ -13698,3 +13698,77 @@ confirmation.
     `f537d163bfcc90df17ca0f53a60c71e35c3207b958e00b661b0c3edb0377f856`.
   - The cceil table's "ΔAUC vs d" column header is the shared header. In that table it is the difference against c.
 - **Nothing adopted. Round stopped as registered.**
+
+## 2026-12-13: Contour on d, round 5: the illumination floor barely fires (best c_floor q1 m0.1: +0.15 [+0.00, +0.44], 3 m, 0 i) and the groove fix adds little to c + ceiling (c_ceil2 +3.52 [+0.60, +7.07], still 98 m behind its level control); both pass the screen; code handed off (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Contour on d, round 5", committed 6ed912d before any labelled computation.
+  - Train for design and readouts. 039, 004 and 074 are development (counts). The test split was never read.
+- **Gates (all pass):**
+  - the vote with the stored calls reproduces C on all 63 images;
+  - the exact-distance illum reproduces f's stored illum;
+  - the exact removal mask M equals round 4's;
+  - c's pair values equal the pre-screen's (max |diff| 0), and c_ceil by the exact route equals round 4's (0).
+- **Depth (label-free; b units):**
+  - over the 60 train images: q5 median 2.57 [1.20, 6.08], q2 3.07 [1.32, 7.25], q1 3.35 [1.43, 8.71];
+  - the literal reading (no lit end) has medians 1.50 / 1.81 / 2.03;
+  - the solve reconstructs log L within 2.4e-7.
+- **Validation on train shadow pairs** (share of i pairs whose flank step exceeds depth + margin):
+
+  | setting | i false-call rate | per-image median / max | images > 10% | m above (info) |
+  |---|---|---|---|---|
+  | q5, 0.1 / 0.2 | 6.5% / 3.9% | 0% / 92%, 85% | 10 / 7 | 2.1% / 1.9% |
+  | q2, 0.1 / 0.2 | 1.0% / 0.8% | 0% / 69%, 62% | 1 / 1 (adke_neel_042) | 1.1% / 0.9% |
+  | q1, 0.1 / 0.2 | 0.2% / 0.2% | 0% / 4.3% | 0 | 0.8% / 0.7% |
+
+  - **Reading:** a deep enough depth keeps shadows safe, but then almost no material step exceeds it (under 1% of the m
+    pairs). The q5 depth is too shallow on a few images: adke_neel_042 at 92%, taiwei_cui_089 and 090 at about 50%.
+- **Arms against c** (all 60 train; level control w_c^p matched on lost i):
+
+  | arm | caught m | lost i | net, points [95% CI] | control caught m | arm − control |
+  |---|---|---|---|---|---|
+  | c_floor q5, 0.1 | 10 | 69 | −2.53 [−5.53, −0.53] | 190 | −180 |
+  | c_floor q5, 0.2 | 9 | 37 | −1.17 [−2.78, −0.04] | 110 | −101 |
+  | c_floor q2, 0.1 | 5 | 9 | −0.14 [−1.05, +0.46] | 15 | −10 |
+  | c_floor q2, 0.2 | 5 | 8 | −0.10 [−0.99, +0.49] | 15 | −10 |
+  | **c_floor q1, 0.1** | 3 | 0 | **+0.15 [+0.00, +0.44]** | (no i lost: no control) | – |
+  | c_floor q1, 0.2 | 2 | 0 | +0.10 [+0.00, +0.28] | – | – |
+  | **c_ceil2** | 148 | 90 | **+3.52 [+0.60, +7.07]** | 246 | −98, −4.95 [−8.83, −0.33] |
+  | c_ceil (round 4, ref) | 127 | 80 | +2.90 [+0.74, +5.24] | 217 | −90 |
+
+  - **Bar:**
+    - c_floor's best (q1, 0.1) passes, and so does q1, 0.2;
+    - c_ceil2 passes;
+    - code is written for all three.
+  - **c_ceil2 against c_ceil:** +21 caught m and +10 lost i (net +0.62 points). The groove calls add a median 12% to
+    C's pixels per image. c_ceil2 is still dominated by a plain level reduction of c.
+  - **Scopes:**
+    - c_ceil2 is positive on the 38 (+5.90 [+1.77, +10.02]) and α low (+8.91 [+1.73, +19.41]), about 0 on α mid;
+    - c_floor q1 is +0.67 on the 38 and 0.00 on the 42.
+- **Development counts (val):**
+  - **Depth:** q5 / q2 / q1 = 039 2.87 / 3.44 / 3.83; 004 4.74 / 5.70 / 6.80; 074 1.88 / 2.09 / 2.24.
+  - **c_floor:** it un-relaxes at most 2 of 039's 25 failing m (at q5 only), and none on 004 or 074. At q1 it
+    un-relaxes none.
+  - **c_ceil2:** 2 of 039's failing m, as c_ceil, with one more c-relaxed m and 2 more lost i on 039. None on 004 or 074.
+  - **Why the floor misses 039:** the q1 depth (3.83) is far above 039's real shadow steps (its i pairs top out at 2.21,
+    round 4). The shutter/trim steps (≤ 2.6) sit below even the q5 depth (2.87).
+    - The depth from a's range overshoots the shadow depth there. My reading: a's range on 039 includes illumination
+      variation other than shadow, or material leakage wider than 9 px (shutters, trim boards).
+    - The cue cannot fire without a tighter depth, and on train a tighter depth (q5) already costs 6.5% of shadow pairs.
+- **Hand-off (METRICS.md, round 5's hand-off section):**
+  - configurations: c_floor_q1_m01.json `8ce6e2074b753e95cd57a9b1ff86d6cfefee1e1bb5cb25d7df74bb437d22c8ce`,
+    c_floor_q1_m02.json `f65e07089d0f488d567adba7c1b92ae304e00c4a002eb52c25ed228054ca5b40`, c_ceil2.json
+    `1c0c40420ba706fb23aaa4ad0a5530ef297289a18aa1142605f80576060a53fc` (manifests unpinned);
+  - code: floor_run.py `3178efd56f49b337eda2af139698eb40f59e8a0a36d12d1e0b0c27bceb00380a`, pipeline_weight_contour_d.py
+    `1e26f50860318f58bcc11d508971f05ce7604bb5108598a33d40a796444f1392`.
+  - Ids without the dot: c_floor_q1_m01 is q1 with margin 0.1.
+  - **Verify (60 train, local folder):** pair values equal round 5's rows exactly for all three. verify.json:
+    c_floor_q1_m01 `91313b4e9e60e14b490c28e45c291785dfa94904d0a7a1f3dd0916685350c90e`, c_floor_q1_m02
+    `274e2ba70521eed8f3ae58c0c784076b292c65ee86fe0b6e4207d38d24e35606`, c_ceil2
+    `949c49bbe907eef8bcb9a67bff4100d940fa13f496c3fc07a140f411840f176f`.
+  - No val R map exported, no bundle built, and nothing written to codebase-pipeline or pipeline_study/.
+- **Outputs** (illumination_edge/outputs/contour_on_d/round5/, git-ignored): results.json
+  `ed3212fea656f4730052a3562902260c1bbefca0e8dd9cc304c845eefa4b9674`, rows.json
+  `c125bbfa1b66e2e8d630de33a26668b628f9f63cee90aadc54cc2b9f1da0dcaf`, info.json
+  `17c2adbe4d298d61c24cf63e99f4b1953d97913dcb20590a48142dff8d56e152`, tables.md
+  `e4e31fc3c35821d284cd4f30af5e860a340e33de5e289e2051c7155f5ab8f970`.
+- **Nothing adopted. Round stopped as registered.**

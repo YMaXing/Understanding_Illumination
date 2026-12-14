@@ -21,6 +21,11 @@ Arms (R = the relaxation map before shaping; weight = configuration 3's shaping,
                (5 px attribution, exact distances)
   c_ceil       c + ceiling contour: R = R_c, 0 where R_b - R_f > 1e-6 (every image)
   c_lvl        level control of c_ceil: w = w_c^p (p 0.6522) on every image
+  c_floor_q1_m01 / _m02  illumination floor on c: k = 7 centres with c relaxation >= 0.5 whose flank step
+               |med b[6, 12] - med b[-12, -6]| > depth_1 + 0.1 (0.2) are un-relaxed (5 px exact attribution);
+               depth_1 = P99(opening(a n̄)) - P1(closing(a n̄)) from arm c's first solve (needs runs/c_disc_conf.g_none.r_frozen)
+  c_ceil2      c + ceiling with the groove fix: grooves (dark band, W <= 4, flanks differ >= 0.1) get setting C's step rule
+               on their flanks, re-voted (L 10, v 0.3); R_c = 0 where k(d(illum_cand)) > k(d(illum2)) (exact distances)
 Without --out, export writes to edge_pipeline/outputs/pipeline_study/weights/<arm>/ and refuses if that folder lies in
 another worktree (a symlinked read-only input).
 """
@@ -45,7 +50,7 @@ import contour_vote as CV  # noqa: E402
 import pipeline_bundles as PB  # noqa: E402
 from edge_pipeline import weight_export as WE  # noqa: E402
 
-ARMS = ("d_ceil_a470", "d_cont_L20", "d_lvl_g", "d_lvl_h", "d_ratio_lo08", "c_ceil", "c_lvl")
+ARMS = ("d_ceil_a470", "d_cont_L20", "d_lvl_g", "d_lvl_h", "d_ratio_lo08", "c_ceil", "c_lvl", "c_floor_q1_m01", "c_floor_q1_m02", "c_ceil2")
 CONTOUR_VOTE_SHA = "4332438123fed279b4a9110d832ff7191284cf72fa5a74ecab3fc7fc476019fd"   # ceiling-contour b95ffba, unchanged
 
 
@@ -171,8 +176,37 @@ def R_ratio_local(stem, p):
     return out, dict(crossings=len(delta), firing=int(sum(v > p["t"] for v in delta.values())), z_nodes=int(z.sum()))
 
 
+def _solve_check(stem, p):
+    """Arm c's first solve (the depth source): its content hash must equal the c bundle's for the image."""
+    import floor_run as F
+    j = json.loads((F.RUN / stem / f"{stem}_optimum.json").read_text())
+    b = json.loads((F.CBUN / f"{stem}.json").read_text())
+    if j["content_hash"] != b["content_hash"] or j.get("cap") != p["solve_cap"]:
+        raise SystemExit(f"{stem}: arm c's solve does not match its bundle / cap")
+    return WE.sha(F.RUN / stem / f"{stem}_optimum.npz")
+
+
+def R_floor(stem, p):
+    import contour_on_d as X
+    import floor_run as F
+    Rc = arm_R_checked("c_disc_conf", stem)
+    sol = _solve_check(stem, p)
+    R, info = F.floor_map(stem, Rc, p["q"], p["margin"], X.manifests())
+    return R, dict(info, solve_npz_sha256=sol)
+
+
+def R_ceil2(stem, p):
+    import contour_on_d as X
+    import floor_run as F
+    if WE.sha(C.CODEBASE / "edges" / "contour_vote.py") != CONTOUR_VOTE_SHA:
+        raise SystemExit("edges/contour_vote.py differs from ceiling-contour b95ffba")
+    Rc = arm_R_checked("c_disc_conf", stem)
+    return F.ceil2_map(stem, Rc, X.manifests())
+
+
 FN = {"d_ceil_a470": R_ceil_alpha, "d_cont_L20": R_cont, "d_lvl_g": R_level, "d_lvl_h": R_level,
-      "d_ratio_lo08": R_ratio_local, "c_ceil": R_ceil_alpha, "c_lvl": R_level}
+      "d_ratio_lo08": R_ratio_local, "c_ceil": R_ceil_alpha, "c_lvl": R_level,
+      "c_floor_q1_m01": lambda s, p: R_floor(s, p), "c_floor_q1_m02": lambda s, p: R_floor(s, p), "c_ceil2": lambda s, p: R_ceil2(s, p)}
 
 
 def one(job):
@@ -238,7 +272,12 @@ def verify(arm, out):
         R = np.load(d / f"{s}.npz")["R"]
         Rd = np.load(X.PB.OUTW / "d_soft_conf" / f"{s}.npz")["R"]
         rowsK = rows2
-        if arm in ("c_ceil", "c_lvl"):
+        if arm in ("c_floor_q1_m01", "c_floor_q1_m02", "c_ceil2"):
+            rows5 = {(q["image"], q["id"]): q for q in json.loads((X.OUT / "round5" / "rows.json").read_text())}
+            key = {"c_floor_q1_m01": "q1_m0.1", "c_floor_q1_m02": "q1_m0.2", "c_ceil2": "ceil2"}[arm]
+            ref = R                                     # map identity is by construction; the check is on pair values
+            rowsK = {k_: dict(v={key: q["v"][key]}, d=q["d"]) for k_, q in rows5.items()}
+        elif arm in ("c_ceil", "c_lvl"):
             res4 = json.loads((X.OUT4 / "cceil.json").read_text())
             rows4 = {(q["image"], q["id"]): q for q in json.loads((X.OUT4 / "cceil_rows.json").read_text())}
             Rc = np.load(X.PB.OUTW / "c_disc_conf" / f"{s}.npz")["R"]

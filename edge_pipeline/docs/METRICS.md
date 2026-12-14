@@ -7166,3 +7166,19 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
     alone by the same bar;
   - code is written for every setting that meets the bar on its own (arm ids c_floor_<setting>, c_ceil2), and the
     round stops.
+
+### Hand-off: c_floor_q1_m01, c_floor_q1_m02 and c_ceil2 (written after the round 5 results)
+
+- **Passing settings** (DECISIONS.md, round 5): c_floor q1 margin 0.1 and q1 margin 0.2, and c_ceil2.
+- **Ids are written without the dot** (c_floor_q1_m01 = q1, margin 0.1; c_floor_q1_m02 = margin 0.2), so bundle ids
+  such as c_floor_q1_m01.g_none.r_frozen carry no extra dot.
+- **Rules:** as registered in items 1–3 above. Configurations: c_floor_q1_m01.json, c_floor_q1_m02.json and
+  c_ceil2.json.
+- **Code:** illumination_edge/floor_run.py (floor_map, ceil2_map). They are the run's operations as functions, called
+  by pipeline_weight_contour_d.py (export / register / verify).
+- **Extra input for c_floor:** arm c's first solve (runs/c_disc_conf.g_none.r_frozen), which supplies the depth.
+  - The exporter refuses a solve whose content hash differs from the c bundle's, or whose cap is not 20,000.
+  - It records the solve file's SHA-256 per image.
+  - **Building c_floor for an image needs arm c solved on it first.** That is done for all 80.
+- **Verified on the 60 train images (local folder):** the exports' pair relaxations equal round 5's rows exactly for all
+  three arms. The run's inline code and the export functions agree.
