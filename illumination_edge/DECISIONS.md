@@ -12131,3 +12131,22 @@ confirmation.
   - Not tested here: E_w is a union, so these numbers do not say which arm's relaxed pixels carry the gap.
     Configuration 3's own E_w alone would answer that.
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Texture share β, edges removed per arm: definitions pinned before computing (owner; DIAGNOSTIC ONLY; val without taiwei_cui_084; information only; no solves; changes no registered number; branch report-assets)
+
+- **Code:** illumination_edge/report_assets/texture_share_edges_arm.py.
+- **Relaxation:** r_a = 1 − w_a, the arm's bundle weight, the same as in the union run (c4fb77d).
+- **Edge sets, per image and threshold w:**
+  - (i) configuration 3 alone: r_cfg3 ≥ w.
+  - (ii) d alone: r_d ≥ w.
+  - (iii) c alone: r_c ≥ w.
+  - (iv) the disagreement set: r_cfg3 ≥ w and r_d < w.
+- **M':** M minus the set dilated by k px (Euclidean distance ≤ k; k 0 = the set itself), with M = coarse sc4 t90,
+  k 10. All three arms' β use the same M'.
+- **Grid:** w ∈ {0.5, 0.8} × k ∈ {0, 3, 6} for each set, at σ 2. σ 1 and 4 are added for every (set, cell) where a
+  pooled mean changes sign or a CI crosses 0, measured against the stored primary row.
+- **Readouts per cell:** the median share of M kept (with the minimum), the pooled β per arm, and d − cfg3, c − cfg3
+  and d − c with 95 % CIs. These are pooled over val without 084, with seed 20261213 and the results run's index sets.
+  Images where M' keeps under 20 % of M are flagged.
+- **Per image:** the share of M in the disagreement set (k 0), and the share removed with its 3 and 6 px dilations.
+- Val images only; no test-split image or result is read.
