@@ -14981,3 +14981,20 @@ separate held-out check, to be decided with Prof. Maxwell.
   - tables.md 8d7c1b8b40a609e764e92483818d5c63c1a7cb86ebe2a03a565f8dfc9f8f63bd
   - cue_report.json 23632286051694c3cd24825f47ba849085372e647e9a8a5ee057912aa50a57a4
   - cue_report.md 994eebf9d8c3776c52741303552302c848099943133a9f8b088088d61264bb20
+
+## 2026-12-13: Pipeline study, contour round 5 hand-off: c_floor not built; c_ceil2 held on c_ceil's solve result (owner; REGISTRATION, before any merge, export or build of round 5; branch pipeline-study)
+
+- **Source:** contour-on-d abf3e12 (round 5, registered 6ed912d). It hands off c_floor_q1_m01, c_floor_q1_m02 and
+  c_ceil2, verified on train.
+- **c_floor_q1_m01 and c_floor_q1_m02: not built (owner).** They catch 2–3 material pairs in 60 images (c_floor q1 m0.1
+  +0.15 [+0.00, +0.44], 3 m / 0 i).
+- **c_ceil2 (the groove fix on c + ceiling contour; screen +3.52 [+0.60, +7.07], 98 m behind its level control): held
+  (owner).**
+  - It is built only if c_ceil improves on c at the optimum.
+  - **My reading of "improves at the optimum":** c_ceil − c, pooled over the 79 images (60 train + 19 val without 084),
+    has ΔS < 0 by point estimate. This is the comparison the c_ceil evaluation registers (490393b / 95fef91). The
+    per-split lines and the CI are reported beside it; the owner may read the condition more strictly before it
+    triggers.
+  - If it triggers, c_ceil2 is registered, merged, exported, verified, pinned and built as c_ceil: 60 train + 20 val,
+    with its own ready file. Otherwise it stays unbuilt.
+- Round 5 is not merged into pipeline-study until something from it is built.
