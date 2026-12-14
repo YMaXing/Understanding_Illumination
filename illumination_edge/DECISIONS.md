@@ -10607,3 +10607,53 @@ confirmation.
     first run's logs, before the certificate fix; that run's JSON was overwritten.
   - fullimage/amir_adnan_005_pin_floor_float32 `f533af722305cc06983b`, amir_adnan_005_floor_ceiling_float32 (20k)
     `0e2fcb25e6d3a6433` and taiwei_cui_075_floor_ceiling_float32 (20k) `6f975287480affee0b8c`.
+
+## 2026-12-14: Lift-only re-run on screen12 (floor + ceiling, no pin), GPU solves: 72 / 72 completed, all converge like Stage 1; 7 stop above G at 20k and are continued to 40k (6 then below G); n_lowered_1e3 = 0 everywhere; log L change against the base reproduces the CPU reference (SOLVES ONLY; no labelled metric read; branch soft-link)
+
+- **Run:** 00:52–02:05 from this worktree at ffabb70 (clean apart from the untracked DA3 symlink; re-checked at
+  launch), concurrency 1. Queued after the GPU session's c_ceil / c_lvl solves (owner).
+- **Checks (step 0), all passed:**
+  - link-list manifests v2f `1baeafc6…` and v2b `bf090862…`;
+  - flags d_soft_conf.g_none.r_frozen__screen12 `db60f7e0…` and d_soft_conf.g_none.r_cand__screen12 `a67dbf27…`;
+  - runs/d_soft_conf.g_none.r_frozen and r_cand completed on all 12.
+- **Preflight** (sl_v2f_liftfc_l1e-3, amir_adnan_005, λ = 0 through the compiled path): passes true. Max |Δ log R|
+  2.44e-5; 20,000 iterations and gap 0.00184, as the reference.
+- **Arm files** (softlink-arms `--settings` the six liftfc settings; pipeline_study/arms/):
+  - sl_v2f_liftfc_l3e-4 `da1c48444c04d5f2fcf90b968e57472e2c7a5f7a42ce5e31898ebb10220d5ba9`;
+  - sl_v2f_liftfc_l1e-3 `75b635d1c05cc8e64a872dd8b45d757bdada849ffc3253d8542bec1f3afb7658`;
+  - sl_v2f_liftfc_l1e-2 `f4ad2775f3a08cef808f9a5db23cac0d3ed37f88a177010978ccd2c5af0cb4be`;
+  - sl_v2b_liftfc_l3e-4 `dbe004d05b114309995e05299f79a00c1b32aaf97854294647407c62dc819671`;
+  - sl_v2b_liftfc_l1e-3 `8b1141a37f086031be8ef97e8f25e765b064909713cf257db255c5b8573be726`;
+  - sl_v2b_liftfc_l1e-2 `6d3e5d70be5b66f9f61526309c34f9569ddff5152ba3f197fafdc98dd82bee9b`.
+  - **Continuation arms** (`--cap40k`, written only for the settings with solves above G):
+    - sl_v2f_liftfc_l1e-3.cap40k `75e43f0d60719ffe553a10457249d26f10f34fd31b43d4cd9fe85facbadc42c2`;
+    - sl_v2f_liftfc_l1e-2.cap40k `99e4611ff98eb455f9ce23dc44fbe27e55ef7406dafe532686964491204a1f84`;
+    - sl_v2b_liftfc_l1e-2.cap40k `7f11c9a72f6a71d723d800c2f8ae26c531cd0c1a8dbbafd7d1e64df749f6370e`.
+- **Solves** (Stage 1: cap 20,000, relative gap 1e-3; `--train-only`). Every arm: 12 / 12 completed, 0 failed,
+  6.5–8.1 min. Each soft-link block: n_lowered_1e3 = 0 and deficit median 0 on all 12. Max |Δ log L| against the
+  base is on amir_adnan_005 and taiwei_cui_075.
+
+  | Arm | gap stops | median gap | max gap | above G | deficit mean (median over images) | deficit max | max \|Δ log L\| |
+  |---|---|---|---|---|---|---|---|
+  | sl_v2f_liftfc_l3e-4 | 2 | 0.0023 | 0.020 | none | 0.021 | 3.15 | 1.68, 3.16 |
+  | sl_v2f_liftfc_l1e-3 | 0 | 0.0050 | 0.052 | acharya_mrudula_073 | 0.0053 | 2.14 | **1.97, 3.47** |
+  | sl_v2f_liftfc_l1e-2 | 0 | 0.023 | 0.113 | acharya_mrudula_073, baskar_akilan_051, taiwei_cui_100 | 0.0007 | 0.32 | 1.99, 3.47 |
+  | sl_v2b_liftfc_l3e-4 | 2 | 0.0025 | 0.011 | none | 0.022 | 6.04 | 1.78, 2.33 |
+  | sl_v2b_liftfc_l1e-3 | 0 | 0.0050 | 0.013 | none | 0.0034 | 4.08 | 1.78, 3.10 |
+  | sl_v2b_liftfc_l1e-2 | 0 | 0.028 | 0.042 | amir_adnan_071, taiwei_cui_075, taiwei_cui_100 | 0.0007 | 1.58 | 1.78, 3.34 |
+
+  - At λ 1e-3, v2f reproduces the CPU reference (1.97 and 3.47).
+  - The earlier pin + floor arms gave gaps of 5–41 and log L changes up to 128; this form does not blow up.
+- **Continuations** (7; cold re-run to cap 40,000 into runs/<base>.<setting>.cap40k/, 20k solutions kept). Each
+  re-run's 20k iterate equals the stored 20k solution to max |Δ log L| ≤ 8.3e-5.
+  - sl_v2f_liftfc_l1e-3: acharya_mrudula_073, 0.052 → 0.025.
+  - sl_v2f_liftfc_l1e-2: acharya_mrudula_073 0.113 → **0.053** (still above G); baskar_akilan_051 0.039 → 0.018;
+    taiwei_cui_100 0.042 → 0.022.
+  - sl_v2b_liftfc_l1e-2: amir_adnan_071 0.040 → 0.009; taiwei_cui_075 0.041 → 0.015; taiwei_cui_100 0.042 → 0.019.
+- **Every output's SHA-256** (344 files: the 72 runs, the 7 continuations, status files, parity record, logs):
+  `training/pipeline_study_sha/liftfc12.sha256`, whose own SHA-256 is
+  `bf3f406681aff516877cf8abfb62464d6ea0abfcb880d7651c93d4d41e3c7698`.
+  - The GPU summary is pipeline_study/runs/liftfc12_gpu_summary.json
+    (`be86882d33958ce6d7489568fd9756df7659ff18cf53085a0f1a541ebb60a572`).
+- **Hand-off:** scoring is the pipeline-study session's (pipeline_eval.py, stage softlink12, stage kind regions,
+  each run against its base); its registration holds the carry rule. Nothing adopted.
