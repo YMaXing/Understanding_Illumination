@@ -14217,3 +14217,34 @@ separate held-out check, to be decided with Prof. Maxwell.
   - So the lower "level" named in that verdict is largely partial confidence suppression. Items 3 and the same-pair
     addition also show that much of it reflects harder pairs, which saturation would not fix.
 - **Combined exploratory val check:** still HELD. ready/exploreval.json has not been written.
+
+## 2026-12-13: Pipeline study, contour round 3 arms (d_lvl_g, d_lvl_h, d_ratio_lo08) join the cue run; cue60.json rewritten (owner; REGISTRATION, before the merge, any export of these arms, and any grade of g or h; under d058ab9 and 4744a0e; branch pipeline-study)
+
+- **Source:** contour-on-d 617db66 (round 3, registered 295b11d). Merged into pipeline-study. The hand-off files are
+  checked against that entry's SHA-256:
+  - d_lvl_g.json 20d64e3a…, d_lvl_h.json fb06a0a3…, d_ratio_lo08.json bafaa817…;
+  - pipeline_weight_contour_d.py 7cc1634d…, contour_on_d.py 0d3d06d9….
+- **Build (owner), as round 2's hand-off and 4744a0e:** merge, export (all 80, label-free), verify against round 3 on
+  train, register, pin the printed manifest SHA-256 in each configuration, then pipeline_bundles build.
+  - **Train images only.** d_lvl_g on the 17 gated images (as g). d_lvl_h and d_ratio_lo08 on all 60.
+  - d_lvl_g's 43 ungated images have R = R_d. They reuse arm d's solves, checked by R array hash as for g.
+  - g and h are already built and solved (546e64a; 77 solves complete). They are not rebuilt.
+- **Decision rule (as 4744a0e, per arm, on the 60):** ΔS (arm − arm d) < 0 with the paired 95% CI excluding 0, plus
+  the guards and the tolerance rule against configuration 3.
+  - The rule applies to g, h, d_lvl_g, d_lvl_h and d_ratio_lo08. The controls are eligible arms in their own right.
+  - d_ratio_lo08 is "a passing ratio-test setting" (4744a0e) and is decided the same way.
+  - g and d_lvl_g are scored on all 60, with arm d's solves on the 43 ungated images. ΔS on the 17 is reported beside.
+  - **Cue against control (information):** paired ΔS with CI for g − d_lvl_g (60, and the 17 beside) and h − d_lvl_h.
+  - **Reported:** per scope (42, 38), per α tercile, the ER_i / ER_m split, with and without taiwei_cui_075.
+- **Direction note (owner):** g, h and both level controls reduce d's relaxation level. That is the direction the Stage
+  6 val shadow loss argues against (d807f41, and the strength checks 64317e3). d_ratio_lo08 barely changes it: it
+  un-relaxes the nodes near 9 crossings on the 60 in round 3.
+  - Any arm passing on train here is still exploratory. The combined val check stays HELD, and val is no longer
+    independent for this direction.
+- **ready/cue60.json is rewritten:**
+  - The round 2 file (ec77ee24, fully solved) is kept unchanged as ready/cue60_round2_ec77ee24.json.
+  - The new cue60.json lists all five arms. g and h are marked solved (no new solves); new solves go to d_lvl_g (17),
+    d_lvl_h (60) and d_ratio_lo08 (60).
+  - Solves stopping above G are continued to 40k, as before.
+- **Reporting order:** g and h may be graded as soon as this entry is committed. Their decision lines are final when
+  written. The cue-against-control lines follow when the controls are solved.
