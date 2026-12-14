@@ -13772,3 +13772,51 @@ confirmation.
   `17c2adbe4d298d61c24cf63e99f4b1953d97913dcb20590a48142dff8d56e152`, tables.md
   `e4e31fc3c35821d284cd4f30af5e860a340e33de5e289e2051c7155f5ab8f970`.
 - **Nothing adopted. Round stopped as registered.**
+
+## 2026-12-14: Contour on d, round 6: texture continuity (c_tex) fails the screen; the dissimilarity ranks m above i only weakly (AUC 0.56–0.60), no setting has a positive net, and every setting loses to its level control (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Contour on d, round 6", committed 2238bcd before any labelled computation.
+  - Train for design and readouts; 039 (val) as development; the test split was never read.
+  - Code: illumination_edge/tex_run.py.
+- **Checks:**
+  - **synthetic (label-free):** the same ribbed texture across a log shift of −1 gives D ≈ 0.003–0.025; ribbed against
+    smooth gives 6.4–6.6; horizontal against vertical ribs gives 1.2–1.4;
+  - c's pair values equal the pre-screen's (max |diff| 0).
+- **Thresholds** (label-free, pooled over the 60 train images' c-relaxed nodes; written and hashed before the labelled
+  pass): t80 2.07–2.75, t90 3.04–3.93, t95 3.99–5.00 by descriptor. nodes_info.json
+  `ef49ce1eac3860a171374c4089f75bb3205068b6207b40569530a2fae716268b`, nodes_sha256.txt
+  `a0a866d5b244edb286692b67aefc840fc56d8c783d142d8b348192adb2c578cb`.
+- **AUC of D (m vs i) among c-relaxed pairs** (2,141 i, 1,051 m; abstained at D = 0):
+
+  | descriptor | w7 o3 | w7 o5 | w11 o3 | w11 o5 | w15 o3 | w15 o5 |
+  |---|---|---|---|---|---|---|
+  | AUC [95% CI] | **0.604** [0.559, 0.647] | 0.599 [0.556, 0.643] | 0.572 | 0.588 | 0.561 | 0.571 |
+  | measurable only | 0.597 | 0.583 | 0.566 | 0.576 | 0.555 | 0.560 |
+  | abstained i / m | 10.2% / 5.7% | 11.3% / 5.5% | 6.5% / 3.9% | 7.5% / 3.5% | 4.1% / 2.2% | 5.3% / 2.2% |
+
+- **Arms against c** (all 60 train):
+  - **No setting has a positive net.** The best is w7 o3 p95: 26 m caught, 30 i lost, −0.01 [−1.04, +1.02]. The others
+    run from −0.43 (w7 o5 p95) to −7.11 (w15 o5 p80).
+  - The arm's own AUC drops against c in every setting (ΔAUC −0.004 to −0.076).
+  - **Every setting loses to its level control:** by 72 m (w7 o3 p95, −3.64 [−5.21, −2.14] points) to 399 m (w15 o5
+    p80).
+  - **By scope:**
+    - positive on the 38 at the small windows, e.g. w7 o5 p80 +3.81 [+1.17, +6.76] and w7 o3 p90 +2.35 [+1.02, +3.68];
+    - negative on the 42 throughout, e.g. w7 o3 p80 −3.33 and w11 o5 p80 −9.44;
+    - mostly negative on α high.
+- **039 (development):** of its 25 failing m (all relaxed by c), the arms un-relax 0–6. The 6 come from w7 o5 p80, with
+  no 039 i pair lost; most settings catch 1.
+- **Bar: fails.** The best setting's net is −0.01, not > 0, although its CI clears −0.5. Its AUC 0.604 clears 0.6 by
+  0.004, inside its CI [0.559, 0.647]. No code is written.
+- **Reading (not registered):**
+  - the texture cue separates materials a little better than chance;
+  - most shadow edges in the train set also change texture across the window: in log space a shadow keeps texture, but
+    shadows lie on geometric edges and junctions, and shading changes noise. The 42's shadows cost more than its
+    material edges gain;
+  - the 38 respond: positive at the small windows.
+- **Outputs** (illumination_edge/outputs/contour_on_d/round6/, git-ignored): results.json
+  `56fe4d4686d86c380d7376985605bbd3bc9c5a21a6c2139393a12d03f8f01016`, rows.json
+  `1ec4ddfae4f86bf25d9e26aac5c4577b8c9312d20ab9dafb2dba38930b5fa244`, run_info.json
+  `80a4a79a24c4b8841e6502fcb616853ffcb793da69b1dbf02e218342bbbf344c`, tables.md
+  `b90e82f353a6a5a0df4bfb4658cbc822955187162a70ccb2522190437442760a`; nodes/ (61 npz, label-free).
+- **Nothing adopted. Round stopped as registered.**
