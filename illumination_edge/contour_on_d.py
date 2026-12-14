@@ -39,7 +39,7 @@ from edge_pipeline import weight_export as WE  # noqa: E402
 
 PROJECT = C.CODEBASE.parent
 CONTOUR = PROJECT / "codebase-contour"
-_spec = importlib.util.spec_from_file_location("contour_vote", CONTOUR / "edges" / "contour_vote.py")
+_spec = importlib.util.spec_from_file_location("contour_vote", C.CODEBASE / "edges" / "contour_vote.py")  # = b95ffba
 CV = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(CV)
 sys.path.insert(0, str(C.CODEBASE / "edges"))
@@ -150,8 +150,9 @@ def group_hits(h):
     return CV.components(n, np.concatenate(E))
 
 
-def geometry(stem, relax_d, man):
-    """Nodes, curves, B and crossings for one image (label-free)."""
+def geometry(stem, relax_d, man, exact=False):
+    """Nodes, curves, B and crossings for one image (label-free). exact: B distance by integer offsets (bit-reproducible;
+    only distB > SIDE_DB is used)."""
     f = DENSE / f"{stem}.npz"
     if man["dense"].get(f.name) != sha(f):
         raise SystemExit(f"{f}: differs from dense_sha256.txt")
@@ -173,8 +174,20 @@ def geometry(stem, relax_d, man):
     curve = remap[lab] if len(lab) else np.zeros(0, np.int64)
     Bm, m1, rb = b_mask(stem, shape, man)
     btan, bcoh = structure(Bm)
-    dB = C.dist_to(Bm)
-    distB = dB[r, c]
+    if exact:
+        k = int(SIDE_DB)
+        H_, W_ = Bm.shape
+        pad = np.zeros((H_ + 2 * k, W_ + 2 * k), bool)
+        pad[k:k + H_, k:k + W_] = Bm
+        near = np.zeros(len(r), bool)
+        for dy in range(-k, k + 1):
+            for dx in range(-k, k + 1):
+                if dy * dy + dx * dx <= SIDE_DB ** 2 + 1e-9:
+                    near |= pad[r + k + dy, c + k + dx]
+        distB = np.where(near, 0.0, np.inf)          # only distB > SIDE_DB is read
+    else:
+        dB = C.dist_to(Bm)
+        distB = dB[r, c]
     # hits: centres in B, plus link segment pixels in B (links within kept curves)
     hit_rc, hit_k = [], []
     on = (curve >= 0) & Bm[r, c]
@@ -762,15 +775,234 @@ def tables2(out, info):
     return "\n".join(L)
 
 
+# ---------------------------------------------------------------- round 3 (METRICS.md "Contour on d, round 3")
+OUT3 = OUT / "round3"
+T3 = (0.1, 0.2, 0.3, 0.5, 0.8, 1.2)
+LOCAL_R = 15.0
+
+
+def control_R(Rd, p):
+    """R_c with shaping(R_c) = w_d^p (float64, stored float32)."""
+    w = WE.shape(Rd)[0].astype(np.float64)
+    return ((1.0 - w ** p) / 0.95).astype(np.float32)
+
+
+def choose_p(rd_i, k):
+    """tau between the k-th and (k+1)-th smallest relaxation of the d-relaxed i pairs (exactly k lost); p from tau."""
+    v = np.sort(rd_i)
+    lo, hi = v[k - 1], v[k]
+    note = None
+    if lo == hi:
+        j = k
+        while j < len(v) and v[j] == lo:
+            j += 1
+        lo, hi = v[j - 1], v[j]
+        note = f"tie at r_(k); exact k impossible, {j} lost"
+    tau = 0.5 * (lo + hi)
+    return dict(k=int(k), tau=float(tau), p=float(np.log(0.5) / np.log(1.0 - tau)), r_k=float(lo), r_k1=float(hi), note=note)
+
+
+def one3(job):
+    stem, at7, man, p_g, p_h = job
+    cv2.setNumThreads(1)
+    R = {}
+    for a in ARMS:
+        f = PB.OUTW / a / f"{stem}.npz"
+        if man["arms"][a][stem] != sha(f):
+            raise SystemExit(f"{f}: not the registered R file")
+        R[a] = np.load(f)["R"]
+    Rd = R["d_soft_conf"]
+    relax_d = 1.0 - WE.shape(Rd)[0].astype(np.float64)
+    G = geometry(stem, relax_d, man)
+    r, c = G["r"], G["c"]
+    delta = log_steps(stem, G)
+    dK = {}
+    for si, v in delta.items():
+        k = G["sites"][si]["curve"]
+        dK[k] = max(dK.get(k, -np.inf), v)
+    node_dK = np.array([dK.get(int(k), np.nan) if k >= 0 else np.nan for k in G["curve"]])
+    # local: per node, the crossings of its own curve within LOCAL_R
+    node_loc = np.full(len(r), np.nan)
+    loc_sets = []
+    for si, v in delta.items():
+        s = G["sites"][si]
+        near = (G["curve"] == s["curve"]) & (np.hypot(r - s["q"][0], c - s["q"][1]) <= LOCAL_R + 1e-9)
+        loc_sets.append((v, near))
+        node_loc[near] = np.fmax(node_loc[near], v)
+    maps = {}
+    for tt in T3:
+        maps[f"W{tt}"] = unrelax(Rd, r, c, np.nan_to_num(node_dK, nan=-1.0) > tt)
+        z = np.zeros(len(r), bool)
+        for v, near in loc_sets:
+            if v > tt:
+                z |= near
+        maps[f"Lo{tt}"] = unrelax(Rd, r, c, z)
+    if p_g is not None:
+        maps["ctl_g"] = control_R(Rd, p_g)
+    maps["ctl_h"] = control_R(Rd, p_h)
+    relax = {k: 1.0 - WE.shape(v)[0].astype(np.float64) for k, v in maps.items()}
+    txt = subprocess.run(["git", "show", f"{SBR.TAG}:metrics/annotations/{stem}.json"], cwd=SBR.ROOT, check=True,
+                         capture_output=True, text=True).stdout
+    ones = np.ones(Rd.shape, bool)
+    rows = []
+    for p in json.loads(txt)["pairs"]:
+        if p["type"] not in TYPES:
+            continue
+        b = MC.seg_hits(MT.qd(p), ones)
+        x = at7[(stem, p["id"])]
+        near = np.hypot(r - x[0], c - x[1]) <= ON_CURVE + 1e-9
+        sw = node_dK[near & np.isfinite(node_dK)]
+        sl = node_loc[near & np.isfinite(node_loc)]
+        rows.append(dict(image=stem, id=p["id"], type=p["type"], d=float(relax_d[b[:, 0], b[:, 1]].max()),
+                         v={k: float(m[b[:, 0], b[:, 1]].max()) for k, m in relax.items()},
+                         cov_W=bool(len(sw)), score_W=float(sw.max()) if len(sw) else None,
+                         cov_Lo=bool(len(sl)), score_Lo=float(sl.max()) if len(sl) else None))
+    return stem, rows, dict(crossings=len(delta))
+
+
+def paired(rows, stems, va, vc):
+    """arm - control: caught m (count, rate) and net, paired over the same resampled images."""
+    keep = [i for i, q in enumerate(rows) if q["image"] in stems]
+    img = np.array([rows[i]["image"] for i in keep])
+    typ = np.array([rows[i]["type"] for i in keep])
+    rd = np.array([rows[i]["d"] for i in keep]) >= RHO
+    a, c_ = np.array([va[i] for i in keep]) >= RHO, np.array([vc[i] for i in keep]) >= RHO
+    isel, msel = typ == "i", typ == "m"
+    Wb = boot(sorted(set(img)), img)
+    one_w = np.ones(len(keep))
+
+    def f(w):
+        ca, cc = rate(msel & rd & ~a, msel, w), rate(msel & rd & ~c_, msel, w)
+        la, lc = rate(isel & rd & ~a, isel, w), rate(isel & rd & ~c_, isel, w)
+        return ca - cc, (ca - la) - (cc - lc)
+    pc, pn = f(one_w)
+    bc, bn = f(Wb)
+    return dict(caught_m_count=int((msel & rd & ~a).sum() - (msel & rd & ~c_).sum()),
+                caught_m=dict(v=float(pc), ci=ci(bc)), net=dict(v=float(pn), ci=ci(bn)))
+
+
+def round3(workers):
+    man = manifests()
+    st = PB.split_table()
+    train = sorted(s for s, r in st.items() if r["split"] == "train")
+    al = alpha_map()
+    gated = [s for s in train if al[s] <= 4.70]
+    r2 = {(q["image"], q["id"]): q for q in json.loads((OUT2 / "rows.json").read_text())}
+    arm_g = {k: (q["v"]["df"] if al[q["image"]] <= 4.70 else q["d"]) for k, q in r2.items()}
+    arm_h = {k: q["v"]["L20"] for k, q in r2.items()}
+    lost = lambda arm: sum(1 for k, q in r2.items() if q["type"] == "i" and q["d"] >= RHO and arm[k] < RHO)
+    k_g, k_h = lost(arm_g), lost(arm_h)
+    pg = choose_p(np.array([q["d"] for q in r2.values() if q["type"] == "i" and q["d"] >= RHO and q["image"] in gated]), k_g)
+    ph = choose_p(np.array([q["d"] for q in r2.values() if q["type"] == "i" and q["d"] >= RHO]), k_h)
+    print("p_g", pg, "\np_h", ph, flush=True)
+    at7 = at7_map()
+    with ProcessPoolExecutor(min(workers, 4), mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = list(ex.map(one3, [(s, {k: v for k, v in at7.items() if k[0] == s}, man,
+                                  pg["p"] if s in gated else None, ph["p"]) for s in train]))
+    rows = [q for _, R_, _ in res for q in R_]
+    info = {s: i for s, _, i in res}
+    # checks
+    chk = dict(prescreen=prescreen_check(rows))
+    chk["W_equals_round2"] = max(abs(q["v"][f"W{tt}"] - r2[(q["image"], q["id"])]["v"][f"t{tt}"]) for q in rows for tt in (0.1, 0.2, 0.3))
+    for name, P, stems in (("ctl_g", pg["p"], gated), ("ctl_h", ph["p"], train)):
+        dev = [abs(q["v"][name] - (1 - (1 - q["d"]) ** P)) for q in rows if q["image"] in stems]
+        chk[f"{name}_analytic_max_abs"] = float(max(dev))
+    out = dict(check=chk, p_g=pg, p_h=ph, task1={}, task2={})
+    sc = scopes_of(train)
+    # task 1
+    for name, P, stems, arm in (("g", pg, gated, arm_g), ("h", ph, train, arm_h)):
+        vc = [q["v"][f"ctl_{name}"] if q["image"] in stems else q["d"] for q in rows]
+        va = [arm[(q["image"], q["id"])] for q in rows]
+        blk = dict(all60=compare(rows, train, vc), arm_all60=compare(rows, train, va), paired_all60=paired(rows, train, va, vc))
+        if name == "g":
+            blk.update(affected=compare(rows, gated, vc), arm_affected=compare(rows, gated, va),
+                       paired_affected=paired(rows, gated, va, vc))
+        # caught m range over tau in (r_k, r_k+1]
+        rr = [q for q in rows if q["image"] in stems and q["type"] == "m" and q["d"] >= RHO]
+        dv = np.array([q["d"] for q in rr])
+        blk["caught_m_range_same_lost_i"] = [int((dv < P["r_k"] + 1e-12).sum()), int((dv < P["r_k1"]).sum())]
+        out["task1"][name] = blk
+    # task 2
+    cov = {v: np.array([q[f"cov_{v}"] for q in rows]) for v in ("W", "Lo")}
+    rel = np.array([q["d"] >= RHO for q in rows])
+    for v in ("W", "Lo"):
+        for tt in T3:
+            val = [q["v"][f"{v}{tt}"] for q in rows]
+            blk = {k: compare(rows, stems, val) for k, stems in sc.items()}
+            blk["covered"] = compare(rows, train, val, cov[v])
+            out["task2"][f"{v}{tt}"] = blk
+        for q in rows:
+            q["score"] = q[f"score_{v}"]
+        out["task2"][f"auc_{v}"] = dict(covered=score_auc(rows, train, cov[v]), covered_relaxed=score_auc(rows, train, cov[v] & rel),
+                                        n_i=int((cov[v] & (np.array([q['type'] for q in rows]) == "i")).sum()),
+                                        n_m=int((cov[v] & (np.array([q['type'] for q in rows]) == "m")).sum()))
+    keys = [f"{v}{tt}" for v in ("W", "Lo") for tt in T3]
+    best = max(keys, key=lambda k: out["task2"][k]["train"]["net"]["v"])
+    out["task2"]["bar"] = dict(setting=best, **bar(out["task2"][best]["train"]))
+    OUT3.mkdir(parents=True, exist_ok=True)
+    for q in rows:
+        q.pop("score", None)
+    (OUT3 / "rows.json").write_text(json.dumps(rows))
+    (OUT3 / "info.json").write_text(json.dumps(info))
+    (OUT3 / "results.json").write_text(json.dumps(out, indent=1, default=float))
+    md = tables3(out)
+    (OUT3 / "tables.md").write_text(md)
+    print(md)
+
+
+def tables3(out):
+    ck = out["check"]
+    L = ["# Contour on d, round 3 (train only; in-sample)", "",
+         f"Checks: d vs pre-screen max |diff| {ck['prescreen']['max_abs']:.1e}; whole-contour t 0.1-0.3 vs round 2 max |diff| "
+         f"{ck['W_equals_round2']:.1e}; control g vs 1 - (1 - r_d)^p max |diff| {ck['ctl_g_analytic_max_abs']:.1e}; control h "
+         f"{ck['ctl_h_analytic_max_abs']:.1e}.", "", "## Task 1: level controls (w_d^p on the arm's images, matched on lost i)", ""]
+    for name in ("g", "h"):
+        P = out[f"p_{name}"]
+        L.append(f"- control {name}: k = {P['k']} lost i, τ = {P['tau']:.4f} (between {P['r_k']:.4f} and {P['r_k1']:.4f}), "
+                 f"**p = {P['p']:.4f}**" + (f" ({P['note']})" if P["note"] else "") +
+                 f"; caught m over the same-lost-i interval: {out['task1'][name]['caught_m_range_same_lost_i']}")
+    L += [""] + HDR2
+    for name in ("g", "h"):
+        b = out["task1"][name]
+        L.append(row2(f"arm {name}: all 60", b["arm_all60"]))
+        L.append(row2(f"control d_lvl_{name}: all 60", b["all60"]))
+        if name == "g":
+            L.append(row2("arm g: 17 affected", b["arm_affected"]))
+            L.append(row2("control d_lvl_g: 17 affected", b["affected"]))
+    L += ["", "| arm − control | caught m (count) | caught m, points [CI] | net, points [CI] |", "|---|---|---|---|"]
+    for name, keys in (("g", ("paired_all60", "paired_affected")), ("h", ("paired_all60",))):
+        for k in keys:
+            d = out["task1"][name][k]
+            L.append(f"| {name} {k.split('_')[1]} | {d['caught_m_count']:+d} | {fmt(d['caught_m'], 2)} | {fmt(d['net'], 2)} |")
+    L += ["", "## Task 2: ratio test extended (W = whole contour, Lo = local 15 px)", ""]
+    for v in ("W", "Lo"):
+        a = out["task2"][f"auc_{v}"]
+        L.append(f"- {v}: covered i {a['n_i']}, m {a['n_m']}; AUC of δ (m vs i) on covered {a['covered']['v']:.3f} "
+                 f"[{a['covered']['ci'][0]:.3f}, {a['covered']['ci'][1]:.3f}]; on covered relaxed {a['covered_relaxed']['v']:.3f}")
+    L += [""] + HDR2
+    for v in ("W", "Lo"):
+        for tt in T3:
+            b = out["task2"][f"{v}{tt}"]
+            L.append(row2(f"{v} t {tt}: covered", b["covered"]))
+            L.append(row2(f"{v} t {tt}: all 60", b["train"]))
+    b = out["task2"]["bar"]
+    L += ["", f"**Bar (best of 12 = {b['setting']}, all 60):** net {100 * b['net']:+.2f} [{100 * b['ci'][0]:+.2f}, "
+          f"{100 * b['ci'][1]:+.2f}] → {'PASSES' if b['passed'] else 'FAILS'}.", "",
+          "Scopes (the 42, the 38, α terciles) for every setting are in results.json.", ""]
+    return "\n".join(L)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("run", "test", "round2"))
+    ap.add_argument("cmd", choices=("run", "test", "round2", "round3"))
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
     if a.cmd == "run":
         run(a.workers)
     elif a.cmd == "round2":
         round2(a.workers)
+    elif a.cmd == "round3":
+        round3(a.workers)
     else:
         res = json.loads((OUT / "results.json").read_text())
         if not res["task2_sizing"]["bar"]["passed"]:
