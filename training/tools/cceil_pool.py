@@ -25,15 +25,28 @@ EV = PE.SHARED / "eval"
 OUT = EV / "cceil"
 NAMES = {"train": {"a_cfg3.snapshot20k": "cfg3", "c_tr": "c", "cceil": "c_ceil", "clvl": "c_lvl"},
          "val": {"cfg3.batch20k": "cfg3", "c_long": "c", "cceil": "c_ceil", "clvl": "c_lvl"}}
-RUNS = ("cfg3", "c", "c_ceil", "c_lvl")
+RUNS = ["cfg3", "c", "c_ceil", "c_lvl"]
+PREFIX = "cceil"        # --prefix cfuse --arms c_fuse_q02 ... (eval names cfuse_train / cfuse_val; run name = arm name)
 X084 = "taiwei_cui_084"
 
 
 def main():
+    import argparse
+    global OUT, PREFIX
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--prefix")
+    ap.add_argument("--arms", nargs="*")
+    a = ap.parse_args()
+    if a.prefix:
+        PREFIX = a.prefix
+        OUT = EV / a.prefix
+        NAMES["train"] = {"a_cfg3.snapshot20k": "cfg3", "c_tr": "c", **{x: x for x in a.arms}}
+        NAMES["val"] = {"cfg3.batch20k": "cfg3", "c_long": "c", **{x: x for x in a.arms}}
+        RUNS[:] = ["cfg3", "c"] + list(a.arms)
     rows = {r: {} for r in RUNS}
     split = {}
     for sp in ("train", "val"):
-        R = json.loads((EV / f"cceil_{sp}" / "rows.json").read_text())
+        R = json.loads((EV / f"{PREFIX}_{sp}" / "rows.json").read_text())
         for src, dst in NAMES[sp].items():
             for s, L in R[src].items():
                 rows[dst][s] = L
@@ -48,15 +61,15 @@ def main():
     res = dict(scopes={k: len(v) for k, v in scopes.items()}, blocks={}, compare={}, partial={})
     for sc, im in scopes.items():
         res["blocks"][sc] = PE.scope_block(rows, list(RUNS), im, "cfg3", None, "weights")
-        for x, y in (("c_ceil", "c"), ("c_lvl", "c"), ("c_ceil", "cfg3"), ("c_lvl", "cfg3"), ("c_lvl", "c_ceil")):
+        pairs = [(x, y) for x in RUNS[2:] for y in ("c", "cfg3")] + ([("c_lvl", "c_ceil")] if PREFIX == "cceil" else [])
+        for x, y in pairs:
             res["compare"].setdefault(f"{x} - {y}", {})[sc] = PE.paired(rows, x, y, im)
     # partial relaxation share among eligible shadow pairs at tau*
     rel = json.loads((OUT / "pair_relax.json").read_text())
     exp = json.loads((PE.CM.CODEBASE / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "export_pairs.json").read_text())
     val_of = {"cfg3": lambda s: {r["id"]: r["value"] for r in exp[s]["a_cfg3"]},
               "c": lambda s: {r["id"]: r["value"] for r in exp[s]["c_disc_conf"]},
-              "c_ceil": lambda s: {r["id"]: r["value"] for r in rel[s]["c_ceil"]},
-              "c_lvl": lambda s: {r["id"]: r["value"] for r in rel[s]["c_lvl"]}}
+              **{x: (lambda s, x=x: {r["id"]: r["value"] for r in rel[s][x]}) for x in RUNS[2:]}}
     for sc in ("pooled79", "train60", "val_without_084", "val20"):
         for arm in RUNS:
             n = n_part = f_part = f_full = n_full = 0
@@ -78,7 +91,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "results.json").write_text(json.dumps(res, indent=1, default=float))
     f = lambda d, sc=1.0: f"{d['value'] * sc:+.2f} [{d['ci'][0] * sc:+.2f}, {d['ci'][1] * sc:+.2f}]"
-    L = ["# c_ceil and c_lvl (DECISIONS 95fef91): pooled 79 and per split", "",
+    L = [f"# {', '.join(RUNS[2:])}: pooled 79 and per split (prefix {PREFIX})", "",
          "| scope | run | S | ER_i | ER_m | Leak | Long-range | blocked |", "|---|---|---|---|---|---|---|---|"]
     for sc, B in res["blocks"].items():
         for r in RUNS:

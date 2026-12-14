@@ -34,6 +34,9 @@ ARMS = {
     REG: (("regions60_A", "d_soft_conf.g_none.r_cand"), ("stage6", "info.cand_long")),
     "c_ceil": (("cceil_train", "cceil"), ("cceil_val", "cceil")),
     "c_lvl": (("cceil_train", "clvl"), ("cceil_val", "clvl")),
+    "c_fuse_q02": (("cfuse_train", "c_fuse_q02"), ("cfuse_val", "c_fuse_q02")),
+    "c_fuse_q05": (("cfuse_train", "c_fuse_q05"), ("cfuse_val", "c_fuse_q05")),
+    "c_fuse_q10": (("cfuse_train", "c_fuse_q10"), ("cfuse_val", "c_fuse_q10")),
 }
 
 

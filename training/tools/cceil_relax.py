@@ -19,17 +19,18 @@ sys.path.insert(0, str(CB / "illumination_edge"))
 import pipeline_weights as PW  # noqa: E402
 
 OUT = CB.parent / "pipeline_study" / "eval" / "cceil"
-ARMS = ("c_ceil", "c_lvl")
+ARMS = ["c_ceil", "c_lvl"]          # --arms / --out override (c_fuse: eval/cfuse)
 
 
-def one(s):
+def one(job):
+    s, arms = job
     import cv2
     cv2.setNumThreads(1)
     st = PW.SG.SBR.split_map()
     if st[s] not in ("train", "val"):
         raise SystemExit(f"{s}: train / val only")
     out = {}
-    for arm in ARMS:
+    for arm in arms:
         R = np.load(PW.OUTW / arm / f"{s}.npz")["R"]
         x = 1.0 - PW.WE.shape(R)[0].astype(np.float64)
         pairs, bands = PW.pair_bands(s, R.shape)
@@ -38,10 +39,20 @@ def one(s):
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--arms", nargs="*")
+    ap.add_argument("--out")
+    a = ap.parse_args()
+    global OUT
+    if a.arms:
+        ARMS[:] = a.arms
+    if a.out:
+        OUT = CB.parent / "pipeline_study" / "eval" / a.out
     st = PW.SG.SBR.split_map()
     stems = sorted(s for s, v in st.items() if v in ("train", "val"))
     with ProcessPoolExecutor(6, mp_context=multiprocessing.get_context("spawn")) as ex:
-        res = dict(ex.map(one, stems))
+        res = dict(ex.map(one, [(s, tuple(ARMS)) for s in stems]))
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "pair_relax.json").write_text(json.dumps(res))
     print(len(res), "images")
