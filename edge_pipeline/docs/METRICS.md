@@ -7182,3 +7182,67 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - **Building c_floor for an image needs arm c solved on it first.** That is done for all 80.
 - **Verified on the 60 train images (local folder):** the exports' pair relaxations equal round 5's rows exactly for all
   three arms. The run's inline code and the export functions agree.
+
+## Contour on d, round 6: texture continuity across an edge (c_tex) (owner; registered 2026-12-14, before any labelled computation of this round)
+
+- **Where:** branch contour-on-d, after abf3e12. Code: illumination_edge/tex_run.py (log_chromaticity env). Outputs:
+  illumination_edge/outputs/contour_on_d/round6/.
+- **Splits:**
+  - train (60) for design and every readout that chooses;
+  - acharya_mrudula_039 (val) as development (one count);
+  - the test split is never read.
+- **In-sample:** it follows rounds 4–5 on the same images, and 039 was picked from its failures.
+- No GPU. OpenCV + numpy. At most 4 workers. Nothing adopted.
+- **Physics (owner):** a shadow multiplies the surface. In log space it shifts brightness but keeps the texture. A
+  material edge changes the texture. The cue uses no colour and no brightness levels.
+
+### 1. Descriptor (label-free)
+
+- **Log intensity:** ℓ = the channel mean of sobel_base.log_image.
+  - Gradients: cv2.Sobel 3 × 3 with scale 1/8 (per px), giving gx and gy.
+- **Points and windows:**
+  - points p carry the k = 7 e_angle θ: e = (cos θ, sin θ) in (col, row) across the edge, τ = (−sin θ, cos θ) along it;
+  - side s = ±1 window: W × W samples at p + s·u·e + v·τ, with u ∈ {o + 0.5, …, o + W − 0.5} and v ∈ {−(W−1)/2, …,
+    (W−1)/2};
+  - gx and gy are sampled bilinearly (cv2.remap, BORDER_REFLECT_101).
+- **Local mean removed (my reading):** in each window, ℓ's local mean and linear trend are removed. For gradients that
+  means subtracting the window's mean gradient vector from every sample. That removes smooth shading and keeps texture.
+- **Descriptor per window:**
+  - h = the magnitude-weighted histogram of unsigned gradient orientation (8 bins over [0, π)), normalised to sum 1;
+  - E = the mean of |g|² (after the mean removal).
+- **Dissimilarity:** D = χ²(h₊, h₋) + |ln(E₊ / E₋)|, with χ² = ½ Σ (h₊ − h₋)² / (h₊ + h₋) over bins with a non-zero
+  sum.
+- **Noise floor (my reading, registered):**
+  - σ = Immerkær's estimate on ℓ: √(π/2) · Σ|ℓ ∗ M| / (6 (W_img − 2)(H_img − 2)), with M = [[1, −2, 1], [−2, 4, −2],
+    [1, −2, 1]];
+  - E_noise = 0.375 σ², the expected |g|² of white noise under the scaled Sobel;
+  - **abstain** where both sides have E < 2·E_noise. An abstained point is never un-relaxed and has D = 0 in the AUC.
+- **Grid:** W ∈ {7, 11, 15} px × offset o ∈ {3, 5} px (6 descriptors).
+
+### 2. Arm c_tex (ids c_tex_w<W>_o<o>_p<pct>; 18 settings)
+
+- **Nodes:** the k = 7 edge centres (dense/, manifest-checked) at which c's relaxation 1 − w_c is ≥ 0.5, as c_floor.
+- **Threshold:** t = the 80th, 90th or 95th percentile of D over the non-abstained nodes of all 60 train images, pooled,
+  per descriptor. It is label-free and fixed before any pair is read.
+- **Rule:** Z = nodes with D > t and not abstained. R_c = 0 within 5 px of Z and strictly nearer Z than the other
+  nodes (exact distances, ties kept; as c_floor). Elsewhere R_c.
+
+### 3. Readouts (train; as rounds 4–5)
+
+- **Per setting:** caught m, lost i, net with CI, AUC and ΔAUC of the arm's relaxation, and m false relaxation at c's own
+  i recall. Scopes: all 60, the 42, the 38, α low / mid / high.
+- **Level control per setting:** w_c^p matched on lost i (round 3's rule), with the paired difference arm − control.
+- **AUC of the dissimilarity:**
+  - per descriptor: D at the pair's at7 (with the k = 7 e_angle there);
+  - P(D_m > D_i), ties ½, over the i and m pairs c relaxes (≥ 0.5), with abstained pairs at D = 0, and an
+    image-bootstrap CI;
+  - information: the same over measurable pairs only, and the abstained share per type.
+- **Development:** on 039, the number of its 25 failing m (configuration 3, τ* 0.30) that each setting un-relaxes.
+
+### 4. Bar
+
+- **Screen bar:** the best setting by all-60 net passes if:
+  - its net is > 0 with the lower 95% CI bound > −0.5 points;
+  - and its descriptor's AUC among relaxed pairs (point estimate, abstained at D = 0) is > 0.6.
+- **If the best passes:** code is written for every setting that meets all three conditions on its own (arm ids
+  c_tex_<setting>), and the round stops.
