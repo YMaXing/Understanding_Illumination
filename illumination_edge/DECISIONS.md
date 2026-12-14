@@ -10446,3 +10446,13 @@ confirmation.
 - **Full-image CPU smokes** (20 iterations, no outputs) ran without error on the most-linked image (amir_adnan_071,
   both forms) and with the lit penalty (acharya_mrudula_073, λ_lit 3). The harness input checks pass for all 8
   soft-link and 6 lit settings on the 12 images.
+
+## 2026-12-13: Owner approval of the gauge pin and the anchor floor (owner; APPROVAL, before any real-image soft-link or lit solve; no change to code or settings; branch soft-link)
+
+- **Gauge pin: approved.** The image means of a and b are held at the first pass's values. It applies to lift-only
+  (λ_link > 0) and to the lit penalty (λ_lit > 0), as registered and implemented in 14781eb. Symmetric soft linking
+  carries no pin.
+- **Anchor floor: approved.** c_g ≥ ĉ_g for every group, per channel, for lift-only (λ_link > 0), as registered and
+  implemented in 14781eb (arm files `floor: true`).
+- **No further changes:** the eight soft-link settings, the six lit settings, the tests and the GPU prompt stand as
+  committed in 14781eb.
