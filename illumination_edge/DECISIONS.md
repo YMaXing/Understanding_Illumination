@@ -10455,3 +10455,27 @@ confirmation.
     - If the lift-only re-issue arrives before c_ceil starts, it goes first. c_ceil does not wait indefinitely for it.
   - **Access:** val stems are solved by the owner's instruction (val as development, CPU 196a811), via `--imageset
     all80 --subset` (not --train-only). The test split stays refused here.
+- **Test front end done** (19:03–21:06; 20 / 20 images, no failure, isd + geom only):
+  - **The manifest** `pipeline_study/manifests/test20_frontend_gpu.json`, SHA-256
+    `d586ce75572e78bfe043044a4cde0b8b1d9d076f5e2de93482134ee50a1ad597`, holds per stem the SHA-256 of
+    isd/<stem>_isd.tiff, isd/<stem>_chroma16.tiff and geom/stage_b/geom_v1_1/<stem>.npz / .json, the stage seconds
+    and the GPU (RTX 4090 Laptop).
+  - **Timing:** median isd 74 s, geom 275 s per image.
+  - **Code:** ../codebase-pipeline moved from a30414f (clean, at the start) to 07d6c97 during the run, by CPU-session
+    commits. git diff a30414f 07d6c97 is empty for log_chromaticity/, geometry/, metrics/, e2e_optimum.py and
+    edge_pipeline/run.sh, so every image ran the same isd and geom code. Both commits are recorded in the manifest.
+  - The manifest was written at 23:2x (late; the session was paused).
+- **cue60's remaining arms done** (resumed 21:06–22:00): d_lvl_g (17), d_lvl_h (60) and d_ratio_lo08 (60).
+  amir_adnan_096 stopped above G in each and was continued to 40k. The SHA-256 list follows.
+- **cceil.json was replaced** by the CPU session at 20:29 (pipeline-study 07d6c97; v1 kept as
+  `ready/cceil_v1_2ff93bda.json`).
+  - My queued driver's withdrawal guard stopped it before any c_ceil solve.
+  - **The new file:** SHA-256 `760068141712f9117ab237c20291cbff4ed8b0f4fb95dd5258db6f22db9107ed`, in the CPU
+    session's committed DECISIONS.md. It lists c_ceil.g_none.r_frozen then c_lvl.g_none.r_frozen, each on 80 (60
+    train + 20 val): 160 solves, with the 40k stability rule.
+  - **Checks:** both pass (manifest, flag and file SHA-256 equal; the 60 / 20 split; first derivative, geometry none,
+    frozen regions; at most 367 eligible regions).
+  - **Arm files:** c_ceil as amendment 18; c_lvl `0d61c09581827564346dc243396335bdbf8d245f3522a11fe07d13911077bb4c`
+    (cap40k `41bb82d585bd5c8a8bf4081621ca34b101d31c7f349137193c936b6608508467`).
+  - **Run:** c_ceil, then c_lvl, then the 40k continuations, concurrency 1, about 1.2 h. The lift-only re-issue has
+    not arrived.
