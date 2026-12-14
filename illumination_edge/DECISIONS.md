@@ -14670,3 +14670,44 @@ separate held-out check, to be decided with Prof. Maxwell.
     without it are the same method as the 80's.
   - Report: edge_pipeline/outputs/test20_validate_070_nocap/reports/nocap_compare.json, SHA-256
     8957549ffc77084e815f4d2e65dc255ac0ced7423fb1602e0cf24c77d0e8f812.
+
+## 2026-12-13: Pipeline study, soft-link and lit batch on the 12: settings pinned from the soft-link session; the six lift-only arms excluded; scoring plan; carry decision held (owner; REGISTRATION, before any grade of these solves; under 86bb008, 00f2a1b, b921992 and the lit amendment; branch pipeline-study)
+
+- **Pinned from soft-link 14781eb** (registered before any real-image run; owner approval of the gauge pin and anchor
+  floor in 96f9db8):
+  - **Soft link:** eight settings, two link sets × (lift-only at λ 3e-4, 1e-3, 1e-2, plus symmetric at 1e-3).
+    - sl_v2f_* on base d_soft_conf.g_none.r_frozen with link set v2_frozen_c0.10_a200_g0.7 (link-list manifest
+      1baeafc6…).
+    - sl_v2b_* on base d_soft_conf.g_none.r_cand with link set v2b_cand_c0.10_a200_g0.7 (bf090862…).
+    - **Term:** λ_link · Σ over linked anchor pairs of a joint 3-channel Charbonnier (ε 1e-3), degree-scaled. Symmetric:
+      w_gh = 1 / max(deg_g, deg_h). Lift-only: a one-sided hinge toward the partner's base anchor minus m 0.1, with
+      w_g = 1 / deg_g, plus a gauge pin and an anchor floor.
+    - λ scale: scale.json a9c03688….
+    - **Difference from 00f2a1b's "2 link sets × (lift-only at three λ, plus symmetric at one λ)": none.**
+  - **Lit penalty:** six settings lit_p95_m{0.1, 0.2}_l{0.3, 1, 3}, on d_soft_conf.g_none.r_frozen.
+    - **Term:** λ_lit · (1/N) Σ_p Σ_c ρ⁺(log L_c − (ℓ_lit,c + m)), with a gauge pin.
+    - ℓ_lit is the label-free per-image, per-channel 95th percentile of first-pass log L (levels_p95_screen12.json
+      bd64eb7d…).
+    - **Difference from the lit amendment ("three weights at its recommended percentile and margin"): two margins ×
+      three weights = six settings.** All six are scored.
+  - **Arm files** (pipeline_study/arms/; SHA-256 prefixes, equal to the soft-link session's record):
+    - sl_v2f_sym_l1e-3 55a10fe4…, sl_v2b_sym_l1e-3 9a57110e…;
+    - lit m0.1_l0.3 797300ef…, m0.1_l1 23d5e10a…, m0.1_l3 766c33e0…, m0.2_l0.3 a4715bf0…, m0.2_l1 265b6dd0…,
+      m0.2_l3 f1ac3992….
+  - **Solves:** soft-link 9bef755. Summary softlit12_gpu_summary.json 07ed4dfd…, and the outputs' SHA-256 list
+    998a1d62…. The symmetric and lit arms converge as Stage 1; none is above G.
+- **Excluded (owner): the six lift-only arms.** They are unconverged (relative gap 5–17 on the checked images; up to 41
+  at 20k), so they are not scored. They wait for the re-issued lift-only arms.
+- **Scoring (pipeline_eval.py on the 12 screening images; configuration 3's 20k snapshot as reference; stage kind
+  weights; as linkfix12 and regionvars12):**
+  - **softlink12:** the two symmetric arms against their own bases (owner). sl_v2f_sym_l1e-3 against
+    d_soft_conf.g_none.r_frozen; sl_v2b_sym_l1e-3 against d_soft_conf.g_none.r_cand. Paired ΔS, the ER split,
+    long-range, and the guards and tolerance rule against configuration 3.
+    - **Also reported:** each symmetric arm against frozen (d_soft_conf.g_none.r_frozen), because the registered carry
+      for linking arms (86bb008, 00f2a1b) is judged against frozen. Eligible = long-range change < 0, ΔS ≤ +0.5, not
+      blocked.
+  - **lit12:** the six lit arms against d_soft_conf.g_none.r_frozen. The registered carry eligibility on frozen
+    regions is ΔS < 0 against arm d and not blocked.
+  - Every result is also reported without taiwei_cui_075 (information).
+- **Carry decision: HELD (owner)** until the re-issued lift-only arms are scored, or the owner says. The eligibility
+  of each scored arm is reported; nothing is carried and no softlink60.json is written.
