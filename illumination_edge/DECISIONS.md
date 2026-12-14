@@ -14040,3 +14040,81 @@ separate held-out check, to be decided with Prof. Maxwell.
     the suppression rule. Any such fix is a new choice made after looking at val. It needs the separate held-out check
     to be decided with Prof. Maxwell, and nothing here is confirmed on val.
 - **Combined exploratory val check:** still HELD. ready/exploreval.json has not been written.
+
+## 2026-12-13: Pipeline study, strength checks on train: registration (owner; REGISTRATION, before any computation; analysis only, no solves; branch pipeline-study)
+
+- **Provenance:** the direction comes from the Stage 6 val diagnosis (d807f41). Every parameter is chosen on train
+  only. Any val check of a resulting arm is reported as not independent, because val has already shaped the
+  direction.
+- **Runs (train, 60):** eval/stage1_rerank60 runs a_cfg3.snapshot20k, c_disc_conf, d_soft_conf and e_sobel_cont
+  (all .g_none.r_frozen). These share one setup: frozen regions, geometry none, the first-derivative loss and the 20k
+  cap.
+  - d_long (losscheck60) differs from this d only on amir_adnan_096, which d_long scores at 40k. I use the shared-setup
+    d so every arm is solved the same way.
+  - **b:** only solved on the 12 (eval/stage1, b_disc_cand.g_none.r_frozen). It is checked there.
+  - **Val (item 3 only; diagnosis):** eval/stage6 runs final.d_long and info.c_long, which share a setup. Val
+    without 084 is reported first, with 084 beside it.
+- **Common definitions:**
+  - **Pairs:** eligible at τ* 0.30; types i (shadow) and m (material).
+  - **Relaxation of a pair:** the export's pair readout (weights/export_pairs.json): the maximum over the pair's band of
+    the arm's relaxation 1 − w, which is ≤ 0.95.
+  - **Rates:** ER is pooled as in pipeline_eval (failures summed over images / eligible pairs summed). S = 100 × (ER_i
+    + ER_m) / 2.
+  - **CIs:** image bootstrap, 2000, rng 0.
+  - **Bands (items 1 and 3):** < 0.5, 0.5–0.8, 0.8–0.9 and ≥ 0.9.
+- **1. Material pairs by d's band (train):**
+  - failure rates under d and under configuration 3 on the same pairs, grouped by d's band, with n;
+  - the contribution of each band to d's ΔER_m against configuration 3: 100 × (failures under d − failures under
+    configuration 3 in the band) / all eligible m pairs. The contributions sum to ΔER_m. Each has a CI.
+- **2. Sources of partial relaxation (train; pairs i and m with d's relaxation in [0.5, 0.9)):**
+  - **What d is made of:** at a pixel, d's relaxation = 0.95 · s(x) · (1 − c_spread(x)).
+    - s is the luma-only soft step (no colour).
+    - Colour, and so the cone, enters d only through the confidence term: material-detector ridges, with cap and
+      veto.
+  - **The two factors at the pair's argmax pixel x\*:** step factor f_step = s(x\*); confidence factor f_conf =
+    R_d(x\*) / s(x\*), from the stored R map.
+  - **Gate:** 0.95 · R_d(x\*) must reproduce the export's value within 1e-6.
+  - **Source of a partial pair:** the factor with the larger shortfall, −ln f_step against −ln f_conf.
+  - **My reading of the owner's three sources:**
+    - soft-step strength = the step factor;
+    - cone alignment = the confidence factor on a pair whose colour change lies outside the cone (θ = arccos(cos7) >
+      3.43° at the k = 7 argmax, edge_profile_v2, as in the Stage 6 diagnosis);
+    - confidence suppression = the confidence factor on a pair inside the cone.
+    - Pairs without a profile are reported as cone n/a.
+  - **Also reported:** how many partial pairs each factor alone would hold below 0.9 (0.95 · f < 0.9), and how many
+    both factors would.
+  - Per pair type.
+- **3. d against c at matched strength (train; val as diagnosis only):**
+  - **Rates by band:** per type and per band of each arm's own relaxation, the failure rate of d and of c, with n.
+  - **Matched difference:** d's band rates re-weighted to c's band mix, minus c's actual rate:
+    Σ_b w_c(b) · (p_d(b) − p_c(b)). It has a CI. The raw difference ER_d − ER_c is reported beside it.
+  - **"Vanishes":** the matched difference is within ±0.5 points and its CI includes 0.
+- **4. Strength-aware prediction (train):**
+  - **Model:** per pair type, the failure probability as a step function of relaxation strength, fitted on train d's
+    solves. Bins are [0, 0.1), [0.1, 0.2) … [0.8, 0.9) and [0.9, 0.95].
+    - Merging: from the top down, a bin with fewer than 20 eligible pairs merges into the bin below it. The lowest bin
+      merges upward.
+  - **Prediction:** an arm's predicted ER_k is the pooled mean of p_k(its pair relaxation) over the eligible pairs. S
+    follows from ER_i and ER_m.
+  - **Check:** predicted against actual ER_i, ER_m and S for c and e (60) and for b (on the 12, against the 12's
+    actual). d is in-sample and reproduces its rates by construction. Configuration 3 is reported as information.
+    Each prediction error (actual − predicted) has a CI.
+  - **Validates if:** for each of b, c and e, |error in S| ≤ 1.0 point and |error in ER_i| and |error in ER_m| ≤ 2.0
+    points.
+- **5. Variants (only if item 4 validates; otherwise t = 0.6 and 0.8 decisive are recommended anyway, and I say so):**
+  - **decisive-d, t ∈ {0.5, 0.6, 0.7, 0.8}:** R′ = 1 where 0.95 · R_d ≥ t, else R_d. The pair readout becomes 0.95
+    where d's value is ≥ t, and is unchanged below t.
+  - **selective-d, same t:** R′ = 1 − c_spread where 0.95 · R_d ≥ t, else R_d. Only the step factor is saturated; the
+    confidence factor is kept.
+    - Computed pixel-wise over each band from the s and R maps, because the maximum may move to another pixel.
+    - Built only if item 2 supports it: the step is the source of at least half of the partial shadow pairs on train.
+  - **Predictions:** each variant's ER_i, ER_m and S on train, against d and against configuration 3, from the item 4
+    model. The CI comes from an image bootstrap that refits the model in each resample.
+  - **Choice rule (train):**
+    - Recommend the two variants with the lowest predicted S among those whose predicted ΔS against d is ≤ −0.5 point.
+    - Fewer qualify: recommend fewer, and say so.
+    - Ties within 0.1 point go to the larger t (smaller change from d).
+  - **Code:** the rule goes into pipeline_weights.py as new arms, with configs in configs/pipeline_study/weights/
+    (unpinned), and a self-check that the exported maps' pair readouts equal the predicted v′.
+    - No bundles, ready file or solves until the owner says so.
+- **Outputs:** eval/strength/ (tables.md, results.json). Code: training/tools/strength_checks.py.
