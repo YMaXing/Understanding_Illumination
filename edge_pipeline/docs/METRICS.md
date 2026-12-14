@@ -6059,3 +6059,67 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   _le(rec["E"], tE) and (not has_H or _le(rec["H"], tH))`. So a same-material distant pair (d_R, long-range) passes on
   E = ‖Δ log R‖ ≤ max(τ, 2.5 · se_tex) alone, and a same-light distant pair (d_L, not scored) on E = ‖Δ log L‖ ≤ τ
   alone. The evaluator's design notes call d "endpoint-only" (metrics/core/pair_metrics.py docstring; metrics/DESIGN.md).
+
+## Diagnostics (not part of S)
+
+Diagnostics here sit beside the registered metric. No pass rule, S, ranking, stage decision or adoption uses them, and
+they change no registered number. The evaluator, its config and every cache, bundle and solve stay unchanged.
+
+### Texture share β of log L (owner, 2026-12-13; registered before computing; val only)
+
+- **Question:** how much of the image's fine texture an arm puts into L instead of R. β = 0 means all fine texture is
+  in R; β = 1 means all of it is in L.
+- **Maps** (float64, full resolution, per channel):
+  - ℓI = the evaluator's log image, log(max(I, 1)) on the canonical image (metrics/config.yaml loader.log_i =
+    illumination_edge/common.py:log_rgb). The image path is the one in the solve's `<stem>_optimum.json` inputs.image.
+  - ℓL = log_L from the arm's solve (`<stem>_optimum.npz`). The arms and solves are those of the Stage 6 val page
+    (report_assets/val_page.py): configuration 3 (its stored 20k val solves, phase7m/M/batch_cfg3), d (final.d_long)
+    and c (info.c_long). For d and c this is the 20k solve, or the 40k continuation where Stage 6 scored that.
+- **High pass:** HP(x) = x − G_σ ∗ x per channel. G_σ is a Gaussian with standard deviation σ px
+  (scipy.ndimage.gaussian_filter, mode "reflect", truncate 4.0) applied to the whole map. Masked pixels go into the
+  blur and are left out of the sums below.
+- **Mask M.** It depends on the image only and is the same for all three arms. A pixel is in M when all three hold:
+  - **Edge distance > k px** from an edge set E. The distance is Euclidean (scipy.ndimage.distance_transform_edt,
+    exact) to the nearest pixel of E. Two variants of E, both image-only and arm-independent:
+    - **Primary, "coarse" (E_c).** Blur ℓI per channel with G_sc (scipy.ndimage.gaussian_filter, mode "reflect",
+      truncate 4.0), take np.gradient along rows and columns, the per-channel magnitude √(g_y² + g_x²), then the RMS
+      over the three channels: q = √(mean_c |∇(G_sc ∗ ℓI_c)|²). E_c = pixels with q ≥ the image's t-th percentile of
+      q (np.percentile, linear, over the evaluator-valid pixels). Grid sc ∈ {4, 8} px, t ∈ {90, 95}.
+      Rationale: fine texture does not register at these scales, so textured areas stay in M.
+    - **Secondary, "raw step."** E = the step detector's raw illumination mask: training/outputs/phase7m/M/e2e_cfg3/
+      <stem>/det/step_raw/<stem>.npz, key "illum" (before material subtraction; arm-independent). Kept for
+      comparison only.
+  - **Valid pixel.** The pixel is valid by the evaluator's validity mask (metrics/core/io.py validity_mask;
+    config.yaml validity): no channel ≤ eps_dn 0 and no channel ≥ sat_dn 65000. This removes saturated pixels.
+  - **Valid fraction ≥ 0.70.** The valid share of the default patch centred on the pixel (square 9 × 9, r =
+    patch.default_r 4) is at least patch.min_valid_frac 0.70. Out-of-image pixels count as invalid, as in
+    core/patches.py.
+- **β**, per image, arm and setting:
+  - β = Σ_{p∈M} Σ_c HP(ℓL)_{p,c} · HP(ℓI)_{p,c} / Σ_{p∈M} Σ_c HP(ℓI)_{p,c}².
+  - This is the least-squares slope of HP(ℓL) on HP(ℓI) over M, pooled over the channels.
+  - If log R + log L = ℓI exactly, 1 − β is the same slope for log R. The run reports each arm's largest
+    |log R + log L − ℓI| over M.
+- **Grid:** σ ∈ {1, 2, 4} px × k ∈ {5, 10, 20} px × mask {coarse sc4 t90, coarse sc4 t95, coarse sc8 t90, coarse
+  sc8 t95, raw step} (45 settings).
+- **Primary readout for the summary:** coarse sc4 t90, σ 2 px, k 10 px. All other settings are given in the tables.
+  This choice is fixed here, before computing.
+- **Mask readouts:**
+  - The share of valid pixels in M (|M| / number of evaluator-valid pixels), per image and per mask setting (mask
+    variant × k).
+  - Pictures of M at k = 5 for the coarse sc4 t90 and raw-step variants on adke_neel_083, baskar_akilan_004 and
+    amir_adnan_023. On amir_adnan_023 the report says whether the handrail shadow falls inside M.
+- **Scopes and pooling.**
+  - Scopes: val (20 images), val without taiwei_cui_084 (19), and within val the 42 (10, including 084; also shown
+    without 084, 9) and the 38 (10). The scope lists come from pipeline_study/eval/stage6/results.json.
+  - Pooled mean: the unweighted mean of the per-image β over the scope.
+  - Paired differences: d − configuration 3, c − configuration 3 and d − c, each the mean over images of the
+    per-image difference.
+  - 95 % CI: percentile bootstrap over images, resampling images with replacement within the scope, 10,000
+    resamples. numpy default_rng(20261213) draws the index sets once per scope; every arm, contrast and setting in
+    that scope uses the same sets.
+- **Sanity checks:**
+  - The trivial decompositions ℓL = 0 and ℓL = ℓI must give β = 0 and β = 1 (|error| ≤ 1e-12), on every val image at
+    every setting.
+  - On adke_neel_083 and baskar_akilan_004, where by eye d < c < configuration 3, the per-setting values are reported
+    and compared with that order. The comparison is information only.
+- **Scope of use:** val images only; no test-split image or result is read.

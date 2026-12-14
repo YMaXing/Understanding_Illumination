@@ -11848,3 +11848,33 @@ confirmation.
   light 7); no low_snr, invalid or unsure pair; no eligible pair with a non-finite E, H, se_tex or H_I. The same in all
   three arms.
 - Val images only; no test-split image or result was read.
+
+## 2026-12-13: Diagnostic: texture share β of log L on val (configuration 3, d, c); beside the registered metric, changes no registered number (owner; DIAGNOSTIC ONLY; registered before computing; branch report-assets)
+
+- **What:** METRICS.md gets a new section "Diagnostics (not part of S)" with the definition "Texture share β of log L".
+  - β is the least-squares slope of HP(log L) on HP(log I), with HP(x) = x − GaussianBlur(x, σ) per channel.
+  - The sums run over a mask M: pixels more than k px from an edge set E, minus pixels the evaluator calls invalid
+    (saturated or zero), minus pixels whose 9 × 9 patch valid fraction is below the evaluator's 0.70 guard.
+  - Two variants of E, both image-only and arm-independent (owner amendment before committing):
+    - primary, "coarse": pixels where the RMS over channels of |∇(G_sc ∗ log I)| (np.gradient) is at or above the
+      image's t-th percentile, sc ∈ {4, 8} px, t ∈ {90, 95}; fine texture does not register at these scales, so
+      textured areas stay in M;
+    - secondary, "raw step": the step detector's raw illumination edges (e2e_cfg3 det/step_raw "illum"), for
+      comparison only.
+  - 0 = all fine texture in R, 1 = all in L.
+  - Grid σ ∈ {1, 2, 4} px × k ∈ {5, 10, 20} px × mask {coarse sc4 t90, sc4 t95, sc8 t90, sc8 t95, raw step}. Arms:
+    configuration 3, d and c, the Stage 6 val solves.
+  - Primary readout for the summary, fixed before computing: coarse sc4 t90, σ 2, k 10.
+- **Status:** a diagnostic beside the registered metric. It is not part of S and feeds no pass rule, ranking, stage
+  decision or adoption. It changes no registered number: the evaluator, its config, rows.json / results.json and every
+  cache, bundle and solve stay as they are (read-only).
+- **Readouts:** per-image tables; the share of valid pixels in M per image and mask setting; pictures of M at k = 5
+  (coarse sc4 t90 and raw step) on adke_neel_083, baskar_akilan_004 and amir_adnan_023, saying whether
+  amir_adnan_023's handrail shadow falls inside M; pooled means over val with and without taiwei_cui_084; the 42 and
+  the 38 separately; paired differences d − configuration 3, c − configuration 3 and d − c with 95 % percentile bootstrap CIs
+  over images (10,000 resamples, numpy default_rng seed 20261213).
+- **Checks:** the trivial decompositions log L = 0 (must be 0) and log L = log I (must be 1). β on adke_neel_083 and
+  baskar_akilan_004, where by eye d < c < configuration 3, as information.
+- **Figure:** L crops at full resolution for the three arms on adke_neel_074, acharya_mrudula_039, adke_neel_083 and
+  baskar_akilan_004, with one display scale per image.
+- Val images only; no test-split image or result is read.
