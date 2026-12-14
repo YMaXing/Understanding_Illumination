@@ -12286,3 +12286,25 @@ confirmation.
     slightly more than all of it: the rest of M leans the other way.
   - D is spread over most cells: the 10 cells with the most magenta hold 15–21 % of it.
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Concentration of the d − cfg3 gap by cell (owner; DIAGNOSTIC ONLY; val; no labels; no solves; branch report-assets)
+
+- **Run:** illumination_edge/report_assets/texture_share_concentration.py.
+  - It reads only the five cell CSVs and checks their SHA-256 against 10071cf.
+  - Cells are sorted by contrib_d_minus_cfg3_D, most negative first.
+  - Contribution share = the cell's value over the image's sum, so cells that add to the gap are positive.
+  - Reported: the cell count at which the cumulative share first reaches 50 % and 80 %, and the top 15 cells with
+    contribution and magenta shares.
+- **Outputs** (<Project>/report_assets/texture_share/disagreement_overlays/), SHA-256:
+  - concentration.md 360332cd4c087edae7039fd6c2c3455aec75a55adf5040135cc7ba0dae26bf8e
+  - concentration.json ae998750aab31c1cb3f43039e68a07a364653814514cb43c9a30f0c2497e7eb2
+- **Cells to 50 % / 80 %** (cells with magenta; top-15 share):
+  - acharya_mrudula_039: 21 / 47 (165; 41.1 %).
+  - gade_surabhi_008: 21 / 55 (172; 42.0 %).
+  - visaria_keval_069: 30 / 69 (198; 31.8 %).
+  - gade_surabhi_013: 17 / 41 (131; 48.0 %).
+  - visaria_keval_017: 22 / 59 (217; 39.6 %).
+- Almost every cell with magenta adds to the gap: 157, 161, 196, 124 and 207 cells. The cumulative share peaks at
+  100.0–100.7 %.
+- Per-image top-15 tables are in concentration.md.
+- Val images only; no test-split image or result was read.
