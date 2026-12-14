@@ -15106,3 +15106,30 @@ separate held-out check, to be decided with Prof. Maxwell.
     19053f6b8b9a0e81063f78de39e45c8435766c359b762095403a63a2171b046c;
   - eval/cceil_train/: results 6f295725…, rows 57d0d0fb…, tables 54bee51e…;
   - eval/cceil_val/: results aadf9e80…, rows e6e44660…, tables 18572363….
+
+## 2026-12-14: Pipeline study, c_ceil2 registered for building (trigger met as registered in 5609a23, by −0.04; REGISTRATION, before the merge of round 5, its export or build; branch pipeline-study)
+
+- **Source:** contour-on-d abf3e12 (round 5, registered 6ed912d).
+- **c_ceil2 = c + ceiling contour with the groove fix** (c_ceil2.json 1c0c40420ba706fb23aaa4ad0a5530ef297289a18aa1142605f80576060a53fc):
+  - **Base:** R_c (manifest f67c214a…).
+  - **Call:** the ceiling contour's call (C, w40 g0 v0.3 L10, on the dense centres) extended by groove calls. A groove is a
+    dark band, W ≤ 4, with flank medians differing by ≥ 0.1, on a contour of ≥ 10 centres, passing setting C's flank
+    tests.
+  - **Subtraction:** illum2 = raw & ~(d(m1_cand ∪ C2) ≤ 4); M2 = k(d(illum_cand)) > k(d(illum2)), exact distances.
+  - **R = 0 on M2, else R_c.**
+  - **Code:** floor_run.py 3178efd5… (ceil2_map) and pipeline_weight_contour_d.py 1e26f508….
+  - **The contour session's train verify:** pair values equal round 5's rows exactly (verify.json 949c49bb…).
+  - **Its screen:** +3.52 [+0.60, +7.07] against c. It is 98 m behind its level control.
+- **Status:** an exploratory arm, eligible for the pooled train + val rule, as c_ceil.
+- **Not built (owner, 5609a23):** c_floor_q1_m01 and c_floor_q1_m02. Their configurations come in with the merge but are
+  not exported.
+- **Build, as c_ceil:**
+  - merge, export (all 80), verify on train against round 5, register, pin;
+  - bundles c_ceil2.g_none.r_frozen for the 60 train and 20 val images;
+  - **ready/cceil2.json:** 80 solves, the same solver and 40k rule as cceil.json. It is queued after whatever the GPU
+    session has queued (no position was named).
+- **Evaluation when solved: as c_ceil (95fef91).** Against c and configuration 3, pooled and per split, with the
+  ER_i / ER_m split, the partial-relaxation share, the headline errors and the guards. c_ceil2 − c_ceil is beside it as
+  information.
+- **The trigger was met by −0.04** (CI [−0.60, +0.55]; val without 084 +0.96). The owner may cancel ready/cceil2.json
+  before any solve.
