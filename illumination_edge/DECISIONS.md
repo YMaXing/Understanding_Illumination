@@ -10479,3 +10479,16 @@ confirmation.
     (cap40k `41bb82d585bd5c8a8bf4081621ca34b101d31c7f349137193c936b6608508467`).
   - **Run:** c_ceil, then c_lvl, then the 40k continuations, concurrency 1, about 1.2 h. The lift-only re-issue has
     not arrived.
+- **cue60 round 3 solved:** 137 / 137, 0 failed. The status files are pinned to clean commit bb090bd.
+
+  | Arm | completed | gap stops | median gap | max gap |
+  |---|---|---|---|---|
+  | d_lvl_g (17 gated) | 17 / 17 | 1 | 0.017 | 0.081 |
+  | d_lvl_h (60) | 60 / 60 | 13 | 0.0036 | 0.080 |
+  | d_ratio_lo08 (60) | 60 / 60 | 12 | 0.0040 | 0.084 |
+
+  - **Above G:** only amir_adnan_096 in each arm. It was continued to 40k: the 20k iterate equals the stored solution
+    to at most 6.1e-5, and the gap at 40k is 0.051–0.052, still above G as in every arm-d variant.
+  - **Every output's SHA-256** (577 files: the three arms, their continuations, the front-end and cue60 driver logs):
+    `training/pipeline_study_sha/cue60_round3.sha256`, whose own SHA-256 is
+    `62f821dd155d5b30265fd6b10ae6b5cc6d66730979efc65ac25dd04f51fa0d15`.
