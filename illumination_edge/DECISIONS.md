@@ -12150,3 +12150,56 @@ confirmation.
   Images where M' keeps under 20 % of M are flagged.
 - **Per image:** the share of M in the disagreement set (k 0), and the share removed with its 3 and 6 px dilations.
 - Val images only; no test-split image or result is read.
+
+## 2026-12-14: Results: texture share β, edges removed per arm (registration 65b9f25): the d − cfg3 gap sits on pixels configuration 3 relaxes and d does not; d's own relaxed pixels carry none of it; the d − c gap sits on c's relaxed pixels (DIAGNOSTIC ONLY; val without 084; no registered number changed; branch report-assets)
+
+- **Run:** texture_share_edges_arm.py (da3, one process). It reproduces the stored β (|Δ| < 1e-12) on all 19 images
+  before changing M. 116 sources hashed, 0 mismatches. Outputs (<Project>/report_assets/texture_share/), SHA-256:
+  - edges_removed_arm.json dd35e2bfe45a1ad1825f62b4effe50dfa6b5f91ba2b0b23794b4273ddf72e215
+  - edges_removed_arm.md d78379aa18a6c693da90a6c8ef05fbcc624b61d8a7c2cce39c15f7020978d8e1
+- **Results at σ 2** (val without 084, 19 images). Stored, no removal: cfg3 / d / c 0.166 / 0.087 / 0.119; d − cfg3
+  −0.079 [−0.120, −0.045]; c − cfg3 −0.047 [−0.070, −0.027]; d − c −0.032 [−0.062, −0.013].
+
+  | set | w | k | median M kept | cfg3 | d | c | d − cfg3 | c − cfg3 | d − c |
+  |---|---|---|---|---|---|---|---|---|---|
+  | (i) cfg3 alone | 0.5 | 0 | 95.2 % | 0.068 | 0.072 | 0.072 | +0.004 [−0.000, +0.007] | +0.004 [+0.002, +0.006] | +0.000 [−0.003, +0.003] |
+  | (i) cfg3 alone | 0.8 | 0 | 96.4 % | 0.069 | 0.074 | 0.073 | +0.005 [+0.002, +0.007] | +0.004 [+0.002, +0.006] | +0.001 [−0.001, +0.003] |
+  | (ii) d alone | 0.5 | 0 | 99.5 % | 0.152 | 0.080 | 0.108 | −0.072 [−0.110, −0.041] | −0.045 [−0.066, −0.025] | −0.027 [−0.053, −0.011] |
+  | (ii) d alone | 0.8 | 0 | 100.0 % | 0.163 | 0.084 | 0.116 | −0.079 [−0.120, −0.045] | −0.047 [−0.070, −0.027] | −0.032 [−0.061, −0.013] |
+  | (iii) c alone | 0.5 | 0 | 97.2 % | 0.099 | 0.074 | 0.075 | −0.025 [−0.043, −0.009] | −0.024 [−0.040, −0.010] | −0.000 [−0.003, +0.002] |
+  | (iii) c alone | 0.8 | 0 | 98.7 % | 0.123 | 0.078 | 0.080 | −0.045 [−0.070, −0.022] | −0.042 [−0.065, −0.021] | −0.003 [−0.005, +0.000] |
+  | (iv) cfg3 ≥ w, d < w | 0.5 | 0 | 95.7 % | 0.094 | 0.082 | 0.093 | −0.013 [−0.032, −0.001] | −0.002 [−0.005, +0.001] | −0.011 [−0.027, −0.001] |
+  | (iv) cfg3 ≥ w, d < w | 0.8 | 0 | 96.4 % | 0.076 | 0.078 | 0.079 | +0.002 [−0.003, +0.006] | +0.003 [+0.002, +0.005] | −0.001 [−0.005, +0.002] |
+
+  The k 3 and k 6 rows are in edges_removed_arm.md. No image keeps under 20 % of M in any cell; the lowest share is
+  45.5 %.
+- **(i) Configuration 3 alone:** matches the union run (c4fb77d) to within 0.001. At k ≥ 3, d − cfg3 is +0.006 to
+  +0.007, with CIs above 0.
+- **(ii) d alone:** d relaxes ≥ 0.5 on a median 0.5 % of M. Removing those pixels leaves every difference negative
+  with its CI below 0 in all six cells; at k 6, d − cfg3 is −0.039 to −0.070. No σ 1 / 4 repeat was needed.
+- **(iii) c alone:**
+  - d − cfg3 and c − cfg3 shrink but stay negative with CIs below 0 in every cell: −0.013 to −0.045 at σ 2, −0.012
+    to −0.038 at σ 1 and −0.013 to −0.050 at σ 4.
+  - d − c falls to near 0: −0.003 to +0.002 at σ 2, −0.007 to +0.003 over all three σ. Its CI includes or touches 0
+    in most cells. It lies above 0 at w 0.5, k 6 (σ 2 +0.002 [+0.001, +0.003]; σ 4 +0.003 [+0.001, +0.004]) and below
+    0 at σ 4, w 0.8, k 0 (−0.007 [−0.012, −0.003]).
+- **(iv) Disagreement set (cfg3 ≥ w and d < w):**
+  - It holds a median 4.3 % of M at w 0.5 and 3.6 % at w 0.8 (k 0).
+  - w 0.8, k 0: d − cfg3 goes to +0.002 [−0.003, +0.006] at σ 2, +0.007 [+0.004, +0.011] at σ 1 and −0.005 [−0.014,
+    +0.001] at σ 4.
+  - w 0.5, k 0: d − cfg3 stays negative but shrinks to −0.013 [−0.032, −0.001] (σ 1 −0.010 [−0.028, +0.000];
+    σ 4 −0.014 [−0.031, −0.003]).
+  - With k ≥ 3 the order reverses at every w and σ: d − cfg3 +0.005 to +0.008, all CIs above 0.
+- **Per image:** the share of M in the disagreement set at w 0.8, k 0 is largest on acharya_mrudula_039 17.2 %,
+  gade_surabhi_008 14.6 %, visaria_keval_069 11.5 %, gade_surabhi_013 9.5 % and visaria_keval_017 9.1 %, and smallest
+  on acharya_mrudula_094 0.6 %. Every image and dilation is in edges_removed_arm.md. Across the 19 images this share
+  and the stored per-image d − cfg3 (σ 2) have a rank correlation of −0.85.
+- **Reading:**
+  - d's own relaxed pixels carry none of the d − cfg3 gap.
+  - Removing the pixels that configuration 3 relaxes and d does not (about 4 % of M) removes it at w 0.8, or reverses
+    it once their 3–6 px neighbourhood goes too.
+  - The w 0.5, k 0 cell keeps part of the gap. A reading, not tested: configuration 3's relaxation there also spreads
+    onto edge neighbours where d's relaxation is above 0.5 but lower, so the dilation, not the threshold, catches them.
+  - c's relaxed pixels hold the d − c gap and part of the d − cfg3 gap.
+  - On the remaining pixels, d's L carries slightly more fine texture than configuration 3's (+0.005 to +0.008).
+- Val images only; no test-split image or result was read.
