@@ -12015,3 +12015,54 @@ confirmation.
   10 px ring already exclude most of both shadows. So the primary readout is not driven by these two thin shadows.
   This says nothing about thin shadows that the coarse mask keeps on other images.
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Texture share β: acharya_mrudula_079 eave mask pinned, and β with arm-detected edges removed from M, defined before computing (owner; DIAGNOSTIC ONLY; val = development data; information only; changes no registered number; branch report-assets)
+
+- **Correction to 868038d / 25e2415:** the road masks there are not what "eave shadows" meant. The eave shadows are
+  the dark bands under the roof eaves of the house at the top centre. Those results stand as a check of the road
+  shadows only.
+- **Owner's question about the road mask:** does it contain the stripe crossed by t=1794271387302, t=1794271403860,
+  t=1794271412590 and t=1794271416237? Yes. All four shadow-side endpoints ((126, 537), (100, 536), (149, 538),
+  (158, 539)) are inside the road mask, and all four lit endpoints are outside.
+- **Eave mask** (illumination_edge/report_assets/texture_share_eave.py masks). It was traced by hand on gridded
+  full-resolution crops after the owner's five shadow pairs located the bands. Each polygon is filled, then dilated
+  3 px.
+  - **Upper-storey eave:** polygon (397, 54), (472, 53), (480, 34), (490, 34), (484, 48), (479, 60), (397, 60).
+    - It covers the dark band under the solar panel's lower edge (x 397–478, y 54–60) and the dark wedge between
+      the panel's right edge and the lit gable.
+    - The band ends at the trim at x ≈ 395 on the left and at the gable on the right; no dark band continues along
+      the eave beyond the gable.
+    - 1,524 px.
+  - **Porch-roof eave:** polygon (414, 138), (456, 138), (456, 144), (424, 145), (429, 152), (434, 160), (439, 168),
+    (441, 175), (430, 176), (414, 176).
+    - It covers the dark strip under the porch roof, ending at the white column (x 456), and the diagonal dark wedge
+      on the siding beside the left column, down to y 176 where the shrubs start.
+    - Right of the column the strip cannot be told apart from the siding's grooves, so it is not included.
+    - 1,525 px.
+  - Union 3,049 px. The road mask (thin_masks.npz) is kept separate.
+  - Pair endpoints: every shadow-side endpoint of the five pairs is inside the mask. Two lit endpoints are inside
+    too, (454, 62) and (433, 153), because of the 3 px dilation (they lie 2–4 px from the band edge).
+- **Eave files** (<Project>/report_assets/texture_share/), SHA-256:
+  - eave_mask.npz cc67a5c6545bd58e764bbae43b5659b920a96ba625005903fea06b0b304aa880. Packbits SHA-256 per key:
+    - eave 08adb73566cf512bac792fbdde26a2d905bad0ea067a4a92c4ac94a8b13f7e7f
+    - upper 8e35a28610acfa85e436206e5f3ab1e11b932acab92f97148c8b40066f766aee
+    - porch 68c045421c3216539a2312be34f1c51be0256278b6e16ffaccaf9e22b805fd9f
+  - eave_mask.json 6811e9a36d563f577cbfffaa77d6442014b4a462d3f711053872bd287df297c7
+  - eave_mask_check_upper.png 8ef4788269578c06651c7f01302f602760d257a6787c2ac090225e635a42575c
+  - eave_mask_check_porch.png 9f438af0e442bc1dd860eba1bff6afe1cff0d74a6cfd7348974432d096e5dc18
+- **Eave readouts** (texture_share_eave.py compute):
+  - Eave-mask pixels in M for coarse sc ∈ {4, 8} × t ∈ {90, 95}, k 10.
+  - β per arm with M = coarse sc4 t90, k 10, at σ ∈ {1, 2, 4}, removing (a) the eave mask and (b) the eave and road
+    masks.
+  - Pooled d − cfg3, c − cfg3 and d − c on val without 084 with only 079 changed (seed 20261213, the results run's
+    index sets).
+  - One PNG: the eave outline over the input crop, with M shaded.
+- **Edges removed from M** (owner, optional; texture_share_edges.py):
+  - Relaxation = 1 − w, with w the arm's bundle weight (the bundles the Stage 6 solves used).
+  - E_w = pixels where any of the three arms has relaxation ≥ w. This is a union, so every arm uses the same mask.
+  - M' = M minus E_w dilated by k px (Euclidean distance ≤ k; k 0 = E_w itself), with M = coarse sc4 t90, k 10.
+  - Grid w ∈ {0.2, 0.5, 0.8} × k ∈ {0, 3, 6} at σ 2. σ 1 and 4 are added for every cell where a pooled mean changes
+    sign or a CI crosses 0, measured against the stored primary row.
+  - Per cell: the median fraction of M kept, the pooled β per arm, and d − cfg3, c − cfg3 and d − c with CIs, on val
+    without 084 with the same seed and index sets. Every image where M' keeps under 20 % of M is flagged.
+- Val images only; no test-split image or result is read.
