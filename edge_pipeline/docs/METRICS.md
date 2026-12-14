@@ -7073,3 +7073,96 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - The procedure is as in round 2's hand-off.
   - **Verified on the 60 train images (local folder):** c_ceil's R equals round 4's map bit for bit, with pair values
     exact. c_lvl's R equals control_R(R_c, p) bit for bit, and its pair values equal 1 − (1 − r_c)^p within 7.6e-8.
+
+## Contour on d, round 5: an illumination floor (c_floor) and the ceiling's groove fix (c_ceil2) (owner; registered 2026-12-13, before any labelled computation of this round)
+
+- **Where:** branch contour-on-d, after a0e59d1. Code: illumination_edge/floor_run.py (log_chromaticity env). Outputs:
+  illumination_edge/outputs/contour_on_d/round5/.
+- **Splits:**
+  - design and every readout that chooses are on train (60);
+  - acharya_mrudula_039, baskar_akilan_004 and adke_neel_074 are read as development (counts only);
+  - the test split is never read.
+- **In-sample (registered):** this round follows the round 4 diagnostic of those three val images.
+- No GPU. OpenCV + numpy on image data. At most 4 workers. Nothing adopted.
+- **Physics (owner):** a shadow darkens a surface by at most the image's full-shadow depth. An edge whose dark side is
+  darker than that, relative to its bright side, must be a darker material.
+
+### 1. Full-shadow depth per image (label-free)
+
+- **Source:** the first solve of arm c with frozen regions: <Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen/
+  <stem>/<stem>_optimum.npz.
+  - x[0] = a and x[1] = b, with log L = a·n + b·g, g = (1, 1, 1)/√3 and n = the bundle's isd.
+  - **Check** (label-free, 5 train images): a·n + b·g reconstructs the stored log_L within 2.4e-7.
+- **Units:** A(x) = a(x)·n̄(x), with n̄ = the mean of n's three components. A is the a-term's contribution to the channel
+  mean of log L. The edge steps are measured in the same unit (b = channel-mean log I).
+- **Pixels:** not sky and not saturated (the bundle's region/mask/sky and region/mask/saturated).
+- **Thin structures removed** (cv2 ellipse 9 × 9, width ≥ 9 px):
+  - for the shadow end, A_lo = closing(A) (= −opening(−A)), which removes dark streaks thinner than 9 px;
+  - for the lit end, A_hi = opening(A), which removes bright streaks.
+- **Depth (my reading, registered):** depth_q = P_{100−q}(A_hi) − P_q(A_lo), q ∈ {5, 2, 1}.
+  - P_q(A_lo) is the owner's q-th percentile of −a (its sign flipped back).
+  - **Why a lit end is needed:** a is not zero on lit surfaces. On 5 train images (label-free) its median is −0.5 to −2.0
+    and its 95th percentile +0.9 to +2.6, because the solve does not pin L's gauge at the lit level. So depth is measured
+    from the mirrored lit percentile.
+  - Information: the literal reading P_{100−q}(−A_lo) is reported beside it.
+- **Validation (labelled, train only):**
+  - for every train i pair, the step at x (as in item 2) against depth_q + margin, margin ∈ {0.1, 0.2};
+  - reported: the share of i pairs whose step exceeds it (the false-call rate), pooled over the 60 and per image
+    (median, max, images above 10%);
+  - the same share for m pairs, as information.
+
+### 2. Arm c_floor (grid: q ∈ {5, 2, 1} × margin ∈ {0.1, 0.2}; ids c_floor_q<q>_m<margin>)
+
+- **Step at a point x:**
+  - b(t) = the channel mean of the edge-profile sampler's 3-channel log I at x + t·e (edges.ceiling.point_levels: t ∈
+    [−12, 12] step 0.5, e from the k = 7 e_angle, near-saturated samples excluded);
+  - step = |median b over t ∈ [6, 12] − median b over t ∈ [−12, −6]|.
+  - The windows start 6 px out: a groove of 2–4 px with x on either of its walls ends by 4 px, plus 2 px margin.
+  - Fewer than 3 valid samples in a window means no step (not un-relaxed).
+- **Nodes:** the k = 7 edge centres (ceiling contour dense/, manifest-checked) at which c's relaxation 1 − w_c is ≥ 0.5.
+  - Z = the nodes whose step is > depth_q + margin.
+  - R_c is set to 0 at pixels within 5 px of Z and strictly nearer Z than the other nodes (exact integer distances; ties
+    kept). That sets the weight to 1, c's unrelaxed value. Elsewhere R_c.
+
+### 3. Arm c_ceil2: the groove fix on c + ceiling
+
+- **Groove:** a dense centre whose stored class is dark band (β ≥ 0.5, polarity −1), with W ≤ 4 px (finite, not
+  censored), and whose two flank medians differ by ≥ 0.1. The flanks are b over t ∈ [−12, −8] and [8, 12], the
+  registered band flanks.
+- **Treated as a step measured on its flanks:**
+  - dark side = the lower flank's valid samples, bright side = the higher flank's;
+  - pool = setting C's (Rp 80, χ within 0.10 of the mean χ over the dark-flank samples, not near-saturated, outside the
+    band corridor t_lo − 3 … t_hi + 3, at least 200 pixels);
+  - material iff P75(dark-flank samples) ≥ P75(pool) − 0.2, median(bright-flank samples) ≥ P95(pool) + 0.1, and r ≥ 1.3
+    (setting C's rule).
+  - Only centres on contours (lab_w40_g0) with ≥ 10 centres are evaluated. Shorter contours cannot be material, so this
+    is exact.
+- **Vote and subtraction:**
+  - new calls = setting C's stored dense calls ∪ the groove calls;
+  - the vote is setting C's (contour_vote.vote, L 10, v 0.3), giving C2;
+  - m1'' = m1_cand ∪ C2; illum2 = raw & ~(dist ≤ 4 to m1'');
+  - M2 = {k(d(x, illum_cand)) > k(d(x, illum2))}, with k the band kernel (r0 2, σ 1, 0 beyond 5) and exact integer
+    distances. c_ceil2: R = 0 on M2, R_c elsewhere.
+- **Gates (stop if they fail):**
+  - with no groove calls, the vote reproduces the stored C mask on every image;
+  - illum2 reproduces the stored f illum (ceiling_contour__material) on every image;
+  - M with C2 = C equals round 4's c_ceil removal mask (R_b − R_f > 1e-6) on every train image.
+
+### 4. Readouts and bar
+
+- **Per setting** (round 2's common readouts against c, as round 4 item 2), on train: all 60, the 42, the 38, α low /
+  mid / high:
+  - caught m, lost i, net with CI;
+  - AUC, ΔAUC;
+  - m false relaxation at c's own i recall.
+- **Level control per setting:** w_c^p on all 60, matched on lost i (round 3's rule), with the paired difference arm −
+  control.
+- **Development counts on 039, 004 and 074:**
+  - per setting: c-relaxed m un-relaxed, c-relaxed i un-relaxed, and configuration 3's failing m (25 / 12 / 6)
+    un-relaxed by the arm;
+  - each image's depth_q.
+- **Screen bar:**
+  - the best c_floor setting by all-60 net passes if net > 0 and its lower 95% CI bound > −0.5 points; c_ceil2 is judged
+    alone by the same bar;
+  - code is written for every setting that meets the bar on its own (arm ids c_floor_<setting>, c_ceil2), and the
+    round stops.
