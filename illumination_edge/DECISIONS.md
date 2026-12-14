@@ -11878,3 +11878,69 @@ confirmation.
 - **Figure:** L crops at full resolution for the three arms on adke_neel_074, acharya_mrudula_039, adke_neel_083 and
   baskar_akilan_004, with one display scale per image.
 - Val images only; no test-split image or result is read.
+
+## 2026-12-13: Results: texture share β of log L on val (registration 87fbe15); d puts the least fine texture into L, configuration 3 the most, under every coarse mask; the raw-step mask reverses the order at sizes below 0.01 (DIAGNOSTIC ONLY; not part of S; no registered number changed; branch report-assets)
+
+- **Run:** illumination_edge/report_assets/texture_share.py (compute, report, figures). da3 env, one process, about 4 min.
+  It reads the Stage 6 val solves (configuration 3 batch_cfg3; d final.d_long; c info.c_long), the canonical images and
+  the e2e_cfg3 step_raw caches, all read-only; 101 source files hashed, 0 mismatches. Outputs are in
+  <Project>/report_assets/texture_share/ (outside the repository), SHA-256:
+  - beta.json b0071a7bfa621ece9223026005b6311f1ebbdb209009bf54bbcd5a26517d44a1
+  - pooled.json 90a3fea8d6d60e5362cb2b096b698c18328820f1a933f2f1e08d0c61ed3e4f9d
+  - pooled.md 8aa09cb96a5aef4f67e1321a9f7503cd75eaa3e94064b6e22ed5b07a1323cadf
+  - per_image.md 82c0ebf553d5ddafc30705f5bc5f5fb74f9e03bdd0e020a26cb4fb08f61fc4fe
+  - per_image_beta.csv a800e3607b0bcb209eccd60e1ce8a865450005493793c1710a512db26347e71b
+  - M_share.csv 7bd19c77e6392e6264ea013ade3e2fa1f5dc096afb40026d737f709089fe65ae
+  - M_k5_adke_neel_083.png 8292d866ffda309aa65f7d04d7631b6f6d2d692228a7aac5b859cd42d4f9864a
+  - M_k5_baskar_akilan_004.png f16ba1ec7870128a5912db86833d50571a6b43650538f34d01c9facf859985c4
+  - M_k5_amir_adnan_023.png 80aa7d73e1bf90271900b45da0333416f434cb4c5b4911deeb88e8b97d1c3686
+  - L_crops_4img.png f708249cb9499d66a4246dab9cf2077d07401e22e5397f9a506e227690a5b4cc
+  - L_crops_4img.json b6e5a3e2ce747ecd5ad8e0e9bae56eb8ecc3aa1c83f0d4100f4690da0e428189
+- **Checks:**
+  - Trivial decompositions: log L = 0 gives β = 0 and log L = log I gives β = 1 exactly (max error 0) on every image
+    at every setting. Pass.
+  - |log R + log L − log I| over valid pixels is at most 7.1e-7 in all three arms (float32 storage), so 1 − β is R's
+    share.
+- **Primary readout** (coarse sc4 t90, σ 2, k 10). Each cell is the pooled mean of the per-image β; the differences
+  have 95 % bootstrap CIs and n+, the number of images with a positive difference:
+
+  | scope | cfg3 | d | c | d − cfg3 | c − cfg3 | d − c |
+  |---|---|---|---|---|---|---|
+  | val (20) | 0.163 | 0.085 | 0.116 | −0.078 [−0.116, −0.046] (0/20) | −0.047 [−0.069, −0.027] (1/20) | −0.031 [−0.059, −0.013] (1/20) |
+  | val without 084 (19) | 0.166 | 0.087 | 0.119 | −0.079 [−0.120, −0.045] (0/19) | −0.047 [−0.070, −0.027] (1/19) | −0.032 [−0.062, −0.013] (1/19) |
+  | the 42 (val, 10) | 0.187 | 0.082 | 0.128 | −0.105 [−0.169, −0.057] (0/10) | −0.060 [−0.085, −0.036] (0/10) | −0.046 [−0.099, −0.014] (0/10) |
+  | the 42 without 084 (9) | 0.196 | 0.085 | 0.135 | −0.111 [−0.178, −0.057] (0/9) | −0.061 [−0.088, −0.034] (0/9) | −0.050 [−0.106, −0.015] (0/9) |
+  | the 38 (val, 10) | 0.139 | 0.088 | 0.104 | −0.051 [−0.091, −0.019] (0/10) | −0.034 [−0.070, −0.008] (1/10) | −0.016 [−0.027, −0.007] (1/10) |
+
+  - The two positive per-image differences round to +0.000: c − cfg3 on acharya_mrudula_094 and d − c on
+    adke_neel_026.
+  - The largest per-image d − cfg3 values are acharya_mrudula_039 −0.343, amir_adnan_037 −0.176, visaria_keval_069
+    −0.146, acharya_mrudula_079 −0.141, gade_surabhi_008 −0.135 and gade_surabhi_013 −0.126.
+  - The pooled β is below 0.2 in every arm and scope (per image up to 0.451, configuration 3 on
+    acharya_mrudula_039). Most fine texture goes to R in all three arms.
+- **Other settings** (pooled.md):
+  - All four coarse masks, at every σ and k, give the same order, d < c < configuration 3, in every scope. All three
+    paired CIs exclude 0 in all 180 coarse rows (36 settings × 5 scopes).
+  - At σ 2, k 10 the other coarse masks give larger β but the same picture. For example coarse sc8 t95 on val
+    without 084: 0.265 / 0.134 / 0.182, d − cfg3 −0.131 [−0.172, −0.092].
+  - The raw-step mask reverses the order with small differences. At σ 2, k 10 on val without 084: 0.058 / 0.065 /
+    0.062, d − cfg3 +0.007 [+0.005, +0.009] (18/19).
+  - Reading, not tested: the raw step mask removes pixels near any step edge, and those are where the arms differ
+    (configuration 3's L copies the siding and crack lines in the crops). It also keeps fewer pixels: 0.27–0.85 of
+    valid pixels at k 10, against 0.61–0.75 for coarse sc4 t90.
+- **Sanity images:** on adke_neel_083 and baskar_akilan_004 the eye order d < c < configuration 3 holds in all 36
+  coarse settings and in none of the 9 raw-step settings. At the primary setting: 083 0.106 / 0.093 / 0.098 (cfg3 / d /
+  c); 004 0.136 / 0.074 / 0.123.
+- **M pictures (k 5):**
+  - amir_adnan_023, handrail shadow (the zigzag cast shadow on the steps, left): under coarse sc4 t90 it falls
+    partly inside M. Short pieces of it are in E_c and excluded with their 5 px rings, and the rest of the band lies
+    inside M. Under raw step the whole band is outside M (the step detector traces its edges).
+  - The building's soft shadow boundary across the steps is inside M under coarse sc4 t90.
+  - M shares: coarse sc4 t90 0.77, raw step 0.70.
+- **Figure** (L_crops_4img.png): 320 × 320 crops at 1:1 pixels. Each crop is the window with the largest HP(log I)²
+  energy (σ 2) inside the primary M. Columns: input, configuration 3, d, c. One display divisor per image (99.5th
+  percentile of the pooled exp(log L)), gamma 1/2.2. By eye, configuration 3's L carries the siding planks (039), the
+  cracks (004) and the grain (074, 083); c carries less, and d is the smoothest.
+- **Status:** a diagnostic only. It is not part of S and feeds no pass rule, ranking, stage decision or adoption. The
+  evaluator, rows.json / results.json and every cache, bundle and solve are unchanged.
+- Val images only; no test-split image or result was read.
