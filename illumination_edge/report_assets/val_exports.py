@@ -312,7 +312,7 @@ stored 20k val solve), `d` = soft step + confidence, `c` = discrete + confidence
 | eligible_tau0.30 | eligible at τ* 0.30 under all three arms (it never differs by arm on these images) |
 | not_eligible_reason | the evaluator's exclusions at τ* 0.30 (e.g. low_contrast, low_snr, b_pair, d_same_illumination) |
 | `<arm>`_call_tau0.30 | pass / fail at τ* 0.30, as in Stage 6's rows.json; "not scored" if not eligible |
-| `<arm>`_R_diff | ‖Δ log R‖: the 3-channel norm of the difference of the patch medians of the arm's log R (natural log), patch B − patch A. This is the error for shadow, same-surface and long-range pairs (target 0) |
+| `<arm>`_R_diff | ‖Δ log R‖: the evaluator's channel norm, the root mean square over the three channels (not the Euclidean length, which is √3 times larger), of the per-channel difference of the patch medians of the arm's log R (natural log; square patch of (2r + 1)² pixels), patch B − patch A. This is E, the magnitude error, for shadow, same-surface and long-range pairs (target 0); shadow and same-surface pairs must also pass the profile test (H_R ≤ max(τ, H_I) + 1e-5), so R_diff < τ does not guarantee a pass |
 | `<arm>`_L_diff | ‖Δ log L‖, the same for log L = log I − log R. This is the error for material pairs (target 0) |
 | `<arm>`_relaxation | the stored relaxation at the pair: the maximum of the arm's 1 − w over the pair's band (Stage 0 weight export, export_pairs.json; ≤ 0.95). Only shadow, material and both pairs have one; empty for s and d pairs |
 | d_vs_cfg3, c_vs_cfg3 | "newly failing" / "newly passing" where the arm's call differs from configuration 3's (both eligible); empty where they agree |
