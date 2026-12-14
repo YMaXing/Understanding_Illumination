@@ -7001,3 +7001,63 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
 - **Verified here (train only, local folder):** each export equals round 3's maps bit for bit on the 60 train images,
   and the pair relaxations equal round 3's rows exactly. g and h still verify after contour_on_d.py switched to the
   in-branch edges/contour_vote.py, which is byte-identical.
+
+## Contour on d, round 4: val material-failure diagnostic, and c plus the ceiling contour (owner; registered 2026-12-13, before any computation of this round)
+
+- **Where:** branch contour-on-d, after 617db66. Code: illumination_edge/contour_on_d.py, commands `diag` and
+  `cceil`. Outputs: illumination_edge/outputs/contour_on_d/round4/.
+- **Splits:**
+  - item 1 reads val as development data (owner: val is now development);
+  - item 2 is train only (60);
+  - the test split is never read.
+- No GPU. OpenCV + numpy. At most 4 workers. Nothing adopted.
+
+### Item 1: diagnostic of configuration 3's material failures on val (information)
+
+- **Grades:** configuration 3 = the cfg3.batch20k rows of <Project>/pipeline_study/eval/stage6/rows.json (Stage 6's
+  grading of the stored 20k solves). A failing material pair is kind m, eligible at τ* 0.30 and fail0.30.
+- **Images:**
+  - acharya_mrudula_039;
+  - the three other val images with the highest material failure rate ER_m (failing / eligible m at τ* 0.30). Ties go
+    to the larger failing count, then name order;
+  - this picks baskar_akilan_004 (12 / 14), adke_neel_074 (6 / 7) and amir_adnan_023 (23 / 29), read from the rows
+    before this registration. Information: by failing count, the top three others would be visaria_keval_069,
+    amir_adnan_023 and taiwei_cui_084.
+- **Per failing m pair:**
+  - **(a) Ceiling contour call (setting C_w40_g0_v0.3_L10):**
+    - definition: a pixel of the voted mask C lies within 2 px of x = at7. These are the research session's mask
+      (masks/C_w40_g0_v0.3_L10, codebase-contour) and its pair rule;
+    - the value is cross-checked against its stored pair_calls.npy column;
+    - also reported: whether arm f's subtraction removes relaxation on the pair's segment band (M = R_b − R_f > 1e-6
+      somewhere on it).
+  - **(b) One frozen region group:** both patches get the same label on configuration 3's group_ids
+    (bundles/a_cfg3.g_none.r_frozen). A patch's label is the most frequent label within its annotated radius r; ties go
+    to the smaller label (region_sweep_eval.patch_label).
+  - **(c) Relaxation at the pair:** the max of 1 − w over the segment band (seg_hits, 1 px), for configuration 3
+    (a_cfg3), c_disc_conf and d_soft_conf, each from its registered R. Relaxed iff ≥ 0.5.
+- **Attribution under configuration 3:**
+  - each failing m pair is classed as weight only (configuration 3 relaxes it, different groups), region only (same
+    group, not relaxed), both, or neither;
+  - counts per image and pooled. **The class with the most pairs "dominates";** both-dominant is said when "both" is
+    the largest class.
+  - Information: the same classes with c's and d's relaxation in place of configuration 3's.
+
+### Item 2: c plus the ceiling contour (train only; pair level; screen)
+
+- **In-sample:** it follows rounds 1–3 on the same 60 train images.
+- **Rule:**
+  - R_cf = 0 where R_b − R_f > 1e-6, else R_c, with R_c = c_disc_conf's registered R;
+  - weight = the registered shaping, so 1 (c's unrelaxed value) on M and c's weight elsewhere.
+- **Check:** c's pair values equal the Stage 3 pre-screen's c_disc_conf|none values within 1e-6.
+- **Readouts against c alone** (the common readouts of round 2, with c in place of d), per scope (train / all 60, the
+  42, the 38, α low / mid / high):
+  - caught m, lost i, net with CI;
+  - AUC and ΔAUC;
+  - m false relaxation at c's own i recall, and Δ.
+- **Level control** (as round 3, with c):
+  - w_c^p on all 60 images, with p chosen so the control loses exactly the arm's lost i. τ is the midpoint between the
+    k-th and (k+1)-th c-relaxed i relaxations;
+  - its readouts, and the paired difference arm − control in caught m and net;
+  - code arm id c_lvl. It is written only if c_ceil passes.
+- **Screen bar:** all-60 net > 0 as a point estimate, with the lower 95% CI bound above −0.5 points.
+  - If it passes, the rule and code for bundle export are written (arm id c_ceil), and the round stops.
