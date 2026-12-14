@@ -13973,3 +13973,23 @@ confirmation.
   `d9eab11048858d9b3d4c91058a0f891986d4710284ceef691d6d9af12c60276f`, zinfo.json
   `0f05549940b1482fdea841ddcd122d459c21026a9db274e8debb727bf5f227a2`.
 - **Nothing adopted. Round stopped as registered.**
+
+## 2026-12-14: Thin-bright-band cue on arm c: report-only pair-level screen (REPORT ONLY; not registered, not pooled; branch contour-on-d)
+
+- **Report:** illumination_edge/docs/thinband_screen_2026-12-14.md. Code: illumination_edge/thinband_run.py.
+  - Train 60 for the screen; 039 (val) as a diagnostic. No test image or annotation; no solves.
+- **The cue:** stored bright-band profile class with width ≤ W, linked along the band to ≥ L centres; c-relaxed band
+  centres un-relaxed within 5 px.
+- **Against c:**
+  - small and positive at L 20 with W ≥ 12: W 16 / L 20 caught 41 m and lost 16 i, net +1.37 [+0.36, +2.34];
+  - against a random control (the same count of c-relaxed centres un-relaxed at random), arm − control is +0.97 to +1.14
+    with CIs above 0 for W 12–16 / L 20 only.
+- **Incremental to c_fuse_q02:** every CI spans 0 (at most 22 m and 15 i new).
+- **Lost shadow pairs:** 16 on 8 images, all sunlit slits or lips beside shadows (railing / fence slits, a sill, rails,
+  a post, a bollard rim, a column edge).
+- **039:** 0 of its 25 failing m caught, 0 of its 33 c-relaxed i lost.
+- **Outputs** (illumination_edge/outputs/contour_on_d/thinband/, git-ignored): results.json
+  `acf86d6efe77384fe7f7d11f0cb668ac8b2a5e9556aec9ec86212b8ef1a44692`, rows.json
+  `0bc739ac7b19db36e8a4029db7757eb2bb20f5e0e507f468699f2741e3f325fd`, info.json
+  `c0bfb8a28497b88ad819da65952a185f26ffd0b9bc15b36e701ea29fac7800ae`.
+- **Nothing adopted.**
