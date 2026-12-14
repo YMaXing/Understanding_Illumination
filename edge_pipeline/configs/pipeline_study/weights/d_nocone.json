@@ -1,0 +1,32 @@
+{
+ "id": "d_nocone",
+ "arm": "d_nocone",
+ "params": {
+  "relax_rule": "d_no_confidence_suppression_inside_cone",
+  "base": "d_soft_conf registered R",
+  "rule": "R' = s where theta(x) <= theta_max (colour change inside the cone), else R_d; theta = angle(v_k9, unit ISD); |v| = 0 or non-finite counts as outside",
+  "soft_step": {
+   "maps": "illumination_edge/outputs/soft_step_conf/maps",
+   "key": "s_w0.1",
+   "reading": "direct",
+   "check": "file SHA-256 equals d's export record (info.s_soft)"
+  },
+  "cone": {
+   "k": 9,
+   "theta_max_rad": 0.05992815512120788,
+   "theta_max": "atan(0.06) = 3.43 deg, the frozen material detector's cone",
+   "vectors": "edge_pipeline/outputs/sobel_base (k9 cache, sidecar-verified)"
+  },
+  "inputs": {
+   "d_soft_conf": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_soft_conf/manifest.json",
+    "manifest_sha256": "0e700a16bd2a9caefef779c1f4aac78a457646be8a6463bd379eaba1ab53d1f3"
+   }
+  },
+  "source": "DECISIONS e2c20ec check (passed narrowly; rule and code only)"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_nocone/manifest.json",
+  "manifest_sha256": ""
+ }
+}

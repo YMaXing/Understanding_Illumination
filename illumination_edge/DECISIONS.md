@@ -14397,3 +14397,81 @@ separate held-out check, to be decided with Prof. Maxwell.
   - **Monday morning,** as soon as every exploratory arm's train and val development results are in: apply the pooled
     rule, commit the final candidate, write ready/test.json for the registered arms, and report.
   - **After the GPU's test solves land:** one evaluation as registered, commit, stop.
+
+## 2026-12-13: Pipeline study, check of d's confidence suppression inside the cone: passes, narrowly; the label-free arm's footprint is far wider than the category, and its estimated net is not positive (RESULT, train; analysis only, no solves; branch pipeline-study)
+
+- **Check as registered (e2c20ec; computed before the protocol entry above):**
+
+  | type | n (of all eligible) | fail d | fail configuration 3 | fail c | configuration 3 relaxes ≥ 0.9 | c relaxes ≥ 0.9 |
+  |---|---|---|---|---|---|---|
+  | i | 401 (2252) | 24.2 % | 21.4 % | 20.9 % | 401 | 167 |
+  | m | 74 (1539) | 79.7 % | 89.2 % | 83.8 % | 74 | 32 |
+
+  | stand-in | shadow gain −ΔER_i | material cost ΔER_m | net = −ΔS (S points) |
+  |---|---|---|---|
+  | configuration 3 | +0.49 [−0.36, +1.34] | +0.45 [+0.06, +0.99] | +0.02 [−0.496, +0.52] |
+  | c | +0.58 [+0.04, +1.21] | +0.19 [+0.00, +0.42] | +0.19 [−0.12, +0.53] |
+
+  - **Rule: passes.** Both nets are positive with lower bounds above −0.5. With configuration 3 as the stand-in, the
+    lower bound is −0.496 and the net is +0.02.
+  - **Outputs (SHA-256):**
+    - eval/conf_cone/results.json 1c75f195852ef7baa6983e0af2a63c707de945f2620fb7ae8b65742e41fa44ce
+    - tables.md 2da4efd29c72255bee3bf633ccfd69797d6c635ac7b4c218c93e10468baeb6ab
+- **Arm written as the rule requires: d_nocone** (illumination_edge/pipeline_weight_confcone.py; configuration
+  configs/pipeline_study/weights/d_nocone.json, unpinned).
+  - R′ = s where the colour change at the pixel lies inside the cone, else R_d.
+  - **Cone test (label-free):** θ between the k = 9 Sobel colour-change vector and the unit ISD (as arm e and the
+    confidence term's continuous base), θ ≤ atan(0.06). |v| = 0 counts as outside.
+  - **My reading:** the category was defined per pair from edge_profile_v2's k = 7 profile. That profile is sampled at
+    annotated pairs, so an arm needs a per-pixel, label-free cone test instead.
+  - **Self-check on the 60 train images** (export to the scratchpad, not registered; check.json reads labels): R′ ≥ R_d
+    everywhere.
+    - **Inside the category:** the rule raises 394 of the 401 shadow pairs (382 to ≥ 0.9) and 73 of the 74 material
+      pairs.
+    - **Outside the category, it also raises:**
+      - 814 of the other 1906 material pairs (301 to ≥ 0.9; median rise 0.065);
+      - 1624 of the other shadow pairs (median rise 0.022).
+    - The k = 9 pixel cone test is much looser than the pair-level category.
+  - **Addition, information only (not registered; conf_cone_footprint.py):** the same stand-in net, over the pairs the
+    rule actually moves (eligible).
+
+    | pairs moved | n i / m | configuration 3: net [CI] | c: net [CI] |
+    |---|---|---|---|
+    | from < 0.9 to ≥ 0.9 | 698 / 231 | −0.29 [−1.31, +0.66] | −0.00 [−0.57, +0.53] |
+    | by more than 0.05 | 767 / 477 | −1.52 [−2.56, −0.54] | −0.26 [−0.82, +0.30] |
+
+    - With configuration 3 as the stand-in, the material cost of the wider footprint (+1.1 to +3.8 points) outweighs
+      the shadow gain (+0.5 to +0.8).
+  - **Outputs (SHA-256):**
+    - eval/conf_cone/nocone_check.json 6d90566ed025337867c9a4a30f80a860375a7b9fb35ca4efbd02d9aeeb9a29e9
+    - footprint_net.json 309866751a3f4be5d9290506a235a2122606335bcf2eeeeff161ca6ebee1c2e5
+- **Not pinned, built or solved.** My recommendation is not to solve d_nocone as written. The check's gain is about 0
+  at the category level, and the arm that can be built without labels reaches about ten times the category's material
+  pairs.
+
+## 2026-12-13: Pipeline study, contour round 3 arms exported, verified, pinned and built; ready/cue60.json rewritten (BUILD / HAND-OFF; under 902d667; branch pipeline-study)
+
+- **Merge:** contour-on-d 617db66 merged (e1324ac).
+  - DECISIONS sections are kept in time order; the line multiset equals ours plus theirs' new lines.
+  - The hand-off hashes match 617db66's entry: d_lvl_g.json 20d64e3a…, d_lvl_h.json fb06a0a3…, d_ratio_lo08.json
+    bafaa817…, pipeline_weight_contour_d.py 7cc1634d…, contour_on_d.py 0d3d06d9…, edges/contour_vote.py 43324381….
+- **Export:** all 80 images, label-free. Runtimes: 28 s (d_lvl_g), 33 s (d_lvl_h), 50 s (d_ratio_lo08).
+- **Verify (train 60) against round 3:** R bit-equal and pair values exact (max |difference| 0) for all three arms.
+  - The verify.json hashes equal the contour session's (b0949687…, b20e5558…, 3375e7b0…).
+- **Pinned manifests** (each configuration's reference.manifest_sha256):
+  - d_lvl_g 4d69351afb75042d25e6b88acaa779d7494de3aea864295d2bfe2e411e3c306a
+  - d_lvl_h 7eb769a1fe88cc6beb37fefe0666bb11b49152becca8b65a47c544e050eaa7fa
+  - d_ratio_lo08 ce89ca407371c22e8f868b30783fca625aba3c8447ce938049001996128df393
+- **R against arm d (array equality, train 60):**
+  - d_lvl_g equals d on exactly the 43 ungated images and differs on all 17 gated ones, as g.
+  - d_lvl_h differs on all 60.
+  - d_ratio_lo08 equals d on 8 and differs on 52. Its pair-level change is small (round 3: 9 m and 3 i pairs change
+    side), but un-relaxed nodes reach most images.
+- **Bundles** (pipeline_bundles.py build, export gate and read-back):
+  - d_lvl_g.g_none.r_frozen on the 17 gated images (__gated17, manifest 0e49ccd2361650b12d865a051bc2b941924f02fdbccfb23f1179cc8a7844bcf7);
+  - d_lvl_h.g_none.r_frozen on the 60 (__train60, 47b397d0fced76034f259e902d1f23926a5be9f924e8f662e4ef9edbec542ebe);
+  - d_ratio_lo08.g_none.r_frozen on the 60 (__train60, 3846de77c7889387f9e79f6b123ce3c1c90f4a5da55a4ba0950f47b08982a42d).
+- **ready/cue60.json** SHA-256 288318c955ecf27451968bda345eeb28bd6c425ecf3a38b51ccf717b0f23c2e5.
+  - Five arms; 137 new solves (d_lvl_g 17, d_lvl_h 60, d_ratio_lo08 60).
+  - g and h are marked solved, with no new solves. d_lvl_g's 43 ungated images reuse runs/d_soft_conf.g_none.r_frozen.
+  - The round 2 file is kept unchanged as ready/cue60_round2_ec77ee24.json (ec77ee24…).

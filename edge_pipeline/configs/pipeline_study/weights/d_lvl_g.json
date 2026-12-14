@@ -19,6 +19,6 @@
  },
  "reference": {
   "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_lvl_g/manifest.json",
-  "manifest_sha256": ""
+  "manifest_sha256": "4d69351afb75042d25e6b88acaa779d7494de3aea864295d2bfe2e411e3c306a"
  }
 }

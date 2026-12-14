@@ -57,6 +57,6 @@
  },
  "reference": {
   "manifest": "edge_pipeline/outputs/pipeline_study/weights/d_ratio_lo08/manifest.json",
-  "manifest_sha256": ""
+  "manifest_sha256": "ce89ca407371c22e8f868b30783fca625aba3c8447ce938049001996128df393"
  }
 }
