@@ -12231,3 +12231,29 @@ confirmation.
   - Configuration 3's L carries the dappled pattern on that pillar face and d's L is smooth there. β counts such
     shadow detail as "texture in L" as well.
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Texture share β: disagreement-set cell tables for the five overlay images, definitions pinned before computing (owner; DIAGNOSTIC ONLY; val; information only; no solves; no labels; branch report-assets)
+
+- **Code:** illumination_edge/report_assets/texture_share_cells.py.
+- **Images and setting:** acharya_mrudula_039, gade_surabhi_008, visaria_keval_069, gade_surabhi_013 and
+  visaria_keval_017. M = coarse sc4 t90, k 10; σ 2; w 0.8.
+- **Cells:** the 64 px grid of the overlay PNGs (3d0eab5). Cell "C5" = columns C (x 128–191), row 5 (y 256–319).
+  Edge cells are partial.
+- **One CSV per image, one row per cell, sorted by magenta count (descending; ties by cell name):**
+  - cell, x0, x1, y0, y1 (inclusive pixel bounds).
+  - magenta_px: pixels in the disagreement set D = configuration 3 relaxation ≥ 0.8 and d relaxation < 0.8, inside
+    M. share_of_D = magenta_px / |D|.
+  - M_px: pixels of M in the cell.
+  - **Contribution to the stored β over M ∩ cell** (with HP at σ 2 as in METRICS.md):
+    - num_cfg3 = Σ HP(log L_cfg3) · HP(log I);
+    - num_d = Σ HP(log L_d) · HP(log I);
+    - den = Σ HP(log I)², summed over channels.
+  - share_num_cfg3, share_num_d and share_den: each term over its image total. Σ num / Σ den over all cells
+    reproduces the stored β.
+  - beta_cell_cfg3 = num_cfg3 / den and beta_cell_d = num_d / den, empty where den = 0.
+  - contrib_d_minus_cfg3 = (num_d − num_cfg3) / den_total, with den_total the image's Σ den over M. It sums over the
+    cells to the image's stored β_d − β_cfg3.
+  - The same three terms restricted to D ∩ cell: num_cfg3_D, num_d_D, den_D, and contrib_d_minus_cfg3_D =
+    (num_d_D − num_cfg3_D) / den_total.
+- **No labels:** cells carry no label or interpretation. The owner sends labels back.
+- Val images only; no test-split image or result is read.
