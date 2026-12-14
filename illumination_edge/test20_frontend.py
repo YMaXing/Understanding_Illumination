@@ -108,6 +108,10 @@ def setup_ie():
     CS.S6 = SBR.S6 = T6
     SBR.CACHE = TCACHE
     CS.OUT = TCONE
+    if VALIDATE and os.environ.get("TEST20_NO_CAP_REFERENCE") == "1":    # validation only: the reference mask absent
+        import thin_veto as TV
+        TV.MV = TEST / "no_material_variants_masks"
+        TV.MV.mkdir(parents=True, exist_ok=True)
     if not VALIDATE:
         for s in TO.test_stems():
             TO.admits(s)

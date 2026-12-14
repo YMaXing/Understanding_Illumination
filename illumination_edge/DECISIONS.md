@@ -14650,3 +14650,15 @@ separate held-out check, to be decided with Prof. Maxwell.
     logs, weight manifests, bundles, manifests or ready flags is newer than the run's start.
 - **Next:** when the GPU session writes manifests/test20_frontend_gpu.json, the driver runs on the 20 test images with
   the token, in the order of its docstring.
+
+## 2026-12-13: Pipeline study, test front end: owner's addition to the train-image check (missing reference mask); configuration 3 first in ready/test.json (owner; REGISTRATION, before any test image goes through the driver; branch pipeline-study)
+
+- **Check (owner):** run taiwei_cui_070 a second time with its material_variants tol4_cap reference mask forced absent.
+  - The weights must equal the stored ones for configuration 3, c and d, within 1e-6. Exact equality is reported
+    beside it.
+  - **If they differ:** the mask affects the method. Stop and report, because the test weights would then not be the
+    same method as the 80's.
+  - **How the mask is forced absent:** the validation process's thin_veto.MV points to an empty folder
+    (TEST20_NO_CAP_REFERENCE=1). No file of the 80 is moved or touched. The recorded cap_m1 gate must then read None.
+- **ready/test.json (owner):** configuration 3's test solves come first, because the mix's per-image scaling reads
+  its optimum.
