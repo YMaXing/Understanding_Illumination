@@ -10349,3 +10349,15 @@ confirmation.
     - h.cap40k `091fd73bcd8b0dfffdd8ec8a8765cf2945b15e0ff8241f5eeee5ee5c8fb35cb4`.
   - **Run:** concurrency 1, g then h, then the continuations, about 35 min. The withdrawal guard re-checks the
     file's SHA-256 before each job.
+- **Amendment 14 (owner, 2026-12-13 ~15:55; ordering for tonight):**
+  - **Order:** when several ready files are waiting, they are solved in this order:
+    1. `linkfix12.json`;
+    2. the soft-link and lit-penalty batch, when its prompt arrives;
+    3. `cue60.json`.
+  - **Settings:** each as already specified. A SHA-256 list is committed and a report sent after each.
+  - **State when received:**
+    - linkfix12 (replacement) was already solved (4a5648e).
+    - cue60 had started at 15:40, with no other ready file waiting. It is not interrupted: a running job is never
+      interrupted.
+    - The soft-link / lit-penalty batch's prompt had not arrived. If it arrives while cue60 runs, it goes next.
+  - **Reading (mine), flagged:** exploreval is not in the owner's list, so it goes after these three.
