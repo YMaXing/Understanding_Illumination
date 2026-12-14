@@ -15315,3 +15315,23 @@ separate held-out check, to be decided with Prof. Maxwell.
     pooled_rule.py gains its rows (eval/ctex_train, eval/ctex_val) before 18:00. Otherwise it is listed as incomplete.
 - **If it arrives later:** it is built and scored the same way, as exploratory and outside the pooled selection. It
   does not change the final candidate.
+
+## 2026-12-14: Pipeline study, standing plan for c_samp hand-offs, with a 10:30 cutoff for the pooled rule (owner; REGISTRATION of the procedure, before any hand-off, build or grade; under 196a811 and 281aa4d; branch pipeline-study)
+
+- **State at this entry (09:18):** no c_samp configuration on contour-on-d.
+  - Its latest commit is 6c7500d, round 7 results. The SAM 2.1 boundary-share rule c_sam fails its screen: net +1.57
+    [−1.42, +4.21], 215 m behind its level control, and no code was written.
+  - c_tex (round 6, registered 2238bcd) is not handed off either.
+- **If the contour session hands off c_samp arms by about 10:30** (the time of the hand-off commit), as 4307fc3 for
+  c_tex:
+  - **Registration first:** definitions, configurations, exporter and verify, pinned with SHA-256s. They are
+    exploratory arms under the pooled rule.
+  - **Build:** merge, export (all 80), verify against the contour session's maps on train, register, pin; bundles for
+    the 60 train and 20 val images.
+  - **ready/csamp.json:** Stage 1 first derivative, cap 20k, continued to 40k above G, so the arms are solved and scored
+    before 18:00. If c_tex is also handed off in time, ready/csamp.json and ready/ctex.json are separate files.
+  - **Scoring:** as c_ceil (95fef91), pooled 79 and per split.
+  - **The 18:00 rule:** they join only with complete pooled solves by then. pooled_rule.py gains their rows before
+    18:00.
+- **If they arrive later (my reading, by analogy with c_tex; the owner did not say):** built and scored as exploratory,
+  outside the pooled selection. The owner may say otherwise.
