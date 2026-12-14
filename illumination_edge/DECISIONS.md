@@ -14927,3 +14927,19 @@ separate held-out check, to be decided with Prof. Maxwell.
     - Each share's failure rate is beside it, pooled and per split.
     - These readouts use the pair bands (annotations) on train and val only, never on test.
 - **Selection:** nothing is decided at evaluation. Both arms join the pooled rule on Monday.
+
+## 2026-12-13: Pipeline study, c_lvl exported, verified, pinned and built on the 80; ready/cceil.json replaced with both arms, c_ceil first (BUILD / HAND-OFF; under 95fef91; branch pipeline-study)
+
+- **Export:** all 80, label-free.
+- **Verify (train 60) against round 4:** R bit-equal (max |dR| 0). Pair values are within 7.5e-8 of the analytic form;
+  the hand-off states 7.6e-8. verify.json 8f05b4a2… equals the contour session's.
+- **Pinned manifest:** c_lvl 2e8bdd9657a9bd6a29793092cf794f82e3479af2b51b496f715e37ee92468315.
+- **R against c:** different on all 80. All 80 are solved.
+- **Bundles:** c_lvl.g_none.r_frozen on the 80 (60 train + 20 val; export gate and read-back), manifest __all80
+  f2988dc866fec5f7dd20afedc5408f44ea11ff1234282f7abc1100d8cbba3468.
+- **ready/cceil.json** (new), SHA-256 760068141712f9117ab237c20291cbff4ed8b0f4fb95dd5258db6f22db9107ed:
+  - c_ceil first (manifest 78246c24…), then c_lvl; 160 new solves, Stage 1 first derivative, cap 20k;
+  - solves above G are continued to 40k into runs/<bundle id>.cap40k;
+  - queue: after the test front end.
+- **The superseded file:** ready/cceil_v1_2ff93bda.json, c_ceil only, kept unchanged. No c_ceil or c_lvl run existed
+  when it was replaced.
