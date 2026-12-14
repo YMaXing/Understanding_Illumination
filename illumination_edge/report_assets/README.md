@@ -1,6 +1,6 @@
 # Report assets: figures and tables for Monday's presentation and Wednesday's report
 
-Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit d39d15b or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
+Generated on branch **report-assets** (worktree ../codebase-report, cut from sobel-base 1f7c5c2), scripts in `illumination_edge/report_assets/` (commit 4d15925 or later). Every number is read from a registered results entry's stored outputs (DECISIONS.md) or re-plotted from stored per-pair values. Part I is the only new computation, registered in 5c6eb69 before it ran. No test image was read. The frozen default, caches, loss, weights and optimum were not touched.
 
 ## Layout
 
@@ -27,7 +27,7 @@ Generated on branch **report-assets** (worktree ../codebase-report, cut from sob
 
 ## Resources
 
-32 cores. Load average 4.9 / 7.3 / 9.2 (1 / 5 / 15 min) at the first session's start, 5.4 at the peak of the Retinex build. At most 2 worker processes throughout. Nothing was written to another session's worktree or branch. Writes outside report_assets/: only pipeline_study/manifests/calibration.json, as asked.
+32 cores. Load average 4.9 / 7.3 / 9.2 (1 / 5 / 15 min) at the first session's start, 5.4 at the peak of the Retinex build. At most 2 worker processes throughout. Nothing was written to another session's worktree or branch. Writes outside report_assets/: only pipeline_study/manifests/calibration.json, as asked. Val comparison page: 32 cores, load 1.4 before the build, one process.
 
 ## Mismatches between stored values and results entries
 
@@ -394,6 +394,11 @@ Sobel continuous: the bundle-weight fit (p 2.9383) differs from the pair-run fit
 - Files: `slides/AB3_stage3_geometry_12img.png`, `report/AB3_stage3_geometry_12img.png`
 - Caption: Stage 3 (12 images): d first derivative / none: S 27.31, ER_i 12.1 %, ER_m 42.5 %; d first derivative / depth: S 27.39, ER_i 11.5 %, ER_m 43.2 %; d first derivative / depthfold: S 28.33, ER_i 11.5 %, ER_m 45.1 %; d first derivative / full: S 29.87, ER_i 10.1 %, ER_m 49.6 %; d + mix / none: S 28.05, ER_i 9.1 %, ER_m 47.0 %; d + mix / depth: S 28.41, ER_i 8.7 %, ER_m 48.1 %; d + mix / depthfold: S 29.55, ER_i 9.1 %, ER_m 50.0 %; d + mix / full: S 30.32, ER_i 6.9 %, ER_m 53.8 % (blocked: leakfrac_m). Carry: d_soft_conf.g_none.r_frozen, d_soft_conf.g_depth.r_frozen.
 - Sources: `pipeline_study/eval/stage3/results.json`
+
+## Val comparison page (Stage 6), for Prof. Maxwell
+
+- `val_page.py [--long 800 --quality 80]` (da3 env, read-only on pipeline_study): one self-contained HTML file, `val_page/val_comparison_stage6.html`. The 20 val images (development data since Stage 6; no test image), taiwei_cui_084 marked. Per image: the tone-mapped input with the shadow / material pairs as an inline-SVG overlay (switchable: d vs configuration 3, c vs configuration 3, configuration 3's own calls, none; filled = newly failing, white = newly passing), then R, L and the relaxation 1 − w for configuration 3 (stored 20k val solves, batch_cfg3), d and c (the solves Stage 6 scored: 20k, or 40k where the stability rule continued the image). R and L share one display divisor per image across the three arms (the 99.5th percentile of the pooled exp(log R), resp. exp(log L)); 1 − w on one fixed scale [0, 0.95]. Under each row: per-image S, ER_i, ER_m and the changed calls. At the top: the Stage 6 summary with CIs (val without 084 and val), the arms, and the two-sentence diagnosis.
+- Size 17.1 MB (JPEG q 80, long side 800 px, base64 in the page). Checks: every quoted number against the Stage 6 entry (87f7ae3), the diagnostics (d807f41) and the strength checks (64317e3); per-image S counted from rows.json equals the stored per-image S; eligibility identical across arms; 0 mismatches. Sources and SHA-256 in `sources/part_val_page.json`.
 
 ## Reproduce
 

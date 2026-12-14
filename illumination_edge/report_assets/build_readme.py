@@ -170,6 +170,24 @@ if sl:
             L += [f"**{it['name']}** ({it['kind']})", "- Files: " + ", ".join(f"`{x.replace('report_assets/', '')}`" for x in it["files"]),
                   f"- Caption: {it['caption']}", "- Sources: " + "; ".join(f"`{x}`" for x in it["sources"]), ""]
 
+# ---- val comparison page
+vp = OUT / "sources" / "part_val_page.json"
+if vp.exists():
+    d = json.loads(vp.read_text())
+    it = d["items"][0]
+    L += ["## Val comparison page (Stage 6), for Prof. Maxwell", "",
+          "- `val_page.py [--long 800 --quality 80]` (da3 env, read-only on pipeline_study): one self-contained HTML file, "
+          "`val_page/val_comparison_stage6.html`. The 20 val images (development data since Stage 6; no test image), taiwei_cui_084 marked. "
+          "Per image: the tone-mapped input with the shadow / material pairs as an inline-SVG overlay (switchable: d vs configuration 3, c vs "
+          "configuration 3, configuration 3's own calls, none; filled = newly failing, white = newly passing), then R, L and the relaxation 1 − w "
+          "for configuration 3 (stored 20k val solves, batch_cfg3), d and c (the solves Stage 6 scored: 20k, or 40k where the stability rule continued "
+          "the image). R and L share one display divisor per image across the three arms (the 99.5th percentile of the pooled exp(log R), "
+          "resp. exp(log L)); 1 − w on one fixed scale [0, 0.95]. Under each row: per-image S, ER_i, ER_m and the changed calls. At the top: the "
+          "Stage 6 summary with CIs (val without 084 and val), the arms, and the two-sentence diagnosis.",
+          f"- Size {it['extra']['bytes'] / 1e6:.1f} MB (JPEG q 80, long side 800 px, base64 in the page). Checks: every quoted number against the "
+          "Stage 6 entry (87f7ae3), the diagnostics (d807f41) and the strength checks (64317e3); per-image S counted from rows.json equals the stored "
+          f"per-image S; eligibility identical across arms; {len(d['mismatches'])} mismatches. Sources and SHA-256 in `sources/part_val_page.json`.", ""]
+
 L += ["## Reproduce", "",
       "From `illumination_edge/report_assets/` (single process each; figures in the `da3` env, which has matplotlib and OpenCV; "
       "the calibration in the metrics env, numpy only):", "",
