@@ -25,6 +25,6 @@
  },
  "reference": {
   "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_ceil/manifest.json",
-  "manifest_sha256": ""
+  "manifest_sha256": "b7aa5419b78c68b55f8414a529fc1e203113c7b96c4ea9104657f77d5a89ab56"
  }
 }

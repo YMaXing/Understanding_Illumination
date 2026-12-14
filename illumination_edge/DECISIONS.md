@@ -14877,3 +14877,22 @@ separate held-out check, to be decided with Prof. Maxwell.
   - ready/cceil.json after the test front end; Stage 1 solver, cap 20k, continued to 40k above G;
   - evaluated against c and against configuration 3, pooled (79) and per split, with the ER_i / ER_m split, the
     headline errors, and the guards and tolerance rule.
+
+## 2026-12-13: Pipeline study, c_ceil exported, verified, pinned and built on the 80; ready/cceil.json written (BUILD / HAND-OFF; under 23ca857; branch pipeline-study)
+
+- **Merge:** contour-on-d a0e59d1 merged (66fcbea).
+  - DECISIONS sections are in time order; the line multiset equals ours plus theirs' new lines.
+  - The hand-off hashes match a0e59d1's entry: c_ceil.json db506124…, pipeline_weight_contour_d.py 0f363509…,
+    contour_on_d.py 9a2d7102….
+- **Export:** all 80, label-free.
+- **Verify (train 60) against round 4:** R bit-equal, pair values exact (max |difference| 0). verify.json bb1127cc…
+  equals the contour session's.
+- **Pinned manifest:** c_ceil b7aa5419b78c68b55f8414a529fc1e203113c7b96c4ea9104657f77d5a89ab56.
+- **R against c:** equal on 1 of the 80 images (train) and different on 79. All 80 are solved; none reuses c's solves.
+- **Bundles:** c_ceil.g_none.r_frozen on the 80 (60 train + 20 val; export gate and read-back), manifest __all80
+  78246c247b0e216a573e1ab6310303463921fe6479ac20895b0e834d445d424b.
+- **ready/cceil.json**, SHA-256 2ff93bda0a43640cea6e07b9f4cbbf0f338036748104232d76b8623c8e95be49:
+  - 80 new solves, Stage 1 first derivative, cap 20k;
+  - solves above G are continued to 40k into runs/c_ceil.g_none.r_frozen.cap40k;
+  - queue: after the test front end (owner).
+- **c_lvl:** not built (flagged in 23ca857).
