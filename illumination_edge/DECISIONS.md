@@ -13820,3 +13820,44 @@ confirmation.
   `80a4a79a24c4b8841e6502fcb616853ffcb793da69b1dbf02e218342bbbf344c`, tables.md
   `b90e82f353a6a5a0df4bfb4658cbc822955187162a70ccb2522190437442760a`; nodes/ (61 npz, label-free).
 - **Nothing adopted. Round stopped as registered.**
+
+## 2026-12-14: Contour on d, round 7: SAM 2.1 segments separate m from i at patch level (AUC 0.726), but the registered contour rule c_sam does not carry it (pair-score AUC 0.456; best s 0.8 net +1.57 [−1.42, +4.21]); fails (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Contour on d, round 7", committed 87e9028 before any labelled computation.
+  - Train only for readouts; 039 (val) as development; the test split was never read.
+  - Cached SAM 2.1 base-plus label maps (phase8j/sam_bplus); no SAM run, no GPU. Code: illumination_edge/sam_run.py.
+- **Check:** c's pair values equal the pre-screen's (max |diff| 0). Each label map's shape equals the image's, and its
+  SHA-256 is in info.json.
+- **1. Diagnostic** (patches in different segments; patch label = the most frequent label within r):
+
+  | model | i: all / c-relaxed | m: all / c-relaxed | AUC (m vs i), c-relaxed pairs |
+  |---|---|---|---|
+  | base-plus | 26.7% / 27.4% | 68.8% / 72.7% | **0.726 [0.688, 0.764]** (2,141 i, 1,051 m) |
+  | small (information) | 24.2% / 25.3% | 66.2% / 69.8% | 0.723 [0.682, 0.761] |
+
+- **2. Arm c_sam** (un-relax contours with ≥ s of their centres within 2 px of a base-plus segment boundary):
+
+  | setting | caught m | lost i | net, points [95% CI] | ΔAUC | control caught m | arm − control |
+  |---|---|---|---|---|---|---|
+  | s 0.5 | 243 | 415 | −5.97 [−11.96, −0.26] | −0.093 | 607 | −364, −18.38 [−23.97, −13.15] |
+  | **s 0.8** | 180 | 171 | **+1.57 [−1.42, +4.21]** | −0.024 | 395 | −215, −10.86 [−15.54, −6.64] |
+
+  - **By scope (s 0.8):** the 42 +0.66, the 38 +4.18 [−3.82, +11.16], α low / mid / high +2.56 / +2.33 / +0.16. All CIs
+    span 0.
+  - **039:** 0 of its 25 failing m un-relaxed, at both settings; no 039 i lost.
+- **The pair score's AUC** (the largest boundary share among the contours within 3 px of at7, over c-relaxed pairs) is
+  **0.456 [0.391, 0.513]**, below chance.
+- **Bar: fails.** The best (s 0.8) has net > 0, but its lower CI bound is −1.42 (< −0.5) and its pair-score AUC is 0.456
+  (≤ 0.6). No code is written.
+- **Reading (not registered):** the SAM signal is real at patch level, but the registered contour rule loses it.
+  - The contours are long linked components: a median of about 20 centres per contour per image, built with 11 px gap
+    links. A contour's boundary share mixes shadow and material stretches.
+  - SAM boundaries are dense (a median of 57 segments per image), so being within 2 px of one says little about this
+    edge's two sides.
+  - A rule that tests the edge's own two sides, as the diagnostic does, is untested. It would be a new, in-sample design.
+- **Outputs** (illumination_edge/outputs/contour_on_d/round7/, git-ignored): results.json
+  `2583146ff38dc568967de86c485c944e68d0c751bd1653a58994dc7a966eae35`, rows.json
+  `077d6acee7c7e10d233b5884791904045fe05880f5bc1c6fa72f51080958dfe0`, info.json
+  `a67f9a0bba7819ce07c64c6bd204f24150297fb353e975793af595ff47bfd178`, tables.md
+  `51ad36415c819c18795b12d0a4f1c6ec7cb287edd9f1ab9853e13cdbc1494e06`.
+- **Nothing adopted. Round stopped as registered.**
