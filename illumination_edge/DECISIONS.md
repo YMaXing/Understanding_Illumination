@@ -14789,3 +14789,28 @@ separate held-out check, to be decided with Prof. Maxwell.
   - Configuration 3 is a_cfg3.snapshot20k on train and cfg3.batch20k on val, as 196a811.
 - **Selection:** c_ceil joins the pooled final-candidate rule on Monday with the other arms that have pooled solves.
   Nothing is decided at its evaluation.
+
+## 2026-12-13: Pipeline study, c_ceil handed off; registered as an exploratory arm (owner's standing plan 490393b; REGISTRATION, before the merge, export, build or any grade; branch pipeline-study)
+
+- **Source:** contour-on-d a0e59d1 (round 4, registered 4d761bb).
+- **Definition (METRICS.md round 4 hand-off):** R = 0 where R_b − R_f > 1e-6, else R_c, on every image, with no α
+  gate.
+  - R_b, R_c and R_f are the registered R of b_disc_cand, c_disc_conf and f_cand_ceiling (manifests 1e2f0b27…,
+    f67c214a…, 2185546e…).
+  - **Files:**
+    - c_ceil.json db506124f09da68f46b782725e228c7d78928c467319504bf98795e58d96532b;
+    - pipeline_weight_contour_d.py 0f3635090f00c7cf3d30797b60d51e239e8a12a765b0804a065ac401a68ccde6;
+    - contour_on_d.py 9a2d71022a19326c9bc3234c8f509b7102ea18fe281c6e1154b113712dcdb0b3.
+  - The contour session's train verify: bit-equal on the 60, pair values exact (verify.json bb1127cc…).
+- **Status:** an exploratory arm, eligible for the pooled train + val final-candidate rule (196a811).
+- **Its screen (contour session, train):** passes, net +2.90 [+0.74, +5.24] against c.
+- **Its level control is handed off too (information):** c_lvl (w_c^0.6522; c_lvl.json dcb910fc…). It catches 90 more
+  material pairs than c_ceil at the same 80 lost shadow pairs (arm − control −4.55 [−7.52, −1.24]). The contour session
+  reads c_ceil as not worth a solve ahead of c_lvl.
+  - The owner's instruction names c_ceil only, so **c_lvl is not built.** It is flagged for the owner.
+- **Build and evaluation, as 490393b:**
+  - merge, export (all 80), verify (train), register, pin;
+  - bundles c_ceil.g_none.r_frozen for the 60 train and 20 val images;
+  - ready/cceil.json after the test front end; Stage 1 solver, cap 20k, continued to 40k above G;
+  - evaluated against c and against configuration 3, pooled (79) and per split, with the ER_i / ER_m split, the
+    headline errors, and the guards and tolerance rule.
