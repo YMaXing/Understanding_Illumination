@@ -12203,3 +12203,31 @@ confirmation.
   - c's relaxed pixels hold the d − c gap and part of the d − cfg3 gap.
   - On the remaining pixels, d's L carries slightly more fine texture than configuration 3's (+0.005 to +0.008).
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Texture share β: disagreement-set overlays for the five images with the largest share (owner; figures only; val; information only; no solves; branch report-assets)
+
+- **Code:** illumination_edge/report_assets/texture_share_overlays.py (da3, read-only; 36 sources hashed, 0
+  mismatches).
+- **Images:** acharya_mrudula_039, gade_surabhi_008, visaria_keval_069, gade_surabhi_013, visaria_keval_017.
+- **Each PNG:** three panels at 2× (nearest neighbour) over the full image.
+  - Left: the input, with the disagreement set at w 0.8, k 0 in magenta (configuration 3 relaxation ≥ 0.8, d
+    relaxation < 0.8, inside M = coarse sc4 t90, k 10).
+  - Middle and right: configuration 3's L and d's L, on one display divisor per image (99.5th percentile of the
+    pooled exp(log L) over configuration 3, d and c, as on the val page), gamma 1/2.2.
+  - A 64 px image grid, with column letters and row numbers in the margins.
+  - The shares match edges_removed_arm.md: 17.2, 14.6, 11.5, 9.5 and 9.1 % of M.
+- **Outputs** (<Project>/report_assets/texture_share/disagreement_overlays/), SHA-256:
+  - acharya_mrudula_039_disagreement_w0.8.png 87054f08ce3cf7e7220ced378301acde7804318724e0a844061660c58878bc61
+  - gade_surabhi_008_disagreement_w0.8.png 50b999093a6df50aae95b55c03eda25acee46acbaf17ece7d4693a1060bec2dc
+  - visaria_keval_069_disagreement_w0.8.png 35d9244f2e81f8faf5bb9f4ff1a5f65c81f86ce93235a46b98f750ac8193f5a9
+  - gade_surabhi_013_disagreement_w0.8.png 27accf4cfef6f958579ea633930371a0c6be86ea84180ad43f68725310ca4d74
+  - visaria_keval_017_disagreement_w0.8.png 7fb87acfa8afd0de685f6f636c42254d443fb8c32801dbfdac87eceb5be6aca3
+  - overlays.json ae883ce4a7fbcc5f4a7539bd43f1f9c9c9f141418e8ff0c012be8a27e01523ca
+- **By eye (information only, not measured):**
+  - The disagreement set is mostly material texture: siding plank lines and fish-scale shingles (039), grass (069
+    rows 12–21, 013 columns A–C), brick courses and facade detail, and window frames.
+  - On some images it also lies on what look like fine cast shadows: branch shadows on the sidewalk (008 rows 12–16;
+    017 rows 16–21) and dappled light on the sunlit pillar face (017 columns G–H, rows 4–14).
+  - Configuration 3's L carries the dappled pattern on that pillar face and d's L is smooth there. β counts such
+    shadow detail as "texture in L" as well.
+- Val images only; no test-split image or result was read.
