@@ -11944,3 +11944,37 @@ confirmation.
 - **Status:** a diagnostic only. It is not part of S and feeds no pass rule, ranking, stage decision or adoption. The
   evaluator, rows.json / results.json and every cache, bundle and solve are unchanged.
 - Val images only; no test-split image or result was read.
+
+## 2026-12-13: Texture share β, thin-shadow sensitivity: hand masks for amir_adnan_023 (handrail shadow) and acharya_mrudula_079 (eave shadows), pinned before β is recomputed (owner; DIAGNOSTIC ONLY; val only; changes no registered number; branch report-assets)
+
+- **Plan** (owner):
+  1. Hand-drawn thin-shadow masks on the two images.
+  2. β for all three arms with M = coarse sc4 t90, k 10, minus the mask, at σ 1, 2 and 4; reported as stored and
+     with the mask removed, with the change in d − configuration 3 and d − c per image.
+  3. The pooled paired differences on val without taiwei_cui_084, recomputed with only these two images' M changed:
+     same seed 20261213 and the same bootstrap index sets as the results run (69dac10).
+- **Masks.** Code illumination_edge/report_assets/texture_share_thin.py (masks). Both masks are image-only, drawn on
+  gridded full-resolution crops; no annotation, label or solve was used.
+  - **amir_adnan_023, handrail shadow:** two parts, joined.
+    - The rail's sawtooth cast shadow on the steps: a hand-traced polyline through (99, 702), (62, 721), (85, 724),
+      (44, 746), (67, 749), (27, 771), (50, 775), (7, 800), (30, 803), (0, 819), drawn 9 px wide and dilated 3 px
+      (4,181 px).
+    - The stairs session's rail mask (report_assets/review/val_pairs/amir_adnan_023_stairs/step4_masks.npz, key
+      "rail", SHA-256 af203bcc0baa8eff87ef7d2ae8584d4aa17742a5e198f724d859f98a939ca277), dilated 3 px (12,270 px).
+    - Deviation from the brief: the rail mask covers the rails themselves. The shadow lies 100–200 px to their left,
+      so no reasonable dilation of the rail mask reaches it; the band was traced instead. Two small dark rectangles on
+      the risers next to the rail (around x 170–190, y 725–745 and x 122–145, y 800–820) are not included: from the
+      image alone they cannot be told apart from darker stone.
+    - Union: 16,451 px.
+  - **acharya_mrudula_079, eave shadows:** the cast shadows on the road at the lower left: a thin line with a blob
+    (box x 0–185, y 524–548) and the roofline-shaped shadow (box x 0–255, y 600–705). Inside each box, the pixels with
+    mean log I below the box's Otsu threshold (9.217 and 9.053), dilated 3 px: 13,276 px. The faint diagonal line at
+    y 548–565 is not included.
+- **Files** (<Project>/report_assets/texture_share/, outside the repository), SHA-256:
+  - thin_masks.npz 89876c7f2361fd228b794c0c47d0cc02f51c2329412b632c5716f2dcda1f743d
+    - key amir_adnan_023: packbits SHA-256 221a01b51075f65cf03068e42b86728714a5567619d4ccaaee8ace3080d581ed
+    - key acharya_mrudula_079: packbits SHA-256 7af40fc4b6cbf5636c506ce99ad3e84921c51efb643c9f2e896313a2f10acfdf
+  - thin_masks.json 19392215f6b4080a4c2abc01a318f26de524d75c280ebdfb2ef05012358af170
+  - thin_mask_amir_adnan_023.png 8486302589af063cebf6779d7fbb3382c80e6d40caa0b800774e7ec61ce1e311
+  - thin_mask_acharya_mrudula_079.png ddd69f75d5a20d80232e20863eeba0886a9a06c513bf9a207d5cb6243f418848
+- Val images only; no test-split image or result is read.
