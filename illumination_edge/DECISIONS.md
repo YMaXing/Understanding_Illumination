@@ -10421,3 +10421,20 @@ confirmation.
     - d_ratio_lo08 `983d3dd6fce1bb682fc6f1530de02e5a2af7c4ad5f3e0a433417dff8a056fcbf` (cap40k `75239b8c…`).
   - **Run:** after the soft-link batch, concurrency 1. Solves above G are continued to 40k, as the file
     specifies. The withdrawal guard is on 288318c9. About 50 min.
+- **Amendment 17 (owner, 2026-12-13 ~19:00; reorder):** when the current solve finishes, the test front end runs
+  next, ahead of the rest of the queue. Then cue60's remaining arms, then `ready/test.json`. The soft-link + lit batch
+  was already done (codebase-softlink 9bef755).
+  - **The front end:** the evaluation session's GPU hand-off `pipeline_study/handoff/test20_frontend_gpu.md`
+    (SHA-256 `76bda05e687e02ab09d1a114b467093c1bbe8c48dad8ccf1c7d737b636a4dfe0`; pipeline-study 8efb4ba; owner
+    decisions 9770ee4; override c13f3b7).
+    - Exactly as written: `e2e_optimum.py --set e2e --stages isd geom` on the 20 test images, from
+      ../codebase-pipeline (a30414f, clean), with its override token.
+    - Image-only: no other stage, no solve, no annotation read, no grade.
+    - **Outputs:** new `training/outputs/phase7m/M/e2e_cfg3/<test stem>/` directories. Checked absent beforehand; the
+      80 existing directories are not touched.
+    - Then `pipeline_study/manifests/test20_frontend_gpu.json` as the hand-off specifies.
+  - **Pre-checks passed:** 20 stems; all 20 images' SHA-256 equal manifests/test20_images.json; no target directory
+    exists.
+  - **"When the current solve finishes":** cue60's driver is stopped between arms. The running d_lvl_g arm (17
+    images) finishes; d_lvl_h and d_ratio_lo08, and any 40k continuations, resume after the front end. Completed
+    solves are kept.
