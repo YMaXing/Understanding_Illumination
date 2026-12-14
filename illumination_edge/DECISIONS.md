@@ -12066,3 +12066,68 @@ confirmation.
   - Per cell: the median fraction of M kept, the pooled β per arm, and d − cfg3, c − cfg3 and d − c with CIs, on val
     without 084 with the same seed and index sets. Every image where M' keeps under 20 % of M is flagged.
 - Val images only; no test-split image or result is read.
+
+## 2026-12-14: Results: 079 eave shadows lie outside the primary M (no change); with arm-detected edges removed from M the coarse-mask order reverses: the d < c < configuration 3 gap sits on relaxed-edge pixels (registration 3946fad; DIAGNOSTIC ONLY; val only; no registered number changed; branch report-assets)
+
+- **Outputs** (<Project>/report_assets/texture_share/), SHA-256:
+  - eave_sensitivity.json fcef64618019011870c487d1bf04aa772c45d5a718daaba7228d1a80b3f18ac1
+  - eave_sensitivity.md f49cc35d8d1587a76862c866ff0cbac7d1aba6c1cd407a6ee6bc8ca943b6bf6d
+  - eave_mask_M.png 1591d0dfe392a08b8b3379073d33a80c5c35ec553504a49fe40bd6d194532206
+  - edges_removed.json d22e0a10caaa227e34fd91d774e6e47860743bafa39e20b26309868ef8322a53
+  - edges_removed.md cc749d23897e741a0529ca4fe96b68be26eacc01f07978fc908d9c23e137027b
+  - Both scripts reproduce the stored β (|Δ| < 1e-12) before changing M.
+- **Eave-mask pixels in M** (k 10; eave 3,049 px; upper / porch in brackets; the road mask for comparison):
+  - coarse sc4 t90: 0 (0 / 0); road 1,591.
+  - coarse sc4 t95: 439 (0 / 439); road 4,577.
+  - coarse sc8 t90: 1,489 (454 / 1,035); road 4,886.
+  - coarse sc8 t95: 2,472 (947 / 1,525); road 7,869.
+  - Under the primary mask both eave bands are already outside M: they lie in E_c or its 10 px ring (eave_mask_M.png).
+- **β on 079** (coarse sc4 t90, k 10):
+  - (a) Minus the eave mask: identical to the stored values at every σ, since no eave pixel is in M.
+  - (b) Minus eave and road: the same as the road-only result in 25e2415. At σ 2: cfg3 0.217 → 0.218, d 0.076 →
+    0.076, c 0.122 → 0.123; d − cfg3 −0.141 → −0.142; d − c −0.046 → −0.047.
+- **Pooled, val without 084** (only 079 changed):
+  - (a) Unchanged at every σ.
+  - (b) Unchanged at three decimals except d − c at σ 2, whose CI moves from [−0.062, −0.013] to [−0.062, −0.014].
+  - No sign change and no CI crossing 0.
+- **Edges removed from M** (val without 084, 19 images, σ 2). Stored, no removal: cfg3 / d / c 0.166 / 0.087 /
+  0.119; d − cfg3 −0.079 [−0.120, −0.045]; c − cfg3 −0.047 [−0.070, −0.027]; d − c −0.032 [−0.062, −0.013].
+
+  | w | k | median M kept (min) | cfg3 | d | c | d − cfg3 | c − cfg3 | d − c |
+  |---|---|---|---|---|---|---|---|---|
+  | 0.2 | 0 | 88.0 % (66.0 %) | 0.064 | 0.068 | 0.068 | +0.004 [+0.000, +0.007] | +0.003 [+0.002, +0.005] | +0.000 [−0.002, +0.002] |
+  | 0.2 | 3 | 78.6 % (46.0 %) | 0.058 | 0.063 | 0.062 | +0.005 [+0.003, +0.008] | +0.004 [+0.002, +0.006] | +0.002 [+0.000, +0.003] |
+  | 0.2 | 6 | 68.3 % (36.5 %) | 0.055 | 0.061 | 0.059 | +0.005 [+0.003, +0.008] | +0.004 [+0.002, +0.005] | +0.002 [+0.000, +0.003] |
+  | 0.5 | 0 | 95.1 % (73.6 %) | 0.068 | 0.072 | 0.072 | +0.004 [−0.000, +0.007] | +0.004 [+0.002, +0.005] | +0.000 [−0.003, +0.003] |
+  | 0.5 | 3 | 89.9 % (56.2 %) | 0.062 | 0.068 | 0.066 | +0.007 [+0.005, +0.009] | +0.004 [+0.003, +0.006] | +0.003 [+0.001, +0.004] |
+  | 0.5 | 6 | 85.1 % (44.2 %) | 0.059 | 0.065 | 0.063 | +0.006 [+0.004, +0.009] | +0.004 [+0.002, +0.005] | +0.003 [+0.001, +0.004] |
+  | 0.8 | 0 | 96.3 % (79.8 %) | 0.069 | 0.074 | 0.073 | +0.005 [+0.002, +0.007] | +0.004 [+0.002, +0.006] | +0.001 [−0.001, +0.003] |
+  | 0.8 | 3 | 91.2 % (61.0 %) | 0.063 | 0.069 | 0.067 | +0.007 [+0.004, +0.009] | +0.004 [+0.003, +0.006] | +0.002 [+0.001, +0.004] |
+  | 0.8 | 6 | 87.0 % (48.0 %) | 0.060 | 0.066 | 0.064 | +0.007 [+0.005, +0.009] | +0.004 [+0.003, +0.006] | +0.003 [+0.001, +0.004] |
+
+  - Every cell is flagged on every contrast (sign change or CI crossing 0, against the stored row), so all nine were
+    repeated at σ 1 and σ 4 (edges_removed.md). At σ 2, d − cfg3 and c − cfg3 are positive in every cell; d − c is
+    +0.000 at k 0 for w 0.2 and 0.5 and positive elsewhere.
+  - **σ 1:** every cell keeps the reversed order. d − cfg3 is +0.004 to +0.010, all CIs above 0. c − cfg3 is +0.003
+    to +0.005, all CIs above 0. d − c is +0.001 to +0.005; its CI crosses 0 in two cells (w 0.2, k 0; w 0.5, k 0) and
+    touches 0 in three (w 0.2, k 3 and k 6; w 0.8, k 0).
+  - **σ 4:** mostly reversed. The exceptions are all at k 0:
+    - w 0.8, k 0: d − cfg3 −0.003 [−0.010, +0.002], c − cfg3 +0.001 [−0.001, +0.003], d − c −0.004 [−0.010,
+      −0.001].
+    - w 0.5, k 0 and w 0.2, k 0: d − cfg3 and d − c are near 0, with CIs crossing 0.
+    - With k ≥ 3, d − cfg3 is +0.005 to +0.008, all CIs above 0. d − c is +0.001 to +0.003; its CI crosses 0 at w
+      0.8, k 3.
+  - No image keeps under 20 % of M in any cell. The lowest share is 36.5 % (w 0.2, k 6).
+  - At w 0.8, k 0, σ 2, d − cfg3 per image is positive on 15 of 19 images. The negative ones are all small:
+    acharya_mrudula_079 −0.005, amir_adnan_037 −0.001, acharya_mrudula_039 −0.001, acharya_mrudula_094 −0.000.
+- **Reading:**
+  - The primary readout's gap (d < c < configuration 3) sits almost entirely on pixels where some arm relaxes the
+    weight. Removing the pixels with relaxation ≥ 0.8 in any arm (median 3.7 % of M) cuts configuration 3's pooled β
+    from 0.166 to 0.069 and reverses d − cfg3 to +0.005. On the rest of M the three arms carry about the same fine
+    texture in L: β 0.06–0.07, with d slightly higher by 0.004–0.007.
+  - So "configuration 3 puts more texture into L" means, in these numbers, that configuration 3 relaxes more fine
+    image edges (its relaxation ≥ 0.8 covers 13.8 % of 079's pixels, against 2.2 % for d and 4.1 % for c) and L
+    copies the image across them. It is not a diffuse leak of texture into L away from edges.
+  - Not tested here: E_w is a union, so these numbers do not say which arm's relaxed pixels carry the gap.
+    Configuration 3's own E_w alone would answer that.
+- Val images only; no test-split image or result was read.
