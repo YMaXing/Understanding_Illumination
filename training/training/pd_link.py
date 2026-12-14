@@ -62,6 +62,7 @@ from .pd_solver import BOX, EPS, R_PAD, _prox_charb_conj
 PAIR_PAD = 8192                                                 # link terms padded to a multiple of this
 FORMS = ("sym", "lift")
 MARGIN = 0.1
+BOUND_TOL = 1e-6                                                # relative; float32 c̃ (≈ c·√N_g, up to ~1e3) rounds at ~6e-5
 
 
 def clique_pairs(labels, groups):
@@ -110,7 +111,7 @@ class LinkProblem(PP.ParamProblem):
     (3,) = ℓ_lit + m, lam_lit), the x pin (pin_x (2,)), the lift floor."""
 
     def __init__(self, log_I, n, w, regions, eligible, q, lam, delta, eta, pairs, lam_link, form="sym", c_hat=None,
-                 margin=MARGIN, degree_scale=True, pin_x=None, floor=False, lit_u=None, lam_lit=0.0, kind="an_bg", device="cpu",
+                 margin=MARGIN, degree_scale=True, pin_x=None, floor=False, ceiling=False, lit_u=None, lam_lit=0.0, kind="an_bg", device="cpu",
                  dtype=torch.float64):
         if kind != "an_bg":
             raise ValueError("soft linking is implemented for arm d's model (an_bg) only")
@@ -161,8 +162,17 @@ class LinkProblem(PP.ParamProblem):
         self.lam_lit = float(lam_lit)
         self.lit_u = None if lit_u is None else torch.as_tensor(np.asarray(lit_u, np.float64).reshape(3), dtype=dtype, device=dev)
         self.lit_on = self.lit_u is not None and self.lam_lit > 0
-        # the x pin: required when lift-only or the lit penalty is active; used whenever given
-        if (self.lift_on or self.lit_on) and pin_x is None:
+        # the x pin: required when the lit penalty is active, and for lift-only unless the ceiling fixes the gauge; used
+        # whenever given
+        self.ceil = None
+        if ceiling and self.lift_on:
+            if not floor:
+                raise ValueError("the ceiling is registered together with the floor")
+            ch = self.c_hat.cpu().numpy().copy()                 # max(ĉ_g, max over g's kept partners ĉ_h), per channel
+            cw = ch.copy()
+            np.maximum.at(cw, self.gi_np, ch[self.hj_np])        # lift terms are directed both ways: every partner
+            self.ceil = torch.as_tensor(cw, dtype=dtype, device=dev) * torch.sqrt(self.Nr)[:, None]   # in c̃ units
+        if (self.lit_on or (self.lift_on and self.ceil is None)) and pin_x is None:
             raise ValueError("lift-only (λ_link > 0) and the lit penalty (λ_lit > 0) need pin_x (the first-pass means of a "
                              "and b): fixed absolute targets / levels are otherwise met by the near-free global offset")
         self.pin = None if pin_x is None else torch.as_tensor(np.asarray(pin_x, np.float64).reshape(2), dtype=dtype, device=dev)
@@ -267,6 +277,8 @@ class LinkProblem(PP.ParamProblem):
         ct_new = ct - tau * gc
         if self.floor is not None:
             ct_new = torch.maximum(ct_new, self.floor)
+        if self.ceil is not None:
+            ct_new = torch.minimum(ct_new, self.ceil)
         xb, cb = 2 * x_new - x, 2 * ct_new - ct
         zx, zy = self.K1(xb)
         yx = _prox_charb_conj(yx + sigma * zx, self.ax, sigma)
@@ -294,8 +306,13 @@ class LinkProblem(PP.ParamProblem):
         if self.floor is None:
             return ell
         s = torch.zeros((self.R, self.C), dtype=y2.dtype, device=y2.device).index_add_(0, self.lab, y2) + ell
-        at = ct <= self.floor + 1e-9 * (1 + self.floor.abs())
-        return ell - torch.where(at, torch.clamp(s, min=0), torch.zeros_like(s))
+        at = ct <= self.floor + BOUND_TOL * (1 + self.floor.abs())     # float32 iterates: rounding of c̃ ≈ c·√N_g
+        if self.ceil is None:
+            return ell - torch.where(at, torch.clamp(s, min=0), torch.zeros_like(s))
+        atc = ct >= self.ceil - BOUND_TOL * (1 + self.ceil.abs())  # at the ceiling: an upward excess (s + ℓ < 0) may stay
+        keep = torch.where(at & atc, s,                         # floor = ceiling (a fixed anchor): any excess may stay
+                           torch.where(at, torch.clamp(s, min=0), torch.where(atc, torch.clamp(s, max=0), torch.zeros_like(s))))
+        return ell - keep
 
     def h4_star(self, y4):
         c1 = self.c1(y4, self.alpha)
@@ -336,9 +353,11 @@ class LinkProblem(PP.ParamProblem):
             mx = float(sum(min_sum_zero(gx[k], x[k], BOX, mu_) for k in range(2)))
         else:
             mx = float((mins(gx, x, BOX, mu_) * self.free_mask).sum())
-        if self.floor is not None:                              # min over box ∩ {c̃ ≥ floor}
+        if self.floor is not None:                              # min over box ∩ {floor ≤ c̃ (≤ ceiling)}
             A = BOX * torch.sqrt(self.Nr)[:, None]
             lo_, hi_ = torch.maximum(-A - ct, self.floor - ct), A - ct
+            if self.ceil is not None:
+                hi_ = torch.minimum(hi_, self.ceil - ct)
             mc = float(torch.minimum(gc * lo_, gc * hi_).sum())
         else:
             mc = float(mins(gc, ct, BOX * torch.sqrt(self.Nr)[:, None], 0.0).sum())
@@ -441,7 +460,7 @@ def _step_impl(x, ct, yx, yy, y2, y4, y5, n, g3, ne, ge, idx, lab, isq, b, ax, a
         x_new = x_new + (pinv - (x_new * cm).sum((1, 2)) / npx)[:, None, None] * cm
     ct_new = ct - tau * gc
     if flo:
-        ct_new = torch.maximum(ct_new, cfl)
+        ct_new = torch.minimum(torch.maximum(ct_new, cfl[0]), cfl[1])
     xb, cb = 2 * x_new - x, 2 * ct_new - ct
     zx, zy = D(Lmap(xb))
     yx = PF.PD._prox_charb_conj(yx + sigma * zx, ax, sigma)
@@ -500,7 +519,7 @@ def padded_links(P: LinkProblem, dtype):
 
 def padded_extra(P: LinkProblem, n_padded, dtype, sig5):
     """The pin / floor / lit step data: the mask of real pixels (padding is never shifted; its x stays 0), the pin's
-    means (2,), the real pixel count, the floor (R_PAD, 3; −1e30 = none), u (3,), the per-pixel λ_lit map (0 on padding,
+    means (2,), the real pixel count, the floor and ceiling (2, R_PAD, 3; ∓1e30 = none), u (3,), the per-pixel λ_lit map (0 on padding,
     so padded duals stay 0) and σ₅."""
     Hp, Wp = n_padded.shape[1:]
     dev = n_padded.device
@@ -508,9 +527,11 @@ def padded_extra(P: LinkProblem, n_padded, dtype, sig5):
     cmask[:P.H, :P.W] = True
     pinv = (P.pin if P.pin is not None else torch.zeros(2, device=dev)).to(dtype)
     npx = torch.tensor(float(P.H * P.W), dtype=dtype, device=dev)
-    cfl = torch.full((R_PAD, 3), -1e30, dtype=dtype, device=dev)
+    cfl = torch.stack([torch.full((R_PAD, 3), -1e30, dtype=dtype, device=dev), torch.full((R_PAD, 3), 1e30, dtype=dtype, device=dev)])
     if P.floor is not None:
-        cfl[:P.R] = P.floor.to(dtype)
+        cfl[0, :P.R] = P.floor.to(dtype)
+    if P.ceil is not None:
+        cfl[1, :P.R] = P.ceil.to(dtype)
     litu = (P.lit_u if P.lit_u is not None else torch.zeros(3, device=dev)).to(dtype)
     lital = cmask.to(dtype) * (P.lam_lit if P.lit_on else 0.0)
     return cmask, pinv, npx, cfl, litu, lital, torch.tensor(float(sig5), dtype=dtype, device=dev)
@@ -528,7 +549,7 @@ def solve(Pf: LinkProblem, Pg: LinkProblem, s=0.25, tol=PF.PD.TOL, cap=PF.PD.CAP
     for k in ("form", "T", "lift_on", "lit_on"):
         if getattr(Pf, k) != getattr(Pg, k):
             raise ValueError(f"Pf and Pg differ in {k}")
-    if (Pf.pin is None) != (Pg.pin is None) or (Pf.floor is None) != (Pg.floor is None):
+    if (Pf.pin is None) != (Pg.pin is None) or (Pf.floor is None) != (Pg.floor is None) or (Pf.ceil is None) != (Pg.ceil is None):
         raise ValueError("Pf and Pg differ in the pin or the floor")
     sigma = s / math.sqrt(Pf.normK2)
     tau = 0.99 / (Pf.L_f / 2 + Pf.normK2 * sigma)

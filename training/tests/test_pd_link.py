@@ -26,6 +26,13 @@ Tolerances (stated before the tests were run):
       monotone in λ (grids 0 < λ₁ < … , both forms): the link penalty Σ w ρ does not increase (slack 1e-6 relative to
         its λ = 0 value); symmetric: no linked pair's anchor distance grows by more than 1e-3; lift-only: no group's
         anchor falls by more than 1e-3 plus the pin's compensation (as above) between consecutive λ.
+  - AMENDMENT 3 (after the GPU batch softlit12, 9bef755: the six pin + floor lift arms did not converge, gap 5–41):
+    lift-only is now the floor and the ceiling c_g ≤ max(ĉ_g, max over g's kept partners ĉ_h), with no pin (owner's
+    hypothesis: the pin forces a compensating rise that the floor pushes onto unbounded pixels). The lift-only tests
+    above run on this variant, tolerances unchanged (the pin compensation term is 0 without a pin). Added:
+      convergence: on two screening crops (tools/soft_link_crops.py windows: taiwei_cui_075, acharya_mrudula_113,
+        96 × 96, V2-frozen links), with ĉ from the crop's own λ = 0 solve (cap 20,000), lift-only at λ 1e-3 reaches a
+        relative gap ≤ G = 0.0374725623221707 within 20,000 iterations (Stage 1's settings).
 """
 
 import sys
@@ -91,7 +98,7 @@ def test_padded_step_equals_reference(form):
     R = len(np.unique(reg[el]))
     c_hat = np.random.default_rng(1).normal(0.0, 0.3, (R, 3))       # above the warm anchors: lift terms active
     P = PL.LinkProblem(lI, n, w, reg, el, Q, 0.3, 1e-2, 1e-3, pairs, 0.05, form=form, c_hat=c_hat, pin_x=[0.1, -0.2],
-                       floor=form == "lift")
+                       floor=form == "lift", ceiling=form == "lift")
     tau, sigma, lo, hi = PP.steps(P, 0.25)
     sig5 = P.sigma_lit(tau, sigma)
     y5 = torch.zeros((3, P.H, P.W), dtype=torch.float64)
@@ -102,7 +109,7 @@ def test_padded_step_equals_reference(form):
     Hp, Wp = data[0].shape[1:]
     sp = pad(*st[:5]) + (pad4(st[6]), torch.zeros((3, Hp, Wp), dtype=torch.float64))
     f = PL.step_fn(form, compile_step=False, pin=P.pin is not None, flo=P.floor is not None)
-    assert (P.floor is not None) == (form == "lift") and P.pin is not None
+    assert (P.floor is not None) == (P.ceil is not None) == (form == "lift") and P.pin is not None
     for _ in range(40):
         st = P.step(*st, tau, sigma, lo, hi, sig5)
         sp = f(*sp, *data, *ldata, *edata)
@@ -149,10 +156,10 @@ def load_crop():
 
 
 def solve_crop(cr, regions, pairs, lam, form="sym", c_hat=None, pin_x=None, dtype=torch.float64, cap=GAP_CAP, tol=GAP_TOL,
-               floor=False):
+               floor=False, ceiling=False):
     args = (cr["lI"].transpose(2, 0, 1), cr["n"].transpose(2, 0, 1), cr["w"], regions, cr["el"], Q, LAM, DELTA, ETA, pairs, lam)
-    Pf = PL.LinkProblem(*args, form=form, c_hat=c_hat, pin_x=pin_x, floor=floor, dtype=dtype)
-    Pg = PL.LinkProblem(*args, form=form, c_hat=c_hat, pin_x=pin_x, floor=floor)
+    Pf = PL.LinkProblem(*args, form=form, c_hat=c_hat, pin_x=pin_x, floor=floor, ceiling=ceiling, dtype=dtype)
+    Pg = PL.LinkProblem(*args, form=form, c_hat=c_hat, pin_x=pin_x, floor=floor, ceiling=ceiling)
     r = PL.solve(Pf, Pg, s=S_STEP, tol=tol, cap=cap, compile_step=False)
     x = r["x"].numpy()
     lL = x[0][..., None] * cr["n"] + x[1][..., None] * G3
@@ -215,7 +222,7 @@ def sym_path(crop, base):
 @pytest.fixture(scope="module")
 def lift_path(crop, base):
     c0, pin = base["c"], base["r"]["x"].numpy().mean((1, 2))
-    return [solve_crop(crop, crop["reg"], crop["pairs"], lam, "lift", c0, pin, floor=True) for lam in LIFT_GRID]
+    return [solve_crop(crop, crop["reg"], crop["pairs"], lam, "lift", c0, None, floor=True, ceiling=True) for lam in LIFT_GRID]
 
 
 def test_lift_needs_the_gauge_pin(crop):
@@ -250,3 +257,28 @@ def test_sym_monotone_in_lambda(sym_path):
     for a, b in zip(sym_path, sym_path[1:]):
         assert b["pen"] <= a["pen"] + 1e-6 * pen0
         assert (dist(b) - dist(a)).max() <= TOL_C
+
+
+# ---------------------------------------------------------------- convergence on two screening crops (amendment 3)
+G_STAGE1 = 0.0374725623221707
+
+
+@pytest.mark.parametrize("stem", ["taiwei_cui_075", "acharya_mrudula_113"])
+def test_lift_converges_on_screening_crops(stem):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import soft_link_crops as SC
+    from training import common as CM
+    if not (SC.PS / "runs" / SC.GPU_RUN / stem).exists():
+        pytest.skip("the softlit12 GPU solves are not available")
+    li = CM.loss_inputs(str(SC.PS / "bundles" / SC.BASE), stem)
+    pairs = np.load(SC.LINKS / f"{stem}.npz")["pairs"][:, :2].astype(np.int64)
+    _, y0, x0, _, _ = SC.pick_window(stem, li["regions"], li["eligible"], pairs)
+    Y, X = slice(y0, y0 + SC.WIN), slice(x0, x0 + SC.WIN)
+    K, IO, cfg = CM.grader_modules()
+    lI = IO.load_image(cfg, stem, path=CM.OUT / "phase7m" / "M" / "e2e_cfg3" / stem / "images" / f"{stem}.tif")["lI"][Y, X]
+    reg, el = li["regions"][Y, X], li["eligible"][Y, X]
+    pr = pairs[np.isin(pairs, np.unique(reg[el])).all(1)]
+    cr = dict(lI=lI, n=li["n"][Y, X], w=li["w"][Y, X], el=el)
+    base = solve_crop(cr, reg, pr, 0.0, cap=20000, tol=0.0)
+    p = solve_crop(cr, reg, pr, 1e-3, "lift", base["c"], None, cap=20000, tol=G_STAGE1, floor=True, ceiling=True)
+    assert p["r"]["gap"]["rel"] <= G_STAGE1

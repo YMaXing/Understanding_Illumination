@@ -81,16 +81,21 @@ SOFTLINK_SETS = {   # tag: (link set = group-map variant, base bundle id, hard-m
     "v2b": ("v2b_cand_c0.10_a200_g0.7", "d_soft_conf.g_none.r_cand", "d_soft_conf.g_none.r_v2b_cand_c0.10_a200_g0.7",
             "d_soft_conf.g_none.r_cand"),
 }
-SOFTLINK_FORMS = (("lift", 3e-4), ("lift", 1e-3), ("lift", 1e-2), ("sym", 1e-3))
+# (name label, pd_link form, λ_link). Lift-only is "liftfc": the floor c_g ≥ ĉ_g and the ceiling c_g ≤ max(ĉ_g, max over
+# kept partners ĉ_h), no pin (amendment after softlit12, 9bef755: the pin + floor lift arms did not converge). The six
+# "lift" (pin + floor) settings of 14781eb are retired; their 72 solves stay in their folders, flagged unconverged.
+SOFTLINK_FORMS = (("liftfc", "lift", 3e-4), ("liftfc", "lift", 1e-3), ("liftfc", "lift", 1e-2), ("sym", "sym", 1e-3))
+SOFTLINK_RETIRED = {f"sl_{t}_lift_l{l}" for t in ("v2f", "v2b") for l in ("3e-4", "1e-3", "1e-2")}
 SOFTLINK_MARGIN = 0.1
+CAP40K = ".cap40k"                                                  # the continuation rule: a cold re-run to cap 40,000
 
 
-def softlink_name(tag, form, lam):
-    return f"sl_{tag}_{form}_l{lam:.0e}".replace("e-0", "e-")
+def softlink_name(tag, label, lam):
+    return f"sl_{tag}_{label}_l{lam:.0e}".replace("e-0", "e-")
 
 
 def softlink_settings():
-    return {softlink_name(t, f, l): dict(tag=t, form=f, lam_link=l) for t in SOFTLINK_SETS for f, l in SOFTLINK_FORMS}
+    return {softlink_name(t, lb, l): dict(tag=t, form=f, lam_link=l) for t in SOFTLINK_SETS for lb, f, l in SOFTLINK_FORMS}
 
 
 def sha_file(p):
@@ -142,8 +147,8 @@ def check_softlink_arm(a, path):
         raise SystemExit(f"{path}: soft_link.setting {sl.get('setting')!r} is not a registered setting")
     lset, base, hard, targets = SOFTLINK_SETS[reg["tag"]]
     want = dict(form=reg["form"], lam_link=reg["lam_link"], margin=SOFTLINK_MARGIN, degree_scale=True, link_set=lset,
-                hard_merge_bundle_id=hard, targets_run=targets, floor=reg["form"] == "lift")
-    bad = {k: (sl.get(k), v) for k, v in want.items() if sl.get(k) != v}
+                hard_merge_bundle_id=hard, targets_run=targets, floor=reg["form"] == "lift", ceiling=reg["form"] == "lift")
+    bad = {k: (sl.get(k), v) for k, v in want.items() if sl.get(k, False if k == "ceiling" else None) != v}
     if bad:
         raise SystemExit(f"{path}: soft_link differs from the registered setting: {bad}")
     if a.get("bundle_id") != base or a["variant"] != "first" or a.get("geometry") is not None or a.get("solver"):
@@ -151,8 +156,11 @@ def check_softlink_arm(a, path):
     want_sfx = "." + sl["setting"]
     if a.get("lit") is not None:
         raise SystemExit(f"{path}: soft link and the lit penalty together are a later batch (owner), not registered")
-    if a.get("out_suffix") != want_sfx:
-        raise SystemExit(f"{path}: out_suffix must be {want_sfx!r}")
+    if a.get("out_suffix") == want_sfx + CAP40K:                     # the continuation: snap_at [20000], run with --cap 40000
+        if a.get("snap_at") != [20000]:
+            raise SystemExit(f"{path}: a {CAP40K} arm keeps its 20k iterate: snap_at [20000]")
+    elif a.get("out_suffix") != want_sfx or a.get("snap_at"):
+        raise SystemExit(f"{path}: out_suffix must be {want_sfx!r} (no snap_at), or {want_sfx + CAP40K!r} with snap_at [20000]")
     if not sl.get("links_manifest") or not sl.get("links_manifest_sha256"):
         raise SystemExit(f"{path}: the link-list manifest and its SHA-256 must be pinned")
     if not Path(sl["links_manifest"]).is_absolute():
@@ -248,14 +256,14 @@ def softlink_inputs(a, stem, regions, content_hash):
     prov = dict(links_manifest=str(mf), links_manifest_sha256=got, links_file=str(lf), links_file_sha256=want, pairs_key=key,
                 n_pairs_file=int(len(pairs)), hard_merge_bundle=str(hb), hard_merge_bundle_sha256=hsha)
     c_hat = pin_x = None
-    if sl["form"] == "lift":
+    if sl["form"] == "lift":                                       # targets and floor (and ceiling); the pin only without a ceiling
         d = RUNS / sl["targets_run"] / stem
         rec = json.loads((d / f"{stem}_optimum.json").read_text())
         if rec.get("status") != "completed" or rec.get("variant") != "first" or rec.get("content_hash") != content_hash:
             raise SystemExit(f"{d}: not a completed first-derivative solve of this bundle")
         zt = np.load(d / f"{stem}_optimum.npz")
         c_hat = zt["c"].astype(np.float64)
-        pin_x = zt["x"].astype(np.float64).mean((1, 2))                 # the gauge pin: the first-pass means of a and b
+        pin_x = None if sl.get("ceiling") else zt["x"].astype(np.float64).mean((1, 2))   # the pin (retired lift arms only)
         prov |= dict(pin_x=pin_x.tolist(), targets=str(d / f"{stem}_optimum.npz"), targets_sha256=sha_file(d / f"{stem}_optimum.npz"),
                      targets_it=rec["it"], targets_gap_rel=rec["gap_rel"])
     return pairs, c_hat, pin_x, prov
@@ -442,12 +450,19 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
     link_rec = None
     if a.get("soft_link") is not None or a.get("lit") is not None:       # pd_link.solve (soft link or the lit penalty)
         from training import pd_link as PL
-        if a.get("snap_at"):
-            raise SystemExit("snap_at is not supported with soft_link / lit")
+        want = set(a.get("snap_at") or ())   # the continuation rule's 20k iterate (soft-link .cap40k arms only)
+        if want and (a.get("soft_link") is None or want != {20000}):
+            raise SystemExit("snap_at: only [20000], on a soft-link .cap40k arm")
+        snap_x = {}
+
+        def cb(it, x64, c64):
+            if it in want:
+                snap_x[it] = (x64.float().cpu().numpy(), c64.float().cpu().numpy())
         sl = a.get("soft_link")
         if sl is not None:
             pairs, c_hat, pin_x, lprov = softlink_inputs(a, stem, li["regions"], prov["content_hash"])
-            kw = dict(form=sl["form"], c_hat=c_hat, pin_x=pin_x, margin=sl["margin"], degree_scale=sl["degree_scale"], floor=sl["floor"])
+            kw = dict(form=sl["form"], c_hat=c_hat, pin_x=pin_x, margin=sl["margin"], degree_scale=sl["degree_scale"], floor=sl["floor"],
+                      ceiling=sl.get("ceiling", False))
             lam_link = sl["lam_link"]
         else:
             pairs, lprov, kw, lam_link = np.zeros((0, 2), np.int64), None, {}, 0.0
@@ -458,7 +473,15 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
         kw |= dict(kind="an_bg", device="cuda")
         Pf = PL.LinkProblem(*args, pairs, lam_link, dtype=torch.float32, **kw)
         Pg = PL.LinkProblem(*args, pairs, lam_link, **kw)
-        r = PL.solve(Pf, Pg, s=S, tol=PD.TOL, cap=cap)
+        r = PL.solve(Pf, Pg, s=S, tol=PD.TOL, cap=cap, snap=cb if want else None)
+        if want:
+            dsn = Path(out_dir) / stem
+            dsn.mkdir(parents=True, exist_ok=True)
+            snaps_saved = {}
+            for it_s, (xs_, cs_) in snap_x.items():
+                fs = dsn / f"{stem}_it{it_s}.npz"
+                np.savez_compressed(fs, x=xs_, c=cs_)
+                snaps_saved[str(it_s)] = dict(path=str(fs), x_sha256=sha_arr(xs_))
         link_rec = dict(setting=sl["setting"] if sl else None, inputs=lprov, n_pairs_in=Pg.n_pairs_in, **r["link"])
         if cprov is not None:
             link_rec["lit"] = cprov | (r["lit"] or {})
@@ -756,15 +779,23 @@ def cmd_softlink_arms(a):
             if (s.get("form"), float(s.get("lam_link"))) != (r["form"], r["lam_link"]) or s.get("links_manifest_sha256") != links[r["tag"]][1]:
                 raise SystemExit(f"{a.flag}: {nm} differs from the registration or from --links")
         settings = {k: v for k, v in settings.items() if k in listed}
+    if a.settings:
+        bad = set(a.settings) - set(settings)
+        if bad:
+            raise SystemExit(f"not registered: {sorted(bad)}")
+        settings = {k: v for k, v in settings.items() if k in a.settings}
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     written = []
     for nm, r in settings.items():
         lset, base, hard, targets = SOFTLINK_SETS[r["tag"]]
-        arm = dict(bundle_id=base, variant="first", geometry=None, out_suffix="." + nm,
+        arm = dict(bundle_id=base, variant="first", geometry=None, out_suffix="." + nm + (CAP40K if a.cap40k else ""),
                    soft_link=dict(setting=nm, form=r["form"], lam_link=r["lam_link"], margin=SOFTLINK_MARGIN, degree_scale=True,
                                   link_set=lset, links_manifest=links[r["tag"]][0], links_manifest_sha256=links[r["tag"]][1],
-                                  pairs_key=a.pairs_key, hard_merge_bundle_id=hard, targets_run=targets, floor=r["form"] == "lift"))
+                                  pairs_key=a.pairs_key, hard_merge_bundle_id=hard, targets_run=targets, floor=r["form"] == "lift",
+                                  ceiling=r["form"] == "lift"))
+        if a.cap40k:
+            arm["snap_at"] = [20000]
         f = out / f"{base}{arm['out_suffix']}.json"
         txt = json.dumps(arm, indent=1) + "\n"
         if f.exists() and f.read_text() != txt:
@@ -814,7 +845,8 @@ def cmd_softlink_parity(a):
     K, IO, cfg = CM.grader_modules()
     lI = IO.load_image(cfg, a.stem, path=CANON_IMG / a.stem / "images" / f"{a.stem}.tif")["lI"]
     args = (lI.transpose(2, 0, 1), li["n"].transpose(2, 0, 1), li["w"], li["regions"], li["eligible"], Q, 1.0, DELTA, ETA, pairs, 0.0)
-    kw = dict(form=arm["soft_link"]["form"], c_hat=c_hat, floor=arm["soft_link"]["floor"], kind="an_bg", device="cuda")   # λ 0: no pin
+    kw = dict(form=arm["soft_link"]["form"], c_hat=c_hat, floor=arm["soft_link"]["floor"], ceiling=arm["soft_link"].get("ceiling", False),
+              kind="an_bg", device="cuda")                       # λ 0: no pin, no bounds
     Pf = PL.LinkProblem(*args, dtype=torch.float32, **kw)
     Pg = PL.LinkProblem(*args, **kw)
     r = PL.solve(Pf, Pg, s=S, tol=PD.TOL, cap=FROZEN_CAP)
@@ -1060,6 +1092,8 @@ def main():
     p.add_argument("--out-dir", required=True)
     p.add_argument("--flag", help="the pipeline study's hand-off listing the settings to write")
     p.add_argument("--pairs-key", default="pairs", help="the link-list array holding the label pairs")
+    p.add_argument("--settings", nargs="+", help="write only these registered settings")
+    p.add_argument("--cap40k", action="store_true", help="the continuation arms (<setting>.cap40k, snap_at [20000]; run --cap 40000)")
     p = sub.add_parser("softlink-parity")
     p.add_argument("--arm", required=True)
     p.add_argument("--imageset", default="screen12")

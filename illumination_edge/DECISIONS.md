@@ -10529,3 +10529,81 @@ confirmation.
   - lit12 (`--stage-kind weights`): the 6 runs against r_frozen.
   - The lift-only arms are flagged as unconverged.
   - Nothing adopted.
+
+## 2026-12-13: Lift-only soft link, CPU diagnosis of softlit12's non-convergence, and the re-registration: floor + ceiling replaces pin + floor (owner; DIAGNOSIS, then REGISTRATION before any re-run; no labelled metric read; branch soft-link)
+
+- **1. Where the blow-up pixels sit** (training/tools/soft_link_diag.py; training/outputs/soft_link/diag/blowup.json,
+  `4a55d7517ec500c2fd8e9ddb90efd1a24b927642eeb02169d10e3862b74d4261`).
+  - The data: the 72 lift solves against their bases, Δ = max over channels of |Δ log L|.
+  - **Pixels with Δ > 1** (2.46 M over the 72), with all pixels' shares beside:
+
+    | Category | Δ > 1 | All pixels |
+    |---|---|---|
+    | eligible | 75 % | 86 % |
+    | ineligible | 25 % | 14 % |
+    | band | 17 % | 10 % |
+    | sky | 7 % | 3 % |
+    | in unanchored regions | 3 % | 2 % |
+    | in anchored linked groups | 92 % | 82 % |
+
+  - **The 100 largest per run:** 76 % ineligible (61 % band), 11 % unanchored.
+  - **The extremes:** the largest values sit on ineligible pixels (up to 432). Eligible pixels reach 246, and some
+    images shift whole regions (amir_adnan_071: 99th percentile 21.8 ≈ max).
+  - So the blow-up is not only outside the anchored groups. Its extremes are pixels the material term does not hold.
+- **2. Divergence or certificate:**
+  - **Crops** (tools/soft_link_crops.py: taiwei_cui_075 [96:192, 544:640] and acharya_mrudula_113 [80:176, 352:448],
+    96 × 96, the windows with the most blow-up pixels and ≥ 6 kept linked regions; float64; ĉ and pin from the crop's
+    own λ = 0 solve; λ 1e-3): pin + floor converges.
+    - The objective falls monotonically; the gap is below G by 7,000 iterations (final 3.1e-4 and 8.7e-6).
+    - The crops do not reproduce the failure.
+  - **Full image** (tools/soft_link_fullimage.py, amir_adnan_005, the harness's inputs, float32 iterates as on the GPU,
+    8,000 iterations): pin + floor's P/N falls (0.0719 → 0.0597) while its gap rises (8.3 → 11.2) and max |Δ log L|
+    grows steadily (4.1 → 27.4).
+    - The objective does not rise, so the iteration does not diverge.
+    - **Mechanism:** the pin's multiplier μ is a uniform force on every pixel, nonzero whenever lifts need a net change
+      of L. Pixels without a material term and with near-zero smoothness weight (band, sky) have only η E against it,
+      so they head for x ≈ −μ/ke. The pinned problem's own solution is extreme there, and the solve approaches it
+      slowly.
+    - This is the owner's hypothesis in mechanism: the compensation lands where nothing holds L.
+- **3. Floor + ceiling (owner's variant), implemented:** c_g ≤ max(ĉ_g, max over g's kept partners ĉ_h), per
+  channel, with the floor c_g ≥ ĉ_g; no pin.
+  - A box on c̃ with an exact projection. An unlinked group, and the brightest member of its clique, has floor =
+    ceiling, a fixed anchor, which fixes the gauge without forcing compensation.
+  - **Two certificate fixes found on the way** (no change to the iteration):
+    - a fixed anchor may keep a net force of either sign in the y₂ repair. Without this the crops' gap stuck at 2.27
+      while their objective had converged;
+    - floor / ceiling contact is detected at 1e-6 relative, not 1e-9. Float32 c̃ (≈ c·√N_g, up to ~1e3) rounds at
+      ~6e-5; at 1e-9 the float32 gap plateaued at 1.57 while the float64 gap of the same iterates fell to 0.46.
+  - **Crops, λ 1e-3, float64:** below G by 6,000 / 7,000 iterations (final 1.2e-4 / 4.1e-5). The objective equals or
+    beats pin + floor's (P/N 0.11643 vs 0.11608; 0.07331 vs 0.07336). Max |Δ log L| 0.43 / 0.17 (pin + floor: 2.12 /
+    1.66).
+  - **Full images, float32 (as the GPU), λ 1e-3, 20,000 iterations:** no blow-up.
+    - amir_adnan_005: below G at 12,000; gap 0.0077 at 20k; max |Δ log L| 1.97.
+    - taiwei_cui_075: below G at 11,000; gap 0.0068 at 20k; max |Δ log L| 3.47 (99th percentile 3.34: a whole region
+      lifted, not drift).
+    - For comparison, the λ = 0 base on amir_adnan_005 had gaps 0.62 / 0.15 at 4,000 / 7,000; floor + ceiling had
+      0.58 / 0.15.
+- **4. Tests** (training/tests/test_pd_link.py, amendment 3 in its docstring; test_pd_lit.py unchanged):
+  - the lift-only tests now run on floor + ceiling with unchanged tolerances;
+  - added: convergence on the two screening crops at λ 1e-3 (gap ≤ G within 20,000) passes;
+  - full suite on the ceiling code before the tolerance fix: 24 / 24 (16 + 8). After the fix, the lift, convergence,
+    padded-step and prox tests were re-run: 12 / 12 pass.
+- **Re-registration:**
+  - The six lift-only settings are renamed sl_<set>_liftfc_l<λ>: floor + ceiling, no pin. Same λ (3e-4, 1e-3, 1e-2),
+    links, targets, margin 0.1 and 1/degree weights.
+  - The six retired settings sl_<set>_lift_l<λ> (pin + floor; 14781eb, approved 96f9db8) keep their 72 solves in
+    their folders, flagged unconverged and not to be scored as optima. The harness refuses their arm files.
+  - **The approvals:** this replaces the approved gauge pin for lift-only. The lit penalty keeps its pin; it converged
+    as in Stage 1. The approved floor stays, now with the ceiling.
+  - Symmetric settings unchanged.
+  - **Continuation rule** (owner correction 1, now supported for soft-link arms): any liftfc solve stopping above G is
+    re-run cold to cap 40,000 into runs/<base>.<setting>.cap40k/.
+    - Arm file <setting>.cap40k with snap_at [20000]; the 20k iterate is saved as <stem>_it20000.npz.
+    - Written by `softlink-arms --cap40k --settings …`; run with `--cap 40000`.
+    - The 20k solutions are kept.
+- **Outputs** (training/outputs/soft_link/; SHA-256 prefixes; not in git):
+  - crops/acharya_mrudula_113_lam0.001.json `6f7cbfe37ddd82f2a029` and taiwei_cui_075_lam0.001.json
+    `a3bdac273988cb64281d`. These hold the floor + ceiling reruns. The pin + floor crop figures above are from the
+    first run's logs, before the certificate fix; that run's JSON was overwritten.
+  - fullimage/amir_adnan_005_pin_floor_float32 `f533af722305cc06983b`, amir_adnan_005_floor_ceiling_float32 (20k)
+    `0e2fcb25e6d3a6433` and taiwei_cui_075_floor_ceiling_float32 (20k) `6f975287480affee0b8c`.
