@@ -14308,3 +14308,28 @@ separate held-out check, to be decided with Prof. Maxwell.
   - Solves stopping above G are continued to 40k, as before.
 - **Reporting order:** g and h may be graded as soon as this entry is committed. Their decision lines are final when
   written. The cue-against-control lines follow when the controls are solved.
+
+## 2026-12-13: Pipeline study, decisive-d dropped; check of d's confidence suppression inside the cone registered (owner; REGISTRATION, before any computation of the check; train only, analysis only, no solves; branch pipeline-study)
+
+- **Decisive-d dropped (owner):** the same-pair evidence from stored solves (64317e3) says these arms would lose on
+  train.
+  - d_dec_t0.6 and d_dec_t0.8 are not pinned, not built and not solved.
+  - Their code (pipeline_weight_decisive.py) and unpinned configurations stay in the tree as a record only.
+- **Check (owner):**
+  - **Category:** shadow and material pairs (eligible at τ\*, train 60) that d relaxes in [0.5, 0.9) because the
+    confidence factor weakened an edge inside the cone. That is strength checks item 2's "confidence suppression
+    (inside the cone)": the confidence factor has the larger shortfall, and θ ≤ 3.43°. It is 401 shadow pairs on train.
+  - **Runs:** eval/stage1_rerank60 (shared setup).
+  - **Per type:** count, and the failure rate under d, under configuration 3 and under c on the same pairs (stand-ins
+    for full relaxation). Beside them, the share of the category that each stand-in relaxes at ≥ 0.9.
+  - **Net of relaxing the category fully, per stand-in X:**
+    - ΔER_k = 100 × (failures under X − failures under d, over the category's type-k pairs) / all eligible type-k
+      pairs on the 60;
+    - net = −ΔS = −(ΔER_i + ΔER_m) / 2, in S points (shadow gain against material cost). Positive is better.
+    - The unhalved shadow gain −ΔER_i and material cost ΔER_m are reported beside.
+    - CI: paired image bootstrap, 2000, rng 0.
+  - **Rule:** the net is positive with the lower CI bound above −0.5, for **both** stand-ins. Then the rule and code
+    for an arm "d, no confidence suppression inside the cone" are written. Otherwise: report and stop.
+    - My reading: requiring both is the conservative choice. Configuration 3 has no confidence term; c has its own
+      (D0 4), so neither is a clean stand-in alone.
+- **Outputs:** eval/conf_cone/ (tables.md, results.json). Code: training/tools/conf_cone_check.py.
