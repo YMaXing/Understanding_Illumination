@@ -14475,3 +14475,38 @@ separate held-out check, to be decided with Prof. Maxwell.
   - Five arms; 137 new solves (d_lvl_g 17, d_lvl_h 60, d_ratio_lo08 60).
   - g and h are marked solved, with no new solves. d_lvl_g's 43 ungated images reuse runs/d_soft_conf.g_none.r_frozen.
   - The round 2 file is kept unchanged as ready/cue60_round2_ec77ee24.json (ec77ee24…).
+
+## 2026-12-13: Pipeline study, exploratory cues g and h on the 60 train images: neither passes; h is also blocked by the shadow mean-E tolerance (RESULT, train; decision lines final; under 4744a0e and 902d667; branch pipeline-study)
+
+- **Solves:** g 17 and h 60, all completed. Each stopped above G only on amir_adnan_096, which was continued to 40k
+  (gap 0.052 for both), as d_long.
+- **Runs:** link folders in the scratchpad.
+  - g_long: g's 17 gated solves (096 at 40k), plus arm d's solves on the 43 ungated images (R equal to d's by array).
+  - h_long: h's 60 (096 at 40k).
+  - The reference is d_long (losscheck60), against configuration 3's 20k snapshot.
+- **Eval:** pipeline_eval.py, stage cue60_gh, kind weights, --allow-mixed-cap (the 40k 096 solves, as losscheck60 and
+  Stage 6). Then cue_report.py for the registered extras.
+- **Decision lines (ΔS against d on the 60, paired 95% CI; final):**
+
+  | arm | ΔS vs d | ΔER_i | ΔER_m | blocked against configuration 3 | decision |
+  |---|---|---|---|---|---|
+  | g (d_ceil_a470) | −0.07 [−0.26, +0.14] | +0.31 [−0.21, +0.97] | −0.45 [−1.31, +0.22] | no | **fails** (CI spans 0) |
+  | h (d_cont_L20) | −0.06 [−0.55, +0.39] | +1.11 [+0.54, +1.73] | −1.23 [−1.99, −0.58] | mean E i | **fails** (CI spans 0; blocked) |
+
+- **Registered extras:**
+  - **g on its 17 gated images:** ΔS −0.31 [−0.69, +0.61] (ΔER_i +0.98, ΔER_m −1.61).
+  - **Without taiwei_cui_075:** g −0.08 [−0.26, +0.14]; h −0.04 [−0.56, +0.38].
+  - **Scopes:** g the42 −0.07, the38 +0.08; h the42 −0.08, the38 −0.08. All CIs span 0.
+  - **α terciles** (edges 5.09° and 7.27°):
+    - g: −0.28 [−0.65, +0.56] in the low tercile, and 0 in the others (no gated image there);
+    - h: −0.35 [−1.36, +0.33], −0.19 [−1.23, +0.70], +0.28 [−0.45, +1.04].
+  - **h's trade:** h trades shadow pairs for material pairs nearly one for one (ΔER_i +1.11, ΔER_m −1.23). Its
+    long-range error rises (+1.03 [+0.29, +1.91]) and its shadow mean E rises (+1.26 [+0.67, +1.93]).
+- **Exploratory val check:** neither arm passes its train rule, so neither enters ready/exploreval.json.
+- **Cue against control:** follows when d_lvl_g and d_lvl_h are solved (cue60.json, 288318c9).
+- **Outputs (eval/cue60_gh/, SHA-256):**
+  - results.json 47990d0a1b53a9c025fa943a4ed01d1ad3123410b35868bff2b730ee8c064629
+  - rows.json 798d0276150894bdc9470777c066208a48db9dbd9352f67f16cd0fcc09714a4f
+  - tables.md 033f580caea3ffb3392cfb80c3bd6e99d5d046771b5a3c6180b76c36586c6587
+  - cue_report.json 689ed0670f24e529039e2fbe142050948920c8d7d0bdacc9f9e46eb8d174572e
+  - cue_report.md 33c5b2118b45f65aa00aaa75879ab1de49168cb71d17dbf8cab8c24a27d36a13
