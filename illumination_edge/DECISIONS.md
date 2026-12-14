@@ -11978,3 +11978,40 @@ confirmation.
   - thin_mask_amir_adnan_023.png 8486302589af063cebf6779d7fbb3382c80e6d40caa0b800774e7ec61ce1e311
   - thin_mask_acharya_mrudula_079.png ddd69f75d5a20d80232e20863eeba0886a9a06c513bf9a207d5cb6243f418848
 - Val images only; no test-split image or result is read.
+
+## 2026-12-13: Results: texture share β, thin-shadow sensitivity (masks 868038d): removing the 023 handrail shadow and the 079 eave shadows from M moves the per-image differences by under 0.001 and no pooled CI (DIAGNOSTIC ONLY; val only; no registered number changed; branch report-assets)
+
+- **Run:** texture_share_thin.py compute (da3, one process). It reproduces the stored β (|Δ| < 1e-12) and the stored
+  pooled rows on val without 084 before changing anything. Outputs (<Project>/report_assets/texture_share/), SHA-256:
+  - thin_sensitivity.json 45c1ee2fbeff2e09d78df1f354458c35e67777d58dcfbb777ac7d2bd9977184c
+  - thin_sensitivity.md d2bfa0f7de2496a87ff9e845cafb1975fcff2d6f43897d511bb73eade443fcbb
+- **How much of each mask was in M** (coarse sc4 t90):
+  - **amir_adnan_023:** M at k 10 holds 529 of the mask's 16,451 px, 0.10 % of M. 527 of these are from the shadow
+    band (527 of its 4,181 px) and 2 from the rail. At k 5, 2,269 mask pixels are in M.
+  - **acharya_mrudula_079:** M at k 10 holds 1,591 of the mask's 13,276 px, 0.31 % of M. At k 5 the figure is 4,073.
+  - Most of both shadows is already outside M: in E_c or within its 10 px ring (023: 8,922 mask pixels in E_c;
+    079: 4,633).
+- **Per image** (β stored → minus mask; Δ = minus − stored for the difference):
+
+  | image | σ | cfg3 | d | c | d − cfg3 (Δ) | d − c (Δ) |
+  |---|---|---|---|---|---|---|
+  | amir_adnan_023 | 1 | 0.109 → 0.108 | 0.078 → 0.078 | 0.085 → 0.085 | −0.031 → −0.030 (+0.0006) | −0.007 → −0.007 (+0.0001) |
+  | amir_adnan_023 | 2 | 0.140 → 0.140 | 0.106 → 0.106 | 0.115 → 0.115 | −0.034 → −0.033 (+0.0005) | −0.008 → −0.008 (+0.0001) |
+  | amir_adnan_023 | 4 | 0.178 → 0.178 | 0.146 → 0.146 | 0.155 → 0.155 | −0.032 → −0.032 (+0.0006) | −0.009 → −0.009 (+0.0002) |
+  | acharya_mrudula_079 | 1 | 0.175 → 0.176 | 0.059 → 0.059 | 0.092 → 0.092 | −0.117 → −0.117 (−0.0006) | −0.033 → −0.033 (−0.0002) |
+  | acharya_mrudula_079 | 2 | 0.217 → 0.218 | 0.076 → 0.076 | 0.122 → 0.123 | −0.141 → −0.142 (−0.0008) | −0.046 → −0.047 (−0.0002) |
+  | acharya_mrudula_079 | 4 | 0.238 → 0.239 | 0.098 → 0.098 | 0.142 → 0.143 | −0.140 → −0.141 (−0.0007) | −0.044 → −0.045 (−0.0002) |
+
+  - The handrail shadow carried slightly more texture into configuration 3's L than into d's. Removing it narrows
+    d − cfg3 on 023 by about 0.0005.
+  - On 079 the removed eave-shadow pixels had a lower β than the rest, so the differences widen slightly.
+- **Pooled, val without 084** (19 images, only 023 and 079 changed; seed 20261213, the same index sets). At σ 2:
+  - d − cfg3: −0.079 [−0.120, −0.045], unchanged.
+  - c − cfg3: −0.047 [−0.070, −0.027] → −0.047 [−0.070, −0.026].
+  - d − c: −0.032 [−0.062, −0.013] → −0.032 [−0.062, −0.014].
+  - At σ 1 and σ 4 all three rows are unchanged at three decimals.
+  - No mean changes sign, and no CI crosses 0, at any σ.
+- **Reading:** the check is weak by construction. The masks remove 0.1–0.3 % of M because the coarse mask and its
+  10 px ring already exclude most of both shadows. So the primary readout is not driven by these two thin shadows.
+  This says nothing about thin shadows that the coarse mask keeps on other images.
+- Val images only; no test-split image or result was read.
