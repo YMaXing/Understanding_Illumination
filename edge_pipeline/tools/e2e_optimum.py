@@ -82,9 +82,11 @@ def sh(cmd, cwd, log):
 
 
 def guard(stem):
+    """The split guard: a test stem is refused unless the owner-approved narrow override admits it (sources.assert_allowed
+    via test_override; image-only; the admission installs the process's annotation refusal). DECISIONS 2026-12-13."""
     t = SRC.split_table()
     if stem in t and t[stem]["split"] == "test":
-        raise SystemExit(f"{stem} is in the network test split: refused")
+        SRC.assert_allowed(stem)
 
 
 def paths(W, stem, config):

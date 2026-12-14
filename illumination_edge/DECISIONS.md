@@ -14561,3 +14561,43 @@ separate held-out check, to be decided with Prof. Maxwell.
     admitted; annotation open, listdir and git show refused.
   - **The 20 test stems:** acharya_mrudula_016, 034, 063, 075; adke_neel_006, 007, 052; amir_adnan_006, 016, 026,
     044; baskar_akilan_052, 058; gade_surabhi_018, 022, 026, 035; taiwei_cui_092; visaria_keval_020, 042.
+
+## 2026-12-13: Pipeline study, test front end: chain mapped, GPU steps handed off (BUILD, step 1 of the test front end; image-only; branch pipeline-study)
+
+- **Chain (read from code; nothing under metrics/annotations was opened):** the five arms' test bundles need these, per
+  image:
+  1. the canonical e2e directory: isd, det, probe, geom, export, s1, v1bundle, rho, cscore and bundle. It goes under
+     codebase/training/outputs/phase7m/M/e2e_cfg3/<stem>, where every consumer looks.
+  2. step6 input links;
+  3. the frozen runner's masks;
+  4. Sobel caches k3, k7 and k9;
+  5. soft-step maps;
+  6. the label-free α estimate (shadow_isd est), which goes to a separate test file;
+  7. weight R files for a, c and d;
+  8. the region candidate's φ-sweep bundles: φ 1.5 below α 4.7° (cone masks plus a test copy of the cone
+     configuration), φ 3.43 above, both with depth bounds from the geometry file;
+  9. then pipeline_bundles.
+  - **GPU-only:** isd (ViT) and geom (Depth Anything 3 metric large + GeoCalib). Depth for the region candidate comes
+    from the geometry file; there is no separate depth run.
+  - **d + mix:** it reuses d's bundle. Its solve needs configuration 3's test 20k iterate first. The GPU tool's
+    variant_scale reads configuration 3's reference bundle and snapshot, which do not exist for test. This is handled
+    with ready/test.json.
+- **Patches, each logged when made.** P1 is made now: edge_pipeline/tools/e2e_optimum.py guard() calls
+  sources.assert_allowed. Test stems are refused as before without the token. Tested on acharya_mrudula_016 with the
+  probe stage only (scratchpad; output deleted): refused without the token, admitted with it.
+- **Patches still to make, for test stems only:** the outputs of the 80 stay byte-unchanged, and no shared file of the
+  80 is rewritten.
+  - export_fields' own test refusal;
+  - a test mode in pipeline_weights: arms a, c and d, no pair gate, a separate test manifest; register is never run for
+    test;
+  - confidence_sub's replica gates are recorded as None when the reference mask is absent;
+  - --stems and separate output files for sobel_base, soft_step_maps, shadow_isd est and the cone masks;
+  - test α, weights and sweep paths in pipeline_bundles and the region tools.
+- **Image record:** pipeline_study/manifests/test20_images.json, SHA-256
+  5b564b1e3aaa2d6b5e6d2070b3d4660e9fd7242af0c7374d429d2ea178f2bcd8: the 20 image SHA-256s, in place of the
+  annotation-based check. test20_stems.txt is 600a0954….
+- **GPU hand-off:** pipeline_study/handoff/test20_frontend_gpu.md, SHA-256
+  76bda05e687e02ab09d1a114b467093c1bbe8c48dad8ccf1c7d737b636a4dfe0.
+  - It runs isd and geom with CUDA, from codebase-pipeline with the token and --set e2e, into new per-image directories
+    only.
+  - On completion it writes manifests/test20_frontend_gpu.json.
