@@ -1,0 +1,28 @@
+{
+ "id": "d_soft_conf",
+ "arm": "d",
+ "params": {
+  "relax_rule": "soft_step_direct_times_one_minus_c_spread",
+  "soft_step": {
+   "source": "Phase 1b s_soft (edges/soft_step.py, unchanged)",
+   "maps": "illumination_edge/outputs/soft_step_conf/maps",
+   "key": "s_w0.1",
+   "w": 0.1,
+   "reading": "direct"
+  },
+  "confidence": {
+   "ridges": "fine_nms",
+   "norm": "capveto",
+   "D0": 3.0,
+   "s": 1.0,
+   "coarse": true,
+   "coarse_D0": 2.0,
+   "sd": 3
+  }
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/test20/weights/d_soft_conf/manifest.json",
+  "manifest_sha256": "7855f6bfa8d357b888e6f9144f3b5832ef927a95c51ceb414cd43f9f17eb120a",
+  "note": "test20 manifest (DECISIONS 2026-12-13, test front end); params identical to the registered configuration"
+ }
+}

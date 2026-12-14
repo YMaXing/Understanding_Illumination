@@ -1,0 +1,32 @@
+{
+ "id": "c_disc_conf",
+ "arm": "c",
+ "params": {
+  "relax_rule": "raw_step_band_times_one_minus_c_spread",
+  "source": {
+   "kind": "mask",
+   "name": "runner step_raw (no subtraction)",
+   "dir": "illumination_edge/outputs/cbase_p1/step6/inputs/raw",
+   "key": "illum"
+  },
+  "band": {
+   "kind": "fixed",
+   "r0": 2.0,
+   "sigma": 1.0
+  },
+  "confidence": {
+   "ridges": "fine_nms",
+   "norm": "capveto",
+   "D0": 4.0,
+   "s": 1.0,
+   "coarse": true,
+   "coarse_D0": 2.0,
+   "sd": 3
+  }
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/test20/weights/c_disc_conf/manifest.json",
+  "manifest_sha256": "5a1a9eb5359f8b1248cb33aec30cc253da6d78850dbb8a3f51ea779fab204c36",
+  "note": "test20 manifest (DECISIONS 2026-12-13, test front end); params identical to the registered configuration"
+ }
+}

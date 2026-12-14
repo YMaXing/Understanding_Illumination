@@ -1,0 +1,14 @@
+{
+ "id": "cone_phi1.5_h1.0",
+ "note": "material detector cone factor alpha = tan(phi); hysteresis, H29 skip, H35-SB and subtraction frozen (METRICS.md cone sweep)",
+ "params": {
+  "alpha": 0.02618592156918693
+ },
+ "reference": {
+  "kind": "registered cone-sweep masks",
+  "masks_dir": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-pipeline/edge_pipeline/outputs/test20/cone_sweep/masks/phi1.5_h1.0",
+  "manifest": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-pipeline/edge_pipeline/outputs/test20/cone_sweep/masks_sha256.txt",
+  "manifest_sha256": "ad0fe8db8d0a85ab0bdb655e7d78d3e66ee6493ea48f7c3fbb5365e3a064a371",
+  "note": "test20 cone masks (DECISIONS 2026-12-13, test front end); id and params identical"
+ }
+}

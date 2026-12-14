@@ -14998,3 +14998,40 @@ separate held-out check, to be decided with Prof. Maxwell.
   - If it triggers, c_ceil2 is registered, merged, exported, verified, pinned and built as c_ceil: 60 train + 20 val,
     with its own ready file. Otherwise it stays unbuilt.
 - Round 5 is not merged into pipeline-study until something from it is built.
+
+## 2026-12-13: Pipeline study, test front end complete: test bundles for configuration 3, c, d (+ mix) and the region candidate on the 20 test images (BUILD; image-only, no annotation read, nothing graded; under 9770ee4, c13f3b7, 4056dd9, ec1f789; branch pipeline-study)
+
+- **GPU steps (GPU session, CUDA):** isd and geom for the 20, 19:03–21:06. Record manifests/test20_frontend_gpu.json,
+  SHA-256 d586ce75572e78bfe043044a4cde0b8b1d9d076f5e2de93482134ee50a1ad597.
+  - All 80 recorded file hashes match the files.
+  - The GPU session confirmed that git diff a30414f..07d6c97 is empty for log_chromaticity/, geometry/, metrics/,
+    e2e_optimum.py and run.sh. So every image ran the same isd and geom code.
+- **CPU chain (test20_frontend.py with the token):** 23:26–23:57. The run was cut by a session restart during the
+  sweep; its partial output, in the test root only, was deleted and the sweep re-run from scratch.
+  - **e2e CPU stages:** 20 / 20, none failed. The export gate passes on 20 / 20.
+  - **Frozen runner, tifffile hashes and Sobel k3 / k7 / k9:** loader and ISD parity 20 / 20 on every check.
+  - **Soft-step maps and α:** 9 of the 20 have α < 4.70°, so φ 1.5; 11 have φ 3.43.
+  - **Weights a, c and d, with test manifests:** c 5a1a9eb5…, d 7855f6bf….
+    - Test configurations: configs/pipeline_study_test20/weights/c_disc_conf.json 9a455cc7…, d_soft_conf.json
+      a8a40d63…. Params are identical to the registered ones.
+    - a_cfg3's export gate passes on 20 / 20.
+  - **verify (the owner's label-free replacement of the pair gate): passes for a, c and d.** Every R reproduces from its
+    source maps in fresh processes, within R_TOL.
+  - **Cone masks:** φ 1.5 for the 9, with a test manifest and a test cone configuration (detector_configs/cone_phi1.5.json
+    aa49b726…, same id and params).
+  - **φ sweep:** export gate 20 / 20.
+  - **Depth-bounded region bundles,** then the pipeline-study bundles: **80 built** (4 bundle ids × 20).
+- **Ready flags (bundle availability only; the solve hand-off is ready/test.json on Monday):**
+  - a_cfg3.g_none.r_frozen__test20 017e34e2bd8e11c7da528e223394d9a6968de40b30c88a08ad7c0d0eddb5f5cf;
+  - c_disc_conf.g_none.r_frozen__test20 4b6cf7b9b6ab686ce13451f489cc7870c41fd41b95178c07e99fcf2988d93fb0;
+  - d_soft_conf.g_none.r_frozen__test20 2decbf7c22dfc0d2697f6d3123f90b5ec1bff178da83eda5236d6767716ed2e5 (also d + mix's
+    bundle);
+  - d_soft_conf.g_none.r_cand__test20 c0f430c10eb69c4298180c2adb9d957c5a4977d8669750c424784e5d93ab6f34.
+- **Reports** (edge_pipeline/outputs/test20/reports/, git-ignored; SHA-256 prefixes):
+  - e2e_cpu 65b7614c, links 6d80930d, runner bc230562, tifffile_hashes 3fb944ff, sobel e1b43095, softstep 62d2b531;
+  - alpha 46cf4d7d, weights 1887e373, verify 939d5bfc, cone 04827300, sweep 2555ca82, depth 3221c194, bundles beb9bd0b.
+- **Annotations and the 80:** no annotation access was refused, so none was attempted; the audit hook would have
+  stopped the run. No shared file of the 80 is newer than the chain's start.
+- **Next:** ready/test.json on Monday, after the pooled rule. Configuration 3's solves come first (ec1f789). The file
+  will also say how the GPU worktree enables the override and where the mix's scaling reads configuration 3's test
+  optimum.
