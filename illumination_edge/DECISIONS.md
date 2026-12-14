@@ -15226,3 +15226,45 @@ separate held-out check, to be decided with Prof. Maxwell.
     runs/c_ceil2.g_none.r_frozen.cap40k;
   - queued after whatever the GPU session has queued;
   - it states the −0.04 trigger and that the owner may cancel it before any solve.
+
+## 2026-12-14: Pipeline study, c_ceil2 cancelled (owner; not result-driven); re-run lift-only arms pinned; carry and today's timing (owner; REGISTRATION, before any grade of the lift-only re-run; branch pipeline-study)
+
+- **c_ceil2 cancelled (owner), before any solve:**
+  - **The owner's meaning:** "build it only if c_ceil improves on c" meant a real gain. The pooled −0.04 tie (CI
+    [−0.60, +0.55]; val without 084 +0.96) is not one. This corrects my reading in 5609a23.
+  - **Not result-driven:** nothing about c_ceil2 had been read, solved or graded. No runs/c_ceil2* folder existed at
+    08:36.
+  - **Files:** ready/cceil2.json (2966905a…) renamed to ready/cceil2.cancelled_owner.json. A note,
+    ready/cceil2_CANCELLED.json (077346e739e1c5fa829d38bde02ad970fa84c577206aecf64757be8f46979ec6), tells the GPU
+    session not to solve it.
+  - The 80 c_ceil2 bundles and its pinned manifest stay on disk unused. The wait for its solves is stopped.
+- **The re-run lift-only arms (soft-link a28b0fe; solved bb0a536, 00:52–02:05):**
+  - **Settings:** sl_<set>_liftfc_l<λ>, floor + ceiling, no gauge pin. Same λ (3e-4, 1e-3, 1e-2), links, targets,
+    margin 0.1 and 1/degree weights as 14781eb.
+  - **Change from 14781eb:** the lift-only gauge pin is replaced by an anchor ceiling. The six retired pin + floor arms
+    stay unscored, as excluded in 4fe9431.
+  - **Arm files** (SHA-256 prefixes, equal to the soft-link session's record):
+    - v2f l3e-4 da1c4844…, l1e-3 75b635d1…, l1e-2 f4ad2775…;
+    - v2b l3e-4 dbe004d0…, l1e-3 8b1141a3…, l1e-2 6d3e5d70…;
+    - continuation arms v2f l1e-3.cap40k 75e43f0d…, v2f l1e-2.cap40k 99e4611f…, v2b l1e-2.cap40k 7f11c9a7….
+  - **Solves:** 72 / 72. 7 stopped above G and were continued to 40k. One stays above G at 40k (v2f l1e-2,
+    acharya_mrudula_073: 0.053).
+  - **Scored with the 40k solution where one exists,** as every arm.
+- **Scoring on the 12 (as 4fe9431):** pipeline_eval, weights kind, against configuration 3's 20k snapshot.
+  - Each liftfc arm is reported against its base: v2f against d frozen, v2b against d cand.
+  - Each is also reported against frozen (d_soft_conf.g_none.r_frozen), which the carry judges.
+  - Without taiwei_cui_075 beside (information).
+- **The held carry (4fe9431) is decided with this scoring:**
+  - **Candidates:** the two symmetric arms (already scored, e4c8d10; neither eligible) and the six liftfc arms. The lit
+    arms are judged separately (all ineligible, e4c8d10).
+  - **Eligible:** long-range change < 0, ΔS ≤ +0.5 against frozen, not blocked.
+  - **Carried:** at most two across all exploratory arms, by lowest S. Ties go to the larger long-range gain, then
+    setting order.
+  - **If one carries (owner):** its setup for the 60 train and 20 val images, and its ready file, are written.
+    - A soft-link arm keeps its base bundle (d_soft_conf.g_none.r_frozen or r_cand, built for the 80). It needs its
+      link lists and targets on the other 68 images.
+    - Whatever is missing is reported before the ready file is written.
+- **Timing (owner):**
+  - **The pooled rule (196a811) at 18:00 today,** with whatever has complete pooled solves by then. Then the final
+    candidate is committed and ready/test.json written.
+  - **The test evaluation stays held** until Tuesday 9 AM or Prof. Maxwell's reply, whichever comes first.
