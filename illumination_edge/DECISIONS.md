@@ -12438,3 +12438,51 @@ confirmation.
 - **Part C:** not proposed. Its condition (d's handrail-shadow pairs move back into L with no new false links) is
   not met.
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Region-linking sizing, results (owner; INFORMATION ONLY; val; no solves; branch report-assets)
+
+- **Scope:** the 19 val images, i.e. the 20 with review CSVs minus taiwei_cui_084. Stored configuration 3, d and c
+  solves and the B2 outputs are only read.
+  - Nothing adopted: no method, METRICS.md or registered number changes. No test-split image or result was read.
+- **Runs:**
+  - Step 1, illumination_edge/report_assets/mt_sizing_link.py (edge_pipeline env, 3 min). It rebuilds each image's
+    configuration-3 run from read-only symlinks; all 19 bundle gates pass and the stored workdirs are unchanged.
+    It checks that cfg3, d and c share one set of regions and groups (r_frozen; no linking).
+  - Step 1 then forms the B2 linking test groups: regions_v5.ratio_link at ×1 / 1.5 / 2 / 3. On amir_adnan_023 and
+    adke_neel_083 these equal B1's groups.
+  - Step 1 also classes every m pair with labels.angle_classes (Study 1: folded QC angle ≤ 15° = lightness-like). The
+    pair geometry comes from the review CSV, since those are the only fields the function reads.
+  - Step 2, mt_sizing.py (metrics env, 1.5 min). The evaluator itself scores every pair (pair_metrics.measure_pred +
+    judge, τ 0.30, eligible = no exclusions, pass = pass_wide).
+  - Gate: the calls equal the review CSVs on every pair for all three arms (0 differences).
+- **Definitions:**
+  - Endpoint region = the majority configuration-3 region over the endpoint's (2r + 1) patch (evaluator geometry).
+  - Recall proxy, i and d_R pairs: for an eligible failing pair whose endpoints lie in different regions, offset =
+    level(A) − level(B) of the arm's log R per channel. Region B's log R is shifted by it and the pair re-scored.
+  - Level = the median or the 95th percentile over the region's pixels eroded by 0 / 3 / 6 px. An empty eroded
+    region counts as not passing.
+  - Precision proxy, m pairs whose endpoints lie in different regions: would ratio_link at ×k put the two regions in
+    one group? Arm-independent.
+- **Recall, totals over the 19 images** (failing i + d_R; cross-region; passing after offset removal for median e0 /
+  e3 / e6, p95 e0 / e3 / e6):
+  - cfg3: 127; 93; 60 / 61 / 57, 54 / 66 / 61.
+  - d: 155; 101; 57 / 53 / 50, 49 / 57 / 53.
+  - c: 138; 94; 54 / 53 / 48, 48 / 54 / 50.
+- **Calibration** (predicted − oracle gain on i + d_R; oracle from the B2 grades):
+  - amir_adnan_023, cfg3 (oracle +7 i + d_R, +9 all): +4 / +4 / +3, +1 / +6 / +5.
+  - amir_adnan_023, d (oracle +3, +4 all): +8 / +8 / +9, +6 / +8 / +8.
+  - adke_neel_083: the proxy predicts 0 in every cell for both arms. The oracle's i + d_R gain is 0 (cfg3 k0),
+    −1 (cfg3 k3, k6) and 0 (d). d's +3 at k0 / k3 comes entirely from m pairs, which the recall proxy does not cover.
+  - The proxy over-predicts on 023. For d it also counts the 8 handrail-shadow pairs, which no grouping fixed in B2.
+- **Precision, totals:** 358 cross-region m pairs, 164 of them lightness-like. Joined by the linking test
+  (lightness-like in brackets): ×1 12 (9), ×1.5 18 (14), ×2 24 (19), ×3 19 (14). The count is not monotone in k,
+  because the guard skips more unions as groups grow (as in B1).
+  - Per image, the joins concentrate in adke_neel_083 (6), acharya_mrudula_039 (3) and acharya_mrudula_079 (1–5).
+- **Outputs:** <Project>/report_assets/review/material_term/sizing/. pairs.csv, summary.json and summary.md are
+  also committed as copies in illumination_edge/report_assets/sizing/. SHA-256:
+  - pairs.csv a84ee3f798ca9c2cf9dcfdca257b7b689d1fa5d37dc1eaad89628ba2cbc49993
+  - summary.json 73525adcc3f4d2861bd66a629309ad3de492df19629d6f7363302d094fbd1c8e
+  - summary.md 17300b509f366011d2c3d5aee0f168fd69566e0e69b269fb4eeab0ec5e7f1148
+  - work/link.json 2a79fca30be56f6fc341dbb14199abaa440dbc6f11783e2310cc0b2b594abe49 (not committed; nor the link-group
+    npz files)
+- Val images only; no test-split image or result was read.
