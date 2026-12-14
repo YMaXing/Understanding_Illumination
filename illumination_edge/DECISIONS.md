@@ -14510,3 +14510,19 @@ separate held-out check, to be decided with Prof. Maxwell.
   - tables.md 033f580caea3ffb3392cfb80c3bd6e99d5d046771b5a3c6180b76c36586c6587
   - cue_report.json 689ed0670f24e529039e2fbe142050948920c8d7d0bdacc9f9e46eb8d174572e
   - cue_report.md 33c5b2118b45f65aa00aaa75879ab1de49168cb71d17dbf8cab8c24a27d36a13
+
+## 2026-12-13: Pipeline study, end-of-study protocol amendment: the test evaluation waits for the owner; test front end and solves proceed (owner; REGISTRATION, timing only; amends 196a811; branch pipeline-study)
+
+- **Unchanged (owner):** the test front end and the test solves proceed as planned, and no annotation is read.
+- **The single test evaluation waits until the owner says so.** That is after Prof. Maxwell replies to a val comparison
+  the owner is sending him, or Tuesday 9 AM, whichever comes first.
+- **A change to the final candidate,** if any, is registered before the evaluation.
+- **My reading of "proceed as planned":** it approves a narrow override of the test-split guard (Ruling 5, 2026-11-26;
+  training/common.py and edge_pipeline/sources.py), for the 20 test images only.
+  - **Scope:** an explicit opt-in flag, used only by the test front-end and bundle steps. It lets these stems through
+    image-only steps.
+  - **Still refused:** every annotation read, the export's pair gate, the annotation-based image-hash check, and every
+    grade.
+  - **GPU inference steps** (ISD network, geometry, depth) run with CUDA from this session, as the train/val caches did.
+    They are inference only, not optimisation. Solves stay with the GPU session.
+  - **Recorded:** each test input's SHA-256, and the image SHA-256s.
