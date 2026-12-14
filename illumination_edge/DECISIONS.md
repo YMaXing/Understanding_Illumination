@@ -15298,3 +15298,20 @@ separate held-out check, to be decided with Prof. Maxwell.
   - results.json f7a45ad52d2703b6f3517b74b036df5a0b80464987c0feee502681dc8c7a4ff8
   - rows.json 9409cac0a3f9fb22d36069d1f85df20b04bf85692e0c79469c55039b84317c75
   - tables.md 07cc0006a76fdacf1d69f5da66e6bce5e6b4d60402ee61cda08f58193d04ace3
+
+## 2026-12-14: Pipeline study, standing plan for a c_tex hand-off, with an 11:30 cutoff for the pooled rule (owner; REGISTRATION of the procedure, before any hand-off, build or grade; under 196a811 and 281aa4d; branch pipeline-study)
+
+- **State at this entry (08:46):** no c_tex hand-off. contour-on-d's latest commit is abf3e12 (round 5).
+- **If the contour session hands off c_tex by about 11:30** (the time of the hand-off commit on contour-on-d):
+  - **Registration first:** an entry that pins its definition, configuration, exporter and verify, with SHA-256s, as
+    c_ceil. It is an exploratory arm under the pooled rule.
+  - **Build, as c_ceil:** merge, export (all 80), verify against the contour session's maps on train, register, pin;
+    bundles c_tex.g_none.r_frozen (unless the hand-off names otherwise) for the 60 train and 20 val images.
+  - **ready/ctex.json:** 80 solves, Stage 1 first derivative, cap 20k, continued to 40k above G, so that it can be
+    solved and scored before 18:00.
+  - **Scoring when solved:** as c_ceil (95fef91). Against c and configuration 3, pooled 79 and per split, with the
+    ER_i / ER_m split, the partial-relaxation share, the headline errors and the guards.
+  - **It joins the 18:00 pooled rule only if its pooled solves are complete by then,** as for every arm (281aa4d).
+    pooled_rule.py gains its rows (eval/ctex_train, eval/ctex_val) before 18:00. Otherwise it is listed as incomplete.
+- **If it arrives later:** it is built and scored the same way, as exploratory and outside the pooled selection. It
+  does not change the final candidate.
