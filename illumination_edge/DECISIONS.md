@@ -15207,3 +15207,22 @@ separate held-out check, to be decided with Prof. Maxwell.
   information.
 - **The trigger was met by −0.04** (CI [−0.60, +0.55]; val without 084 +0.96). The owner may cancel ready/cceil2.json
   before any solve.
+
+## 2026-12-14: Pipeline study, c_ceil2 exported, verified, pinned and built on the 80; ready/cceil2.json written (BUILD / HAND-OFF; under 9d13bfa; branch pipeline-study)
+
+- **Merge:** contour-on-d abf3e12 (c47c3c8).
+  - DECISIONS sections are in time order; the line multiset equals ours plus theirs' new lines.
+  - The hand-off hashes match: c_ceil2.json 1c0c4042…, floor_run.py 3178efd5…, pipeline_weight_contour_d.py 1e26f508….
+  - c_floor_q1_m01 and c_floor_q1_m02 come in as configurations only. They are not exported (owner, 5609a23).
+- **Export:** all 80, label-free.
+- **Verify (train 60) against round 5:** R bit-equal and pair values exact (max |difference| 0). verify.json 949c49bb…
+  equals the contour session's.
+- **Pinned manifest:** c_ceil2 9edbea767777efb5391fc389dc1ae3bd4bad00da08a7a58e6153fa8343d14180.
+- **R against c:** equal on 1 of the 80 (train), different on 79. All 80 are solved.
+- **Bundles:** c_ceil2.g_none.r_frozen on the 80 (60 train + 20 val), manifest __all80
+  52fcd9c47c64d022cb732fa6b8074aa7fa3426da7b3eb87b00d964551b0476a8.
+- **ready/cceil2.json**, SHA-256 2966905ade71a212bd4f0f437ce9a046f5fa1626221bbe7e4979ebe42abb3b37:
+  - 80 solves, Stage 1 first derivative, cap 20k; solves above G are continued to 40k into
+    runs/c_ceil2.g_none.r_frozen.cap40k;
+  - queued after whatever the GPU session has queued;
+  - it states the −0.04 trigger and that the owner may cancel it before any solve.
