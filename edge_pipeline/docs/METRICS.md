@@ -7061,3 +7061,15 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - code arm id c_lvl. It is written only if c_ceil passes.
 - **Screen bar:** all-60 net > 0 as a point estimate, with the lower 95% CI bound above −0.5 points.
   - If it passes, the rule and code for bundle export are written (arm id c_ceil), and the round stops.
+
+### Hand-off: c_ceil and c_lvl (written after the round 4 results)
+
+- **Status:** c_ceil passed the screen (DECISIONS.md, round 4). Its level control c_lvl beats it at the same i loss.
+- **Arm c_ceil** (configuration c_ceil.json): R = 0 where R_b − R_f > 1e-6, else R_c, on every image. R_c is
+  c_disc_conf's registered R.
+- **Arm c_lvl** (c_lvl.json): w = w_c^p with p = 0.6521999335231207 on every image. As R: (1 − w_c^p) / 0.95.
+- **Code:** pipeline_weight_contour_d.py. Its round 2 functions took a base_arm parameter, which defaults to
+  d_soft_conf, so the d arms are unchanged; spot re-exports are bit-equal.
+  - The procedure is as in round 2's hand-off.
+  - **Verified on the 60 train images (local folder):** c_ceil's R equals round 4's map bit for bit, with pair values
+    exact. c_lvl's R equals control_R(R_c, p) bit for bit, and its pair values equal 1 − (1 − r_c)^p within 7.6e-8.

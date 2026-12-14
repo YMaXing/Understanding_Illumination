@@ -1,0 +1,30 @@
+{
+ "id": "c_ceil",
+ "arm": "c_ceil",
+ "params": {
+  "relax_rule": "c_with_ceiling_contour_removal",
+  "base_arm": "c_disc_conf",
+  "removal": "R = 0 where R_b - R_f > eps (b_disc_cand, f_cand_ceiling registered R), on every image",
+  "eps": 1e-06,
+  "alpha_gate_deg": null,
+  "inputs": {
+   "b_disc_cand": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/b_disc_cand/manifest.json",
+    "manifest_sha256": "1e2f0b2779b362358c8525cd87af2a9ee26c6a12740989ecf89a40da400bda29"
+   },
+   "c_disc_conf": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_disc_conf/manifest.json",
+    "manifest_sha256": "f67c214a317c5ee13e43bb2b2a83ab918d7bea0d4b6d4d249fd0505df425d4eb"
+   },
+   "f_cand_ceiling": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/f_cand_ceiling/manifest.json",
+    "manifest_sha256": "2185546ebf4467c706d932b1be9744d31d9f0f9f522b0aef0fa015582feb3b13"
+   }
+  },
+  "source": "METRICS.md 'Contour on d, round 4', item 2 (branch contour-on-d)"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_ceil/manifest.json",
+  "manifest_sha256": ""
+ }
+}

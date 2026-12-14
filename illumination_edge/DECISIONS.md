@@ -13635,3 +13635,66 @@ confirmation.
   `f904c03de7b6d612013edde1a634deb93079f827068a58d128672a0f90737715`, info.json
   `8558bad19ae9562fbca2975585640b75fbcf07c45b88d45eae03dd1f67f3a701`.
 - **Nothing adopted.**
+
+## 2026-12-13: Contour on d, round 4: configuration 3's val material failures are mostly the weight relaxing the edge (52 of 66), with the region merge alongside in 23; c + ceiling contour passes the screen (+2.90 [+0.74, +5.24]) but loses to its level control by 90 m pairs (−4.55 [−7.52, −1.24]) (RESULT; branch contour-on-d)
+
+- **Registration:** METRICS.md "Contour on d, round 4", committed 4d761bb before any computation of this round.
+  - Item 1 reads val as development (owner). Item 2 is train only. The test split was never read.
+- **Item 1, configuration 3's failing m pairs** (cfg3.batch20k, stage6 rows; fail at τ* 0.30):
+
+  | image | ER_m (fail / elig) | ceiling C calls | f removes on segment | same frozen group | relaxed cfg3 / c / d |
+  |---|---|---|---|---|---|
+  | acharya_mrudula_039 | 83% (25 / 30) | 6 | 13 | 17 | 25 / 25 / 25 |
+  | baskar_akilan_004 | 86% (12 / 14) | 0 | 0 | 2 | 10 / 10 / 7 |
+  | adke_neel_074 | 86% (6 / 7) | 0 | 1 | 2 | 4 / 4 / 4 |
+  | amir_adnan_023 | 79% (23 / 29) | 12 | 6 | 9 | 13 / 10 / 9 |
+  | **pooled** | | **18 of 66** | 20 | **30** | **52** / 49 / 45 |
+
+  - **Classes under configuration 3** (pooled): weight only 29, both 23, region only 7, neither 7.
+  - **The weight relaxing the edge dominates.** It is present in 52 of the 66 failures. The region merge acts alone in
+    7 and with the weight in 23.
+  - **acharya_mrudula_039 is the exception to "weight only":** every one of its 25 failing m pairs is relaxed, and 17 of
+    those lie in one frozen group. On 039 both act on most pairs, and fixing the weight alone would leave the merge.
+  - Under c and d the picture is the same: weight only 28 / 25, both 21 / 20, region only 9 / 10, neither 8 / 11.
+  - The ceiling contour calls 18 of the 66 edges, most of them on 023 (12) and 039 (6). It calls none on 004 or 074.
+  - **Checks:**
+    - the ceiling call recomputed from the mask equals the stored pair_calls column on every pair;
+    - the c R files match their manifest;
+    - a_cfg3's shaped R equals configuration 3's bundle w bit for bit on the four images.
+- **Item 2, c + ceiling contour (c_ceil) against c alone** (train, 60; c's pair values equal the pre-screen's exactly):
+
+  | row | caught m | lost i | net, points [95% CI] | AUC (c 0.8290) |
+  |---|---|---|---|---|
+  | **c_ceil, all 60** | 127 (6.41%) | 80 (3.52%) | **+2.90 [+0.74, +5.24]** | 0.8260, Δ −0.0030 [−0.0158, +0.0101] |
+  | the 42 / the 38 | 95 / 32 | 60 / 20 | +2.22 [−0.33, +5.08] / +4.56 [+0.49, +8.76] | |
+  | α low / mid / high | 53 / 29 / 45 | 25 / 36 / 19 | +6.58 / −0.61 / +3.20 | |
+  | level control c_lvl (w_c^0.6522), all 60 | **217** (10.96%) | 80 | **+7.44 [+4.87, +10.18]** | unchanged |
+
+  - **m false relaxation at c's i recall (94.1%):** c 52.8%, c_ceil 70.7%. The CI is n/a: in more than 5% of resamples,
+    c_ceil's i recall at any relaxation > 0 is below r0.
+  - **Bar: passes.**
+  - **The level control dominates c_ceil.** At the same 80 lost i it catches 90 more m pairs: arm − control −4.55
+    [−7.52, −1.24] points, net −4.55 [−7.67, −1.29]. c relaxes 1,051 of the 1,980 train m pairs (53%).
+  - **Reading:** a plain reduction of c's level gains more than the ceiling contour. c_ceil is not worth a GPU solve
+    ahead of c_lvl. This is information: the owner's bar is the screen.
+- **Hand-off (METRICS.md, round 4's hand-off section):**
+  - configurations: c_ceil.json `db506124f09da68f46b782725e228c7d78928c467319504bf98795e58d96532b`, c_lvl.json
+    `dcb910fc2b7514bf7f41ff876196c96717d83b343f0d887d28e5088b68a94182` (manifests unpinned);
+  - code: pipeline_weight_contour_d.py `0f3635090f00c7cf3d30797b60d51e239e8a12a765b0804a065ac401a68ccde6`, and
+    contour_on_d.py `9a2d71022a19326c9bc3234c8f509b7102ea18fe281c6e1154b113712dcdb0b3`.
+  - **Verify:** c_ceil is bit-equal on the 60 train images with exact pair values. c_lvl is bit-equal to control_R, with
+    pair values within 7.6e-8 of the analytic form. Its verify compares pair values with the analytic 1 − (1 − r_c)^p.
+    verify.json: c_ceil `bb1127cccb0dff3a262ae685411ed4ded00f11ca8e3be49a5fef1cf8c388b96c`, c_lvl
+    `8f05b4a206a7c78d75726237215f4a043ba3dab96d7ea68206ae58000aa8692d`.
+  - **The d arms after the base_arm refactor:** they verify unchanged, and spot re-exports (d_ceil_a470, d_lvl_g; 4
+    images, gated and not) are bit-equal.
+  - No val R map exported, no bundle built, and nothing written to codebase-pipeline or pipeline_study/.
+- **Outputs** (illumination_edge/outputs/contour_on_d/round4/, git-ignored; SHA-256):
+  - diag.json `97f8e55a844291c903f354707cd06438535e8ba04c5929cf9bad7c6b139b71cd`, diag_rows.json
+    `53c0ebe8f9a75862d48b805b52059cc38916437fd141b354b7e7b7e556fabacd`, diag.md
+    `46d02a30431382122a6391503fe130d721ea2ab0a9e163526312c93d54abbc44`;
+  - cceil.json `78625fb48e2ec9983f29f07624b5b70246376869d67b39b8a3bfd5d737039d3a`, cceil_rows.json
+    `778003788c8ed3817f70b9915233c6caaaecf810a015a937ddb49bb72352af3a`, cceil.md
+    `f537d163bfcc90df17ca0f53a60c71e35c3207b958e00b661b0c3edb0377f856`.
+  - The cceil table's "ΔAUC vs d" column header is the shared header. In that table it is the difference against c.
+- **Nothing adopted. Round stopped as registered.**

@@ -992,9 +992,192 @@ def tables3(out):
     return "\n".join(L)
 
 
+# ---------------------------------------------------------------- round 4 (METRICS.md "Contour on d, round 4")
+OUT4 = OUT / "round4"
+STAGE6 = PB.SHARED / "eval" / "stage6" / "rows.json"
+CMASK = CONTOUR / "illumination_edge" / "outputs" / "ceiling_contour" / "masks" / "C_w40_g0_v0.3_L10"
+CCALLS = CONTOUR / "illumination_edge" / "outputs" / "ceiling_contour"
+C_COL = [f"{k}_w{w}_g{g}_v{v}_L{L}" for k in "ABC" for w in (20, 40) for g in (0, 2) for v in (0.3, 0.5)
+         for L in (10, 20)].index("C_w40_g0_v0.3_L10")
+
+
+def patch_label(G, x, y, r):
+    H, W = G.shape
+    v = G[max(y - r, 0):min(y + r, H - 1) + 1, max(x - r, 0):min(x + r, W - 1) + 1].ravel()
+    u, c = np.unique(v, return_counts=True)
+    return int(u[np.argmax(c)])
+
+
+def diag_images():
+    st = PB.split_table()
+    rows = json.loads(STAGE6.read_text())["cfg3.batch20k"]
+    if any(st[s]["split"] != "val" for s in rows):
+        raise SystemExit("stage6 rows hold a non-val image")
+    rk = []
+    for s, rr in rows.items():
+        m = [q for q in rr if q["kind"] == "m" and q["el0.30"]]
+        f = [q for q in m if q["fail0.30"]]
+        rk.append((-len(f) / max(len(m), 1), -len(f), s, len(f), len(m)))
+    rk.sort()
+    top = [x for x in rk if x[2] != "acharya_mrudula_039"][:3]
+    return ["acharya_mrudula_039"] + [x[2] for x in top], {x[2]: dict(fail=x[3], eligible=x[4], ER_m=x[3] / max(x[4], 1)) for x in rk}, rows
+
+
+def diag():
+    stems, rates, grades = diag_images()
+    man = manifests()
+    at7 = at7_map()
+    stored = [json.loads(l) for l in open(CCALLS / "pair_rows.jsonl")]
+    calls = np.load(CCALLS / "pair_calls.npy")[:, C_COL]
+    stored_call = {(r["image"], r["id"]): bool(v) for r, v in zip(stored, calls)}
+    disc = np.zeros((5, 5), np.uint8)
+    yy, xx = np.mgrid[-2:3, -2:3]
+    disc[(yy * yy + xx * xx) <= 4] = 1
+    out, per = [], {}
+    for s in stems:
+        fail = [q for q in grades[s] if q["kind"] == "m" and q["el0.30"] and q["fail0.30"]]
+        R = {}
+        for a in ("a_cfg3", "c_disc_conf", "d_soft_conf", "b_disc_cand", "f_cand_ceiling"):
+            f = PB.OUTW / a / f"{s}.npz"
+            if a in man["arms"] and man["arms"][a][s] != sha(f):
+                raise SystemExit(f"{f}: not the registered R file")
+            R[a] = np.load(f)["R"]
+        rel = {a: 1.0 - WE.shape(R[a])[0].astype(np.float64) for a in ("a_cfg3", "c_disc_conf", "d_soft_conf")}
+        M = (R["b_disc_cand"].astype(np.float64) - R["f_cand_ceiling"].astype(np.float64)) > 1e-6
+        Cm = np.load(CMASK / f"{s}.npz")["C"].astype(bool)
+        Cd = cv2.dilate(Cm.astype(np.uint8), disc).astype(bool)
+        G = np.load(PB.SHARED / "bundles" / "a_cfg3.g_none.r_frozen" / f"{s}.npz")["group_ids"]
+        txt = subprocess.run(["git", "show", f"{SBR.TAG}:metrics/annotations/{s}.json"], cwd=SBR.ROOT, check=True,
+                             capture_output=True, text=True).stdout
+        P = {p["id"]: p for p in json.loads(txt)["pairs"]}
+        ones = np.ones(Cm.shape, bool)
+        for q in fail:
+            p = P[q["id"]]
+            b = MC.seg_hits(MT.qd(p), ones)
+            x = at7[(s, q["id"])]
+            la = patch_label(G, int(round(p["A"]["x"])), int(round(p["A"]["y"])), int(p["A"]["r"]))
+            lb = patch_label(G, int(round(p["B"]["x"])), int(round(p["B"]["y"])), int(p["B"]["r"]))
+            row = dict(image=s, id=q["id"], E=q["E"], ceiling_call=bool(Cd[x[0], x[1]]), stored_call=stored_call[(s, q["id"])],
+                       f_removes=bool(M[b[:, 0], b[:, 1]].any()), same_group=la == lb, groups=[la, lb],
+                       relax={a: float(v[b[:, 0], b[:, 1]].max()) for a, v in rel.items()})
+            out.append(row)
+
+    def cls(r, a):
+        w, g = r["relax"][a] >= RHO, r["same_group"]
+        return "both" if (w and g) else ("weight only" if w else ("region only" if g else "neither"))
+    CL = ("weight only", "region only", "both", "neither")
+    summ = {}
+    for a in ("a_cfg3", "c_disc_conf", "d_soft_conf"):
+        tab = {s: {k: sum(1 for r in out if r["image"] == s and cls(r, a) == k) for k in CL} for s in stems}
+        tab["pooled"] = {k: sum(1 for r in out if cls(r, a) == k) for k in CL}
+        summ[a] = tab
+    pooled = summ["a_cfg3"]["pooled"]
+    res = dict(images=stems, rates={s: rates[s] for s in stems}, n_failing=len(out),
+               ceiling_call_matches_stored=all(r["ceiling_call"] == r["stored_call"] for r in out),
+               ceiling_called=sum(r["ceiling_call"] for r in out), f_removes=sum(r["f_removes"] for r in out),
+               same_group=sum(r["same_group"] for r in out),
+               relaxed={a: sum(r["relax"][a] >= RHO for r in out) for a in ("a_cfg3", "c_disc_conf", "d_soft_conf")},
+               classes=summ, dominant=max(CL, key=lambda k: pooled[k]),
+               per_image={s: dict(n=sum(1 for r in out if r["image"] == s),
+                                  ceiling_called=sum(r["ceiling_call"] for r in out if r["image"] == s),
+                                  f_removes=sum(r["f_removes"] for r in out if r["image"] == s),
+                                  same_group=sum(r["same_group"] for r in out if r["image"] == s),
+                                  relaxed={a: sum(r["relax"][a] >= RHO for r in out if r["image"] == s)
+                                           for a in ("a_cfg3", "c_disc_conf", "d_soft_conf")}) for s in stems})
+    OUT4.mkdir(parents=True, exist_ok=True)
+    (OUT4 / "diag_rows.json").write_text(json.dumps(out, indent=1))
+    (OUT4 / "diag.json").write_text(json.dumps(res, indent=1))
+    L = ["# Round 4, item 1: configuration 3's failing material pairs on val (development)", "",
+         f"Ceiling call equals the stored pair_calls column on every pair: {res['ceiling_call_matches_stored']}.", "",
+         "| image | ER_m cfg3 (fail / elig) | failing m | ceiling C calls edge | f removes on segment | same frozen group | relaxed cfg3 | relaxed c | relaxed d |",
+         "|---|---|---|---|---|---|---|---|---|"]
+    for s in stems:
+        pi, rt = res["per_image"][s], rates[s]
+        L.append(f"| {s} | {100 * rt['ER_m']:.0f}% ({rt['fail']} / {rt['eligible']}) | {pi['n']} | {pi['ceiling_called']} | {pi['f_removes']} | "
+                 f"{pi['same_group']} | {pi['relaxed']['a_cfg3']} | {pi['relaxed']['c_disc_conf']} | {pi['relaxed']['d_soft_conf']} |")
+    L.append(f"| pooled | | {len(out)} | {res['ceiling_called']} | {res['f_removes']} | {res['same_group']} | "
+             f"{res['relaxed']['a_cfg3']} | {res['relaxed']['c_disc_conf']} | {res['relaxed']['d_soft_conf']} |")
+    L += ["", "Attribution (relaxed ≥ 0.5 by the named weight; same group on configuration 3's frozen groups):", "",
+          "| weight | image | weight only | region only | both | neither |", "|---|---|---|---|---|---|"]
+    for a in ("a_cfg3", "c_disc_conf", "d_soft_conf"):
+        for s in stems + ["pooled"]:
+            t = summ[a][s]
+            L.append(f"| {a} | {s} | {t['weight only']} | {t['region only']} | {t['both']} | {t['neither']} |")
+    L += ["", f"**Dominant under configuration 3 (pooled): {res['dominant']}.**", ""]
+    (OUT4 / "diag.md").write_text("\n".join(L))
+    print("\n".join(L))
+
+
+def cceil(workers):
+    man = manifests()
+    man["arms"]["c_disc_conf"] = {s: e["file_sha256"] for s, e in json.loads(
+        (C.CODEBASE / json.loads((PB.CFG_DIR / "weights" / "c_disc_conf.json").read_text())["reference"]["manifest"]).read_text())["images"].items()}
+    st = PB.split_table()
+    train = sorted(s for s, r in st.items() if r["split"] == "train")
+    if len(train) != 60:
+        raise SystemExit("train is not 60")
+    rows = []
+    for s in train:
+        R = {}
+        for a in ("b_disc_cand", "c_disc_conf", "f_cand_ceiling"):
+            f = PB.OUTW / a / f"{s}.npz"
+            if man["arms"][a][s] != sha(f):
+                raise SystemExit(f"{f}: not the registered R file")
+            R[a] = np.load(f)["R"]
+        Rc = R["c_disc_conf"]
+        M = (R["b_disc_cand"].astype(np.float64) - R["f_cand_ceiling"].astype(np.float64)) > 1e-6
+        rc = 1.0 - WE.shape(Rc)[0].astype(np.float64)
+        rcf = 1.0 - WE.shape(np.where(M, np.float32(0), Rc).astype(Rc.dtype))[0].astype(np.float64)
+        txt = subprocess.run(["git", "show", f"{SBR.TAG}:metrics/annotations/{s}.json"], cwd=SBR.ROOT, check=True,
+                             capture_output=True, text=True).stdout
+        ones = np.ones(Rc.shape, bool)
+        for p in json.loads(txt)["pairs"]:
+            if p["type"] not in TYPES:
+                continue
+            b = MC.seg_hits(MT.qd(p), ones)
+            rows.append(dict(image=s, id=p["id"], type=p["type"], d=float(rc[b[:, 0], b[:, 1]].max()),
+                             cf=float(rcf[b[:, 0], b[:, 1]].max()), _Rc=None))
+    # check c against the pre-screen
+    meta = json.loads((PRESCREEN / "pair_meta.json").read_text())
+    pv = np.load(PRESCREEN / "pair_values.npz")["c_disc_conf__none"]
+    ref = {(m["image"], m["id"]): float(v) for m, v in zip(meta, pv)}
+    chk = max(abs(q["d"] - ref[(q["image"], q["id"])]) for q in rows)
+    if chk > 1e-6:
+        raise SystemExit(f"c pair values differ from the pre-screen: {chk}")
+    k = sum(1 for q in rows if q["type"] == "i" and q["d"] >= RHO and q["cf"] < RHO)
+    P = choose_p(np.array([q["d"] for q in rows if q["type"] == "i" and q["d"] >= RHO]), k)
+    for q in rows:
+        q.pop("_Rc")
+        q["ctl"] = 1.0 - (1.0 - q["d"]) ** P["p"]           # pair readout of w_c^p (monotone in w; checked in round 3)
+    sc = scopes_of(train)
+    va = [q["cf"] for q in rows]
+    vc = [q["ctl"] for q in rows]
+    out = dict(check_c_vs_prescreen=chk, p=P, arm={k_: compare(rows, st_, va) for k_, st_ in sc.items()},
+               control={k_: compare(rows, st_, vc) for k_, st_ in sc.items()}, paired=paired(rows, train, va, vc))
+    lost_c = sum(1 for q in rows if q["type"] == "i" and q["d"] >= RHO and q["ctl"] < RHO)
+    out["control_lost_i"] = lost_c
+    out["bar"] = dict(setting="c_ceil", **bar(out["arm"]["train"]))
+    OUT4.mkdir(parents=True, exist_ok=True)
+    (OUT4 / "cceil_rows.json").write_text(json.dumps(rows))
+    (OUT4 / "cceil.json").write_text(json.dumps(out, indent=1, default=float))
+    L = ["# Round 4, item 2: c + ceiling contour against c alone (train, 60)", "",
+         f"c vs pre-screen max |diff| {chk:.1e}. Level control w_c^p: k = {P['k']} lost i, τ = {P['tau']:.4f}, p = {P['p']:.4f} "
+         f"(control loses {lost_c} i)" + (f"; {P['note']}" if P["note"] else "") + ".", ""] + HDR2
+    for k_ in sc:
+        L.append(row2(f"c_ceil: {'all 60' if k_ == 'train' else k_}", out["arm"][k_]))
+    for k_ in sc:
+        L.append(row2(f"control c_lvl: {'all 60' if k_ == 'train' else k_}", out["control"][k_]))
+    d_ = out["paired"]
+    b = out["bar"]
+    L += ["", f"Arm − control (all 60): caught m {d_['caught_m_count']:+d}, {fmt(d_['caught_m'], 2)} points; net {fmt(d_['net'], 2)}.", "",
+          f"**Bar (all 60):** net {100 * b['net']:+.2f} [{100 * b['ci'][0]:+.2f}, {100 * b['ci'][1]:+.2f}] → {'PASSES' if b['passed'] else 'FAILS'}.", ""]
+    (OUT4 / "cceil.md").write_text("\n".join(L))
+    print("\n".join(L))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("run", "test", "round2", "round3"))
+    ap.add_argument("cmd", choices=("run", "test", "round2", "round3", "diag", "cceil"))
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
     if a.cmd == "run":
@@ -1003,6 +1186,10 @@ def main():
         round2(a.workers)
     elif a.cmd == "round3":
         round3(a.workers)
+    elif a.cmd == "diag":
+        diag()
+    elif a.cmd == "cceil":
+        cceil(a.workers)
     else:
         res = json.loads((OUT / "results.json").read_text())
         if not res["task2_sizing"]["bar"]["passed"]:

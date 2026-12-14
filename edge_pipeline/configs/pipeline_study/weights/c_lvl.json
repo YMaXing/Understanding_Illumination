@@ -1,0 +1,23 @@
+{
+ "id": "c_lvl",
+ "arm": "c_lvl",
+ "params": {
+  "relax_rule": "c_level_control",
+  "base_arm": "c_disc_conf",
+  "rule": "w = w_c^p on every image (R = (1 - w_c^p) / 0.95, float64 -> float32)",
+  "p": 0.6521999335231207,
+  "alpha_gate_deg": null,
+  "matched_to": "c_ceil: 80 lost i on the 60 train images",
+  "inputs": {
+   "c_disc_conf": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_disc_conf/manifest.json",
+    "manifest_sha256": "f67c214a317c5ee13e43bb2b2a83ab918d7bea0d4b6d4d249fd0505df425d4eb"
+   }
+  },
+  "source": "METRICS.md 'Contour on d, round 4', item 2 (branch contour-on-d)"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_lvl/manifest.json",
+  "manifest_sha256": ""
+ }
+}
