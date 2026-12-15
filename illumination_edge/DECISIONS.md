@@ -16992,3 +16992,36 @@ Paired differences [95 % image-bootstrap CI]:
       it is within 3.4e-7 relative.
     - The driver stops before the mix unless configuration 3 has all 20.
   - Expected done about 15:20–15:30. The candidate's test solves come only from ready/test_winner.json.
+
+## 2026-12-15: Pipeline study, e's test path for e_step_r05_k08 (owner's go, about 14:10; REGISTRATION, before any of this code runs on a test image; under 027b12f; branch pipeline-study)
+
+- **Owner:** "Yes, build and validate e's test path, so e_step_r05_k08 can be tested if it wins."
+- **What e_step_r05_k08's test R needs** (d023760's inventory):
+  - R = step(R_e), with R_e = m · cos^460(θ) · (1 − exp(−d² / 18)).
+  - d is the distance to the thin-veto mask veto_w8_stageA m1. That mask is built from material_variants tol4_cap m1,
+    which the test root lacks.
+- **The test path (test20_cfuse.py, new command veto plus an e_step branch in _R).** Image-only under the token,
+  everything under the test root:
+  1. **tol4_cap from the images:** thin_veto.run_pair (material_trace.pipeline, image-only, then its capped pass) on
+     the step6 inputs. m1 = the capped pass's m1; illum = raw minus the 4 px band around m1 (the identity masks_one
+     checks as "base").
+     - Written to <test root>/material_variants/masks/tol4_cap/<stem>.npz.
+  2. **The thin-veto masks:** thin_veto.masks_one (stem, stage A), the registered function unchanged. Its globals MV
+     and OUT point to the test root.
+     - Its own gates must pass: base; stage_cap_m1 (run_pair's capped m1 equals the tol4_cap m1); stage_frozen_m1 (the
+       uncapped m1 equals the test runner's h29_h35sb material).
+     - The roots it reads (step6 inputs and runner, the Sobel caches, the colour model) are the test front end's, via
+       test20_frontend.setup_ie.
+  3. **R_e:** pipeline_weights.R_e with e_sobel_cont's registered parameters. Only the material directory points to
+     the test root's veto_w8_stageA, and its relax self-check must hold.
+  4. **The step:** pipeline_weight_cstep.step at r0 0.5, k 8 (bit-checked against e_step_r05_k08 in c85e707).
+  5. Export, verify and bundles as for the other candidates.
+- **Nothing of the 80 is read for a test image:** no material_variants file, no stored thin-veto mask, no
+  annotation. thin_veto's labelled parts (trace, eval) are not called. The audit hook refuses any annotation read.
+- **Validation before any test use** (validation mode on train taiwei_cui_070; its validation root from the front-end
+  validation; no token):
+  - with TEST20_NO_CAP_REFERENCE=1, so the real material_variants masks are unreachable during the run;
+  - the derived tol4_cap m1 and illum equal the stored material_variants tol4_cap file;
+  - the veto_w8_stageA m1 and illum equal the stored thin_veto mask;
+  - e_step_r05_k08's R equals its registered R, and verify passes.
+  - All bit for bit. Any difference stops the build, and it is reported.
