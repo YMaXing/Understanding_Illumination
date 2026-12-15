@@ -16534,3 +16534,11 @@ rule.
 - **After the test solves land (11b2899: the hold is superseded):** one evaluation with test_look.py (81660a2). Primary:
   c_fuse_q02 against configuration 3, confirmed if ΔS < 0 with the CI excluding 0. Secondary under Holm: d against c
   (S); d + mix against d (S); region candidate against d (long-range error, and S). Guards beside. Then commit and stop.
+- **Appended: ready/test.json as written** at 01:12, SHA-256 d599ea4d2bfd6c571f4602c141b9ee1d348aa889040d5e1d1ec3dac77bd9adb6.
+  - Six arms in the order above, on the 20 test stems of manifests/test20_stems.txt (they match split100.json's test
+    split).
+  - The four fixed arms' manifests match their test20 flags: configuration 3 017e34e2…, c 4b6cf7b9…, d (also d + mix)
+    2decbf7c…, region candidate c0f430c1….
+  - c_fuse_q02's manifest hash is null until its bundles are built; its entry is marked pending.
+  - The GPU session asks the owner directly for the go before any test solve. A plan relayed from this session is not
+    the owner's go.
