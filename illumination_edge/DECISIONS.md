@@ -17025,3 +17025,99 @@ Paired differences [95 % image-bootstrap CI]:
   - the veto_w8_stageA m1 and illum equal the stored thin_veto mask;
   - e_step_r05_k08's R equals its registered R, and verify passes.
   - All bit for bit. Any difference stops the build, and it is reported.
+
+## 2026-12-15: Pipeline study, e's test path: validation stopped by the registered bit-for-bit rule (R within 1.2e-7, not equal); the masks match exactly; the cause is e's own recompute, not the test path; no test image processed (RESULT of the 405402b validation; owner decides; branch pipeline-study)
+
+- **Code:** illumination_edge/test20_estep.py, SHA-256 726ef0e24309b3a2beb31f4dd2b6cb3be1d8c69b56bc9bc1fe65d00b7773d841.
+  It is a separate script, so that test20_cfuse.py stays unchanged while its test chains run. It has commands veto,
+  export, verify, bundles and validate, as 405402b registers.
+- **Validation (train taiwei_cui_070, validation root test20_validate_070, no token, TEST20_NO_CAP_REFERENCE=1;
+  13:54–13:56):**
+  - **Derived tol4_cap:** m1 and illum both bit-identical to the stored material_variants file.
+  - **veto_w8_stageA:** m1 and illum both bit-identical to the stored thin_veto mask. thin_veto.masks_one's own gates
+    passed (base, stage_cap_m1, stage_frozen_m1).
+  - **e_step_r05_k08's R:** not bit-identical. Max |difference| 1.19e-7, on 153 of 785,664 pixels. Within R_TOL 1e-6.
+    Verify (against the exported file) passes.
+  - Reports (SHA-256 prefixes): veto_estep 159013b5, export a5ffb4d8, verify 893387f5, validate 6da0c18e.
+- **Diagnosis (train roots, the same image):**
+  - pipeline_weights.R_e recomputed fresh differs from e_sobel_cont's registered R file by up to 5.96e-8. That is the
+    difference 888b9a8 recorded at e_step's registration ("e recomputed max |ΔR| 6.0e-8"), a property of e's
+    registered file that predates this path.
+  - The step of e's registered R equals e_step_r05_k08's registered R exactly. The step of the fresh R_e equals the
+    validation R exactly.
+  - **So the test path reproduces the train-side computation bit for bit.** The 1.2e-7 comes from e's registered R
+    file not being bit-reproducible by R_e. On a test image there is no registered e file: e is always computed fresh,
+    as the 80's registered gate accepts (within 1e-6).
+- **As registered, the build stops here, and it is reported.** No test image went through test20_estep.py. Whether to
+  accept "bit-identical to the fresh train-side computation, within 1.2e-7 of the registered file" is the owner's call.
+  - **It matters only if e_step_r05_k08 can win.** In the step4 result below it is blocked by mean E i on the pooled
+    79.
+
+## 2026-12-15: Pipeline study, the four step arms at the optimum (pooled 79 and per split): c_fuse_q02_step and c_fcomb_q02_step pass every guard and lower S against c and against their bases; e_step_r05_k08 and c_fcomb_q05_step are blocked by mean E i (RESULT; development; under 9a6d23a and 027b12f; branch pipeline-study)
+
+- **Solves (GPU session, ready/estep_val.json 3bedc642 and ready/step4.json ca0369e0):** 80 / 80 per arm, failed 0;
+  done 13:35.
+  - Above G at 20k, all continued to 40k: e_step_r05_k08 4 (094, 026, 096, 005); each c-based step arm 5 (094, 026,
+    096, 005, 018).
+  - Still above G at 40k, checked here: 094 and 096 for all four (0.051–0.054), as for every arm. The GPU session's
+    summary listed only 094 for e_step; 096 is 0.0518.
+- **Eval:** as c_fcomb (771faa6). Stages step4_train and step4_val (weights; --allow-mixed-cap; 40k where continued),
+  pooled with cceil_pool.py --prefix step4. The bases (e as in the rule: train 20k, val info.e_long; c_fuse_q02,
+  c_fcomb_q02, c_fcomb_q05) are in the same tables, with --vs for the step-arm-against-base pairs.
+  - The bases' rows reproduce their stored pooled S exactly (33.52, 33.62, 33.46, 33.22).
+  - pair_relax.json was recomputed with the same SHA-256 as the first pass of 13:36 (c8c3cb35…).
+- **S:**
+
+  | scope | configuration 3 | c | e_step_r05_k08 | c_fuse_q02_step | c_fcomb_q02_step | c_fcomb_q05_step |
+  |---|---|---|---|---|---|---|
+  | pooled 79 | 36.39 | 34.04 | 33.09 (blocked: mean E i) | **33.24** | **33.25** | 33.02 (blocked: mean E i) |
+  | train 60 | 36.84 | 33.94 | 32.77 | 33.27 | 33.29 | 32.99 |
+  | val without 084 | 34.34 | 34.18 | 34.20 | 32.85 | 32.74 | 32.92 |
+  | val 20 (084 beside) | 35.27 | 34.99 | 35.60 | 33.87 | 33.69 | 33.83 |
+
+  - Bases, pooled 79: e 33.52, c_fuse_q02 33.62, c_fcomb_q02 33.46 (blocked), c_fcomb_q05 33.22 (blocked).
+- **Paired ΔS** (points, 95% CI):
+
+  | pair | pooled 79 | train 60 | val without 084 |
+  |---|---|---|---|
+  | e_step_r05_k08 − c | −0.95 [−2.22, +0.29] | −1.17 [−2.61, +0.21] | +0.02 [−2.30, +2.70] |
+  | c_fuse_q02_step − c | **−0.80 [−1.50, −0.09]** | −0.67 [−1.44, +0.17] | −1.33 [−2.83, +0.20] |
+  | c_fcomb_q02_step − c | **−0.79 [−1.44, −0.11]** | −0.65 [−1.40, +0.10] | **−1.44 [−2.80, −0.06]** |
+  | c_fcomb_q05_step − c | **−1.02 [−1.68, −0.39]** | −0.95 [−1.65, −0.25] | −1.26 [−2.76, +0.27] |
+  | each against configuration 3 (pooled 79) | e_step −3.30 [−5.17, −1.46]; c_fuse_q02_step −3.15 [−4.61, −1.78]; c_fcomb_q02_step −3.14 [−4.57, −1.86]; c_fcomb_q05_step −3.37 [−4.79, −2.02] | | |
+  | e_step_r05_k08 − e | −0.43 [−0.91, +0.07] | −0.41 [−0.97, +0.11] | −0.54 [−1.54, +0.36] |
+  | c_fuse_q02_step − c_fuse_q02 | −0.38 [−0.79, +0.05] | −0.36 [−0.78, +0.07] | −0.53 [−1.77, +0.55] |
+  | c_fcomb_q02_step − c_fcomb_q02 | −0.21 [−0.64, +0.23] | −0.09 [−0.56, +0.36] | −0.76 [−1.87, +0.10] |
+  | c_fcomb_q05_step − c_fcomb_q05 | −0.19 [−0.66, +0.26] | −0.10 [−0.58, +0.40] | −0.55 [−1.72, +0.58] |
+
+  - **Where the step's gain comes from:** shadow pairs. c_fuse_q02_step − c_fuse_q02 ΔER_i −0.81 [−1.46, −0.12] and
+    ΔER_m +0.05 (pooled). For e_step − e, ΔER_i −0.55 and ΔER_m −0.30.
+  - c_fuse_q02_step against c_fcomb_q02_step, pooled: 33.24 against 33.25 (point estimates).
+- **Guards against configuration 3 (pooled 79; lower CI bound of mean E i, margin 0.5):**
+  - c_fuse_q02_step +1.38 [+0.18, …], passes;
+  - c_fcomb_q02_step +1.63 [+0.49, …], passes, 0.01 under the margin;
+  - c_fcomb_q05_step +1.94 [+0.70, …], blocked (with an information flag on leakfrac i, +0.92 [+0.05, …]);
+  - e_step_r05_k08 +2.93 [+1.16, …], blocked (an information flag on leakfrac i).
+  - Per split (information): on val without 084, all four carry c's long-range flag (meanE_d_R), as c does.
+- **Shadow pairs relaxed only 0.5–0.9** (pooled; share, its failure rate):
+  - c 25.7 %, 33.4 %; c_fuse_q02 25.4 %, 34.6 %; c_fuse_q02_step 22.1 %, 35.4 % (share ≥ 0.9: 73.0 % against 69.7 %).
+  - e 62.5 %, 17.5 %; e_step_r05_k08 59.0 %, 18.2 % (≥ 0.9: 21.4 % against 17.2 %).
+  - The step moves partly relaxed shadow pixels to full relaxation, as designed.
+- **Outputs (SHA-256):**
+  - eval/step4/: results.json 85cca65a083ca223b3c1a209bc9bfe1c35b8efc332f40d8affdf23243f14056e, tables.md
+    a28e3144fab92b22f8a1e4aa1e3472518e7c4927e14764a2426c27c4a9a92958, pair_relax.json c8c3cb35….
+  - eval/step4_train/: results 93402a8b…, rows f3a9dd88…, tables 054bd486….
+  - eval/step4_val/: results 4c8d5408…, rows d5dcf48c…, tables c4914a08….
+- **All 17 arms are now scored** (pooled_rule.py --check follows). Under 027b12f the rule re-runs now, before the 8:00 PM
+  cutoff.
+- **Test bundles built under 027b12f so far** (image-only, token; test20_cfuse.py):
+  - **c_fcomb_q02:** flag manifest 6f38290b3a0f5841f1a7d8701872ba039922b39fc22a70dd7331c24520095e46. Reports (SHA-256
+    prefixes): export 43c4b99a, verify c29c14e8, bundles 85ce279d.
+  - **c_fcomb_q05:** flag manifest 3168e4ae7a2bcd4186113c9f19521472db2f6bd458f0520b98fdcc2e779f52d1. Reports: export
+    c6adb15d, verify c29c14e8, bundles e630f0a8.
+  - **c_fuse_q02_step:** flag manifest 7938b004406ee270a3aa25456fd103ce19087ad41739eb8213efd589dfa27810 (bundles report
+    23c03e6a).
+  - c_fcomb_q02_step and c_fcomb_q05_step are in progress.
+  - **Code-hash note:** the c_fcomb_q02 export straddled the step-arm edit to test20_cfuse.py (9fedf07). Its records
+    carry 6e235a4f… and f1fa3ee5…; c_fcomb_q05's carry f1fa3ee5….
+    - The edit only adds a branch that c_fcomb arms never reach, and verify passed for both arms (20 / 20).

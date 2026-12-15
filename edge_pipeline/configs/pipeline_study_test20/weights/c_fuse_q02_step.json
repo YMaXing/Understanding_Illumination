@@ -1,0 +1,27 @@
+{
+ "id": "c_fuse_q02_step",
+ "arm": "c_fuse_q02_step",
+ "params": {
+  "relax_rule": "soft_step",
+  "base_arm": "c_fuse_q02",
+  "step": {
+   "r0": 0.5,
+   "k": 8.0,
+   "top": 0.95
+  },
+  "rule": "R = clip(0.95 * sigmoid(8 * (r - 0.5)) / sigmoid(8 * (0.95 - 0.5)), 0, 0.95); r = c_fuse_q02's registered R (its final relaxation, after its fusion un-relaxation); float64, stored float32",
+  "imageset": "all80",
+  "inputs": {
+   "c_fuse_q02": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_fuse_q02/manifest.json",
+    "manifest_sha256": "2f0ee818f5c8d598502c61f151b2e6b4bf6095080d85cda2b6083a0a1c3ca257"
+   }
+  },
+  "source": "owner 2026-12-15 08:08 (final reopening, DECISIONS 9a6d23a; step of e_step 888b9a8 at r0 0.5, k 8)"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/test20/weights/c_fuse_q02_step/manifest.json",
+  "manifest_sha256": "b89f22dd3b5fe296befd4e5afed6b735fb06ff4b1a5c091e9dc6d45cfdf0e423",
+  "note": "test20 manifest (DECISIONS 11b2899 readiness); params identical to the registered configuration"
+ }
+}

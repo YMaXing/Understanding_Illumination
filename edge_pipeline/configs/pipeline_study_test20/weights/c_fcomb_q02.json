@@ -1,0 +1,91 @@
+{
+ "id": "c_fcomb_q02",
+ "arm": "c_fcomb",
+ "params": {
+  "relax_rule": "c_cue_fusion_combined",
+  "base_arm": "c_disc_conf",
+  "q": "q02",
+  "threshold": 0.7983123929354636,
+  "model": "gbt",
+  "features": [
+   "relax_c",
+   "cone_deg",
+   "soft",
+   "conf",
+   "step",
+   "alpha",
+   "sam_bp_diff",
+   "sam_bp_pur",
+   "sam_sm_diff",
+   "sam_sm_pur",
+   "tex_D",
+   "tex_abstain",
+   "ceil_call",
+   "m2f_diff",
+   "m2f_top1_lo",
+   "m2f_top1_hi",
+   "m2f_margin_lo",
+   "m2f_margin_hi",
+   "m2f_fam_same",
+   "m2f_fam_ground_ground",
+   "m2f_fam_wall_object",
+   "m2f_fam_object_object",
+   "m2f_fam_other",
+   "oneformer_diff",
+   "oneformer_top1_lo",
+   "oneformer_top1_hi",
+   "oneformer_margin_lo",
+   "oneformer_margin_hi",
+   "oneformer_fam_same",
+   "oneformer_fam_ground_ground",
+   "oneformer_fam_wall_object",
+   "oneformer_fam_object_object",
+   "oneformer_fam_other",
+   "vistas_diff",
+   "vistas_top1_lo",
+   "vistas_top1_hi",
+   "vistas_margin_lo",
+   "vistas_margin_hi",
+   "vistas_fam_same",
+   "vistas_fam_ground_ground",
+   "vistas_fam_wall_object",
+   "vistas_fam_object_object",
+   "vistas_fam_other",
+   "dino_dist"
+  ],
+  "model_files_sha256": {
+   "fold0": "4b27ef85e8360212b2b3bc65ed02c50a2e5769bf5959d41ac130d14f322921aa",
+   "fold1": "104efc9a1570a391902eb957079f8cba13c99140dd394bae5c202cb5e3b617d5",
+   "fold2": "64fdadee0c52171d1a7843e2b5427f453c51ab5a378646b62efba8bb77be8c5a",
+   "fold3": "df8159ffc517df1c40ac2e310e7299bc5aab04498b790390a4d145dc69ce558f",
+   "fold4": "8588760d0d096f75e31973fb03ae1b96e718a415469fa4c2b99a4e3132d36515",
+   "all60": "1770f672af2e7c793b68589b1ea1c0316815386c1a107107724cb9c62f694862",
+   "folds": "e1d3ba825e519c4ad540b4cd5eaaaabe1b5266863bdcbd9a8bbf0f336bd46b41"
+  },
+  "model_use": "train images: their fold's model (out of fold, as the screen); every other image (val 20, later test 20): all60, refit on the 60 train images",
+  "nodes": "k = 7 centres (ceiling contour dense/) with 1 - w_c >= 0.5",
+  "inputs_extra": [
+   "SAM 2.1 caches ../codebase-prep-8a/edge_pipeline/outputs/phase8j/sam_bplus, phase8i/sam",
+   "ceiling contour C mask ../codebase-contour/illumination_edge/outputs/ceiling_contour/masks/C_w40_g0_v0.3_L10",
+   "soft_step_conf/maps s_w0.1",
+   "raw step cbase_p1/step6/inputs/raw",
+   "sobel_base caches (k = 7 v, e_angle)",
+   "ADE20K Mask2Former / OneFormer, Vistas Mask2Former (cls, top1, margin) and DINOv3 ViT-H+/16 2x (feat): <Project>/pipeline_study/semseg/<tag>/ (train + val; SHA lists training/pipeline_study_sha/semseg_screen, semseg_vistas, dino_screen_v3, fusion_val19)",
+   "the same for the 20 test images: <Project>/pipeline_study/test20_semseg/<tag>/ (manifests/test20_semseg.json)"
+  ],
+  "zero_rule": "R_c = 0 within 5 px of centres with P(material) >= threshold, strictly nearer them than the other centres (exact distances, ties kept)",
+  "code": "illumination_edge/fuse_comb.py node_map (exporter illumination_edge/pipeline_weight_fcomb.py)",
+  "inputs": {
+   "c_disc_conf": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_disc_conf/manifest.json",
+    "manifest_sha256": "f67c214a317c5ee13e43bb2b2a83ab918d7bea0d4b6d4d249fd0505df425d4eb"
+   }
+  },
+  "source": "combined c_fuse refit screen, branch training bf6cca1 (illumination_edge/docs/cfuse_combined_screen_2026-12-14.md); owner 2026-12-14: both q02 and q05"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/test20/weights/c_fcomb_q02/manifest.json",
+  "manifest_sha256": "ba538224066a85f71e3aba4805a99278b03aed21984838ef9b5ff5d69432219a",
+  "note": "test20 manifest (DECISIONS 11b2899 readiness); params identical to the registered configuration"
+ }
+}
