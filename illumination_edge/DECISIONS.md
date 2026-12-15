@@ -12691,3 +12691,39 @@ confirmation.
   - bright.md 01e27f8699e38e687af194c71091461e0d3fc38040d893b81dd816ce04988f22
   - SUMMARY.md 3d0b828acfc27cc0419924924805a34a61715e496a3d090c206ae8c1476650f5
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Metric geometry, follow-up 4 (closing): sharp / soft κ for shadow pairs; straddle test for in-patch crossings (owner; INFORMATION ONLY; val; arm-blind; branch report-assets)
+
+- **Scope:** reads review/metric_geometry/pairs.csv (SHA-256 79606cd72e3e7c5d875b076bd94840f2a381a19527be3bd3f46c8625394ef846)
+  and the val input images (the evaluator's log I and valid mask through core.api.Grader, split "val"). No prediction,
+  arm output, pass/fail or residual. Nothing is adopted. Closes the metric-geometry line.
+- **Script:** illumination_edge/report_assets/metric_geometry_followup4.py, SHA-256
+  adb68ad7ba7f4484798e14cde3315c751cc7e77bdf71c15f8d6c5078da7e07ac.
+- **Sharp / soft κ, shadow pairs (564), h 8, k 2:**
+  - Three classes per estimate: failed, sharp (σ_b ≤ T), soft (σ_b > T). Unweighted Cohen's κ between (a) and (b).
+  - (a) at σ_f 1, T 1.5 / 2 / 3 px: κ 0.51 / 0.47 / 0.47 (agreement 71 / 73 / 79 %).
+  - (a) at σ_f 2: κ 0.61 / 0.63 / 0.65 (77 / 82 / 87 %).
+  - Two-class κ over the pairs where neither estimate failed: σ_f 1 0.59 / 0.52 / 0.45 (418 pairs); σ_f 2
+    0.65 / 0.66 / 0.70 (438 pairs).
+  - Failures overlap only partly. At σ_f 1, 58 pairs fail in both estimates; 53 fail in (a) only and 35 in (b) only.
+- **Straddle test, 138 pairs whose crossing point lies inside a patch** (each in exactly one patch):
+  - The patch splits along the edge through the recomputed crossing point. d = RMS over channels of the difference
+    of the halves' median log I. Straddle when d > f × s.
+  - Undetermined when a half has fewer than 3 valid pixels. This happens when the crossing sits on the patch border.
+  - Gate: the crossing t equals pairs.csv for every pair.
+  - d / s quartiles: 0.33 / 0.61 / 1.02.
+  - Straddle yes / no / undetermined at f 0.3 / 0.5 / 0.7:
+    - i (42): 14 / 13 / 15, 10 / 17 / 15, 7 / 20 / 15.
+    - m (96): 66 / 11 / 19, 57 / 20 / 19, 45 / 32 / 19.
+  - Undetermined rows concentrate in taiwei_cui_084 (10 of its 11 i) and acharya_mrudula_079 (9 of 14 m, plus its one i).
+  - Material straddles are spread across images: amir_adnan_037 8 / 9, acharya_mrudula_039 8 / 9 and amir_adnan_023
+    7 / 7 at f 0.3. Per-image counts are in the README.
+- **Outputs:** <Project>/report_assets/review/metric_geometry/followup4/ (not committed). SHA-256:
+  - followup4.json 228025175b96dc1d3f4c014914f232294d48a64060d3b2531404bfe5deb05731
+  - README.md 5c6ab79eb8077e35c80c27dc59bdcd097318b4f47dcb75c0dbbfd7a619803688
+  - straddle.csv 8b9d0cedde39296dcec37812af1618f9b7cf8ed41e95b2c9bf8a64c976fdfe16
+- **First-pass files of follow-up 3 not kept:** bins.json and README_bins.md were deleted before commit 047be38.
+  - Their break rule was the lower edge of the first bin whose clean median exceeds 0.5 px at either σ_f. It gave
+    0 px for shadow at h 16, because of the small 0–0.5 bin.
+  - It was replaced by the agreement limit in that entry. Superseded outputs will be kept from now on (owner).
+- Val images only; no test-split image or result was read.
