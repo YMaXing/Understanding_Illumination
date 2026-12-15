@@ -15725,9 +15725,11 @@ separate held-out check, to be decided with Prof. Maxwell.
 - **The arm list closes:**
   - **The current eleven:** configuration 3, d, c, e, d + mix, the region candidate, c_ceil, c_lvl, c_fuse_q02,
     c_fuse_q05 and c_fuse_q10.
-  - **Plus, at most, the semantic-fusion arm(s)** that pass the pair-level bar of the screen prompt: net at the 2 % or
-    5 % shadow-loss threshold beats the current c_fuse, with the CI above 0. They also need complete pooled solves by
-    the cutoff.
+  - **Plus at most two new fusion arms** (amended by the owner, replacing "at most the semantic-fusion arm(s)"):
+    - **Each is a refit of c_fuse,** with inputs that passed tonight's screens (ADE20K, Vistas, Materialistic, DINOv3).
+    - **Each must meet the pair-level bar:** net at the 2 % or 5 % shadow-loss threshold beats the current c_fuse,
+      with the CI above 0.
+    - **Each must have complete pooled solves by the cutoff.**
   - **Any arm without complete pooled solves by the cutoff is out.**
   - **Note on inputs:** pipeline_study/semseg/ currently holds maps for the 60 train images and acharya_mrudula_039
     only. A semantic-fusion arm's pooled solves need the other 19 val images' maps first.
@@ -15770,6 +15772,38 @@ separate held-out check, to be decided with Prof. Maxwell.
       engineering), ≈ 11:45.
     - **Both are later than 10:00 AM, so the cutoff stays Tuesday 10:00 AM Pacific** (or earlier, once the new arm(s)
       are scored).
+  - **(e) Before the cutoff: the screens, the refit and the new arms' pooled solves** (added with the owner's arm-list
+    amendment):
+    - **Input maps on the 80 train and val images:**
+      - ADE20K (Mask2Former and OneFormer Swin-L): maps exist for the 60 train images and 039. The other 19 val
+        images take ≈ 5 min on the GPU (0.37 / 0.32 s per image plus 124 / 101 s model load).
+      - Vistas (MaskFormer, prep-8a phase8j/ext/maskformer_vistas): maps exist for all 80; CPU 1.2 s per image.
+      - Materialistic: only pair-level cues exist so far, 754 ms per pair query (one 512 × 512 backbone pass + 18
+        queries).
+      - DINOv3: no run record found. **Materialistic and DINOv3 per-image maps on the 80: estimated ≤ 1 h** (GPU,
+        chunked queries).
+    - **Screens:** the pair-level screens themselves run in the contour session; no time record is in yet. Round 9
+      (features, model, out-of-fold readouts) took ≈ 20 min from registration to results.
+    - **Refit per new arm:** features at the c-relaxed centres, 5 folds plus all-60, thresholds. ≈ 0.5 h per arm, ≈ 0.5
+      h for two (shared features).
+    - **Export, verify, register and bundles on the 80:** c_fuse's three arms took ≈ 10 min to export and verify, and
+      85 s for 240 bundles. ≈ 0.3 h for two arms.
+    - **GPU pooled solves:** c_fuse's 240 solves ran ≈ 10:35–11:56 (≈ 27 min per 80-image arm). Its 18 continuations
+      ran 11:56 to about 13:25 (cold 40k re-runs, ≈ 0.5 h per arm). ≈ 2 h for two new arms.
+    - **Scoring:** train and val evals plus pooling, ≈ 6 min per batch (13:31 → 13:36 for c_fuse's three).
+    - **Total after the screens pass:** ≈ 4–4.5 h. With the screens passing by about 01:00 Tuesday, the new arms are
+      scored by about 05:30, inside the cutoff.
+    - **The other way round:** a screen passing after about 05:30 Tuesday is unlikely to have complete pooled solves by
+      10:00, and is then out by the rule.
+  - **(d) recomputed with a new fusion arm as the possible final candidate:**
+    - Its test inputs (SAM 2.1 CPU ≈ 20 min; ADE20K ≈ 5 min GPU; Vistas < 1 min CPU plus load; Materialistic and
+      DINOv3 on 20 images, estimated ≤ 0.3 h; the contour products ≈ 10 min; export and bundles ≈ 15 min) are made in
+      parallel with the fixed-arm test solves (≈ 1.3 h). The critical path becomes ≈ 2.1–2.6 h; with the ×2 margin,
+      ≈ 4.2–5.2 h.
+    - **Latest cutoff ≈ Tuesday 12:45–13:45** (≈ 10:45–11:45 if its test-export code were not ready). All are later
+      than 10:00, so **the cutoff stays Tuesday 10:00 AM Pacific.**
 - **Readiness work allowed before the cutoff (train / val only, no test image processed):** the test-look scoring
-  script, and the test-export redirects for c_fuse and a semantic-fusion arm. These are code, validated on a train
-  image, as test20_frontend.py was.
+  script, and the test-export redirects for c_fuse and the new fusion arms. These are code, validated on a train image,
+  as test20_frontend.py was.
+- **Amended after e3ff0f4 (owner's instruction, before anything was scored):** the arm-list line and timing item (e)
+  were rewritten, and (d) was recomputed for a new fusion arm. Nothing else in this entry changed.
