@@ -33,8 +33,9 @@ import numpy as np
 PROJECT = Path(__file__).resolve().parents[3]
 CODEBASE = PROJECT / "codebase"
 SEM = PROJECT / "pipeline_study" / "semseg"
-MODELS = {"m2f": "m2f_swinL_ade", "oneformer": "oneformer_swinL_ade"}
-OUT = SEM / "screen"
+ALL_MODELS = {"m2f": "m2f_swinL_ade", "oneformer": "oneformer_swinL_ade", "vistas": "m2f_swinL_vistas"}
+MODELS = {"m2f": "m2f_swinL_ade", "oneformer": "oneformer_swinL_ade"}      # default; --models overrides
+OUT = SEM / "screen"                                                       # default; --out-name overrides
 PNG = PROJECT / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "png"
 R7 = PROJECT / "codebase-contour-d" / "illumination_edge" / "outputs" / "contour_on_d" / "round7" / "rows.json"
 C_ROWS = PROJECT / "pipeline_study" / "eval" / "stage1_rerank60" / "rows.json"
@@ -99,7 +100,27 @@ def agreement(rows, m1, m2):
     return dict(n=len(a), both=both, **{f"only_{m1}": only1, f"only_{m2}": only2}, neither=len(a) - both - only1 - only2)
 
 
+def lane_pairs(rows, m, names):
+    """Shadow / material pairs whose two ends' classes differ and at least one is a lane-marking class (Vistas)."""
+    lane = {k for k, v in names[m].items() if "lane marking" in v.lower()}
+    out = {}
+    for t in ("i", "m"):
+        rr = [q for q in rows if q["type"] == t and q[f"{m}_lab0"] is not None]
+        sel = [q for q in rr if q[f"{m}_sep0"] and (q[f"{m}_lab0"][0] in lane or q[f"{m}_lab0"][1] in lane)]
+        out[t] = dict(n=len(rr), lane_pairs=len(sel), share=len(sel) / len(rr) if rr else None, top=top_pairs(sel, f"{m}_lab0", names[m], 10))
+    return out if lane else None
+
+
 def main():
+    import argparse
+    global MODELS, OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--models", nargs="+", default=list(MODELS), choices=sorted(ALL_MODELS))
+    ap.add_argument("--out-name", default="screen")
+    ap.add_argument("--no-sheet", action="store_true")
+    a = ap.parse_args()
+    MODELS = {m: ALL_MODELS[m] for m in a.models}
+    OUT = SEM / a.out_name
     tab = split_table()
     train = sorted(s for s, v in tab.items() if v == "train")
     stems = train + [DEV]
@@ -150,7 +171,10 @@ def main():
         res["populations"][nm] = dict(n=len(rr), sam21_bplus=dict(separated=sum(q["sam"] for q in rr), share=(sum(q["sam"] for q in rr) / len(rr)) if rr else None),
                                       **{m: dict(**{f"t{t}": share(rr, f"{m}_sep{t}") for t in TOLS}, top_class_pairs_t0=top_pairs(rr, f"{m}_lab0", names[m]))
                                          for m in MODELS})
-    res["agreement_t0"] = {k: agreement([q for q in tr if q["type"] == k], "m2f", "oneformer") for k in ("i", "m")}
+    import itertools
+    res["agreement_t0"] = {f"{m1}_vs_{m2}": {k: agreement([q for q in tr if q["type"] == k], m1, m2) for k in ("i", "m")}
+                           for m1, m2 in itertools.combinations(MODELS, 2)}
+    res["lane_marking_t0"] = {m: lane_pairs(tr, m, names) for m in MODELS}
     dv = [q for q in rows if q["image"] == DEV]
     dfail, di = [q for q in dv if q["dev_fail"]], [q for q in dv if q["type"] == "i"]
     res["dev_039"] = dict(failing_m=len(dfail), shadow_pairs=len(di), sam21_separated_failing_m=sum(q["sam"] for q in dfail), sam21_shadow_split=sum(q["sam"] for q in di),
@@ -169,7 +193,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "pairs.json").write_text(json.dumps(rows))
     (OUT / "results.json").write_text(json.dumps(res, indent=1, default=float))
-    sheet(rows, [DEV] + pick_m + pick_i, {DEV: "val diagnostic", **{s: "most material pairs separated" for s in pick_m}, **{s: "most shadow pairs split" for s in pick_i}}, names)
+    if not a.no_sheet:
+        sheet(rows, [DEV] + pick_m + pick_i, {DEV: "val diagnostic", **{s: "most material pairs separated" for s in pick_m}, **{s: "most shadow pairs split" for s in pick_i}}, names)
     print(json.dumps(res, indent=1, default=float))
 
 

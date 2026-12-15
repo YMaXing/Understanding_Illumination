@@ -38,8 +38,12 @@ PNG = PROJECT / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8i" / "
 ROOT = PROJECT / "pipeline_study" / "semseg"
 DEV_VAL = "acharya_mrudula_039"
 SIZE = {"shortest_edge": 640, "longest_edge": 2560}
+# Mapillary Vistas (Mask2Former's Mapillary config: MIN_SIZE_TEST 2048, MAX_SIZE_TEST 2048 -> longest edge 2048);
+# the only Vistas Mask2Former / OneFormer checkpoint on the Hub is v1.2 (65 classes), no v2.0 (124) is published.
+SIZES = {"m2f": SIZE, "oneformer": SIZE, "vistas": {"shortest_edge": 2048, "longest_edge": 2048}}
 MODELS = {"m2f": ("facebook/mask2former-swin-large-ade-semantic", "m2f_swinL_ade"),
-          "oneformer": ("shi-labs/oneformer_ade20k_swin_large", "oneformer_swinL_ade")}
+          "oneformer": ("shi-labs/oneformer_ade20k_swin_large", "oneformer_swinL_ade"),
+          "vistas": ("facebook/mask2former-swin-large-mapillary-vistas-semantic", "m2f_swinL_vistas")}
 
 
 def sha(b):
@@ -61,7 +65,7 @@ def split_table():
 
 def load(kind):
     mid = MODELS[kind][0]
-    if kind == "m2f":
+    if kind in ("m2f", "vistas"):
         from transformers import AutoImageProcessor, Mask2FormerForUniversalSegmentation
         return mid, AutoImageProcessor.from_pretrained(mid), Mask2FormerForUniversalSegmentation.from_pretrained(mid)
     from transformers import OneFormerForUniversalSegmentation, OneFormerProcessor
@@ -70,10 +74,10 @@ def load(kind):
 
 def infer(kind, proc, model, img):
     W, H = img.size
-    if kind == "m2f":
-        inp = proc(images=img, size=SIZE, return_tensors="pt")
+    if kind in ("m2f", "vistas"):
+        inp = proc(images=img, size=SIZES[kind], return_tensors="pt")
     else:
-        inp = proc(images=img, task_inputs=["semantic"], size=SIZE, return_tensors="pt")
+        inp = proc(images=img, task_inputs=["semantic"], size=SIZES[kind], return_tensors="pt")
     inp = {k: v.to("cuda") for k, v in inp.items()}
     out = model(**inp)
     cls_p = out.class_queries_logits[0].softmax(-1)[:, :-1]                      # (Q, C)
@@ -88,7 +92,7 @@ def infer(kind, proc, model, img):
     score = torch.einsum("qc,qhw->chw", cls_p, ml.sigmoid())                     # (C, H, W)
     p = score / score.sum(0, keepdim=True).clamp_min(1e-12)
     top2 = p.topk(2, dim=0)
-    cls = top2.indices[0].to(torch.uint8).cpu().numpy()
+    cls = top2.indices[0].to(torch.uint8).cpu().numpy()             # < 256 classes for every model here
     top1 = top2.values[0].to(torch.float16).cpu().numpy()
     margin = (top2.values[0] - top2.values[1]).to(torch.float16).cpu().numpy()
     return cls, top1, margin, list(inp["pixel_values"].shape[-2:])
@@ -118,7 +122,7 @@ def main():
         model=mid, snapshot=snap.name, weights_sha256=weights, id2label=model.config.id2label, num_labels=model.config.num_labels,
         transformers=transformers.__version__, torch=torch.__version__, cuda=torch.version.cuda, device=torch.cuda.get_device_name(0),
         processor=json.loads(proc.to_json_string()) if hasattr(proc, "to_json_string") else str(type(proc)),
-        input_root=str(PNG), inference_size=SIZE, load_seconds=load_s), indent=1, default=str))
+        input_root=str(PNG), inference_size=SIZES[a.model], load_seconds=load_s), indent=1, default=str))
     for k, s in enumerate(stems):
         f = out_dir / f"{s}.npz"
         if f.exists() and (out_dir / f"{s}.json").exists():
