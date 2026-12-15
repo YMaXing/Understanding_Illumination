@@ -16149,3 +16149,51 @@ rule.
   needs exists, with its records and hashes. That covers SAM 2.1 small and base-plus, Mask2Former and OneFormer
   ADE20K, Mask2Former Vistas, DINOv3 ViT-H+ and the ceiling-contour products. The GPU session is making the
   segmentation and feature maps now.
+
+## 2026-12-14: End-of-study protocol amendment: cutoff Tuesday 12:00 PM Pacific; the test-look hold is superseded (owner; REGISTRATION, before c_fcomb_q02 or c_fcomb_q05 is built or scored; amends e1748bd and bf091e9; branch pipeline-study)
+
+- **Changed (owner):**
+  - **The rule runs** when all eligible arms are scored, or at Tuesday 12:00 PM Pacific, whichever comes first. It
+    was 10:00 AM.
+    - **Reason:** more time for the two new fusion arms' solves and checks.
+  - **The test-look hold is superseded.** The hold ("until Prof. Maxwell replies or Tuesday 9 AM"; 196a811, c6ce8fa,
+    281aa4d) is replaced: the test evaluation runs as soon as the test solves finish.
+- **Unchanged:**
+  - **The arm list:** the current eleven plus c_fcomb_q02 and c_fcomb_q05, if their pooled solves are complete by
+    the cutoff.
+  - **The rule and the guards.**
+  - **The test protocol:** one look; 20 images, no exclusions; primary = final candidate against configuration 3;
+    secondaries under Holm.
+  - **ready/test.json's ordering:** configuration 3 first.
+  - **The owner's condition** that a winning c_fcomb arm's test maps are confirmed before ready/test.json.
+- **Timing re-check for a 12:00 PM cutoff** (recorded run times as e3ff0f4 / e1748bd; state at 21:46: SAM 2.1 small
+  test maps 20 / 20 done, base-plus 7 / 20 in progress, ADE20K / Vistas / DINOv3 test maps being made):
+  - **(a) GPU time for the test solves, 20 images:**
+    - The fixed arms: configuration 3 first (≈ 10 min, since d + mix's scaling reads its optimum); d, c and the region
+      candidate (≈ 10 min each plus ≈ 4 min continuations); d + mix (≈ 27 min). Together ≈ 1.3 h.
+    - **Per possible final candidate:**
+      - c, d, d + mix or the region candidate: + 0;
+      - c_lvl, c_ceil, e, any c_fuse or c_fcomb arm: + ≈ 15 min (20 solves plus continuations). Total ≈ 1.55 h.
+    - **Candidate test inputs beyond the built front end:**
+      - c_lvl: none;
+      - c_fuse: SAM 2.1 and the ceiling-contour products;
+      - c_fcomb: those plus ADE20K, Vistas and DINOv3 (being made tonight);
+      - e and c_ceil: thin-veto candidate masks and the ceiling call (not built).
+    - These run on the CPU (contour products ≈ 10 min, export and bundles ≈ 15 min) while the fixed arms solve, so
+      they add nothing to the GPU path.
+  - **(b) Scoring the test look:** under 5 min of compute (the val grading of 5 runs × 20 took ≈ 1 min); ≈ 15 min with
+    the commit. This needs the test-look script written and validated on train / val data before the cutoff.
+  - **(c) The latest cutoff that leaves 6 h before Tuesday 11:59 PM** (test results by 17:59):
+    - **The critical path after the cutoff:**
+      1. rule, final-candidate commit and ready/test.json, 0.25 h;
+      2. the fixed-arm test solves, 1.3 h (the candidate's test inputs, ≤ 0.5 h, in parallel);
+      3. the candidate's test solves, 0.25 h;
+      4. scoring and commit, 0.25 h.
+      - ≈ 2.1 h; with a ×2 margin for the GPU queue and a failed solve, ≈ 4.2 h.
+    - **(c) ≈ Tuesday 13:45,** provided the candidate's test-export code (c_fuse / c_fcomb redirects in
+      test20_frontend) and the test-look script are written and validated on train / val before the cutoff.
+    - **Without that code,** add ≈ 2 h of engineering after the cutoff, and (c) ≈ 11:45, earlier than 12:00.
+- **Cutoff: Tuesday 12:00 PM Pacific** (or earlier, once all eligible arms are scored). It holds on one condition,
+  registered here: the test-export code for c_fuse / c_fcomb and the test-look script must be validated on train /
+  val, with no test image, by 11:45. If they are not, the cutoff is 11:45, as the owner's rule ("if (c) is earlier,
+  use (c)") requires.
