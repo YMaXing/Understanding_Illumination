@@ -16323,3 +16323,5 @@ rule.
   - **So the cutoff stays Tuesday 12:00 PM Pacific,** or earlier, once all eligible arms are scored.
 - **Solves:** ready/cfcomb.json was queued by the GPU session at 23:54. It expects both arms with their continuations
   in by about 01:15–01:30.
+- **Correction (appended):** the condition was met at 23:56 Monday (commit a762672), not "about 00:10 Tuesday" as
+  written above. Nothing else changes.
