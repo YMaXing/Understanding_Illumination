@@ -16391,6 +16391,33 @@ rule.
   0, and ΔER_i (setting − e) below 0. Meeting it leads only to a proposal; no val solve is run.
 - **Nothing is adopted.**
 
+## 2026-12-15: Pipeline study, e_step exported, pinned and built on the 12 screening images; ready/estep.json written (BUILD; under 888b9a8; branch pipeline-study)
+
+- **Export (screen12, label-free; pipeline_weight_estep.py):** every per-image gate passed for all four settings.
+  - e recomputed against e's registered R: max |ΔR| 6.0e-8 (≤ 1e-6). Wall time about 20 s per setting (6 workers).
+  - Sum of R relative to e, range over the 12 images: r03_k08 1.70–5.47; r03_k16 1.12–1.53; r05_k08 0.87–1.57;
+    r05_k16 0.26–0.77. Pixels with R ≥ 0.5 relative to e: r03_k08 1.58–3.59; r03_k16 1.60–3.72; r05_k08 0.96–0.98;
+    r05_k16 0.95–0.98.
+- **Pinned weight manifests:** e_step_r03_k08 96b34c999b95b7738b99f7d0663c3a97dba307023bfcf83913cbe56b189bb04a;
+  e_step_r03_k16 9a0ae99c68973498bf8b5fa1ad1b0e1fa56404ed83bab352f3e4ebf9194977ce; e_step_r05_k08
+  05a825c7b25ad89aa7f1d5425959ebc07db26739ef8ba4c7cdbfc88318e917a8; e_step_r05_k16
+  4732a16ef9f48d3a0b6d8f54e3f3d9f6c5e77298accdebf494754c9d498f8b75.
+  - Configurations after pinning (only reference.manifest_sha256 changed): r03_k08 3d4e6843…, r03_k16 759eabfa…,
+    r05_k08 39dce0df…, r05_k16 5382fef1….
+- **Bundles:** 48 (4 × 12), built in 24 s; each read back (content and env hash).
+  - **Spot check against e's bundles (075, 101; r03_k08 and r05_k16):** only w and w_illum_term differ. Minimum w is
+    0.098 (R capped at 0.95), against e's 0.059–0.061. Mean w on 075: e 0.965, r03_k08 0.885, r05_k16 0.979.
+  - Manifests __screen12: r03_k08 81680a733957f1bb395135ddbdf9b0ea4bfc6b171f957b5c83f3734f4baf9352, r03_k16
+    97bcd0124c5b683e9da1a2c16aefd39d265093a92117c5031149d42ae6657e8f, r05_k08
+    d30dce512f0c5a48402b1991e79e545618e80f17b8b0b1d70f9d2b266b9e4e8f, r05_k16
+    ed430413f8d2e01b5aad7e2f8c305c6031974dedbe8204d6f17ca76bacfb881d (ready flags written after the read-back).
+- **ready/estep.json**, SHA-256 ab8147dda5892e11f4386c707a06e06b6eca9fad0008b2b4fe83f2caac105bf0:
+  - order r03_k08, r03_k16, r05_k08, r05_k16; 48 solves on screen12;
+  - Stage 1 first derivative, cap 20k, continued to 40k above G after each setting's block;
+  - not selectable; after c_fcomb_q02 / q05 (done 01:04).
+- **Harness arm files** (pipeline_study/arms/): r03_k08 0b992945… / .cap40k 89bf8e70…; r03_k16 4454e1b8… / 57e81abb…;
+  r05_k08 a61fc31e… / 518bc187…; r05_k16 4a107cef… / baa2a8b2….
+
 ## 2026-12-15: Pipeline study, c_fcomb at the optimum (pooled 79 and per split): both settings lower S against c, but both are blocked by the shadow mean E against configuration 3 on the pooled 79 (RESULT; development; under 74239df and bf091e9; branch pipeline-study)
 
 - **Solves (GPU session, ready/cfcomb.json 947ce864):** 160 / 160, no failures; done 01:04 Tuesday.
