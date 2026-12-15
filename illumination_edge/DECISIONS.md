@@ -16252,3 +16252,36 @@ rule.
   with the fixed-arm test solves), then export, verify and bundles.
 - **Still to do before 11:45:** the c_fcomb extension. Its semantic and DINOv3 inputs come from
   pipeline_study/test20_semseg/ on test. It is added once the hand-off is committed, and validated the same way.
+
+## 2026-12-14: Pipeline study, c_fcomb_q02 and c_fcomb_q05 registered under the pooled rule (owner, bf091e9; REGISTRATION, before the export, build or any solve; screen bf6cca1, hand-off f7d5410; branch pipeline-study)
+
+- **Source:**
+  - the combined c_fuse refit screen, training bf6cca1 (bar met, verified in 069e6ff);
+  - the GPU session's hand-off, pipeline-study f7d5410, with its note pipeline_study/handoff/c_fcomb.md (d45d26b9…).
+- **Definition:** c's registered R, set to 0 within 5 px of the c-relaxed k = 7 centres whose P(material) under the
+  combined model is ≥ the arm's threshold, strictly nearer them than the other centres. That is fuse_run's zero rule,
+  unchanged.
+  - **The combined model:** the round 9 gradient-boosted trees on c_fuse's 13 cues plus 31 new inputs (Mask2Former and
+    OneFormer ADE20K, Mask2Former Vistas, DINOv3 ViT-H+ distance).
+  - **Model use:** a train image uses its fold's model (out of fold); val and test images use the all-60 refit.
+  - **Thresholds** (out of fold on train, equal to the screen's): q02 0.7983123929354636; q05 0.6506881702334761.
+- **Files (SHA-256 prefixes):**
+  - fuse_comb.py 2e70e4c4…, pipeline_weight_fcomb.py 409e5f69…;
+  - c_fcomb_q02.json a2a90b17…, c_fcomb_q05.json 4e397a98…, both unpinned;
+  - models all60 1770f672…, fold0 4b27ef85…, fold1 104efc9a…, fold2 64fdadee…, fold3 df8159ff…, fold4 8588760d…, folds.json
+    e1d3ba82…. Each configuration's model_files_sha256 matches all seven, checked here.
+- **The GPU session's check** (its scratchpad): both arms reproduce the screen exactly on the 60 train images. Inputs
+  on every node match (max |difference| 0, equal NaN pattern), pair values match (max |difference| 0), and the counts
+  match: q02 180 m caught / 16 i lost, q05 287 / 25.
+- **Status:** exploratory arms in the pooled rule's arm list (bf091e9). Their feature set and thresholds were chosen
+  on the same 60 train images; val is out of sample for the model (all60), not for the cue choice.
+- **Build:**
+  - export both on all 80 with the hand-off's exporter;
+  - **the reproduction check** (pipeline_weight_fcomb.py verify) on the exported folder. If it fails, stop and
+    report;
+  - register and pin;
+  - bundles c_fcomb_q0X.g_none.r_frozen for the 60 train and 20 val images;
+  - **ready/cfcomb.json** for both arms: Stage 1 first derivative, cap 20k, continued to 40k above G, as c_fuse;
+  - tell the GPU session.
+- **Scoring when solved:** as c_fuse (471aaf2) and bf091e9. Then the rule (11b2899): applied once all eligible arms are
+  scored, or at Tuesday 12:00 PM Pacific, whichever comes first.
