@@ -82,6 +82,13 @@ def enable_test():
         raise SystemExit("--test: PIPELINE_TEST_FRONTEND must be the exact-set token")
     TEST = True
 
+    def test_guard(stem):
+        """Replaces common.assert_allowed (read_bundle, log_I, phase7m_L ...) in test mode: the override's test stems
+        only (train / val refused here), with the annotation refusal installed by TO.admits."""
+        if not TO.admits(stem):
+            raise CM.SplitRefused(f"{stem}: not admitted by the test override (test mode)")
+    CM.assert_allowed = test_guard
+
 
 def allowed(stem):
     """Train / val as before; in test mode the test stems only, admitted by the override (annotation reads refused)."""
