@@ -14031,3 +14031,48 @@ confirmation.
     `2b11e5b3f91584ac30a733c708496847dafeea255ec4f1bbbbb33880e39e8d64`;
   - pairs/ (160 files) and sam_r/ (368 files: PNGs, masks, jobs) are in SHA256SUMS.
 - **Nothing adopted.**
+
+## 2026-12-14: REGISTRATION: L-step flag on relaxed edges (lstep_p25), pixel-level check and conditional two-round solve (branch contour-on-d)
+
+Written before any computation for this check. Owner go for item 2b of the iteration screens (report
+illumination_edge/docs/iteration_screens_2026-12-14.md). Report only; no test image or test annotation.
+
+- **Post hoc, stated plainly:** the direction ("below") and the percentile (P25) were chosen after seeing 15 pair-level
+  variants on train 60. Train 60 is therefore in-sample. Val is the clean check.
+- **Arms:** configuration 3 (relaxation map R = the registered a_cfg3 R; round 1 = the train 20k snapshot, the val
+  e2e_cfg3 optimum) and c (R = the registered c_disc_conf R; round 1 = runs/c_disc_conf.g_none.r_frozen). w =
+  configuration 3's shaping of R (weight_export.shape), as every arm. ℓ = mean over channels of the round-1 log L.
+- **The flag, per image and arm:**
+  1. **Reference steps:** the image's confident-shadow L steps, exactly as iter_pairs.py stores them: bundle graph
+     nodes with src_step, p_illum ≥ 0.9 and w ≤ 0.1; normal = gradient direction of the Gaussian-smoothed (σ 1.5) mean
+     log I; |Δℓ| between 3×3 valid medians at ±6 px along the normal; kept when both sides are valid and |Δℓ| ≥ 0.2.
+     Threshold t = the 25th percentile of these |Δℓ|. Fewer than 20 reference steps: no flag in that image.
+  2. **Candidates:** the k = 7 edge centres of ceiling_contour dense/ (as c_fuse) with arm relaxation 1 − w ≥ 0.5.
+  3. **Flag:** a candidate's |Δℓ|, measured the same way as in 1, is below t. A candidate with an invalid side is not
+     flagged.
+  4. **Removal (as c_fuse):** R′ = 0 at pixels within 5 px of a flagged candidate and strictly nearer it than any
+     unflagged candidate (floor_run.unrelax_exact, exact distances); R elsewhere. w′ = shape(R′).
+- **Pair readout:** a pair's relaxation is max(1 − w) over pixels within 1 px of its A–B segment (m_confusion.seg_hits),
+  relaxed iff ≥ 0.5, for w (round 1) and w′.
+  - Caught m: relaxed m with w′ relaxation < 0.5; reported for all m and for failing m (eligible and failing at τ*
+    0.30 in the arm's round-1 grading: eval/stage1_rerank60 rows for train, eval/stage6 rows for val).
+  - Lost i: relaxed i with w′ relaxation < 0.5, failing or not.
+  - **Net (decision quantity):** caught failing m / all m − lost i / all i, over the set's pairs.
+  - **Level control:** w^p at pair level (relaxation 1 − (1 − r)^p), p matched so its expected lost i equals the
+    flag's lost i in that set; ties at a level are broken at random, in expectation (iter_report.level_control).
+  - **Decision statistic:** flag − control net, with the image bootstrap (2,000 resamples, rng 0).
+- **Sets:** train 60 (in-sample); val 19 = the 20 val images without acharya_mrudula_084 (039 included); 084
+  reported beside, not pooled. The rule is frozen before val is read.
+- **Also reported, not used for the decision:** the 10th and 40th percentiles in place of the 25th, on both sets; the
+  all-m net; weak-band shadow pairs lost (round-1 relaxation 0.5–0.8), listed one by one.
+- **Gate for the solve:** for each arm separately, the val 19 flag − control net is above 0 with its CI lower bound
+  above 0. Only an arm that passes is solved.
+- **Two-round solve, only if an arm passes:** the 12 screening images (acharya_mrudula_073, 101, 103, 113;
+  adke_neel_028; amir_adnan_005, 027, 071; baskar_akilan_051; taiwei_cui_075, 083, 100). Round 2 uses w′ from that
+  arm's round-1 solution, with the same solver settings and convergence rule as round 1. GPU priority below any rule
+  arm's solves. Readouts:
+  - change in S from round 1 to round 2, with ER_i and ER_m (τ* 0.30), paired image-bootstrap CI;
+  - how many flagged edges moved their step from L into R (|Δℓ| falls and the R step rises across the flagged
+    centre, at the same ±6 px sides);
+  - shadow pairs that newly fail.
+- **Nothing adopted** whatever the outcome.
