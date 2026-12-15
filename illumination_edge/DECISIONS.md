@@ -16217,3 +16217,38 @@ rule.
   - The output went to the scratchpad only.
 - **Still to do before 11:45:** the test-export code for a c_fuse or c_fcomb winner (test20_frontend redirects). The
   c_fcomb hand-off is being written into this worktree by the GPU session and is not yet committed.
+
+## 2026-12-14: Pipeline study, test-export readiness for a cue-fusion winner: code validated on a train image; the test fusion maps are verified (READINESS under 11b2899; no test image processed here; branch pipeline-study)
+
+- **illumination_edge/test20_cfuse.py** (SHA-256 3d801dc5d4c940e0e0289123fda17bec6d1fe16e090d987ddfc4ee9b7a1913f1):
+  the test path for a c_fuse winner, extended to c_fcomb when its hand-off is committed. It uses test20_frontend's test
+  root, token and validation mode. Commands:
+  - **contour:** contour_run.py's own dense_one and contours_one, from the contour worktree (d483757b…). OUT is
+    redirected to the test root. Mask C (C_w40_g0_v0.3_L10) comes from the votes as submask_one builds it, with C only.
+    - Every dependency (edges/ceiling.py, contour_vote.py, shadow_isd.py, ceiling2_run.py, ceiling_run.py,
+      sobel_base_run.py, common.py) is byte-identical between codebase-contour and codebase-pipeline.
+  - **export:** fuse_run.node_map with test-root redirects (step6 raw, soft-step maps, α, dense manifest, contour
+    labels, mask C; the test SAM maps under pipeline_study/test20_sam/).
+    - The model is all60, since folds.json lists no test stem. c's R is checked against its test manifest.
+    - It writes the arm's R, record, test manifest and test configuration.
+  - **verify:** fresh recompute against the manifest-listed files (registered_gate, R_TOL).
+  - **bundles:** pipeline_bundles with test roots, plus a test20 ready flag.
+- **Validation on train image taiwei_cui_070** (validation mode, no token, the validation root; c_fuse_q02 with the
+  image's fold model):
+  - dense centres, contour labels and votes, and mask C are bit-identical to the contour session's files;
+  - c_fuse_q02's R is bit-identical to its registered R (max |difference| 0);
+  - verify passes; the bundle and ready flag built in the validation root.
+  - Each step takes about 2 min on one image.
+- **The test fusion maps** (GPU session, training 35c2973, on the owner's go in its chat; image-only under the
+  override):
+  - SAM 2.1 small and base-plus in pipeline_study/test20_sam/, as handoff/test20_sam.md. Manifest test20_sam.json
+    cade2d10….
+  - Mask2Former ADE20K, OneFormer ADE20K, Mask2Former Vistas and DINOv3 ViT-H+ in pipeline_study/test20_semseg/<tag>/.
+    Manifest test20_semseg.json 66e73991….
+  - **Checked here:** all 269 files in test20_maps.sha256 (94a19627…) match, and each of the six map types covers
+    exactly the 20 test images.
+- **Not made yet, by design:** the ceiling-contour test products. This entry's readiness work touches no test image.
+  If a c_fuse or c_fcomb arm wins, `contour` runs on the 20 test images after the cutoff (≈ 10 min CPU, in parallel
+  with the fixed-arm test solves), then export, verify and bundles.
+- **Still to do before 11:45:** the c_fcomb extension. Its semantic and DINOv3 inputs come from
+  pipeline_study/test20_semseg/ on test. It is added once the hand-off is committed, and validated the same way.
