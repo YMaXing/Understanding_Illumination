@@ -16098,3 +16098,32 @@ rule.
     those numbers, so git cannot confirm its order. It is mechanical (the share of shadows called different), so
     nothing depends on it.
 - **Val fusion inputs** (training 0bba2b3): already checked in 2ee2c06 (coverage, and all 156 hashes).
+
+## 2026-12-14: Pipeline study, the combined c_fuse refit meets the e1748bd pair-level bar (verified here); no hand-off yet; the rule waits for its arm's pooled solves (RESULT relayed from the GPU session; checked; branch pipeline-study)
+
+- **Refit (GPU session, training bf6cca1):** c_fuse's 13 cues plus ADE20K (Mask2Former and OneFormer), Vistas and the
+  DINOv3 ViT-H+ feature distance. 5-fold image cross-validation on the 60 train images, as round 9.
+  - Report: illumination_edge/docs/cfuse_combined_screen_2026-12-14.md (branch training).
+  - Outputs: pipeline_study/semseg/cfuse_comb/. SHA-256 list training/pipeline_study_sha/cfuse_comb.sha256 (95ad8478…).
+- **Checked here:**
+  - all 63 listed files match;
+  - the 13-cue and ADE20K-only refits reproduce round 9 and cfuse_sem (out-of-fold AUC 0.907 and 0.897);
+  - results.json gives the nets below.
+- **Bar (e1748bd): net at the 2 % or 5 % shadow-loss threshold beats the current c_fuse, with the CI above 0.**
+
+  | threshold | combined t | net vs current c_fuse (points, paired 95% CI) | caught m vs current |
+  |---|---|---|---|
+  | q02 | 0.798 | **+1.71 [+0.16, +3.44]** | +40 |
+  | q05 | 0.651 | **+2.33 [+0.37, +4.29]** | +40 |
+  | q10 | 0.458 | +2.43 [−0.08, +5.04] | +49 |
+
+  - **Met at both 2 % and 5 %.** Out-of-fold AUC 0.919 against 0.907 (+0.013 [−0.007, +0.033]).
+- **The GPU session proposes one arm, c_fcomb_q05,** chosen after seeing the numbers (flagged by that session). It
+  loses 25 shadow pairs against current q05's 32.
+  - e1748bd allows at most two new fusion arms, each meeting the bar. Both q02 and q05 meet it.
+  - **Which to solve is the owner's call.**
+- **Not yet available:** the hand-off (the model file and thresholds, the exporter extension for the 31 new inputs from
+  the maps that cover all 80, and a train verify). The GPU session asks the owner whether it writes it.
+  - Until then nothing is registered or built here.
+- **Rule timing (owner, after 8992d11):** the rule runs once this arm's pooled solves are scored, or at Tuesday 10:00 AM
+  Pacific, whichever comes first, with every arm that has complete pooled solves by then. It has not been applied.
