@@ -19,6 +19,11 @@ stored: cls (argmax, uint8 ADE20K id 0..149), top1 = p of cls (float16), margin 
 Images: the 60 train images and acharya_mrudula_039 (val, diagnostic). Any other stem is refused; no annotation is read.
 --val (owner's go, 2026-12-14 20:43, pipeline-study 5ea46b5): also the other 19 val images, for the fusion refit's
 val inputs; the run's model record goes to model_val.json beside the train run's model.json. Test stays refused.
+--test (owner's go in the GPU session's chat, 2026-12-14 ~21:25; split-guard override of pipeline-study c13f3b7 / the
+test front end): the 20 test images, image-only, admitted only by edge_pipeline/test_override.py with
+PIPELINE_TEST_FRONTEND set to the exact-set token (which also installs its annotation-refusal audit hook). Input: the
+test PNGs of pipeline_study/test20_sam/png (each checked against its png_sha256.json); output beside the test bundles
+in pipeline_study/test20_semseg/<tag>/ with its own model.json. No annotation, solve or result is read.
 Writes <Project>/pipeline_study/semseg/<tag>/<stem>.npz and .json, and model.json (id, snapshot, versions, weight SHA-256,
 id2label). The pipeline-study bundles themselves are not modified (manifests pin their content hashes).
 """
@@ -104,15 +109,31 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True, choices=sorted(MODELS))
     ap.add_argument("--stems", nargs="+")
+    ap.add_argument("--test", action="store_true", help="the 20 test images under the split-guard override (image-only)")
     ap.add_argument("--val", action="store_true", help="also allow the val stems (owner's go 5ea46b5); writes model_val.json")
     a = ap.parse_args()
+    global PNG, ROOT
     tab = split_table()
+    if a.test:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("_to", PROJECT / "codebase-pipeline" / "edge_pipeline" / "edge_pipeline" / "test_override.py")
+        TO = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(TO)
+        if a.val or a.stems or not TO.active():
+            raise SystemExit("--test: needs PIPELINE_TEST_FRONTEND = the exact-set token, and no --val / --stems")
+        stems = TO.test_stems()
+        assert len(stems) == 20 and all(TO.admits(s) for s in stems)
+        PNG = PROJECT / "pipeline_study" / "test20_sam" / "png"
+        ROOT = PROJECT / "pipeline_study" / "test20_semseg"
+        want = json.loads((PNG.parent / "png_sha256.json").read_text())
+        assert sorted(want) == stems and all(sha_file(PNG / f"{s}.png") == want[s] for s in stems), "test PNG hashes differ"
+        a.stems = stems
     stems = a.stems or sorted(s for s, v in tab.items() if v == "train") + [DEV_VAL]
-    ok = {"train", "val"} if a.val else {"train"}
+    ok = {"train", "val"} if a.val else {"test"} if a.test else {"train"}
     bad = [s for s in stems if tab.get(s) not in ok and s != DEV_VAL]
     if bad:
         raise SystemExit(f"refused (only the 60 train images, {DEV_VAL}{', and val with --val' if a.val else ''}): {bad}")
-    if a.val and not a.stems:
+    if a.val and not a.stems and not a.test:
         raise SystemExit("--val needs explicit --stems")
     record = "model_val.json" if a.val else "model.json"
     out_dir = ROOT / MODELS[a.model][1]
