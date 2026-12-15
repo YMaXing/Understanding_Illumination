@@ -12588,3 +12588,38 @@ confirmation.
   - followup/edges_g80_g160.csv d0a535e1a30144ebe639308bdcdce597af867b2c71bc03f06886d3935333f71a
   - Follow-up gate: the g 10 / 20 / 40 edge ids (14292) and all 1191 crossing points equal pairs.csv.
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Metric geometry, follow-up 2: blur agreement by σ_b and crossing points inside a patch (owner; INFORMATION ONLY; val; arm-blind; branch report-assets)
+
+- **Scope:** reads only review/metric_geometry/pairs.csv (SHA-256 79606cd72e3e7c5d875b076bd94840f2a381a19527be3bd3f46c8625394ef846,
+  from the entry above). No image, annotation file, prediction or arm output was read. No pass/fail or residual was
+  computed. Nothing is adopted.
+- **Script:** illumination_edge/report_assets/metric_geometry_followup2.py, SHA-256
+  8a18c4e8287e1b910cd68a83e1701aa0f29641fe30f3e81b94cab004456e4038.
+  - Check: the per-estimate failure counts and the number of pairs where neither estimate fails equal summary.json for
+    every type.
+- **Definitions** (cell h 8, k 2):
+  - Bins by estimate (b) σ_b, failure sets as in the entry above.
+  - 'clean' = neither estimate failed; 'finite' = both values exist, flags ignored.
+  - (b) fails by definition above h/2 = 4 px, so the > 4 bin has no clean pairs.
+- **Agreement by bin** (clean; median |(a) − (b)| at σ_f 1 / σ_f 2, px):
+  - Shadow (i), 0–0.5 / 0.5–1 / 1–1.5 / 1.5–2 / 2–3 / 3–4: 0.41 / 0.39, 0.10 / 0.16, 0.24 / 0.15, 0.35 / 0.20,
+    0.30 / 0.27, 1.63 / 0.66.
+  - Material (m), same bins: 0.30 / 0.34, 0.13 / 0.22, 0.47 / 0.42, 1.19 / 0.82, 1.47 / 1.06, 2.69 / 1.00.
+  - Failure rates are highest at both ends:
+    - 0–0.5 px: (a) 32 / 32 % and (b) 33 % for i; 37–42 % for m.
+    - > 4 px: (a) 79 / 81 % for i and 55 / 65 % for m.
+    - 0.5–1 px: 2–12 %.
+- **Threshold:** none. No σ_b exists above which the median |(a) − (b)| stays ≤ 0.5 px at both σ_f, for i, m or both,
+  clean or finite: the 3–4 px bin exceeds 0.5 at σ_f 1 everywhere.
+  - Agreement holds below a level instead: every bin under 3 px for i, and under 1.5 px for m.
+  - The cause of the breakdown above 3 px was not checked. It is consistent with the ±8 px window truncating the
+    transition.
+- **Crossing point inside a patch:** 42 of 564 i pairs and 96 of 627 m pairs.
+  - Concentrated in taiwei_cui_084 (11 i, 7 m), acharya_mrudula_079 (14 m) and visaria_keval_069 (11 m).
+  - i: median s 1.39 in the patch against 1.69 for the others (Mann-Whitney p 1.1e-05; P(s_in > s_other) 0.30).
+  - m: 0.65 against 0.75 (p 0.23). s ≤ 0.30: 12 % against 16 %.
+- **Outputs:** <Project>/report_assets/review/metric_geometry/followup2/ (not committed). SHA-256:
+  - followup2.json 1ca77aec0873839d56e6ded8d3bb343e2ce0b9bb2dd178b6b0cdff85de5fb80b
+  - README.md 8e30ddcb423e6298f82f1ef9660b1b67d57a82706369dc45c328529baecb8fea
+- Val images only; no test-split image or result was read.
