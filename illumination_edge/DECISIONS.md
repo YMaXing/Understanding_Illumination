@@ -13378,3 +13378,64 @@ confirmation.
   - In its place, by the owner's later instruction, run now under the new GPU rule: the combo arms on the lit ±6 px
     variant (material term off inside rigid masks, λ rescaled; q = 0.5 inside rigid masks).
   - They are recorded in their own results entry.
+
+## 2026-12-15: Object masks, combo arms on the lit-side ±6 px variant: material term off inside rigid masks PASSES the criterion on 008 and 037; q 0.5 inside them fails (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Inputs:** gade_surabhi_008 and amir_adnan_037; base = the lit-side ±6 px variant (t 0.5, shift 0 split + its w).
+  - Rigid-object mask: the pixels of rigid SAM 3 instances (car, truck, van, trash can, fire hydrant, bench) in the
+    t 0.5, shift 0 instance label map.
+  - Script: illumination_edge/report_assets/objmask_combo_jobs.py.
+- **a. matoff:** the material term off inside every rigid-object mask.
+  - Those pixels leave the eligible set: 36,749 of 526,854 on 008, 16,740 of 494,717 on 037.
+  - λ = N_new / N_stored (0.930 / 0.966), as in A3, so every other pixel keeps its weight. mt_solve.py.
+- **b. q050:** anchor quantile 0.5 on eligible pixels inside rigid-object masks, 0.95 elsewhere.
+  - Solved by illumination_edge/report_assets/objmask_qmap_solve.py, a counterfactual copy of configuration 3's solve
+    loop. Its pinball dual box takes per-pixel bounds [−λ q_p, λ (1 − q_p)]; the float64 problem carries q as an (N, 1)
+    tensor; per-region majority q for the warm start. The training code is unchanged.
+  - **Parity check:** the same driver with q = 0.95 everywhere reproduces the scalar-q lit6 solves. Max |Δ log R| is
+    1.6e-5 (008) and 1.7e-5 (037); P/N is identical (0.050263, 0.037922).
+- **Run:** 6 solves (4 arms + 2 parity) under the new GPU rule, alongside the semantic batch; no GPU process was
+  preempted.
+  - Measures: mt_a4.py; illumination_edge/report_assets/objmask_interior_grad.py (amir: all four objects, profiles to
+    −40 px, the 10 largest interior |∇ log L|); pair grading by objmask_combo_grade.py combo (gate 0); report by
+    objmask_combo_report.py.
+- **Criterion** (unchanged): L share ≤ 0.5 × stored on the dark grey car, the bin and the silver car; ≤ 0.2 on the blue
+  car.
+- **Result, L share (stored 1.21 / 0.99 / 1.05 / 0.41):**
+  - matoff **PASS:** 0.11 / 0.01 / 0.01 / −0.11.
+  - q050 FAIL: 0.70 / 0.52 / 0.00 / −0.23.
+- **matoff details:**
+  - dR / dI against the ring: car 0.83, bin 1.00, silver car 0.76, blue car 1.07 (stored −0.28 / 0.03 / 0.15 / 0.47).
+  - Passes (shadow / material / distant):
+    - 008: 25 / 12 / 12 vs stored 25 / 10 / 11.
+    - 037: 21 / 22 / 7 vs 21 / 17 / 7.
+    - Both images, all three: 99 vs stored 91.
+  - **Caution, recorded:** log R spread inside the mask (p90 − p10) exceeds log I's on the dark grey car (2.80 vs 2.57).
+  - **Caution, recorded:** inside the car, L sits above the adjacent exterior on both sides.
+    - Shadow side: about −0.45 inside vs −1.79 at +4 px.
+    - Lit side: −0.2 to −0.7 inside vs −0.69 to −0.87 outside.
+    - With no material term inside, L there is held only by smoothness, and R takes the rest.
+- **Full-scale count** (owner: report and wait for the go):
+  - Only 7 of the 19 decision-scope images have rigid instances at t 0.5. 008 and 037 are done, so **5 solves** remain
+    (acharya_mrudula_079, gade_surabhi_013, gade_surabhi_046, visaria_keval_036, visaria_keval_069), about 2–3 min of GPU.
+  - The other 12 reuse existing solves: split alone for 094, 017 and 074; stored for the 9 whose split equals the
+    stored map.
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/; copies in illumination_edge/report_assets/objmask/combo/
+  and objmask/interior_grad/, the 8 pick / profile pictures and the first-pass 008-only run included; solves and maps not
+  committed), SHA-256:
+  - combo/report.md abb1ee14a2b6ed6903f8f377e1f1e4285a312a88fa55deb1cd770f245d0e731d
+  - combo/report.json f4e8c2e6bcfa69a9f626458b9478490667cb5db9a7e93feb592e7ddc57bbdf27
+  - combo/a4/part1.csv c401468a7764c5e3f1408bf8d6b4df88afc81384c944c1d12b913eec1faf925c
+  - combo/work/plan.json 6be3b38e124958366d172dc2c9ff150c211c9c1746811abb02ecb6f0733210d0
+  - combo/work/jobs_matoff.json eff27cdfb761f06346a531d7446c0a1d91480269434e2e28f824d6352b4637f3
+  - combo/work/jobs_q.json 0d94cba55846e0ed2f4cea0119610a0c53418ea97f4b0c1c440995769dfc4034
+  - combo/work/solve_matoff.log 21ed2055a4e5f6d4dadfb39eab20220ad71dbedffcedd8e88262d50fb87db499
+  - combo/work/solve_q.log 079d4dc2a0f05e27462c3fe951160d868b42dc2750dfb5e1c2974fc0576f33d2
+  - combo/work/*.npz, concatenated in name order: 1f8ea16700bacec770edfac9110f28b0e5b27f1627a711163ec7862d91b0c818
+  - the 6 solves' *_optimum.npz, concatenated in path order:
+    c3b3e81bf6a089559e971e4557e2c05b813509424e95b50ce445cb74b7891c34
+  - interior_grad/grad.json 1715f52935033c82b86e7e36d7f3fd4af61f92901a5bed698fa777e59eb41f1d
+  - interior_grad/grad.md 7dcd2dbcea77383a58af5dfec325af0da770b079a4ce7b4c6ca64f92035be73e
+  - <Project>/report_assets/review/material_term/work/grades_objmask_combo.json
+    acb5618fc503fe6d70bee3dd938f00916e53d11985747275accfea035553c132
+- Val images only; no test-split image or result was read.
