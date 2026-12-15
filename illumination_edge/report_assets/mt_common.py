@@ -247,13 +247,25 @@ def gpu_busy_by_pipeline():
     return out
 
 
+def gpu_other_processes():
+    """PIDs of other processes holding a CUDA context (nvidia-smi compute apps), this process excluded."""
+    import os
+    import subprocess
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    return [int(x) for x in r.stdout.split() if x.strip().isdigit() and int(x) != os.getpid()]
+
+
 def yield_gpu(poll=60):
-    """Block while a pipeline-study worker runs; returns the seconds waited."""
+    """Block while a pipeline-study worker runs or any other process holds the GPU; returns the seconds waited."""
     import time
     t0 = time.time()
     while True:
         busy = gpu_busy_by_pipeline()
-        if not busy:
+        other = gpu_other_processes()
+        if not busy and not other:
             return time.time() - t0
-        print(f"waiting: pipeline-study worker(s) {busy} on the GPU", flush=True)
+        print(f"waiting: pipeline-study worker(s) {busy}, other GPU process(es) {other}", flush=True)
         time.sleep(poll)

@@ -1,6 +1,6 @@
 """Material term, A4 glossy follow-up, part 1 (no solves; any numpy + cv2 env; read-only on stored results):
 
-    env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python <abs path of this file> [solve_root]
+    env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python <abs path of this file> [solve_root [out_dir]]
 
 For every glossy polygon (mt_common.GLOSS_POLYS: 037, 079, 004 and gade_surabhi_008), per arm (stored configuration 3,
 stored d; with solve_root, also every A4 counterfactual solve under it):
@@ -83,7 +83,7 @@ def main():
     import cv2
     from scipy import ndimage as ndi
     solve_root = sys.argv[1] if len(sys.argv) > 1 else None
-    od = MT.OUT / "A4"
+    od = Path(sys.argv[2]) if len(sys.argv) > 2 else MT.OUT / "A4"
     (od / "rings").mkdir(parents=True, exist_ok=True)
     rows, srows = [], []
     for stem in STEMS:

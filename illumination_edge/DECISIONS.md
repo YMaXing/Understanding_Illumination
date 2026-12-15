@@ -12794,3 +12794,58 @@ confirmation.
   - d_minus_c.json cc812f8647188d04cc342a7890411e9f1cdb454a4945834ffee23cfc22eed6f0
   - d_minus_c.md 4d5a707e84fda0ca3cd9e76d7bc541cfce653efd11b31f6724ce009d05bd83c1
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Material anchor counterfactuals, variant 1: pinball quantile q (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Question:** how do the material term's pinball quantile and its jointly solved anchor shape R on the 19
+  decision-scope val images (stage6 scope val_without_084), configuration 3 only?
+  - Variant 1 (q ∈ {0.50, 0.75, 0.90, 0.95}) was run; the stored model uses q 0.95.
+  - Variant 3 (shift-invariant anchor) was dropped (owner): the jointly solved anchor zeroes each region's mean
+    pinball gradient, so it reproduces the stored model up to O(1/N_r).
+  - Variant 2 is deferred (owner).
+  - Nothing adopted.
+- **Run:** 76 solves through mt_solve.py (e2e_solve.solve_stem, tolerance 1e-3, cap 20,000), all other settings the
+  stored configuration 3. Jobs come from mt_anchor_jobs.py; solves are in
+  <Project>/report_assets/review/material_term/anchor/q*/.
+  - The solves yielded the GPU to the pipeline-study session: mt_common.yield_gpu now also waits on any other CUDA
+    process.
+  - Grading: mt_grade.py anchor (registered evaluator, τ 0.30, one grader per image).
+  - A4 measures: mt_a4.py <anchor> <anchor>/a4.
+  - Report: mt_anchor_report.py.
+- **Parity:** the q 0.95 re-solve reproduces the stored solve on all 19 images: max |Δ log R| ≤ 2.5e-4, P/N equal,
+  0 pass/fail calls changed.
+- **Eligible passes, pooled (i / m / d_R; all three):**
+  - Stored: 400/466, 201/442, 148/209; 749/1117.
+  - q 0.50: 438, 139, 151; 728.
+  - q 0.75: 441, 144, 157; 742.
+  - q 0.90: 423, 166, 153; 742.
+  - Lower q trades material passes for shadow passes. The m losses concentrate on gade_surabhi_008 (10 → 1 at
+    q 0.50), visaria_keval_069 (24 → 13), baskar_akilan_005 (36 → 28) and amir_adnan_023 (6 → 1).
+- **Share of valid pixels with mean-channel log L > 0** (L lit-normalised / raw; lit level = median mean-channel
+  log L over the brighter Otsu class of valid pixels):
+  - Inside the bright-objects reflection-flagged regions (5,776 px, polygon pixels only): stored 0.466 / 0.498;
+    q 0.50 / 0.75 / 0.90: 0.447 / 0.523, 0.464 / 0.518, 0.501 / 0.516.
+  - Elsewhere (15.1 M px): stored 0.279 / 0.366; q 0.50 / 0.75 / 0.90: 0.274 / 0.456, 0.278 / 0.388, 0.275 / 0.365.
+  - The raw rise at q 0.50 follows the global offset: the image-wide median log R shifts by up to −1.48.
+- **A4 objects** (L share of the inside − ring step; object log R offset against the ring, grey):
+  - Blue car (amir_adnan_037): stored 0.41; −0.77. q 0.50 / 0.75 / 0.90: 0.22 / 0.20 / 0.23; −1.20 / −1.23 / −1.22.
+  - Blue car hood (gade_surabhi_013): stored 0.66; −0.49. Lower q: 0.47–0.53; −0.69 to −0.76.
+  - Hydrant: stored 0.35; −1.43. Lower q: 0.36–0.41; −1.52 to −1.59.
+  - Red car, dark grey car, bin and white rear wheel move by ≤ 0.16 in R offset. baskar_akilan_004's orange object
+    and 013's white door have no usable ring, as in A4.
+- **Convergence** (final relative primal-dual gap; G = 0.0375, the pipeline-study stability threshold):
+  - Stored: median 0.022, max 0.191, 6 above G, 1 met tolerance.
+  - q 0.50: median 0.035, max 0.273, 9 above G, 1 met tolerance.
+  - q 0.75: median 0.051, max 0.229, 11 above G, 1 met tolerance.
+  - q 0.90: median 0.032, max 0.130, 7 above G, 0 met tolerance.
+  - Almost every solve stops at the cap, so one- or two-pair differences on images with large gaps may be solver
+    noise.
+- **Outputs** (<Project>/report_assets/review/material_term/, not committed; 76 solves, 10 ring PNGs), SHA-256:
+  - anchor/anchor.md 05227c89d5c8b2f0a41f5440f80e8f32fd970899fce551619dbe485378c5cd32
+  - anchor/anchor.json 6d81bcd27be7c008fe27d078baef13e54782fb936301562f4267f1b93c8be0f3
+  - anchor/per_image.csv 6c082fa27bbd00cdc044681a24f7d0a7daaaa347195e699a36376f086af2ca40
+  - anchor/a4/part1.csv 382d1fb4fc63a967df01dfbe1a6030cfbae60940e43e7a5dbf72402b71866236
+  - anchor/a4/part1.md 43ad503167cc56e1eb7d91011f79196c811bb2e3e5eaa5bb68c01c87b8200d98
+  - work/grades_anchor.json e53a0890e570c4eea2fc881cf9235571a6057d3ebd888f1281d9468d960e0cbf
+  - anchor/work/jobs.json 400deb6cb292c00e9ca2e9f863c9484b9d5fbdee592297402d7e50d112b77d20
+- Val images only; no test-split image or result was read.
