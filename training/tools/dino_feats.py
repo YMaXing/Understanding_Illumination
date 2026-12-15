@@ -10,9 +10,10 @@ Run in the isolated transformers env (read only; nothing installed):
 Models (the largest ViT checkpoint of each family that fits the 16 GB GPU):
   dinov2        facebook/dinov2-with-registers-giant   (ViT-g/14, 4 registers, Apache-2.0), float32
   dinov3_7b     facebook/dinov3-vit7b16-pretrain-lvd1689m (ViT-7B/16, 4 registers, DINOv3 License), bfloat16
-  dinov3_hplus  facebook/dinov3-vith16plus-pretrain-lvd1689m (ViT-H+/16), the fallback if the 7B does not fit
-Resolution: the image's native resolution (768 x 1019..1365 here), each side rounded to the nearest multiple of the patch
-size (a change of at most 0.4%); no upsampling beyond the image's own pixels. Image handling with OpenCV + numpy:
+  dinov3_hplus  facebook/dinov3-vith16plus-pretrain-lvd1689m (ViT-H+/16, 0.84 B, 4 registers, DINOv3 License), float32;
+                the owner's choice for screen C's DINOv3 run (closest in size to the DINOv2 giant)
+Resolution: --scale x the image's native resolution (768 x 1019..1365 here), each side rounded to the nearest multiple of
+the patch size (DINOv2: scale 1, a change of at most 0.4%; DINOv3: scale 2 by the owner, effective patch ~8 px). Image handling with OpenCV + numpy:
 cv2.imread -> RGB -> /255 (or /65535) -> cv2.resize (INTER_LINEAR) -> the checkpoint's own mean / std normalisation.
 The checkpoint's Hugging Face processor (resize 256 / centre crop 224) is not used: it would crop the image.
 Stored: feat (h, w, D) float16 grid, row-major in image order, beside the bundles in
@@ -46,7 +47,7 @@ ROOT = PROJECT / "pipeline_study" / "semseg"
 DEV_VAL = "acharya_mrudula_039"
 MODELS = {"dinov2": ("facebook/dinov2-with-registers-giant", "dinov2_giant_reg", torch.float32, "Apache-2.0"),
           "dinov3_7b": ("facebook/dinov3-vit7b16-pretrain-lvd1689m", "dinov3_vit7b16", torch.bfloat16, "DINOv3 License"),
-          "dinov3_hplus": ("facebook/dinov3-vith16plus-pretrain-lvd1689m", "dinov3_vith16plus", torch.bfloat16, "DINOv3 License")}
+          "dinov3_hplus": ("facebook/dinov3-vith16plus-pretrain-lvd1689m", "dinov3_vith16plus", torch.float32, "DINOv3 License")}
 
 
 def sha(b):
@@ -76,14 +77,14 @@ def load(kind):
     return mid, model
 
 
-def prep(path, patch, mean, std):
+def prep(path, patch, mean, std, scale=1.0):
     im = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
     if im.ndim == 2:
         im = np.repeat(im[..., None], 3, -1)
     im = im[..., :3][..., ::-1]                                                  # BGR -> RGB
     x = im.astype(np.float32) / (65535.0 if im.dtype == np.uint16 else 255.0)
     H, W = x.shape[:2]
-    Hp, Wp = max(patch, int(round(H / patch)) * patch), max(patch, int(round(W / patch)) * patch)
+    Hp, Wp = max(patch, int(round(H * scale / patch)) * patch), max(patch, int(round(W * scale / patch)) * patch)
     if (Hp, Wp) != (H, W):
         x = cv2.resize(x, (Wp, Hp), interpolation=cv2.INTER_LINEAR)
     x = (x - np.asarray(mean, np.float32)) / np.asarray(std, np.float32)
@@ -94,6 +95,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True, choices=sorted(MODELS))
     ap.add_argument("--stems", nargs="+")
+    ap.add_argument("--scale", type=float, default=1.0, help="input size = scale x native, each side rounded to a patch multiple")
     a = ap.parse_args()
     tab = split_table()
     stems = a.stems or sorted(s for s, v in tab.items() if v == "train") + [DEV_VAL]
@@ -101,6 +103,8 @@ def main():
     if bad:
         raise SystemExit(f"refused (only the 60 train images and {DEV_VAL}): {bad}")
     mid, tag, dtype, lic = MODELS[a.model]
+    if a.scale != 1.0:
+        tag = f"{tag}_s{a.scale:g}"
     out_dir = ROOT / tag
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
@@ -122,7 +126,8 @@ def main():
         patch_size=patch, num_register_tokens=n_reg, hidden_size=int(cfg.hidden_size), num_layers=int(cfg.num_hidden_layers),
         n_params=int(sum(p.numel() for p in model.parameters())), image_mean=mean, image_std=std,
         features="last_hidden_state (final layer norm), patch tokens only (CLS and registers dropped)",
-        resolution="native, each side rounded to the nearest multiple of the patch size", input_root=str(PNG),
+        resolution=f"{a.scale:g} x native, each side rounded to the nearest multiple of the patch size", scale=a.scale,
+        effective_patch_px=patch / a.scale, input_root=str(PNG),
         transformers=transformers.__version__, torch=torch.__version__, cuda=torch.version.cuda,
         device=torch.cuda.get_device_name(0), load_seconds=load_s), indent=1, default=str))
     print("loaded", mid, f"{load_s:.0f}s", f"{torch.cuda.memory_allocated() / 2 ** 30:.2f} GiB", flush=True)
@@ -134,7 +139,7 @@ def main():
         raw = p.read_bytes()
         torch.cuda.synchronize()
         t = time.time()
-        x, (H, W), (Hp, Wp), idt = prep(p, patch, mean, std)
+        x, (H, W), (Hp, Wp), idt = prep(p, patch, mean, std, a.scale)
         with torch.inference_mode():
             hs = model(pixel_values=x.to("cuda", dtype)).last_hidden_state[0]
         h, w = Hp // patch, Wp // patch
@@ -148,6 +153,7 @@ def main():
         np.savez(f, feat=feat)
         (out_dir / f"{s}.json").write_text(json.dumps(dict(
             stem=s, split=tab[s], png=str(p), png_sha256=sha(raw), png_dtype=idt, H=H, W=W, input_size=[Hp, Wp], grid=[h, w],
+            effective_patch_px=[H / h, W / w],
             dim=int(feat.shape[-1]), feat_sha256=sha(np.ascontiguousarray(feat).tobytes()), npz_sha256=sha_file(f), seconds=secs,
             gpu_max_allocated_mib=torch.cuda.max_memory_allocated() / 2 ** 20), indent=1))
         print(k + 1, len(stems), s, f"{secs:.2f}s", [Hp, Wp], [h, w], f"{torch.cuda.max_memory_allocated() / 2 ** 30:.2f} GiB", flush=True)

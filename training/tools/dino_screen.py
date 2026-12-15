@@ -25,7 +25,9 @@ Report per model:
   - agreement with Vistas (screen A, t = 0) and SAM 2.1 on the same pairs;
   - run time per image (feature extraction, from dino_feats) and per query (pair scoring).
 Verdict (owner): passes when 5% or fewer of shadow pairs are called different and material separation among c's failing
-lightness-like pairs is clearly above 0, read as: the bootstrap interval's lower end above 0.
+lightness-like pairs is clearly above 0, read as: the bootstrap interval's lower end above 0 (literal) and above the chance
+level, the shadow share called different (an uninformative distance separates that share of material pairs too). The
+chance reading was added after DINOv2's numbers were first seen; for DINOv3 it is stated before any DINOv3 number.
 Writes <Project>/pipeline_study/semseg/<out-name>/: results.json, scores.json, hist.png.
 """
 
@@ -123,7 +125,8 @@ def screen(model, rows, train):
     tau = tau_of(d["i_all"])
     res = dict(model=meta["model"], snapshot=meta["snapshot"], licence=meta["licence"], licence_files_sha256=meta["licence_files_sha256"],
                weights_sha256=meta["weights_sha256"], dtype=meta["dtype"], n_params=meta["n_params"], patch_size=patch,
-               num_register_tokens=meta["num_register_tokens"], hidden_size=meta["hidden_size"], resolution=meta["resolution"],
+               num_register_tokens=meta["num_register_tokens"], hidden_size=meta["hidden_size"], resolution=meta["resolution"], scale=meta.get("scale", 1.0),
+               effective_patch_px=meta.get("effective_patch_px", float(patch)),
                transformers=meta["transformers"], torch=meta["torch"])
     qs = (0.05, 0.25, 0.5, 0.75, 0.95)
     res["distributions"] = {nm: dict(n=int(len(v)), mean=float(v.mean()), quantiles={str(p): float(np.quantile(v, p)) for p in qs}) for nm, v in d.items()}
@@ -177,6 +180,8 @@ def screen(model, rows, train):
     stems = sorted({q["image"] for q in rows})
     tm = [json.loads((SEM / tag / f"{s}.json").read_text())["seconds"] for s in stems]
     gm = [json.loads((SEM / tag / f"{s}.json").read_text())["gpu_max_allocated_mib"] for s in stems]
+    ep = [js for s in stems for js in json.loads((SEM / tag / f"{s}.json").read_text()).get("effective_patch_px", [])]
+    res["effective_patch_px_range"] = [float(min(ep)), float(max(ep))] if ep else None
     res["run_time"] = dict(per_image_s=dict(median=float(np.median(tm)), mean=float(np.mean(tm)), max=float(np.max(tm))),
                            model_load_s=meta["load_seconds"], gpu_peak_mib_max=float(np.max(gm)),
                            per_query_ms=1000 * t_score / nq, n_queries=nq, scoring_note="CPU; includes loading each image's grid and hash check")
@@ -217,7 +222,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", nargs="+", required=True, choices=sorted(TAGS))
     ap.add_argument("--out-name", default="screen_dino")
+    ap.add_argument("--tags", nargs="*", default=[], help="MODEL=TAG: feature folder (e.g. dinov3_hplus=dinov3_vith16plus_s2)")
     a = ap.parse_args()
+    TAGS.update(dict(x.split("=", 1) for x in a.tags))
     rows = json.loads(PAIRS.read_text())
     train = sorted({q["image"] for q in rows if q["image"] != DEV})
     if len(train) != 60:
