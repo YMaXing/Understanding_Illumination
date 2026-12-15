@@ -17,6 +17,8 @@ class softmax without the no-object class times the sigmoid of its mask logits; 
 unpadded image area and upsampled bilinearly to the full image size before the sigmoid. p_c = score_c / sum of scores;
 stored: cls (argmax, uint8 ADE20K id 0..149), top1 = p of cls (float16), margin = top1 - second (float16).
 Images: the 60 train images and acharya_mrudula_039 (val, diagnostic). Any other stem is refused; no annotation is read.
+--val (owner's go, 2026-12-14 20:43, pipeline-study 5ea46b5): also the other 19 val images, for the fusion refit's
+val inputs; the run's model record goes to model_val.json beside the train run's model.json. Test stays refused.
 Writes <Project>/pipeline_study/semseg/<tag>/<stem>.npz and .json, and model.json (id, snapshot, versions, weight SHA-256,
 id2label). The pipeline-study bundles themselves are not modified (manifests pin their content hashes).
 """
@@ -102,12 +104,17 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True, choices=sorted(MODELS))
     ap.add_argument("--stems", nargs="+")
+    ap.add_argument("--val", action="store_true", help="also allow the val stems (owner's go 5ea46b5); writes model_val.json")
     a = ap.parse_args()
     tab = split_table()
     stems = a.stems or sorted(s for s, v in tab.items() if v == "train") + [DEV_VAL]
-    bad = [s for s in stems if tab.get(s) != "train" and s != DEV_VAL]
+    ok = {"train", "val"} if a.val else {"train"}
+    bad = [s for s in stems if tab.get(s) not in ok and s != DEV_VAL]
     if bad:
-        raise SystemExit(f"refused (only the 60 train images and {DEV_VAL}): {bad}")
+        raise SystemExit(f"refused (only the 60 train images, {DEV_VAL}{', and val with --val' if a.val else ''}): {bad}")
+    if a.val and not a.stems:
+        raise SystemExit("--val needs explicit --stems")
+    record = "model_val.json" if a.val else "model.json"
     out_dir = ROOT / MODELS[a.model][1]
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
@@ -118,7 +125,7 @@ def main():
     import transformers
     snap = Path(snapshot_download(mid, local_files_only=True))
     weights = {f.name: sha_file(f) for f in sorted(snap.iterdir()) if f.suffix in (".safetensors", ".bin")}
-    (out_dir / "model.json").write_text(json.dumps(dict(
+    (out_dir / record).write_text(json.dumps(dict(
         model=mid, snapshot=snap.name, weights_sha256=weights, id2label=model.config.id2label, num_labels=model.config.num_labels,
         transformers=transformers.__version__, torch=torch.__version__, cuda=torch.version.cuda, device=torch.cuda.get_device_name(0),
         processor=json.loads(proc.to_json_string()) if hasattr(proc, "to_json_string") else str(type(proc)),

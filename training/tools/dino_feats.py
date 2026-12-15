@@ -20,6 +20,8 @@ Stored: feat (h, w, D) float16 grid, row-major in image order, beside the bundle
 <Project>/pipeline_study/semseg/<tag>/<stem>.npz, with <stem>.json (input hashes, sizes, feature SHA-256, seconds) and
 model.json (id, snapshot, weight SHA-256, licence file SHA-256, dtype, versions).
 Images: the 60 train images and acharya_mrudula_039 (val, diagnostic). Any other stem is refused; no annotation is read.
+--val (owner's go, 2026-12-14 20:43, pipeline-study 5ea46b5): also the other 19 val images, for the fusion refit's
+val inputs; the run's model record goes to model_val.json beside the train run's model.json. Test stays refused.
 """
 
 import argparse
@@ -95,13 +97,18 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True, choices=sorted(MODELS))
     ap.add_argument("--stems", nargs="+")
+    ap.add_argument("--val", action="store_true", help="also allow the val stems (owner's go 5ea46b5); writes model_val.json")
     ap.add_argument("--scale", type=float, default=1.0, help="input size = scale x native, each side rounded to a patch multiple")
     a = ap.parse_args()
     tab = split_table()
     stems = a.stems or sorted(s for s, v in tab.items() if v == "train") + [DEV_VAL]
-    bad = [s for s in stems if tab.get(s) != "train" and s != DEV_VAL]
+    ok = {"train", "val"} if a.val else {"train"}
+    bad = [s for s in stems if tab.get(s) not in ok and s != DEV_VAL]
     if bad:
-        raise SystemExit(f"refused (only the 60 train images and {DEV_VAL}): {bad}")
+        raise SystemExit(f"refused (only the 60 train images, {DEV_VAL}{', and val with --val' if a.val else ''}): {bad}")
+    if a.val and not a.stems:
+        raise SystemExit("--val needs explicit --stems")
+    record = "model_val.json" if a.val else "model.json"
     mid, tag, dtype, lic = MODELS[a.model]
     if a.scale != 1.0:
         tag = f"{tag}_s{a.scale:g}"
@@ -121,7 +128,7 @@ def main():
     n_reg = int(getattr(cfg, "num_register_tokens", 0))
     weights = {f.name: sha_file(f) for f in sorted(snap.iterdir()) if f.suffix in (".safetensors", ".bin")}
     licfiles = {f.name: sha_file(f) for f in sorted(snap.iterdir()) if f.name.upper().startswith(("LICENSE", "README"))}
-    (out_dir / "model.json").write_text(json.dumps(dict(
+    (out_dir / record).write_text(json.dumps(dict(
         model=mid, snapshot=snap.name, licence=lic, licence_files_sha256=licfiles, weights_sha256=weights, dtype=str(dtype),
         patch_size=patch, num_register_tokens=n_reg, hidden_size=int(cfg.hidden_size), num_layers=int(cfg.num_hidden_layers),
         n_params=int(sum(p.numel() for p in model.parameters())), image_mean=mean, image_std=std,
