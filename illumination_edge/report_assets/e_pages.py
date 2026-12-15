@@ -1,5 +1,5 @@
-"""Comparison pages for the continuous-Sobel arm e (for Prof. Maxwell): configuration 3, e, c and c_fuse_q02, with two
-reserved columns (e_conf, e_cand) drawn as "solves pending" until their solves exist. Four self-contained HTML files:
+"""Comparison pages for the continuous-Sobel arm e (for Prof. Maxwell): configuration 3, e, c, c_fuse_q02, e_conf and
+e_cand (the two columns first reserved, filled since their solves were scored, dcd06b7). Four self-contained HTML files:
 val 20 first, then train 60 in three files of 20 (da3 env; read-only on stored solves; OpenCV + numpy on image data).
 
     python e_pages.py [--long 800] [--quality 80]      # after e_page_data.py (metrics env)
@@ -13,7 +13,10 @@ scored them:
   - train: configuration 3 = the 20k snapshot (eval/cfuse_train a_cfg3.snapshot20k; coefficients pinned by
     manifests/snapshot_60.json, log L = x0 · n + x1 · (1, 1, 1)/√3, log R = log I − log L); e = eval/stage1_rerank60
     (20k-cap solves; no train image has a 40k continuation); c = eval/cfuse_train c_tr; c_fuse_q02 = eval/cfuse_train
-    (each image's own fold model; .cap40k for amir_adnan_096 and visaria_keval_018).
+    (each image's own fold model; .cap40k for amir_adnan_096 and visaria_keval_018);
+  - e_conf, e_cand: eval/e2_val and eval/e2_train (runs/<bundle>, .cap40k on acharya_mrudula_094, adke_neel_026,
+    baskar_akilan_005 (val) and amir_adnan_096 (train)). The registered tables of eval/e2/tables.md are shown as parsed
+    and checked by e_page_data.py.
 Pooled numbers: sources/e_page_summary.json (pipeline_eval's own bootstrap on the stored rows, equal to every stored
 value). No test image or annotation is read: every annotation is checked to be of the page's split.
 Writes <Project>/report_assets/e_page/e_comparison_val.html and e_comparison_train_{1,2,3}of3.html.
@@ -45,6 +48,7 @@ LABELS = ["val (20 images)"] + [f"train {20 * i + 1}–{20 * i + 20}" for i in r
 ARM = {a["key"]: a for a in EA.ARMS}
 OVL = [a["key"] for a in EA.SOLVED if a["key"] != "cfg3"]     # one overlay per solved arm, against configuration 3
 VS_C = ("e", "cf")                                           # arms also compared with c
+VS_E = ("econf", "ecand")                                    # arms also compared with e (their registered comparison)
 
 
 def ci(c, nd=2, scale=1.0):
@@ -174,6 +178,8 @@ def build(split, P, S, a):
         cells["ov_cfg3"] = overlay_svg(W, H, pairs, calls["cfg3"], calls["cfg3"], "ov-3", own=True)[0]
         for k in VS_C:
             counts[f"{k}_vs_c"] = overlay_svg(W, H, pairs, calls["c"], calls[k], "ov-x")[1]
+        for k in VS_E:
+            counts[f"{k}_vs_e"] = overlay_svg(W, H, pairs, calls["e"], calls[k], "ov-x")[1]
         for k in sol:
             cells[f"R_{k}"] = jpeg(tone(np.exp(sol[k][0]), pR), a.long, a.quality)
             cells[f"L_{k}"] = jpeg(tone(np.exp(sol[k][1]), pL), a.long, a.quality)
@@ -190,7 +196,7 @@ def main():
     ap.add_argument("--long", type=int, default=800)
     ap.add_argument("--quality", type=int, default=80)
     a = ap.parse_args()
-    P = Part("e_pages", "Continuous-Sobel (arm e) comparison pages: configuration 3, e, c, c_fuse_q02 (+ reserved e_conf, e_cand); val 20 and train 60")
+    P = Part("e_pages", "Continuous-Sobel (arm e) comparison pages: configuration 3, e, c, c_fuse_q02, e_conf, e_cand; val 20 and train 60")
     S = P.json(OUT / "sources" / "e_page_summary.json", "e_page_data.py (pipeline_eval scope_block on the stored rows)")
     css, js = val_style()
     DEST.mkdir(parents=True, exist_ok=True)
@@ -244,15 +250,101 @@ cap; stopped above the gap threshold G 0.03747: {above_txt}; no train image has 
 against configuration 3, all of it from material pairs (ΔER<sub>material</sub> −8.84, ΔER<sub>shadow</sub> +1.51 [−1.65, +4.40]); <b>blocked</b> by the
 tolerance rule (shadow-pair mean error +2.76 [+0.78, +4.56] points, margin 0.5), so not carried. Val without 084 (Stage 6 information row, 87f7ae3):
 S 34.75, ΔS +0.40 [−2.04, +2.91]. e is a reference arm here, not a candidate.</p>
-<p class=small style="margin:4px 0 0"><b>Reserved columns:</b> e_conf and e_cand are drawn as empty columns marked "solves pending". They enter no number on these
-pages until their solves exist and are scored.</p>
+<p class=small style="margin:8px 0 4px"><b>The two e variants</b> (registered 00a702c, built e530ca8, scored dcd06b7; exploratory, outside the registered
+rule; nothing adopted). Everything not listed is as e: no geometry, frozen regions, first-derivative loss, the shared shaping, 20k cap continued to 40k above G.</p>
+<table class=ec>
+<tr><th>e_conf</th><td>R = R<sub>e</sub> · (1 − c<sub>spread</sub>): e's relaxation dimmed by <b>arm d's material confidence</b> (fine non-maximum-suppressed ridges, cap-veto,
+D0 3, s 1, coarse D0 2, spread sd 3; c uses the same confidence with D0 4). The owner chose d's.</td></tr>
+<tr><th>e_cand</th><td>R = m · g · (1 − exp(−max(d − 4, 0)² / 18)): e's relaxation before its material factor, with the material taper shifted out by the discrete
+candidate's <b>4 px subtraction tolerance</b> (R = 0 within 4 px of the same material mask e uses, e's own taper beyond it, no jump).</td></tr>
+<tr><th>solves</th><td>val: 20/20 per arm, 40k on acharya_mrudula_094, adke_neel_026, baskar_akilan_005; train: 60/60 per arm, 40k on amir_adnan_096
+(where e's train solve is its 20k solve: a one-image asymmetry stated in the results entry).</td></tr>
+</table>
+<p class=small style="margin:4px 0 0"><b>Registered reading (dcd06b7).</b> On val without 084, neither variant improves on e, c or configuration 3: ΔS against e
++0.74 [−0.17, +1.82] (e_conf) and +1.17 [−0.26, +2.59] (e_cand); the shadow failure rate rises against e (ΔER<sub>shadow</sub> +1.93 [+0.93, +3.04] and
++2.58 [+0.75, +4.66]) with no measurable material gain (ΔER<sub>material</sub> −0.45, −0.23). Both are blocked against configuration 3 by the shadow mean error
+and the long-range mean error. On train 60 they match e (ΔS against e −0.09 and −0.19).</p>
 </div>"""
+
+
+E2_SCOPE = {"val_without_084": "<b>val without 084 (19)</b><br><span class=n>decision scope</span>", "val20": "val including 084 (20)",
+            "train60": "train 60<br><span class=n>selection set</span>", "pooled79": "pooled 79<br><span class=n>train 60 + val without 084</span>",
+            "pooled79_the42": "the 42<br><span class=n>pooled: 32 train + 9 val (084 left out)</span>",
+            "pooled79_the38": "the 38<br><span class=n>pooled: 28 train + 10 val</span>"}
+E2_ORDER = ["val_without_084", "val20", "train60", "pooled79", "pooled79_the42", "pooled79_the38"]
+E2_RUN = {"cfg3": "configuration 3", "c": "c", "e_sobel_cont": "e", "e_conf": "e_conf", "e_cand": "e_cand"}
+E2_KEY = {"cfg3": "cfg3", "c": "c", "e_sobel_cont": "e", "e_conf": "econf", "e_cand": "ecand"}
+E2_GUARD = {"meanE_i": "shadow mean error", "meanE_d_R": "long-range mean error", "leakfrac_i": "shadow leaked fraction"}
+
+
+def e2_tables(S):
+    """The three registered tables of eval/e2/tables.md (dcd06b7), cells as parsed; rows in decision-scope order, plain names."""
+    e = html.escape
+    T = S["e2_tables"]
+
+    def sw(run):
+        return f"<span class=sw style='background:{ARM[E2_KEY[run]]['col']}'></span>{e(E2_RUN[run])}"
+
+    def guards(txt):
+        if txt == "":
+            return "reference"
+        g = [x.strip(" '") for x in txt.strip("[]").split(",") if x.strip(" '")]
+        return ", ".join(E2_GUARD[x] for x in g) if g else "none"
+
+    def grouped(rows, scope_col, render_row, ncol):
+        out = []
+        for sc in E2_ORDER:
+            rs = [r for r in rows if r[scope_col] == sc]
+            for i, r in enumerate(rs):
+                out.append(f"<tr><td>{E2_SCOPE[sc] if i == 0 else ''}</td>{render_row(r)}</tr>")
+            out.append(f"<tr class=gap><td colspan={ncol}></td></tr>")
+        return "".join(out[:-1])
+
+    summ = grouped(T["summary"]["rows"], 0, lambda r: f"<td>{sw(r[1])}</td>" + "".join(f"<td>{x}</td>" for x in r[2:7]) + f"<td>{guards(r[7])}</td>", 8)
+    relax = grouped(T["relax"]["rows"], 0, lambda r: f"<td>{sw(r[1])}</td>" + "".join(f"<td>{x.replace(' %', '')}</td>" for x in r[2:7]), 7)
+
+    def pair_name(p):
+        a_, b_ = p.split(" - ")
+        return f"{e(E2_RUN[a_])} − {e(E2_RUN[b_])}"
+
+    def ci_cell(x):
+        v, c_ = x.split(" ", 1)
+        return f"{v.replace('-', '−')} <span class=ci>{c_.replace('-', '−')}</span>"
+
+    pair_rows = []
+    for p in dict.fromkeys(r[0] for r in T["pairs"]["rows"]):
+        rs = {r[1]: r for r in T["pairs"]["rows"] if r[0] == p}
+        for i, sc in enumerate(E2_ORDER):
+            r = rs[sc]
+            pair_rows.append(f"<tr><td>{pair_name(p) if i == 0 else ''}</td><td>{E2_SCOPE[sc]}</td>" + "".join(f"<td>{ci_cell(x)}</td>" for x in r[2:8]) + "</tr>")
+        pair_rows.append("<tr class=gap><td colspan=8></td></tr>")
+    return f"""
+<h2>Registered e_conf / e_cand results: the summary tables of eval/e2 (results entry dcd06b7)</h2>
+<p class=small>As stored in pipeline_study/eval/e2/tables.md (SHA-256 1285c1b5…, equal to the entry), with plain names and the rows reordered so the
+decision scope comes first; no number changed. Their S, ER<sub>shadow</sub> and ER<sub>material</sub> on val, val without 084 and train 60 equal the pooled tables above (checked). <b>The 42 and the 38 are pooled over
+train and val</b> (084, one of the 42, left out), unlike the train page's per-split rows. Points; lower is better. Leak = random same-surface pairs
+(s_random); long-range = distant pairs on the same reflectance (d_R). <i>Blocked</i> = the guards that block the arm against configuration 3 under the
+tolerance rule (margin 0.5 points).</p>
+<table class=summ><thead><tr><th>scope</th><th>arm</th><th>S</th><th>ER<sub>shadow</sub></th><th>ER<sub>material</sub></th><th>leak</th><th>long-range</th>
+<th>blocked by (vs configuration 3)</th></tr></thead><tbody>{summ}</tbody></table>
+<h3 style="margin-top:14px">Shadow pairs by how much each arm relaxes them (eligible shadow pairs)</h3>
+<table class=summ><thead><tr><th>scope</th><th>arm</th><th>eligible shadow pairs</th><th>share relaxed only 0.5–0.9 %</th><th>its failure rate %</th>
+<th>share relaxed ≥ 0.9 %</th><th>its failure rate %</th></tr></thead><tbody>{relax}</tbody></table>
+<p class=small>From eval/e2/pair_relax.json (SHA-256 192a0a4c…) and the results' relaxation block: each eligible shadow pair is placed by the largest relaxation
+1 − w of the arm's weight over the pair's band (relaxed only 0.5–0.9: that maximum lies in [0.5, 0.9); ≥ 0.9: it reaches 0.9; the remaining pairs are relaxed less than 0.5);
+the failure rate is that group's. e_conf moves most of e's
+fully relaxed shadow pairs into partial relaxation (val without 084: 22.3 % → 7.9 % at ≥ 0.9).</p>
+<details><summary><b>Paired differences, every pair and scope</b> (eval/e2/tables.md, second table)</summary>
+<table class=summ><thead><tr><th>pair</th><th>scope</th><th>ΔS</th><th>ΔER<sub>shadow</sub></th><th>ΔER<sub>material</sub></th><th>Δleak</th><th>Δlong-range</th>
+<th>Δ shadow mean error</th></tr></thead><tbody>{''.join(pair_rows[:-1])}</tbody></table></details>"""
 
 
 ARMS_TEXT = {
     "cfg3": """<b>configuration 3</b> (the default): smoothness relaxed at 0.95 within a 2 px band of the frozen discrete shadow-step detector's edges,
 switched off where the material detector fires (binary subtraction); weight floor 0.05. {solve}""",
     "e": """<b>e · continuous Sobel</b>: as in the box above.""",
+    "econf": """<b>e_conf · e × (1 − d's confidence)</b>: as in the box above. {solve}""",
+    "ecand": """<b>e_cand · e with a 4 px material tolerance</b>: as in the box above. {solve}""",
     "c": """<b>c · discrete + confidence</b>: the same discrete step band as configuration 3 (relaxation 0.95), multiplied by (1 − material confidence);
 the confidence is a logistic of the material detector's strength, spread over a few pixels, so material evidence dims the relaxation gradually
 instead of cutting it. Geometry none, frozen regions, first-derivative loss. {solve}""",
@@ -263,10 +355,12 @@ gradient-boosted model of 13 label-free cues (step, confidence, cone angle, α, 
 SOLVE_TEXT = {
     "val": {"cfg3": "Its stored 20k val solves.",
             "c": "Stage 6 solves (info.c_long), 40k on the 4 images the stability rule continued.",
-            "cf": "The cue set was chosen on the 60 train images; val images use the model refit on all 60 (eval/cfuse_val); 4 val images use the 40k continuation."},
+            "cf": "The cue set was chosen on the 60 train images; val images use the model refit on all 60 (eval/cfuse_val); 4 val images use the 40k continuation.",
+            "econf": "eval/e2_val; 40k on the same 3 images as e.", "ecand": "eval/e2_val; 40k on the same 3 images as e."},
     "train": {"cfg3": "On train its scored solve is the stored 20k snapshot: log L = x0·n + x1·g from the stored coefficients, log R = log I − log L, as the evaluator builds it.",
               "c": "eval/cfuse_train c_tr; no train image has a 40k continuation.",
-              "cf": "<b>Train weights come from each image's own fold model (out of fold by image: 5 folds of 12 images), not from the refit on all 60</b>; the fold is printed on each row. The cue set itself was chosen on these 60 images. amir_adnan_096 and visaria_keval_018 use their 40k continuations."},
+              "cf": "<b>Train weights come from each image's own fold model (out of fold by image: 5 folds of 12 images), not from the refit on all 60</b>; the fold is printed on each row. The cue set itself was chosen on these 60 images. amir_adnan_096 and visaria_keval_018 use their 40k continuations.",
+              "econf": "eval/e2_train; amir_adnan_096 at 40k (e's is its 20k solve).", "ecand": "eval/e2_train; amir_adnan_096 at 40k (e's is its 20k solve)."},
 }
 
 
@@ -290,35 +384,38 @@ def render(fileno, split, mine, allb, S, a, css, js):
             k, name, col = arm["key"], arm["name"], arm["col"]
             lab = label if i == 0 else ""
             if arm["val"] is None:
-                out.append(f"<tr class=pend><td>{lab}</td><td><span class='sw swp'></span>{e(name)}</td><td colspan=7><i>solves pending: column reserved</i></td></tr>")
+                out.append(f"<tr class=pend><td>{lab}</td><td><span class='sw swp'></span>{e(name)}</td><td colspan=8><i>solves pending: column reserved</i></td></tr>")
                 continue
             v = r[k]
             d3 = "reference" if k == "cfg3" else dlt(v["vs_cfg3"]["S"], bold=True)
             dc = "reference" if k == "c" else dlt(v["vs_c"]["S"])
+            de = "reference" if k == "e" else dlt(v["vs_e"]["S"]) if k in VS_E else ""
             dei = "" if k == "cfg3" else dlt(v["vs_cfg3"]["ER_i@0.30"], 100)
             dem = "" if k == "cfg3" else dlt(v["vs_cfg3"]["ER_m@0.30"], 100)
-            out.append(f"<tr><td>{lab}</td><td><span class=sw style='background:{col}'></span>{e(name)}</td><td>{num(v['S'])}</td><td>{d3}</td><td>{dc}</td>"
+            out.append(f"<tr><td>{lab}</td><td><span class=sw style='background:{col}'></span>{e(name)}</td><td>{num(v['S'])}</td><td>{d3}</td><td>{dc}</td><td>{de}</td>"
                        f"<td>{pts(v['ER_i@0.30']['value'])}</td><td>{dei}</td><td>{pts(v['ER_m@0.30']['value'])}</td><td>{dem}</td></tr>")
         return "\n".join(out)
 
-    head = ("<thead><tr><th>scope</th><th>arm</th><th>S (lower is better) [95% CI]</th><th>ΔS vs configuration 3</th><th>ΔS vs c</th>"
+    head = ("<thead><tr><th>scope</th><th>arm</th><th>S (lower is better) [95% CI]</th><th>ΔS vs configuration 3</th><th>ΔS vs c</th><th>ΔS vs e</th>"
             "<th>ER<sub>shadow</sub> %</th><th>Δ vs cfg3</th><th>ER<sub>material</sub> %</th><th>Δ vs cfg3</th></tr></thead>")
     if split == "val":
         n_wo = sc["val_without_084"]["n_images"]
         body = (summ_rows("val_without_084", f"<b>val without 084 ({n_wo})</b><br><span class=n>decision scope</span>")
-                + "<tr class=gap><td colspan=9></td></tr>" + summ_rows("val", "val including 084 (20)"))
+                + "<tr class=gap><td colspan=10></td></tr>" + summ_rows("val", "val including 084 (20)"))
         note = """<p class=small>S = 100 × (ER<sub>shadow</sub> + ER<sub>material</sub>) / 2 at τ* 0.30, failure rates pooled over the scope's eligible pairs;
 CIs are image bootstraps (2000 resamples, rng 0), paired for the differences. Computed with pipeline_eval's own scope_block on the stored rows
-(eval/stage6 for configuration 3, e and c; eval/cfuse_val for c_fuse_q02, whose configuration 3 and c rows equal Stage 6's) and equal to every stored value
-(each arm's S and CI and its Δ against configuration 3; c_fuse_q02 − c against eval/cfuse). Matches the results entries: Stage 6 (87f7ae3) configuration 3
-34.34 / 35.27, e 34.75 with ΔS +0.40 [−2.04, +2.91], c 34.18 with ΔS −0.16 [−1.42, +1.02]; c_fuse (471aaf2) c_fuse_q02 − c −0.80 without 084.
-e − c (paired) is computed here from the same stored rows; no entry prints it. Val is development data since Stage 6 (val look 1); none of this is a
+(eval/stage6 for configuration 3, e and c; eval/cfuse_val for c_fuse_q02 and eval/e2_val for e_conf and e_cand, whose configuration 3, c and e rows equal
+Stage 6's) and equal to every stored value (each arm's S and CI and its Δ against configuration 3; c_fuse_q02 − c against eval/cfuse; every e_conf and e_cand
+difference against configuration 3, c and e, and e − c, against eval/e2). Matches the results entries: Stage 6 (87f7ae3) configuration 3 34.34 / 35.27,
+e 34.75 with ΔS +0.40 [−2.04, +2.91], c 34.18 with ΔS −0.16 [−1.42, +1.02]; c_fuse (471aaf2) c_fuse_q02 − c −0.80 without 084; e_conf / e_cand (dcd06b7)
+35.49 / 35.92, against configuration 3 +1.14 [−1.70, +4.03] / +1.58 [−1.67, +4.67], against c +1.30 [−1.33, +3.93] / +1.74 [−1.30, +4.78], against e
++0.74 [−0.17, +1.82] / +1.17 [−0.26, +2.59]. ΔS vs e is shown for e_conf and e_cand only (their registered comparison). Val is development data since Stage 6 (val look 1); none of this is a
 val confirmation.</p>"""
         title_scope = "the 20 val images (development data since Stage 6; nothing from the test split) · taiwei_cui_084 is the known bad-ISD image and sits outside the decision scope"
         banner = ""
     else:
-        body = (summ_rows("train60", "<b>train (60)</b><br><span class=n>selection set</span>") + "<tr class=gap><td colspan=9></td></tr>"
-                + summ_rows("the42", f"the 42 ({sc['the42']['n_images']})") + "<tr class=gap><td colspan=9></td></tr>"
+        body = (summ_rows("train60", "<b>train (60)</b><br><span class=n>selection set</span>") + "<tr class=gap><td colspan=10></td></tr>"
+                + summ_rows("the42", f"the 42 ({sc['the42']['n_images']})") + "<tr class=gap><td colspan=10></td></tr>"
                 + summ_rows("the38", f"the 38 ({sc['the38']['n_images']})"))
         disc = [m for m in S["mismatches"]]
         disc_html = ""
@@ -331,10 +428,12 @@ val confirmation.</p>"""
                             if known in disc else "") + ("" if not other else " Other: " + "; ".join(e(m) for m in other) + ".") + "</p>")
         note = f"""<p class=small>S = 100 × (ER<sub>shadow</sub> + ER<sub>material</sub>) / 2 at τ* 0.30, failure rates pooled over the scope's eligible pairs;
 CIs are image bootstraps (2000 resamples, rng 0), paired for the differences. Computed with pipeline_eval's own scope_block on the stored rows
-(eval/stage1_rerank60 for e; eval/cfuse_train for configuration 3, c and c_fuse_q02, whose configuration 3 and c rows equal the re-rank's) and equal to every
-stored value. Matches the results entries: Stage 1 re-rank on 60 (febbf31) configuration 3 36.84, e 33.18 with ΔS −3.66 [−5.98, −1.50]
-(the 42 −2.17 [−4.85, +0.32], the 38 −6.92 [−9.98, −4.22]), c 33.94 with ΔS −2.90 [−4.61, −1.31]; c_fuse (471aaf2) c_fuse_q02 33.62, c_fuse_q02 − c
-−0.32 [−0.94, +0.30]. e − c (paired) is computed here from the same stored rows; no entry prints it.</p>{disc_html}"""
+(eval/stage1_rerank60 for e; eval/cfuse_train for configuration 3, c and c_fuse_q02, whose configuration 3 and c rows equal the re-rank's; eval/e2_train for
+e_conf and e_cand, whose configuration 3, c and e rows equal those) and equal to every stored value. Matches the results entries: Stage 1 re-rank on 60 (febbf31)
+configuration 3 36.84, e 33.18 with ΔS −3.66 [−5.98, −1.50] (the 42 −2.17 [−4.85, +0.32], the 38 −6.92 [−9.98, −4.22]), c 33.94 with ΔS −2.90 [−4.61, −1.31];
+c_fuse (471aaf2) c_fuse_q02 33.62, c_fuse_q02 − c −0.32 [−0.94, +0.30]; e_conf / e_cand (dcd06b7) 33.08 / 32.98, against configuration 3 −3.76 [−6.23, −1.40] /
+−3.86 [−6.34, −1.45], against c −0.86 [−2.34, +0.69] / −0.96 [−2.52, +0.69], against e −0.09 [−0.70, +0.49] / −0.19 [−0.92, +0.54]. The 42 and the 38 here are
+their train images (32 and 28); the registered tables below pool them over train and val. ΔS vs e is shown for e_conf and e_cand only.</p>{disc_html}"""
         title_scope = f"the 60 train images, scored solves as the evaluations scored them · this file: images {20 * (fileno - 1) + 1}–{20 * fileno} in image order"
         banner = """<div class=sel><b>Selection set — not a held-out check.</b> These 60 train images are where the arms, their settings and c_fuse's cues were chosen
 (Stages 1–4, the loss-term re-rank, the contour rounds). Every difference on the train pages is in-sample. Held-out evidence is on the val page (development data
@@ -342,13 +441,13 @@ since Stage 6) and, once run, the test look.</div>"""
     summary = f"<table class=summ>{head}<tbody>{body}</tbody></table>{note}"
     arms = "<ul class=arms>" + "".join(
         f"<li><span class=sw style='background:{ARM[k]['col']}'></span>" + ARMS_TEXT[k].format(solve=SOLVE_TEXT[split].get(k, "")) + "</li>"
-        for k in ("cfg3", "e", "c", "cf")) + "".join(
+        for k in [a["key"] for a in EA.SOLVED]) + "".join(
         f"<li><span class='sw swp'></span><b>{e(p['name'])}</b>: reserved column; solves pending.</li>" for p in EA.PENDING) + "</ul>"
     mapping = """
 <p class=small><b>Display mapping</b> (as on the earlier val and train pages). Input: linear image ÷ its 99.5th percentile, clipped to [0, 1], gamma 1/2.2.
 <b>R and L:</b> exp(log R) and exp(log L) from each scored solve, per channel; for each image one divisor p<sub>R</sub> = the 99.5th percentile of exp(log R)
-pooled over all pixels and channels of configuration 3's, e's and c's R (likewise p<sub>L</sub> for L); c_fuse_q02, and later e_conf and e_cand, use the same
-divisors, so adding a column never changes a panel. Then clip to [0, 1] and gamma 1/2.2. Within a row, R panels (and L panels) share one scale; the divisors
+pooled over all pixels and channels of configuration 3's, e's and c's R (likewise p<sub>L</sub> for L); c_fuse_q02, e_conf and e_cand use the same
+divisors, so adding a column never changed a panel. Then clip to [0, 1] and gamma 1/2.2. Within a row, R panels (and L panels) share one scale; the divisors
 are printed under each row. Because the divisors now pool e instead of d, configuration 3's and c's panels can differ slightly in brightness from the earlier
 pages. <b>Relaxation 1 − w:</b> the arm's smoothness weight w (from its bundle), magma fixed at [0, 0.95]: <span class=cbar></span> 0 (full smoothness) … 0.95
 (fully relaxed). Click any image to enlarge it (800 px).</p>"""
@@ -373,10 +472,12 @@ pages. <b>Relaxation 1 − w:</b> the arm's smoothness weight w (from its bundle
         setcol = f"<td>{b['set']}</td>" if split == "train" else ""
         idx.append(f"<tr><td>{i + 1}</td><td><a href='{href}'>{b['stem']}</a>{bad}</td>{setcol}<td>{b['n_i']}</td><td>{b['n_m']}</td><td>{sfmt('cfg3')}</td>"
                    f"<td>{sfmt('e')}</td><td>{dd('e')}</td><td>{dd('e', 'c')}</td><td>{sfmt('c')}</td><td>{dd('c')}</td><td>{sfmt('cf')}</td><td>{dd('cf')}</td><td>{dd('cf', 'c')}</td>"
+                   + "".join(f"<td>{sfmt(k)}</td><td>{dd(k, 'e')}</td>" for k in VS_E)
                    + "".join("<td class=pend>pending</td>" for _ in EA.PENDING) + "</tr>")
     index = ("<table class=idx><thead><tr><th>#</th><th>image</th>" + ("<th>set</th>" if split == "train" else "")
              + "<th>shadow pairs</th><th>material pairs</th><th>S cfg3</th><th>S e</th><th>ΔS e vs cfg3</th><th>ΔS e vs c</th>"
              "<th>S c</th><th>ΔS c vs cfg3</th><th>S c_fuse_q02</th><th>ΔS c_fuse_q02 vs cfg3</th><th>ΔS c_fuse_q02 vs c</th>"
+             "<th>S e_conf</th><th>ΔS e_conf vs e</th><th>S e_cand</th><th>ΔS e_cand vs e</th>"
              + "".join(f"<th>S {e(p['name'])}</th>" for p in EA.PENDING) + "</tr></thead><tbody>" + "\n".join(idx) + "</tbody></table>"
              "<p class=small>" + ("All 60 train images; links go to the file that holds the row. " if split == "train" else "")
              + "Per-image S over that image's eligible pairs, from the stored rows (identical to the stored per-image S); – where the image has no eligible shadow "
@@ -414,20 +515,23 @@ pages. <b>Relaxation 1 − w:</b> the arm's smoothness weight w (from its bundle
             else:
                 n3 = b["counts"][k]
                 dS = "" if s["S"] is None else f" ({sgn(s['S'] - st['cfg3']['S'], 1)}" + (
-                    f"; vs c {sgn(s['S'] - st['c']['S'], 1)}" if k in VS_C and st["c"]["S"] is not None else "") + ")"
-                chg = (f"{'vs cfg3 · ' if k in VS_C else ''}shadow: {n3['newfail']['i']} newly failing, {n3['newpass']['i']} newly passing · "
+                    f"; vs c {sgn(s['S'] - st['c']['S'], 1)}" if k in VS_C and st["c"]["S"] is not None else "") + (
+                    f"; vs e {sgn(s['S'] - st['e']['S'], 1)}" if k in VS_E and st["e"]["S"] is not None else "") + ")"
+                chg = (f"{'vs cfg3 · ' if k in VS_C + VS_E else ''}shadow: {n3['newfail']['i']} newly failing, {n3['newpass']['i']} newly passing · "
                        f"material: {n3['newfail']['m']} newly failing, {n3['newpass']['m']} newly passing")
-                if k in VS_C:
-                    nc = b["counts"][f"{k}_vs_c"]
-                    chg += (f"<br>vs c · shadow: {nc['newfail']['i']} newly failing, {nc['newpass']['i']} newly passing · "
-                            f"material: {nc['newfail']['m']} newly failing, {nc['newpass']['m']} newly passing")
+                for ref, refs in (("c", VS_C), ("e", VS_E)):
+                    if k in refs:
+                        nc = b["counts"][f"{k}_vs_{ref}"]
+                        chg += (f"<br>vs {ref} · shadow: {nc['newfail']['i']} newly failing, {nc['newpass']['i']} newly passing · "
+                                f"material: {nc['newfail']['m']} newly failing, {nc['newpass']['m']} newly passing")
             cap = " · 40k solution" if s.get("cap") == 40000 else ""
             trs.append(f"<tr{' class=cfr' if k == 'cf' else ''}><td><span class=sw style='background:{col}'></span>{e(name)}{cap}</td><td><b>{Sv}</b>{dS}</td>"
                        f"<td>{fmt_er(s['er']['i'])}</td><td>{fmt_er(s['er']['m'])}</td><td class=chg>{chg}</td></tr>")
-        trs.append("<tr class=pend><td colspan=5>" + ", ".join(e(p["name"]) for p in EA.PENDING) + ": solves pending</td></tr>")
+        if EA.PENDING:
+            trs.append("<tr class=pend><td colspan=5>" + ", ".join(e(p["name"]) for p in EA.PENDING) + ": solves pending</td></tr>")
         solves = "; ".join(f"{ARM[k]['name'].split(' · ')[0]}: {st[k]['solve']}" for k in st)
         tbl = ("<table class=st><thead><tr><th>arm</th><th>S (Δ vs cfg3)</th><th>ER<sub>shadow</sub> % (eligible)</th>"
-               "<th>ER<sub>material</sub> % (eligible)</th><th>calls changed against configuration 3 (and c)</th></tr></thead><tbody>"
+               "<th>ER<sub>material</sub> % (eligible)</th><th>calls changed against configuration 3 (and c or e)</th></tr></thead><tbody>"
                + "".join(trs) + f"</tbody></table><p class=small>Display divisors for this row: p<sub>R</sub> = {b['pR']:.4g}, p<sub>L</sub> = {b['pL']:.4g}. "
                f"Scored solves: {solves}.</p>")
         rows_html.append(f"<section class='row{' badrow' if bad else ''}'>{head}<div class=strip>{inp}{''.join(groups)}<div class=tbl>{tbl}</div></div></section>")
@@ -450,15 +554,15 @@ pages. <b>Relaxation 1 − w:</b> the arm's smoothness weight w (from its bundle
            + "<label for=o-3>configuration 3's own calls</label><label for=o-0>none</label>"
            "<span class=n>· S per row is per image (pairs of that image only); counts in brackets are eligible pairs.</span></div>")
     if split == "val":
-        h1 = "Continuous Sobel (arm e), val: configuration 3, e, c and c_fuse_q02"
+        h1 = "Continuous Sobel (arm e), val: configuration 3, e, c, c_fuse_q02, e_conf and e_cand"
         pg = "val (20 images)"
     else:
-        h1 = f"Continuous Sobel (arm e), train (selection set), part {fileno} of 3: configuration 3, e, c and c_fuse_q02"
+        h1 = f"Continuous Sobel (arm e), train (selection set), part {fileno} of 3: configuration 3, e, c, c_fuse_q02, e_conf and e_cand"
         pg = f"train part {fileno} of 3"
     scope_h = "Pooled summary (val without 084 = decision scope; val including 084 beside it)" if split == "val" else "Pooled summary (train 60, the 42, the 38)"
-    sources = ("pipeline_study/eval/stage6 (87f7ae3) and eval/cfuse_val, eval/cfuse (471aaf2); configuration 3's stored val solves under "
+    sources = ("pipeline_study/eval/stage6 (87f7ae3), eval/cfuse_val and eval/cfuse (471aaf2), eval/e2_val and eval/e2 (dcd06b7); configuration 3's stored val solves under "
                "codebase/training/outputs/phase7m/M/batch_cfg3/" if split == "val" else
-               "pipeline_study/eval/stage1_rerank60 (febbf31), eval/cfuse_train and eval/cfuse (471aaf2); configuration 3's snapshot under "
+               "pipeline_study/eval/stage1_rerank60 (febbf31), eval/cfuse_train and eval/cfuse (471aaf2), eval/e2_train and eval/e2 (dcd06b7); configuration 3's snapshot under "
                "codebase/training/outputs/phase7m/M/iters_cfg3/cap_20000 (pinned by manifests/snapshot_60.json); c_fuse_q02 fold per image from its weight export records")
     return f"""<!DOCTYPE html>
 <html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
@@ -473,6 +577,7 @@ pages. <b>Relaxation 1 − w:</b> the arm's smoothness weight w (from its bundle
 {arm_e_box(S)}
 <h2>{scope_h}</h2>
 {summary}
+{e2_tables(S)}
 <h2>The arms</h2>
 {arms}
 <h2>How to read the rows</h2>
@@ -483,7 +588,7 @@ pages. <b>Relaxation 1 − w:</b> the arm's smoothness weight w (from its bundle
 {ctl}
 {''.join(rows_html)}
 <div class=nav style="margin-top:24px">Files: {nav}</div>
-<p class=small style="margin-top:20px">Sources (read-only): {sources}; solves under pipeline_study/runs/ (e: e_sobel_cont.g_none.r_frozen and its .cap40k);
+<p class=small style="margin-top:20px">Sources (read-only): {sources}; solves under pipeline_study/runs/ (e: e_sobel_cont.g_none.r_frozen; e_conf: e_conf.g_none.r_frozen; e_cand: e_cand.g_none.r_frozen; each with its .cap40k);
 weights from the arms' bundles; pair coordinates from annotations-v1.1 ({split} images only; nothing from the test split).
 Built by report_assets/e_pages.py with val_page_cfuse.py's helpers and style (branch report-assets); JPEG quality {a.quality}, long side {a.long} px.</p>
 <div id=lb><img alt=""><section class=inp></section><div class=cap></div></div>
