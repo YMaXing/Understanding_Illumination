@@ -1,0 +1,44 @@
+{
+ "w0.25/gade_surabhi_008": {
+  "band_px": 11648,
+  "raised_px": 6574,
+  "w_median_band_before": 0.07610547542572021,
+  "w_sha256": "998b6ef975082d4a3b4fe4dbb8c42bfc6eebf876ee51650d91cf5f7f6d3c1144",
+  "regions_sha256": "ab642c1f2d9ff09699c6e586548eb69b2f028c6a206bae4ee7f4c8197d00e6fe"
+ },
+ "w0.5/gade_surabhi_008": {
+  "band_px": 11648,
+  "raised_px": 7871,
+  "w_median_band_before": 0.07610547542572021,
+  "w_sha256": "761b5c2abf5107627691a3c8b97cfd97ec48502d4cc7b95630f7a4563499961b",
+  "regions_sha256": "ab642c1f2d9ff09699c6e586548eb69b2f028c6a206bae4ee7f4c8197d00e6fe"
+ },
+ "w1.0/gade_surabhi_008": {
+  "band_px": 11648,
+  "raised_px": 10059,
+  "w_median_band_before": 0.07610547542572021,
+  "w_sha256": "5c0766ed82960a3f5778099a3fb6c1d14a3fd306e37b1756f40a72a21d5f1b8a",
+  "regions_sha256": "ab642c1f2d9ff09699c6e586548eb69b2f028c6a206bae4ee7f4c8197d00e6fe"
+ },
+ "w0.25/amir_adnan_037": {
+  "band_px": 11620,
+  "raised_px": 7041,
+  "w_median_band_before": 0.050000011920928955,
+  "w_sha256": "a54707ed707add5dac30f0bbd56c1a53cc45897c849d705a7b26b1c6297b6112",
+  "regions_sha256": "cb359cb36895be88972b71382eb48c45988a922d4f5cdd4ba99bb1749d3bef63"
+ },
+ "w0.5/amir_adnan_037": {
+  "band_px": 11620,
+  "raised_px": 8181,
+  "w_median_band_before": 0.050000011920928955,
+  "w_sha256": "769180b24ffeaef26abfcd97e94465a9070f801466f79a6e640948b452da9247",
+  "regions_sha256": "cb359cb36895be88972b71382eb48c45988a922d4f5cdd4ba99bb1749d3bef63"
+ },
+ "w1.0/amir_adnan_037": {
+  "band_px": 11620,
+  "raised_px": 10183,
+  "w_median_band_before": 0.050000011920928955,
+  "w_sha256": "b897b371bff5ebae9867413763c96cffb3aae454a69e9824a9381487ca6ded1b",
+  "regions_sha256": "cb359cb36895be88972b71382eb48c45988a922d4f5cdd4ba99bb1749d3bef63"
+ }
+}

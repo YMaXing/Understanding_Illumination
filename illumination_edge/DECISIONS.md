@@ -13231,3 +13231,65 @@ confirmation.
   - the region maps work/*/*_regions.npz, concatenated in path order:
     afe486731e2f0fd3920d389da90b89c3410fde846c636562959ce571025501cc
 - Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks, outline follow-up: smoothness weight along the SAM 3 outlines; rigid-object outlines as material edges; every variant failed the criterion (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **1. Read-only:** illumination_edge/report_assets/objmask_outline_check.py, on the stored configuration 3 bundles,
+  for the four criterion objects.
+  - **Mask:** the object's best SAM 3 instance at ≥ 0.5.
+  - **Band:** within 2 px of its crack.
+  - **Composition of w:** in configuration 3 w = w_illum_term exactly (geometry_term false). w_geom_term is never ≤ 0.1
+    in these images, so all relaxation is from illumination edges.
+  - **Per object** (median w in the band; outline with w ≤ 0.1; outline within 2 px of an illumination-edge node, and
+    of those not near a material node):
+    - Dark grey car 0.08; 0.75; 0.77 (0.45).
+    - Bin 0.05; 0.85; 0.72 (0.56).
+    - Silver car 0.05; 0.91; 0.86 (0.54).
+    - Blue car 0.33; 0.68; 0.77 (0.40).
+  - **Share of the object's pixels in regions shared with pixels outside the mask, stored → t 0.5, shift 0:**
+    - Dark grey car 0.42 → 0.03.
+    - Bin 0.81 → 0.06.
+    - Silver car 1.00 → 0.25.
+    - Blue car 0.64 → 0.17.
+- **2. Counterfactual** (owner's replacement brief; the first version, pinned only and on all instances, was stopped
+  before any solve; its job folder is kept as work_superseded_all_instances_pinned_only).
+  - **Inputs:** gade_surabhi_008 and amir_adnan_037, the t 0.5, shift 0 split.
+  - **Band:** within 2 px of the outlines of rigid SAM 3 instances (car, truck, van, trash can, fire hydrant, bench; not
+    person, bicycle, motorcycle).
+    - 008: 10 rigid and 2 person instances, 10,939 band px.
+    - 037: 13 rigid and 5 person instances, 9,972 band px.
+  - **Variants** (illumination_edge/report_assets/objmask_outline_jobs.py):
+    - a. Material edge: w = clip(w_geom_term, 0.05, 1) in the band.
+    - b. Pinned: max(w, w0) in the band, for w0 0.25, 0.5 and 1.0.
+  - **Duplicate:** w_geom_term is 1.0 everywhere in both bands, so a equals pin 1.0, byte for byte. The owner said skip
+    the duplicate. The 008 pair was solved as a check (max |Δ log R| 1.5e-5); 037's pin 1.0 was not solved. 7 solves.
+  - **Report:** illumination_edge/report_assets/objmask_outline_report.py.
+- **Success criterion** (owner, fixed before the solves): L share ≤ 0.5 × stored on the dark grey car, the bin and the
+  silver car, and ≤ 0.2 on the blue car.
+- **Result: every variant FAILED.** L share per variant (stored 1.21 / 0.99 / 1.05 / 0.41):
+  - Material edge (= pin 1.0) 1.16 / 0.68 / 0.66 / −0.12.
+  - Pin 0.25 0.94 / 0.73 / 0.89 / −0.06.
+  - Pin 0.5 0.99 / 0.72 / 0.73 / −0.05.
+  - Only the blue car meets its target. No 19-image count was reported.
+  - dR / dI against the ring, stored → material edge: bin 0.03 → 0.34, silver car 0.15 → 0.70, blue car 0.47 → 1.03,
+    dark grey car −0.28 → −0.12.
+  - Gaps slightly below stored: 008 0.012–0.013 vs 0.0136; 037 0.047–0.049 vs 0.050.
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/outline/; tables copied to
+  illumination_edge/report_assets/objmask/outline/; solves and weight maps not committed), SHA-256:
+  - check1.md d33b78e9619d1228fc493388cee265cfaf28e4c7c568c51e6f9584f5fe076a2b
+  - check1.json 5587583db13ba8027fffcc732753f7b43a6e4e702f69cfcc343d1daab41e812c
+  - report.md d1f5b074a6ae0c81a6c8963fc39e1f3673cc3bbaa307da1d97f7a21e5a44ce67
+  - report.json 272695de91e0046c04a1e7154655f3bbb599dfc7d9a663bcd30a2e38f71637f8
+  - a4/part1.csv e6be8d7fc09f1fb28b2f2f6fc353b5e2a6982de11d7ddd875b6e9a41e497f109
+  - a4/part1.md ccad5763cb2e91c34d08b5d3b4399654a11bf2c65fb6722db1b6695851bebe12
+  - work/plan.json 6eb11e3a3e83df75cc8e9796d0ce537a87b740f8d2d562ed30bb463ef2543e45
+  - work/jobs.json 9c8b91b8e1e74b1a02875a31e80fc77a6200356426c90ffd44f96eb3a0fbadbe
+  - work/solve.log 73779be40c57ba5b70e72409cfbfad7d7d69e0462674b76b36853e7407c66072
+  - work/*.npz (regions, w), concatenated in name order: 391bd55ca8b974beda29c72a97ea3970cee48066e303bcb035b75b68d909e565
+  - the 7 solves' *_optimum.npz, concatenated in path order:
+    6ce5f3db751bb9d9019c1eade21aff85b54bb85f93819f10fcb975bef0fdc6b7
+  - work_superseded_all_instances_pinned_only/plan.json
+    e73085745332c4089cd706c569d92ed42798335e75ead93c093cba48f6929288
+  - work_superseded_all_instances_pinned_only/jobs.json
+    b692ef1952988f97da66413d401d32ad3a0a4df37bab641ef2636ce7cfab3784
+- Val images only; no test-split image or result was read.
