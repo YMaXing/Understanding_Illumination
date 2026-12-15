@@ -37,6 +37,8 @@ ARMS = {
     "c_fuse_q02": (("cfuse_train", "c_fuse_q02"), ("cfuse_val", "c_fuse_q02")),
     "c_fuse_q05": (("cfuse_train", "c_fuse_q05"), ("cfuse_val", "c_fuse_q05")),
     "c_fuse_q10": (("cfuse_train", "c_fuse_q10"), ("cfuse_val", "c_fuse_q10")),
+    "c_fcomb_q02": (("cfcomb_train", "c_fcomb_q02"), ("cfcomb_val", "c_fcomb_q02")),     # owner, bf091e9
+    "c_fcomb_q05": (("cfcomb_train", "c_fcomb_q05"), ("cfcomb_val", "c_fcomb_q05")),
 }
 
 
