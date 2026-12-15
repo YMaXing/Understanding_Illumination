@@ -15881,3 +15881,33 @@ separate held-out check, to be decided with Prof. Maxwell.
 - **Scoring tool:** training/tools/cceil_pool.py gains `--vs`, extra reference arms among `--arms`, so that e_conf − e
   and e_cand − e come from the same scope_block / paired code. Without `--vs` its output is unchanged. File SHA-256
   72fd78f1….
+
+## 2026-12-14: Pipeline study, combined fusion refit: DINOv3 ViT-H+ feature distance pinned as received from the GPU session; input coverage gap noted (INFORMATION; no arm built or scored; under e1748bd; branch pipeline-study)
+
+- **Received (GPU session, 20:3x):** the combined refit's feature distance uses DINOv3 ViT-H+, which passed screen C, not
+  DINOv2, by the owner's pre-stated rule.
+  - **Model:** facebook/dinov3-vith16plus-pretrain-lvd1689m, snapshot c807c9eeea853df70aec4069e6f56b28ddc82acc,
+    model.safetensors SHA-256 3e1d4d18b9bfa9f28fad8e9de6a783f1313532d3460efa4cd0b12521d81d1a4d, DINOv3 License.
+    float32; input at 2× native (each side rounded to a multiple of 16), so the effective patch is 8 px.
+  - **Features:** pipeline_study/semseg/dinov3_vith16plus_s2/<stem>.npz, key feat, (h, w, 1280) fp16. These are the
+    last layer's patch tokens after the final norm, with CLS and registers dropped. Per-stem JSON with png / feat / npz
+    SHA-256.
+  - **Distance (as in the screen):** the end feature is the mean over the end's square patch (half-width r, clipped,
+    as patch_label) of the grid sampled bilinearly at each pixel centre. score = 1 − cos(f_A, f_B).
+    - Reference code: training/tools/dino_screen.py (end_mean, cosdist), branch training, commit 0aa507a.
+  - **Screen C (train 60):** at 4.97 % of shadow pairs called different (τ 0.334), 18.9 % [13.9, 27.4] of c's failing
+    lightness-like m are separated (out of fold 18.0 %), AUC 0.664 [0.609, 0.722]. DINOv2 separated 11.1 % [7.0, 16.6].
+    On 039: 15 / 25 failing m, 0 / 33 shadows.
+  - **Records:** training/pipeline_study_sha/dino_screen_v3.sha256 (c7290bbd…; results.json 9db3bb64…, model.json
+    260cdf3f…); report illumination_edge/docs/offshelf_screens_2026-12-14.md, section C.
+  - **Caveat (GPU session):** the resolution differs from DINOv2's run (8 px against 14 px effective patch).
+- **Coverage, checked here at 20:35:** dinov3_vith16plus_s2, m2f_swinL_ade and oneformer_swinL_ade each hold the 60 train
+  images and acharya_mrudula_039 only. Of the 20 val images, 19 lack features; no test features exist.
+  - **A refit arm using them cannot have complete pooled solves until the 19 val images' features (and maps) exist.**
+    The val R maps need them before the val solves.
+  - **If such an arm becomes the final candidate,** its test features are needed too: the same model, settings and
+    environment, under the override.
+- **Who refits:** not this session, unless the owner says so. The refit comes as a hand-off (configurations, model
+  files, exporter, train verify). This session then registers, builds and scores it under e1748bd's bar and cutoff, as
+  for c_fuse. pipeline_study/semseg/cfuse_sem/ (17:15–17:19) holds an earlier semantic refit screen: AUC 0.897 against
+  current c_fuse's 0.907, Δ −0.010 [−0.031, +0.009]. It is not a hand-off.
