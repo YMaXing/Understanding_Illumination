@@ -15911,3 +15911,85 @@ separate held-out check, to be decided with Prof. Maxwell.
   files, exporter, train verify). This session then registers, builds and scores it under e1748bd's bar and cutoff, as
   for c_fuse. pipeline_study/semseg/cfuse_sem/ (17:15–17:19) holds an earlier semantic refit screen: AUC 0.897 against
   current c_fuse's 0.907, Δ −0.010 [−0.031, +0.009]. It is not a hand-off.
+
+## 2026-12-14: Pipeline study, e_conf and e_cand at the optimum: neither beats e, c or configuration 3 on val without 084; both raise the shadow failure rate against e and are blocked by the shadow mean E (RESULT; exploratory, outside the registered rule; nothing decided here; under 00a702c / e530ca8; branch pipeline-study)
+
+- **Solves (GPU session; ready/e2.json 89a3af168c3a4f019035c9e89ad6e49e3d7a8782f76cddb6a6eb4e155ad7992c, unchanged
+  at the end):**
+  - val 20: e_conf 20/20, e_cand 20/20, 0 failed (19:11–19:29); the same 3 in both arms stopped above G and were
+    continued to 40k (acharya_mrudula_094, adke_neel_026, baskar_akilan_005).
+  - train 60: e_conf 60/60, e_cand 60/60, 0 failed (19:48–20:29); amir_adnan_096 stopped above G in both and was
+    continued to 40k. So 4 of 80 per arm are scored at 40k (e: 3).
+  - **Order note:** by the owner's reordering, DINOv3 ran between val and train. ready/e2.json was held aside
+    (renamed) for that interval and restored byte-identical (SHA-256 checked). The first driver stopped at its guard
+    while the file was held; its two "above G (val): none" lines from that moment read no file and were superseded by
+    the proper check on resumption (driver log runs/e2_driver.log).
+- **Scoring:** as registered and as for c_fuse. pipeline_eval stages e2_val (reference cfg3.batch20k; c_long; e with
+  its val 40k continuations) and e2_train (reference a_cfg3.snapshot20k; c_tr; e), with --allow-mixed-cap;
+  cceil_relax and cceil_pool (--vs e_sobel_cont). τ* 0.30, tolerance margin 0.5 points.
+
+**Val without 084 (the decision scope; 19 images). S, ER_i, ER_m in points; lower is better:**
+
+| Arm | S | ER_i | ER_m | Leak | Long-range | Blocked by (vs configuration 3) |
+|---|---|---|---|---|---|---|
+| configuration 3 | 34.34 | 14.16 | 54.52 | 5.82 | 29.19 | – |
+| c | 34.18 | 15.88 | 52.49 | 5.48 | 30.62 | meanE_d_R |
+| e | 34.75 | 20.17 | 49.32 | 4.11 | 31.10 | meanE_d_R |
+| e_conf | 35.49 | 22.10 | 48.87 | 4.45 | 31.58 | meanE_i, meanE_d_R |
+| e_cand | 35.92 | 22.75 | 49.10 | 4.79 | 31.10 | meanE_i, meanE_d_R |
+
+Paired ΔS [95% image-bootstrap CI], val without 084:
+
+| Arm | vs configuration 3 | vs c | vs e |
+|---|---|---|---|
+| e_conf | +1.14 [−1.70, +4.03] | +1.30 [−1.33, +3.93] | +0.74 [−0.17, +1.82] |
+| e_cand | +1.58 [−1.67, +4.67] | +1.74 [−1.30, +4.78] | +1.17 [−0.26, +2.59] |
+
+- **Against e, split:** ΔER_i e_conf +1.93 [+0.93, +3.04], e_cand +2.58 [+0.75, +4.66]; ΔER_m e_conf −0.45
+  [−1.95, +1.24], e_cand −0.23 [−1.80, +1.53]. Removing relaxation near material ends costs shadow pairs and buys
+  no measurable material gain.
+- **Guards (val without 084, vs configuration 3):** both new arms are blocked by meanE_i (e_conf +6.09 [+0.91,
+  +11.28], e_cand +5.91 [+0.76, +11.05]) and meanE_d_R (+4.32 [+0.89, +7.77], +4.50 [+0.75, +8.12]); c and e by
+  meanE_d_R only. leakfrac_i +4.05 / +3.95 (CI lower ends +0.15 / +0.13) is not blocked at 0.5.
+- **084 beside (ΔS vs configuration 3, one image):** c −1.1, e +2.5, e_conf +1.4, e_cand +1.9.
+
+**Beside the decision scope (ΔS [95% CI]):**
+
+| Scope | e_conf vs cfg3 | e_conf vs c | e_conf vs e | e_cand vs cfg3 | e_cand vs c | e_cand vs e |
+|---|---|---|---|---|---|---|
+| train 60 | −3.76 [−6.23, −1.40] | −0.86 [−2.34, +0.69] | −0.09 [−0.70, +0.49] | −3.86 [−6.34, −1.45] | −0.96 [−2.52, +0.69] | −0.19 [−0.92, +0.54] |
+| pooled 79 | −2.82 [−4.81, −0.80] | −0.47 [−1.81, +0.82] | +0.05 [−0.48, +0.55] | −2.82 [−4.90, −0.78] | −0.47 [−1.87, +0.94] | +0.05 [−0.58, +0.68] |
+
+- S: train 60 e_conf 33.08, e_cand 32.98 (e 33.18, c 33.94, configuration 3 36.84); pooled 79 both 33.57 (e 33.52,
+  c 34.04, configuration 3 36.39).
+- Guards on train 60: e, e_conf and e_cand are all blocked by meanE_i; e_cand also by leakfrac_i. Pooled 79: e by
+  meanE_i; e_conf and e_cand by meanE_i and leakfrac_i.
+
+**Shadow pairs by relaxation (eligible i pairs; share, then that group's failure rate):**
+
+| Scope | Arm | Relaxed only 0.5–0.9 | Relaxed ≥ 0.9 |
+|---|---|---|---|
+| val without 084 (466) | c | 26.8 %, 34.4 % | 71.5 %, 8.4 % |
+| | e | 52.1 %, 20.2 % | 22.3 %, 11.5 % |
+| | e_conf | 61.6 %, 20.6 % | 7.9 %, 5.4 % |
+| | e_cand | 49.4 %, 22.2 % | 18.9 %, 9.1 % |
+| pooled 79 (2,718) | e | 62.5 %, 17.5 % | 17.2 %, 12.6 % |
+| | e_conf | 67.9 %, 15.8 % | 5.3 %, 6.9 % |
+| | e_cand | 57.0 %, 14.7 % | 15.2 %, 11.1 % |
+
+- e_conf moves most of e's fully relaxed shadow pairs into partial relaxation (val 22.3 % → 7.9 % at ≥ 0.9).
+
+**Reading:** on the decision scope neither arm improves on e, c or configuration 3; both point the wrong way against e
+(CIs straddle 0 for S, exclude 0 for ER_i). On train 60 they match e. **Nothing is adopted;** both stay outside the
+rule.
+
+- **Outputs (SHA-256):**
+  - eval/e2/: results.json f7a00d677a711cef50bed8f75f395940880098fff4b45f7b7479d1d995632da1, tables.md
+    1285c1b5611071446863a47f883c6c08dc286cf8d7be9a6f0e3077066db22509, pair_relax.json
+    192a0a4cc8b662288335e38315caeee7da8dd15f7bbddc25b80149e2d2cd5b05;
+  - eval/e2_train/: results 43f19c76103096c61f2ce956da123c46db276a3a80c34f9bd50c676b21cf76c5, rows
+    3607f1edabdf6c1b974e0c51117b5a5260638c8545287120c23c8fae4bae41da, tables
+    283a94a0e6588003a950aade8d5cb8242461bcaa31197330f1b7ac8dfa5f1b0c;
+  - eval/e2_val/: results 4d75c140c7df5168e29caa78780f0dafb55d4a6b315ea9913fd5795cef575112, rows
+    bc926368bfc760d7b6964dfb845aecee16bb87a0bda6269b3c4b6f16f94382c5, tables
+    e813984142ad7d78a776b27461178e997115871db290e52e00550569120bd3f7.
