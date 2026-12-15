@@ -134,15 +134,27 @@ def manifest_hashes(run, setname):
 
 
 # ---------------------------------------------------------------- grading
-def grade(runs, stems, root, setname):
+def test_grader(taus, images):
+    """The single test look only (DECISIONS, test-look grading path): P7.grader's config and checks, with the metrics
+    package's own test switch Grader('test', test=True). Reached only through main's --test-look gate."""
+    import copy
+    AG, K, Grader = P7._metrics()
+    cfg = copy.deepcopy(K.load_config())
+    if cfg["thresholds"]["tau"] != 0.10:
+        raise SystemExit("expected thresholds.tau 0.10")
+    cfg["thresholds"]["tau_sweep"] = sorted(set(float(t) for t in taus))
+    return Grader("test", config=cfg, test=True, images=images, keep_log_I=True)
+
+
+def grade(runs, stems, root, setname, test_look=False):
     """{run: {stem: [rows]}} with rows per pair: kind, id, eligible/fail per τ, E, nI."""
     st = CM.split_table()
     out, checks = {r: {} for r in runs}, {r: {} for r in runs}
-    for split in ("train", "val"):
+    for split in (("test",) if test_look else ("train", "val")):
         ss = [s for s in stems if st[s]["split"] == split]
         if not ss:
             continue
-        G = P7.grader(split, list(TAUS), images=ss)
+        G = test_grader(list(TAUS), ss) if test_look else P7.grader(split, list(TAUS), images=ss)
         for run in runs:
             P, L, src = {}, {}, {}
             man = manifest_hashes(run, setname)
@@ -326,6 +338,7 @@ def scopes(images):
     sc["the42_non_glossy"] = [s for s in sc["the42"] if not st[s].get("glossy_pool")]
     if X084 in images:
         sc["taiwei_cui_084"] = [X084]
+    sc["test"] = [s for s in images if st[s]["split"] == "test"]      # the single test look only
     return {k: v for k, v in sc.items() if v}
 
 
@@ -487,6 +500,8 @@ def main():
     ap.add_argument("--allow-mixed-cap", action="store_true", help="tests only: runs solved at different caps")
     ap.add_argument("--stage-kind", choices=sorted(STAGE_KINDS), default="weights",
                     help="weights: stages 1-3; regions: stage 4; cross: stage 5; confirm: stage 6")
+    ap.add_argument("--test-look", action="store_true",
+                    help="the single test look (end-of-study protocol): exactly the 20 test stems, --out required, once")
     a = ap.parse_args()
     RUN_DIRS.update({k: Path(v) for k, v in (x.split("=", 1) for x in a.run_dir)})
     bad = [r for r in a.runs if r in EXCLUDED]
@@ -494,10 +509,25 @@ def main():
         raise SystemExit(f"{bad}: excluded from every stage (region bundles that failed their gate)")
     sets = json.loads(SETS.read_text())["sets"]
     stems = a.stems or sets[a.set]
-    for s in stems:
-        CM.assert_allowed(s)
+    if a.test_look:
+        # Gate, checked before any grader exists: the exact test set, an explicit --out, and no earlier look there.
+        test_set = sorted(s for s, r in CM.split_table().items() if r["split"] == "test")
+        if sorted(set(stems)) != test_set or len(stems) != len(test_set):
+            raise SystemExit("--test-look: the stems must be exactly the test split's images: refused")
+        if a.out is None or a.no_panels is False:
+            raise SystemExit("--test-look: needs --out and --no-panels: refused")
+        marker = SHARED / "eval" / "TEST_LOOK_STARTED"         # one place, whatever --out is
+        try:
+            with open(marker, "x") as f:
+                f.write(json.dumps(dict(started=__import__("time").strftime("%Y-%m-%dT%H:%M:%S"), out=str(a.out), runs=a.runs)) + "\n")
+        except FileExistsError:
+            raise SystemExit(f"--test-look: {marker} exists; the test look is taken once: refused")
+        a.out.mkdir(parents=True, exist_ok=True)
+    else:
+        for s in stems:
+            CM.assert_allowed(s)
     out = a.out or SHARED / "eval" / a.stage
-    rows, checks = grade(a.runs, stems, a.runs_root, a.set)
+    rows, checks = grade(a.runs, stems, a.runs_root, a.set, test_look=a.test_look)
     caps = {r: sorted({str(v.get("cap")) for k, v in checks[r].items() if not k.startswith("_")}) for r in a.runs}
     known = {c for v in caps.values() for c in v if c != "None"}
     if len(known) > 1 and not a.allow_mixed_cap:

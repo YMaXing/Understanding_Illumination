@@ -16542,3 +16542,43 @@ rule.
   - c_fuse_q02's manifest hash is null until its bundles are built; its entry is marked pending.
   - The GPU session asks the owner directly for the go before any test solve. A plan relayed from this session is not
     the owner's go.
+
+## 2026-12-15: Pipeline study, owner's hold on the test solves; a gap in the test-look readiness, and the grading path that closes it (owner, relayed by the GPU session; READINESS correction; no test row graded, no test annotation read; branch pipeline-study)
+
+- **Hold (owner, about 01:2x, in the GPU session's chat):** "No, hold the test solves." No test solve runs until the
+  owner says otherwise. ready/test.json (15ffaf8) stays as written; the GPU session finishes e_step only.
+  - **Still running here:** c_fuse_q02's test inputs (contour products, export, verify, bundles; image-only under the
+    override, as 459d005). This builds, solves nothing and grades nothing. It is reported to the owner, who can stop it.
+- **Gap (my error in 81660a2 and in the 11b2899 readiness claim):** test_look.py reads a rows.json that pipeline_eval
+  grades. But pipeline_eval graded only the train and val splits, and refused test stems in two places: P7.grader
+  raises SplitRefused, and CM.assert_allowed refuses them. So the test look could not have been graded as it stood.
+  test_look.py was validated on val rows only, and this was not checked.
+  - Found and fixed while the test solves are held, so it delays nothing.
+- **The fix: pipeline_eval --test-look** (training/tools/pipeline_eval.py, now SHA-256
+  b27a514307f0ebcdae043676e539a06ca25ce9b795321bdc6f21562ca107bfa3). It is used only for the single registered test look.
+  - **Gate, checked before any grader exists:**
+    - the stems must be exactly the 20 test-split images of split100.json;
+    - --out and --no-panels must be given;
+    - the marker pipeline_study/eval/TEST_LOOK_STARTED must not exist. It is then created with exclusive create, so a
+      second look is refused whatever --out is.
+  - **Grading:** test_grader builds the metrics package's own Grader('test', test=True), the switch run_metrics.py
+    --test uses. It takes P7.grader's config and checks (τ 0.10 headline, τ sweep 0.10 and 0.30, keep_log_I).
+  - **Unchanged:** everything after grading; the scopes also gain "test". Without the flag, the train / val path is
+    unchanged, and test stems are still refused by CM.assert_allowed.
+  - The image override token is not needed and is not set for grading.
+- **Validation (no test row graded, no test annotation read):**
+  - The c_fcomb val stage (cfcomb_val) was rerun with the changed tool into the scratchpad, twice (before and after the
+    marker moved to one place). Both times results.json, rows.json and tables.md were byte-identical to the stored
+    eval/cfcomb_val files.
+  - **Refusals, each before any grader:**
+    - val stems with --test-look;
+    - one test stem without the flag (SplitRefused, training layer);
+    - 19 of the 20 test stems with the flag;
+    - the 20 without --no-panels;
+    - the 20 with an existing marker (in a scratch shared root).
+    - None wrote an output, and the real marker does not exist.
+- **The test look, when the owner releases the hold and the solves land:**
+  1. pipeline_eval --test-look on the six runs (configuration 3, c_fuse_q02, d, c, d + mix, region candidate), with
+     --ref configuration 3, the stage kind weights, --allow-mixed-cap (40k continuations), and --set test20 for the
+     manifest hash check.
+  2. Then test_look.py on its rows.json, as 81660a2.
