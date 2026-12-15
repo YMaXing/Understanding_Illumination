@@ -1,0 +1,247 @@
+{
+ "figure": "fig12_qualitative",
+ "script": "scripts/report_figures/fig12_qualitative.py",
+ "inputs": [
+  {
+   "path": "pipeline_study/eval/stage6/results.json",
+   "sha256": "0cbee1117ae97fe52dc580f03c756e9a204b07e588ca66cc9525e36bef55a41e",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (validation, val look 1) (prefix 0cbee1117ae97fe52dc5)",
+   "ok": true,
+   "recorded_prefix": "0cbee1117ae97fe52dc5"
+  },
+  {
+   "path": "pipeline_study/eval/stage6/rows.json",
+   "sha256": "ad5f1244ab888099d93d7eb7f3ba170129a832a141b0cc9e2131855fe211a448",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (validation, val look 1) (prefix ad5f1244ab888099d93d)",
+   "ok": true,
+   "recorded_prefix": "ad5f1244ab888099d93d"
+  },
+  {
+   "path": "pipeline_study/eval/cfuse_val/results.json",
+   "sha256": "69c91ab7ccd08f6ec1f197b756470dfd0199256e459b8115f0208517cbf31807",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 471aaf2 (cue fusion at the optimum; val scoring) (prefix 69c91ab7)",
+   "ok": true,
+   "recorded_prefix": "69c91ab7"
+  },
+  {
+   "path": "pipeline_study/eval/cfuse_val/rows.json",
+   "sha256": "ec6becd868328e252ff80433644eaf7a4335c4670130ed8ce7e67c81c66d501d",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 471aaf2 (cue fusion at the optimum; val scoring) (prefix ec6becd8)",
+   "ok": true,
+   "recorded_prefix": "ec6becd8"
+  },
+  {
+   "path": "codebase/image_data/val_set/visaria_keval_017.tif",
+   "sha256": "25e41133f02f1805f8154a6bfdc21e6cf1af306a80ef95589a5b8f865c828f3c",
+   "record": "metrics/annotations/visaria_keval_017.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/training/outputs/phase7m/M/batch_cfg3/visaria_keval_017/visaria_keval_017_optimum.npz",
+   "sha256": "7390c3502dba5dee2035f566d55cba616967bf21de74d55874631c4d8d06888b",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run cfg3.batch20k)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/c_disc_conf.g_none.r_frozen/visaria_keval_017/visaria_keval_017_optimum.npz",
+   "sha256": "daa13ac4668584c2b50d921e80e008d5a5f97461a8aaaec7490180e121b64fb7",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run c_long)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/c_fuse_q02.g_none.r_frozen/visaria_keval_017/visaria_keval_017_optimum.npz",
+   "sha256": "6dd5826c357150ca386e49b3775650aecbf6d25b4cfe61daa890cbb86482fd4e",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run c_fuse_q02)",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/acharya_mrudula_094.tif",
+   "sha256": "f1e5fad0558d03a67d958fc71e3bad417c913e69c5c1271af6f713876d615023",
+   "record": "metrics/annotations/acharya_mrudula_094.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/training/outputs/phase7m/M/batch_cfg3/acharya_mrudula_094/acharya_mrudula_094_optimum.npz",
+   "sha256": "4684e717b7198e1ac51bf7bf6db93f7a15630f22568b80b3308d1d85f5799acf",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run cfg3.batch20k)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/c_disc_conf.g_none.r_frozen.cap40k/acharya_mrudula_094/acharya_mrudula_094_optimum.npz",
+   "sha256": "9d73facbeaa54493cbe181e9d206f7d63b72c39e852d79eecfcbe4fd7e1e8ab3",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run c_long)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/c_fuse_q02.g_none.r_frozen.cap40k/acharya_mrudula_094/acharya_mrudula_094_optimum.npz",
+   "sha256": "26f9243a9c87bf83f1e8c5d7f42a42e01291c7771d54f1b55b163ca5094df713",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run c_fuse_q02)",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/adke_neel_074.tif",
+   "sha256": "c8502c6636de82e7422fc67ed64f6e73c5b3fadb84e34d7d7f98596c7f406741",
+   "record": "metrics/annotations/adke_neel_074.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/training/outputs/phase7m/M/batch_cfg3/adke_neel_074/adke_neel_074_optimum.npz",
+   "sha256": "cd093ae7b7dfa487ffd619331141d9cadfef675198df515e3bb4b15de6575c06",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run cfg3.batch20k)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/c_disc_conf.g_none.r_frozen/adke_neel_074/adke_neel_074_optimum.npz",
+   "sha256": "b7315f759c24671be1e4501239cff4b822cda1c8b5601493de51d3c17abc6f90",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run c_long)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/c_fuse_q02.g_none.r_frozen/adke_neel_074/adke_neel_074_optimum.npz",
+   "sha256": "1c600dab5503b430436b19c9e458e0cb08582fddadaba8b1e91bcff8096144ab",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run c_fuse_q02)",
+   "ok": true
+  }
+ ],
+ "skipped_panels": [],
+ "notes": [],
+ "arms": [
+  "configuration 3",
+  "discrete + confidence",
+  "cue fusion q02"
+ ],
+ "sources_per_arm": {
+  "configuration 3": "eval/cfuse_val:cfg3.batch20k",
+  "discrete + confidence": "eval/cfuse_val:c_long",
+  "cue fusion q02": "eval/cfuse_val:c_fuse_q02"
+ },
+ "selecting_arm": "cue fusion q02",
+ "rule": "ΔS = per-image S (selecting arm) − per-image S (configuration 3), val without 084, images with defined S; sort (ΔS, stem) ascending; gain = first, loss = last, median = index floor((n-1)/2)",
+ "n_ranked": 18,
+ "undefined": [
+  "baskar_akilan_056"
+ ],
+ "ranking": [
+  {
+   "stem": "visaria_keval_017",
+   "dS": -13.798701298701303
+  },
+  {
+   "stem": "adke_neel_083",
+   "dS": -5.0
+  },
+  {
+   "stem": "baskar_akilan_072",
+   "dS": -3.5714285714285694
+  },
+  {
+   "stem": "amir_adnan_023",
+   "dS": -1.977687626774852
+  },
+  {
+   "stem": "visaria_keval_069",
+   "dS": -1.9437551695616264
+  },
+  {
+   "stem": "amir_adnan_037",
+   "dS": -1.9230769230769198
+  },
+  {
+   "stem": "baskar_akilan_005",
+   "dS": -1.7857142857142847
+  },
+  {
+   "stem": "acharya_mrudula_079",
+   "dS": -1.4475557664926413
+  },
+  {
+   "stem": "acharya_mrudula_094",
+   "dS": 0.0
+  },
+  {
+   "stem": "adke_neel_026",
+   "dS": 0.0
+  },
+  {
+   "stem": "baskar_akilan_004",
+   "dS": 0.0
+  },
+  {
+   "stem": "gade_surabhi_013",
+   "dS": 0.6302521008403374
+  },
+  {
+   "stem": "visaria_keval_036",
+   "dS": 1.970443349753694
+  },
+  {
+   "stem": "gade_surabhi_008",
+   "dS": 2.107279693486589
+  },
+  {
+   "stem": "visaria_keval_074",
+   "dS": 2.173913043478265
+  },
+  {
+   "stem": "acharya_mrudula_039",
+   "dS": 3.181818181818187
+  },
+  {
+   "stem": "gade_surabhi_046",
+   "dS": 3.8095238095238138
+  },
+  {
+   "stem": "adke_neel_074",
+   "dS": 5.55555555555555
+  }
+ ],
+ "picks": [
+  {
+   "kind": "largest gain",
+   "stem": "visaria_keval_017",
+   "dS": -13.798701298701303
+  },
+  {
+   "kind": "median",
+   "stem": "acharya_mrudula_094",
+   "dS": 0.0
+  },
+  {
+   "kind": "largest loss",
+   "stem": "adke_neel_074",
+   "dS": 5.55555555555555
+  }
+ ],
+ "per_image_S": {
+  "visaria_keval_017": {
+   "configuration 3": 36.36363636363637,
+   "discrete + confidence": 29.707792207792206,
+   "cue fusion q02": 22.564935064935064
+  },
+  "acharya_mrudula_094": {
+   "configuration 3": 40.544871794871796,
+   "discrete + confidence": 40.544871794871796,
+   "cue fusion q02": 40.544871794871796
+  },
+  "adke_neel_074": {
+   "configuration 3": 59.523809523809526,
+   "discrete + confidence": 65.07936507936508,
+   "cue fusion q02": 65.07936507936508
+  }
+ },
+ "display": {
+  "visaria_keval_017": {
+   "p_R": 17123.17381319935,
+   "p_L": 4.394054574337957
+  },
+  "acharya_mrudula_094": {
+   "p_R": 147525.45976545708,
+   "p_L": 1.3575077729208016
+  },
+  "adke_neel_074": {
+   "p_R": 20513.063193316266,
+   "p_L": 3.3640358460437496
+  }
+ },
+ "split_check": "all 19 scope images val in split100.json @ annotations-v1.1"
+}

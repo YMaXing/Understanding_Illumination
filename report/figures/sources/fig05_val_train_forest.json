@@ -1,0 +1,217 @@
+{
+ "figure": "fig05_val_train_forest",
+ "script": "scripts/report_figures/fig05_val_train_forest.py",
+ "inputs": [
+  {
+   "path": "pipeline_study/eval/stage1_rerank60/results.json",
+   "sha256": "64087bd3e99c3f5aa01f6dd9f6f316fe5fec1a85d49d7e31588945090df999cc",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry febbf31 (Stage 1 re-rank on all 60 train images)",
+   "recorded_prefix": "64087bd3e99c3f5aa01f"
+  },
+  {
+   "path": "pipeline_study/eval/stage1_rerank60/tables.md",
+   "sha256": "777ae415476ad9bd099401101bb329ca654d5a6ca5e3a1753cb8a5b458964cae",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry febbf31 (Stage 1 re-rank on all 60 train images)",
+   "recorded_prefix": "777ae415476ad9bd0994"
+  },
+  {
+   "path": "pipeline_study/eval/stage6/results.json",
+   "sha256": "0cbee1117ae97fe52dc580f03c756e9a204b07e588ca66cc9525e36bef55a41e",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (Stage 6, val confirmation)",
+   "recorded_prefix": "0cbee1117ae97fe52dc5"
+  },
+  {
+   "path": "pipeline_study/eval/stage6/tables.md",
+   "sha256": "b16f476178ee742cbe42ff928c66773afd6ee09ab05e335a19e63e9334415464",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (Stage 6, val confirmation)",
+   "recorded_prefix": "b16f476178ee742cbe42"
+  }
+ ],
+ "split_check": "train scope all 'train', val scopes all 'val' in metrics/splits/split100.json @ annotations-v1.1",
+ "runs": {
+  "train": "stage1_rerank60: d_soft_conf.g_none.r_frozen, c_disc_conf.g_none.r_frozen vs a_cfg3.snapshot20k",
+  "val": "stage6: final.d_long, info.c_long vs cfg3.batch20k"
+ },
+ "plotted": [
+  {
+   "arm": "discrete + confidence",
+   "scope": "train (60)",
+   "measure": "ΔS (split error)",
+   "value": -2.8996389895863217,
+   "ci": [
+    -4.611090392334812,
+    -1.306414473895251
+   ]
+  },
+  {
+   "arm": "discrete + confidence",
+   "scope": "val with 084 (20)",
+   "measure": "ΔS (split error)",
+   "value": -0.2835863071209417,
+   "ci": [
+    -1.3452473099278235,
+    0.7364589877816619
+   ]
+  },
+  {
+   "arm": "discrete + confidence",
+   "scope": "val without 084 (19, decision scope)",
+   "measure": "ΔS (split error)",
+   "value": -0.1597304487988609,
+   "ci": [
+    -1.4217294770277267,
+    1.0232480046290036
+   ]
+  },
+  {
+   "arm": "soft step + confidence",
+   "scope": "train (60)",
+   "measure": "ΔS (split error)",
+   "value": -4.59607343468862,
+   "ci": [
+    -6.885547076941621,
+    -2.334306776448528
+   ]
+  },
+  {
+   "arm": "soft step + confidence",
+   "scope": "val with 084 (20)",
+   "measure": "ΔS (split error)",
+   "value": 1.007353732708971,
+   "ci": [
+    -0.8170639584347367,
+    2.8594761986585326
+   ]
+  },
+  {
+   "arm": "soft step + confidence",
+   "scope": "val without 084 (19, decision scope)",
+   "measure": "ΔS (split error)",
+   "value": 1.4322335074670391,
+   "ci": [
+    -0.5475856305087261,
+    3.335956852376582
+   ]
+  },
+  {
+   "arm": "discrete + confidence",
+   "scope": "train (60)",
+   "measure": "Δ shadow failure rate",
+   "value": -0.6660746003552376,
+   "ci": [
+    -2.5690339873274275,
+    1.158960222188891
+   ]
+  },
+  {
+   "arm": "discrete + confidence",
+   "scope": "val with 084 (20)",
+   "measure": "Δ shadow failure rate",
+   "value": 2.841918294849022,
+   "ci": [
+    0.0,
+    5.393562101427267
+   ]
+  },
+  {
+   "arm": "discrete + confidence",
+   "scope": "val without 084 (19, decision scope)",
+   "measure": "Δ shadow failure rate",
+   "value": 1.7167381974248914,
+   "ci": [
+    -0.6303520351057962,
+    4.139045496263269
+   ]
+  },
+  {
+   "arm": "soft step + confidence",
+   "scope": "train (60)",
+   "measure": "Δ shadow failure rate",
+   "value": -0.35523978685612634,
+   "ci": [
+    -4.305717054263565,
+    3.3664291652911724
+   ]
+  },
+  {
+   "arm": "soft step + confidence",
+   "scope": "val with 084 (20)",
+   "measure": "Δ shadow failure rate",
+   "value": 6.749555950266431,
+   "ci": [
+    3.0298142717497556,
+    9.934171017732329
+   ]
+  },
+  {
+   "arm": "soft step + confidence",
+   "scope": "val without 084 (19, decision scope)",
+   "measure": "Δ shadow failure rate",
+   "value": 5.5793991416309,
+   "ci": [
+    2.1071677946073675,
+    9.220217557983512
+   ]
+  },
+  {
+   "arm": "discrete + confidence",
+   "scope": "train (60)",
+   "measure": "Δ material failure rate",
+   "value": -5.133203378817419,
+   "ci": [
+    -7.622080405126086,
+    -2.9809494469370694
+   ]
+  },
+  {
+   "arm": "discrete + confidence",
+   "scope": "val with 084 (20)",
+   "measure": "Δ material failure rate",
+   "value": -3.409090909090912,
+   "ci": [
+    -6.571327288880519,
+    0.0
+   ]
+  },
+  {
+   "arm": "discrete + confidence",
+   "scope": "val without 084 (19, decision scope)",
+   "measure": "Δ material failure rate",
+   "value": -2.036199095022617,
+   "ci": [
+    -5.2854608636485185,
+    0.9960113226968615
+   ]
+  },
+  {
+   "arm": "soft step + confidence",
+   "scope": "train (60)",
+   "measure": "Δ material failure rate",
+   "value": -8.836907082521122,
+   "ci": [
+    -11.709904267808005,
+    -6.325661736919855
+   ]
+  },
+  {
+   "arm": "soft step + confidence",
+   "scope": "val with 084 (20)",
+   "measure": "Δ material failure rate",
+   "value": -4.734848484848486,
+   "ci": [
+    -9.133204077224525,
+    0.4346213993845523
+   ]
+  },
+  {
+   "arm": "soft step + confidence",
+   "scope": "val without 084 (19, decision scope)",
+   "measure": "Δ material failure rate",
+   "value": -2.714932126696823,
+   "ci": [
+    -7.190862417390356,
+    1.6488095238095155
+   ]
+  }
+ ]
+}

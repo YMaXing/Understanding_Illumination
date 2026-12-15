@@ -1,0 +1,136 @@
+{
+ "figure": "fig06_partial_relaxation",
+ "script": "scripts/report_figures/fig06_partial_relaxation.py",
+ "inputs": [
+  {
+   "path": "pipeline_study/eval/stage6/results.json",
+   "sha256": "0cbee1117ae97fe52dc580f03c756e9a204b07e588ca66cc9525e36bef55a41e",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (validation, val look 1) (prefix 0cbee1117ae97fe52dc5)",
+   "ok": true,
+   "recorded_prefix": "0cbee1117ae97fe52dc5"
+  },
+  {
+   "path": "pipeline_study/eval/stage6/rows.json",
+   "sha256": "ad5f1244ab888099d93d7eb7f3ba170129a832a141b0cc9e2131855fe211a448",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (validation, val look 1) (prefix ad5f1244ab888099d93d)",
+   "ok": true,
+   "recorded_prefix": "ad5f1244ab888099d93d"
+  },
+  {
+   "path": "codebase-pipeline/edge_pipeline/outputs/pipeline_study/weights/export_pairs.json",
+   "sha256": "52c3bd0bea58ea45da73845f35818527925eed04c98894e2f3ed87f3b803b3f0",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry ad1b70e (Stage 0 registration, label-free maps pinned) (prefix 52c3bd0bea58ea45da73)",
+   "ok": true,
+   "recorded_prefix": "52c3bd0bea58ea45da73"
+  },
+  {
+   "path": "codebase/image_data/glossy/visaria_keval_069.tif",
+   "sha256": "4b684073cfa946c0c182d19d3a994e9899cf6e4ad3cb489c7a6c6f359180091b",
+   "record": "metrics/annotations/visaria_keval_069.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/training/outputs/phase7m/M/batch_cfg3/visaria_keval_069/visaria_keval_069_optimum.npz",
+   "sha256": "0f3b46192de8b4d8efb03a59de88836d5997d9def088d9df38c88c89e1695bee",
+   "record": "illumination_edge/report_assets/eval_manifests/stage6.csv @ 7efc2a0 (eval stage6, run cfg3.batch20k)",
+   "ok": true
+  },
+  {
+   "path": "codebase-pipeline/edge_pipeline/outputs/pipeline_study/ready_index.json",
+   "sha256": "ba30019cdb4491197da5cddd2dc579db646dac56d79be3fc1d4d7a5bf576c025",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 64170c9 (Stage 0 outputs, full SHA-256)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/manifests/a_cfg3.g_none.r_frozen__all80.json",
+   "sha256": "8365f064eb14b69386dee8e1c81fc2995163c6e07ac831e45d848cafa3786dfc",
+   "record": "ready_index.json entry a_cfg3.g_none.r_frozen__all80.json",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/bundles/a_cfg3.g_none.r_frozen/visaria_keval_069.npz",
+   "sha256": "041620e553508f4c637ed05069963a511e0eaea80ceec842bf81e85db347f732",
+   "record": "manifests/a_cfg3.g_none.r_frozen__all80.json files[bundles/a_cfg3.g_none.r_frozen/visaria_keval_069.npz]",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/d_soft_conf.g_none.r_frozen/visaria_keval_069/visaria_keval_069_optimum.npz",
+   "sha256": "6c0bf03cdc7d43a1e76fb70f4aad0131d00b1634a54e4afb63caf86ab0e6d6fd",
+   "record": "illumination_edge/report_assets/eval_manifests/stage6.csv @ 7efc2a0 (eval stage6, run final.d_long)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/manifests/d_soft_conf.g_none.r_frozen__all80.json",
+   "sha256": "a764f86f90ce8fb2881e2d76e9f931f31e339303231859a19a4577bafad050e8",
+   "record": "ready_index.json entry d_soft_conf.g_none.r_frozen__all80.json",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/bundles/d_soft_conf.g_none.r_frozen/visaria_keval_069.npz",
+   "sha256": "43196d6a76fab07459026f9831af5211c108ec2d103df19290c9d1ad7df1d3b1",
+   "record": "manifests/d_soft_conf.g_none.r_frozen__all80.json files[bundles/d_soft_conf.g_none.r_frozen/visaria_keval_069.npz]",
+   "ok": true
+  }
+ ],
+ "skipped_panels": [],
+ "notes": [
+  "crop x 199-375, y 763-939 (image 768 x 1365); relaxation 1 - w, magma, fixed [0, 1]",
+  "configuration 3's w is read from bundles/a_cfg3.g_none.r_frozen, bit-equal to the canonical configuration-3 bundle on all 80 (DECISIONS.md @ d05f4ac, entry 64170c9)"
+ ],
+ "split_check": "visaria_keval_069: val in split100.json @ annotations-v1.1",
+ "pair": {
+  "id": "t=1794797672852",
+  "A": {
+   "x": 303,
+   "y": 836,
+   "r": 6
+  },
+  "B": {
+   "x": 271,
+   "y": 866,
+   "r": 6
+  },
+  "lit_end": "A"
+ },
+ "per_arm": {
+  "configuration 3": {
+   "run": "cfg3.batch20k",
+   "bundle": "a_cfg3.g_none.r_frozen",
+   "E": 0.1815079336651539,
+   "nI": 1.824815403770722,
+   "eligible": true,
+   "fails": false,
+   "relaxation": 0.949999988079071,
+   "relaxation_at_row_col": [
+    835,
+    303
+   ],
+   "iterations": 20000
+  },
+  "soft step + confidence": {
+   "run": "final.d_long",
+   "bundle": "d_soft_conf.g_none.r_frozen",
+   "E": 0.346167045625063,
+   "nI": 1.824815403770722,
+   "eligible": true,
+   "fails": true,
+   "relaxation": 0.7176824808120728,
+   "relaxation_at_row_col": [
+    848,
+    290
+   ],
+   "iterations": 20000
+  }
+ },
+ "j_bin_median": 0.7176824808120728,
+ "crop": {
+  "x0": 199,
+  "y0": 763,
+  "size": 176
+ },
+ "display": {
+  "p_R": 74324.39731617643,
+  "p_L": 3.6805448842288144,
+  "note": "R and L divisors pooled over the full images of the two arms shown (val_page.py mapping)"
+ }
+}

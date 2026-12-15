@@ -1,0 +1,97 @@
+{
+ "figure": "fig02_pair_types",
+ "script": "scripts/report_figures/fig02_pair_types.py",
+ "inputs": [
+  {
+   "path": "pipeline_study/eval/stage6/rows.json",
+   "sha256": "ad5f1244ab888099d93d7eb7f3ba170129a832a141b0cc9e2131855fe211a448",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (validation, val look 1) (prefix ad5f1244ab888099d93d)",
+   "ok": true,
+   "recorded_prefix": "ad5f1244ab888099d93d"
+  },
+  {
+   "path": "codebase/image_data/val_set/acharya_mrudula_039.tif",
+   "sha256": "2ef8aa12e92681611c00e31ff1a561f32f3866fe3459fcdf343f3b3994537a6a",
+   "record": "metrics/annotations/acharya_mrudula_039.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  }
+ ],
+ "skipped_panels": [],
+ "notes": [],
+ "split_check": "acharya_mrudula_039: val in split100.json @ annotations-v1.1",
+ "rule": "first pair of each kind (annotation order) eligible at tau* 0.30 in configuration 3's stage6 rows whose patch squares span <= 144 px; 160 px crop centred on the midpoint, clamped",
+ "picks": [
+  {
+   "kind": "i",
+   "label": "shadow pair",
+   "id": "t=1794274810526",
+   "A": {
+    "x": 118,
+    "y": 424,
+    "r": 3
+   },
+   "B": {
+    "x": 106,
+    "y": 412,
+    "r": 3
+   },
+   "x0": 32,
+   "y0": 338,
+   "span": [
+    19,
+    19
+   ],
+   "extra": {
+    "lit_end": "A"
+   }
+  },
+  {
+   "kind": "m",
+   "label": "material pair",
+   "id": "t=1794275208193",
+   "A": {
+    "x": 532,
+    "y": 355,
+    "r": 4
+   },
+   "B": {
+    "x": 551,
+    "y": 356,
+    "r": 4
+   },
+   "x0": 462,
+   "y0": 276,
+   "span": [
+    28,
+    10
+   ],
+   "extra": {}
+  },
+  {
+   "kind": "d_R",
+   "label": "long-range pair",
+   "id": "t=1795058485106",
+   "A": {
+    "x": 651,
+    "y": 931,
+    "r": 2
+   },
+   "B": {
+    "x": 641,
+    "y": 868,
+    "r": 2
+   },
+   "x0": 566,
+   "y0": 820,
+   "span": [
+    15,
+    68
+   ],
+   "extra": {
+    "material": "same",
+    "illumination": "same"
+   }
+  }
+ ],
+ "display": "input: linear / own 99.5th percentile (whole image), clipped, gamma 1/2.2 (val_page.py @ 4b68b92)"
+}

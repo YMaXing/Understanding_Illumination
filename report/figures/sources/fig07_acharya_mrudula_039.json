@@ -1,0 +1,121 @@
+{
+ "figure": "fig07_acharya_mrudula_039",
+ "script": "scripts/report_figures/fig07_acharya_mrudula_039.py",
+ "inputs": [
+  {
+   "path": "pipeline_study/eval/stage6/results.json",
+   "sha256": "0cbee1117ae97fe52dc580f03c756e9a204b07e588ca66cc9525e36bef55a41e",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (validation, val look 1) (prefix 0cbee1117ae97fe52dc5)",
+   "ok": true,
+   "recorded_prefix": "0cbee1117ae97fe52dc5"
+  },
+  {
+   "path": "pipeline_study/eval/stage6/rows.json",
+   "sha256": "ad5f1244ab888099d93d7eb7f3ba170129a832a141b0cc9e2131855fe211a448",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (validation, val look 1) (prefix ad5f1244ab888099d93d)",
+   "ok": true,
+   "recorded_prefix": "ad5f1244ab888099d93d"
+  },
+  {
+   "path": "codebase/image_data/val_set/acharya_mrudula_039.tif",
+   "sha256": "2ef8aa12e92681611c00e31ff1a561f32f3866fe3459fcdf343f3b3994537a6a",
+   "record": "metrics/annotations/acharya_mrudula_039.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/training/outputs/phase7m/M/batch_cfg3/acharya_mrudula_039/acharya_mrudula_039_optimum.npz",
+   "sha256": "fae8ede13e319a7919c5c69f62061b6a4eb5869aaab76a4d0662079c073eab37",
+   "record": "illumination_edge/report_assets/eval_manifests/stage6.csv @ 7efc2a0 (eval stage6, run cfg3.batch20k)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/d_soft_conf.g_none.r_frozen/acharya_mrudula_039/acharya_mrudula_039_optimum.npz",
+   "sha256": "7f7c6201910eb268175d79bdb2b2da6d162d4643930644ca9d7568e0caa4f4a1",
+   "record": "illumination_edge/report_assets/eval_manifests/stage6.csv @ 7efc2a0 (eval stage6, run final.d_long)",
+   "ok": true
+  }
+ ],
+ "skipped_panels": [],
+ "notes": [],
+ "split_check": "acharya_mrudula_039: val in split100.json @ annotations-v1.1",
+ "counts": {
+  "configuration 3": {
+   "material_eligible": 30,
+   "material_failing": 25,
+   "shadow_eligible": 33,
+   "shadow_failing": 5,
+   "per_image_S": 49.24242424242424,
+   "iterations": 20000
+  },
+  "soft step + confidence": {
+   "material_eligible": 30,
+   "material_failing": 26,
+   "shadow_eligible": 33,
+   "shadow_failing": 6,
+   "per_image_S": 52.42424242424243,
+   "iterations": 20000
+  }
+ },
+ "failing_material_pairs": {
+  "configuration 3": [
+   "t=1794275208193",
+   "t=1794275221456",
+   "t=1794275230392",
+   "t=1794275234151",
+   "t=1794275235581",
+   "t=1794275245922",
+   "t=1794275250690",
+   "t=1794275251972",
+   "t=1794275253632",
+   "t=1794275325564",
+   "t=1794275329700",
+   "t=1794275331711",
+   "t=1794275333789",
+   "t=1794275335118",
+   "t=1794275340217",
+   "t=1794275341881",
+   "t=1794275343153",
+   "t=1794275345849",
+   "t=1794275347726",
+   "t=1794275372740",
+   "t=1794275380961",
+   "t=1794275382637",
+   "t=1794275384325",
+   "t=1794275407624",
+   "t=1794275431734"
+  ],
+  "soft step + confidence": [
+   "t=1794275221456",
+   "t=1794275230392",
+   "t=1794275234151",
+   "t=1794275235581",
+   "t=1794275245922",
+   "t=1794275250690",
+   "t=1794275251972",
+   "t=1794275253632",
+   "t=1794275317524",
+   "t=1794275325564",
+   "t=1794275329700",
+   "t=1794275331711",
+   "t=1794275333789",
+   "t=1794275335118",
+   "t=1794275340217",
+   "t=1794275341881",
+   "t=1794275343153",
+   "t=1794275345849",
+   "t=1794275347726",
+   "t=1794275372740",
+   "t=1794275380961",
+   "t=1794275382637",
+   "t=1794275384325",
+   "t=1794275387380",
+   "t=1794275407624",
+   "t=1794275431734"
+  ]
+ },
+ "display": {
+  "p_R": 127132.63588071069,
+  "p_L": 4.660560342875806,
+  "note": "R and L divisors pooled over the two arms shown (val_page.py mapping)"
+ }
+}

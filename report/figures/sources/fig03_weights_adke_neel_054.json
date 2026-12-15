@@ -1,0 +1,140 @@
+{
+ "figure": "fig03_weights_adke_neel_054",
+ "script": "scripts/report_figures/fig03_weights_adke_neel_054.py",
+ "inputs": [
+  {
+   "path": "codebase/image_data/val_set/adke_neel_054.tif",
+   "sha256": "af16611150fa5689849edffccb2355f12b229f9db0aa9502a7864f8ad72533f2",
+   "record": "metrics/annotations/adke_neel_054.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase-pipeline/edge_pipeline/outputs/pipeline_study/ready_index.json",
+   "sha256": "ba30019cdb4491197da5cddd2dc579db646dac56d79be3fc1d4d7a5bf576c025",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 64170c9 (Stage 0 outputs, full SHA-256)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/manifests/a_cfg3.g_none.r_frozen__panel4.json",
+   "sha256": "f4987ba0e9ca44520cae89126423a4427c77ea38d1316414ce1791acfe04724c",
+   "record": "ready_index.json entry a_cfg3.g_none.r_frozen__panel4.json",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/bundles/a_cfg3.g_none.r_frozen/adke_neel_054.npz",
+   "sha256": "96fd88d0032b4763bc96e74a4829b1e96b6fc2228d571e671adc33989c5bedfe",
+   "record": "manifests/a_cfg3.g_none.r_frozen__panel4.json files[bundles/a_cfg3.g_none.r_frozen/adke_neel_054.npz]",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/manifests/b_disc_cand.g_none.r_frozen__panel4.json",
+   "sha256": "ce4d4336437575c69dc456a4c3d774ccc8d5d032abce350a7064c6eaef7f3c8b",
+   "record": "ready_index.json entry b_disc_cand.g_none.r_frozen__panel4.json",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/bundles/b_disc_cand.g_none.r_frozen/adke_neel_054.npz",
+   "sha256": "d43bca092f36a3d8ce3ffbfa2e9876af6630dcc165be4730d0dabbd894a281da",
+   "record": "manifests/b_disc_cand.g_none.r_frozen__panel4.json files[bundles/b_disc_cand.g_none.r_frozen/adke_neel_054.npz]",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/manifests/c_disc_conf.g_none.r_frozen__panel4.json",
+   "sha256": "dc236238608ebde5fd6de22961f099f41f7b609e557dc0700f37972147404fcf",
+   "record": "ready_index.json entry c_disc_conf.g_none.r_frozen__panel4.json",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/bundles/c_disc_conf.g_none.r_frozen/adke_neel_054.npz",
+   "sha256": "5178d59581475936a7a0421a52ff9184799b688ab325e69623e482f8fd92579b",
+   "record": "manifests/c_disc_conf.g_none.r_frozen__panel4.json files[bundles/c_disc_conf.g_none.r_frozen/adke_neel_054.npz]",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/manifests/d_soft_conf.g_none.r_frozen__panel4.json",
+   "sha256": "da2ea33b1cb7a5b3027d16f84df6b72ffb9bd8e8994c3b464f6a428eecb79d8a",
+   "record": "ready_index.json entry d_soft_conf.g_none.r_frozen__panel4.json",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/bundles/d_soft_conf.g_none.r_frozen/adke_neel_054.npz",
+   "sha256": "60ff8489d091b57bd49b648b2769cc306dacfea60f05d21cdfa3ba55f1dd0aef",
+   "record": "manifests/d_soft_conf.g_none.r_frozen__panel4.json files[bundles/d_soft_conf.g_none.r_frozen/adke_neel_054.npz]",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/manifests/e_sobel_cont.g_none.r_frozen__panel4.json",
+   "sha256": "3d8518bcd0180b19c1b65fe4821faeab148238515913405bc718cf1970977252",
+   "record": "ready_index.json entry e_sobel_cont.g_none.r_frozen__panel4.json",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/bundles/e_sobel_cont.g_none.r_frozen/adke_neel_054.npz",
+   "sha256": "890244a078cd9f1c0ba18eca1b01b4decc755c458e518db02da9f8b791732570",
+   "record": "manifests/e_sobel_cont.g_none.r_frozen__panel4.json files[bundles/e_sobel_cont.g_none.r_frozen/adke_neel_054.npz]",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/manifests/ceiling_contour_weight__panel4.json",
+   "sha256": "9e5d13d37077a6df63a336f4f95c469fbdfc13a2274b1f55c5875cc417343488",
+   "record": "ready_index.json entry ceiling_contour_weight__panel4.json",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/bundles/ceiling_contour_weight/adke_neel_054.npz",
+   "sha256": "7f94cc3b12c4e1a58ce033b90961136f4d892e21c99c3a96efe0736316bf175e",
+   "record": "manifests/ceiling_contour_weight__panel4.json files[bundles/ceiling_contour_weight/adke_neel_054.npz]",
+   "ok": true
+  }
+ ],
+ "skipped_panels": [],
+ "notes": [
+  "crop x 150-450, y 330-630 (image 768 x 1020); relaxation 1 - w, magma, fixed [0, 1]"
+ ],
+ "split_check": "adke_neel_054: train in split100.json @ annotations-v1.1",
+ "per_arm": {
+  "configuration 3": {
+   "bundle": "a_cfg3.g_none.r_frozen",
+   "w_min": 0.050000011920928955,
+   "w_mean": 0.9459673562545171,
+   "relax_mean_crop": 0.13654535768959258,
+   "relax_max": 0.949999988079071
+  },
+  "discrete candidate": {
+   "bundle": "b_disc_cand.g_none.r_frozen",
+   "w_min": 0.050000011920928955,
+   "w_mean": 0.9605094153704913,
+   "relax_mean_crop": 0.1147486843460136,
+   "relax_max": 0.949999988079071
+  },
+  "discrete + confidence": {
+   "bundle": "c_disc_conf.g_none.r_frozen",
+   "w_min": 0.05363750457763672,
+   "w_mean": 0.9592675638136308,
+   "relax_mean_crop": 0.10460747786627875,
+   "relax_max": 0.9463624954223633
+  },
+  "soft step + confidence": {
+   "bundle": "d_soft_conf.g_none.r_frozen",
+   "w_min": 0.06589579582214355,
+   "w_mean": 0.9257922916722582,
+   "relax_mean_crop": 0.10763614866799778,
+   "relax_max": 0.9341042041778564
+  },
+  "Sobel continuous": {
+   "bundle": "e_sobel_cont.g_none.r_frozen",
+   "w_min": 0.060516297817230225,
+   "w_mean": 0.9714843091025365,
+   "relax_mean_crop": 0.039108664370245405,
+   "relax_max": 0.9394837021827698
+  },
+  "discrete candidate + ceiling contour": {
+   "bundle": "ceiling_contour_weight",
+   "w_min": 0.050000011920928955,
+   "w_mean": 0.9612197270539279,
+   "relax_mean_crop": 0.11453248565064536,
+   "relax_max": 0.949999988079071
+  }
+ },
+ "display": "input: linear / own 99.5th percentile, clipped, gamma 1/2.2 (val_page.py @ 4b68b92)"
+}
