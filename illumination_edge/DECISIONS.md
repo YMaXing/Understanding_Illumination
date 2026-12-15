@@ -16845,3 +16845,42 @@ Paired differences [95 % image-bootstrap CI]:
 - **ready/estep_val.json**, SHA-256 3bedc642038774265287df7e45e6f32a4da2005a184cfaa4fc4cf83c8cacd8a0: e_step_r05_k08 on the 20
   val images, 20 solves at cap 20k, 40k continuation above G. Solves go to runs/e_step_r05_k08.g_none.r_frozen, beside
   the 12 screening solves.
+
+## 2026-12-15: Pipeline study, the four step arms built: c-based step arms exported, pinned and bundled on the 80; e_step_r05_k08's 48 remaining train bundles; ready/step4.json written (BUILD / HAND-OFF; under 9a6d23a and c85e707; label-free; branch pipeline-study)
+
+- **Export (pipeline_weight_cstep.py c85e707; all80, 6 workers, 16–21 s per arm):** every per-image gate passed, 240 /
+  240.
+  - r'(0) = 0.01755, as registered.
+  - Sum of R relative to the base arm, range over the 80: c_fuse_q02_step 0.91–3.58; c_fcomb_q02_step 0.91–3.40;
+    c_fcomb_q05_step 0.92–3.59. Above 1 where the base relaxes little, because every unrelaxed pixel gets r'(0).
+  - Pixels with R ≥ 0.5 relative to the base: 0.96–0.99 for all three.
+- **Pinned weight manifests (config change: reference.manifest_sha256 only):**
+  - c_fuse_q02_step 6d90515c288d3290703a43b9065a522aba1a44d378e42d1c56558f58ca71fe28 (config a3877b8b…);
+  - c_fcomb_q02_step b06787a7b8017b1896728ba4c76a8a342e311e3614e2aba0ac16c3a13aa76218 (config 8fbc6ae6…);
+  - c_fcomb_q05_step 6252fd86eb2bdb930855a0cbbadbfab815e1a7fe54f33365a8296d3bb30b2a02 (config 25b80e88…).
+- **Bundles:**
+  - 240 (3 × 80) built in 82 s, each through the export gate (registered_gate against the pinned configuration).
+  - Manifests __all80: c_fuse_q02_step 35dc0d0da57babc41a11ce46f02cdc6007a70f4a1e662ac3cf1ef4aec826ab81, c_fcomb_q02_step
+    a2895944652e37ab9a46c18f8d7b9244452bc872d860376f7d2fb78cd783f7a4, c_fcomb_q05_step
+    b42ab457e84c6cb57ac72d9715e0d7ff0b890bbced14b80b2d204ce7886ae9c5.
+  - **e_step_r05_k08, 48 train images** (the 60 train without screen12; from its re-pinned configuration 567286a2,
+    e8e29d5): 48 built in 27 s. Manifest __train48 000a372bbd0b62071c21c4a3d970471ec8e34303bf61d7919d1543bed2800a44.
+  - **Spot check against the base arms' bundles** (taiwei_cui_070 train and adke_neel_074 val for the c-based arms;
+    070 and acharya_mrudula_048 for e_step): only w and w_illum_term differ. The key sets are identical.
+    - Minimum w is 0.0975 in all four (R capped at 0.95), against the bases' 0.053–0.066.
+    - Mean w on 070: c_fuse_q02_step 0.958 against 0.972; c_fcomb_q02_step 0.959 against 0.973; c_fcomb_q05_step 0.962
+      against 0.976; e_step_r05_k08 0.963 against e 0.970.
+- **Harness arm files** (pipeline_study/arms/; the same format as c_fcomb's): c_fuse_q02_step 48ca88b5… / .cap40k
+  27c9ecb0…; c_fcomb_q02_step b4207753… / 13e9eb29…; c_fcomb_q05_step fb7b5bfe… / 876fde8d…. e_step_r05_k08's are
+  888b9a8's.
+- **ready/step4.json**, SHA-256 ca0369e01b6bcc0f7a5e45242db77d113ac09b1509a5553c674c348c8a97882f:
+  - 288 solves in the owner's order: e_step_r05_k08 (48 train), c_fuse_q02_step (80), c_fcomb_q02_step (80),
+    c_fcomb_q05_step (80);
+  - Stage 1 first derivative, cap 20k, 40k continuation above G into runs/<bundle id>.cap40k;
+  - all selectable; after ready/estep_val.json.
+  - Each arm's bundle manifest is checked against its ready flag, and its stems against the manifest.
+- **Timing (recorded rates):**
+  - e_step's 48 about 16 min; each 80-image arm about 27 min (c_fuse: 240 in about 80 min); continuations about 20 min
+    (c_fcomb: 12 in about 14 min).
+  - About 2 h after the val-20 solves (started about 08:40), so about 11:00. Scoring about 10 min. Well inside the 5:00
+    PM cutoff.
