@@ -15706,3 +15706,70 @@ separate held-out check, to be decided with Prof. Maxwell.
     arm with complete pooled solves at that moment, so the 18:00 cutoff no longer applies to late arms.
 - **Unchanged:** the test evaluation stays held until Tuesday 9 AM or Prof. Maxwell's reply. ready/test.json puts
   configuration 3's solves first.
+
+## 2026-12-14: End-of-study protocol amendment: the pooled rule moves to Tuesday 10:00 AM Pacific (or earlier once the semantic-fusion arm(s) are scored); the arm list closes (owner; REGISTRATION, before any new arm is scored; amends 196a811, 281aa4d, 4c0f99e; branch pipeline-study)
+
+- **Cancelled (owner):** tonight's 18:00 pooled rule.
+  - The trigger was stopped at 16:34 (4c0f99e). No waiter is left: no process is still polling for 18:00.
+  - No pooled rule has been computed; pooled_rule.py has run only with --check. ready/test.json is not written.
+- **Unchanged (196a811):**
+  - **The rule:** the lowest pooled S over the 79 development images (60 train + 19 val without taiwei_cui_084), among
+    arms passing every guard and the tolerance rule against configuration 3. Fallback c.
+  - **The guards** (stage kinds as registered; regions kind for the region candidate).
+  - **The test protocol:** one look; the 20 test images, no exclusions; primary = final candidate against configuration
+    3 (confirmed if ΔS < 0 with the CI excluding 0); the secondary comparisons under Holm.
+  - **The hold on the test evaluation** (Tuesday 9 AM or Prof. Maxwell's reply).
+- **Changed: when the rule runs.** At the new cutoff, not at 18:00 Monday.
+  - **Reason (owner):** semantic segmentation inputs (Mask2Former and OneFormer, Swin-L ADE20k;
+    pipeline_study/semseg/) became available Monday evening. A fusion refit using them is being screened.
+- **The arm list closes:**
+  - **The current eleven:** configuration 3, d, c, e, d + mix, the region candidate, c_ceil, c_lvl, c_fuse_q02,
+    c_fuse_q05 and c_fuse_q10.
+  - **Plus, at most, the semantic-fusion arm(s)** that pass the pair-level bar of the screen prompt: net at the 2 % or
+    5 % shadow-loss threshold beats the current c_fuse, with the CI above 0. They also need complete pooled solves by
+    the cutoff.
+  - **Any arm without complete pooled solves by the cutoff is out.**
+  - **Note on inputs:** pipeline_study/semseg/ currently holds maps for the 60 train images and acharya_mrudula_039
+    only. A semantic-fusion arm's pooled solves need the other 19 val images' maps first.
+- **The new cutoff:** Tuesday 10:00 AM Pacific, or earlier once the new arm(s) are scored. The check below leaves it at
+  10:00.
+- **Timing check (real run times):**
+  - **(a) GPU time for the test runs, 20 test images.** From the val solve records: a 20k solve is about 14 s; the
+    wall time per 20-image arm is 7.3–8.5 min, plus about 2 min worker compile. A 40k continuation is about 28 s solve,
+    about 60 s wall. d + mix is about 40 s per image, 26 min wall for 20. Val needed 2–4 continuations per arm.
+    - Fixed arms: configuration 3 (first; d + mix reads its optimum) ~10 min; d, c and the region candidate ~10 min
+      each plus ~4 min continuations; d + mix ~27 min. Total ≈ 1.3 h.
+    - Plus the final candidate, if it is not already one of them: ~15 min (a c-based weight arm). Total ≈ 1.6 h.
+    - A candidate among d, c, d + mix and the region candidate adds nothing. Configuration 3 cannot be the candidate;
+      its fallback is c.
+    - **Extra test inputs** for candidates outside the built test front end:
+      - c_lvl: none;
+      - c_fuse: SAM 2.1 and ceiling-contour products;
+      - a semantic fusion: those plus Mask2Former and OneFormer;
+      - e and c_ceil: thin-veto candidate masks and the ceiling call, not built.
+  - **(b) Test-image segmentation maps:**
+    - SAM 2.1 small + base-plus on CPU (the device of the cached maps): median 25.2 and 21.6 s per image (the 80
+      cached). For 20 images ≈ 16 min plus ~2 × 2 min model load ≈ 20 min. It can run while the GPU solves.
+    - Mask2Former and OneFormer Swin-L on the GPU: 0.37 and 0.32 s per image plus 124 and 101 s model load. About
+      5 min for both.
+    - For c_fuse-type candidates also the ceiling-contour products: dense centres 40.1 min for 80 at 4 workers, so ~10
+      min for 20; contours 36 s for 80; masks seconds.
+    - Then the candidate's export, verify and bundles: ~10–15 min.
+  - **(c) Scoring the test look:** the val grading of 5 runs × 20 images took about 1 min (13:34:49 → 13:35:50). For
+    6 arms × 20 plus the paired CIs and Holm, under 5 min compute.
+    - The test-look script is written before the cutoff, on train / val data only. With the commit, ~15 min.
+  - **(d) The latest cutoff that leaves 6 h before Tuesday 11:59 PM for writing:** test results by Tuesday 17:59.
+    - **Critical path after the cutoff, worst case** (a candidate needing new test inputs, with its test exporter code
+      prepared before the cutoff, on train / val only):
+      1. rule + final-candidate commit + ready/test.json, 0.25 h;
+      2. fixed-arm GPU solves, 1.3 h, while the candidate's test inputs and bundles are made (≤ 0.75 h, in parallel);
+      3. the candidate's solves and continuation, 0.25 h;
+      4. scoring and commit, 0.25 h.
+      - About 2.1 h in all. With a ×2 margin for the GPU queue and a failed solve, ≈ 4.2 h.
+    - **Latest cutoff ≈ Tuesday 13:45.** If the candidate's test exporter code were not ready by the cutoff (~2 h of
+      engineering), ≈ 11:45.
+    - **Both are later than 10:00 AM, so the cutoff stays Tuesday 10:00 AM Pacific** (or earlier, once the new arm(s)
+      are scored).
+- **Readiness work allowed before the cutoff (train / val only, no test image processed):** the test-look scoring
+  script, and the test-export redirects for c_fuse and a semantic-fusion arm. These are code, validated on a train
+  image, as test20_frontend.py was.
