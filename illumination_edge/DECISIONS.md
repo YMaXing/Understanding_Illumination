@@ -13357,3 +13357,24 @@ confirmation.
   - figs/amir_adnan_037_blue_car_sheet.png cc3101d12873cf5e1ba4c32d8034cea1d44d03b3ba2f858d4b2a6b1858d8f35a
   - figs/amir_adnan_037_blue_car_profile.png c398ab027bf2b6a07c2448d88650a474c8c853a21cc2e47507c650cdd9d6a5bd
 - Val images only; no test-split image or result was read.
+
+## 2026-12-15: SAM 3 outline follow-up: definitions registered before computing; decisions from the lit-side run (owner; INFORMATION ONLY; val; branch report-assets)
+
+- **Registered first:** edge_pipeline/docs/METRICS.md, Diagnostics, "SAM 3 outline follow-up: weight attribution,
+  dark_grey_car anchor diagnosis, highlight-trimmed anchor". It holds every definition the follow-up uses:
+  - the instances and the split-alone base;
+  - the outline and the lit-side / shadow-side rule;
+  - the Step 1 attribution;
+  - the Step 1b exceedance, composition, iteration log, drift rule and normalisation;
+  - the Step 3 highlight-trimmed anchor;
+  - the readouts (outline step, band ridge, interior − exterior level, figure, pair metric).
+- **Owner decisions from the lit-side run:**
+  - "Split alone" (t 0.5, shift 0) is the base for every arm of this follow-up.
+  - The fixed-width arms (pin 0.5, pin 1.0, lit-side off ±2 / ±6) are dropped. They move the log L step to the band
+    edge, and on shadow-side segments they add a bright L ridge over the band.
+- **Owner order:** run Steps 1, 1b and 3, then stop and report before Step 2 (the lit-side edge veto).
+- **Replaced and stopped:** the gated interior counterfactual (lit ±6 px + illumination term off inside rigid masks)
+  was stopped before it ran. Its job files are kept in OUT/objmask/interior/work/.
+  - In its place, by the owner's later instruction, run now under the new GPU rule: the combo arms on the lit ±6 px
+    variant (material term off inside rigid masks, λ rescaled; q = 0.5 inside rigid masks).
+  - They are recorded in their own results entry.

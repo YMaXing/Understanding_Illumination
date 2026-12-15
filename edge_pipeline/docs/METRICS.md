@@ -6123,3 +6123,90 @@ they change no registered number. The evaluator, its config and every cache, bun
   - On adke_neel_083 and baskar_akilan_004, where by eye d < c < configuration 3, the per-setting values are reported
     and compared with that order. The comparison is information only.
 - **Scope of use:** val images only; no test-split image or result is read.
+
+### SAM 3 outline follow-up: weight attribution, dark_grey_car anchor diagnosis, highlight-trimmed anchor (owner, 2026-12-15; registered before computing; val only)
+
+- **Instances:** amir_adnan_037 blue_car and silver_car; gade_surabhi_008 dark_bin and dark_grey_car.
+  - Each is the object's best-matching SAM 3 instance at score ≥ 0.5 (largest IoU with the A4 polygon;
+    report_assets/objmask_check.py, OUT/objmask/check/sam3/check.json).
+  - The instance mask is that instance's own SAM 3 mask.
+- **Base arm, "split alone":** score threshold 0.5, boundary shift 0 (OUT/objmask/work/t0.5_s+0).
+  - Each stored configuration 3 region (groups = regions, r_frozen) is split by the SAM 3 instance label map.
+    Instances: score ≥ 0.5, highest score wins each pixel, pieces under 50 px stay with their parent
+    (report_assets/objmask_jobs.py).
+  - w, the eligible mask, q 0.95 and the 20,000 cap are as stored.
+- **Outline and sides** (report_assets/objmask_segments.py):
+  - **Outline:** the mask's inner 4-neighbour crack.
+  - **Signed distance:** Euclidean, + outside and − inside. Each pixel belongs to its nearest outline pixel.
+  - **Shadow-side outline pixel:** the band 3–8 px outside that is nearest to it (valid pixels: not sky, not
+    saturated) either:
+    - lies, by majority, on the dark side of a detected illumination edge: within 8 px of a src_step node and darker
+      (mean-channel log I, 3 × 3 box-smoothed) than the 17 × 17 box mean of mean-channel log I around the nearest such
+      node; or
+    - has a median mean-channel log I below the Otsu threshold of mean-channel log I over the whole 3–8 px band.
+  - **Lit-side:** otherwise.
+  - Outline pixels with no band pixel take the nearest classified outline pixel's side. Sides are smoothed by a majority
+    over the outline pixels within 4 px.
+  - log I = log R + log L of the stored solve.
+- **Step 1, weight attribution** (no solve):
+  - **Pixel set:** pixels with w < 1 within 10 px of the outline (|signed distance| ≤ 10), per instance and side.
+  - **Weight in configuration 3** (edge_pipeline/policy.py evaluate, geometry_term false):
+    - w = clip(min(T_i, T_g), 0.05, 1), with T_g ≡ 1.
+    - T_i = 1 − 0.95 R_i.
+    - R_i = k(d), where d is the Euclidean distance to the relaxed node set. The relaxed node set is the step nodes
+      with p_illum ≥ 0.5 that have no p_mat ≥ 0.5 node within r_sub = 2 px.
+    - k(d) = 1 for d ≤ 2, exp(−(d − 2)² / 2) for 2 < d ≤ 5, and 0 beyond.
+  - **Sources, per pixel:**
+    - Illumination-edge detector: T_i < 1.
+    - Each geometric channel (geom_v1_1 depth, fold, Laplacian): contributes only through T_g. T_g is checked to be ≡ 1
+      (stored w_geom_term); a non-zero contribution would be reported per channel from the geom_v1_1 channel weights.
+    - Remap floor: w = 0.05. These are the pixels with d ≤ 2, the kernel's flat core; the clip at w_min never binds
+      outside it.
+  - **Reconstruction check:** R_i recomputed from the bundle graph reproduces the stored w_illum_term within 1e-6.
+  - **Footprint:** each pixel's setting node is its nearest relaxed node.
+    - The node is **on the outline** when it lies within 2 px (r0) of the outline, else it is a **separate parallel
+      edge**.
+    - Also by step contour (graph step_contour_id): the share of each contour's relaxed nodes within 2 px of the outline.
+  - **Readout:** counts and shares of the pixel set by floor (d ≤ 2) / ramp (2 < d ≤ 5), crossed with on-outline /
+    parallel.
+- **Step 1b, dark_grey_car anchor diagnosis** (stored and split-alone solves; blue_car as the control):
+  - **Regions inside the instance:** the regions of the stored map and of the split map with ≥ 50 eligible pixels inside
+    the instance mask.
+  - **Anchor exceedance:**
+    - The anchor c_r is the solve's c (mean over channels; per channel in the tables).
+    - Exceedance pixels: the region's eligible pixels with mean-channel log R ≥ mean-channel c_r. Share = their count
+      over the region's eligible pixels.
+    - A picture marks them on the input crop with the region boundaries and ids. What they are (window, chrome, paint
+      highlight, body, other) is read by eye and reported as such.
+  - **Composition:** by eye from the region overlay, which region ids cover windows, tyres and body paint, and whether
+    any region holds two of them.
+  - **Iteration log:**
+    - Re-runs of the stored configuration 3 and split-alone solves of gade_surabhi_008 and amir_adnan_037: 4 runs, with
+      e2e_solve.solve_stem's inputs and pd_fast.solve.
+    - The snapshot list is set to every 500 iterations in the driver process only; no training code changes.
+    - At each snapshot: log L = x0 n + x1 g, log R = ℓI − log L. Per region inside the instance, mean log R per channel
+      over its eligible pixels, plus c_r.
+    - **Drift rule:** a region is drifting if |mean log R(20,000) − mean log R(16,000)| > 0.02 in any channel (above
+      0.005 per 1,000 iterations); otherwise it has flattened.
+    - **Parity:** the 20,000 snapshot equals the stored solve within 1e-3 in log R.
+  - **Material-loss normalisation:** documented from training/pd_param.py, ParamProblem.objective (pinball summed over
+    all eligible pixels of the image, divided by their count N).
+- **Step 3, highlight-trimmed anchor** (solves on top of the split, no w change):
+  - **Which regions:** each split region that lies inside a SAM 3 instance, i.e. the new region ids the split created.
+    Regions outside the instances are unchanged.
+  - **Trim:** the top k % of the region's eligible pixels by input luminance (Rec. 709 luma of the linear input; ⌊k ·
+    N_r / 100⌋ pixels, ties by flat index) leave the eligible set.
+    - Excluded pixels carry no material term. The anchor is the 0.95-quantile of the remaining pixels.
+    - λ = N_new / N_stored, so every remaining pixel keeps its stored pinball weight.
+  - **Grid:** k ∈ {2, 5, 10, 20}; k = 0 is the split-alone solve itself.
+  - **Images:** gade_surabhi_008 and amir_adnan_037, 8 solves.
+- **Readouts per arm, instance and side:**
+  - **Profiles:** mean mean-channel log L per signed-distance bin, −12 … +12 px, extended to −40 px.
+  - **Outline step:** mean over bins +3 … +5 minus mean over −5 … −3.
+  - **Band ridge:** max over bins −3 … +3 minus the mean of the flanks (bins −8 … −6 and +6 … +8 pooled).
+  - **Interior − exterior level:** mean over −12 … −8 minus mean over +8 … +12.
+  - **The 4-column figure:** input, R, L, w, with report_assets/objmask_figs.py's display rule.
+  - **Pair metric:** the annotated val pairs (review CSVs) on the two images whose A and B patch centres lie on opposite
+    sides of an instance mask, graded per arm with the registered evaluator (τ 0.30).
+- **Scope of use:** information only. No pass rule, S, ranking or adoption uses these numbers. Val images only; no
+  test-split image or result is read.
