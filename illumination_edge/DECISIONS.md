@@ -13175,3 +13175,59 @@ confirmation.
   - masks_sam3.log 9d3dc93a0de18f574a9cdc407ea02978663d52b346fc1e01afe001ae0dc86427
   - masks_gdino_sam2.log d721ad7edb6345901ae0ea387e4f8c84c1fbbba899794cff22939e4f86ef0b6b
 - Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks as region bounds, steps 3–4: configuration 3 re-solved with SAM 3 mask splits; the success criterion failed in all six cells (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Success criterion** (owner's brief, fixed before any solve; not changed): L's share of the darkening falls by at least
+  half (cell ≤ 0.5 × stored) on the dark grey car and the bin (gade_surabhi_008) and on the silver and blue cars
+  (amir_adnan_037), and total passes (shadow + material + distant same-material) on the 19 images fall by no more
+  than 2.
+- **Splits:** illumination_edge/report_assets/objmask_jobs.py. Owner's choices:
+  - SAM 3 masks (entry above).
+  - Score threshold {0.3, 0.5} × boundary shift {−2, 0, +2} px. The shift is per instance, by Euclidean distance,
+    before assignment.
+  - Overlaps: the highest score wins each pixel.
+  - SAM 3 instance 2 on acharya_mrudula_094 is excluded (the manual exclusion). 094 is also solved with it kept in
+    every cell (cells *_keep094i2).
+- **How regions are split:** each stored configuration 3 region (groups = regions, r_frozen) is split by instance.
+  - A piece under 50 px stays with its parent.
+  - Every other pixel keeps its stored region.
+  - The eligible mask is unchanged, as in B2.
+- **Reuse:** a cell whose split map equals the stored one reuses the stored solve.
+  - Every cell: adke_neel_026, adke_neel_074, adke_neel_083, amir_adnan_023, baskar_akilan_005, baskar_akilan_056,
+    baskar_akilan_072.
+  - t 0.5 also acharya_mrudula_039 and baskar_akilan_004.
+- **Solves:** 72 (66 grid + 6 sensitivity) through mt_solve.py (e2e_solve, q 0.95, cap 20,000), 2026-12-15
+  01:12–01:58.
+  - Grading: mt_grade.py objmask (registered evaluator, τ 0.30, one grader per image; gate differences 0).
+  - A4: mt_a4.py on the solves.
+  - Report: illumination_edge/report_assets/objmask_report.py.
+- **Result: FAIL in all six cells.** Only the blue car's L share halves (0.41 → −0.12 to −0.02). Stored → cell:
+  - Dark grey car 1.21 → 0.88–1.16.
+  - Bin 0.99 → 0.86–0.97.
+  - Silver car 1.05 → 0.69–0.83.
+  - Total passes 749 → 753–756 (+4 to +7), so the pass condition holds.
+  - Thresholds 0.3 and 0.5 differ only off the four objects. Their masks all score ≥ 0.5.
+- **Passes, stored 400 / 201 / 148** (shadow / material / distant):
+  - Cells: shadow 402–403, material 205–207, distant 146–147.
+  - Changes: visaria_keval_069 material 24 → 29–30; gade_surabhi_008 material 10 → 8; gade_surabhi_013 distant 7 → 5.
+- **Convergence:** gaps are close to the stored ones; acharya_mrudula_094 improves from 0.075 to 0.038–0.040.
+- **094 sensitivity:** keeping instance 2 changes no 094 pass in any cell. Gap 0.040–0.042 kept vs 0.038–0.040
+  excluded.
+- **Outputs:** <Project>/report_assets/review/material_term/objmask/. Copies of the tables in
+  illumination_edge/report_assets/objmask/step34/. Solves, region maps, grades and log are not committed. SHA-256:
+  - report.md 37c920eca6ee891c6233db901042205c73e3da566fffc21edbb82c79ffca34d2
+  - report.json e3253b9b06d8263f98d51a9f913ecb369b396fcc01e7f6cdf4cd53b2c832ec2f
+  - per_image.csv 60c427781ea95e21a880e0cb20a97e0669b3ec50790877d7ece5270d36001e12
+  - work/plan.json 98a5e0e7def3a36d631ee5ee0ec3735dddbef720f6590d6db3c4326449c455ff (map SHA-256 per cell and image)
+  - work/jobs.json ddd7695dd8dd5bc275e9908079f21183728e8028294b5b9558ec29ff4184120b
+  - a4/part1.csv a3ae223769f843a4e94131df053a296afb004b0cbc03292a62146ad17ffc74b5
+  - a4/part1.md 62da513d456a4f94b444c7148cb398de8acedf675a7815b4ba83d7bab3e7ea20
+  - <Project>/report_assets/review/material_term/work/grades_objmask.json
+    501f5cd0a517cde488c6a8548c8af57b4865b78d114b63da54fc66c3aa167b49
+  - work/solve.log d2b4301e4158260b5da133d15b2385e1aec2c1469ef08a6f42aa9239e3cc538b
+  - the 72 solves' *_optimum.npz, concatenated in path order:
+    c8a26543f5fb046be78b5440ab1567487efa83eb4febb42bef7d8a8e47100736
+  - the region maps work/*/*_regions.npz, concatenated in path order:
+    afe486731e2f0fd3920d389da90b89c3410fde846c636562959ce571025501cc
+- Val images only; no test-split image or result was read.
