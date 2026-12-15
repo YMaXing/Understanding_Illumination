@@ -12727,3 +12727,49 @@ confirmation.
     0 px for shadow at h 16, because of the small 0–0.5 bin.
   - It was replaced by the agreement limit in that entry. Superseded outputs will be kept from now on (owner).
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Straddle sensitivity of the registered val comparison (owner; INFORMATION ONLY; val; no change to METRICS.md or any registered number; branch report-assets)
+
+- **Scope:** val, 20 images and 19 without taiwei_cui_084. Read only; no solve and no re-grade.
+  - Arms: configuration 3 = cfg3.batch20k, d = final.d_long, c = info.c_long.
+- **Inputs** (SHA-256):
+  - review/metric_geometry/followup4/straddle.csv 8b9d0cedde39296dcec37812af1618f9b7cf8ed41e95b2c9bf8a64c976fdfe16
+  - review/val_pairs/pairs_full.json 6b9f597bce3c80c618a419d1e846260103b9b76bb325c440e2cdec48f0def153 (per-pair evaluator
+    records; its own gate equals Stage 6's rows.json)
+  - pipeline_study/eval/stage6/results.json 0cbee1117ae97fe52dc580f03c756e9a204b07e588ca66cc9525e36bef55a41e
+- **Script:** illumination_edge/report_assets/metric_geometry_straddle.py, SHA-256
+  590f19ae3726d899c53191a98d47a56fe170b380aa26468535b0e8bac953c4c3.
+  - It uses pipeline_eval's own per_image, stats and ci.
+  - Bootstrap: 2000 resamples, default_rng(0), over the scope's image list in results.json order. Differences are
+    paired on the same resampled images, as in scope_block.
+  - Gate: 34 registered values were reproduced exactly before any exclusion. Per arm and scope: S, ER_i, ER_m with
+    CIs and n. Plus d − cfg3 and c − cfg3 on S with CIs.
+- **Rule:** pairs whose crossing-point patch straddles the edge at f (d > f × s, follow-up 4) are removed from every
+  arm. Undetermined pairs stay in. Rates are at τ 0.30.
+- **Eligible pairs removed:**
+  - Val 20 at f 0.3 / 0.5 / 0.7: i 14 / 10 / 7 of 563; m 57 / 48 / 37 of 528.
+  - Without 084: i 13 / 9 / 6 of 466; m 55 / 47 / 36 of 442.
+- **(1) Failing pairs with a straddling patch** (val 20, f 0.3 / 0.5 / 0.7):
+  - Shadow: configuration 3 2 / 2 / 2 of 121; d 8 / 6 / 6 of 159; c 6 / 4 / 4 of 137.
+  - Material: configuration 3 32 / 29 / 27 of 259; d 30 / 27 / 24 of 234; c 32 / 29 / 26 of 241.
+  - Without 084, shadow: configuration 3 1 / 1 / 1 of 66; d 7 / 5 / 5 of 92; c 5 / 3 / 3 of 74.
+  - Without 084, material: configuration 3 31 / 28 / 26 of 241; d 29 / 26 / 23 of 229; c 31 / 28 / 25 of 232.
+- **(2) S, registered → straddling excluded at f 0.3 / 0.5 / 0.7:**
+  - Val 20: configuration 3 35.27 → 34.94 / 34.72 / 34.33; d 36.28 → 35.41 / 35.40 / 35.14; c 34.99 → 34.12 / 34.11 /
+    33.85.
+  - Without 084: configuration 3 34.34 → 34.31 / 34.07 / 33.54; d 35.78 → 35.22 / 35.21 / 34.83; c 34.18 → 33.58 /
+    33.59 / 33.21.
+  - ER_i moves by at most 0.9 points and ER_m by at most 1.8 (README for all values and CIs).
+- **(3) Paired S differences** (registered; f 0.3 / 0.5 / 0.7):
+  - Val 20, d − cfg3: 1.01 [−0.82, 2.86]; 0.47 [−1.50, 2.63] / 0.68 [−1.06, 2.67] / 0.82 [−0.95, 2.81].
+  - Val 20, c − cfg3: −0.28 [−1.35, 0.74]; −0.82 [−2.30, 0.73] / −0.61 [−1.86, 0.80] / −0.47 [−1.74, 0.95].
+  - Without 084, d − cfg3: 1.43 [−0.55, 3.34]; 0.92 [−1.35, 3.24] / 1.14 [−0.83, 3.27] / 1.28 [−0.71, 3.46].
+  - Without 084, c − cfg3: −0.16 [−1.42, 1.02]; −0.72 [−2.34, 1.12] / −0.48 [−1.92, 1.21] / −0.33 [−1.79, 1.32].
+  - Every CI includes 0, as registered. The exclusion shifts both differences in favour of d and c (lower S is
+    better) by 0.15–0.56 points, most at f 0.3.
+  - Mainly because the straddling shadow pairs fail more often for d and c than for configuration 3: at f 0.3,
+    d 8, c 6, configuration 3 2. The material counts are similar across arms.
+- **Outputs:** <Project>/report_assets/review/metric_geometry/straddle_sensitivity/ (not committed). SHA-256:
+  - straddle_sensitivity.json a3084a6224cb24dbd6f2351562766b8155bd065df3e3b047e5701fbadf81d28b
+  - README.md 4b8eadf36754f6e0da8af3291e484a7e6b3267a62fa6128dab3c79560d944135
+- Val images only; no test-split image or result was read.
