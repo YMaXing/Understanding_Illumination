@@ -16325,3 +16325,68 @@ rule.
   in by about 01:15–01:30.
 - **Correction (appended):** the condition was met at 23:56 Monday (commit a762672), not "about 00:10 Tuesday" as
   written above. Nothing else changes.
+
+## 2026-12-15: Pipeline study, exploratory arm e_step: arm e's relaxation through a soft step, four settings on the 12 screening images (owner; REGISTRATION, before the export, build or any solve; outside the registered rule; branch pipeline-study)
+
+- **Status:** exploratory, **outside the registered rule**. Not selectable by the pooled rule; not in the closed arm
+  list (e1748bd, bf091e9). Queued by the owner behind c_fcomb_q02 / q05, whose solves and 40k continuations were all in
+  at 01:04 Tuesday (ready/cfcomb.json 947ce864, unchanged throughout).
+- **Owner's specification (verbatim):** "e's final relaxation r (after its material factor) remapped by a soft step:
+  r' = 0.95 × σ(k(r − r0)) / σ(k(0.95 − r0)), clipped to [0, 0.95]. Grid: r0 ∈ {0.3, 0.5}, k ∈ {8, 16}: four settings.
+  Everything else as e. Solve on the 12 screening images (same convergence rule)."
+- **Arms (one per setting):** e_step_r03_k08, e_step_r03_k16, e_step_r05_k08, e_step_r05_k16.
+  - r = arm e's registered R (e_sobel_cont, pinned manifest 5c412c139fc14bac99ed1b5a95590952b0870e5fd632b6bc1b51adfd006b59cc):
+    m · cos^460(θ) · (1 − exp(−d² / 18)), after its material factor.
+  - R = clip(0.95 · σ(k(r − r0)) / σ(k(0.95 − r0)), 0, 0.95), computed in float64 from e's float32 R and stored float32.
+  - **Everything else as e:** configuration 3's shaping (floor 0.05), g_none, r_frozen, first-derivative loss.
+- **A property of the formula as written, stated before any result (not a change to it):** σ(k(0 − r0)) > 0, so
+  r'(0) > 0 and every pixel, including those e leaves unrelaxed (r = 0), gets a small relaxation:
+
+  | Setting | r'(0) | w at r'(0) (configuration 3's shaping; w(0) = 1) | r' at r = 0.1 / 0.3 / 0.5 / 0.7 / 0.9 |
+  |---|---|---|---|
+  | r0 0.3, k 8 | 0.0795 | 0.9245 | 0.160 / 0.478 / 0.795 / 0.918 / 0.947 |
+  | r0 0.3, k 16 | 0.0078 | 0.9926 | 0.037 / 0.475 / 0.913 / 0.948 / 0.950 |
+  | r0 0.5, k 8 | 0.0176 | 0.9833 | 0.038 / 0.164 / 0.488 / 0.812 / 0.938 |
+  | r0 0.5, k 16 | 0.0003 | 0.9997 | 0.002 / 0.037 / 0.475 / 0.913 / 0.949 |
+
+  - So r0 0.3, k 8 lowers the smoothness weight about 7.5 % everywhere. It is built as specified.
+- **Gates (per image, before an R is written; illumination_edge/pipeline_weight_estep.py):**
+  - e's R is the file its pinned manifest lists, and e recomputed by pipeline_weights.R_e equals it within 1e-6, with
+    e's relax self-check;
+  - the remap is monotone non-decreasing over the image's pixels (sorted by r), R lies in [0, 0.95], and r'(0.95) = 0.95
+    within 1e-7.
+  - **Tried on taiwei_cui_075 (label-free, in memory, nothing written):** every gate passes for all four; e
+    recomputed max |ΔR| 6.0e-8.
+    - Sum of R relative to e: r03_k08 3.29, r03_k16 1.38, r05_k08 1.17, r05_k16 0.61.
+    - Pixels with R ≥ 0.5: e 17,064; r03_k08 31,700; r03_k16 32,263; r05_k08 16,697; r05_k16 16,678.
+- **Files at registration (SHA-256):**
+  - pipeline_weight_estep.py e7853aa2c46de9fea02ad18e1900d2566edc13f5e9bdc4562a425247fdfc4628;
+  - configurations (unpinned; pinning changes only reference.manifest_sha256): e_step_r03_k08.json
+    331591cf9dc075212df534af1e9e8b48e23ee33257d6eeb6571aa23c81ac2677, e_step_r03_k16.json
+    ba0524bba332dc81ac3db0546cf11e062f9e754cf0590f5295da20037286214f, e_step_r05_k08.json
+    dad169c5a699140e6ae5ee53ad6b4af211e0c6a23c0b8c9682bd48ee603fbc8b, e_step_r05_k16.json
+    cbda15e628bc8c3fac8c8290333e67ba2f85db0d174711fa3d99e18f46c64eb3.
+- **Build (this session, as for e_conf / e_cand):**
+  - export on the 12 screening images (imagesets.json screen12; all train), register, pin;
+  - bundles <arm>.g_none.r_frozen with manifests __screen12 (pipeline_bundles build / ready);
+  - harness arm files, and a queue file ready/estep.json whose SHA-256 goes in a committed entry before any solve.
+- **Solves:** 48 (4 settings × 12), cap 20,000, concurrency 1. A solve stopping above G = 0.03747 is continued to 40,000
+  into runs/<bundle id>.cap40k, keeping the 20k solution (same convergence rule as e).
+- **Scoring (labelled; train annotations of the 12 screening images only; definitions fixed here):**
+  - References: configuration 3 = a_cfg3.snapshot20k (training/outputs/phase7m/M/iters_cfg3/cap_20000, as in
+    e2_train); e = runs/e_sobel_cont.g_none.r_frozen (its Stage 1 solves on these images).
+  - pipeline_eval (τ* 0.30, widened rule, pairs not used in loss) on screen12, with each setting's 40k continuation
+    where one exists (--allow-mixed-cap, as e2).
+  - ΔS (setting − e, setting − configuration 3) with paired 95 % image-bootstrap CIs (pipeline_eval's paired: 2000
+    resamples, default_rng(0), ratio of per-image sums). ER_i and ER_m per arm, and their paired differences.
+  - **Shadow pairs by relaxation** (as e2's table): eligible i pairs at τ*; a pair's relaxation is the maximum over its
+    band of 1 − w(R) (cceil_relax's readout). Share relaxed only [0.5, 0.9) and ≥ 0.9, with each group's failure rate
+    at τ*, for e and each setting (configuration 3 from export_pairs.json beside).
+  - **Material pairs newly relaxed:** eligible m pairs at τ* with relaxation ≥ 0.5 under the setting and < 0.5 under e.
+    Count, share of eligible m, and how many of them fail at τ* under the setting and under e. The same at ≥ 0.9 beside.
+  - Guards (pipeline_eval's tolerance rule, margin 0.5) reported as information.
+  - **Caveat:** 12 images, so the CIs are wide; train images only.
+- **Owner's follow-up criterion (verbatim): "If one setting improves on e with the shadow failure rate falling and the CI
+  below 0, propose val-20 solves; do not run them."** Read here as: ΔS (setting − e) with its paired CI entirely below
+  0, and ΔER_i (setting − e) below 0. Meeting it leads only to a proposal; no val solve is run.
+- **Nothing is adopted.**

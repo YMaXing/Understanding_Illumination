@@ -1,0 +1,26 @@
+{
+ "id": "e_step_r05_k08",
+ "arm": "e_step_r05_k08",
+ "params": {
+  "relax_rule": "e_soft_step",
+  "base_arm": "e_sobel_cont",
+  "step": {
+   "r0": 0.5,
+   "k": 8.0,
+   "top": 0.95
+  },
+  "rule": "R = clip(0.95 * sigmoid(8 * (r - 0.5)) / sigmoid(8 * (0.95 - 0.5)), 0, 0.95); r = e_sobel_cont's registered R (after its material factor); float64, stored float32",
+  "imageset": "screen12",
+  "inputs": {
+   "e_sobel_cont": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/e_sobel_cont/manifest.json",
+    "manifest_sha256": "5c412c139fc14bac99ed1b5a95590952b0870e5fd632b6bc1b51adfd006b59cc"
+   }
+  },
+  "source": "owner 2026-12-15 (exploratory arm e_step, outside the registered rule; grid r0 {0.3, 0.5} x k {8, 16})"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/e_step_r05_k08/manifest.json",
+  "manifest_sha256": ""
+ }
+}
