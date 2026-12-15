@@ -16012,3 +16012,16 @@ rule.
   owner's words.
 - **Why:** without these, no new fusion arm can have complete pooled solves (60 train + 19 val) by the Tuesday 10:00 AM
   cutoff (e1748bd).
+
+## 2026-12-14: Pipeline study, the c_tex and c_samp standing plans are closed: both failed their screens, so no hand-off exists (INFORMATION; closes 4307fc3 and 4dbb3fc; branch pipeline-study)
+
+- **The contour session's reply:** no configuration files were written for c_tex or c_samp. Under its rule, no hand-off
+  code is written for an arm that fails its registered screen.
+  - **c_tex** (round 6, e85615b): no setting had a positive net. Best −0.01 [−1.04, +1.02]; every setting lost to its
+    level control.
+  - **c_samp** (round 8, 1ab0b0a): every setting had a negative net. Best −2.37 [−7.00, +1.89]; each was 300 or more
+    m behind its level control.
+- **The two watches on contour-on-d are stopped.** Nothing was built, registered or scored for either arm.
+- **The contour session's cue summary** (contour-on-d 872c20d, illumination_edge/docs/cue_summary_for_report.md,
+  report only). Its solve-level val column for c_ceil, c_lvl and c_fuse_q02 / q05 / q10 was checked here against
+  20158c6 and 471aaf2: every quoted ΔS, CI and guard note matches.
