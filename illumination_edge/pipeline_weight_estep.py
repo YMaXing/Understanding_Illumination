@@ -51,6 +51,11 @@ def screen12():
     return json.loads((PB.CFG_DIR / "imagesets.json").read_text())["sets"]["screen12"]
 
 
+def stems_of(setname):
+    """screen12 (the first registration, 888b9a8) or all80 (owner's val-20 go, 2026-12-15 08:18; r05_k08 only)."""
+    return screen12() if setname == "screen12" else PB.all80()
+
+
 def sig(x):
     return 1.0 / (1.0 + np.exp(-x))
 
@@ -109,8 +114,8 @@ def out_dir(arm):
     return d
 
 
-def export(arms, workers):
-    stems = screen12()
+def export(arms, workers, setname="screen12"):
+    stems = stems_of(setname)
     for arm in arms:
         d = out_dir(arm)
         t0 = time.time()
@@ -123,12 +128,12 @@ def export(arms, workers):
                               px_ge_0_5_ratio_to_e=[round(r[1]["px_ge_0_5"] / max(r[1]["e_px_ge_0_5"], 1), 3) for r in res])))
 
 
-def register(arms):
+def register(arms, setname="screen12"):
     for arm in arms:
         cfg = WE.load_weight_config(cfg_path(arm), require_pinned=False)
         d = out_dir(arm)
         ent = {}
-        for s in screen12():
+        for s in stems_of(setname):
             R = np.load(d / f"{s}.npz")["R"]
             rec = json.loads((d / f"{s}.json").read_text())
             if WE.entry(R) != rec["entry"] or rec["weight_config"]["param_hash"] != cfg["param_hash"]:
@@ -142,11 +147,14 @@ def main():
     ap.add_argument("cmd", choices=("export", "register"))
     ap.add_argument("--arm", nargs="+", required=True, choices=ARMS)
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--set", choices=("screen12", "all80"), default="screen12")
     a = ap.parse_args()
+    if a.set == "all80" and a.arm != ["e_step_r05_k08"]:
+        raise SystemExit("--set all80: e_step_r05_k08 only (owner's val-20 go)")
     if a.cmd == "export":
-        export(a.arm, a.workers)
+        export(a.arm, a.workers, a.set)
     else:
-        register(a.arm)
+        register(a.arm, a.set)
 
 
 if __name__ == "__main__":

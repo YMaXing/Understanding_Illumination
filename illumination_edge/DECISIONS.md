@@ -16772,3 +16772,26 @@ Paired differences [95 % image-bootstrap CI]:
 - **New cutoff:** the rule re-runs once all eligible arms are scored, or at **5:00 PM Pacific today (Tuesday)**, whichever
   comes first. Any arm without complete pooled solves by then is out.
 - **This is the final reopening (owner).**
+
+## 2026-12-15: Pipeline study, e_step_r05_k08 extended to the 80: export on all 80, manifest re-pinned over the 80, val-20 bundles and queue (GPU session; REGISTRATION of these steps, before the export; under 9a6d23a and 888b9a8; branch pipeline-study)
+
+- **Owner, 08:18 (GPU session's chat):** run the e_step_r05_k08 val-20 solves first, then the CPU session's new queue,
+  then the test solves for whatever the re-applied rule names. The deviation and arm list are 9a6d23a's.
+- **Unchanged:** e_step_r05_k08's configuration parameters (888b9a8: r0 0.5, k 8, on e's registered R), so its param_hash
+  is unchanged. The per-image gates are unchanged: e recomputed within 1e-6, monotone, range, r'(0.95) = 0.95.
+- **Builder change:** pipeline_weight_estep.py gains `--set all80`, allowed for e_step_r05_k08 only. It is otherwise
+  unchanged, and screen12 is still the default. File SHA-256 248266727eddbbc72e8e7f83b7781a7c3d3450fe0c5d855184b164a7fa4df896.
+- **Steps:**
+  1. Export e_step_r05_k08's R on the 80 (train 60 + val 20; label-free) into the same folder.
+  2. **Gate before the re-pin:** each of the 12 screening images' R files keeps the SHA-256 listed in the first pinned
+     manifest (05a825c7…). The first manifest is kept beside the new one as manifest_screen12.json; first-pass outputs
+     are kept.
+  3. Register over the 80, and re-pin reference.manifest_sha256 in e_step_r05_k08.json. Only that field changes.
+  4. **Check after the re-pin:** the 12 screen12 bundles are not rebuilt. Each is read back (content and env hash), and
+     its content hash must equal the one in manifests/e_step_r05_k08.g_none.r_frozen__screen12.json (d30dce51…). The
+     bundles record params and param_hash, not the manifest hash.
+  5. Bundles for the 20 val images (pipeline_bundles build / ready with a stems file, flag set val20), then
+     ready/estep_val.json. Its SHA-256 goes in a committed entry before any solve.
+  6. Solves: 20, cap 20k, 40k continuation above G (with the .locks filter fix), runs/e_step_r05_k08.g_none.r_frozen
+     beside the 12 screening solves. The CPU session builds the 48 remaining train bundles from the re-pinned
+     configuration and queues them (9a6d23a).
