@@ -16062,3 +16062,39 @@ rule.
 - **Not part of this check:** c_ceil, c_lvl and c_fuse_q02 / q05 / q10 (eligible under the pooled rule), and e_conf
   / e_cand (outside the rule). They already have val solves.
 - **Therefore ready/exploreval.json is not written.** The GPU session is told so, and can stop waiting for it.
+
+## 2026-12-14: Pipeline study, review of the GPU session's unreviewed work: e_conf / e_cand and the DINOv3 screen check out (REVIEW, owner's request; no result changed; branch pipeline-study)
+
+- **e_conf / e_cand** (registered 00a702c, built e530ca8, scored dcd06b7):
+  - **Order:** registered before export, build or solve; outside the registered rule and the closed arm list (e1748bd),
+    as stated. ready/e2.json is unchanged (89a3af16…).
+  - **Output hashes:** all nine quoted SHA-256s (eval/e2, e2_train, e2_val) match the files.
+  - **Solves:** 80 per arm (60 train + 20 val), 0 failed. The above-G images (094, 026, 096, 005) were continued to 40k,
+    and the evals read exactly those 40k solves.
+    - One asymmetry, stated in the entry: on train, e's reference is its 20k solve while e_conf / e_cand score
+      amir_adnan_096 at 40k. It concerns one image.
+  - **References:** configuration 3's, c's and e's rows in e2_val equal Stage 6's (cfg3.batch20k, info.c_long,
+    info.e_long). Those in e2_train equal stage1_rerank60's.
+  - **Point estimates recomputed from the rows:**
+    - val without 084: configuration 3 34.34, c 34.18, e 34.75, e_conf 35.49, e_cand 35.92, with ER_i / ER_m as in the
+      table;
+    - pooled 79: 33.57 for both arms (e 33.52); train 60: 33.08 and 32.98.
+    - All match.
+  - **cceil_pool.py's --vs change:** rerunning the c_fuse pooling on copies of its inputs gives results.json identical
+    to 471aaf2's, and tables.md identical apart from the title line. Its claim that output without --vs is unchanged
+    holds.
+- **DINOv3 screen** (training 0aa507a, screen C):
+  - **Output hashes:** all 126 files in dino_screen_v3.sha256 (c7290bbd…) match. That covers the 61 feature npz / json
+    pairs, model.json and the screen's results / scores / histogram.
+  - **Headline numbers match screen_dino_v2v3/results.json:**
+    - τ 0.334; 4.97 % of shadows called different;
+    - c's failing lightness-like m separated 18.9 % [13.9, 27.4], out of fold 18.0 %;
+    - AUC 0.664 [0.609, 0.722];
+    - DINOv2 11.1 %;
+    - 039: 15 / 25 failing m, 0 / 33 shadows.
+  - **The pre-stated refit rule** ("if DINOv3 passes, the refit uses DINOv3") is in 6b5481c (19:05), before the DINOv3
+    numbers (0aa507a, 20:34): verified.
+  - **The chance-level line,** which says it was "stated before the DINOv3 numbers", first appears in the same commit as
+    those numbers, so git cannot confirm its order. It is mechanical (the share of shadows called different), so
+    nothing depends on it.
+- **Val fusion inputs** (training 0bba2b3): already checked in 2ee2c06 (coverage, and all 156 hashes).
