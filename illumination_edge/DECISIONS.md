@@ -16823,3 +16823,25 @@ Paired differences [95 % image-bootstrap CI]:
   4. e_step_r05_k08's 48 remaining train bundles from its re-pinned configuration (ee71882);
   5. one queue file, ready/step4.json, in the owner's order: e_step_r05_k08 (48 train), c_fuse_q02_step,
      c_fcomb_q02_step, c_fcomb_q05_step. Its SHA-256 goes in a committed entry before any solve.
+
+## 2026-12-15: Pipeline study, e_step_r05_k08 exported on the 80 and re-pinned; screen12 bundles unchanged; val-20 bundles built; ready/estep_val.json written (BUILD; GPU session; under ee71882 and 9a6d23a; branch pipeline-study)
+
+- **Export on the 80 (label-free; pipeline_weight_estep.py --set all80):** every per-image gate passed; e recomputed
+  max |ΔR| 6.0e-8; 48.5 s (6 workers).
+- **Gate before the re-pin:** all 12 screening R files keep their first-pin SHA-256 (byte-identical, 12 / 12). The first
+  manifest is kept as weights/e_step_r05_k08/manifest_screen12.json (05a825c7…, unchanged).
+- **Re-pinned manifest over the 80:** 567286a2488d76de0ab8cf79f6aa55a25f0e63933fb15849ddc13a652bc2e379.
+  - Its 12 screen12 entries are identical to the first manifest's, and its param_hash is the same.
+  - e_step_r05_k08.json after the re-pin: 5f70e52a1542ddf57d06d0b8740324a1937b4fe2999d5d37e6587ec30ba94d29. Only
+    reference.manifest_sha256 changed (05a825c7… → 567286a2…).
+- **The 12 screen12 bundles, checked after the re-pin (not rebuilt):** 12 / 12 read back with content and env hash. Each
+  content hash equals manifests/e_step_r05_k08.g_none.r_frozen__screen12.json's, whose SHA-256 is still d30dce51….
+  Each passes the export gate against the re-pinned configuration, and records the same param_hash. **So the 12
+  screening solves (756c4bd) stand for these images.**
+- **Val-20 bundles:** 20 built in 16 s, each read back.
+  - Manifest e_step_r05_k08.g_none.r_frozen__val20.json: 02e258bb9c9b38d8ab43432a0eff8326d8e4f4c0be8dc78adcd56aa1609bd628.
+  - Ready flag: f7e2300c….
+  - Spot check against e's bundles (adke_neel_074, taiwei_cui_084): only w and w_illum_term differ.
+- **ready/estep_val.json**, SHA-256 3bedc642038774265287df7e45e6f32a4da2005a184cfaa4fc4cf83c8cacd8a0: e_step_r05_k08 on the 20
+  val images, 20 solves at cap 20k, 40k continuation above G. Solves go to runs/e_step_r05_k08.g_none.r_frozen, beside
+  the 12 screening solves.
