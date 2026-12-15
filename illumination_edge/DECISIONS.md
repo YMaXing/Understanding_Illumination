@@ -16127,3 +16127,25 @@ rule.
   - Until then nothing is registered or built here.
 - **Rule timing (owner, after 8992d11):** the rule runs once this arm's pooled solves are scored, or at Tuesday 10:00 AM
   Pacific, whichever comes first, with every arm that has complete pooled solves by then. It has not been applied.
+
+## 2026-12-14: Pipeline study, arm-list update under e1748bd: c_fcomb_q02 and c_fcomb_q05 join (owner; REGISTRATION of the arm list, before any hand-off, build or solve of them; branch pipeline-study)
+
+- **Owner, 21:43:** the rule runs on the current eleven arms plus **c_fcomb_q02** and **c_fcomb_q05**, if their pooled
+  solves are complete by the cutoff.
+  - These are the combined refit at the 2 % and 5 % thresholds; both meet the bar (069e6ff). That is the at-most-two
+    new fusion arms of e1748bd.
+  - The owner's choice of both replaces the GPU session's post-hoc single choice (q05).
+- **Build (once the hand-off arrives, as c_fuse):**
+  - register the two arms with the hand-off's hashes;
+  - export on all 80, verify on train, pin;
+  - bundles c_fcomb_q0X.g_none.r_frozen for the 60 train and 20 val images;
+  - a ready file, Stage 1 first derivative, cap 20k, continued to 40k above G.
+- **Scoring when solved:** the same pooled tables and guards as c_fuse (471aaf2). Against c and configuration 3,
+  pooled 79 and per split, with the ER_i / ER_m split, the partial-relaxation share, the headline errors, and the
+  guards and tolerance rule. pooled_rule.py gains their rows.
+- **The rule (196a811, e1748bd):** applied once both are scored, or at Tuesday 10:00 AM Pacific, whichever comes
+  first. It uses every arm with complete pooled solves at that moment. Applying it is reported to the owner.
+- **If c_fcomb_q02 or c_fcomb_q05 wins (owner):** before ready/test.json is written, confirm that every test map it
+  needs exists, with its records and hashes. That covers SAM 2.1 small and base-plus, Mask2Former and OneFormer
+  ADE20K, Mask2Former Vistas, DINOv3 ViT-H+ and the ceiling-contour products. The GPU session is making the
+  segmentation and feature maps now.
