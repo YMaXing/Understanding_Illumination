@@ -15695,3 +15695,14 @@ separate held-out check, to be decided with Prof. Maxwell.
     fae295132db4d238fef1091656d7ebfc4bf20a82b50ca9b7bdab9db447bd189b;
   - eval/cfuse_train/: results 7060b784…, rows 3a222417…, tables ca8267b6…;
   - eval/cfuse_val/: results 69c91ab7…, rows ec6becd8…, tables 04f06156….
+
+## 2026-12-14: Pipeline study, timing amendment: the 18:00 pooled rule is cancelled; the pooled rule and ready/test.json wait for the owner's explicit command (owner; REGISTRATION, timing only; amends 281aa4d; branch pipeline-study)
+
+- **The owner cancelled the 18:00 trigger** at 16:34, before it fired. No pooled score was computed under it.
+  pooled_rule.py has run only with --check (completeness), never the rule.
+- **The pooled final-candidate rule (196a811) and ready/test.json now wait for the owner's explicit command.** The
+  rule, its arms table and its guards are unchanged.
+  - **My reading:** the rule runs when the owner asks for ready/test.json, immediately before writing it. It uses every
+    arm with complete pooled solves at that moment, so the 18:00 cutoff no longer applies to late arms.
+- **Unchanged:** the test evaluation stays held until Tuesday 9 AM or Prof. Maxwell's reply. ready/test.json puts
+  configuration 3's solves first.
