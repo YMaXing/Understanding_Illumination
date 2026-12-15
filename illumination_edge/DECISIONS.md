@@ -16025,3 +16025,23 @@ rule.
 - **The contour session's cue summary** (contour-on-d 872c20d, illumination_edge/docs/cue_summary_for_report.md,
   report only). Its solve-level val column for c_ceil, c_lvl and c_fuse_q02 / q05 / q10 was checked here against
   20158c6 and 471aaf2: every quoted ΔS, CI and guard note matches.
+
+## 2026-12-14: Pipeline study, the fusion inputs now cover all 80 train and val images (BUILD by the GPU session, under 5ea46b5; checked here; branch pipeline-study)
+
+- **Run:** the GPU session, 20:46–21:01, on the owner's go confirmed in its own chat ("Yes, run it now"). The 19 val
+  stems other than acharya_mrudula_039; test refused.
+  - Code: training 0bba2b3, which adds --val to dino_feats.py and semseg_maps.py.
+  - Timing: DINOv3 299 s (load 198 s; median 4.1 s per image), Mask2Former ADE 109 s, OneFormer 147 s, Vistas 179 s.
+- **Folders:** dinov3_vith16plus_s2, m2f_swinL_ade, oneformer_swinL_ade, m2f_swinL_vistas.
+  - Each model_val.json is identical to its train model.json except load_seconds. SHA-256: dinov3 fa33ebc3…,
+    m2f_ade ad236a3f…, oneformer_ade 627356fb…, vistas 11d18ad3….
+  - The train model.json files are untouched.
+  - The GPU session reports the train-run files unchanged against the committed lists (dino_screen_v3 123,
+    semseg_screen 246, semseg_vistas 123).
+- **Checked here:**
+  - each of the four folders covers 60 train + 20 val, with no test image;
+  - the SHA-256 list training/pipeline_study_sha/fusion_val19.sha256 (at training 0bba2b3) has SHA-256
+    0f6d5e9e4a88d3d8c49bb901db165a34ad2f112dcfbd886a6a37c926241ecf46, as reported;
+  - all 156 listed files (19 × 4 npz + json, plus 4 model_val.json) match it.
+- **Consequence (e1748bd):** a fusion refit using these inputs can now be exported on all 80 and get complete pooled
+  solves. It is still subject to the pair-level bar and the Tuesday 10:00 AM cutoff. No refit has been handed off yet.
