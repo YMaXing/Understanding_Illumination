@@ -16285,3 +16285,21 @@ rule.
   - tell the GPU session.
 - **Scoring when solved:** as c_fuse (471aaf2) and bf091e9. Then the rule (11b2899): applied once all eligible arms are
   scored, or at Tuesday 12:00 PM Pacific, whichever comes first.
+
+## 2026-12-14: Pipeline study, c_fcomb_q02 and c_fcomb_q05 exported, reproduction-checked, pinned and built on the 80; ready/cfcomb.json written (BUILD / HAND-OFF; under 74239df; branch pipeline-study)
+
+- **Export:** all 80, with the hand-off's exporter (pipeline_weight_fcomb.py; 6 workers, ≈ 4.7 min per arm).
+  - The records show the model per image: train images their fold's model (fold0–4, 12 each), val images all60 (20).
+- **Reproduction check** (pipeline_weight_fcomb.py verify, on the exported folders, train 60): **passes for both.**
+  - Every node's 44 inputs equal the screen's (max |difference| 0.0, equal NaN pattern).
+  - Every train pair's value equals the screen's rows (max |difference| 0.0).
+  - The counts equal the screen's: q02 180 m caught / 16 i lost; q05 287 / 25.
+  - verify.json SHA-256: q02 4244b3bd…, q05 cc067d77….
+- **Pinned manifests:**
+  - c_fcomb_q02 3da02ed862467786f3514cf7f504d3ea2f082b98346c8a6795c588069ff46abf;
+  - c_fcomb_q05 bd2e1bb5fd2ebf3556147c7daab703f505a75bffe1e8f5be949fd8b867aac836.
+- **Bundles:** 160 (2 × 80; export gate and read-back). Manifests __all80: q02 890ff4d4…, q05 35fbaaf5….
+- **ready/cfcomb.json**, SHA-256 947ce86482e59d3467f0e7222747094f2aa4df26a82b22716a81a9a11861cd72:
+  - order q02, q05; 160 solves;
+  - Stage 1 first derivative, cap 20k, continued to 40k above G;
+  - queued next. The GPU session holds e_step until both arms are done.

@@ -85,6 +85,6 @@
  },
  "reference": {
   "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_fcomb_q05/manifest.json",
-  "manifest_sha256": null
+  "manifest_sha256": "bd2e1bb5fd2ebf3556147c7daab703f505a75bffe1e8f5be949fd8b867aac836"
  }
 }
