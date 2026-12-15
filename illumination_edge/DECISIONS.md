@@ -12623,3 +12623,35 @@ confirmation.
   - followup2.json 1ca77aec0873839d56e6ded8d3bb343e2ce0b9bb2dd178b6b0cdff85de5fb80b
   - README.md 8e30ddcb423e6298f82f1ef9660b1b67d57a82706369dc45c328529baecb8fea
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Metric geometry, follow-up 3: blur agreement at the 16 px half-length; in-patch crossings on 079 and 069 (owner; INFORMATION ONLY; val; arm-blind; branch report-assets)
+
+- **Scope:** reads only review/metric_geometry/pairs.csv (SHA-256 79606cd72e3e7c5d875b076bd94840f2a381a19527be3bd3f46c8625394ef846).
+  No image, annotation file, prediction or arm output was read. No pass/fail or residual was computed. Nothing is
+  adopted.
+- **Script:** illumination_edge/report_assets/metric_geometry_followup3.py, SHA-256
+  1ec7ce64709dcd64dbff398548917ca1410607af51dda32b5890a577e9512d8a.
+- **Bins and limit:**
+  - Bins by estimate (b) σ_b, extended to 4–6 / 6–8 / 8–12 / 12–16 / > 16 px. Failure sets as in the first entry.
+  - Agreement limit = the upper edge of the highest bin whose clean median |(a) − (b)| is ≤ 0.5 px at both σ_f.
+    'Clean' = neither estimate failed.
+- **Agreement limits, clean:**
+  - Shadow (i): h 8, k 2: 3 px; h 16, k 2: 2 px; h 16, k 5: 3 px.
+    - At h 16 the 0–0.5 bin also exceeds at σ_f 2 (19–21 clean pairs; (b) fails on 73–74 % there).
+  - Material (m): 1.5 px in all three cells.
+- **The limit does not move up with the window.** Doubling the half-length from 8 to 16 px leaves the shadow limit at
+  2–3 px and the material limit at 1.5 px.
+  - Above the limit at h 16 the disagreement grows. Shadow 4–6 px: median 3.5 / 2.4 px (k 2) and 2.4 / 1.8 (k 5).
+    Material 2–3 px: 1.9–2.0 / 1.3–1.8.
+  - Step 2 of the brief (an adaptive window, conditional on proportional movement) was therefore not run.
+- **In-patch crossings** (29 rows: 079 has 1 i and 14 m, all r 2; 069 has 3 i and 11 m):
+  - 079: 11 crossing points lie within 0.51 px of the patch edge, so the edge runs along the patch border. 4 m pairs
+    lie 2.16–2.45 px inside, at or next to the B patch centre (crossing t ≈ segment length).
+  - 069: 2 lie near the edge (0.49 and 0.66 px). The other 12 lie 2.3–7.4 px inside, i.e. the strongest gradient on
+    the path is at or near the patch centre.
+    - 4 of these are exactly at an endpoint (t = 0): two i pairs (r 6, 6.5 px) and two m pairs (r 5 and r 2).
+- **Outputs:** <Project>/report_assets/review/metric_geometry/followup3/ (not committed). SHA-256:
+  - followup3.json 30254dab079eaccb1f483d174647d1c1123f8008cb804dabd145c2fbd8d2ef0a
+  - README.md d571c5f4063bc5056dad26ffd5149ead209e914fffd7e766f46f51793515eb47
+  - in_patch_079_069.csv f1cde45c768f2b49f5d03b8a33c97c697a79b5b557bf62c30b19b3edcf3e274b
+- Val images only; no test-split image or result was read.
