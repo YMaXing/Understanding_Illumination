@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Report-only screen C (owner, 2026-12-14; not registered; no solves): DINO dense patch features as material-edge
+evidence. Per image, the last layer's patch tokens (after the model's final layer norm; CLS and register tokens left out)
+on the same tone-mapped sRGB PNGs the SAM 2.1 and semantic screens used
+(codebase-prep-8a edge_pipeline/outputs/phase8i/sam/png/<stem>.png).
+
+Run in the isolated transformers env (read only; nothing installed):
+    env -u PYTHONPATH <Project>/codebase-prep-8a/segmodel/.venv/bin/python training/tools/dino_feats.py --model dinov2|dinov3_7b|dinov3_hplus
+
+Models (the largest ViT checkpoint of each family that fits the 16 GB GPU):
+  dinov2        facebook/dinov2-with-registers-giant   (ViT-g/14, 4 registers, Apache-2.0), float32
+  dinov3_7b     facebook/dinov3-vit7b16-pretrain-lvd1689m (ViT-7B/16, 4 registers, DINOv3 License), bfloat16
+  dinov3_hplus  facebook/dinov3-vith16plus-pretrain-lvd1689m (ViT-H+/16), the fallback if the 7B does not fit
+Resolution: the image's native resolution (768 x 1019..1365 here), each side rounded to the nearest multiple of the patch
+size (a change of at most 0.4%); no upsampling beyond the image's own pixels. Image handling with OpenCV + numpy:
+cv2.imread -> RGB -> /255 (or /65535) -> cv2.resize (INTER_LINEAR) -> the checkpoint's own mean / std normalisation.
+The checkpoint's Hugging Face processor (resize 256 / centre crop 224) is not used: it would crop the image.
+Stored: feat (h, w, D) float16 grid, row-major in image order, beside the bundles in
+<Project>/pipeline_study/semseg/<tag>/<stem>.npz, with <stem>.json (input hashes, sizes, feature SHA-256, seconds) and
+model.json (id, snapshot, weight SHA-256, licence file SHA-256, dtype, versions).
+Images: the 60 train images and acharya_mrudula_039 (val, diagnostic). Any other stem is refused; no annotation is read.
+"""
+
+import argparse
+import hashlib
+import json
+import time
+from pathlib import Path
+
+import sys
+
+import numpy as np
+import torch
+
+PROJECT = Path(__file__).resolve().parents[3]
+try:
+    import cv2
+except ImportError:
+    # The transformers env has no OpenCV; the training env's opencv-python 4.11 (same Python 3.12) is appended read only,
+    # at the end of sys.path so that nothing else is shadowed. Checked: identical read + resize output in both envs.
+    sys.path.append(str(PROJECT / "codebase" / "geometry" / "dedicated" / ".venv" / "lib" / "python3.12" / "site-packages"))
+    import cv2
+CODEBASE = PROJECT / "codebase"
+PNG = PROJECT / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "png"
+ROOT = PROJECT / "pipeline_study" / "semseg"
+DEV_VAL = "acharya_mrudula_039"
+MODELS = {"dinov2": ("facebook/dinov2-with-registers-giant", "dinov2_giant_reg", torch.float32, "Apache-2.0"),
+          "dinov3_7b": ("facebook/dinov3-vit7b16-pretrain-lvd1689m", "dinov3_vit7b16", torch.bfloat16, "DINOv3 License"),
+          "dinov3_hplus": ("facebook/dinov3-vith16plus-pretrain-lvd1689m", "dinov3_vith16plus", torch.bfloat16, "DINOv3 License")}
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def sha_file(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def split_table():
+    d = json.loads((CODEBASE / "metrics" / "splits" / "split100.json").read_text())["images"]
+    return {r["stem"]: r["split"] for r in d} if isinstance(d, list) else {k: v["split"] for k, v in d.items()}
+
+
+def load(kind):
+    mid, _, dtype, _ = MODELS[kind]
+    if kind == "dinov2":
+        from transformers import Dinov2WithRegistersModel as M
+    else:
+        from transformers import DINOv3ViTModel as M
+    model = M.from_pretrained(mid, dtype=dtype)
+    return mid, model
+
+
+def prep(path, patch, mean, std):
+    im = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+    if im.ndim == 2:
+        im = np.repeat(im[..., None], 3, -1)
+    im = im[..., :3][..., ::-1]                                                  # BGR -> RGB
+    x = im.astype(np.float32) / (65535.0 if im.dtype == np.uint16 else 255.0)
+    H, W = x.shape[:2]
+    Hp, Wp = max(patch, int(round(H / patch)) * patch), max(patch, int(round(W / patch)) * patch)
+    if (Hp, Wp) != (H, W):
+        x = cv2.resize(x, (Wp, Hp), interpolation=cv2.INTER_LINEAR)
+    x = (x - np.asarray(mean, np.float32)) / np.asarray(std, np.float32)
+    return torch.from_numpy(np.ascontiguousarray(x.transpose(2, 0, 1)))[None], (H, W), (Hp, Wp), str(im.dtype)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--model", required=True, choices=sorted(MODELS))
+    ap.add_argument("--stems", nargs="+")
+    a = ap.parse_args()
+    tab = split_table()
+    stems = a.stems or sorted(s for s, v in tab.items() if v == "train") + [DEV_VAL]
+    bad = [s for s in stems if tab.get(s) != "train" and s != DEV_VAL]
+    if bad:
+        raise SystemExit(f"refused (only the 60 train images and {DEV_VAL}): {bad}")
+    mid, tag, dtype, lic = MODELS[a.model]
+    out_dir = ROOT / tag
+    out_dir.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    _, model = load(a.model)
+    model = model.to("cuda").eval()
+    load_s = time.time() - t0
+    from huggingface_hub import snapshot_download
+    import transformers
+    snap = Path(snapshot_download(mid, local_files_only=True))
+    pre = json.loads((snap / "preprocessor_config.json").read_text())
+    mean, std = pre["image_mean"], pre["image_std"]
+    cfg = model.config
+    patch = int(cfg.patch_size)
+    n_reg = int(getattr(cfg, "num_register_tokens", 0))
+    weights = {f.name: sha_file(f) for f in sorted(snap.iterdir()) if f.suffix in (".safetensors", ".bin")}
+    licfiles = {f.name: sha_file(f) for f in sorted(snap.iterdir()) if f.name.upper().startswith(("LICENSE", "README"))}
+    (out_dir / "model.json").write_text(json.dumps(dict(
+        model=mid, snapshot=snap.name, licence=lic, licence_files_sha256=licfiles, weights_sha256=weights, dtype=str(dtype),
+        patch_size=patch, num_register_tokens=n_reg, hidden_size=int(cfg.hidden_size), num_layers=int(cfg.num_hidden_layers),
+        n_params=int(sum(p.numel() for p in model.parameters())), image_mean=mean, image_std=std,
+        features="last_hidden_state (final layer norm), patch tokens only (CLS and registers dropped)",
+        resolution="native, each side rounded to the nearest multiple of the patch size", input_root=str(PNG),
+        transformers=transformers.__version__, torch=torch.__version__, cuda=torch.version.cuda,
+        device=torch.cuda.get_device_name(0), load_seconds=load_s), indent=1, default=str))
+    print("loaded", mid, f"{load_s:.0f}s", f"{torch.cuda.memory_allocated() / 2 ** 30:.2f} GiB", flush=True)
+    for k, s in enumerate(stems):
+        f = out_dir / f"{s}.npz"
+        if f.exists() and (out_dir / f"{s}.json").exists():
+            continue
+        p = PNG / f"{s}.png"
+        raw = p.read_bytes()
+        torch.cuda.synchronize()
+        t = time.time()
+        x, (H, W), (Hp, Wp), idt = prep(p, patch, mean, std)
+        with torch.inference_mode():
+            hs = model(pixel_values=x.to("cuda", dtype)).last_hidden_state[0]
+        h, w = Hp // patch, Wp // patch
+        if hs.shape[0] != 1 + n_reg + h * w:
+            raise SystemExit(f"{s}: {hs.shape[0]} tokens, expected 1 + {n_reg} + {h}x{w}")
+        feat = hs[1 + n_reg:].reshape(h, w, -1).to(torch.float16).cpu().numpy()
+        torch.cuda.synchronize()
+        secs = time.time() - t
+        if not np.isfinite(feat).all():
+            raise SystemExit(f"{s}: non-finite features")
+        np.savez(f, feat=feat)
+        (out_dir / f"{s}.json").write_text(json.dumps(dict(
+            stem=s, split=tab[s], png=str(p), png_sha256=sha(raw), png_dtype=idt, H=H, W=W, input_size=[Hp, Wp], grid=[h, w],
+            dim=int(feat.shape[-1]), feat_sha256=sha(np.ascontiguousarray(feat).tobytes()), npz_sha256=sha_file(f), seconds=secs,
+            gpu_max_allocated_mib=torch.cuda.max_memory_allocated() / 2 ** 20), indent=1))
+        print(k + 1, len(stems), s, f"{secs:.2f}s", [Hp, Wp], [h, w], f"{torch.cuda.max_memory_allocated() / 2 ** 30:.2f} GiB", flush=True)
+        torch.cuda.reset_peak_memory_stats()
+    print("done", f"{time.time() - t0:.1f}s")
+
+
+if __name__ == "__main__":
+    main()
