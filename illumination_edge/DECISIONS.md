@@ -16795,3 +16795,31 @@ Paired differences [95 % image-bootstrap CI]:
   6. Solves: 20, cap 20k, 40k continuation above G (with the .locks filter fix), runs/e_step_r05_k08.g_none.r_frozen
      beside the 12 screening solves. The CPU session builds the 48 remaining train bundles from the re-pinned
      configuration and queues them (9a6d23a).
+
+## 2026-12-15: Pipeline study, c_fuse_q02_step, c_fcomb_q02_step and c_fcomb_q05_step: builder and configurations registered; the step is e_step's bit for bit (REGISTRATION, before any export of these arms; under 9a6d23a; branch pipeline-study)
+
+- **Builder:** illumination_edge/pipeline_weight_cstep.py, SHA-256
+  3cb4260844debe0ef03f01723f6aadbd94bd64a1f2c813500f4e402bd2e7b461. Commands: selfcheck, export, register (all80).
+  - **The step** is pipeline_weight_estep.step at 888b9a8, copied verbatim, at r0 0.5 and k 8. It is copied, not
+    imported, because the GPU session was editing that file at the time.
+  - **r** is the base arm's registered R through WE.registered_R. That is a SHA-256 check against the base arm's
+    pinned manifest, and the configuration's input manifest hash must equal the pinned one.
+  - **Gates per image** as 9a6d23a: monotone non-decreasing, R in [0, 0.95], |r'(0.95) − 0.95| ≤ 1e-7. Readouts
+    beside: R sum relative to the base, pixels ≥ 0.5, base pixels above 0.95, base maximum.
+- **Selfcheck (label-free; before any export):** this file's step applied to e_sobel_cont's registered R on screen12
+  equals e_step_r05_k08's registered R bit for bit on all 12 images (dtype and every value). So the step is the
+  registered one.
+- **Configurations (unpinned; pinning changes only reference.manifest_sha256):**
+  - c_fuse_q02_step.json b1ceb7b73c41c3e9b860bb14aaa15b0bb6dc8655686c8aeeb3430fda607095d7 (base c_fuse_q02, 2f0ee818…);
+  - c_fcomb_q02_step.json 1ff6a10c19abd805115b89fc49b81ec17b3935c0787bfeb9abded4b920b03759 (base c_fcomb_q02,
+    3da02ed8…);
+  - c_fcomb_q05_step.json 623da7055b028f01af7522cb6400b74809ea7c8b7ceec0b00ea6f20cdcba28f2 (base c_fcomb_q05,
+    bd2e1bb5…).
+  - Each has relax_rule soft_step, step {r0 0.5, k 8, top 0.95} and imageset all80.
+- **Build (next, this session):**
+  1. export on the 80, register, pin;
+  2. bundles <arm>.g_none.r_frozen (__all80);
+  3. harness arm files (+ .cap40k);
+  4. e_step_r05_k08's 48 remaining train bundles from its re-pinned configuration (ee71882);
+  5. one queue file, ready/step4.json, in the owner's order: e_step_r05_k08 (48 train), c_fuse_q02_step,
+     c_fcomb_q02_step, c_fcomb_q05_step. Its SHA-256 goes in a committed entry before any solve.

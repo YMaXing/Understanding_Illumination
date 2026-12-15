@@ -1,0 +1,26 @@
+{
+ "id": "c_fcomb_q05_step",
+ "arm": "c_fcomb_q05_step",
+ "params": {
+  "relax_rule": "soft_step",
+  "base_arm": "c_fcomb_q05",
+  "step": {
+   "r0": 0.5,
+   "k": 8.0,
+   "top": 0.95
+  },
+  "rule": "R = clip(0.95 * sigmoid(8 * (r - 0.5)) / sigmoid(8 * (0.95 - 0.5)), 0, 0.95); r = c_fcomb_q05's registered R (its final relaxation, after its fusion un-relaxation); float64, stored float32",
+  "imageset": "all80",
+  "inputs": {
+   "c_fcomb_q05": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_fcomb_q05/manifest.json",
+    "manifest_sha256": "bd2e1bb5fd2ebf3556147c7daab703f505a75bffe1e8f5be949fd8b867aac836"
+   }
+  },
+  "source": "owner 2026-12-15 08:08 (final reopening, DECISIONS 9a6d23a; step of e_step 888b9a8 at r0 0.5, k 8)"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_fcomb_q05_step/manifest.json",
+  "manifest_sha256": ""
+ }
+}
