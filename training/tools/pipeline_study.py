@@ -61,6 +61,35 @@ TAUS = [0.10, 0.30]
 # Owner, 2026-12-12: the ceiling_contour region bundles failed their gate and must not be used in any stage.
 DENY_BUNDLE_IDS = {"ceiling_contour": "owner 2026-12-12: region bundles failed their gate; not used in any stage"}
 DENY_FLAGS = {"ceiling_contour__all80.json"}
+# Test solves (owner's go in the GPU session's chat, 2026-12-15): `run --test` only, under the split-guard override of
+# codebase-pipeline (edge_pipeline/test_override.py, PIPELINE_TEST_FRONTEND token). Solving only: TO.admits installs an
+# audit hook that refuses every annotation read; no grade is computed here. Run folders must carry ".test20".
+TEST = False
+TO = None
+TEST_SET = "test20"
+C3_TEST_RUN = "a_cfg3.g_none.r_frozen.test20"          # configuration 3's test 20k solves (the mix's k reads them)
+C3_TEST_BUNDLE = "a_cfg3.g_none.r_frozen"
+
+
+def enable_test():
+    """Load the override from codebase-pipeline and require its token; from here on only the 20 test stems are admitted."""
+    global TEST, TO
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_to", PROJECT / "codebase-pipeline" / "edge_pipeline" / "edge_pipeline" / "test_override.py")
+    TO = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(TO)
+    if not TO.active():
+        raise SystemExit("--test: PIPELINE_TEST_FRONTEND must be the exact-set token")
+    TEST = True
+
+
+def allowed(stem):
+    """Train / val as before; in test mode the test stems only, admitted by the override (annotation reads refused)."""
+    if TEST:
+        if not TO.admits(stem):
+            raise SystemExit(f"{stem}: not admitted by the test override")
+    else:
+        CM.assert_allowed(stem)
 
 
 def deny_dir(d):
@@ -224,7 +253,7 @@ def arm_inputs(a, stem):
     """Loss inputs for one image of an arm, and their provenance. Configuration 3 = common.loss_inputs on its bundle,
     exactly as e2e_solve.py and phase7m_M.solve_one read it."""
     import phase7m_L as ML
-    CM.assert_allowed(stem)
+    allowed(stem)
     if "bundle_id" in a:
         man = a["_manifest"]
         li = CM.loss_inputs(man["bundle_dir"], stem)                    # bundle_reader: content hash and env hash checked
@@ -393,21 +422,44 @@ def variant_scale(stem, op):
     """k on configuration 3's bundle w at its stored 20k optimum (METRICS item 5), computed once per image and kept."""
     import torch
     from training import pd_terms as PT
-    f = RUNS / "_scale" / op / f"{stem}.json"
+    f = RUNS / ("_scale_test20" if TEST else "_scale") / op / f"{stem}.json"
     if f.exists():
         return json.loads(f.read_text())
-    li = CM.loss_inputs(str(C3B), stem)
-    xs = np.load(SNAP / f"{stem}.npz")["x"].astype(np.float64)
+    if TEST:
+        li, ref = c3_test_inputs(stem)
+    else:
+        li, ref = CM.loss_inputs(str(C3B), stem), SNAP / f"{stem}.npz"
+    rec = scale_record(li, ref, op) | dict(stem=stem)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(rec, indent=1))
+    return rec
+
+
+def c3_test_inputs(stem):
+    """Test: configuration 3's test bundle (manifest-checked) and its test 20k first-derivative optimum."""
+    a = dict(bundle_id=C3_TEST_BUNDLE)
+    _, _, man = bundle_ready(a, TEST_SET)
+    li = CM.loss_inputs(man["bundle_dir"], stem)
+    if li["content_hash"] != man["content_hashes"][stem]:
+        raise SystemExit(f"{stem}: configuration 3 test bundle content hash differs from its manifest")
+    d = RUNS / C3_TEST_RUN / stem
+    rec = json.loads((d / f"{stem}_optimum.json").read_text())
+    if rec.get("status") != "completed" or rec.get("variant") != "first" or int(rec.get("cap", 0)) != FROZEN_CAP:
+        raise SystemExit(f"{d}: not configuration 3's completed 20k first-derivative test solve")
+    return li, d / f"{stem}_optimum.npz"
+
+
+def scale_record(li, ref, op):
+    """k on configuration 3's bundle w at the optimum stored in ref (its x), METRICS item 5."""
+    import torch
+    from training import pd_terms as PT
+    xs = np.load(ref)["x"].astype(np.float64)
     n = torch.as_tensor(li["n"].transpose(2, 0, 1).astype(np.float64), device="cuda")
     g = torch.as_tensor(G3, device="cuda")[:, None, None]
     X = torch.as_tensor(xs, device="cuda")
     L = X[0][None] * n + X[1][None] * g
     rec = PT.scale_k(L, torch.as_tensor(li["w"].astype(np.float64), device="cuda"), op)
-    rec |= dict(stem=stem, reference=str(SNAP / f"{stem}.npz"), reference_sha256=sha_file(SNAP / f"{stem}.npz"),
-                c3_content_hash=li["content_hash"])
-    f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(rec, indent=1))
-    return rec
+    return rec | dict(reference=str(ref), reference_sha256=sha_file(ref), c3_content_hash=li["content_hash"])
 
 
 def run_json(out_dir, stem):
@@ -426,6 +478,8 @@ def completed(out_dir, stem):
 
 # ---------------------------------------------------------------- workers and the driver
 def cmd_worker(a):
+    if a.test:
+        enable_test()
     arm = load_arm(a.arm)
     if "bundle_id" in arm:
         _, _, arm["_manifest"] = bundle_ready(arm, a.imageset, a.manifest_imageset or None)
@@ -456,7 +510,7 @@ def cmd_worker(a):
             lk.unlink(missing_ok=True)
 
 
-def spawn(arm_file, stems, out, n, cap, meta, log, imageset="", manifest_imageset=""):
+def spawn(arm_file, stems, out, n, cap, meta, log, imageset="", manifest_imageset="", test=False):
     out = Path(out)
     locks = out / ".locks"
     if locks.exists():
@@ -470,7 +524,7 @@ def spawn(arm_file, stems, out, n, cap, meta, log, imageset="", manifest_imagese
         for i in range(n):
             cmd = [sys.executable, str(Path(__file__).resolve()), "worker", "--arm", str(arm_file), "--out", str(out),
                    "--cap", str(cap), "--wid", str(i), "--meta", json.dumps(meta), "--imageset", imageset,
-                   "--manifest-imageset", manifest_imageset, "--stems", *stems]
+                   "--manifest-imageset", manifest_imageset, *(["--test"] if test else []), "--stems", *stems]
             procs.append(subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT, cwd=str(CM.ROOT)))
         codes = [p.wait() for p in procs]
     return dict(makespan=time.time() - t0, exit_codes=codes)
@@ -493,7 +547,7 @@ def imageset_stems(arm, imageset, stems):
     if not stems:
         raise SystemExit("no image list: give --stems or a flag that lists them")
     for s in stems:
-        CM.assert_allowed(s)
+        allowed(s)
     return list(stems), flag
 
 
@@ -513,6 +567,8 @@ def status_of(out, stems):
 
 
 def cmd_run(a):
+    if a.test:
+        enable_test()
     arm = load_arm(a.arm)
     if "bundle_id" in arm:
         stems, flag, man = bundle_ready(arm, a.imageset, a.manifest_imageset)
@@ -536,8 +592,12 @@ def cmd_run(a):
             if k in mtop and str(mtop[k]) != v:
                 raise SystemExit(f"manifest {k} = {mtop[k]!r}, expected {v!r}")
         for s in stems:
-            CM.assert_allowed(s)
+            allowed(s)
         out = RUNS / out_name(arm)
+        if TEST and (a.imageset != TEST_SET or not out.name.endswith((".test20", ".test20.cap40k"))):
+            raise SystemExit(f"--test: imageset must be {TEST_SET} and the run folder must end in .test20 (got {out.name})")
+        if not TEST and ".test20" in out.name:
+            raise SystemExit(f"{out.name}: a test run folder needs --test")
         flag = dict(flag, manifest=dict(path=man["path"], sha256=man["sha256"]))
     else:
         stems, flag = imageset_stems(arm, a.imageset, a.stems)
@@ -547,7 +607,8 @@ def cmd_run(a):
         raise SystemExit(f"code is dirty ({meta['code']['dirty_files']}): commit first, or --allow-dirty")
     t0 = time.time()
     out.mkdir(parents=True, exist_ok=True)
-    sp = spawn(arm["_path"], stems, out, a.conc, a.cap, meta, out / f"_workers__{a.imageset}{a.label}.log", a.imageset, a.manifest_imageset or "")
+    sp = spawn(arm["_path"], stems, out, a.conc, a.cap, meta, out / f"_workers__{a.imageset}{a.label}.log", a.imageset, a.manifest_imageset or "",
+               test=TEST)
     res = dict(arm=arm["name"], arm_file=arm["_path"], arm_sha256=arm["_sha256"], imageset=a.imageset, flag=flag, conc=a.conc,
                cap=a.cap, code=meta["code"], driver_seconds=time.time() - t0, **sp, **status_of(out, stems))
     (out / f"_status__{a.imageset}{a.label}.json").write_text(json.dumps(res, indent=1, default=float))
@@ -763,6 +824,7 @@ def main():
     p.add_argument("--expect", nargs="+", help="k=v: manifest top-level fields that, if present, must equal v")
     p.add_argument("--cap", type=int, default=FROZEN_CAP)
     p.add_argument("--allow-dirty", action="store_true")
+    p.add_argument("--test", action="store_true", help="the 20 test images under the split-guard override (solving only)")
     p = sub.add_parser("status")
     p.add_argument("--arm", required=True)
     p.add_argument("--imageset", required=True)
@@ -775,10 +837,31 @@ def main():
     p.add_argument("--meta", default="")
     p.add_argument("--imageset", default="")
     p.add_argument("--manifest-imageset", default="")
+    p.add_argument("--test", action="store_true")
+    p.add_argument("--stems", nargs="+", required=True)
+    p = sub.add_parser("scalecheck")
+    p.add_argument("--op", required=True)
     p.add_argument("--stems", nargs="+", required=True)
     a = ap.parse_args()
     {"init": cmd_init, "parity": cmd_parity, "parity-grade": cmd_parity_grade, "timing": cmd_timing, "run": cmd_run,
-     "status": cmd_status, "worker": cmd_worker}[a.cmd](a)
+     "status": cmd_status, "worker": cmd_worker, "scalecheck": cmd_scalecheck}[a.cmd](a)
+
+
+def cmd_scalecheck(a):
+    """Train only, writes nothing: k by the test path's formula against the stored _scale k. (1) configuration 3's
+    pipeline_study bundle with the stored snapshot x (must equal); (2) the same bundle with configuration 3's Stage 1
+    20k solve's x (runs/a_cfg3.g_none.r_frozen), as on test (reported)."""
+    man = json.loads((PS_MANIFESTS / f"{C3_TEST_BUNDLE}__all80.json").read_text())
+    out = {}
+    for s in a.stems:
+        if CM.split_table()[s]["split"] != "train":
+            raise SystemExit(f"{s}: train only")
+        li = CM.loss_inputs(str(PS / man["bundle_dir"]), s)
+        stored = json.loads((RUNS / "_scale" / a.op / f"{s}.json").read_text())["k"]
+        k1 = scale_record(li, SNAP / f"{s}.npz", a.op)["k"]
+        k2 = scale_record(li, RUNS / C3_TEST_BUNDLE / s / f"{s}_optimum.npz", a.op)["k"]
+        out[s] = dict(stored=stored, bundle_snapshot=k1, bundle_snapshot_equal=k1 == stored, stage1_solve=k2, rel_diff_stage1=abs(k2 - stored) / stored)
+    print(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":
