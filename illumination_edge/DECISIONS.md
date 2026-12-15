@@ -13007,3 +13007,55 @@ confirmation.
   - boundary.md b5bcb4f6ea57e3148caf3f176d9bf74431b7b1b3ac090f90a85eeb56a05f1deb
   - boundary.json f808c1fc1006bc1e124657d43ece6d182110e105d85048a861ec9f0e95c9bfb3
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Sidecar manifests for the pipeline-study evaluations that record run paths through scratchpad link folders (owner; INFORMATION ONLY; read-only on pipeline_study/; no results.json edited; branch report-assets)
+
+- **Why:** 13 evaluations under <Project>/pipeline_study/eval/ record run files in results.json through symlink
+  folders in session scratchpads under /tmp. If a scratchpad is cleared, those recorded paths stop resolving. The
+  stored values are unaffected.
+- **Run:** illumination_edge/report_assets/eval_manifests.py.
+  - **Scope:** every results.json whose checks name at least one /tmp file.
+  - **Per row:** each recorded checks[run][stem]["file"], scratchpad or not, is mapped to the file it resolves to now
+    (os.path.realpath), with size and SHA-256. Each unique file is hashed once.
+  - **Split check:** every stem is checked against the split table first. 0 network-test rows.
+  - **Not touched:** nothing in pipeline_study/ was written or edited. The manifests live in
+    <Project>/report_assets/review/eval_manifests/, copied to illumination_edge/report_assets/eval_manifests/
+    (<eval>.csv, summary.json).
+- **Result:**
+  - 2,928 recorded rows (1,692 distinct recorded paths; 1,459 distinct real files, 31.8 GB).
+  - All exist; none resolves inside /tmp.
+  - The 1,512 rows recorded through a scratchpad all resolve into <Project>/pipeline_study/runs.
+  - Of the other rows, 844 point into pipeline_study/runs directly, and 572 into the stored configuration 3 references
+    (<Project>/codebase/training/outputs/phase7m/M/batch_cfg3 for val, iters_cfg3 for train).
+  - Stage 6's final.d_long hashes equal those in report_assets/continuation/runs_manifest.csv (20 / 20).
+  - The registered evaluations recorded no file hashes. These manifests record the files as they are on 2026-12-14;
+    only Stage 6 has been shown to re-score to its registered values from them (entry "configuration 3 continued").
+- **Per evaluation** (results.json SHA-256; manifest SHA-256; rows, of them through a scratchpad):
+  - cceil_train 6f29572565849eaf0ae59665f4e4942e3bf881778ab05936de447b08ef9421a0;
+    4140c305c774e8dcdfc4fbb520c957295b8005bb19d3eaf0fa6c7de96353376b; 240, 120.
+  - cceil_val aadf9e8096f5e0a0a4c98b4baf60bfc2c89159d2ef21a8ec0332c495e1e13961;
+    6d87731b9d6ca4eb06cf59d41a194a0bab7132e2910e537a09718c244b25b50a; 80, 60.
+  - cfuse_train 7060b784d337a84ad9efed0589dffb0269ac7b4528ec263fe58794caaf41468a;
+    04569c2c07af5fba17ec3719c6c6a5e0793f7bc3258a06b44dbe71331487bdbd; 300, 180.
+  - cfuse_val 69c91ab7ccd08f6ec1f197b756470dfd0199256e459b8115f0208517cbf31807;
+    de72110474cc9e8e4d029df15ad82f2b586c4c1ae2e353ece637440f1a6d6b1e; 100, 80.
+  - cue60 ffb729273a9900714a74926839cd62cf68c400862ce2bed521d370caff00ee68;
+    365cb613c666bbfda61568a78479a76461b6440d13744f82d6932a9761862201; 420, 360.
+  - cue60_gh 47990d0a1b53a9c025fa943a4ed01d1ad3123410b35868bff2b730ee8c064629;
+    2bafe211ca7fee4949d1dd9f82eb2de8b3b5ca302f713e2557402cc657134fc2; 240, 180.
+  - e2_train 43f19c76103096c61f2ce956da123c46db276a3a80c34f9bd50c676b21cf76c5;
+    5e3499f2afc23001b118536962da45857d252367c0f02dc0704c7ab5d7d013b6; 300, 120.
+  - e2_val 4d75c140c7df5168e29caa78780f0dafb55d4a6b315ea9913fd5795cef575112;
+    5935872093e9c65c1508017884f2ff26d19ef658ac15455d34f479f91c286add; 100, 80.
+  - liftfc12 f7a45ad52d2703b6f3517b74b036df5a0b80464987c0feee502681dc8c7a4ff8;
+    8f07e53e6ddd2f0910c313bc2d99f1a83fe73cdc29f575c92ecec24527170243; 108, 72.
+  - losscheck60 9988809fe6590035cc6122a45adeb3f0d68cb5cf7250a795c1eb28b0ab798593;
+    0c69ed9716f9447126d8e9c69978dadc7abcf4fc7b7bde9af2024ecafbe3a415; 300, 60.
+  - losscheck60_superseded_overlap bcda16cd0362ed5d40dd66d594ef16c4e4895a1eec284e0eeac4a8dded8325ef;
+    a2b18f5879a58710e86ea2a11a94fc477df6d672c7937eb4250344d4f2dbc87b; 300, 60.
+  - regions60_A c47bc1fbcc79b55fc59c59c6f4e6a5cf0788374527d9221c901f5da7fc15cf3a;
+    9fa0378571c1502b2ef3ef8d7396c3720f45718b84e33098d205e2979acc459b; 240, 60.
+  - stage6 0cbee1117ae97fe52dc580f03c756e9a204b07e588ca66cc9525e36bef55a41e;
+    222dab33780fb1b7ec7cc134d7361c29a05c19477ccacd9a28b91c256ce7487b; 200, 80.
+  - summary.json 778003fdc2b002413a0b499046750a39858d62feeb5445c0ee2b28460354d4db.
+- Train and val run files were hashed; no test-split image or result was read.
