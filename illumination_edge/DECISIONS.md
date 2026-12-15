@@ -16607,3 +16607,85 @@ rule.
     contour session's ceiling_contour outputs and pipeline_study/semseg; nothing newer outside the test stems and this
     flag.
 - **Owner's hold stands:** no test solve runs until the owner releases it. The GPU session is told the flag exists.
+
+## 2026-12-15: Pipeline study, e_step on the 12 screening images: every setting lowers S against e; r0 0.5, k 8 meets the owner's criterion (ΔS vs e −1.37 [−2.57, −0.28], ΔER_i −1.62); val-20 solves proposed, not run (RESULT; exploratory, outside the registered rule; nothing decided here; under 888b9a8 / e7e33bb; branch pipeline-study)
+
+- **Solves (GPU session; ready/estep.json ab8147dd…, unchanged at the end):** 48 / 48 (4 settings × 12), 0 failed,
+  01:12–01:35. None stopped above G, so no continuation; every run, e and configuration 3 are scored at 20k
+  (pipeline_eval without --allow-mixed-cap). Driver log runs/estep_driver.log.
+- **Scoring, as registered (888b9a8):**
+  - pipeline_eval stage estep_train on screen12: configuration 3 = a_cfg3.snapshot20k (reference), e = runs/e_sobel_cont.g_none.r_frozen;
+  - estep_relax.py: pair relaxations. e's equal eval/e2/pair_relax.json exactly;
+  - estep_pool.py: pipeline_eval's scope_block / paired.
+  - **Checks:** per-image S of configuration 3 and e equal e2_train's on these 12 (max |Δ| 0.0). Eligible pairs at τ*
+    are the same for every run.
+
+**S, ER_i, ER_m in points (12 screening images, train; lower is better; no run blocked by a guard against configuration 3):**
+
+| Run | S | ER_i | ER_m | Leak | Long-range |
+|---|---|---|---|---|---|
+| configuration 3 | 32.75 | 17.00 | 48.50 | 9.86 | 25.00 |
+| e | 28.67 | 13.36 | 43.98 | 8.45 | 24.32 |
+| r0 0.3, k 8 | 27.92 | 10.73 | 45.11 | 7.04 | 24.32 |
+| r0 0.3, k 16 | 27.52 | 9.92 | 45.11 | 6.10 | 24.32 |
+| r0 0.5, k 8 | 27.30 | 11.74 | 42.86 | 8.45 | 23.65 |
+| r0 0.5, k 16 | 27.49 | 11.74 | 43.23 | 8.92 | 24.32 |
+
+Paired differences [95 % image-bootstrap CI]:
+
+| Setting | ΔS vs e | ΔER_i vs e | ΔER_m vs e | ΔS vs configuration 3 |
+|---|---|---|---|---|
+| r0 0.3, k 8 | −0.75 [−1.85, +0.63] | −2.63 [−4.35, −0.96] | +1.13 [+0.00, +3.18] | −4.83 [−10.15, −0.27] |
+| r0 0.3, k 16 | −1.16 [−2.69, +0.84] | −3.44 [−5.25, −1.72] | +1.13 [−1.51, +4.47] | −5.23 [−11.10, −0.26] |
+| r0 0.5, k 8 | **−1.37 [−2.57, −0.28]** | −1.62 [−3.73, +0.23] | −1.13 [−2.67, +0.00] | −5.45 [−11.06, −0.70] |
+| r0 0.5, k 16 | −1.19 [−2.50, +0.05] | −1.62 [−4.96, +1.42] | −0.75 [−2.38, +0.61] | −5.26 [−10.40, −1.15] |
+
+- The r0 0.3 settings cut the shadow failure rate most (CIs below 0) but raise ER_m by about 1.1 points. The r0 0.5
+  settings lower both.
+
+**Shadow pairs by relaxation (494 eligible i pairs; share (n), then that group's failure rate at τ*):**
+
+| Arm | Relaxed only 0.5–0.9 | Relaxed ≥ 0.9 |
+|---|---|---|
+| configuration 3 | 0.6 % (3), 33.3 % | 96.8 % (478), 17.2 % |
+| e | 63.6 % (314), 11.8 % | 21.7 % (107), 13.1 % |
+| r0 0.3, k 8 | 49.2 % (243), 14.4 % | 42.5 % (210), 4.8 % |
+| r0 0.3, k 16 | 15.4 % (76), 19.7 % | 76.5 % (378), 6.9 % |
+| r0 0.5, k 8 | 59.3 % (293), 11.3 % | 26.1 % (129), 7.0 % |
+| r0 0.5, k 16 | 32.0 % (158), 14.6 % | 53.6 % (265), 7.5 % |
+
+**Material pairs newly relaxed against e (266 eligible m pairs; failing at τ* under the setting / under e):**
+
+| Setting | Newly ≥ 0.5 | Failing | Newly ≥ 0.9 | Failing |
+|---|---|---|---|---|
+| r0 0.3, k 8 | 39 (14.7 %) | 18 / 18 | 4 (1.5 %) | 4 / 4 |
+| r0 0.3, k 16 | 43 (16.2 %) | 20 / 20 | 50 (18.8 %) | 45 / 40 |
+| r0 0.5, k 8 | 1 (0.4 %) | 1 / 1 | 0 | – |
+| r0 0.5, k 16 | 2 (0.8 %) | 2 / 2 | 12 (4.5 %) | 10 / 10 |
+
+- r0 0.3 lifts the low end of e's map (r'(0.3) ≈ 0.48), so it relaxes many more material pairs. r0 0.5 leaves the
+  material side almost unchanged and pushes e's partly relaxed shadow pairs towards full relaxation.
+
+**Owner's criterion (as read at registration: ΔS vs e with its CI entirely below 0, and ΔER_i vs e below 0):**
+- **Met by r0 0.5, k 8 only.** ΔS −1.37 [−2.57, −0.28]; ΔER_i −1.62, but its CI [−3.73, +0.23] includes 0.
+  - Shadow failure rates fall in both groups: 0.5–0.9 11.8 % → 11.3 %, ≥ 0.9 13.1 % → 7.0 %.
+  - ER_m −1.13 [−2.67, +0.00]. Leak unchanged; long-range −0.68.
+- Not met: r0 0.3 k 8 and k 16 (ΔS CIs include 0); r0 0.5 k 16 (ΔS CI upper end +0.05).
+- **Caveats:**
+  - 12 images. For r0 0.5, k 8, 6 of the 12 images have ΔS exactly 0 against e. The gain comes from 073 (−8.2), 005
+    (−3.6), 113 (−3.1), 103 (−2.3) and 083 (−1.6), against 028 (+0.8).
+  - The screening images are train images that earlier stages used to rank arms.
+  - Four settings were tried; no multiplicity adjustment.
+- **Proposed, not run (owner's instruction):** val-20 solves for e_step_r05_k08. That needs an export, register, pin and
+  bundles on the 20 val images (CPU, ≈ 5 min), then 20 solves at 20k with 40k continuations (GPU, ≈ 12 min). It would
+  be scored against e, c and configuration 3 on val without 084, as e2 was. It stays outside the rule. Awaits the
+  owner's go.
+- **Outputs (SHA-256):**
+  - eval/estep_train/: results.json b64f7da3e121c338b5e747f52e5e3920291652ccfce082408fa18551378327b2, rows.json
+    404f1142a30354e46028ea5b33a8b0282e1286c55ca0c4ffe050c807a369a2fc, tables.md
+    df62cedae71fa9f2dd75be735fa975995ff18c48af379bd536f644e505bc2f9f;
+  - eval/estep/: pair_relax.json 0ed5943699bcb6cfbd25262ee67a8440bdb07e710b13ac8f7b7bcc98ccb71774, results.json
+    ee2840985d2170d7e46cf94159bede6e8ff7a5485b4250263cd3d74597d8c6fb, tables.md
+    82d5e8b97843a97bda35b1f5fad2feed8b4052d761adfa65455e0ab16ce1ab33.
+  - Scripts: training/tools/estep_relax.py and estep_pool.py (this commit).
+- **Nothing is adopted.**
