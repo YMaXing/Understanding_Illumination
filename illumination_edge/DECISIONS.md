@@ -12655,3 +12655,39 @@ confirmation.
   - README.md d571c5f4063bc5056dad26ffd5149ead209e914fffd7e766f46f51793515eb47
   - in_patch_079_069.csv f1cde45c768f2b49f5d03b8a33c97c697a79b5b557bf62c30b19b3edcf3e274b
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Bright objects in R, read-only diagnosis (owner; INFORMATION ONLY; val; no solves; branch report-assets)
+
+- **Question:** why do the blue car (amir_adnan_037), the hydrant and the red car (acharya_mrudula_079) look bright in R?
+  - Controls: the silver car (amir_adnan_037) and the dark grey car (gade_surabhi_008).
+  - The objects are the A4 polygons.
+  - Arms: the stored configuration 3, d and c solves, i.e. the files the val comparison page shows.
+  - Nothing adopted: no method, METRICS.md or registered number changes.
+- **Run:** illumination_edge/report_assets/mt_bright.py. Regions, groups, masks and the detected illumination edges
+  (bundle graph nodes with src_step) are identical across the three arms; the script checks this.
+  - **Faithfulness:** rings 3–10 / 10–20 px, excluding pixels within 2 px of an illumination edge, other polygons, and
+    sky or saturated pixels. Lit level = median log L over the brighter Otsu class of valid pixels.
+  - **Display:** the val page's mapping and the A1 / A3 / A4 crop-sheet mapping.
+  - **Regions:** reflection-like = less saturated and brighter than the object's main region.
+  - **Per-channel anchors:** the per-channel q-quantile of log R against the colour at the q-th luminance rank.
+  - **Two-colour unmixing:** NNLS in linear RGB, grid of body top 5 / 10 / 20 % and reflection top 1 / 2 / 5 %.
+    A cell is ill-posed when the two colours are less than 10° apart.
+- **Results** (configuration 3, ring 3–10 px; d and c agree):
+  - **Blue car:** R keeps 33–49 % of the input contrast (ΔI −2.10 / −1.63 / −1.04, ΔR −1.02 / −0.73 / −0.34), with
+    ΔL ≈ −0.65. Displayed object / ring luminance is 0.24 / 0.51 in the input and 0.40 / 0.56 in R. Darkness is partly
+    in L, consistent with A4's L share of 0.41.
+  - **Hydrant:** R is faithful (ΔR ≈ ΔI, ΔL ≈ 0). It stands in shade with its ring (L 1.3–1.8 below the lit level) and
+    is drawn dimmer in R than in the input. Its two-colour unmixing is ill-posed in every cell (colour angle ≤ 3°).
+  - **Red car:** R is faithful within 0.2–0.3 (ΔL ≈ 0, at the lit level) and is drawn dimmer in R than in the input.
+    The input panel clips 14.7 % of its pixels. The hood reflection is a region of its own, anchored at 10.5 in every
+    channel.
+  - **Controls:** R flattens the silver car (ΔI +0.74 / +0.47 / +0.35, ΔR ≈ 0) and inverts the 008 car's contrast
+    (ΔI −2.15, ΔR +0.60).
+  - Per-channel anchors are within 0.11 of the pixel colour everywhere, so they are not a cause.
+  - Reflection share of linear R is 0.42–0.78 in the well-posed cells for every object, controls included, so it does
+    not separate the objects.
+- **Outputs** (<Project>/report_assets/review/material_term/bright_objects/, not committed; 5 crops), SHA-256:
+  - bright.json 50ed346ff66b1bb14605a4a89b018bb323a5aaf1d44135579fb32281f9be60a0
+  - bright.md 01e27f8699e38e687af194c71091461e0d3fc38040d893b81dd816ce04988f22
+  - SUMMARY.md 3d0b828acfc27cc0419924924805a34a61715e496a3d090c206ae8c1476650f5
+- Val images only; no test-split image or result was read.
