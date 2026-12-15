@@ -12894,3 +12894,82 @@ confirmation.
   - followup.md 2d35e18e95a79e62254f8910c4e0cc3882f106b9ef846a5e5309ad758af6cde4
   - followup.json c47fdf3657d24f6282ca997beb11f0d278166dff29ea12c3feadf02c6492e70e
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Shared-region offsets in the input; configuration 3 continued to 40,000 on its val solves above G (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **1. Input offsets (read-only):** illumination_edge/report_assets/mt_anchor_inputq.py.
+  - Shared region: as in the follow-up entry (≥ 50 valid pixels outside the A4 polygon).
+  - Input offset = 0.95 quantile of mean-channel log I over the region's anchor pixels (eligible: not band, sky,
+    saturated or small) minus the object's median log I. log I = log R + log L of the stored configuration 3 solve.
+  - Pixel-weighted input offset, then the stored anchor offset:
+    - Blue car +1.61, +0.49.
+    - Silver car +1.58, +0.14.
+    - Red car +0.70, +0.61.
+    - Hydrant +2.37, +1.18.
+    - Orange object +0.29, +0.08.
+    - Dark grey car +2.12, −0.08.
+    - Dark bin +3.45, +0.08.
+    - Blue car hood +1.02, +0.18.
+    - White car door +0.15, +0.02.
+    - White rear wheel +3.53, +0.12.
+  - Every stored anchor equals its region's 0.95 quantile of log R within 0.03.
+- **2. Continuation (6 solves):** the stored configuration 3 val solves above G (baskar_akilan_005, adke_neel_026,
+  acharya_mrudula_094, baskar_akilan_004, visaria_keval_017, amir_adnan_037), solved to 40,000 iterations exactly as
+  Stage 6 did for d and c.
+  - **How:** pipeline_study.py worker on the d / c cap40k arm with bundle a_cfg3.g_none.r_frozen (variant first,
+    snapshot at 20,000, from scratch). The code is the training checkout at 0bba2b3 (pipeline_study.py unmodified).
+  - **Launch:** continuation/work/launch.sh started the run once the GPU was free.
+  - **Script:** illumination_edge/report_assets/mt_continuation.py, modes prep, report and manifest.
+  - **20k snapshot vs the stored solve:** max |Δx| ≤ 4.6e-4, max |Δc| ≤ 1.6e-4.
+  - **40k gaps:** 0.0143, 0.0123, 0.0542, 0.0137, 0.0157, 0.0189. None met tolerance; 094 stays above G.
+  - **Re-scoring:** pipeline_eval.py (codebase-pipeline 701aa7e, grade.sh; --stage-kind confirm, --allow-mixed-cap,
+    --run-dir).
+    - The same bootstrap as Stage 6: 2000 image resamples, default_rng(0), per scope.
+    - Re-scoring Stage 6's own runs reproduces every registered value below exactly.
+  - **S, registered → with configuration 3 continued:**
+    - Val: d − configuration 3 +1.01 [−0.82, 2.86] → +0.92 [−1.07, 2.83]; c − configuration 3 −0.28 [−1.35, 0.74]
+      → −0.37 [−1.60, 0.72]; d − c +1.29 [0.27, 2.64], unchanged.
+    - Without 084: d − configuration 3 +1.43 [−0.55, 3.34] → +1.32 [−0.84, 3.33]; c − configuration 3 −0.16
+      [−1.42, 1.02] → −0.27 [−1.68, 0.99]; d − c +1.59 [0.47, 2.94], unchanged.
+    - Configuration 3's own S: 35.27 → 35.36 (val), 34.34 → 34.45 (without 084). One call changes: an i pair on
+      visaria_keval_017, pass → fail.
+- **Run files read** (the link folders under continuation/composite/ are not committed). Per-file SHA-256 of every
+  <stem>_optimum.npz is in report_assets/continuation/runs_manifest.csv. Combined SHA-256 per composite, over the sorted
+  "stem sha" lines:
+  - Configuration 3, 20k: <Project>/codebase/training/outputs/phase7m/M/batch_cfg3 (20 images), combined
+    137ceff76ca8e7c5681189f2e07300ea7472db8447900002b8a44359cd0006cd.
+  - Configuration 3, continued: the same folder with the 6 images from
+    <Project>/report_assets/review/material_term/continuation/runs/a_cfg3.g_none.r_frozen.cap40k, combined
+    a708131bb1c1998fc747786bb0958470d8c2a7ee896c6ee2504b5e77ef13e14a.
+  - Stage 6 final.d_long: <Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen (17 images) and
+    d_soft_conf.g_none.r_frozen.cap40k (094, 026, 005), combined
+    beeaea72c736dff553225d4520b3cb7ce2ce864f1291bb9a260119f0a77aed4f.
+  - Stage 6 info.c_long: <Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen (16 images) and
+    c_disc_conf.g_none.r_frozen.cap40k (094, 026, 004, 005), combined
+    4916fd8363bc9427b8bf216eac64d5ceafe876c4381549abc69a674c2476a243.
+  - Stage 6's results.json records these runs through symlink folders s6_d_long / s6_c_long in another session's
+    scratchpad (/tmp/claude-1000/s/242262392770/scratchpad). Every link resolves to the pipeline_study/runs folders
+    above.
+  - The 6 continued solves' <stem>_optimum.npz:
+    - 094 7f4c4ff199fb4b79bdf09955ce52b82853578eeb7cd971cfcedad502e0a80235
+    - 026 8a823af99cc65f4c3c3e2ca7d88830ef37d86800f2bb0359ca16ffb7d6258d5e
+    - 037 7af7d5b0fa1af3d0a007e7f4c2f3b125fe93b122b264a2e2f9851f200d9b8a96
+    - 004 010b17533c5a879f38acf0031393d1403a4004e0cedea3df3ddb1a0b9aae00bf
+    - 005 bdbf8d58ff4dc51ea353a6849b2bdd7e528e71ac27488b5d4720a7d394bf2e9a
+    - 017 5d5babf18a3ab027cf3901681d292f4e8eb9d6f1801a9db88255a57301b8f514
+- **Outputs** (copies in illumination_edge/report_assets/anchor_followup/ and report_assets/continuation/; rows.json
+  not copied), SHA-256:
+  - inputq.md d6ec377c5dca8d4e547e5d6449b9602b3683f289d020d07743c7c9a20545419f
+  - inputq.json 8e74b77bef0e5a2158c4ab2acbe95757a1488364d154eb2f843022be5c090022
+  - continuation.md 05367e361ee8192cd8b4cc0f6e69025567038551efb6308de4d863e77779d9ad
+  - continuation.json 9c638a66630801f1b3aea631391d88e56b1706e37d0f0e65732e3a5d27f11f51
+  - runs_manifest.csv 5d3f641d94d4c7b4dc9873c1b75ff28642e1c0034ae99eeda78eb86df3371556
+  - eval/results.json 6585c243767b1e2036bed68c67f57f82706491f1e54e0e16b5c7196097748f36
+  - eval/tables.md 4e451ec71e75efc667afe62dfcf89c467548274f015367420257ee894c42403c
+  - eval_repro/results.json cb0ef9f834b5cf84be47c7795f5959a19b5d7e692d53c2a609fab66b1d163338
+  - eval_repro/tables.md 9b498391d5c2522fefa47aa2a0d665751211648c212a1568d944d6f447ae8982
+  - work/prep.json 5b25dc8df35a2ca1ca83abf93d5190bea275ba57d21188c94be655523420abcc
+  - work/a_cfg3.g_none.r_frozen.cap40k.json 811355fe3b4c382f51f004034f09545305d2b259d869cfd38a857881e09f279a
+  - work/launch.sh e64d99d99139b4f2320e004e750eee8a3f4a773e9c6e934a9aa42aaef969de13
+  - work/worker.log 124e44c4211e0116c1b113c9fe65902a68e41511c0ad3e7801db1a05e7432906 (not committed: *.log is ignored)
+- Val images only; no test-split image or result was read.

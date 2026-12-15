@@ -1,0 +1,9 @@
+{
+ "bundle_id": "a_cfg3.g_none.r_frozen",
+ "variant": "first",
+ "geometry": null,
+ "out_suffix": ".cap40k",
+ "snap_at": [
+  20000
+ ]
+}
