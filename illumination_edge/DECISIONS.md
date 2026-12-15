@@ -15807,3 +15807,48 @@ separate held-out check, to be decided with Prof. Maxwell.
   as test20_frontend.py was.
 - **Amended after e3ff0f4 (owner's instruction, before anything was scored):** the arm-list line and timing item (e)
   were rewritten, and (d) was recomputed for a new fusion arm. Nothing else in this entry changed.
+
+## 2026-12-14: Pipeline study, two exploratory arms on the continuous Sobel base, e_conf and e_cand (owner; REGISTRATION, before the export, build or any solve; outside the registered rule; branch pipeline-study)
+
+- **Status:** exploratory, **outside the registered rule**. Not selectable by the pooled rule, and not part of the
+  closed arm list (e1748bd). Lower GPU priority than any rule arm's solves.
+- **Base:** arm e, e_sobel_cont: R_e = m · cos^460(θ) · (1 − exp(−d² / 18)), Sobel k 9, gate σ 0.10, with d the
+  distance to the candidate's m1 (thin_veto veto_w8_stageA m1).
+- **e_conf:** R = R_e · (1 − c_spread).
+  - The material confidence is **arm d's**: fine-NMS ridges, capveto, D0 3, s 1, coarse (coarse D0 2), spread sd 3.
+  - c and d use the same confidence except D0 (c 4, d 3). **The owner chose d's.**
+- **e_cand:** R = R_e,base · (1 − exp(−max(d − 4, 0)² / 18)).
+  - R_e,base = m · cos^460(θ) is e's relaxation before its material factor.
+  - d is the distance to the same m1 as e: the candidate's material mask after the texture cap and the
+    thin-dark-band veto.
+  - So R = 0 for d ≤ 4 px (the candidate's subtraction tolerance), and e's own taper beyond, with no jump.
+  - **Owner's formula.** It replaced my question, which noted that e's m1 already carries the cap and the veto, so the
+    only candidate lever not yet in e was the 4 px tolerance.
+- **Everything else as e:** no geometry (g_none), frozen regions (r_frozen), first-derivative loss, configuration 3's
+  shaping (floor 0.05).
+- **Convergence rule (as e and every Stage 1 arm):** cap 20,000. A solve stopping above G = 0.03747 is continued to
+  40,000 into runs/<bundle id>.cap40k, keeping the 20k solution.
+- **Gates (per image, before an R is written; illumination_edge/pipeline_weight_e2.py):**
+  - e's relaxation, recomputed by pipeline_weights.R_e, equals e's registered R file within 1e-6, and e's relax
+    self-check holds;
+  - e_cand: its parts reproduce R_e exactly at shift 0, and R = 0 wherever d ≤ 4;
+  - e_conf: R_d, recomputed with the same confidence map, equals d's registered R file within 1e-6.
+  - **Tried on taiwei_cui_075 (label-free):** every gate passes.
+    - e_conf: sum of R 0.81 of e's; 13,175 px with R ≥ 0.5, against 17,064 for e.
+    - e_cand: sum of R 0.77 of e's; 14,355 px with R ≥ 0.5.
+- **Files at registration (SHA-256):**
+  - pipeline_weight_e2.py 835ff909523b10333b47961d59fd38d854134f3158dd54e1ee502a3bb769708b;
+  - e_conf.json 25bcb91e3e92312b13a20c016a06c14c4bf4bb214f52d0645730d904d9f87ced and e_cand.json
+    530e62588778a1c280397872ead8f8d02cf9c93429bc60c44d4e74dc4641f6f8, both unpinned. Pinning changes only
+    reference.manifest_sha256.
+- **Build:**
+  - export on the 80 (60 train + 20 val), register, pin;
+  - bundles e_conf.g_none.r_frozen and e_cand.g_none.r_frozen with manifests __all80;
+  - a queue file ready/e2.json, whose SHA-256 goes in a committed entry before any solve.
+- **Solve order (owner):** val 20 first (e_conf, then e_cand), then train 60 (e_conf, then e_cand). Continuations to
+  40k come after each block.
+- **Scoring (owner), against configuration 3, e and c:**
+  - S with paired CIs, on val without 084 (the decision scope; 084 beside), with train 60 and pooled 79 beside;
+  - the guards and the tolerance rule, as for c_fuse (eval tools pipeline_eval, cceil_pool, cceil_relax);
+  - shadow and material failure rates (ER_i, ER_m).
+- **Nothing is adopted.**
