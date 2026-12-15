@@ -15993,3 +15993,22 @@ rule.
   - eval/e2_val/: results 4d75c140c7df5168e29caa78780f0dafb55d4a6b315ea9913fd5795cef575112, rows
     bc926368bfc760d7b6964dfb845aecee16bb87a0bda6269b3c4b6f16f94382c5, tables
     e813984142ad7d78a776b27461178e997115871db290e52e00550569120bd3f7.
+
+## 2026-12-14: Pipeline study, owner's go: the fusion inputs for the 19 missing val images (owner; REGISTRATION, before any of these val maps is made; val as development, no test image; under e1748bd and 21801a9; branch pipeline-study)
+
+- **Owner, 20:43:** "Do the val run." This approves extracting the inputs of the combined fusion refit for the 19 val
+  images other than acharya_mrudula_039 (which already has them). It also sanctions the change to the GPU session's
+  extraction guard, which so far accepts only the 60 train images and 039 (the screens' scope).
+- **Inputs:** each made with the same model, snapshot, settings and environment as its existing train run, into the
+  same folder.
+  - dinov3_vith16plus_s2 (DINOv3 ViT-H+, as pinned in 21801a9; ≈ 5 min GPU: load ≈ 3.5 min, then ≈ 4.1 s per image);
+  - m2f_swinL_ade and oneformer_swinL_ade (≈ 5 min GPU together);
+  - m2f_swinL_vistas (it covers the same 61 images; Vistas is among the inputs named for the new arms).
+  - Not included: dinov2_giant_reg, which is not used (21801a9).
+- **Scope:** val only (development data since Stage 6). No test image, and no label read by the extraction.
+  - **Per-stem records** as for the train run (png / output SHA-256). The GPU session reports the coverage and hashes
+    when done.
+- **Run by the GPU session** (its scripts and environment). The owner's go is passed on from this session with the
+  owner's words.
+- **Why:** without these, no new fusion arm can have complete pooled solves (60 train + 19 val) by the Tuesday 10:00 AM
+  cutoff (e1748bd).
