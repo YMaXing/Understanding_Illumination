@@ -12516,3 +12516,75 @@ confirmation.
 - **Sources:** report_assets/sources/part_val_page_cfuse.json, SHA-256
   309d10454438c004f4a0753f1782c63c94dc9fc3b0ad8381a4f9d10e47cb1531 (not committed).
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Metric geometry of the annotated val pairs, results (owner; INFORMATION ONLY; val; arm-blind; branch report-assets)
+
+- **Purpose:** a read-only description of the i (shadow) and m (material) pairs, to inform a possible metric revision.
+  Nothing is adopted: no method, METRICS.md or registered number changes.
+- **Inputs:** only the input image (the evaluator's log I and valid mask, through core.api.Grader, split "val") and the
+  annotations of the 20 Stage 6 val images, taiwei_cui_084 included. No solve, prediction or arm output was read. No
+  pass/fail, residual in R or L, or per-arm quantity was computed. No test-split image or result was read.
+- **Scripts** (metrics env, run from codebase-pipeline/training, CPU):
+  - illumination_edge/report_assets/metric_geometry.py, SHA-256 fe2b02f01d122668170e40a33f8cd5a7c35428c91e5720abc2be9d36fe932a21
+    (1.5 min).
+  - illumination_edge/report_assets/metric_geometry_followup.py, SHA-256
+    5da3c7fe6f7480bb6c8a71a138b921b5c2871ab4455384d8de99a6f63957027f (owner's optional extras: g 80 / 160 and the
+    small-step m pairs).
+- **Definitions** (details in the script headers and the README):
+  - s = RMS over channels of the patch-median log I difference, the evaluator's nI. Gate: independent square-patch
+    medians equal the evaluator's (max difference 0).
+  - Crossing point = the argmax along A→B (0.25 px steps) of the channel-RMS Gaussian gradient of log I (σ_g 1 px).
+    The normal is the principal direction of the channel-mean gradient tensor, signed towards B.
+  - Profile = log luminance (the mean of the log channels) over ±h along the normal, averaged over ±k px along the
+    edge; grid h 8 / 16, k 2 / 5.
+  - σ_b (a) = sqrt((d/2)² − σ_f²), floored at 0, where d is the spacing of the global extrema of the Gaussian
+    second-derivative response at σ_f 1 / 2.
+  - σ_b (b) = least squares a + s·Φ((x − x0)/σ_b), best of three starts.
+  - Failure (a): extrema in the wrong order, an extremum within 0.5 px of the window end, an invalid profile, or no
+    step.
+  - Failure (b): σ_b > h/2, |x0| > h/2, |s_fit| < 2 × residual RMS, or no fit.
+  - Failed pairs are flagged, not dropped.
+  - Edges: Canny (own implementation) on log luminance at σ 1 / 2, thresholds 0.0075 / 0.015 log units per px.
+    Crossing points snap to an edge pixel within 3 px. Two points join when they are on the same 8-connected edge
+    within along-edge distance g; joins chain (single linkage).
+- **Results** (1191 pairs: 564 i, 627 m; all sure; none used_in_loss):
+  - **Step:**
+    - i: s ≤ 0.30 for 1 pair (0.2 %); median s 1.65; median 0.30/s 0.18.
+    - m: s ≤ 0.30 for 99 pairs (15.8 %); median s 0.73; median 0.30/s 0.41; 0.30/s ≥ 3 for 17.
+    - Without 084, the s ≤ 0.30 shares are 0.2 % (i) and 16.1 % (m).
+  - **Blur:** median σ_b over both types (non-failed pairs) is 0.80–1.14 px across the 12 estimator × cell
+    combinations.
+    - (b) at h 8, k 2: i 0.92 [0.64–1.82], m 0.69 [0.47–1.16].
+    - Within a type, s and σ_b are essentially uncorrelated (Spearman −0.07 to 0.22).
+  - **Agreement (a) vs (b):**
+    - At h 8: median ratio 1.02–1.13; 67–73 % of pairs within 0.5 px.
+    - At h 16: 55–61 % within 0.5 px.
+    - (a) at σ_f 2 floors to 0 on 8–15 % of m pairs.
+  - **Fitted vs patch step:** the median of |s_fit| / s is 0.90–0.99 and Spearman is 0.71–0.84.
+  - **Failures:** at least one estimate fails on 28–33 % of pairs at h 8 and on 47–53 % at h 16.
+    - The commonest flag is (a) order: 228 at h 8, k 2, σ_f 1, 162 of them m pairs.
+    - On the profiles inspected, these are thin lines (seams, grout) at the crossing point, not steps.
+  - **Annotation density:** only 2.7 % of crossing points have another within 10 px.
+    - Share of pairs on the 10 % of edges with most pairs, both types, σ 2:
+      - Val 20, g 10 / 20 / 40 / 80 / 160: 10.1 / 17.0 / 28.4 / 34.3 / 35.9 %.
+      - Without 084: 10.2 / 13.8 / 22.5 / 28.5 / 30.3 %. σ 1 is within 1 point.
+    - The share flattens between g 80 and 160: +1–2 points, against +6 from 40 to 80.
+    - The densest edges are shadow edges in taiwei_cui_084 (20–23 pairs each at g 40).
+  - **Small-step m pairs** (s ≤ 0.30; 99 pairs):
+    - 69 are thin lines on the h 8, k 2 profile, 55 of them dark. Thin line means the profile within |x| ≤ 3 goes
+      beyond both plateaus (medians over 4 ≤ |x| ≤ 8) by more than max(0.5 |plateau step|, 0.05).
+    - For comparison, the same call gives 37.9 % of m pairs with s > 0.30 and 22.5 % of i pairs. It describes the
+      profile's shape, not the material.
+    - 12 have the crossing inside a patch; 15 are lum_weak.
+- **Outputs:** <Project>/report_assets/review/metric_geometry/ (not committed). SHA-256:
+  - pairs.csv 79606cd72e3e7c5d875b076bd94840f2a381a19527be3bd3f46c8625394ef846
+  - summary.json b4768529fa13edae19a3bc8f790cff947dbe829a0b4b8c312515a67779bb863c
+  - README.md 2d6452bc9488a988d5ce594ac3661f42a25113e4a0d3971c97d54602fd9bde8e
+  - per_image.md 3aab5ccac70f43944768dbfce88847d2d9a0d7695f6985b50c0d93ee03296c59
+  - profiles.npz 12ff6ba6702fa1b9e076b02c836b23c9b40f6f2120628e17c0efe0c2b10435f3
+  - followup/followup.json 545d36c2309b0012bd616a03b77ec60be6065d97cb1b695357c0db4b38c0c921
+  - followup/README.md d7e0882d359b1e8da8ce0f85877ea80384f7f6d450432cc3a4e817cd699501c8
+  - followup/material_s_le_030.csv 0094781a53da3c97f1459a4dbd3ac51aef69005fab7ded8a7c619dd756bd85d7
+  - followup/edges_g80_g160.csv d0a535e1a30144ebe639308bdcdce597af867b2c71bc03f06886d3935333f71a
+  - Follow-up gate: the g 10 / 20 / 40 edge ids (14292) and all 1191 crossing points equal pairs.csv.
+- Val images only; no test-split image or result was read.
