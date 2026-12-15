@@ -16694,3 +16694,81 @@ Paired differences [95 % image-bootstrap CI]:
     82d5e8b97843a97bda35b1f5fad2feed8b4052d761adfa65455e0ab16ce1ab33.
   - Scripts: training/tools/estep_relax.py and estep_pool.py (this commit).
 - **Nothing is adopted.**
+
+## 2026-12-15: DEVIATION: final-candidate selection reopened after the pooled rule was applied; four step arms join; ready/test.json (15ffaf8) superseded; new cutoff 5:00 PM Pacific today (owner; REGISTRATION of the deviation and the arm list, before any of the four arms is built or scored; amends 459d005, bf091e9, 11b2899; branch pipeline-study)
+
+- **What happened:**
+  - The pooled rule was applied at 01:10 Tuesday (459d005). Its final candidate was c_fuse_q02.
+  - **At 08:08 Tuesday, Yueren reopened selection to test four more arms.** This is a deviation from the registered
+    end-of-study protocol, in which the 01:10 application fixed the candidate.
+  - **The test split has not been touched:**
+    - no test solve has run (owner's hold, 6bfc8d8);
+    - no test row has been graded; the marker pipeline_study/eval/TEST_LOOK_STARTED does not exist;
+    - no test annotation has been read.
+    - The only test work is the image-only front end and c_fuse_q02's test inputs (677e2ac).
+- **Kept in the record, not edited:**
+  - the 01:10 result (459d005; eval/pooled_rule/results.json 6e5e64f7…, tables.md bb85063e…);
+  - ready/test.json (15ffaf8, d599ea4d…).
+- **ready/test.json (15ffaf8) is superseded.** No solve may be taken from it. A new ready/test.json is written only after
+  the rule is re-applied; the file stays on disk as written, for the record.
+  - Before the re-run, pooled_rule.py's outputs from 01:10 are renamed, not overwritten (first-pass outputs kept).
+- **The test hold stays** until the rule is re-applied.
+  - After that, the GPU session takes the owner's go for the test solves in its chat (as relayed at 08:18).
+- **Unchanged:**
+  - **The rule:** the lowest pooled S over the 79 (60 train + 19 val without taiwei_cui_084), among arms passing every
+    guard and the tolerance rule (margin 0.5) against configuration 3. Weights kind; the regions kind for the region
+    candidate, which must also improve long-range. Fallback c.
+  - **The test protocol (196a811 as amended):** one look; the 20 test images, no exclusions. Primary: final candidate
+    against configuration 3, confirmed if ΔS < 0 with the CI excluding 0. Secondary under Holm: d against c (S); d + mix
+    against d (S); region candidate against d (long-range error, and S).
+- **Arm list (final; no further additions):**
+  - **the current eleven:** configuration 3, d, c, e, d + mix, the region candidate, c_ceil, c_lvl, c_fuse_q02,
+    c_fuse_q05, c_fuse_q10;
+  - **c_fcomb_q02 and c_fcomb_q05;**
+  - **four new arms:** e_step_r05_k08, c_fuse_q02_step, c_fcomb_q02_step, c_fcomb_q05_step.
+  - Of these 17, configuration 3 is the reference. The rule chooses among the other 16.
+- **The four new arms (owner):** each uses the soft step exactly as registered for e_step (888b9a8), with r0 = 0.5 and
+  k = 8: R = clip(0.95 · σ(8(r − 0.5)) / σ(8 · 0.45), 0, 0.95), float64 from the base R, stored float32.
+  - **Values chosen on the 12-image e_step screen** (756c4bd), before any result for these arms.
+  - **The step is applied to each arm's final relaxation map, after its fusion un-relaxation.** So r is the base arm's
+    registered R:
+    - **e_step_r05_k08:** e_sobel_cont's R, after its material factor; manifest 5c412c13…, as 888b9a8. The arm and its
+      configuration are unchanged; it extends from the 12 screening images to the 80 (below).
+    - **c_fuse_q02_step:** c_fuse_q02's R (pinned manifest 2f0ee818f5c8d598502c61f151b2e6b4bf6095080d85cda2b6083a0a1c3ca257).
+      Train images use their fold model's R, and val the all-60 refit's, as c_fuse_q02.
+    - **c_fcomb_q02_step:** c_fcomb_q02's R (pinned manifest 3da02ed8…; folds and all-60 as c_fcomb).
+    - **c_fcomb_q05_step:** c_fcomb_q05's R (pinned manifest bd2e1bb5…).
+  - **Everything else as the base arm:** configuration 3's shaping (floor 0.05), g_none, r_frozen, first-derivative
+    loss, Stage 1 at cap 20k, and 40k continuation above G = 0.03747.
+  - **A property of the step as registered, stated before any result (not a change to it):**
+    - The step caps r at 0.95. The c-based base arms have R up to 0.9986, with 2.4–2.6 % of pixels above 0.95 (c 2.8 %;
+      e 0.07 %).
+    - In those pixels the step raises the minimum smoothness weight from about 0.051 to 0.0975. r' is non-decreasing in
+      r, and flat above 0.95.
+    - r'(0) = 0.0176 (w 0.983), as in 888b9a8's table.
+  - **Gates, per image, before an R is written:**
+    - the base R is the file its pinned manifest lists (WE.registered_R; a hash check);
+    - the remap is monotone non-decreasing over the image's pixels, R lies in [0, 0.95], and r'(0.95) = 0.95 within
+      1e-7, as 888b9a8.
+    - e_step_r05_k08 keeps 888b9a8's recompute of e within 1e-6. The c_fuse / c_fcomb base R were reproduced exactly
+      at their own builds (471aaf2's export, 744036d's 180 / 16 and 287 / 25 checks), so they are not refitted here.
+- **Images: train 60 + val 20 for each new arm.**
+  - **e_step_r05_k08** has screen12 solves (756c4bd) and needs the other 68: val 20 and 48 train.
+    - The GPU session exports its R on the 80 and re-pins its manifest over the 80, with a gate that the 12 screening R
+      files stay byte-identical. It builds the val-20 bundles and solves them first, by the owner's order. It
+      registers that step in its own entry.
+    - This session then builds the 48 train bundles from the re-pinned configuration.
+    - The 12 screen12 solves are reused if their bundles' content hashes are unchanged; otherwise they are re-solved.
+  - **The three c-based step arms:** 80 images each, built here. Export, register, pin, then bundles
+    <arm>.g_none.r_frozen with __all80 manifests.
+- **Queue (owner's order):**
+  1. e_step_r05_k08 val 20 (GPU session's queue file);
+  2. this session's queue file, in the listed order: e_step_r05_k08 (the 48 remaining train images), c_fuse_q02_step,
+     c_fcomb_q02_step, c_fcomb_q05_step.
+  - Its SHA-256 goes in a committed entry before any solve.
+- **Scoring:** as c_fuse and c_fcomb (471aaf2, 771faa6). Each new arm against c and configuration 3, pooled 79 and per
+  split, with the ER_i / ER_m split, the guards and tolerance, and the partial-relaxation share. Beside them, each step
+  arm against its base arm (information). pooled_rule.py gains the four rows.
+- **New cutoff:** the rule re-runs once all eligible arms are scored, or at **5:00 PM Pacific today (Tuesday)**, whichever
+  comes first. Any arm without complete pooled solves by then is out.
+- **This is the final reopening (owner).**
