@@ -16390,3 +16390,61 @@ rule.
   below 0, propose val-20 solves; do not run them."** Read here as: ΔS (setting − e) with its paired CI entirely below
   0, and ΔER_i (setting − e) below 0. Meeting it leads only to a proposal; no val solve is run.
 - **Nothing is adopted.**
+
+## 2026-12-15: Pipeline study, c_fcomb at the optimum (pooled 79 and per split): both settings lower S against c, but both are blocked by the shadow mean E against configuration 3 on the pooled 79 (RESULT; development; under 74239df and bf091e9; branch pipeline-study)
+
+- **Solves (GPU session, ready/cfcomb.json 947ce864):** 160 / 160, no failures; done 01:04 Tuesday.
+  - Both settings stopped above G on the same 6 images as c_fuse (acharya_mrudula_094, adke_neel_026, amir_adnan_096,
+    baskar_akilan_004, baskar_akilan_005, visaria_keval_018). All 12 were continued to 40k.
+  - At 40k, 094 and 096 stay above G (0.052–0.053), as for every arm. The other four are below G (0.008–0.013).
+  - The GPU session's first above-G check skipped the continuations, because of the harness's .locks folder. It was
+    fixed and rerun at 00:50. The harness skipped all 160 completed 20k solves and ran only the 12 continuations
+    (runs/cfcomb_driver.log).
+- **Eval:** as c_fuse (471aaf2). Stages cfcomb_train and cfcomb_val (weights; --allow-mixed-cap; cap40k solve for the
+  6), pooled with cceil_pool.py --prefix cfcomb. Pair relaxations from cceil_relax.py --arms c_fcomb_q02 c_fcomb_q05.
+- **S:**
+
+  | scope | configuration 3 | c | c_fuse_q02 | c_fcomb_q02 | c_fcomb_q05 |
+  |---|---|---|---|---|---|
+  | pooled 79 | 36.39 | 34.04 | 33.62 | 33.46 (blocked: mean E i) | 33.22 (blocked: mean E i) |
+  | train 60 | 36.84 | 33.94 | 33.62 | 33.38 | 33.09 |
+  | val without 084 | 34.34 | 34.18 | 33.38 | 33.50 | 33.48 |
+  | val 20 (084 beside) | 35.27 | 34.99 | 34.31 | 34.23 | 34.20 |
+
+- **Paired ΔS** (points, 95% CI; ΔER_i / ΔER_m):
+
+  | pair | pooled 79 | train 60 | val without 084 |
+  |---|---|---|---|
+  | q02 − c | **−0.58 [−1.10, −0.09]** (+0.40 / −1.56) | −0.56 [−1.15, −0.01] | −0.68 [−1.65, +0.27] (+0.21 / −1.58) |
+  | q05 − c | **−0.83 [−1.39, −0.31]** (+0.77 / −2.42) | −0.85 [−1.43, −0.30] | −0.71 [−2.27, +0.57] (+1.07 / −2.49) |
+  | q02 − configuration 3 | −2.93 [−4.42, −1.59] | −3.46 [−5.25, −1.83] | −0.84 [−2.59, +0.70] |
+  | q05 − configuration 3 | −3.18 [−4.68, −1.79] | −3.75 [−5.54, −2.10] | −0.87 [−3.35, +1.06] |
+
+  - **Val 20 against c:** q02 −0.76, q05 −0.79.
+  - **Pooled, the 42 / the 38 against c:** q02 −0.48 / −0.81; q05 −0.58 / −1.33.
+  - The gain against c is material pairs (ER_m −1.56 and −2.42 pooled). ER_i rises, by +0.40 [−0.00, +0.83] at q02 and
+    +0.77 [+0.21, +1.36] at q05.
+  - **Against c_fuse_q02 (point estimates only; no paired CI computed):** pooled 79 −0.16 (q02) and −0.40 (q05). On val
+    without 084, +0.12 and +0.10.
+- **Guards against configuration 3 (pooled 79; tolerance rule, margin 0.5 on the lower CI bound):**
+  - **c_fcomb_q02 is blocked by mean E i:** +1.71 [+0.54, +3.02]. The lower bound is 0.04 over the margin. Every other
+    guard passes.
+  - **c_fcomb_q05 is blocked by mean E i:** +2.10 [+0.84, +3.50]. It also carries an information flag on leakfrac_i,
+    +1.01 [+0.10, +1.82], under the margin.
+  - For comparison: c +1.41 [+0.18, +2.72]; c_fuse_q02 +1.49 [+0.24, +2.83], both passing.
+  - Δ mean E i against c: q02 +0.30 [−0.04, +0.63]; q05 +0.69 [+0.19, +1.24].
+  - Per split (information): train 60 q02 passes (lower +0.22), q05 is blocked (+0.53). On val without 084, both carry
+    c's long-range flag (meanE_d_R), as c does. On val 20, q05 is also blocked by mean E i (+0.55).
+- **Shadow pairs relaxed only 0.5–0.9** (pooled; share, its failure rate): c 25.7 %, 33.4 %; q02 25.1 %, 34.3 %; q05
+  24.9 %, 34.4 %. Share ≥ 0.9: 69.8 %, 69.6 %, 69.4 %.
+- **Reading (information):** the extra semantic inputs buy more material pairs than c_fuse at the same thresholds, but
+  at the cost of shadow error. On the pooled set, that pushes the shadow mean E guard over the margin at both
+  thresholds. On val without 084, neither beats c_fuse_q02.
+- **All eligible arms are now scored** (pooled_rule.py --check: all 13 complete, 01:09 Tuesday). Under 11b2899 the rule
+  runs now, before the 12:00 PM cutoff.
+- **Outputs (SHA-256):**
+  - eval/cfcomb/: results.json 0a8009821d933d952ef374b6e823eece0c7083fd077b2fc8b1ea027505b38d46, tables.md
+    bc07c0dc1096318f827f3bb4d171bc69450e08314dac857ae63c55f5a8e305dc, pair_relax.json
+    329e29e80de9f211bcd376dc3de551713a26017b538fb3a4f1ec376e1c8ecadb;
+  - eval/cfcomb_train/: results 555e83c9…, rows a53a1073…, tables 0d0e6572…;
+  - eval/cfcomb_val/: results a4df977f…, rows 5f43a409…, tables 35d00d0b….
