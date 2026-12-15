@@ -16920,3 +16920,35 @@ Paired differences [95 % image-bootstrap CI]:
   - ready/test.json (15ffaf8) stays superseded and is not used.
 - **Next:** the step4 scoring resumes after this commit, as registered in 9a6d23a. Its outputs are written fresh; nothing
   of the stopped run exists.
+
+## 2026-12-15: Pipeline study, ready/test_fixed.json written; test-input inventory for the arms that could win (HAND-OFF and INVENTORY under 027b12f; no test solve, no grading, no annotation read; branch pipeline-study)
+
+- **ready/test_fixed.json**, SHA-256 105ffca5fc3f295667f385b4574027b730d454b20c44bef8eb9f86462faf549d.
+  - Five fixed arms in order: configuration 3 (a_cfg3.g_none.r_frozen, 20k, no continuation), d, c, the region
+    candidate, d + mix. d is also the region candidate's frozen counterpart.
+  - Copied from the superseded ready/test.json (15ffaf8) without the final candidate. The bundles, run folders
+    (runs/<bundle id>.test20, mix .l_mix.test20, continuations .test20.cap40k), stability rule, override note and the
+    mix's scale-k note (k from configuration 3's test 20k optimum) are the same.
+  - Each manifest was re-checked against its test20 flag (017e34e2…, 2decbf7c…, 4b6cf7b9…, c0f430c1…).
+  - Solves only, under the hold. The GPU session takes the owner's go for them in its chat.
+- **Which arms could still win** (information; the rule decides at the cutoff):
+  - The scores of the 13 arms scored at 01:10 are fixed. Among those that pass, c_fuse_q02 has the lowest S (33.62).
+    c_fcomb_q02 and c_fcomb_q05 are blocked by mean E i.
+  - So c_ceil (34.00, passing), c and d + mix cannot become the final candidate. **c_ceil's missing test inputs
+    (thin-veto candidate masks and the ceiling call) cannot matter.**
+  - Bundles for c_fcomb_q02 and c_fcomb_q05 are built anyway, as the owner listed them.
+- **Test inputs per listed arm:**
+  - **c_fuse_q02:** built (677e2ac). Ready flag c_fuse_q02.g_none.r_frozen__test20, manifest 986383c9….
+  - **c_fcomb_q02, c_fcomb_q05:** every input exists (the test SAM and semantic maps, and the contour products of
+    677e2ac). Export, verify and bundles with test20_cfuse.py (validated a762672) are running now.
+  - **c_fuse_q02_step, c_fcomb_q02_step, c_fcomb_q05_step:** every input exists (the base arm's test R and the step).
+    The test path needs a small code addition: R = step(base R) in test20_cfuse.py. It is validated on a train image
+    against the registered R before any test use, and registered here first.
+  - **e_step_r05_k08: missing.** Arm e's test R needs the thin-veto candidate mask veto_w8_stageA m1 on the test
+    images. That mask is built from material_variants' tol4_cap m1, which the test root does not have (the c / d check
+    ec1f789 forced it absent). It also uses the step6 runner's h29_h35sb material (present in the test root) and the
+    shadow-guard colour model.
+    - thin_veto's stage-A path recomputes the cap m1 with run_pair and checks it equals the stored one. So a test path
+      is possible: take the cap m1 from run_pair, then the masks, then R_e with redirected roots, then the step.
+    - It is new code. It needs validation on train images (stored masks and e's R bit for bit) before any test use.
+    - **Estimate:** about 1.5–2 h. Not started; the owner decides.
