@@ -54,7 +54,7 @@ def main():
     }
     sets = {"train": train, "val (20)": val, "val without 084": [s for s in val if s != I.X084],
             "pooled 79": train + [s for s in val if s != I.X084]}
-    f = lambda v: f"{v[0]:+.2f} [{v[1][0]:+.2f}, {v[1][1]:+.2f}]"
+    f = lambda v: f"{v[0]!r} [{v[1][0]!r}, {v[1][1]!r}]"  # full precision (owner: no rounding)
     vg = [s for s in val if s in the42 and s in glossy]
     vn = [s for s in val if s in the42 and s not in glossy]
     print("validation: val the42_glossy d - cfg3 S (stored +1.10 [-0.27, +1.91]):", f(paired(rows, "d", "cfg3", vg)["S"]))

@@ -79,9 +79,9 @@ def main():
             for grp in groups:
                 e, f = cnt[(name, g, grp)]
                 tot_f += f
-                cells.append(f"{f} / {e} ({100 * f / e:.1f} %)" if e else "0 / 0")
+                cells.append(f"{f} / {e} ({100 * f / e!r} %)" if e else "0 / 0")
             fd = cnt[(name, g, "different groups")][1]
-            print(f"| {name} | {g} | " + " | ".join(cells) + f" | {fd} / {tot_f} ({100 * fd / tot_f:.1f} %) |")
+            print(f"| {name} | {g} | " + " | ".join(cells) + f" | {fd} / {tot_f} ({100 * fd / tot_f!r} %) |")
 
 
 if __name__ == "__main__":

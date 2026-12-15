@@ -89,7 +89,7 @@ def main():
               "pooled79": pooled,
               "pooled79_the42": [s for s in pooled if s in the42], "pooled79_the38": [s for s in pooled if s in the38],
               "val_without_084 (check)": v19}
-    f = lambda v: f"{v[0]:+.2f} [{v[1][0]:+.2f}, {v[1][1]:+.2f}]"
+    f = lambda v: f"{v[0]!r} [{v[1][0]!r}, {v[1][1]!r}]"  # full precision (owner: no rounding)
     print("validation: pooled79 d - cfg3 S (stored -3.40 [-5.37, -1.59]):", f(paired(rows, "d", "cfg3", pooled)["S"]))
     print("validation: train60 d - c S (stored -1.70 [-3.09, -0.37]):", f(paired(rows, "d", "c", train)["S"]))
     print("| pair | scope | n | ΔS | ΔER_i | ΔER_m |\n|---|---|---|---|---|---|")

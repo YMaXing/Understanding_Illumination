@@ -29,8 +29,8 @@ def main():
     s = r["supplementary_strength"]
     for sc in ("train", "val", "val_without_084"):
         n = [s[f"{sc}/{b}"]["n"] for b in ("0.50-0.80", "0.80-0.90", "0.90-0.95")]
-        print(f"{sc}: d-relaxed eligible shadow pairs {sum(n)}; in [0.5, 0.8): {n[0]} = {100 * n[0] / sum(n):.1f} %;"
-              f" in [0.5, 0.9): {n[0] + n[1]} = {100 * (n[0] + n[1]) / sum(n):.1f} %")
+        print(f"{sc}: d-relaxed eligible shadow pairs {sum(n)}; in [0.5, 0.8): {n[0]} = {100 * n[0] / sum(n)!r} %;"
+              f" in [0.5, 0.9): {n[0] + n[1]} = {100 * (n[0] + n[1]) / sum(n)!r} %")
 
 
 if __name__ == "__main__":

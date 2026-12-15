@@ -1,0 +1,729 @@
+{
+ "ruling": "owner: 084 accepted as a recomputation; cells marked 'recomputed (committed script)'",
+ "script": [
+  {
+   "path": "illumination_edge/report_assets/isd084_diag.py",
+   "commit": "b1e375d",
+   "blob": "522ff04c5b5f188051b11a70aec791ebda79c400",
+   "sha256": "037736e552b5f63de7aac3f731d4930fc055119056d26247c64484a3919bb03c",
+   "last_change": "b1e375d 2026-12-14 14:51:33 -0800"
+  },
+  {
+   "path": "illumination_edge/report_assets/ra_common.py",
+   "commit": "b1e375d",
+   "blob": "9e81456b4a01ee17482a6a5055957dd52adc4de0",
+   "sha256": "4ed01975dd740626153a8e14e05b2985d7bfd9db7f4cf55aa4700799982cdbf2",
+   "last_change": "4f651ec 2026-12-12 20:23:51 -0800"
+  }
+ ],
+ "runner": {
+  "path": "scripts/report_tables/S_isd084_commit.py",
+  "sha256": "c9ccbe18b8ed7518369f2305d928fee97b6448b4aaa3e4df72ebdc39c165ff5b"
+ },
+ "run_at": "2026-12-15T09:36:40-08:00",
+ "python": "3.11.17",
+ "outputs": [
+  {
+   "file": "README.md",
+   "recomputed_sha256": "b30c8a874effac7f56c95c875d8eb6521c49385cbfc5af7c2fde4f80bab65cf6",
+   "original_path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/isd084/README.md",
+   "original_sha256": "b30c8a874effac7f56c95c875d8eb6521c49385cbfc5af7c2fde4f80bab65cf6",
+   "original_mtime": "2026-12-14T14:51:22-08:00",
+   "identical": true
+  },
+  {
+   "file": "numbers.json",
+   "recomputed_sha256": "e1e4bd15017691ebbaae9df2f37e0929a31c02a5445b64fcf1ea4efa8bd1155f",
+   "original_path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/isd084/numbers.json",
+   "original_sha256": "e1e4bd15017691ebbaae9df2f37e0929a31c02a5445b64fcf1ea4efa8bd1155f",
+   "original_mtime": "2026-12-14T14:51:22-08:00",
+   "identical": true
+  },
+  {
+   "file": "pairs.csv",
+   "recomputed_sha256": "18ff414ec75288bda027836ef20d26666a0f976be9d9ca6cf26daa041cfbb93c",
+   "original_path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/isd084/pairs.csv",
+   "original_sha256": "18ff414ec75288bda027836ef20d26666a0f976be9d9ca6cf26daa041cfbb93c",
+   "original_mtime": "2026-12-14T14:51:22-08:00",
+   "identical": true
+  }
+ ],
+ "inputs": {
+  "shared": [
+   {
+    "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/eval/stage6/results.json",
+    "role": "Stage 6 (validation) results: val image list; SHA-256 recorded in DECISIONS 87f7ae3 (prefix 0cbee1117ae97fe52dc5)",
+    "sha256": "0cbee1117ae97fe52dc580f03c756e9a204b07e588ca66cc9525e36bef55a41e"
+   },
+   {
+    "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/eval/stage6/rows.json",
+    "role": "validation per-pair rows: eligible / fail at tau 0.30 for configuration 3 (cfg3.batch20k), soft step + confidence (final.d_long), discrete + confidence (info.c_long); SHA-256 recorded in DECISIONS 87f7ae3 (prefix ad5f1244ab888099d93d)",
+    "sha256": "ad5f1244ab888099d93d7eb7f3ba170129a832a141b0cc9e2131855fe211a448"
+   },
+   {
+    "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/val_pairs/pairs_full.json",
+    "role": "evaluator re-grade, stored patch medians PA_I / PB_I (gate); SHA-256 recorded in DECISIONS df8e584 (report-assets)",
+    "sha256": "6b9f597bce3c80c618a419d1e846260103b9b76bb325c440e2cdec48f0def153"
+   }
+  ],
+  "per_image": {
+   "acharya_mrudula_039": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/acharya_mrudula_039/images/acharya_mrudula_039.tif",
+     "sha256": "2ef8aa12e92681611c00e31ff1a561f32f3866fe3459fcdf343f3b3994537a6a",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/acharya_mrudula_039/acharya_mrudula_039_optimum.json",
+     "sha256": "d8f1447e9e706f2fa4fcb0cb23961eacf6c5f22654461dd4bfb62ae1f3aff5fe",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/acharya_mrudula_039/bundle/acharya_mrudula_039.npz",
+     "sha256": "21e70b5c0bb64141c6daaf6ade44fd80560fb9cbd635369d1c7388d65c4a5548",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/acharya_mrudula_039/acharya_mrudula_039_optimum.npz",
+     "sha256": "fae8ede13e319a7919c5c69f62061b6a4eb5869aaab76a4d0662079c073eab37",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/acharya_mrudula_039.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "f3c54325e458323078bbffbffd0e9812ad1427f3",
+     "sha256": "ca3096e24a577c68236e0113c11925bcc69704e8190772266856826160ea0756",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "acharya_mrudula_079": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/acharya_mrudula_079/images/acharya_mrudula_079.tif",
+     "sha256": "9dd40e43a4625818a217a7373e76a33b6f9e24794042c7332a98d0e0570c240f",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/acharya_mrudula_079/acharya_mrudula_079_optimum.json",
+     "sha256": "9d4a46182797b4cc0901d17515cc87a91fe2d74454392dd36a6a88ce6e993dc7",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/acharya_mrudula_079/bundle/acharya_mrudula_079.npz",
+     "sha256": "8f7501fa320a86e787ccc543156127054ee6a127d58f668eeeb45f2165d9f15f",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/acharya_mrudula_079/acharya_mrudula_079_optimum.npz",
+     "sha256": "af5847b206f10df1ff4b7d5915afb10a12916f8bb5378eba4a10afc59ae207dd",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/acharya_mrudula_079.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "54574ffd3ad785a9bc088c65fa2c0f43473431fa",
+     "sha256": "c1cd9a33c371d05563d5ec59a632a6daabc54b3e08612233d807ab6dc2098276",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "acharya_mrudula_094": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/acharya_mrudula_094/images/acharya_mrudula_094.tif",
+     "sha256": "f1e5fad0558d03a67d958fc71e3bad417c913e69c5c1271af6f713876d615023",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/acharya_mrudula_094/acharya_mrudula_094_optimum.json",
+     "sha256": "34ba0c72959b50b4e0f3f2926b8fc34dfd001f02e10819852fe75818f5d4118b",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/acharya_mrudula_094/bundle/acharya_mrudula_094.npz",
+     "sha256": "0b598e2535831ec99ff0d219179992c4a94ec137a9349c70e76db88cdbe78e9d",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/acharya_mrudula_094/acharya_mrudula_094_optimum.npz",
+     "sha256": "4684e717b7198e1ac51bf7bf6db93f7a15630f22568b80b3308d1d85f5799acf",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/acharya_mrudula_094.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "b2354ffce5fa9c4547e0b7c6262546edf05a3b6d",
+     "sha256": "bbe504396670455d31a4be07a427330dd6f77f6014cc3d8c71a7b257cf577c70",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "adke_neel_026": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/adke_neel_026/images/adke_neel_026.tif",
+     "sha256": "28e34d1851734e2e6fb0226179f57fe91426407352161e36ff8ec04a963305d4",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/adke_neel_026/adke_neel_026_optimum.json",
+     "sha256": "a9595dfc8ed8e793610096e4e42ea429636ed022ab00e5aaa1ad2e303db2d18a",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/adke_neel_026/bundle/adke_neel_026.npz",
+     "sha256": "08329467a0e1038599a1b2de3e7da4914fe951ac28cbd6da4120dd3a5545de32",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/adke_neel_026/adke_neel_026_optimum.npz",
+     "sha256": "fe27614df105b2a593d27de55227cdcd6953021da76f13f3bc2124536feae7c6",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/adke_neel_026.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "195361ee951b44bcfcf47a02b57f378e238fa4e5",
+     "sha256": "ca6468366a67356a24d5c37fe10cc096695b8e31a25adc755a74663bc7e81c19",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "adke_neel_074": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/adke_neel_074/images/adke_neel_074.tif",
+     "sha256": "c8502c6636de82e7422fc67ed64f6e73c5b3fadb84e34d7d7f98596c7f406741",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/adke_neel_074/adke_neel_074_optimum.json",
+     "sha256": "d21a491591de17d286aa5ecce33218404163b83e1a03a46e2eb8ec1e7ef3f3ac",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/adke_neel_074/bundle/adke_neel_074.npz",
+     "sha256": "e261c7a52c757299a447302afdeb7b5c339275a4501ed1e8d8cf48582379649f",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/adke_neel_074/adke_neel_074_optimum.npz",
+     "sha256": "cd093ae7b7dfa487ffd619331141d9cadfef675198df515e3bb4b15de6575c06",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/adke_neel_074.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "d4404c589c5baf331b64b23ccf5ea4f9c2667cd8",
+     "sha256": "efd88738099b76c595627e3305c3a7eb685fe794e70fcce09d5754ba7b807e43",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "adke_neel_083": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/adke_neel_083/images/adke_neel_083.tif",
+     "sha256": "92a478ee4959b35ced6646b28c3fc0324b8d406f6a227c4f0d0a6096f818e65f",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/adke_neel_083/adke_neel_083_optimum.json",
+     "sha256": "717b6fcd8d4b40f1565b8b6b882e248037ac8f3f9433e73109b8f2164bb1d598",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/adke_neel_083/bundle/adke_neel_083.npz",
+     "sha256": "90cfea04adb93b8d43eb7b3ab7f0d3704d919486d5469b373c3c66cc7b865821",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/adke_neel_083/adke_neel_083_optimum.npz",
+     "sha256": "243c27a83ff8819a0d32fced6a05c5f6bb36116b9b58175cfca6d36c0962d9c4",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/adke_neel_083.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "a92639a16188fb776813e3cbddd78a1693b2c823",
+     "sha256": "917f8b4c82b386a1a9f3c9a17cfdd7104a21d750a1289cb8f43177f74de2a312",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "amir_adnan_023": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/amir_adnan_023/images/amir_adnan_023.tif",
+     "sha256": "a16a5043104d56ccb94c3630f7c7caeb89c615f32c908bb01daf7769756d4224",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/amir_adnan_023/amir_adnan_023_optimum.json",
+     "sha256": "b7d5f9048ba6178bce0508d3d7ab703278a8d615d99a5394c7d2f6aca12377ba",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/amir_adnan_023/bundle/amir_adnan_023.npz",
+     "sha256": "6e63ebf220c5d7f355a87552240fb124627d1922d8d7d98f012325cf10a8abf8",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/amir_adnan_023/amir_adnan_023_optimum.npz",
+     "sha256": "6771e87a5bf321602a84544e619bdf56494c1418470dd274c077378ec83e9074",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/amir_adnan_023.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "36a5dd9c768e0cbba9cdecb212c15ba01db08e04",
+     "sha256": "73fff8d0a1776277f758e4e5836922a5edf7d46223fd2395454869a9dd7aebd6",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "amir_adnan_037": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/amir_adnan_037/images/amir_adnan_037.tif",
+     "sha256": "818901041e103140fe1669c444a117041ceb9fa8fcf2a656abc4ab70fac6c7cd",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/amir_adnan_037/amir_adnan_037_optimum.json",
+     "sha256": "a47e1e1502403a7a178c9ab1e7395698b76289a1628dcc8feb310e0811bc1f0e",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/amir_adnan_037/bundle/amir_adnan_037.npz",
+     "sha256": "ca7c65dd1bb607fdea65b7facec73abac671d6f7d38a4c5cfdc205c99dd6753e",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/amir_adnan_037/amir_adnan_037_optimum.npz",
+     "sha256": "74d2828ffb5a985f3bb6ef99bc0c6ba5c98ccec0f52d7def3a75edf9aeeb33d5",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/amir_adnan_037.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "1285cf03e2996b33b761d53a7ed9740d3bb339da",
+     "sha256": "8c23f7a8c2ab124cdc72e4dc0c4353c84303c68b33b9573246480255e1062005",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "baskar_akilan_004": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/baskar_akilan_004/images/baskar_akilan_004.tif",
+     "sha256": "3864a0e932fed8b6896e25a2a9b532ed55cdf790f8acd3e15213665f8a3d5ea7",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/baskar_akilan_004/baskar_akilan_004_optimum.json",
+     "sha256": "e986defc7b8826fbd6a77bbf6e83b088934dec83fb3da60468a7c632433efdaa",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/baskar_akilan_004/bundle/baskar_akilan_004.npz",
+     "sha256": "5e8f68fb1989a4590809a568b5906633c0e900ae467c5743da6c2c26b57d1b07",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/baskar_akilan_004/baskar_akilan_004_optimum.npz",
+     "sha256": "6167faba80b4c018c9eb44010031e39438e719c2006a8dee0866dda813537eef",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/baskar_akilan_004.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "506e551a139f01c9fa4cae0c6631f32ed8ff27a4",
+     "sha256": "e441f2c5a64726baf00f236692f88f601ab8e5705887695141e7b1d6c64778c5",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "baskar_akilan_005": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/baskar_akilan_005/images/baskar_akilan_005.tif",
+     "sha256": "15a27e6978ad66a2337351a800d3d21002a1d3c29767265eee7ec005566d391f",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/baskar_akilan_005/baskar_akilan_005_optimum.json",
+     "sha256": "0a694c6a04ead4d00a492692d5a537d00c452a42ae09a4b5fb86f14b6d87b39f",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/baskar_akilan_005/bundle/baskar_akilan_005.npz",
+     "sha256": "9230152ec4de3970e6595a73bc1556bf79ab505b73530732bb1839e27eea11ce",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/baskar_akilan_005/baskar_akilan_005_optimum.npz",
+     "sha256": "a0a3ecce691e344483bfcd8d5259444e9f46924bed74364bfc6d1a15ce0ef36d",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/baskar_akilan_005.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "e70ce5a60c39e1523e448017e290b0b0437949de",
+     "sha256": "bbbd44d48da9c24aaca6a056039d8611adbd0de9cac11dd422efc7c181ab5c73",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "baskar_akilan_056": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/baskar_akilan_056/images/baskar_akilan_056.tif",
+     "sha256": "9f77a88a8886f052aeb86c673653a9ae57a09d8df87fb1ce4d9494da68503eb5",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/baskar_akilan_056/baskar_akilan_056_optimum.json",
+     "sha256": "9de39f4e68aaedd82cfecc681958f7c34c01c215a0dfce201c2f8da78e632c8c",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/baskar_akilan_056/bundle/baskar_akilan_056.npz",
+     "sha256": "aebe6e734921dec0af93c05df1a2d3ea190a1ff9cbeb0e377fbee2f8f73fa8ba",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/baskar_akilan_056/baskar_akilan_056_optimum.npz",
+     "sha256": "830ed09edeb048d215b02f69bfc4c1737408b33cf31095f976184ec765a164e3",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/baskar_akilan_056.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "1372f12ea0fa1806ad014cd0c2633851c3bcbf9c",
+     "sha256": "43864d72142598255cefcecd47b1812a44615627d6e1688058ea00d9bfa32051",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "baskar_akilan_072": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/baskar_akilan_072/images/baskar_akilan_072.tif",
+     "sha256": "887ad18a5ca716696ae9dea3e4f867b6790777464691f91c2b23a494e96f5a5b",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/baskar_akilan_072/baskar_akilan_072_optimum.json",
+     "sha256": "608b8ed63cb0a04d9d440d38edf95f09c9d2fddc3c7963d6ed716e40a02dc2b9",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/baskar_akilan_072/bundle/baskar_akilan_072.npz",
+     "sha256": "658c948c3cad4476365f212ea99bec6cae6b8dcbbd15410b074a9580cc5b46dc",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/baskar_akilan_072/baskar_akilan_072_optimum.npz",
+     "sha256": "588ffdc582c8bd64f106610b497e15e8494dbcdfc83a0d0bd05bee725cff3c40",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/baskar_akilan_072.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "456bebb0303167135fba96413a2930f879b2ab19",
+     "sha256": "88313904eec0188b8dfe5f6825bdbf54b1c1b1938baf5ca4ce36fdf7e0290e96",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "gade_surabhi_008": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/gade_surabhi_008/images/gade_surabhi_008.tif",
+     "sha256": "2b67559ddae5988defca7c4a6f3fd2a8e8c1c294860e72adc51f96df64d8cd6c",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/gade_surabhi_008/gade_surabhi_008_optimum.json",
+     "sha256": "980b7bfd97509c5a310cb3ad9e388cb42e49ba45555db2e0c492905cf5f502e7",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/gade_surabhi_008/bundle/gade_surabhi_008.npz",
+     "sha256": "61c58f6db89eb03f49ef8cdcf80c86e90d90ee704d8f7a614a33c3de1249b226",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/gade_surabhi_008/gade_surabhi_008_optimum.npz",
+     "sha256": "9fdc1dcf93fcc659a90edf2919ebc4c6a4f992611584ed902e3dbcb53c073412",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/gade_surabhi_008.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "5ca994dd74ef0575fbc7d6e253293d112e729e3e",
+     "sha256": "bb157d7dd20b2298a86692c50076dfb69af7797ad7052d467d163a89794db7e5",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "gade_surabhi_013": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/gade_surabhi_013/images/gade_surabhi_013.tif",
+     "sha256": "6c7b2c9a8d12c9c1bed4e9373e06452c26b352f9f1614b58fc7dcaa77c998543",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/gade_surabhi_013/gade_surabhi_013_optimum.json",
+     "sha256": "6eb4ce9e3b6a822014c28ea2f749234b75a15df33c82003d4f1544fdefb894b6",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/gade_surabhi_013/bundle/gade_surabhi_013.npz",
+     "sha256": "f5b579efff5a053d2a7c1ddb0ef34557e88b214edd273b7f6098882dbd614922",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/gade_surabhi_013/gade_surabhi_013_optimum.npz",
+     "sha256": "1b6a25ac2b1b741206e413e407153df8433d0c526a4b2d6d993a8b8852cc3f89",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/gade_surabhi_013.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "025ef45b4a6b402d48d6afecbae0179d3da8fabb",
+     "sha256": "9fcc1a441b043b0910c23d5d25dedafb41c91bc0a27c0003c0f353af0779d885",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "gade_surabhi_046": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/gade_surabhi_046/images/gade_surabhi_046.tif",
+     "sha256": "18346ea61c43ea73de8164ad9e4ed86b3f2274fff5316951bbd4e825aa2badeb",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/gade_surabhi_046/gade_surabhi_046_optimum.json",
+     "sha256": "3711973b82c1231de8f7d4522380c99985fedfd4cdad50e9740419d0bb768597",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/gade_surabhi_046/bundle/gade_surabhi_046.npz",
+     "sha256": "a33890a6fbfc588269f84174174e0fde07c81111c49b25694984b960a3c82c55",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/gade_surabhi_046/gade_surabhi_046_optimum.npz",
+     "sha256": "0fee1a6c239bb820ab8157166037808e70cc5cd111096cead5d3a246ab06066c",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/gade_surabhi_046.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "8852efc3c7196b35524a458c7b998bfad7f4b453",
+     "sha256": "68f7b38517134bcd4b1bc16866e3c6bfac711e2ffea41119204bfc339cdd158a",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "taiwei_cui_084": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/taiwei_cui_084/images/taiwei_cui_084.tif",
+     "sha256": "02d7bf3ad19ccb2d0e700042d1f4b55efb945ab730ffbca7a2bb3a3c2cb00edb",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/taiwei_cui_084/taiwei_cui_084_optimum.json",
+     "sha256": "953706a17c78bb8737765e3e986a107866923f483f68bdb7202d61840b0f157d",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/taiwei_cui_084/bundle/taiwei_cui_084.npz",
+     "sha256": "5c5de6c79774738d230ced32120922e60665e08e2371a0b129eb4a5b3274bb73",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/taiwei_cui_084/taiwei_cui_084_optimum.npz",
+     "sha256": "89fb425d9f26aafc5dd86445f15530492fde264591438d68582a5c964437a720",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/taiwei_cui_084.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "02c0d15535ca3a22c6533c687931baa3b3c7ac44",
+     "sha256": "45f6e3fb6b182d8d1d5e379cb759d9c87bf99aa943fccaad39ead709d42b5a23",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "visaria_keval_017": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/visaria_keval_017/images/visaria_keval_017.tif",
+     "sha256": "25e41133f02f1805f8154a6bfdc21e6cf1af306a80ef95589a5b8f865c828f3c",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/visaria_keval_017/visaria_keval_017_optimum.json",
+     "sha256": "a0369b9e1c76394ad72ea9084177b2d560f93b495be387ed492fe33465eb71f1",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/visaria_keval_017/bundle/visaria_keval_017.npz",
+     "sha256": "2c97f47cbd72a03d633ddf03fe89d7579fa9e13730add295791929ab9b4002b5",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/visaria_keval_017/visaria_keval_017_optimum.npz",
+     "sha256": "7390c3502dba5dee2035f566d55cba616967bf21de74d55874631c4d8d06888b",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/visaria_keval_017.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "1a82ede7a9f078f109298b1d60e3fa740e8697da",
+     "sha256": "2c3add3237cb69d9db69303a3620855bbbbb1c05aac4aeda64ec4da81b4e3d46",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "visaria_keval_036": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/visaria_keval_036/images/visaria_keval_036.tif",
+     "sha256": "dd81564c494b97ad2673e15ba856d7074096b46627a2f049caef6780e559d4af",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/visaria_keval_036/visaria_keval_036_optimum.json",
+     "sha256": "6fcc9b466cb31597dd11b43ee7d86a8dd4238df1f757347f65d74a8484b6f3a0",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/visaria_keval_036/bundle/visaria_keval_036.npz",
+     "sha256": "4ab2be04669cb9789632672d51cf20b0f3e7ad89617eb07694864ab3b64eee48",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/visaria_keval_036/visaria_keval_036_optimum.npz",
+     "sha256": "47e67e11502ffc2564193a27a0369479403daa3e88a88899b4f3b9555310ef1d",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/visaria_keval_036.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "68a2ddd6cb214330931baeb32533575ba0a6702a",
+     "sha256": "5fef7c52ec3480f29273d5a1a972a7712ef496eb33c21f1a3c956de5b380cafa",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "visaria_keval_069": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/visaria_keval_069/images/visaria_keval_069.tif",
+     "sha256": "4b684073cfa946c0c182d19d3a994e9899cf6e4ad3cb489c7a6c6f359180091b",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/visaria_keval_069/visaria_keval_069_optimum.json",
+     "sha256": "0a103566bf22965bb9b9b78275458ad0d3429a03064e2480909ebd120ae41811",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/visaria_keval_069/bundle/visaria_keval_069.npz",
+     "sha256": "041620e553508f4c637ed05069963a511e0eaea80ceec842bf81e85db347f732",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/visaria_keval_069/visaria_keval_069_optimum.npz",
+     "sha256": "0f3b46192de8b4d8efb03a59de88836d5997d9def088d9df38c88c89e1695bee",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/visaria_keval_069.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "db5f610b75208ec99eeabf196269372f775a2703",
+     "sha256": "6a08a9e033b971c3252835b15a93f5986b9b1e9e944911f5bea5ea7594f2720b",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   },
+   "visaria_keval_074": {
+    "raw_image": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/e2e_cfg3/visaria_keval_074/images/visaria_keval_074.tif",
+     "sha256": "a77f93c24eed903b7f87c550609179c8317bf027ab64cd4f8c4612ca2e6989ec",
+     "role": "canonical 16-bit image (path taken from the soft step + confidence optimum.json inputs.image)"
+    },
+    "image_path_pointer": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/runs/d_soft_conf.g_none.r_frozen/visaria_keval_074/visaria_keval_074_optimum.json",
+     "sha256": "da39fe9fb893eb7ff79d40aec624d067e39a345566e8086fcd15b36a68d4db20",
+     "role": "read for inputs.image only"
+    },
+    "isd_map": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/visaria_keval_074/bundle/visaria_keval_074.npz",
+     "sha256": "e826a14da7b1ef5b74f59abff46200e123981f0af60b177e70eee0b45b589bff",
+     "role": "configuration 3 batch bundle; key isd = the ISD map"
+    },
+    "cfg3_solve": {
+     "path": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/training/outputs/phase7m/M/batch_cfg3/visaria_keval_074/visaria_keval_074_optimum.npz",
+     "sha256": "42fba69092efd752f1f57fcb85c43efd39933eff49c57a4b93ed8ca1cd27a88a",
+     "role": "configuration 3 20k batch solve (cfg3.batch20k in Stage 6 results.json); NOT read by the diagnostic: it enters only through rows.json's fail flags"
+    },
+    "pair_file": {
+     "path": "annotations-v1.1:metrics/annotations/visaria_keval_074.json",
+     "tag_commit": "90e30b7dc38a5106c6de7247bc02cd3c161af401",
+     "blob": "45810c57b05b4a3cbdbcc1bf85b89296510c700d",
+     "sha256": "bd65f697a39d76e7c2332cb638ed2ccafb144269d68d352743f5b80385d3c2ac",
+     "role": "annotated pairs (type i, lit_end, patch centres and radii)"
+    }
+   }
+  }
+ },
+ "group_failures": [
+  {
+   "group": "the line (upper rail line)",
+   "pairs": 51,
+   "eligible": 51,
+   "fail_cfg3": 48,
+   "fail_c": 51,
+   "fail_d": 51
+  },
+  {
+   "group": "blue wall (lower rail band + wall cast shadow)",
+   "pairs": 39,
+   "eligible": 39,
+   "fail_cfg3": 7,
+   "fail_c": 12,
+   "fail_d": 16
+  },
+  {
+   "group": "lower rail band (part of the wall)",
+   "pairs": 33,
+   "eligible": 33,
+   "fail_cfg3": 6,
+   "fail_c": 7,
+   "fail_d": 11
+  },
+  {
+   "group": "wall cast shadow (part of the wall)",
+   "pairs": 6,
+   "eligible": 6,
+   "fail_cfg3": 1,
+   "fail_c": 5,
+   "fail_d": 5
+  },
+  {
+   "group": "stone stairs (steps)",
+   "pairs": 7,
+   "eligible": 7,
+   "fail_cfg3": 0,
+   "fail_c": 0,
+   "fail_d": 0
+  },
+  {
+   "group": "all shadow pairs on 084",
+   "pairs": 97,
+   "eligible": 97,
+   "fail_cfg3": 55,
+   "fail_c": 63,
+   "fail_d": 67
+  }
+ ],
+ "checks": [
+  {
+   "check": "line failures equal numbers.json line_failures",
+   "ok": true
+  },
+  {
+   "check": "084 total failing, configuration 3: 55 == df8e584 121 - 66",
+   "ok": true
+  },
+  {
+   "check": "084 total failing, discrete + confidence: 63 == df8e584 137 - 74",
+   "ok": true
+  },
+  {
+   "check": "084 total failing, soft step + confidence: 67 == df8e584 159 - 92",
+   "ok": true
+  },
+  {
+   "check": "084 eligible shadow pairs 97 (d807f41 / df8e584: 563 - 466)",
+   "ok": true
+  }
+ ],
+ "notes": [
+  "The diagnostic was run unchanged; only DEST was redirected and its Part bookkeeping write disabled.",
+  "README.md names the script path codebase-report/illumination_edge/report_assets/isd084_diag.py as text; it is byte-identical to the original.",
+  "Failures use tau 0.30 eligibility and fail flags from Stage 6 (validation) rows.json, as stored in pairs.csv."
+ ]
+}
