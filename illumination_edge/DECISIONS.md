@@ -13101,3 +13101,77 @@ confirmation.
   - depth.md 5ef4e450b1b83c09f60e4ebbec1befe8c120bdca36fc33a2703c4aace0c596c0
   - depth.json dda7d9ddc1305ddc6ce7d0e129ac80a6390df62e5cfc9636a0e857ddecf52a58
 - Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks as region bounds, steps 1–2: SAM 3 masks, Grounding DINO + SAM 2.1 fallback, mask check, one manual exclusion (owner; INFORMATION ONLY; val; read-only on stored results; no solves in this entry; branch report-assets)
+
+- **Environment:** a separate uv venv, ~/.venvs/objmask (Python 3.12, torch 2.14.1+cu130, torchvision 0.29.1,
+  transformers 5.5.4, numpy, scipy, pillow, opencv-python-headless, tifffile). No pipeline environment was changed.
+- **SAM 3 (used for step 3):**
+  - **Model:** facebook/sam3, revision 3c879f39826c281e95690f02c7821c4de09afae7.
+  - **Licence:** the custom SAM License (Hugging Face tag license:other), accepted by the owner in the access
+    application.
+  - **Access timeline:** the repo is gated with manual approval. At first this token was refused (403 GatedRepoError)
+    and the fallback below was run. The owner applied; a poll (HfApi.auth_check every 10 min) saw the access granted at
+    2026-12-15 00:31, and SAM 3 was then run.
+  - **How it ran:** transformers Sam3Model / Sam3Processor, one text prompt at a time; instances with score ≥ 0.25 are
+    kept, so the {0.3, 0.5} grid can be applied afterwards; mask threshold 0.5.
+  - **Instances:** 163 at ≥ 0.25, 136 at ≥ 0.3, 81 at ≥ 0.5.
+- **Fallback (run first, kept for comparison):** Grounding DINO boxes (IDEA-Research/grounding-dino-base, revision
+  12bdfa3120f3e7ec7b434d90674b3396eccf88eb, Apache-2.0) plus SAM 2.1 masks (facebook/sam2.1-hiera-large, revision
+  665f8e2ad61cf5f53d65644ff27c8ee525124610, Apache-2.0).
+  - Settings: box and text thresholds 0.25; per-label NMS at IoU 0.5; one box prompt per instance.
+  - Instances: 78 at ≥ 0.25, 70 at ≥ 0.3, 22 at ≥ 0.5.
+  - The first run stopped on adke_neel_026, where transformers returns [''] labels for zero detections; it was fixed
+    and resumed.
+- **Common settings:**
+  - Script: illumination_edge/report_assets/objmask_masks.py.
+  - Images: the 19 decision-scope val images (stage6 val_without_084), at full resolution.
+  - Input: linear / p99.5, clipped, gamma 1/2.2, uint8.
+  - Prompts: car, truck, van, trash can, fire hydrant, person, bicycle, motorcycle, bench.
+  - Images with no instance at all: SAM 3 7 (026, 074, 083, 023, 005, 056, 072); fallback 7 (026, 074, 083, 023, 004,
+    056, 072).
+- **Mask check:** illumination_edge/report_assets/objmask_check.py. Per threshold: (a) IoU of each A4 polygon with its
+  best instance; (b) the 82 shared-region crossings, recomputed with mt_anchor_depth.py's code (count asserted), cut
+  when ≥ half of their outline pixels lie within 2 px of a mask boundary; (c) mask area outside the polygon, and a crop
+  sheet.
+  - **SAM 3 at ≥ 0.3** (best IoU; area outside):
+    - Red car 0.82; 0.03.
+    - Hydrant 0.76; 0.04.
+    - Blue car 0.83; 0.01.
+    - Silver car 0.69; 0.10.
+    - Orange object 0.65; 0.15 (trash can 0.44, none at 0.5).
+    - Dark grey car 0.95; 0.02.
+    - Dark bin 0.91; 0.03.
+    - The gade_surabhi_013 parts 0.31 / 0.26 / 0.08: the polygons are car parts; the masks cover 90–100 % of them.
+  - **Crossings cut, ≥ half / any pixel (best-matching mask):** SAM 3 34 / 62 (≥ 0.3), 32 / 53 (≥ 0.5); fallback
+    31 / 55 and 25 / 47.
+- **Manual exclusion (owner, 2026-12-15, after visual inspection of the crop sheet):** SAM 3 instance 2 on
+  acharya_mrudula_094 is excluded from the step 3 region splits.
+  - The instance: label "person", score 0.6503, 125,819 px, box (279, 284, 569, 1015), mask SHA-256
+    23445d2dc8d03069346999c29b28836c6e89eb54b0c126ccaac943a7b3d4f9ee.
+  - Why: it is the photographer's cast shadow on the wall and pavement, not an object.
+  - Sensitivity: acharya_mrudula_094 is also solved with it kept, in every cell.
+  - The other 094 "person" instances (0: hand, 1: sleeve and leg, 3: sleeve) are the photographer, and are kept.
+  - The fallback's two shadow masks (094 "person" 0.38, baskar_akilan_005 "person" 0.42) are not used.
+- **Other observations** (no action):
+  - The 037 silver car mask reaches a bollard (both backends).
+  - The 013 white car mask (SAM 3 #1) takes in a thin strip of shaded ground under the sill.
+  - SAM 3 finds 16 "car" instances through a window screen on gade_surabhi_046 (up to 0.79).
+  - Low-score false positives on visaria_keval_017 (0.39) and baskar_akilan_004 (0.34–0.44).
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/; masks and checks copied to
+  illumination_edge/report_assets/objmask/; crop sheets and logs not committed), SHA-256:
+  - masks/sam3/record.json 8090b4c7d0cf46227f001052a3c337c54ea83d3ba80c0561a6565c395d87c92f
+  - masks/sam3/*.npz, concatenated in name order: ef30bc636ac07bd9488b8bb86f3f1c6c28fee2bc2df41161a46fb25d93300e75
+  - masks/gdino_sam2/record.json 05be8c8917ab7a3dcfe4a47dc1b2d67f2dd79bc6913efef77ccd16a3858be479 (its seconds field
+    counts the resumed run only)
+  - masks/gdino_sam2/*.npz, concatenated in name order:
+    af3b18e757553d50cb23591f9591c1a6f64953ae6fd317e04bfe18d8e6a9c4a3
+  - check/sam3/check.md cf5b7ccc9e0e3984e2aad2b64fc342ee9eb7325c7c1231a54de5f9dd82a8ed73
+  - check/sam3/check.json c3b45bfcff24ed1fc0688a9a749e475e16ed3fe67eb95b48b5b7e37c2c280398
+  - check/sam3/sheet.png 0f43900b92acaa23c0ba9595995390e94d11f54e6fc6e08e0b55e4cfb2aeae6b
+  - check/gdino_sam2/check.md 4104aee5571c233f20207298834123b8056e95b393f4859095796357722dd2d9
+  - check/gdino_sam2/check.json bec949dca7797fa23bfc2c5a1fe491c1a549de630c82ce8d5ad2d7fceb1dea5a
+  - check/gdino_sam2/sheet.png ff7bdcfe2ee232d2c68cb2c00264d251b419fca4ce447bf567360966d833e388
+  - masks_sam3.log 9d3dc93a0de18f574a9cdc407ea02978663d52b346fc1e01afe001ae0dc86427
+  - masks_gdino_sam2.log d721ad7edb6345901ae0ea387e4f8c84c1fbbba899794cff22939e4f86ef0b6b
+- Val images only; no test-split image or result was read.

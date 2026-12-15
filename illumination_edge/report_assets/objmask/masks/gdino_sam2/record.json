@@ -1,0 +1,184 @@
+{
+ "backend": "gdino_sam2",
+ "settings": {
+  "detector": "IDEA-Research/grounding-dino-base",
+  "segmenter": "facebook/sam2.1-hiera-large",
+  "prompt_text": "car. truck. van. trash can. fire hydrant. person. bicycle. motorcycle. bench.",
+  "box_threshold": 0.25,
+  "text_threshold": 0.25,
+  "nms_iou": 0.5
+ },
+ "prompts": [
+  "car",
+  "truck",
+  "van",
+  "trash can",
+  "fire hydrant",
+  "person",
+  "bicycle",
+  "motorcycle",
+  "bench"
+ ],
+ "revisions": {
+  "IDEA-Research/grounding-dino-base": "12bdfa3120f3e7ec7b434d90674b3396eccf88eb",
+  "facebook/sam2.1-hiera-large": "665f8e2ad61cf5f53d65644ff27c8ee525124610"
+ },
+ "stems": [
+  "acharya_mrudula_039",
+  "acharya_mrudula_079",
+  "acharya_mrudula_094",
+  "adke_neel_026",
+  "adke_neel_074",
+  "adke_neel_083",
+  "amir_adnan_023",
+  "amir_adnan_037",
+  "baskar_akilan_004",
+  "baskar_akilan_005",
+  "baskar_akilan_056",
+  "baskar_akilan_072",
+  "gade_surabhi_008",
+  "gade_surabhi_013",
+  "gade_surabhi_046",
+  "visaria_keval_017",
+  "visaria_keval_036",
+  "visaria_keval_069",
+  "visaria_keval_074"
+ ],
+ "counts": {
+  "adke_neel_026": {
+   "n": 0,
+   "n_ge_0_3": 0,
+   "n_ge_0_5": 0,
+   "labels": []
+  },
+  "adke_neel_074": {
+   "n": 0,
+   "n_ge_0_3": 0,
+   "n_ge_0_5": 0,
+   "labels": []
+  },
+  "adke_neel_083": {
+   "n": 0,
+   "n_ge_0_3": 0,
+   "n_ge_0_5": 0,
+   "labels": []
+  },
+  "amir_adnan_023": {
+   "n": 0,
+   "n_ge_0_3": 0,
+   "n_ge_0_5": 0,
+   "labels": []
+  },
+  "amir_adnan_037": {
+   "n": 20,
+   "n_ge_0_3": 18,
+   "n_ge_0_5": 7,
+   "labels": [
+    "car",
+    "car van",
+    "fire hydrant",
+    "person",
+    "truck"
+   ]
+  },
+  "baskar_akilan_004": {
+   "n": 0,
+   "n_ge_0_3": 0,
+   "n_ge_0_5": 0,
+   "labels": []
+  },
+  "baskar_akilan_005": {
+   "n": 1,
+   "n_ge_0_3": 1,
+   "n_ge_0_5": 0,
+   "labels": [
+    "person"
+   ]
+  },
+  "baskar_akilan_056": {
+   "n": 0,
+   "n_ge_0_3": 0,
+   "n_ge_0_5": 0,
+   "labels": []
+  },
+  "baskar_akilan_072": {
+   "n": 1,
+   "n_ge_0_3": 0,
+   "n_ge_0_5": 0,
+   "labels": [
+    "car"
+   ]
+  },
+  "gade_surabhi_008": {
+   "n": 11,
+   "n_ge_0_3": 8,
+   "n_ge_0_5": 3,
+   "labels": [
+    "car",
+    "fire hydrant",
+    "person",
+    "trash",
+    "truck"
+   ]
+  },
+  "gade_surabhi_013": {
+   "n": 11,
+   "n_ge_0_3": 11,
+   "n_ge_0_5": 1,
+   "labels": [
+    "car",
+    "car van",
+    "truck"
+   ]
+  },
+  "gade_surabhi_046": {
+   "n": 9,
+   "n_ge_0_3": 5,
+   "n_ge_0_5": 0,
+   "labels": [
+    "car"
+   ]
+  },
+  "visaria_keval_017": {
+   "n": 1,
+   "n_ge_0_3": 1,
+   "n_ge_0_5": 1,
+   "labels": [
+    "person"
+   ]
+  },
+  "visaria_keval_036": {
+   "n": 8,
+   "n_ge_0_3": 7,
+   "n_ge_0_5": 1,
+   "labels": [
+    "bench",
+    "fire hydrant",
+    "person"
+   ]
+  },
+  "visaria_keval_069": {
+   "n": 15,
+   "n_ge_0_3": 14,
+   "n_ge_0_5": 5,
+   "labels": [
+    "car",
+    "car van",
+    "fire hydrant",
+    "motorcycle",
+    "person",
+    "truck"
+   ]
+  },
+  "visaria_keval_074": {
+   "n": 1,
+   "n_ge_0_3": 1,
+   "n_ge_0_5": 1,
+   "labels": [
+    "person"
+   ]
+  }
+ },
+ "seconds": 17.62465739250183,
+ "input_mapping": "linear / p99.5, clip [0, 1], gamma 1/2.2, uint8"
+}
