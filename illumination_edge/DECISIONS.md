@@ -16884,3 +16884,39 @@ Paired differences [95 % image-bootstrap CI]:
     (c_fcomb: 12 in about 14 min).
   - About 2 h after the val-20 solves (started about 08:40), so about 11:00. Scoring about 10 min. Well inside the 5:00
     PM cutoff.
+
+## 2026-12-15: Amendment: cutoff 8:00 PM Pacific today; test solves may start before the rule re-runs, under the hold; test bundles for every arm that could win; ready/test_fixed.json and ready/test_winner.json replace the single ready/test.json (owner; REGISTRATION, before any further result is scored; amends 9a6d23a and 459d005's hand-off; branch pipeline-study)
+
+- **State when the amendment arrived (13:43):**
+  - All four step arms' solves and continuations were in at 13:35 (ready/step4.json ca0369e0; 80 / 80 each, failed 0).
+  - My scoring script had started. Its train grading (pipeline_eval stage step4_train) was **stopped at 13:43, before it
+    wrote anything.** No step4_train or step4_val result, rows or tables exist, and no step arm has a score.
+  - The one output written before the amendment is eval/step4/pair_relax.json (SHA-256
+    c8c3cb35e1b073b7f5831e7df203aba2424d8699ccc8a68dd6d9b6ac81643ace, 13:36). It is cceil_relax's relaxation readout
+    at the eligible train / val pairs. It is not a score and was not looked at. It is kept as first-pass output.
+  - A first attempt at 13:35 failed on argument parsing, before any grading: a --run-dir path with spaces.
+- **Changed (owner):**
+  - **Cutoff:** 8:00 PM Pacific today, was 5:00 PM. The rule re-runs once all eligible arms are scored, or at 8:00 PM,
+    whichever comes first.
+  - **Test solves may start before the rule re-runs, under the hold:** solves only. No grading, and no test annotation
+    read by anyone until the single registered look.
+    - **Now:** build test bundles, from images only under the split-guard override, for every eligible arm that could
+      win:
+      - c_fuse_q02, c_fcomb_q02, c_fcomb_q05, e_step_r05_k08, c_fuse_q02_step, c_fcomb_q02_step, c_fcomb_q05_step;
+      - plus any other eligible arm with a passing pooled S so far.
+      - Any arm whose test inputs are missing is listed.
+      - **My reading of "passing pooled S so far":** the arms that passed every guard at 01:10 (459d005). Those are
+        c_fuse_q02, c_ceil, c and d + mix. c and d + mix are fixed arms, and c_fuse_q02 is listed above, so this adds
+        c_ceil.
+    - **ready/test_fixed.json:** the arms in every comparison, whatever the winner: configuration 3, d, c, d + mix, and
+      the region candidate with its frozen counterpart (d). Its SHA-256 is recorded in a committed entry.
+  - **At the cutoff:**
+    1. apply the rule;
+    2. write ready/test_winner.json for the final candidate only, if its test solves are not already done;
+    3. run the single registered look (pipeline_eval --test-look, then test_look.py; 6bfc8d8, 81660a2) once all solves
+       exist.
+- **Unchanged:** the arm list (9a6d23a: 17, configuration 3 the reference), the rule, the guards, the test protocol.
+  - The 08:08 reopening stays the final one.
+  - ready/test.json (15ffaf8) stays superseded and is not used.
+- **Next:** the step4 scoring resumes after this commit, as registered in 9a6d23a. Its outputs are written fresh; nothing
+  of the stopped run exists.
