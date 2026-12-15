@@ -16607,6 +16607,11 @@ rule.
     contour session's ceiling_contour outputs and pipeline_study/semseg; nothing newer outside the test stems and this
     flag.
 - **Owner's hold stands:** no test solve runs until the owner releases it. The GPU session is told the flag exists.
+- **Appended: the test weight config** edge_pipeline/configs/pipeline_study_test20/weights/c_fuse_q02.json (SHA-256
+  0c5d7e313b60dca246fa4b89508ecbaa330eb37e0ccd17e992cf1d6eb15e6d26), written by the export step, was left untracked
+  in 677e2ac. It is committed now, beside c's and d's test configs.
+  - Its parameters are identical to the registered configuration (reference block aside).
+  - Its reference names the test weight manifest db461b93….
 
 ## 2026-12-15: Pipeline study, e_step on the 12 screening images: every setting lowers S against e; r0 0.5, k 8 meets the owner's criterion (ΔS vs e −1.37 [−2.57, −0.28], ΔER_i −1.62); val-20 solves proposed, not run (RESULT; exploratory, outside the registered rule; nothing decided here; under 888b9a8 / e7e33bb; branch pipeline-study)
 

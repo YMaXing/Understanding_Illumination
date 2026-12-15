@@ -1,0 +1,58 @@
+{
+ "id": "c_fuse_q02",
+ "arm": "c_fuse",
+ "params": {
+  "relax_rule": "c_cue_fusion",
+  "base_arm": "c_disc_conf",
+  "q": "q02",
+  "threshold": 0.8259191282663745,
+  "model": "gbt",
+  "features": [
+   "relax_c",
+   "cone_deg",
+   "soft",
+   "conf",
+   "step",
+   "alpha",
+   "sam_bp_diff",
+   "sam_bp_pur",
+   "sam_sm_diff",
+   "sam_sm_pur",
+   "tex_D",
+   "tex_abstain",
+   "ceil_call"
+  ],
+  "model_files_sha256": {
+   "fold0": "38060e0066c65487f427181d8a49c6977d783fda49c3a107d5c8b0e1796460cd",
+   "fold1": "15fbcb2edc04a450c97a912cb35b56e82d695c13ca894ae12af1ff89f9bc0a78",
+   "fold2": "24cc0fc29252cf86fb8ff72677584778e640fc8897b96fe7d8ff5ed0719b84f9",
+   "fold3": "70857b37f5da4f472bf24d553f90fdaa69634cf87bee1d0a14e942366771db42",
+   "fold4": "e27792d42de0f1e7566dc9bf09acff6a9439605e7af701abc03e6bbaa5c48883",
+   "all60": "b8f2b918ac59b6116e308cd8f5ea0f694a6ce1becef572a9cc56cc4d1a72f069",
+   "folds": "0e235287ce3c1f690c14eede3239178d31aee8df8ee94dd0d16e57f2ef7bfb7f"
+  },
+  "model_use": "train images: their fold's model (out-of-fold); all other images: all60 (refit on the 60 train images)",
+  "nodes": "k = 7 centres (ceiling contour dense/) with 1 - w_c >= 0.5",
+  "inputs_extra": [
+   "SAM 2.1 caches ../codebase-prep-8a/edge_pipeline/outputs/phase8j/sam_bplus, phase8i/sam",
+   "ceiling contour C mask ../codebase-contour/illumination_edge/outputs/ceiling_contour/masks/C_w40_g0_v0.3_L10",
+   "soft_step_conf/maps s_w0.1",
+   "raw step cbase_p1/step6/inputs/raw",
+   "sobel_base caches (k = 7 v, e_angle)"
+  ],
+  "zero_rule": "R_c = 0 within 5 px of centres with P(material) >= threshold, strictly nearer them than the other centres (exact distances, ties kept)",
+  "code": "illumination_edge/fuse_run.py node_map",
+  "inputs": {
+   "c_disc_conf": {
+    "manifest": "edge_pipeline/outputs/pipeline_study/weights/c_disc_conf/manifest.json",
+    "manifest_sha256": "f67c214a317c5ee13e43bb2b2a83ab918d7bea0d4b6d4d249fd0505df425d4eb"
+   }
+  },
+  "source": "METRICS.md 'Contour on d, round 9' (branch contour-on-d)"
+ },
+ "reference": {
+  "manifest": "edge_pipeline/outputs/test20/weights/c_fuse_q02/manifest.json",
+  "manifest_sha256": "db461b93302b678d432af4c7fc5cd68c4b07439866825c061583eafd1753e309",
+  "note": "test20 manifest (DECISIONS 11b2899 readiness); params identical to the registered configuration"
+ }
+}
