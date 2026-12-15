@@ -2137,3 +2137,187 @@ Notes:
 - derived: #31 (subtraction of committed counts); #37 upper end (26 / 30). No script was needed.
 - The registration column is not filled for this cross-check: every claim is a copy of a committed result, not a new comparison.
 
+
+## Methods facts
+
+Fact-check for report/report_methods.md. Read-only; every quote is verbatim from a committed file at a pinned commit.
+Citation form: `path @ pin` (the commit read), then the date and commit that introduced the quoted text (found with
+`git log -S`), then the line numbers at the pin. DECISIONS.md @ d05f4ac last changed 2026-12-15 (f29d8cd); METRICS.md
+@ d05f4ac last changed 2026-12-14 (3160cd0). Grader code: `<Project>/codebase-pipeline/metrics` is **not tracked** in
+that worktree (it is excluded by `.git/info/exclude` line 8, `/metrics`). The grader files read here (core/patches.py,
+core/pair_metrics.py, core/profiles.py, core/aggregate.py, config.yaml) are byte-identical (SHA-256) to branch
+**metrics-v1 @ 65f8c5c (2026-11-23 16:36)**, and that is the commit cited. Tag annotations-v1.1 = 90e30b7 (2026-11-23
+16:29), an ancestor of 65f8c5c; between the two only config.yaml's `annotations_freeze.tag` line changed (annotations-v1
+→ annotations-v1.1). "a·n + grey model" = the code kind `an_bg` (log L = a·n + b·g).
+
+### 1. ISD: how the per-pixel ISD n_p is estimated
+
+**Answer (one clause):** n_p is the output of a pretrained ViT ISD network run on the linear image resized to 512 × 512.
+The output is L2-normalised per pixel, resized back to full resolution, renormalised to unit length and oriented to a
+positive component sum. The solver reads it as "the bundle's isd". It is not fitted by the solver.
+
+- training/training/loss.py @ d05f4ac (file last changed fc183c0, 2026-11-28), line 1: "Parameterisation: log L = a·n (n = the bundle's isd, a one scalar per pixel)".
+- illumination_edge/DECISIONS.md @ d05f4ac, lines 9999–10002 (entry "2026-12-11: Edge-profile cue on the Sobel-base caches", text from ab1c4d5, 2026-12-11): "**How it is made:** the ViT ISD network (vit_12_linear.pth) runs on the linear image resized to 512 × 512 (INTER_AREA). Its output is L2-normalised per pixel (model_utils.predict), resized back with INTER_LINEAR, renormalised (make_isd_and_logchroma.unit), and stored as unit × 65535 in float32."
+- illumination_edge/DECISIONS.md @ d05f4ac, lines 5632–5633 (entry "2026-11-27: edge_pipeline Phase 5 review rulings and Phase 6 scope", text from c3afa26, 2026-11-27): "Add an ISD field: the exact ISD array material_edges consumes (the resize-512 ViT map, brought to full resolution as the detector does), renormalised to unit length, oriented to a positive component sum, float32."
+- Route (resize-512, not full-res): illumination_edge/DECISIONS.md @ d05f4ac, line 13 (Phase 0, 2026-11-07): "**Route: default (512×512 and back), not `--full-res`.**"
+- Side fact: the map carries no magnitude (DECISIONS.md @ d05f4ac line 10003: "So the ISD map carries no magnitude and no full-shadow depth.").
+
+### 2. Objective: Q, the η ridge, and b
+
+**Q** (edge_pipeline/docs/METRICS.md @ d05f4ac, line 465, section "Phase 7c (registered 2026-11-27, before any Phase 7c run; Phase 7b review rulings)", text from 5a78bd6, 2026-11-27):
+"Q = Σ_links w_link |Δ(a·n)|² / Σw: the same links and weights as S, with the squared Euclidean norm over channels."
+- The objective, same section, line 462 (the line begins "**Amended loss (rulings 2–3)**, in the original units:"): "P(a, c) = S(a) + λ_m·M(a, c) + δ·Q(a) + η·mean(a²)."
+- Code: training/training/loss.py @ d05f4ac, lines 139–149, `quadratic_smoothness`: "Q (Phase 7c ruling 2): Σ w_link ‖Δ log L‖² / Σ w_link over the same links and weights as S (denominator clamped at 1)." Body: `num = (wx * dx.pow(2).sum(1, keepdim=True)).sum() + (wy * dy.pow(2).sum(1, keepdim=True)).sum()`; `return num / (wx.sum() + wy.sum()).clamp_min(1.0)`.
+
+**Does the η ridge cover b? Yes.** In the a·n + grey model the ridge is η times the mean over pixels of a² + b².
+- edge_pipeline/docs/METRICS.md @ d05f4ac, line 730 (section "Phase 7e … (registered 2026-11-28, before any Phase 7e run)", text from 9d400b3, 2026-11-28): "The η term is η·mean(a² + b²) (the coefficient form)."
+- training/training/pd_param.py @ d05f4ac (last changed 0a9c422, 2026-11-28), line 7: "E = mean Σ_k x_k² (eta_on "coef", default) or mean ‖Bx‖² (eta_on "logL")". Line 166: `return x.pow(2).sum(0).mean() if self.eta_on == "coef" else self.Lmap(x).pow(2).sum(0).mean()`. training/tools/e2e_solve.py @ d05f4ac (e77396e, 2026-12-01), lines 53–54, builds `PP.ParamProblem(*args, kind="an_bg", …)` without `eta_on`, so the default "coef" applies.
+- training/training/param.py @ d05f4ac (0a9c422, 2026-11-28), line 19: "η term: η·mean over pixels of Σ_k coef_k² (coefficient form; for "an" this is the Phase 7c η·mean(a²))".
+- illumination_edge/DECISIONS.md @ d05f4ac, line 8520 (entry "2026-12-01: Grader-pair oracle, Part E", text from 2e56833, 2026-12-01): "**NηE, the coefficient ridge:** η 1e-6, the mean over pixels of a² + b² (pd_param.py:165-166, 171; phase7l_runs.py:27)."
+
+**Is b per pixel in the a·n + grey model? Yes.**
+- training/training/param.py @ d05f4ac, line 5: "an_bg   D1: log L = a·n + b·g, g = (1, 1, 1)/√3     2 outputs per pixel".
+- training/training/pd_param.py @ d05f4ac, line 5: "Primal x = (coefficients (k, H, W), c̃ (R, C)), log L = B x with B per pixel: [n] (an), [n, g] (an_bg, D1)". Line 115 (Lmap): `return x[0][None] * self.n + x[1][None] * self.g`.
+
+### 3. Charbonnier ρ_ε in training/training/loss.py
+
+**Form: sqrt(Σ_c d_c² + ε²) − ε, with the − ε. ε = 1e-3. The norm is joint over channels:** the Euclidean (L2) norm of the 3-channel difference sits inside the root.
+- training/training/loss.py @ d05f4ac (fc183c0, 2026-11-28), lines 4–6 (docstring): "Charbonnier ρ(d) = sqrt(Σ_c d_c² + ε²) − ε, ε = 1e-3, joint over channels, on log L; forward 4-neighbour differences (links inside the image only); each link weighted by min(w_p, w_q); S = Σ w_link ρ / Σ w_link".
+- Same file, line 25: `EPS = 1e-3`. Lines 28–30:
+  `def charbonnier_joint(d: torch.Tensor, eps: float = EPS) -> torch.Tensor:` / `"""(B, C, ...) -> (B, 1, ...): sqrt(Σ_c d_c² + ε²) − ε."""` / `return torch.sqrt(d.pow(2).sum(dim=1, keepdim=True) + eps ** 2) - eps`
+- The solver uses the same ε: training/training/pd_solver.py @ d05f4ac (3a8f436, 2026-11-28), line 32: `EPS = LS.EPS`. Line 6: "S = Σ_ℓ w_ℓ ρ_ε(Δ_ℓ(a n)) / W          (Charbonnier, joint over channels; the loss.smoothness links and weights)".
+
+### 4. Material term: eligible pixels and N_anchored
+
+**Eligible:** pixels outside the boundary-band, sky, saturated and small-region (< A_min) masks. The anchor statistic and the loss use the same set. **N_anchored** = the number of anchored pixels, which is the number of eligible pixels (pooled over the batch in the network loss; per image in the solver).
+- training/training/loss.py @ d05f4ac, lines 13–14: "Eligible = not in the boundary band, sky, saturated or small-region (< A_min) masks; the anchor statistic and the loss use exactly that set." Line 123: `count += int(m.sum())` (m = that image's eligible mask). Line 125: `loss = total / max(count, 1)`.
+- edge_pipeline/docs/METRICS.md @ d05f4ac, lines 394–397 (section "Phase 7b (registered 2026-11-27, before any Phase 7b run …)", text from da76bec, 2026-11-27): "M = Σ over anchored pixels of Σ_c ρ_q(u), divided by the number of anchored pixels." … "The anchor statistic and the loss use the same eligible set (not in the band, sky, saturated or small-region masks)."
+- edge_pipeline/docs/METRICS.md @ d05f4ac, lines 463 and 466 (Phase 7c, 5a78bd6, 2026-11-27): "M(a, c) = Σ_r Σ_{p eligible in r} Σ_ch ρ_q(ℓI − a·n − c_r)_p,ch / N_anchored" and "Condat–Vũ on N_anchored·P, jointly over (a, c̃)."
+- Solver: training/training/pd_param.py @ d05f4ac, lines 60–61: `self.idx = torch.nonzero(el).squeeze(1)` / `self.N = int(self.idx.numel())` (el = the eligible mask). So the solver's N is the eligible-pixel count.
+- Note: the term "N_anchored" is used in METRICS.md but never defined there in one sentence. "anchored pixels" = eligible pixels follows from the code above.
+
+### 5. Configuration 3: freeze, cone half-angle, add-on rules, relaxed band
+
+**Freeze commit and date: e3ab839, 2026-11-30 17:21:50 −0800** ("DECISIONS: configuration 3 frozen (owner); base runner validated on 5; configuration 3 imported and gated on 80; post hoc configuration 3 - base"). It is an ancestor of d05f4ac.
+- illumination_edge/DECISIONS.md @ d05f4ac, lines 7908–7911 (entry "2026-11-30: Owner decision: the frozen method uses configuration 3; …", added by e3ab839): "**Decision (owner):** the frozen method uses configuration 3, the soft score merger, and Part M measures that chain. The amended Part M and the new Part L2 are registered in METRICS.md (commit 0cc8a16) before running."
+- Before it: selection 29181b5 (2026-11-30 16:40, "Phase 7m Part L results (configuration 3, the soft score merger, selected …)"). METRICS registration 0cc8a16 (2026-11-30 17:01). Code imported from prep-8f commits 32559e0 and 50984e3 (DECISIONS.md line 7927). Gate acef35a (line 7940).
+- The material detector inside it was frozen earlier: illumination_edge/frozen/h29_h35sb/README.md @ d05f4ac (751cc22, 2026-11-15): "# h29_h35sb (FROZEN 2026-11-15T12:17:26)".
+
+**ISD cone half-angle: 3.43° confirmed.** The exact value is arctan 0.06 = 3.4336°.
+- edge_pipeline/docs/METRICS.md @ d05f4ac, lines 4708–4709 (section "Material-detector ISD allowance sweep (owner; diagnostic only; registered 2026-12-11 …)", text from ccb95d5, 2026-12-11): "a = tan φ, except at the current point, where a = 0.06 exactly (φ = arctan 0.06 = 3.4336°, listed as 3.43°)."
+- Same file, lines 4598–4599 (section "Three uses of the ISD-to-grey angle α", 9f4aaa2, 2026-12-11): "for a pure lightness edge (dm = c·g), d_mu = c sin α and d_par = c cos α. The numerator is c (sin α − 0.06 cos α), which is 0 for tan α ≤ 0.06, i.e. α ≤ 3.43°." Line 4594: "D_mu = max(0, d_mu − 0.06·|d_par|) / √(0.03² + (T_L + T_R)/4)".
+
+**Add-on rules (names): H29 and H35-SB.** The committed sources apply them to the material mask **before** the 2 px subtraction, not after (see Inconsistencies).
+- edge_pipeline/docs/METRICS.md @ d05f4ac, lines 6345–6346 (section on the pipeline study's arm definitions, registered 2026-12-12, text from ad1b70e, 2026-12-12): "**a_cfg3:** configuration 3 = the default (no configuration). Frozen raw step − material (2 px, add-on rules) and the frozen band."
+- illumination_edge/material_trace.py @ d05f4ac (1012992, 2026-12-12), line 37: `6: "add-on rule (H35-SB)"`. METRICS.md @ d05f4ac line 4852: "6. **add-on rule:** in mat29 but not in m1 (released by H35-SB, or dropped after the release);"
+- Order: METRICS.md @ d05f4ac lines 4600–4602: "the released material mask m1 in glossy_h35sb.run_image (:93-97), just before illum = raw & ~(dist_to(m1) ≤ 2.0). This is after H29 and H35-SB, so the release rule never sees the new channel." Lines 4589–4590 name H29 as "illumination_edge/candidates_v2.material_h29 :60-79". Line 4597: "fine D ≥ 8 (H29)".
+- frozen/h29_h35sb/README.md @ d05f4ac: "H29 + H35-SB (surface bound)."
+
+**Relaxed band:** a distance fall-off around the illumination node set (raw step pixels more than 2 px from material): R = 1 for d ≤ 2 px, exp(−(d − 2)²/2) for 2 < d ≤ 5, 0 beyond. Then w = clip(0.05 + 0.95·(1 − R), 0.05, 1).
+- edge_pipeline/docs/METRICS.md @ d05f4ac, lines 6325–6331 (arm-definitions section, "### 1. The smoothness weight's shaping (configuration 3, found in the code; registered unchanged)", text from ad1b70e, 2026-12-12): "**Configuration 3's chain** (policy.evaluate; the canonical bundle's recorded policy: band fixed, r0 2, σ 1, γ 1, w_min 0.05, r_sub 2, evidence ramp 0 → 1, geometry_term false): illumination node set = step_raw pixels not within r_sub 2 px of a p_mat ≥ 0.5 pixel (a = 1); **R** = policy.illum_relaxation_edt(a, 2, 1) = k(d), with d = cv2 DIST_L2 / DIST_MASK_PRECISE distance to the set and k(d) = 1 for d ≤ 2, exp(−(d − 2)² / 2) for 2 < d ≤ 5, 0 beyond; T_illum = policy.transfer(R, γ 1, w_min 0.05) = 1 − 0.95·R on R clipped to [0, 1], that is 0.05 + 0.95·(1 − R); T_geom = 1 (geometry_term false); **w = clip(min(T_illum, T_geom), 0.05, 1).**"
+- Same parameters in the frozen detector: illumination_edge/frozen/h29_h35sb/params.json @ d05f4ac (751cc22, 2026-11-15): `"remove_px": 2.0`, `"soft": {"r0": 2.0, "sigma": 1.0, "w_min": 0.05}`.
+
+### 6. Regions: configuration 3's material regions and region groups
+
+**One sentence:** S1 units are a marker-controlled watershed over-segmentation of an edge-evidence surface (material nodes and occlusion edges set to the maximum, so every unit is closed). Configuration 3's regions (S2) come from a greedy additive edge contraction of the S1 adjacency graph. It contracts the edge with the largest c = A − β·R − γ·T while c > 0, with β 4 on material-covered boundary length, γ 0.5 on the soft step-logit score, and an ISD-aware appearance attraction with scale lo 2. With no linking, the region group ids (group_ids) are the S2 regions themselves.
+- Merge: edge_pipeline/docs/METRICS.md @ d05f4ac, lines 5855–5862 (section "Region merge threshold and a first material-linking layer (owner; diagnostic only; registered 2026-12-12 …)", text from 05e0fd2, 2026-12-12): "**The merge in configuration 3** is region builder v3's greedy additive edge contraction (GAEC, regions.merge_gaec; the constrained merge with cannot-links was replaced in Phase 8b Part G) with the Phase 8f Part C soft score. On the RAG of the S1 units it contracts the edge with the largest c = A − β·R − γ·T while c > 0. Its parameters: **β = 4.0** (`beta`): weight of the repulsion R_uv = covered boundary pixels (within r_b = 2 px of a material node with p_mat ≥ 0.5, or of an occlusion edge when depth_edges_bound_regions is on); **γ = 0.5** (`score_gamma`): weight of the per-edge soft step-logit term T (the contour-score cache); **lo = 2.0** (`veto_threshold`): the appearance scale of the attraction A_uv = uncovered |Γ_uv| · max(0, 1 − d_uv / lo), d_uv the ISD-aware level distance of the two units."
+- S1 units: illumination_edge/DECISIONS.md @ d05f4ac, lines 4713–4727 (entry "2026-11-27: edge_pipeline Phase 3 review rulings and region builder spec v1", text from 0a61d4f, 2026-11-27): "S1 units: an over-segmentation bounded by all edge evidence." … "Surface f = max(D_fine / 2, r₄ / τ_step)." … "Node pixels and the occlusion edges (depth_edge_mask, upsampled, no creases) are set to max f." … "Markers: h-minima of f, with a minimum marker area. A marker-controlled watershed, so units are closed by construction." S1 parameters at configuration 3: "h 0.5 and min_marker_area 16 (S1)" (METRICS.md @ d05f4ac line 5865).
+- Groups = S2: edge_pipeline/docs/METRICS.md @ d05f4ac, line 2713 (section "Detection headroom oracle, Part A …", c580f62, 2026-12-01): "**Check:** group_ids and region/s2 are the same partition on every image." Lines 4922–4924 (dd07c11, 2026-12-12): "linking: none (link false), so there are no linked groups and the region map is the bundle's group_ids (= region/s2)." Line 4921: "depth_edges_bound_regions: false".
+- Bundle: METRICS.md @ d05f4ac line 1847: "| 3 | soft score merger (Phase 8f), β 4, γ 0.5 | prep phase8f/bundles/C/illum_only_regions_v3_soft_b4_g0.5 |".
+
+### 7. Dataset: image source and resolution
+
+**Source (recorded):** the dataset folder `image_data/val_set`, 503 TIFFs. The images are 16-bit linear RGB that are already black-subtracted and white-balanced. **Resolution: no per-dataset resolution is recorded for the 80 / 100 study images.** Only sizes of subsets are recorded (see below). NOT FOUND for one dataset-wide resolution statement.
+- illumination_edge/DECISIONS.md @ d05f4ac, line 1538 (text from bed0b5a, 2026-11-09): "pool `image_data/val_set`: 503 TIFFs, 492 eligible after excluding the 10 dev stems and acharya_mrudula_068".
+- metrics/config.yaml @ 65f8c5c (metrics-v1, 2026-11-23), lines 16–19: "# The raw dataset. Every image used here is in val_set (the 46 annotated images are byte-identical there; checked by SHA-256 against each annotation file)." `val_set: image_data/val_set`. Line 22: "read(path) -> (H, W, 3) uint16 linear RGB".
+- edge_pipeline/docs/METRICS.md @ d05f4ac, lines 3785–3786 (Sobel base setup, registered 2026-12-11, text from a951a53, 2026-12-11): "cv2.imread(IMREAD_UNCHANGED) → uint16 BGR → cv2.cvtColor(COLOR_BGR2RGB). Linear RGB, black level 0: the stored TIFFs are already black-subtracted and white-balanced."
+- Resolution (subsets only): DECISIONS.md @ d05f4ac lines 7–9 (Phase 0, 2026-11-07), the 10 first dev images: "10 uint16 LZW RGB TIFFs … Landscape 1023×768 (W×H) … Portrait 768×1023". Lines 2344–2346 (glossy annotation set, 2026-11-12): "768×1365, 768×1020, 1023×768". Line 5974 (Phase 7 smoke test): "at full 1023×768 resolution".
+- Nearest files checked for a dataset-wide statement: metrics/SPEC_v1.md, metrics/DESIGN.md, metrics/README.md @ 65f8c5c; METRICS.md and DECISIONS.md @ d05f4ac. No camera or capture source is recorded either.
+
+### 8. Split strata: why the no-test strata were barred from test
+
+**The rule is recorded, and the count of 37 is confirmed. The reason is NOT FOUND.** No committed text says why the dev and glossy_dev groups may not be in test. Nearest files checked: metrics/DESIGN.md, metrics/PROGRESS.md, metrics/tools/assign_splits.py @ 65f8c5c; commit messages 1681a27 / df28afb; DECISIONS.md and METRICS.md @ d05f4ac.
+- metrics/DESIGN.md @ 65f8c5c (2026-11-23), lines 442–443 ("Deltas from 2026-11-23", owner rulings): "**Re-split.** The 25 dev images (provenance group dev = dev_v2 + heldout) are in train / val only; none is in test." Lines 487–490 ("Re-split 2"): "glossy_dev images (like dev) are in train / val only … (`tools/assign_splits.py --glossy-totals 13,4,4`, default no-test groups dev and glossy_dev)."
+- metrics/PROGRESS.md @ 65f8c5c, lines 511–518 (re-split 2, commits df28afb and 5eb5f19, 2026-11-23): "| A glossy, glossy_dev (no test) | 12 | 9 | 3 | 0 |" and "| A non-glossy = dev (no test) | 25 | 19 | 6 | 0 |". Also: "test is 80% annotator_b, because 37 of yueren's 46 images (dev, glossy_dev) may not be in test."
+- metrics/tools/assign_splits.py @ 65f8c5c, lines 4–5: "Owner rulings 2026-11-23: provenance groups in --no-test-group (default: dev and glossy_dev) get no test images".
+- Context only, not a stated reason: these groups are the development images that the detectors were tuned on. For example, DECISIONS.md @ d05f4ac line 2195 (2026-11-12): "global (t, w) = (1, 6) fitted on the 25 development images". Line 2281: "No further tuning on the 25 development images (owner)."
+
+### 9. Leak pairs: s_random and their error
+
+**Definition:** random-pool s pairs. These are same-material, same-light pairs that cross no edge. The seed point is proposed uniformly at random by the tool, and the partner is placed 20–80 px away. **Error:** E = ‖ΔℓR‖ between the two patch medians (channel norm = RMS over the 3 channels). A pair fails unless E ≤ max(τ, 2.5·se_tex) and H_R ≤ max(τ, H_I) + 1e-5 (the widened rule). Leak = ER_s_random = failing / eligible, pooled over pairs.
+- metrics/SPEC_v1.md @ 65f8c5c (file last changed 6196a36, 2026-11-18), §3: "| s | no edge | same | same | R (L mirrors it) | new |". "s, random pool: the tool proposes seed points uniformly over valid pixels. The annotator accepts, nudges ≤ 10 px, or rejects (rejections logged with a reason), then places the partner 20–80 px away with no edge crossed." §4: "| s | ‖ΔℓR‖ (leak offset; ΔℓL mirrors it) | H\_R (leak halo along the path) | E ≤ τ and H ≤ τ | random pool only |". §5: "| Leak error | ER\_s, random pool | …".
+- edge_pipeline/docs/METRICS.md @ d05f4ac, line 1434 (Phase 7l, registered 2026-11-29, d977bb1): "The pairs: kind s_random (the grader's random same-material, same-light, no-edge pairs; the Leak pairs)." Line 1266: "Leak in continuous form (s_random): E = ‖ΔℓR‖;". Line 6583 (2026-12-12): "leak error = 100 × ER_s_random (random-pool s pairs);". Line 6549 (8bb7cd7, 2026-12-12): "R-flat kinds (i, s_random, d_R): E ≤ max(τ, 2.5·se_tex) and, with a profile, H ≤ max(τ, H_I) + 1e-5."
+- Code: metrics/core/pair_metrics.py @ 65f8c5c (6464608, 2026-11-23), line 30: `R_FLAT = {"i", "s_random", "s_targeted", "d_R"}`. Line 33: `HEADLINE = {"i": "split", "m": "split", "s_random": "leak", "d_R": "long_range"}`. Line 118 (in measure_pred): `E = {"R": nR, "L": nL, None: float("nan")}[E_kind]`.
+- The SPEC's plain rule (E ≤ τ and H ≤ τ) was later widened for the R-flat kinds (pair_metrics.py docstring lines 13–15, "Widened (Delta Q1)"). The headline uses the widened rule.
+
+### 10. Decision scope: when "val without taiwei_cui_084" was registered
+
+**c49faf1, 2026-12-12 13:48:48 −0800** (branch sobel-base, "Decision scope (Yueren): val without taiwei_cui_084 for the subtraction-tolerance line; …; recorded before any computation"). It was adopted for the pipeline study in **ad1b70e, 2026-12-12 19:08:09 −0800** (arm-definitions registration). **Both come before 87f7ae3 (2026-12-13 15:04:03), and both are its ancestors.**
+- illumination_edge/DECISIONS.md @ d05f4ac (entry "2026-12-12: Decision scope for the subtraction-tolerance line: val without taiwei_cui_084 (Yueren's decision; recorded before any computation of the shadow-guard run; branch sobel-base)", added by c49faf1): "**Decision (Yueren):** the decision scope is **val without taiwei_cui_084**." … "**Applies from** the shadow-guard run (registered next) onward. Earlier entries keep the scope they were registered with."
+- edge_pipeline/docs/METRICS.md @ d05f4ac, lines 6320–6321 (arm definitions, registered 2026-12-12, added by ad1b70e): "**Decision scope:** val without taiwei_cui_084 (c49faf1), with 084 beside every number. Choices on train, confirmed on val without 084." Line 6489 (same commit): "**Confirmation:** on val without 084. The paired difference of configuration 3 minus the choice in S at τ* is > 0 (the choice is better), with the 95% CI excluding 0."
+- Earlier commits also mention "val without 084", but as a reported breakdown, not a decision scope: first in 514e9fe (2026-11-30) and 29181b5 (2026-11-30).
+
+### 11. Pair readout: patch, validity, norm in E
+
+**Patch:** a square of (2r + 1)² pixels centred on each end, where r is the annotated half-size (the tool's default r 4). The per-channel median is taken over the valid pixels. **Validity:** a pixel is invalid if any channel is ≤ 0 DN or ≥ 65000 DN, or if it lies outside the image. A patch is invalid if fewer than 70% of its pixels are valid, and a pair with an invalid patch is excluded. **Norm in E: the RMS over the three channels, √((Δ_R² + Δ_G² + Δ_B²)/3).** This is not the Euclidean length, which is √3 times larger.
+- metrics/config.yaml @ 65f8c5c (2026-11-23), lines 32–36: "# Pixel validity (§2, C1, C2). A pixel is invalid if any channel <= eps_dn or >= sat_dn, or the loader masks it." `eps_dn: 0`, `sat_dn: 65000`. Lines 41–43: `shape: square              # square: (2r+1)^2 with r = the annotated half-size per end | disc: radius r`, `default_r: 4`, `min_valid_frac: 0.70`. Loader mask: `mask: null` (line 27).
+- metrics/core/patches.py @ 65f8c5c (ab566ce, 2026-11-23), lines 6–7: "Pixels outside the image count as invalid. P(ℓX) = per-channel median over the valid pixels (np.median, as the old exporter). A patch is invalid if fewer than min_valid_frac of its pixels are valid." Line 66: `ok=bool(n / n_total >= P["min_valid_frac"])`. metrics/core/io.py @ 65f8c5c (8e64778, 2026-11-23), line 35: `ok = np.all(I > v["eps_dn"], axis=-1) & np.all(I < v["sat_dn"], axis=-1)`.
+- Norm: metrics/core/profiles.py @ 65f8c5c (ab566ce), lines 21–22: `def channel_norm(v, axis=-1):` / `return np.sqrt(np.mean(np.square(v), axis=axis))`. pair_metrics.py @ 65f8c5c line 110: `nI, nR, nL = cn(dI), cn(dR), cn(dL)`.
+- edge_pipeline/docs/METRICS.md @ d05f4ac, lines 1457–1461 (Phase 7l read-only check, owner request 2026-11-29, text from 7bf0b5e, 2026-11-29): "cn is the **channel norm, the root mean square over the three channels** … It is not the Euclidean length (which is √3 times larger), not the mean absolute value, and not the maximum. As a formula, with Δ_c = med_B(log R_c) − med_A(log R_c): **E = √((Δ_R² + Δ_G² + Δ_B²) / 3)**."
+- Profile band (for H): 3 px wide band (half-width 1), 1 px steps, Gaussian σ_t 1.5 px (3 px if textured). Source: config.yaml lines 78–81 and METRICS.md @ d05f4ac lines 1463–1466.
+
+### 12. τ*: the 90% rule (2026-11-29)
+
+**τ* = the smallest τ on {0.10, 0.15, …, 0.50} at which ≥ 90% of the trivial row's (log R = log I) random no-edge pairs (s_random) pass under the grader's full rule. Result: τ* = 0.30.**
+- edge_pipeline/docs/METRICS.md @ d05f4ac, line 1436 (section "Phase 7l: data-based threshold, … (owner-approved 2026-11-29; registered before computing)", d977bb1, 2026-11-29 18:59): "**τ* = the smallest grid τ with pass share ≥ 0.90.** Also τ85 (≥ 0.85) and τ95 (≥ 0.95)."
+- illumination_edge/DECISIONS.md @ d05f4ac, lines 7286–7287 (entry "2026-11-29: Phase 7l scope (owner-approved; recorded before computing)", d977bb1): "τ* from the trivial row's random no-edge pairs alone: the smallest τ on {0.10, 0.15, …, 0.50} at which ≥ 90% pass under the grader's full rule".
+- Result, DECISIONS.md @ d05f4ac line 7320 (entry "2026-11-29: Phase 7l Part A: τ* = 0.30, fixed from the noise floor alone", 2c26705, 2026-11-29 19:00): "**τ85 = 0.25, τ* = 0.30 (the 90% rule), τ95 = 0.40.**"
+
+### 13. Eligibility at τ*
+
+**Excluded at τ:** low_snr, invalid, unsure, low_contrast, the non-headline kinds (b, s_targeted, d_L, d_unscored), and used_in_loss pairs. Why each one, per the code:
+- low_snr: the patch-median noise SE exceeds τ/3.
+- invalid: a patch is below 70% valid pixels.
+- unsure: the annotator marked the pair unsure.
+- low_contrast: an i or m pair with ‖ΔℓI‖ ≤ τ has "no split information".
+
+low_snr and low_contrast depend on τ, so the eligible set changes with τ.
+
+- edge_pipeline/docs/METRICS.md @ d05f4ac, lines 6546–6547 (section "Addendum: Split's definition, … (owner, 2026-12-12; registered before any Stage 1 result is read)", 8bb7cd7, 2026-12-12): "**Eligible:** no exclusion at τ. The exclusions are low_snr, invalid, unsure and low_contrast, plus the non-headline kinds (b, s_targeted, d_L, d_unscored). used_in_loss pairs are left out."
+- metrics/core/pair_metrics.py @ 65f8c5c (6464608, 2026-11-23), line 16: "low_contrast (i, m): ||ΔℓI|| <= tau at the judged tau; excluded from Split (no split information)." Line 162: `low_snr = not (rec["se_noise"] <= tau / T["snr_divisor"])   # NaN (no noise model / empty patch) -> True`. Line 167: `low_contrast=bool(k in ("i", "m") and rec["nI"] <= tau),               # Checkpoint 2: no split info`. Lines 191–201: `ex.append("low_snr")`, `ex.append("invalid")`, `if rec["confidence"] == "unsure": ex.append("unsure")`, `ex.append("low_contrast")`, `if k not in HEADLINE: ex.append({"b": "b_pair", "s_targeted": "targeted_s", "d_L": "d_same_illumination", "d_unscored": "d_labels_unscored"}[k])`. Line 202: `out["exclusions"] = ex`.
+- metrics/config.yaml @ 65f8c5c: line 51: `snr_divisor: 3             # low-SNR if RMS_c sqrt(SE_A^2 + SE_B^2) on ℓI > tau / snr_divisor`.
+- Why the noise rule exists: metrics/SPEC_v1.md @ 65f8c5c §2: "**Noise guard.** A pair is low-SNR if the RMS over channels of sqrt(SE\_A² + SE\_B²) on ℓI exceeds τ/3. Low-SNR pairs are scored, excluded from headline numbers, and counted." Why used_in_loss / train pairs are left out: SPEC §3: "Pairs that feed the planned lit-dark pair-annotation loss are `split=train` and are never scored."
+
+### 14. Hessian loss: the per-image scale k
+
+**k > 0 is set per image so that, on configuration 3's stored 20k optimum and with its bundle weights w, the second-derivative term equals the first-derivative term.** k is found by bisection, computed once per image, and reused for every arm.
+- edge_pipeline/docs/METRICS.md @ 35c2973 (training branch; this section is not in METRICS.md @ d05f4ac), section "Pipeline study, GPU side: parity, timing, harness, loss-term variants, Stage 1 (owner, 2026-12-12; registered before any labelled computation of this stage)", item "5. Loss-term variants", text from 7a18925 (2026-12-12 18:48): "**Scaling rule:** k > 0 is set per image so that the second-derivative term's value on configuration 3's optimum equals the first-derivative term's value there. Both values are taken on the configuration-3 bundle's w, at the stored optimum iters_cfg3/cap_20000/<stem>.npz. k is solved by bisection: the value is increasing in k, from 0 at k = 0. It is computed once per image and reused for every arm. Since ρ_ε(k·v) = k·ρ_{ε/k}(v), the term is the unscaled second-derivative term multiplied by k, with its Charbonnier ε in second-difference units scaled by the same ratio (ε/k)."
+- Code: training/training/pd_terms.py @ 35c2973 (9cfd99f, 2026-12-13), line 102: `"""k > 0 with second_value(L, w, op, k) = first_value(L, w), by bisection (increasing in k, 0 at k = 0)."""`. training/tools/pipeline_study.py @ 35c2973 (24d2eed, 2026-12-13), line 393 (`variant_scale`): `"""k on configuration 3's bundle w at its stored 20k optimum (METRICS item 5), computed once per image and kept."""`.
+- Hessian term: pd_terms.py @ 35c2973, docstring: "hessian    γ = 0, β = 1: Σ ω_p ρ_ε(k·H_p) / Σ ω_p, H_p = (L_xx, √2·L_xy, L_yy) at interior pixels".
+- On the pipeline-study branch: illumination_edge/DECISIONS.md @ d05f4ac line 16522: "the per-image scale k (pipeline_study.variant_scale) reads configuration 3's stored 20k snapshot".
+
+### 15. Geometry: where "depth" was dropped
+
+**Dropped at the registration of the region re-rank on the 60 train images and of the validation: b3547d2, 2026-12-13 11:22:39 −0800** (pipeline-study). This came before any new solve and before any val grade. Geometry was fixed to none because none ranked first in the geometry screen's carry (27.31 against 27.39), and because it is the simpler pipeline. Depth is "reported as tied". This was re-stated in 33b5d49 (2026-12-13 11:58:05) for the region variants, the final region choice and the validation.
+- Carry before it: illumination_edge/DECISIONS.md @ d05f4ac, entry "2026-12-13: Pipeline study, geometry screen result" (heading verbatim: "Stage 3 (geometry): no geometry option improves on none; the stage rule carries d first-derivative with geometry none and with depth; …"), line 13018: "**Carried to Stage 4: d_soft_conf first-derivative × geometry none, and × depth** (regions frozen in Stage 3)."
+- Drop: illumination_edge/DECISIONS.md @ d05f4ac, lines 13146–13147 (entry "2026-12-13: Pipeline study, region re-rank on the 60 train images and … (val confirmation): registration; … (owner; REGISTRATION, before any new solve and before any val grade is read; branch pipeline-study)", added by b3547d2): "**Geometry none.** It ranks first in the carry on the 12 (27.31 against depth 27.39) and is the simpler pipeline. Depth is reported as tied." Line 13169: "**The final pipeline** (d first derivative, geometry none, the region re-rank's winner) on the 20 val images."
+- Re-stated: DECISIONS.md @ d05f4ac lines 13196–13197 (entry "2026-12-13: Pipeline study, region variants (B), the final region choice on 60 (C), … held (D): registration", added by 33b5d49): "**Fixed for B–D:** d first derivative, geometry none (first on the 12: 27.31 against depth 27.39; the simpler pipeline). Depth is reported as tied."
+- The 48 region-screen solves (both geometries × candidate regions / candidate regions + linking) still included depth (DECISIONS.md @ d05f4ac, region-screen result entry, line 13062). The drop is in the next registration.
+
+### Methods facts: NOT FOUND
+
+- 7. One dataset-wide image resolution for the 80 / 100 study images: NOT FOUND. Only subset sizes are recorded (1023×768 / 768×1023 for the first 10 dev images; 768×1365, 768×1020, 1023×768 in the glossy set). Nearest files checked: illumination_edge/DECISIONS.md and edge_pipeline/docs/METRICS.md @ d05f4ac; metrics/SPEC_v1.md, DESIGN.md, config.yaml @ 65f8c5c. No camera or capture source is recorded either.
+- 8. The reason the dev and glossy_dev groups (37 of the 46 group-A images) are barred from test: NOT FOUND. Only the owner's ruling (2026-11-23) and the counts are committed. Nearest files checked: metrics/DESIGN.md ("Deltas from 2026-11-23"), metrics/PROGRESS.md (re-split 2), metrics/tools/assign_splits.py @ 65f8c5c; commit messages 1681a27, df28afb.
+- 4. A one-line definition of "N_anchored" in METRICS.md: not stated as such. It is derived from loss.py line 123 and pd_param.py lines 60–61 (count of eligible pixels).
+
+### Methods facts: Inconsistencies (this file)
+
+- 5. Premise: "add-on rules applied after the 2 px subtraction". The committed sources put the add-on rules (H29, H35-SB) **before** the subtraction: they shape the released material mask m1, then illum = raw & ~(dist_to(m1) ≤ 2.0) (METRICS.md @ d05f4ac lines 4600–4602). The arm definition (METRICS.md @ d05f4ac line 6345, ad1b70e) says "Frozen raw step − material (2 px, add-on rules)", which reads as if they belong to the subtraction step. illumination_edge/material_trace.py @ d05f4ac line 37 names only H35-SB as "add-on rule". METRICS.md line 4852 says "add-on rule: in mat29 but not in m1 (released by H35-SB, or dropped after the release)". The report should say: material = H29 detector + H35-SB release, then a 2 px subtraction.
+- 11. Premise: "Euclidean over the 3 channels" for E. The grader's E is the RMS over channels, which is Euclidean/√3 (profiles.py lines 21–22 @ 65f8c5c; METRICS.md @ d05f4ac lines 1457–1461). The loss's Q and Charbonnier do use the plain Euclidean norm over channels (METRICS.md line 465; loss.py line 30). The two norms differ, and the report must not use one word for both.
+- 2. METRICS.md's Phase 7c objective writes η·mean(a²) (the a·n model). For the a·n + grey model used by configuration 3, the ridge is η·mean(a² + b²) (METRICS.md line 730; pd_param.py line 166). The formula P = S + λ_m·M + δ·Q + η·mean(a²) in the report is the a·n form only. Not a contradiction between sources, but the report must state which model it means.
+- 10. The decision-scope commit c49faf1 registered the scope "for the subtraction-tolerance line" (sobel-base). The pipeline study adopted it in its own arm-definitions registration ad1b70e. Cite both.
+- 14. The scale-k rule is registered in METRICS.md on the training branch (35c2973, from 7a18925). METRICS.md @ d05f4ac (pipeline-study) does not contain it. Cite the training-branch copy.
+
+### Methods facts: Names introduced
+
+- "a·n + grey model" for the illumination model whose code kind is `an_bg` (log L = a·n + b·g, g = (1, 1, 1)/√3).
