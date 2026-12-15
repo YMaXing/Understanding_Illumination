@@ -258,14 +258,33 @@ def gpu_other_processes():
     return [int(x) for x in r.stdout.split() if x.strip().isdigit() and int(x) != os.getpid()]
 
 
-def yield_gpu(poll=60):
-    """Block while a pipeline-study worker runs or any other process holds the GPU; returns the seconds waited."""
+GPU_NEED_MIB = 2048     # one configuration 3 solve at 1023 x 768 reserves ~730 MiB at peak (pipeline harness record) + context
+
+
+def gpu_free_mib():
+    """Free GPU memory (MiB) from nvidia-smi; 0 when it cannot be read."""
+    import subprocess
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=30)
+        return int(r.stdout.split()[0])
+    except (OSError, subprocess.TimeoutExpired, ValueError, IndexError):
+        return 0
+
+
+def yield_gpu(poll=60, need_mib=None):
+    """Owner's rule (2026-12-15): proceed when free GPU memory is at least what the job needs (need_mib, default
+    GPU_NEED_MIB, or the MT_GPU_NEED_MIB environment variable) instead of blocking on any other process; never preempt
+    pipeline-study workers (wait while one runs). Returns the seconds waited. (Until 2026-12-15 this also waited for any
+    other CUDA process, which stalled behind idle contexts of other sessions.)"""
+    import os
     import time
+    need = int(need_mib or os.environ.get("MT_GPU_NEED_MIB", GPU_NEED_MIB))
     t0 = time.time()
     while True:
         busy = gpu_busy_by_pipeline()
-        other = gpu_other_processes()
-        if not busy and not other:
+        free = gpu_free_mib()
+        if not busy and free >= need:
             return time.time() - t0
-        print(f"waiting: pipeline-study worker(s) {busy}, other GPU process(es) {other}", flush=True)
+        print(f"waiting: pipeline-study worker(s) {busy}, free GPU memory {free} MiB (need {need}), "
+              f"other GPU process(es) {gpu_other_processes()}", flush=True)
         time.sleep(poll)
