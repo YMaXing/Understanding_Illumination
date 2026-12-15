@@ -13059,3 +13059,45 @@ confirmation.
     222dab33780fb1b7ec7cc134d7361c29a05c19477ccacd9a28b91c256ce7487b; 200, 80.
   - summary.json 778003fdc2b002413a0b499046750a39858d62feeb5445c0ee2b28460354d4db.
 - Train and val run files were hashed; no test-split image or result was read.
+
+## 2026-12-15: Depth-edge region bounds in configuration 3; A4 outlines and shared-region crossings against geom_v1_1 depth edges (owner; INFORMATION ONLY; val; read-only on stored results; no solves; branch report-assets)
+
+- **Configuration 3's region builder does not use depth-edge region bounds.**
+  - edge_pipeline/configs/phase8f/C/illum_only_regions_v3_soft_b4_g0.5.yaml sets
+    policy.regions.depth_edges_bound_regions: false. The stored bundles of the 5 A4 images record the same in their
+    provenance.
+  - pipeline.region_inputs still passes geom_v1_1's geom.depth_edge_mask to the builder: the accepted depth-channel
+    (occlusion) candidates on DA3METRIC-LARGE depth, half resolution, nearest-upsampled. regions.covered_mask and
+    covered_v2 use it only when depth_on, so it has no effect.
+  - The acceptance rule, read from the resolved geom_v1_1 config and docs/depth_channel.md, not traced through the
+    code: significance z 3.29 against the additive null, relative jump with hysteresis τ_low 0.02 / τ_high 0.04,
+    components ≥ 5 px.
+  - Even with the flag on, the bound would be soft. Configuration 3 merges by gaec, which has no cannot-links. Depth
+    pixels within r_b = 2 px would only add to an edge's covered count R in the cost A − 4·R − 0.5·T.
+- **Run:** illumination_edge/report_assets/mt_anchor_depth.py (edge_pipeline env), on each workdir's
+  geom/stage_b/geom_v1_1/<stem>.npz depth_edge_mask, upsampled as the pipeline does.
+  - **Outline:** the polygon rasterised in order.
+  - **On:** within 2 px of the mask (also reported at 4 px).
+  - **Gap:** not on, with on pixels within 10 outline steps on both sides.
+  - **Crossing:** a run (≥ 3 px) of outline pixels where a shared region (≥ 50 valid pixels outside the polygon)
+    lies within 3 px on both sides. Its class is the majority class of its pixels.
+  - **Angle:** as mt_anchor_boundary.py, with the 5 px sides restricted to within 5 px of the crossing.
+- **Results** (outline share on a depth edge at 2 / 4 px; crossings on / gap / away):
+  - Blue car 0.38 / 0.55; 5 / 0 / 9.
+  - Silver car 0.16 / 0.32; 0 / 0 / 7.
+  - Red car 0.13 / 0.30; 0 / 1 / 2.
+  - Hydrant 0.31 / 0.62; 2 / 0 / 5.
+  - Orange object 0.00 / 0.00; 0 / 0 / 9.
+  - Dark grey car 0.48 / 0.63; 6 / 0 / 3.
+  - Dark bin 0.57 / 0.96; 6 / 0 / 3.
+  - Blue car hood 0.16 / 0.19; 2 / 0 / 14.
+  - White car door 0.09 / 0.11; 1 / 0 / 1.
+  - White rear wheel 0.23 / 0.36; 1 / 0 / 5.
+  - Pooled: 82 crossings, 58 away, 23 on, 1 gap. 60 have an angle and 36 of them are lightness-like (8 of 13 on,
+    28 of 47 away).
+  - The polygons are hand-drawn: a few pixels of misplacement can turn on into away (see the 4 px column).
+- **Outputs** (<Project>/report_assets/review/material_term/anchor/followup/, copied to
+  illumination_edge/report_assets/anchor_followup/), SHA-256:
+  - depth.md 5ef4e450b1b83c09f60e4ebbec1befe8c120bdca36fc33a2703c4aace0c596c0
+  - depth.json dda7d9ddc1305ddc6ce7d0e129ac80a6390df62e5cfc9636a0e857ddecf52a58
+- Val images only; no test-split image or result was read.
