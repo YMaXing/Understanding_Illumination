@@ -16582,3 +16582,28 @@ rule.
      --ref configuration 3, the stage kind weights, --allow-mixed-cap (40k continuations), and --set test20 for the
      manifest hash check.
   2. Then test_look.py on its rows.json, as 81660a2.
+
+## 2026-12-15: Pipeline study, the final candidate's test inputs: c_fuse_q02 exported, verified and built on the 20 test images (BUILD, image-only under the override; under 459d005 and 52580e2; no test solve, no grading, no annotation read; branch pipeline-study)
+
+- **Run:** test20_cfuse.py, 01:13–01:25 Tuesday, 6 workers (the script's cap; load before the run 2.7 of 32 cores, 28
+  GB free). Override token set; validation mode off.
+- **Steps (reports in edge_pipeline/outputs/test20/reports/, SHA-256):**
+  1. contour (dense centres, contours, mask C of C_w40_g0_v0.3_L10): 20 / 20 images; the smallest mask C has 3,866
+     pixels. contour.json ec62a0acbb99fb17c322beee3a723f849187ad9ed67076cfaf4eb968c0b3bce3.
+  2. export c_fuse_q02 (the all-60 model, as val; SAM 2.1 test maps from pipeline_study/test20_sam): weight manifest
+     db461b93302b678d432af4c7fc5cd68c4b07439866825c061583eafd1753e309. export_c_fuse_q02.json
+     3636437b2f4c42c41e99be1ac54af85798baeec74f542fdacc1c230fba5616f9.
+  3. verify (registered_gate, a fresh recompute against the files): passes, 20 / 20. verify_c_fuse_q02.json
+     c29c14e8890af772271c2a66cb862098f4f5e5469746f5325c4a32412731102e.
+  4. bundles c_fuse_q02.g_none.r_frozen: 20 built. bundles_c_fuse_q02.json
+     2a1d6036ab7735c43bf0afc7dd0ab3950834130213e8211e0b3e5d076295ce66.
+- **Ready flag:** ready/c_fuse_q02.g_none.r_frozen__test20.json, bundle manifest
+  986383c95faf6316b7766faee994ea8da62c551f966df16398ec3b7ee2461acf (checked against the file).
+  - ready/test.json is not rewritten. Its entry for c_fuse_q02 already says to solve once this flag exists, and its
+    recorded hash (15ffaf8) stays valid.
+- **Checks:**
+  - The run exited 0 under the override's audit hook, so no annotation access was attempted.
+  - No file of the 80 changed after 01:13. Checked: pipeline_study bundles and manifests, the weight outputs, the
+    contour session's ceiling_contour outputs and pipeline_study/semseg; nothing newer outside the test stems and this
+    flag.
+- **Owner's hold stands:** no test solve runs until the owner releases it. The GPU session is told the flag exists.
