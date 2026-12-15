@@ -16475,3 +16475,62 @@ rule.
     329e29e80de9f211bcd376dc3de551713a26017b538fb3a4f1ec376e1c8ecadb;
   - eval/cfcomb_train/: results 555e83c9…, rows a53a1073…, tables 0d0e6572…;
   - eval/cfcomb_val/: results a4df977f…, rows 5f43a409…, tables 35d00d0b….
+
+## 2026-12-15: Pipeline study, the pooled final-candidate rule is applied: the final candidate is c_fuse_q02; ready/test.json is written (RESULT of the registered rule, 196a811 as amended by e3ff0f4, e1748bd, bf091e9 and 11b2899; development data only; branch pipeline-study)
+
+- **When:** 01:10 Tuesday. All eligible arms were scored by then (771faa6; pooled_rule.py --check: 13 / 13 complete),
+  before the 12:00 PM cutoff. No arm was missing, so none was dropped.
+- **Rule (unchanged):** the lowest pooled S over the 79 (60 train + 19 val without taiwei_cui_084), among arms passing
+  every guard and the tolerance rule (margin 0.5) against configuration 3. Weights kind, except regions kind for the
+  region candidate, which must also improve long-range. Fallback c.
+- **Table (pooled 79; configuration 3 S 36.39; ΔS against configuration 3, paired 95% CI):**
+
+  | arm | pooled S | ΔS vs configuration 3 | blocked by | passes |
+  |---|---|---|---|---|
+  | region candidate (d_soft_conf.g_none.r_cand) | 31.64 | −4.76 [−6.89, −2.65] | mean E i, leakfrac i, long-range not improved | no |
+  | d | 32.99 | −3.40 [−5.37, −1.59] | mean E i | no |
+  | c_lvl | 33.13 | −3.26 [−4.83, −1.77] | mean E i | no |
+  | c_fuse_q05 | 33.13 | −3.26 [−4.80, −1.86] | mean E i | no |
+  | c_fuse_q10 | 33.15 | −3.25 [−4.91, −1.70] | mean E i | no |
+  | c_fcomb_q05 | 33.22 | −3.18 [−4.68, −1.79] | mean E i | no |
+  | c_fcomb_q02 | 33.46 | −2.93 [−4.42, −1.59] | mean E i | no |
+  | e | 33.52 | −2.87 [−4.74, −1.05] | mean E i | no |
+  | **c_fuse_q02** | **33.62** | **−2.77 [−4.26, −1.38]** | none | **yes** |
+  | c_ceil | 34.00 | −2.39 [−3.90, −0.97] | none | yes |
+  | c | 34.04 | −2.35 [−3.77, −1.06] | none | yes |
+  | d + mix | 34.16 | −2.24 [−4.31, −0.37] | none | yes |
+
+- **Final candidate: c_fuse_q02** (c_fuse_q02.g_none.r_frozen; weight manifest and model pins as d33241c / 471aaf2).
+  - Per split S (information): train 60 33.62, val without 084 33.38, val 20 34.31.
+  - Against c, pooled 79: −0.42 [−0.95, +0.17] (471aaf2).
+  - Its closest guard against configuration 3: mean E i +1.49 [+0.24, +2.83], lower bound under the 0.5 margin.
+- **Outputs (SHA-256):** eval/pooled_rule/results.json 6e5e64f7c26a479fc108194ce0439456c1e5349cf2efc7919b537394ade4a2c2,
+  tables.md bb85063efbab3d894944d0549a4d881293313e99b4b402059f47d3e572c789a7.
+- **Test maps for the candidate (the owner's condition is for a c_fcomb winner; checked here all the same):**
+  - SAM 2.1 small and base-plus on the 20 test images: verified, 20 each (52580e2; training 35c2973).
+  - The ceiling-contour products (dense centres, contours, mask C) and the c_fuse_q02 test export do not exist yet.
+    They are made now, image-only under the override token, with test20_cfuse.py: contour, export, verify, bundles
+    (code validated on train, 52580e2). They run on the CPU (at most 8 workers) while the fixed arms solve, as the
+    11b2899 critical path plans. No step reads an annotation; the audit hook refuses any.
+- **ready/test.json (the test solve hand-off; configuration 3 first, ec1f789):**
+  1. configuration 3: a_cfg3.g_none.r_frozen, Stage 1 first derivative, cap 20k. No continuation: configuration 3's
+     reference is its 20k solve on train (snapshot20k) and val (batch20k).
+  2. d: d_soft_conf.g_none.r_frozen, first derivative, cap 20k.
+  3. c: c_disc_conf.g_none.r_frozen, first derivative, cap 20k.
+  4. region candidate: d_soft_conf.g_none.r_cand, first derivative, cap 20k.
+  5. d + mix: d_soft_conf.g_none.r_frozen with the mix (Stage 2: stop at gap ≤ G, continue to 2×, cap 200,000).
+     - **GPU-side note:** the per-image scale k (pipeline_study.variant_scale) reads configuration 3's stored 20k
+       snapshot (iters_cfg3/cap_20000), which has no test image. On test, k must be computed by the same definition
+       (k on configuration 3's bundle w at its 20k optimum) from configuration 3's test 20k optimum in step 1. That is
+       why configuration 3 comes first.
+  6. final candidate: c_fuse_q02.g_none.r_frozen, first derivative, cap 20k, once its ready flag
+     c_fuse_q02.g_none.r_frozen__test20 is written. The GPU session is told when.
+  - **Stability rule:** a first-derivative solve of steps 2–4 and 6 that stops above G (0.03747) is continued to 40k,
+    keeping the 20k solution, as on train and val.
+  - **Run folders:** runs/<bundle id>.test20, and runs/d_soft_conf.g_none.r_frozen.l_mix.test20. Continuations go to
+    runs/<bundle id>.test20.cap40k. Test solves stay apart from the 80's folders.
+  - **Override:** the solving worktree enables the test override as for the test isd / geom steps
+    (handoff/test20_frontend_gpu.md). Solving reads no annotation.
+- **After the test solves land (11b2899: the hold is superseded):** one evaluation with test_look.py (81660a2). Primary:
+  c_fuse_q02 against configuration 3, confirmed if ΔS < 0 with the CI excluding 0. Secondary under Holm: d against c
+  (S); d + mix against d (S); region candidate against d (long-range error, and S). Guards beside. Then commit and stop.
