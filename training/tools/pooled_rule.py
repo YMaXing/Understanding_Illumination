@@ -39,6 +39,11 @@ ARMS = {
     "c_fuse_q10": (("cfuse_train", "c_fuse_q10"), ("cfuse_val", "c_fuse_q10")),
     "c_fcomb_q02": (("cfcomb_train", "c_fcomb_q02"), ("cfcomb_val", "c_fcomb_q02")),     # owner, bf091e9
     "c_fcomb_q05": (("cfcomb_train", "c_fcomb_q05"), ("cfcomb_val", "c_fcomb_q05")),
+    # owner's final reopening, deviation 9a6d23a (step of 888b9a8, r0 0.5, k 8)
+    "e_step_r05_k08": (("step4_train", "e_step_r05_k08"), ("step4_val", "e_step_r05_k08")),
+    "c_fuse_q02_step": (("step4_train", "c_fuse_q02_step"), ("step4_val", "c_fuse_q02_step")),
+    "c_fcomb_q02_step": (("step4_train", "c_fcomb_q02_step"), ("step4_val", "c_fcomb_q02_step")),
+    "c_fcomb_q05_step": (("step4_train", "c_fcomb_q05_step"), ("step4_val", "c_fcomb_q05_step")),
 }
 
 
