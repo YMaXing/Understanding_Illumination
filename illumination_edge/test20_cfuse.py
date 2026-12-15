@@ -108,8 +108,15 @@ def _R(s, arm):
     WE = PW.WE
     cfg = json.loads((EDGE / "configs" / "pipeline_study" / "weights" / f"{arm}.json").read_text())
     p = cfg["params"]
+    if arm.startswith("c_fcomb_"):
+        # c_fcomb (hand-off f7d5410): fuse_comb.node_map = fuse_run's 13 cues (same globals, redirected above) + 31 new
+        # inputs read from fuse_comb.sem_root(stem): pipeline_study/test20_semseg for test stems, semseg otherwise
+        import fuse_comb as FC
+        model_dir = FC.MODEL_DIR
+    else:
+        FC, model_dir = None, FR.MODEL_DIR
     for name, h in p["model_files_sha256"].items():
-        if WE.sha(FR.MODEL_DIR / f"{name}.json") != h:
+        if WE.sha(model_dir / f"{name}.json") != h:
             raise SystemExit(f"{arm}: model file {name}.json differs from the pinned SHA-256")
     tc = json.loads((TF.TCFG / "weights" / "c_disc_conf.json").read_text())        # test (or validation) c manifest
     man_c = CB / tc["reference"]["manifest"]
@@ -121,7 +128,10 @@ def _R(s, arm):
     for line in X.DENSE_MAN.read_text().splitlines():
         h, _, name = line.partition("  ")
         dense[Path(name.strip()).name] = h
-    R, info = FR.node_map(s, Rc, dict(dense=dense), q=p["q"])
+    if FC is not None:
+        R, info = FC.node_map(s, Rc, dict(dense=dense), p["q"])
+    else:
+        R, info = FR.node_map(s, Rc, dict(dense=dense), q=p["q"])
     return R, info, cfg
 
 

@@ -16303,3 +16303,23 @@ rule.
   - order q02, q05; 160 solves;
   - Stage 1 first derivative, cap 20k, continued to 40k above G;
   - queued next. The GPU session holds e_step until both arms are done.
+
+## 2026-12-14: Pipeline study, test-export readiness extended to c_fcomb and validated; the 12:00 cutoff condition is met (READINESS under 11b2899; no test image processed; branch pipeline-study)
+
+- **test20_cfuse.py** (now SHA-256 6e235a4f4d8b483ffa53820f338e05b00020cffa60f923e4e0ad1d17e149f8e5) takes c_fcomb_q02 /
+  c_fcomb_q05.
+  - fuse_comb.node_map uses fuse_run's 13 cues through the same redirected globals: step6 raw, soft-step root, SAM roots,
+    mask C, dense manifest, α.
+  - Its 31 new inputs come from fuse_comb.sem_root(stem): pipeline_study/test20_semseg for test stems, semseg otherwise.
+  - The model pins are checked against fuse_comb's MODEL_DIR.
+- **Validation on train image taiwei_cui_070** (validation mode, no token; its fold model; the train / val semantic maps):
+  c_fcomb_q02's and c_fcomb_q05's R are bit-identical to their registered R (max |difference| 0), and verify passes
+  for both.
+  - The all-60 branch, which val and test images take, was exercised on a val image (adke_neel_074) by the GPU
+    session's trial export (f7d5410's note).
+- **The 11b2899 condition is met at about 00:10 Tuesday:**
+  - the test-look script is validated (81660a2);
+  - the test-export path for a c_fuse or c_fcomb winner is validated (52580e2 and this entry).
+  - **So the cutoff stays Tuesday 12:00 PM Pacific,** or earlier, once all eligible arms are scored.
+- **Solves:** ready/cfcomb.json was queued by the GPU session at 23:54. It expects both arms with their continuations
+  in by about 01:15–01:30.
