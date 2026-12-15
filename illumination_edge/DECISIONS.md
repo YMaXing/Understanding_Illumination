@@ -12849,3 +12849,48 @@ confirmation.
   - work/grades_anchor.json e53a0890e570c4eea2fc881cf9235571a6057d3ebd888f1281d9468d960e0cbf
   - anchor/work/jobs.json 400deb6cb292c00e9ca2e9f863c9484b9d5fbdee592297402d7e50d112b77d20
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Material anchor, variant 1 follow-up: stored convergence, shared regions on the A4 objects, pairs lost at q 0.50 (owner; INFORMATION ONLY; val; read-only on stored results; no solves; branch report-assets)
+
+- **Run:** illumination_edge/report_assets/mt_anchor_followup.py. It reads OUT/work/stored_convergence.json, the stored
+  configuration 3 bundles and solves, OUT/work/grades_anchor.json and the Study 1 angle classes in
+  OUT/sizing/work/link.json. Nothing adopted.
+  - **Gap:** the solver's relative primal-dual gap (pd_solver gap()["rel"]: the duality-gap bound over |primal
+    objective|), checked every 1,000 iterations; converged when ≤ 1e-3.
+  - **G:** 0.0374725623221707, the largest Stage 1 configuration 3 gap at stop (pipeline study, amendment 5).
+- **1. Stored convergence** (20 val images, tolerance 1e-3, cap 20,000; medians over all 20 solves):
+  - Configuration 3: 1 met tolerance (visaria_keval_036 at 20,000), 19 stopped at the cap without meeting it.
+    Median 0.0180, max 0.1905, 6 above G.
+  - d: 2 met (acharya_mrudula_079 at 17,000, visaria_keval_036 at 19,000), 18 at the cap. Median 0.0087, max
+    0.1890, 3 above G.
+  - c: 2 met (acharya_mrudula_079 at 18,000, visaria_keval_036 at 20,000), 18 at the cap. Median 0.0102, max
+    0.1870, 4 above G.
+  - Stage 6 scored 40k continuations of d's 3 and c's 4 solves above G. None met tolerance; only
+    acharya_mrudula_094 stays above G (d 0.052, c 0.054).
+  - Without taiwei_cui_084, the medians are 0.0215 / 0.0090 / 0.0120.
+  - An earlier answer (0.0215 / 0.0124 / 0.0148) gave medians over the at-cap solves only.
+- **2. A4 objects at the stored q 0.95** (object = valid polygon pixels; a region extends outside when ≥ 50 of its
+  valid pixels lie outside the polygon; anchor offset = mean-channel c minus the object's median mean-channel log R,
+  pixel-weighted):
+  - Share of the object in such regions, then anchor offset:
+    - Blue car 0.62, +0.49.
+    - Silver car 1.00, +0.14.
+    - Red car 0.27, +0.61.
+    - Hydrant 0.31, +1.18.
+    - Orange object 0.82, +0.08.
+    - Dark grey car 0.42, −0.08.
+    - Dark bin 0.72, +0.08.
+    - Blue car hood 0.73, +0.18.
+    - White car door 1.00, +0.02.
+    - White rear wheel 0.86, +0.12.
+- **3. Material pairs lost at q 0.50** (eligible, passed stored, failed q 0.50; same region = patch-centre group,
+  identical with the patch-majority group):
+  - gade_surabhi_008: 9 lost, 5 same region (all region 117), 6 lightness-like.
+  - visaria_keval_069: 14 lost, 2 same region, 7 lightness-like.
+  - baskar_akilan_005: 9 lost, 5 same region, 0 lightness-like (folded 29–35°).
+  - amir_adnan_023: 5 lost, 0 same region, 2 lightness-like.
+- **Outputs:** <Project>/report_assets/review/material_term/anchor/followup/, copied to
+  illumination_edge/report_assets/anchor_followup/. SHA-256:
+  - followup.md 2d35e18e95a79e62254f8910c4e0cc3882f106b9ef846a5e5309ad758af6cde4
+  - followup.json c47fdf3657d24f6282ca997beb11f0d278166dff29ea12c3feadf02c6492e70e
+- Val images only; no test-split image or result was read.
