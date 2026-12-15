@@ -16197,3 +16197,23 @@ rule.
   registered here: the test-export code for c_fuse / c_fcomb and the test-look script must be validated on train /
   val, with no test image, by 11:45. If they are not, the cutoff is 11:45, as the owner's rule ("if (c) is earlier,
   use (c)") requires.
+
+## 2026-12-14: Pipeline study, test-look readiness: the scoring script is written and validated on val rows (READINESS under 11b2899; no test image or test row read; branch pipeline-study)
+
+- **training/tools/test_look.py:** applies the registered test protocol (196a811) to one rows.json that pipeline_eval
+  graded for the six arms.
+  - **Primary:** final candidate − configuration 3. ΔS with the paired 95% CI; confirmed iff ΔS < 0 with the CI
+    excluding 0.
+  - **Secondary:** four hypotheses under Holm (family-wise 0.05): d − c (S); d + mix − d (S); region candidate − d
+    (long-range error); region candidate − d (S). Each p is two-sided from the paired image bootstrap, floored at 1/2000.
+  - **Guards:** every arm against configuration 3, tolerance margin 0.5; weights kind, and the regions kind for the
+    region candidate (and for a region final candidate).
+  - **The bootstrap:** pipeline_eval's own per_image / stats / scope_block, 2000 resamples, rng 0.
+- **Validation on the Stage 6 val rows,** with c as a stand-in candidate (not a selection):
+  - c − configuration 3 −0.28 [−1.35, +0.74], and d − c +1.29 [+0.27, +2.64]. Both equal Stage 6's stored compare
+    values exactly.
+  - **Holm:** the smallest p (0.006) is rejected at 0.0125. The next (0.028) fails 0.0167, so the procedure stops
+    there, as step-down requires.
+  - The output went to the scratchpad only.
+- **Still to do before 11:45:** the test-export code for a c_fuse or c_fcomb winner (test20_frontend redirects). The
+  c_fcomb hand-off is being written into this worktree by the GPU session and is not yet committed.
