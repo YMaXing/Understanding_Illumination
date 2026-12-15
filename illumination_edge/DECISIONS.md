@@ -16952,3 +16952,43 @@ Paired differences [95 % image-bootstrap CI]:
       is possible: take the cap m1 from run_pair, then the masks, then R_e with redirected roots, then the step.
     - It is new code. It needs validation on train images (stored masks and e's R bit for bit) before any test use.
     - **Estimate:** about 1.5–2 h. Not started; the owner decides.
+
+## 2026-12-15: Pipeline study, test path for the c-based step arms validated on a train image; the GPU session's fixed-arm test solves recorded (READINESS and RECORD under 027b12f; no test grading, no annotation read; branch pipeline-study)
+
+- **test20_cfuse.py, step arms** (now SHA-256 f1fa3ee56d13282bda3c7921950b795e89db1b4067ca7c64d1657a6cc9b2219b):
+  - For c_fuse_q02_step, c_fcomb_q02_step and c_fcomb_q05_step, _R computes the base arm's R exactly as for the base:
+    the test c, the fusion model pins, the test SAM / semantic maps and the contour products.
+  - It then applies pipeline_weight_cstep.step, at the configuration's r0 / k. That is e_step's step, bit-checked in
+    c85e707. The arm must be a registered step arm of its base.
+  - Export, verify and bundles are unchanged.
+- **Validation (validation mode on train taiwei_cui_070, no token; its fold models):** export, then verify, then
+  validate for each arm. Each R is bit-identical to its registered R (max |difference| 0), and verify passes for all
+  three.
+  - Reports in edge_pipeline/outputs/test20_validate_070/reports/: export 4bc5e0bc… / e2914940… / 065cb732…;
+    verify 893387f5… (the same content for all three).
+- **Next:** the test chain for the three step arms (export, verify, bundles under the token), after c_fcomb_q02 /
+  c_fcomb_q05's.
+- **Fixed-arm test solves (GPU session, owner's go in its chat, about 14:00, from ready/test_fixed.json 105ffca5):**
+  - **Harness:** training 7853376, tools/pipeline_study.py SHA-256 762e15d5…. A new run --test mode:
+    - it needs the override token, set only in the driver's environment;
+    - it admits only the 20 test stems, through codebase-pipeline's test_override.admits, whose audit hook refuses any
+      annotation read;
+    - it requires imageset test20 and a run folder ending .test20 or .test20.cap40k; non-test runs refuse .test20
+      folders;
+    - it computes no grade.
+  - **Run folders (pipeline_study/runs/):** a_cfg3.g_none.r_frozen.test20 (20k, no continuation);
+    d_soft_conf.g_none.r_frozen.test20, c_disc_conf.g_none.r_frozen.test20 and d_soft_conf.g_none.r_cand.test20 (each
+    with .test20.cap40k); d_soft_conf.g_none.r_frozen.l_mix.test20 (Stage 2 mix as on train / val: stop at G, continue
+    to 2×, cap 200k, cold start).
+  - **Arm files** (pipeline_study/arms/*test20*.json): configuration 3 175c518a; d 791066b6 / .cap40k 3f1d175b; c
+    658e2cd8 / 39018b88; region c467066… / 78b345b2; mix 6b117414 (the train mix arm with out_suffix .test20).
+  - **The mix's k on test:** the same definition (pd_terms.scale_k, op hessian), on configuration 3's test bundle (its
+    content hash checked against the manifest), at x from runs/a_cfg3.g_none.r_frozen.test20/<stem>/<stem>_optimum.npz.
+    That must be a completed first-derivative solve at cap 20k.
+    - Stored per image in runs/_scale_test20/hessian/<stem>.json, with the reference path, its SHA-256 and
+      configuration 3's content hash.
+    - **Validation on 12 train images (scalecheck):** the formula on the cfg3 bundle with the stored snapshot x
+      reproduces the stored k exactly (12 / 12). With x from configuration 3's separate Stage 1 20k solve, as on test,
+      it is within 3.4e-7 relative.
+    - The driver stops before the mix unless configuration 3 has all 20.
+  - Expected done about 15:20–15:30. The candidate's test solves come only from ready/test_winner.json.

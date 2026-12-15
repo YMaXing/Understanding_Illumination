@@ -108,6 +108,15 @@ def _R(s, arm):
     WE = PW.WE
     cfg = json.loads((EDGE / "configs" / "pipeline_study" / "weights" / f"{arm}.json").read_text())
     p = cfg["params"]
+    if arm.endswith("_step"):
+        # step arms (deviation 9a6d23a, c85e707): the base arm's R, computed here as for the base, through
+        # pipeline_weight_cstep.step (e_step's step, 888b9a8) at the configuration's r0 / k; float64, stored float32
+        import pipeline_weight_cstep as CSTEP
+        if CSTEP.BASE.get(arm) != p["base_arm"] or p["relax_rule"] != "soft_step":
+            raise SystemExit(f"{arm}: not a registered step arm of {p['base_arm']}")
+        Rb, info_b, _ = _R(s, p["base_arm"])
+        R = CSTEP.step(Rb, float(p["step"]["r0"]), float(p["step"]["k"])).astype(np.float32)
+        return R, dict(base=p["base_arm"], base_info=info_b, step=p["step"]), cfg
     if arm.startswith("c_fcomb_"):
         # c_fcomb (hand-off f7d5410): fuse_comb.node_map = fuse_run's 13 cues (same globals, redirected above) + 31 new
         # inputs read from fuse_comb.sem_root(stem): pipeline_study/test20_semseg for test stems, semseg otherwise
