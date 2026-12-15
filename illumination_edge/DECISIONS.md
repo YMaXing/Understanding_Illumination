@@ -12973,3 +12973,37 @@ confirmation.
   - work/launch.sh e64d99d99139b4f2320e004e750eee8a3f4a773e9c6e934a9aa42aaef969de13
   - work/worker.log 124e44c4211e0116c1b113c9fe65902a68e41511c0ad3e7801db1a05e7432906 (not committed: *.log is ignored)
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Boundary angle to the ISD between each A4 object and the rest of its shared regions (owner; INFORMATION ONLY; val; read-only on stored results; no solves; branch report-assets)
+
+- **Run:** illumination_edge/report_assets/mt_anchor_boundary.py (edge_pipeline env). Nothing adopted.
+  - **Shared regions:** as in the follow-up entry (configuration 3 regions with ≥ 50 valid pixels outside the A4
+    polygon).
+  - **Angle:** computed as labels.angle_classes computes a pair's QC angle, with the two patches replaced by the two
+    sides of the polygon boundary inside the region:
+    - each side is the 5 px band (Euclidean distance) inside / outside the polygon, ≥ 20 pixels;
+    - dp is the difference of the sides' median log-RGB (common.log_rgb), and n is the unit ISD at the boundary
+      pixels' centroid;
+    - folded = min(a, 180 − a); lightness-like when ≤ 15°;
+    - also with the sides' whole extents.
+  - **Image and ISD:** the draw54 set paths for amir_adnan_037, baskar_akilan_004 and gade_surabhi_008. For the e2e
+    images (acharya_mrudula_079, gade_surabhi_013) set_config has no entry, so the stored workdir's images/ and isd/
+    are used, as e2e_optimum.redirect does.
+- **Results** (5 px bands): shared regions with an angle, lightness-like, object pixels in lightness-like regions:
+  - Blue car: 6, 5, 4,318 / 6,809.
+  - Silver car: 3, 3, all.
+  - Red car: 1, 0, 0 / 1,265.
+  - Hydrant: 5, 3, 282 / 618.
+  - Orange object: 8, 2, 353 / 2,206.
+  - Dark grey car: 5, 3, 8,792 / 9,126.
+  - Dark bin: 3, 2, 8,081 / 8,101.
+  - Blue car hood: 12, 6, 8,575 / 10,874.
+  - White car door: 1, 1, all.
+  - White rear wheel: 5, 4, 21,660 / 21,951.
+  - Total: 29 of 49 lightness-like.
+  - Steps below 0.1 in log-RGB have unreliable angles. The whole-extent variant changes 9 of the 49 calls.
+- **Outputs** (<Project>/report_assets/review/material_term/anchor/followup/, copied to
+  illumination_edge/report_assets/anchor_followup/), SHA-256:
+  - boundary.md b5bcb4f6ea57e3148caf3f176d9bf74431b7b1b3ac090f90a85eeb56a05f1deb
+  - boundary.json f808c1fc1006bc1e124657d43ece6d182110e105d85048a861ec9f0e95c9bfb3
+- Val images only; no test-split image or result was read.
