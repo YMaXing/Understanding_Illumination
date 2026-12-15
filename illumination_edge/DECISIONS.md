@@ -15852,3 +15852,32 @@ separate held-out check, to be decided with Prof. Maxwell.
   - the guards and the tolerance rule, as for c_fuse (eval tools pipeline_eval, cceil_pool, cceil_relax);
   - shadow and material failure rates (ER_i, ER_m).
 - **Nothing is adopted.**
+
+## 2026-12-14: Pipeline study, e_conf and e_cand exported, pinned and built on the 80; ready/e2.json written (BUILD / HAND-OFF; under 00a702c; branch pipeline-study)
+
+- **Export (all 80, label-free; pipeline_weight_e2.py):** every per-image gate passed.
+  - e recomputed against e's registered R: max |ΔR| 6.0e-8 (the distanceTransform tolerance, ≤ 1e-6).
+  - e_conf: d recomputed with the same confidence, within 1e-6 on all 80.
+  - e_cand: the parts reproduce e exactly at shift 0, and R = 0 for d ≤ 4 on all 80.
+  - Wall time: e_conf 296 s, e_cand 69 s (6 workers).
+- **Pinned manifests:**
+  - e_conf a1b1cb5c7b6844ec8b0cb21cf283bf16587da6badef5744f7f1ef5aac4a27bef;
+  - e_cand 4d75d63bd4f44fe38c95e4a7eb377abe5ef0c0cc573cae52167263610de74057.
+  - Configurations after pinning: e_conf.json bf77808e…, e_cand.json 709d1721… (only reference.manifest_sha256 changed).
+- **Bundles:** 160 (2 × 80; export gate and read-back).
+  - **Spot check against e's bundles (075, 039):** only w and w_illum_term differ, and w ≥ e's everywhere.
+  - Manifests __all80: e_conf a2fdf945aa92605884490ecacbf07233e4d303e29e6dc14a1b6e3de9c197b062, e_cand
+    e123994f5cb10d47995142130354e37f253e80cee8d5e5f97bfd359c2e425390.
+  - **Ready flags:** e_conf.g_none.r_frozen__all80.json
+    dc2affbd4de59d4061366fc01b2e8149e61aa8f4681fe596aeedd565a73bae90; e_cand.g_none.r_frozen__all80.json
+    4f69b9e7ca799bfd0424675aa3043678218881a48848b0b76714d24dc69ff609.
+- **ready/e2.json**, SHA-256 89a3af168c3a4f019035c9e89ad6e49e3d7a8782f76cddb6a6eb4e155ad7992c:
+  - order val 20 (e_conf, e_cand), then train 60 (e_conf, e_cand); 160 solves;
+  - Stage 1 first derivative, cap 20k, continued to 40k above G after each split's block;
+  - not selectable; lower priority than any rule arm's solves.
+- **Harness arm files** (pipeline_study/arms/):
+  - e_conf.g_none.r_frozen.json a4270362…, .cap40k.json 06aa5417…;
+  - e_cand.g_none.r_frozen.json 09a2661d…, .cap40k.json 4d605fb0….
+- **Scoring tool:** training/tools/cceil_pool.py gains `--vs`, extra reference arms among `--arms`, so that e_conf − e
+  and e_cand − e come from the same scope_block / paired code. Without `--vs` its output is unchanged. File SHA-256
+  72fd78f1….

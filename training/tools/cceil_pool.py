@@ -28,6 +28,7 @@ NAMES = {"train": {"a_cfg3.snapshot20k": "cfg3", "c_tr": "c", "cceil": "c_ceil",
 RUNS = ["cfg3", "c", "c_ceil", "c_lvl"]
 PREFIX = "cceil"        # --prefix cfuse --arms c_fuse_q02 ... (eval names cfuse_train / cfuse_val; run name = arm name)
 X084 = "taiwei_cui_084"
+VS = []                 # --vs: extra reference arms (e2 evaluation: e_sobel_cont)
 
 
 def main():
@@ -36,7 +37,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--prefix")
     ap.add_argument("--arms", nargs="*")
+    ap.add_argument("--vs", nargs="*", default=[], help="extra reference arms (among --arms): each other arm minus each of these")
     a = ap.parse_args()
+    VS[:] = a.vs
     if a.prefix:
         PREFIX = a.prefix
         OUT = EV / a.prefix
@@ -62,6 +65,7 @@ def main():
     for sc, im in scopes.items():
         res["blocks"][sc] = PE.scope_block(rows, list(RUNS), im, "cfg3", None, "weights")
         pairs = [(x, y) for x in RUNS[2:] for y in ("c", "cfg3")] + ([("c_lvl", "c_ceil")] if PREFIX == "cceil" else [])
+        pairs += [(x, y) for y in VS for x in RUNS[2:] if x != y]
         for x, y in pairs:
             res["compare"].setdefault(f"{x} - {y}", {})[sc] = PE.paired(rows, x, y, im)
     # partial relaxation share among eligible shadow pairs at tau*
