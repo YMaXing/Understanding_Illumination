@@ -12773,3 +12773,24 @@ confirmation.
   - straddle_sensitivity.json a3084a6224cb24dbd6f2351562766b8155bd065df3e3b047e5701fbadf81d28b
   - README.md 4b8eadf36754f6e0da8af3291e484a7e6b3267a62fa6128dab3c79560d944135
 - Val images only; no test-split image or result was read.
+
+## 2026-12-14: Straddle sensitivity, d − c on S (owner; INFORMATION ONLY; val; no change to METRICS.md or any registered number; closes the straddle / metric-geometry line; branch report-assets)
+
+- **Script:** illumination_edge/report_assets/metric_geometry_straddle_dc.py, SHA-256
+  894ef1820ee94cb837c410542b14557cae24402df963620cb21be9bbbd607481.
+  - An add-on to the entry above: same inputs, exclusion rule and arms. Undetermined pairs stay in.
+  - d − c comes from pipeline_eval.paired, the function behind Stage 6's compare block: 2000 resamples,
+    default_rng(0), in scope image order.
+  - The files of commit df8e584 are unchanged (SHA-256 as above).
+- **Gate** (14 values):
+  - Registered compare["final.d_long - info.c_long"] split (value and CI), reproduced in val and in val without 084.
+  - The d − cfg3 and c − cfg3 values of straddle_sensitivity.json at each f, reproduced.
+- **d − c on S, registered → straddling excluded at f 0.3 / 0.5 / 0.7:**
+  - Val 20: 1.29 [0.27, 2.64] → 1.29 [0.21, 2.73] / 1.29 [0.22, 2.72] / 1.29 [0.22, 2.69].
+  - Without 084: 1.59 [0.47, 2.94] → 1.64 [0.42, 3.02] / 1.62 [0.41, 3.01] / 1.62 [0.41, 3.01].
+  - The exclusion leaves d − c essentially unchanged; the CI stays above 0 in both scopes. In val 20, d and c each
+    lose the same amount of S at each f: 0.87 / 0.88 / 1.14 for d and 0.87 / 0.88 / 1.14 for c.
+- **Outputs:** <Project>/report_assets/review/metric_geometry/straddle_sensitivity/ (not committed). SHA-256:
+  - d_minus_c.json cc812f8647188d04cc342a7890411e9f1cdb454a4945834ffee23cfc22eed6f0
+  - d_minus_c.md 4d5a707e84fda0ca3cd9e76d7bc541cfce653efd11b31f6724ce009d05bd83c1
+- Val images only; no test-split image or result was read.
