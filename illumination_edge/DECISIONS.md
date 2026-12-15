@@ -16045,3 +16045,20 @@ rule.
   - all 156 listed files (19 × 4 npz + json, plus 4 model_val.json) match it.
 - **Consequence (e1748bd):** a fusion refit using these inputs can now be exported on all 80 and get complete pooled
   solves. It is still subject to the pair-level bar and the Tuesday 10:00 AM cutoff. No refit has been handed off yet.
+
+## 2026-12-14: Pipeline study, the exploratory val check: every train result is in, no arm passed, so ready/exploreval.json is not written (RESULT of the registered rule; d058ab9, released as development in 196a811; branch pipeline-study)
+
+- **Rule (d058ab9, as released in 196a811):** exploreval.json carries the exploratory arms that pass their train rules.
+  It is written once every such train result is in. If no exploratory arm passes on train, no exploreval.json is
+  written.
+- **Every train result is in:**
+  - **weight cues on the 60** (4744a0e, 902d667): g, h, d_lvl_g, d_lvl_h and d_ratio_lo08 all fail (f2aabea, c1d0b24);
+  - **hard linking, lift-only guard,** on the 12: none point-eligible (a271324);
+  - **soft linking:** symmetric (e4c8d10) and lift-only liftfc (aec53e9) none eligible; the pin + floor lift-only
+    arms are excluded, unconverged;
+  - **lit penalty:** none eligible (e4c8d10);
+  - **so the exploratory carry is empty** (aec53e9), and no linking or lit arm reached a 60-image rule.
+  - **c_tex and c_samp** failed their screens and were never handed off (77dc8bc).
+- **Not part of this check:** c_ceil, c_lvl and c_fuse_q02 / q05 / q10 (eligible under the pooled rule), and e_conf
+  / e_cand (outside the rule). They already have val solves.
+- **Therefore ready/exploreval.json is not written.** The GPU session is told so, and can stop waiting for it.
