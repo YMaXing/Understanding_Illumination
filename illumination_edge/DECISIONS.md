@@ -13293,3 +13293,67 @@ confirmation.
   - work_superseded_all_instances_pinned_only/jobs.json
     b692ef1952988f97da66413d401d32ad3a0a4df37bab641ef2636ce7cfab3784
 - Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks, lit-side follow-up: shadow-side / lit-side outline segments, log L profiles, illumination-edge term off on lit-side segments; both variants failed the criterion (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Segments:** illumination_edge/report_assets/objmask_segments.py.
+  - **Outline:** the mask's inner 4-neighbour crack; each pixel goes to its nearest outline pixel.
+  - **Shadow-side:** the band 3–8 px outside nearest to the outline pixel lies, by majority, on the dark side of a
+    detected illumination edge, or (by median) in the darker Otsu class of the ring.
+    - Dark side of an edge: within 8 px of a src_step node and darker, 3×3-smoothed, than the 17×17 mean around that
+      node.
+    - Ring: the whole 3–8 px band, mean-channel log I.
+  - **Smoothing:** labels smoothed along the outline by a 4 px majority.
+  - **Shadow-side share:** dark grey car 0.70, bin 0.32, silver car 0.70, blue car 0.53.
+- **Profiles:** illumination_edge/report_assets/objmask_profiles.py (read-only, existing solves).
+  - **Measure:** mean log L per signed-distance bin, −12 to +12 px, lit and shadow segments.
+  - **On lit-side segments,** stored L steps at the outline (dark grey car +1.24, bin +1.92 outside minus inside).
+  - **With the outline weight raised** (material edge, pins, lit-side off), the step shrinks and moves 3–7 px inside the
+    mask instead of vanishing (silver car ~11 px).
+- **Counterfactual:** illumination_edge/report_assets/objmask_lit_jobs.py; 4 solves on gade_surabhi_008 and
+  amir_adnan_037.
+  - The t 0.5, shift 0 split, plus w = clip(w_geom_term, 0.05, 1) (illumination term off) on pixels within 2 or 6 px
+    of a lit-side outline pixel of every rigid SAM 3 instance.
+  - Shadow-side segments as stored.
+  - Band: 4,822 / 12,120 px on 008, 4,191 / 10,157 px on 037.
+  - The solves waited about 4 h for other sessions' GPU jobs (the semantic batch and pipeline-study workers).
+  - Report: illumination_edge/report_assets/objmask_lit_report.py.
+- **Success criterion** (unchanged): L share ≤ 0.5 × stored on the dark grey car, the bin and the silver car; ≤ 0.2 on
+  the blue car.
+- **Result: both lit-side variants FAILED.** Stored 1.21 / 0.99 / 1.05 / 0.41:
+  - ±2 px: 0.92 / 0.65 / 0.49 / −0.10.
+  - ±6 px: 0.89 / 0.58 / 0.25 / −0.12.
+  - The silver and blue cars met their targets (at ±6 px; the silver car also at ±2 px); the dark grey car and the
+    bin did not.
+  - dR / dI at ±6 px: silver car 0.98 (stored 0.15), bin 0.43 (0.03), dark grey car 0.09 (−0.28).
+  - Gaps as stored (008 0.012–0.013, 037 0.049–0.050).
+- **Figures:** illumination_edge/report_assets/objmask_figs.py, one crop sheet and one profile plot per object.
+  - Sheet rows: stored, split, material edge, pin 0.5, lit ±2, lit ±6. Columns: input, R, L, w.
+  - R: one divisor per image (p99.5 of R pooled over the rows).
+  - L: divided by the stored solve's lit level, one per image. Both clipped to [0, 1], gamma 1/2.2.
+  - w: grey, fixed 0–1.
+  - Overlays: outline lit-side green, shadow-side red; shared-region boundaries yellow.
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/; copies in
+  illumination_edge/report_assets/objmask/outline_lit/ and objmask/outline/, figures included; solves and weight maps
+  not committed), SHA-256:
+  - outline_lit/report.md 30aec7af2da76d5af7ba941aacb897aa0dc6c469a1c035e3fffc6fac4f125a79
+  - outline_lit/report.json a58765c654834816823e2785d0f0d3d72221b5fc0ac77b57e5e9797ccb335152
+  - outline_lit/a4/part1.csv 4cf0ab8ea03a9dc9aa38396f468b6b6896179d3c4b9af98ca1e3f5c4204f9780
+  - outline_lit/a4/part1.md 6956f43226d52884796b4249393278d5561fd7d863add88da8a4bb941e6a253d
+  - outline_lit/work/plan.json 8110e4edfc8abd27822d76a0b6abad87a8205f37829dd949b8967fe84cbdfa52
+  - outline_lit/work/jobs.json 27ba0fe3ddfa9e76a426a23ae8eee0dee070dfd71a53f43cd54c675dbb1e204b
+  - outline_lit/work/solve.log 33e8c667f72c551ea694b3003b895637ffe26d6110c0f0cb383bc69725d5fbfe
+  - outline_lit/work/*.npz, concatenated in name order: 7e4a54d44d8bf14a6990d2efda86cb372b3a1381ff789334ee00ed0084072af9
+  - the 4 solves' *_optimum.npz, concatenated in path order:
+    b6a21664e8d5129b2137a9f68a81694c210013057967f25c0921eb3d55e3b1cb
+  - outline/profiles.json d3ae3998998eb7f610ea5bc2b9f56ef875841bd15b7d14a7cd8615a6dbd41f27
+  - outline/profiles.md 6c79582842ef346e23388c88ae4167993900786e21e85d1cf440a0ad8dfd727e
+  - figs/gade_surabhi_008_dark_grey_car_sheet.png 3a8f9737b01812cd5b2544bef022c9b4b0ac1d17b25fc23f24a1469363e37ab8
+  - figs/gade_surabhi_008_dark_grey_car_profile.png 62298a3bf4f30e1aa8840e3964d122ba281af26c935aeacaad06f3738398bfd5
+  - figs/gade_surabhi_008_dark_bin_sheet.png 764fd6a2c800f372a02aaa9abf589131a9487d308ef07fde7011b62ddefe35e7
+  - figs/gade_surabhi_008_dark_bin_profile.png 7b1b4b3cc7e5410d598052c683a08e280834a82eaf9c1e5269feb1cd85aa3b8d
+  - figs/amir_adnan_037_silver_car_sheet.png 752bde9ec66094699cdc24c678dcea839f1126de22ca6290cca0af382d7a9b9d
+  - figs/amir_adnan_037_silver_car_profile.png 7a25dde3ca688e1265a47530bf286cfe10d0c1560ae30b9e5c7b138f1322bf5b
+  - figs/amir_adnan_037_blue_car_sheet.png cc3101d12873cf5e1ba4c32d8034cea1d44d03b3ba2f858d4b2a6b1858d8f35a
+  - figs/amir_adnan_037_blue_car_profile.png c398ab027bf2b6a07c2448d88650a474c8c853a21cc2e47507c650cdd9d6a5bd
+- Val images only; no test-split image or result was read.

@@ -1,0 +1,322 @@
+{
+ "lit2/gade_surabhi_008": {
+  "instances": {
+   "0": {
+    "label": "car",
+    "score": 0.958,
+    "outline_px": 587,
+    "share_shadow": 0.7035775127768313
+   },
+   "1": {
+    "label": "car",
+    "score": 0.937,
+    "outline_px": 305,
+    "share_shadow": 0.28524590163934427
+   },
+   "2": {
+    "label": "trash can",
+    "score": 0.909,
+    "outline_px": 516,
+    "share_shadow": 0.3178294573643411
+   },
+   "4": {
+    "label": "car",
+    "score": 0.843,
+    "outline_px": 141,
+    "share_shadow": 0.6666666666666666
+   },
+   "6": {
+    "label": "car",
+    "score": 0.669,
+    "outline_px": 68,
+    "share_shadow": 0.4117647058823529
+   },
+   "7": {
+    "label": "car",
+    "score": 0.605,
+    "outline_px": 127,
+    "share_shadow": 0.41732283464566927
+   },
+   "8": {
+    "label": "car",
+    "score": 0.561,
+    "outline_px": 61,
+    "share_shadow": 0.9672131147540983
+   },
+   "9": {
+    "label": "car",
+    "score": 0.535,
+    "outline_px": 66,
+    "share_shadow": 0.7575757575757576
+   },
+   "10": {
+    "label": "car",
+    "score": 0.522,
+    "outline_px": 56,
+    "share_shadow": 0.44642857142857145
+   },
+   "11": {
+    "label": "car",
+    "score": 0.504,
+    "outline_px": 52,
+    "share_shadow": 0.21153846153846154
+   }
+  },
+  "band_px": 4822,
+  "raised_px": 4380,
+  "outline_px": 1979,
+  "lit_outline_px": 995,
+  "w_median_band_before": 0.050000011920928955,
+  "w_sha256": "77bdfedc9aa87609ead626d9b9d972577e655e19a911389b41aeed431a7206da",
+  "regions_sha256": "ab642c1f2d9ff09699c6e586548eb69b2f028c6a206bae4ee7f4c8197d00e6fe"
+ },
+ "lit6/gade_surabhi_008": {
+  "instances": {
+   "0": {
+    "label": "car",
+    "score": 0.958,
+    "outline_px": 587,
+    "share_shadow": 0.7035775127768313
+   },
+   "1": {
+    "label": "car",
+    "score": 0.937,
+    "outline_px": 305,
+    "share_shadow": 0.28524590163934427
+   },
+   "2": {
+    "label": "trash can",
+    "score": 0.909,
+    "outline_px": 516,
+    "share_shadow": 0.3178294573643411
+   },
+   "4": {
+    "label": "car",
+    "score": 0.843,
+    "outline_px": 141,
+    "share_shadow": 0.6666666666666666
+   },
+   "6": {
+    "label": "car",
+    "score": 0.669,
+    "outline_px": 68,
+    "share_shadow": 0.4117647058823529
+   },
+   "7": {
+    "label": "car",
+    "score": 0.605,
+    "outline_px": 127,
+    "share_shadow": 0.41732283464566927
+   },
+   "8": {
+    "label": "car",
+    "score": 0.561,
+    "outline_px": 61,
+    "share_shadow": 0.9672131147540983
+   },
+   "9": {
+    "label": "car",
+    "score": 0.535,
+    "outline_px": 66,
+    "share_shadow": 0.7575757575757576
+   },
+   "10": {
+    "label": "car",
+    "score": 0.522,
+    "outline_px": 56,
+    "share_shadow": 0.44642857142857145
+   },
+   "11": {
+    "label": "car",
+    "score": 0.504,
+    "outline_px": 52,
+    "share_shadow": 0.21153846153846154
+   }
+  },
+  "band_px": 12120,
+  "raised_px": 10446,
+  "outline_px": 1979,
+  "lit_outline_px": 995,
+  "w_median_band_before": 0.3259419798851013,
+  "w_sha256": "dcbca41da9f90df5a8bc9c0f87b4eefe116838edd820544576ca0ff9daa186f5",
+  "regions_sha256": "ab642c1f2d9ff09699c6e586548eb69b2f028c6a206bae4ee7f4c8197d00e6fe"
+ },
+ "lit2/amir_adnan_037": {
+  "instances": {
+   "0": {
+    "label": "car",
+    "score": 0.952,
+    "outline_px": 451,
+    "share_shadow": 0.5277161862527716
+   },
+   "1": {
+    "label": "car",
+    "score": 0.932,
+    "outline_px": 262,
+    "share_shadow": 0.6145038167938931
+   },
+   "2": {
+    "label": "car",
+    "score": 0.922,
+    "outline_px": 224,
+    "share_shadow": 0.6964285714285714
+   },
+   "3": {
+    "label": "car",
+    "score": 0.92,
+    "outline_px": 213,
+    "share_shadow": 0.38967136150234744
+   },
+   "4": {
+    "label": "car",
+    "score": 0.885,
+    "outline_px": 172,
+    "share_shadow": 0.3313953488372093
+   },
+   "6": {
+    "label": "car",
+    "score": 0.859,
+    "outline_px": 151,
+    "share_shadow": 0.5165562913907285
+   },
+   "7": {
+    "label": "car",
+    "score": 0.851,
+    "outline_px": 72,
+    "share_shadow": 0.6388888888888888
+   },
+   "8": {
+    "label": "car",
+    "score": 0.835,
+    "outline_px": 105,
+    "share_shadow": 0.6285714285714286
+   },
+   "10": {
+    "label": "car",
+    "score": 0.824,
+    "outline_px": 45,
+    "share_shadow": 0.6666666666666666
+   },
+   "12": {
+    "label": "car",
+    "score": 0.805,
+    "outline_px": 102,
+    "share_shadow": 0.6274509803921569
+   },
+   "13": {
+    "label": "car",
+    "score": 0.723,
+    "outline_px": 45,
+    "share_shadow": 0.24444444444444444
+   },
+   "14": {
+    "label": "car",
+    "score": 0.618,
+    "outline_px": 63,
+    "share_shadow": 0.5238095238095238
+   },
+   "17": {
+    "label": "fire hydrant",
+    "score": 0.507,
+    "outline_px": 41,
+    "share_shadow": 0.0
+   }
+  },
+  "band_px": 4191,
+  "raised_px": 3868,
+  "outline_px": 1946,
+  "lit_outline_px": 923,
+  "w_median_band_before": 0.050000011920928955,
+  "w_sha256": "bab6ade033137b2db35ef5e2360bec240ae23130ee12f3c30d0865ba1262fb76",
+  "regions_sha256": "cb359cb36895be88972b71382eb48c45988a922d4f5cdd4ba99bb1749d3bef63"
+ },
+ "lit6/amir_adnan_037": {
+  "instances": {
+   "0": {
+    "label": "car",
+    "score": 0.952,
+    "outline_px": 451,
+    "share_shadow": 0.5277161862527716
+   },
+   "1": {
+    "label": "car",
+    "score": 0.932,
+    "outline_px": 262,
+    "share_shadow": 0.6145038167938931
+   },
+   "2": {
+    "label": "car",
+    "score": 0.922,
+    "outline_px": 224,
+    "share_shadow": 0.6964285714285714
+   },
+   "3": {
+    "label": "car",
+    "score": 0.92,
+    "outline_px": 213,
+    "share_shadow": 0.38967136150234744
+   },
+   "4": {
+    "label": "car",
+    "score": 0.885,
+    "outline_px": 172,
+    "share_shadow": 0.3313953488372093
+   },
+   "6": {
+    "label": "car",
+    "score": 0.859,
+    "outline_px": 151,
+    "share_shadow": 0.5165562913907285
+   },
+   "7": {
+    "label": "car",
+    "score": 0.851,
+    "outline_px": 72,
+    "share_shadow": 0.6388888888888888
+   },
+   "8": {
+    "label": "car",
+    "score": 0.835,
+    "outline_px": 105,
+    "share_shadow": 0.6285714285714286
+   },
+   "10": {
+    "label": "car",
+    "score": 0.824,
+    "outline_px": 45,
+    "share_shadow": 0.6666666666666666
+   },
+   "12": {
+    "label": "car",
+    "score": 0.805,
+    "outline_px": 102,
+    "share_shadow": 0.6274509803921569
+   },
+   "13": {
+    "label": "car",
+    "score": 0.723,
+    "outline_px": 45,
+    "share_shadow": 0.24444444444444444
+   },
+   "14": {
+    "label": "car",
+    "score": 0.618,
+    "outline_px": 63,
+    "share_shadow": 0.5238095238095238
+   },
+   "17": {
+    "label": "fire hydrant",
+    "score": 0.507,
+    "outline_px": 41,
+    "share_shadow": 0.0
+   }
+  },
+  "band_px": 10157,
+  "raised_px": 8989,
+  "outline_px": 1946,
+  "lit_outline_px": 923,
+  "w_median_band_before": 0.07610547542572021,
+  "w_sha256": "4175dabdfd9ddce3c422044accae5b806b36f43d33df4addf6e6e314c96e3ea7",
+  "regions_sha256": "cb359cb36895be88972b71382eb48c45988a922d4f5cdd4ba99bb1749d3bef63"
+ }
+}
