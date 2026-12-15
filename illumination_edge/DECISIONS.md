@@ -14063,6 +14063,8 @@ illumination_edge/docs/iteration_screens_2026-12-14.md). Report only; no test im
   - **Decision statistic:** flag − control net, with the image bootstrap (2,000 resamples, rng 0).
 - **Sets:** train 60 (in-sample); val 19 = the 20 val images without acharya_mrudula_084 (039 included); 084
   reported beside, not pooled. The rule is frozen before val is read.
+  - **Correction (2026-12-14, before any result was computed):** 084 is taiwei_cui_084 (the blue-paint image). The
+    name above was a slip; the run stopped at its split check on it, before computing any image.
 - **Also reported, not used for the decision:** the 10th and 40th percentiles in place of the 25th, on both sets; the
   all-m net; weak-band shadow pairs lost (round-1 relaxation 0.5–0.8), listed one by one.
 - **Gate for the solve:** for each arm separately, the val 19 flag − control net is above 0 with its CI lower bound
@@ -14076,3 +14078,26 @@ illumination_edge/docs/iteration_screens_2026-12-14.md). Report only; no test im
     centre, at the same ±6 px sides);
   - shadow pairs that newly fail.
 - **Nothing adopted** whatever the outcome.
+
+## 2026-12-14: RESULTS: L-step flag on relaxed edges (lstep_p25): gate fails for both arms; no solve (REPORT ONLY; branch contour-on-d)
+
+- **Report:** illumination_edge/docs/lstep_check_2026-12-14.md. Code: illumination_edge/lstep_run.py. Registered rule
+  as above (with the 084 name correction), run unchanged.
+- **Checks:** w from the registered R equals the bundle w exactly on all 80 images. The round-1 pair relaxations equal
+  iter_pairs.py's exactly. No image has fewer than 20 reference steps; no pair lacks a grade.
+- **Gate (val 19, P25, flag − control, failing-m net):**
+  - configuration 3: +0.59 [−4.41, +4.44] (22 failing m caught against 18.9 for the control; 28 i lost). **Fails.**
+  - c: −0.76 [−8.03, +6.68] (47 against 51.0; 41 i lost). **Fails.**
+- **Train 60 (in-sample):** configuration 3 +3.08 [+0.89, +5.27]; c +1.21 [−1.79, +4.08]. Both are weaker than the
+  pair-level screen (+7.19, +3.80).
+- **P10 / P40 on val 19 (not for the decision):** configuration 3 +0.05 / +1.77; c −0.57 / −2.28. Every CI spans 0.
+- **Breadth:** at P25 the flag marks about half of all relaxed centres (configuration 3 49% on val 19, c 53%).
+- **Weak band:** c loses 34 weak-band shadow pairs on train (8 passing) and 11 on val 19 (4 passing).
+  Configuration 3 loses 1 and 1. The pairs are listed in the report.
+- **039:** configuration 3 catches 2 of 25 failing m and loses 1 i; c catches 0 of 26 and loses 0.
+- **Step 3 not run:** no weights exported, no bundle, no GPU time.
+- **Outputs** (illumination_edge/outputs/contour_on_d/lstep/, git-ignored; 162 files in SHA256SUMS
+  `c288206d155608e18f3e1ee62dd28b910ffeb4491f6fbc89fca7b4b65514b183`): results.json
+  `da7ae0a0d1a29e1280495624af50ebf6088fb4df3f94f44917f28d3be09953ba`, tables.md
+  `8c8d0f9f8193931fea6f7ec8b5b24cc9baeeb686602cc2d850e705e643acb4dd`.
+- **Nothing adopted.**
