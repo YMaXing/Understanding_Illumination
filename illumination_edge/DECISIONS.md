@@ -17121,3 +17121,55 @@ Paired differences [95 % image-bootstrap CI]:
   - **Code-hash note:** the c_fcomb_q02 export straddled the step-arm edit to test20_cfuse.py (9fedf07). Its records
     carry 6e235a4f… and f1fa3ee5…; c_fcomb_q05's carry f1fa3ee5….
     - The edit only adds a branch that c_fcomb arms never reach, and verify passed for both arms (20 / 20).
+
+## 2026-12-15: Pipeline study, the pooled rule re-applied after the final reopening: the final candidate is c_fuse_q02_step; ready/test_winner.json written (RESULT of the registered rule, 196a811 as amended through 9a6d23a and 027b12f; development data only; branch pipeline-study)
+
+- **When:** 13:59 Tuesday. All 17 arms were scored (pooled_rule.py --check: 17 / 17 complete), before the 8:00 PM
+  cutoff. No arm is out.
+- **First pass kept:** the 01:10 outputs were renamed to eval/pooled_rule_0110/ (results.json 6e5e64f7…, tables.md
+  bb85063e…), not overwritten.
+- **Table (pooled 79; configuration 3 S 36.39):**
+
+  | arm | pooled S | ΔS vs configuration 3 | blocked by | passes |
+  |---|---|---|---|---|
+  | region candidate | 31.64 | −4.76 [−6.89, −2.65] | mean E i, leakfrac i, long-range not improved | no |
+  | d | 32.99 | −3.40 [−5.37, −1.59] | mean E i | no |
+  | c_fcomb_q05_step | 33.02 | −3.37 [−4.79, −2.02] | mean E i | no |
+  | e_step_r05_k08 | 33.09 | −3.30 [−5.17, −1.46] | mean E i | no |
+  | c_lvl | 33.13 | −3.26 [−4.83, −1.77] | mean E i | no |
+  | c_fuse_q05 | 33.13 | −3.26 [−4.80, −1.86] | mean E i | no |
+  | c_fuse_q10 | 33.15 | −3.25 [−4.91, −1.70] | mean E i | no |
+  | c_fcomb_q05 | 33.22 | −3.18 [−4.68, −1.79] | mean E i | no |
+  | **c_fuse_q02_step** | **33.24** | **−3.15 [−4.61, −1.78]** | none | **yes** |
+  | c_fcomb_q02_step | 33.25 | −3.14 [−4.57, −1.86] | none | yes |
+  | c_fcomb_q02 | 33.46 | −2.93 [−4.42, −1.59] | mean E i | no |
+  | e | 33.52 | −2.87 [−4.74, −1.05] | mean E i | no |
+  | c_fuse_q02 | 33.62 | −2.77 [−4.26, −1.38] | none | yes |
+  | c_ceil | 34.00 | −2.39 [−3.90, −0.97] | none | yes |
+  | c | 34.04 | −2.35 [−3.77, −1.06] | none | yes |
+  | d + mix | 34.16 | −2.24 [−4.31, −0.37] | none | yes |
+
+- **Final candidate: c_fuse_q02_step** (c_fuse_q02_step.g_none.r_frozen; weight manifest 6d90515c…, c85e707 /
+  f29d8cd).
+  - **The margin is small:** pooled S 33.2386 against c_fcomb_q02_step's 33.2480 (0.009 points). The rule takes the
+    lower point estimate, as registered. No paired comparison between them is part of the rule.
+  - Per split S (information): train 60 33.27, val without 084 32.85, val 20 33.87.
+  - Against c, pooled 79: −0.80 [−1.50, −0.09]. Against c_fuse_q02 (its base), −0.38 [−0.79, +0.05].
+  - Closest guard against configuration 3: mean E i +1.38, lower bound +0.18.
+- **Outputs (SHA-256):** eval/pooled_rule/results.json 802164a87f21bf815b9726ee95610d04bd1c3a368f671842b63d708d5eb34a56,
+  tables.md 88a1bcabe96b8bfe4924fe51d3a55fe23204d8ba6a7242ffbb3c89a88a6f7040.
+- **The candidate's test inputs exist** (built under 027b12f, 13:5x; image-only, token):
+  - test weight manifest b89f22dd3b5fe296befd4e5afed6b735fb06ff4b1a5c091e9dc6d45cfdf0e423, verify 20 / 20;
+  - test config 0cbe00c9…;
+  - bundles flag c_fuse_q02_step.g_none.r_frozen__test20, manifest
+    7938b004406ee270a3aa25456fd103ce19087ad41739eb8213efd589dfa27810;
+  - reports: export fa8e8bcd, verify c29c14e8, bundles 23c03e6a.
+- **ready/test_winner.json**, SHA-256 62e0f4dbf97ea2bcf7ddcd33050a6ac679163690ec315311811417e6cbd07580:
+  - c_fuse_q02_step only, on the 20 test images, 20k, 40k continuation above G;
+  - run folder runs/c_fuse_q02_step.g_none.r_frozen.test20 (.test20.cap40k);
+  - solves only, under the hold, with the same harness as the fixed arms. Its test solves were not already done.
+- **The e_step test-path question (c0580c0) no longer bears on the test:** e_step_r05_k08 is blocked and is not the
+  candidate. test20_estep.py stays unused on test images.
+- **Next (027b12f):** the single registered look once all six arms' test solves exist. pipeline_eval --test-look on
+  configuration 3, c_fuse_q02_step, d, c, d + mix and the region candidate, then test_look.py with final = c_fuse_q02_step
+  (weights kind). The primary and the Holm secondaries are as registered.
