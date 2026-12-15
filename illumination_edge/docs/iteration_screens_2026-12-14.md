@@ -21,7 +21,7 @@ Owner request, contour/eval session. **Report only: not registered, nothing adop
 | Item | Result | Two-round solve proposed? |
 |---|---|---|
 | 1. Depth-only split repair | Depth edges are watershed ridges in the frozen S1 units. Almost no group boundary is depth-only: 26–41 of 35,920 qualify, because the H29 material detector fires at 98% of the occlusion boundaries. The repair fixes 0–1 of 180 failing long-range pairs. | No |
-| 2a. SAM 2.1 on solved R | Pending: SAM 2.1 base-plus on the 122 R maps is still running on CPU (4 threads, about 1.5 min per map). Early signal on 5 images: R does not help. | Pending |
+| 2a. SAM 2.1 on solved R | Worse than SAM on the image on both counts. It splits more shadow pairs (configuration 3 38.9%, c 36.3%, vs 26.7% on the image) and separates fewer material pairs (62.6% / 65.2% vs 68.8%; c's failing lightness-like 58.4% vs 70.0%; 039's failing 8/25 and 10/26 vs 23/25 and 23/26). | No |
 | 2b. L checks on relaxed edges | The bright side above the lit level never beats the level control. An L step **below** the image's confident-shadow range (P25) flags failing material pairs well above the level control on both arms: configuration 3 +142 m, net +7.19 [+4.92, +9.42]; c +75 m, +3.80 [+1.13, +6.57]. | **Yes:** proposed below, not run |
 | 2c. Shadows left in R | Same-group, ISD-aligned R steps catch 12–25% of failing shadow pairs. They hit about as many passing material pairs, so the net is about 0 (every CI spans 0). It beats a random flag only because a random flag is harmful. | No |
 | 2d. Local ISD from L steps | On val shadow pairs the stored ISD is already a median 1.5° from the pair's own step; the local estimate gains 0.3–0.45°. On 084's blue paint the stored ISD is 7.3° off and the local estimate is worse (14° and 75°). | No |
@@ -94,8 +94,45 @@ Owner request, contour/eval session. **Report only: not registered, nothing adop
 
 ## 2a. SAM 2.1 on the tone-mapped solved R
 
-**Pending.** SAM 2.1 base-plus is running on CPU on the tone-mapped R of both arms (train 60 + 039), with the
-phase8i_sam.py settings of round 7. This section is completed in a follow-up commit.
+**Setup:**
+- **Input:** each arm's solved log R (train 60 + 039; 122 maps), tone-mapped as phase8i's `_png_one`: exp, scale by
+  P99.5 of the channel max over valid pixels, clip, gamma 1/2.2.
+- **Model:** SAM 2.1 base-plus, automatic masks with round 7's phase8i_sam.py settings (32×32 grid, IoU ≥ 0.8,
+  stability ≥ 0.92, NMS 0.7, min area 100). CPU, 4 threads, about 40–70 s per map.
+- **Pair readout:** each end's label is the majority SAM label in its patch (round 7's `patch_label`). A pair is
+  split (i) or separated (m) when the two labels differ.
+- **Comparison:** round 7's SAM on the image (rows `diff.bplus`), on the same pairs. Both / R only / image only are
+  the paired counts.
+
+**Train 60:**
+
+| Population | n | R, cfg3 | R, c | Image | cfg3 both / R only / image only | c both / R only / image only |
+|---|---|---|---|---|---|---|
+| Shadow pairs, all (split, lower is better) | 2,275 | 38.9% | 36.3% | 26.7% | 395 / 489 / 212 | 412 / 413 / 195 |
+| Shadow pairs, c-relaxed | 2,141 | 39.7% | 37.2% | 27.4% | 384 / 467 / 203 | 401 / 395 / 186 |
+| Shadow pairs, failing (arm's own) | 414 / 399 | 56.0% | 48.4% | 24.9% / 26.3% | 77 / 155 / 26 | 74 / 119 / 31 |
+| Shadow pairs, passing (arm's own) | 1,838 / 1,853 | 35.4% | 34.1% | 27.4% / 27.1% | 318 / 333 / 186 | 338 / 294 / 164 |
+| Material pairs, all (separated, higher is better) | 1,980 | 62.6% | 65.2% | 68.8% | 1,087 / 152 / 276 | 1,154 / 137 / 209 |
+| Material pairs, failing (arm's own) | 851 / 772 | 59.1% | 63.7% | 72.0% / 71.9% | 435 / 68 / 178 | 431 / 61 / 124 |
+| Failing lightness-like (arm's own) | 628 / 594 | 51.6% | 58.4% | 70.2% / 70.0% | 283 / 41 / 158 | 306 / 41 / 110 |
+
+**039 (diagnostic):**
+- Failing material pairs separated: 8 of 25 (configuration 3) and 10 of 26 (c) on R, against 23 of 25 and 23 of 26 on
+  the image.
+- Shadow pairs split: 3 of 33 and 4 of 33 on R, against 0 of 33 on the image.
+
+**Reading:**
+- R is worse on both sides. It splits about 10 points more shadow pairs and separates 4–12 points fewer material
+  pairs. The paired counts agree: more shadow pairs are split only on R than only on the image (489 vs 212; 413 vs
+  195), and more material pairs are separated only on the image than only on R (276 vs 152; 209 vs 137).
+- **Shadow left in R:** the extra shadow splits fall mostly on failing shadow pairs (56% and 48% split, against 35% and
+  34% of passing ones). SAM sees the shadow the solve left in R. That is the 2c question, and SAM on R does not
+  answer it better than 2c did, because it also splits a third of the passing shadow pairs.
+- **Material separation drops** most where it matters, on the failing lightness-like pairs (−18.6 and −11.6 points)
+  and on 039. The solve has already pulled these pairs together in R, so SAM on R inherits the error it was meant to
+  catch.
+- No CI is given. The paired discordant counts point the same way on every row, by roughly 1.5 to 2 to 1.
+- No two-round solve is proposed.
 
 ## 2b. L checks on relaxed edges
 
@@ -256,4 +293,5 @@ in points.
     with 4 threads;
   - iter_pairs.py: per-pair and per-node measurements;
   - iter_report.py: all readouts.
-- **Outputs:** illumination_edge/outputs/contour_on_d/iter/ (git-ignored). The SHA-256s are in the DECISIONS.md entry.
+- **Outputs:** illumination_edge/outputs/contour_on_d/iter/ (git-ignored), listed with SHA-256 in its SHA256SUMS. The
+  SHA-256s are also in the DECISIONS.md entry.

@@ -13993,3 +13993,41 @@ confirmation.
   `0bc739ac7b19db36e8a4029db7757eb2bb20f5e0e507f468699f2741e3f325fd`, info.json
   `c0bfb8a28497b88ad819da65952a185f26ffd0b9bc15b36e701ea29fac7800ae`.
 - **Nothing adopted.**
+
+## 2026-12-14: Geometry audit and iteration screens on first-round outputs (REPORT ONLY; not registered, no solves; branch contour-on-d)
+
+- **Report:** illumination_edge/docs/iteration_screens_2026-12-14.md. Code: illumination_edge/iter_common.py,
+  iter_geo.py, iter_sam_prep.py, iter_pairs.py, iter_report.py.
+  - Train 60 for the screens; 039 (val) as a diagnostic; val pairs read for 2d only, as the brief asks. No test image
+    or annotation; no solves. First-round outputs: configuration 3 (train 20k snapshot; val e2e optimum) and arm c.
+- **1. Geometry audit:** depth occlusion edges are S1 watershed ridges in the frozen regions; r_cand also counts them
+  as S2 coverage; fold edges bound no region map; linking uses no geometry.
+  - Depth-only group boundaries: 26 strict / 41 lenient of 35,920 (98% of depth boundaries carry an H29 edge
+    within 4 px).
+  - Depth-only split repair fixes 0 / 1 of 180 (configuration 3) and 167 (c) failing long-range pairs, and wrongly
+    joins 0 / 1 material pairs. Not proposed.
+- **2a. SAM 2.1 base-plus on tone-mapped solved R** (CPU, 4 threads): worse than SAM on the image on both counts.
+  - Shadow pairs split 38.9% (configuration 3) and 36.3% (c) vs 26.7% on the image.
+  - Material pairs separated 62.6% / 65.2% vs 68.8%; c's failing lightness-like 58.4% vs 70.0%; 039's failing 8/25
+    and 10/26 vs 23/25 and 23/26. Not proposed.
+- **2b. L checks on relaxed edges:** bright side above the lit level never beats the level control. An L step below
+  the image's confident-shadow P25 does, on failing m: configuration 3 +142 m over the control, arm − control net
+  +7.19 [+4.92, +9.42]; c +75 m, +3.80 [+1.13, +6.57]. In-sample choice of direction and percentile.
+  - **Proposed, not run:** a two-round solve on the 12 screening images, both arms, after a CPU check of the
+    pixel-level rule on train 60. Details in the report.
+- **2c. Shadows left in R:** same-group ISD-aligned R steps catch 12–25% of failing shadow pairs, net about 0 (every
+  CI spans 0). Not proposed.
+- **2d. Local ISD from confident L steps:** val shadow pairs gain 0.3–0.45° over the stored ISD (1.5–1.8°); 084's
+  blue paint gets worse (stored 7.3°, local 14.3° / 75.3°). Not proposed.
+- **Outputs** (illumination_edge/outputs/contour_on_d/iter/, git-ignored; 536 files listed with SHA-256 in
+  SHA256SUMS `30c6badbc50f8c34585a2c07f37b30b305569b9b051554929ed7664a2e40e580`):
+  - report_geo.json `555a7dbae0b892f3b1ca12418738dc26af72c8b5e7c053f07f63fd2dc9080627`;
+  - report_sam.json `8fd2c237ec5a069c2844d357adac9fa15fb5a1a3a3549c0547efe930c5746b76`;
+  - report_lchk.json `0066005b95cc063b2eaac7b66dd0a558b8c3c05c8491511d83903651aac0c4a9`;
+  - report_rshadow.json `0665ce955c8114445d4225e5635bb927d3b48bb433521d4ca28e85fe92ccadaf`;
+  - report_isd.json `a0aec3c5cb910602ef4f73ce70510065dc180d699c36c735a0f0830b6453c18e`;
+  - geo/pairs.json `58729322c0bb7d40c608d2d518c6396991c5471e7a76cd2f94ae8a7d5088e453`, geo/images.json
+    `c0530bc952b5700944018b0b1581b6e99aa8c3412336a0d77eed4df9ec943d0d`, geo/boundaries.json
+    `2b11e5b3f91584ac30a733c708496847dafeea255ec4f1bbbbb33880e39e8d64`;
+  - pairs/ (160 files) and sam_r/ (368 files: PNGs, masks, jobs) are in SHA256SUMS.
+- **Nothing adopted.**
