@@ -8698,3 +8698,182 @@ above. Code: training/tools/reflection_followups.py; outputs: training/outputs/r
   with the largest failing − passing difference for m. Ties go to the smaller passing-i share. If no cell has ≤ 10 %,
   the smallest passing-i share wins.
 - Code: training/tools/lit_check2.py. Outputs: training/outputs/lit_check/labelfree*. Analysis only.
+
+## Ceiling contour integration: contour voting, stripe filling and regions (owner; diagnostic only; registered 2026-12-12, before any labelled computation of this run)
+
+- **Where:** branch ceiling-contour (worktree ../codebase-contour, cut from sobel-base 1f7c5c2, the ceiling v2 results).
+  - Library: edges/contour_vote.py (numpy + OpenCV), tests in edges/tests/test_contour_vote.py.
+  - Driver: illumination_edge/contour_run.py (log_chromaticity env); outputs in illumination_edge/outputs/ceiling_contour/.
+  - Regions and linking: edge_pipeline/tools/contour_regions.py (metrics env); outputs in
+    edge_pipeline/outputs/ceiling_contour_regions/. The linking module and drivers (edge_pipeline/material_linking.py,
+    tools/region_linking.py, tools/region_linking2.py) are brought over unchanged from region-linking 6ed5b16; branch A's
+    outputs (region_linking2/branchA) are linked read-only.
+  - Outputs are git-ignored, with SHA-256 in DECISIONS.md.
+  - **At most 4 parallel workers** (two other sessions share the machine).
+- **Scope:**
+  - No change to the frozen default, its caches, the loss, the weights or the optimum. No test image. All new outputs in
+    new folders.
+  - **Nothing is adopted here.** A setting that passes the gate (item 6) is handed to Stage 4 of the GPU pipeline study.
+  - Annotations never feed the rule. The dense calls, contours, voted masks, stripes and region maps are label-free and
+    hashed (manifests) before any labelled readout that uses them.
+  - The dense calls (item 1) are label-free and use ceiling v2's registered rule unchanged. They were started before this
+    registration was committed; no annotation file is read by that step.
+- **Decision scope:** val without 084 (c49faf1), with val with 084 beside every number. Choices are made on train and
+  confirmed on val without 084.
+- **Further scopes:** the 42, the 38, glossy and not glossy (glossy_pool; information).
+- **Bootstrap:** image bootstrap, 2000 resamples, numpy default_rng(0); shares are ratios of sums over images; differences
+  are paired.
+
+### Faults addressed (owner)
+
+1. Dense ceiling calls are scattered points: 12–16k called edge centres per image, only 1.2–3.5k on connected ridges.
+2. A painted line's two edges never close a region, so stripes called material never become regions of their own.
+
+### 1. Dense ceiling calls (label-free)
+
+- **Settings (ceiling v2's chosen three):** all with the shift off, δ 0.10, P_L 75, m1 0.2, bright bands + steps:
+  - **A** = P_H 90, m2 0.1, r_g 1.5 (sh0_rs-_d0.1_L75_H90_a0.2_b0.1_g1.5_bs);
+  - **B** = P_H 90, m2 0.2, r_g 1.3 (sh0_rs-_d0.1_L75_H90_a0.2_b0.2_g1.3_bs);
+  - **C** = P_H 95, m2 0.1, r_g 1.3 (sh0_rs-_d0.1_L75_H95_a0.2_b0.1_g1.3_bs).
+- **Centres:** every Sobel-base k = 7 edge centre (shadow_isd.edge_centres on the k = 7 |v| and e_angle: the local
+  maxima of |v| along e).
+- **Calls:** ceiling2_run.point_quantities and calls_for (ceiling v2's one code path), at every centre.
+- **Stored per centre:** row, col, the three calls, the class on b(t), β, polarity, W, W censored, t_lo, t_hi, levels
+  valid, r, the k = 7 e_angle, pool size.
+- **Implementation gate:** at every pair point (at7) that is itself an edge centre, the dense calls equal ceiling v2's
+  stored Stage 1 calls (calls.npy) for A, B and C. The share of pair points that are centres is reported.
+
+### 2. Contours and contour voting (label-free)
+
+- **Nodes:** the k = 7 edge centres of item 1. θ = the k = 7 e_angle at the centre; orientation differences are taken
+  mod π.
+- **Links** (two centres p, q):
+  - **8-adjacent** (Chebyshev distance 1): linked iff |θ_p − θ_q| ≤ ω.
+  - **Gap** (Chebyshev distance 2 to g + 1, i.e. up to g pixels missing): linked iff |θ_p − θ_q| ≤ ω and the direction
+    of q − p lies within ω of the tangent (θ + 90°) at p and at q. The direction test keeps the two parallel edges of a
+    thin band, a few pixels apart along e, from being bridged.
+  - g = 0 → 8-adjacent links only.
+- **Contour:** a connected component of this graph (numpy union-find; a contour may branch). Its **length** is its number
+  of centres (pixels).
+- **Voting:** a contour of length ≥ L_c is material iff the share of its centres called material by the ceiling
+  setting is ≥ v. The share's denominator is all its centres (any call). A material contour is material as a whole,
+  uncalled centres included. Contours shorter than L_c are never material.
+- **Voted mask C** = the centres of the material contours (single pixels).
+- **Grid (owner):** ceiling setting {A, B, C} × ω {20°, 40°} × g {0, 2} px × v {0.3, 0.5} × L_c {10, 20} px = **48
+  settings**, ids `<A|B|C>_w<ω>_g<g>_v<v>_L<L_c>`.
+- **Label-free statistics per (ω, g):** contours per image; length distribution; share of centres on contours of length
+  ≥ 10 and ≥ 20. Per setting: |C| per image (median), material contours per image.
+- **Written and hashed (manifest) before the pair readouts.**
+
+### 3. Stage 1: pair readouts (labelled; all 48 settings)
+
+- **Pairs:** annotations-v1.1, types i, m and b, all 80 images; x = at7 of illumination_edge/outputs/sobel_base/pairs.jsonl.
+- **Pair call:** material iff a pixel of the voted mask C lies within 2 px (Euclidean, pixel centres) of x. The same
+  rule is used for every mask-based row below.
+- **Missed m pairs:** m pairs relaxed by the discrete candidate (veto_w8_stageA; thin_veto pairs.jsonl), as ceiling v2.
+- **Readouts per setting and scope:** missed m caught; all m caught; i called material; b called material (separately);
+  the share of pair points with no centre within 2 px (per type).
+- **Reference rows (information, same tables):**
+  - ceiling v2's point calls at x for A, B and C (stored calls.npy);
+  - the raw dense calls (every called centre, no contour) with the 2 px rule;
+  - ceiling v2's ridge masks (L 10, L 20) with the 2 px rule.
+- **Train score** = missed m caught − i called (equal weight).
+- **Top three:** the three highest train scores; ties go to the larger caught share, then grid order. Their val without 084
+  numbers are reported, val with 084 beside.
+- **Scopes:** train; **val without 084 (decision)**; val with 084; the 42; the 38; glossy; not glossy.
+
+### 4. Stage 2a: dense subtraction (top three)
+
+- m1' = m1_cand ∪ C, with m1_cand the discrete candidate's released material (tolerance 4 px, cap, stage-A veto w 8:
+  thin_veto masks veto_w8_stageA). The veto is not applied to C (as ceiling v2).
+- illum = raw & ~(dist_to(m1') ≤ 4) (common.dist_to; raw = the step-6 raw illumination edges).
+- **Gate:** with C empty this reproduces the candidate's illum on all 80.
+- **Masks (C, m1', illum) are written and hashed before any readout.**
+- **Readouts against the discrete candidate** (pair rule near_segment, centre, as the candidate's readouts): Δ i recall,
+  Δ m false relaxation, net = Δ i recall − Δ m false relaxation, paired CIs.
+- **Thin-shadow i pairs erased:** of the thin-shadow i pairs (β ≥ 0.5 and W ≤ 10 at the argmax; edge_profile_v2) relaxed
+  by the candidate, the share no longer relaxed, with a CI.
+- **Mask sizes:** |C| and illum pixels removed per image (median).
+- **Holds:** net > 0 on val without 084 with the CI excluding 0.
+
+### 5. Stripe filling and regions (top three × A_s)
+
+#### 5a. Stripes (label-free)
+
+- **Stripe contours:** material contours (item 2) on which bright bands (class bright band on b(t): β ≥ 0.5, polarity +1)
+  make up at least half of the called centres.
+- **Fill:** at every bright-band centre of a stripe contour with W finite, not censored, and the band within 2 px of the
+  centre (t_lo − 2 ≤ 0 ≤ t_hi + 2): the pixels x + t·e for t ∈ [t_lo, t_hi] in steps of 0.5 px, rounded to the nearest
+  pixel (e = (cos, sin) of the k = 7 e_angle; the band's two edges along e from the edge-profile sampler).
+- **Per contour:** the union of its fills, closed (cv2.morphologyEx MORPH_CLOSE, 3 × 3 ellipse) and with its holes
+  filled (outer contours drawn filled). The first and last cross segments cap the two ends, so the strip is a closed
+  region.
+- **Stripe mask:** the union over stripe contours. Its 8-connected components of area ≥ A_s are the **stripe regions**.
+- **Grid:** A_s ∈ {50, 200} px.
+
+#### 5b. Region arms
+
+- **Base:** the region candidate (α rule + depth_edges_bound_regions at its default: the combined-region arm's work
+  folders and depth-on configs, bundles bundle_depth_default).
+- **Registered arm** `<setting>__As<A_s>`: the region candidate rebuilt with C OR-ed into the occlusion mask
+  pipeline.region_inputs hands the builder (in process, bundle-only, as ceiling v2), then the stripe regions carved out:
+  each stripe region gets a new label of its own; the rest of every region keeps its label (a region cut by a stripe
+  stays one region).
+- **Information arms** (not eligible for the gate): `<setting>__Conly` (the rebuild with C, no stripes) and
+  `<setting>__Sonly_As<A_s>` (stripes carved into the unrebuilt candidate).
+- **Linking on top:** the tier-2 linking winner of branch A, c0.06_bnone_tnone_ave_a200 (δχ 0.06, no b term, no texture
+  term, average linkage, A_min 200; edge_pipeline/material_linking.py v1.0), applied to each arm's region map.
+  - **Cannot-link rule** {off, on}. On: in the normalised distance matrix, every pair of a stripe region and a non-stripe
+    region is set to 1000 before the linkage, so a stripe region may link only to other stripe regions. Off: the winner
+    unchanged. For arms without stripes the rule has no effect and only off is run.
+  - **Parity gate:** linking the region candidate with the rule off reproduces branch A's stored winner groups
+    (groups/map/<stem>/groups.npz) on all 80; the readouts of "candidate + linking" on train equal branch A's.
+- **References:** the region candidate (unlinked) and the region candidate + linking (the winner).
+- **Timing:** one rebuild is timed first. If the region stage (rebuilds, carving and linking) is estimated over 2 hours at
+  4 workers, only A_s 200 is run, and this is said.
+- **Region maps and linked groups are written and hashed before any readout.**
+- **Readouts** (as the region sweep; same-region test = the most frequent label in each patch, ties to the smaller
+  label, on the arm's region or group map):
+  - m and b separated; i, lit-lit, dark-dark and same-material together; median regions (and groups) per image; median
+    stripe regions per image;
+  - net = Δ m separated + Δ i together, with paired CIs:
+    - unlinked arms against the region candidate;
+    - linked arms against the region candidate + linking (and, as information, against the region candidate);
+  - linking's score (Δ same-material together + Δ (m + b) separated), information.
+  - Scopes as item 3.
+
+### 6. Gate (fixed now)
+
+- **Region route:** among the 12 registered linked arms (3 settings × A_s × cannot-link), the one with the highest train
+  net against the region candidate + linking (ties: grid order). It passes if its net on val without 084 is > 0 with the
+  CI excluding 0.
+- **Subtraction route:** among the three subtraction masks, the one with the highest train net against the discrete
+  candidate. It passes if its net on val without 084 is > 0 with the CI excluding 0.
+- **A setting passes** if either route passes.
+- **If one passes:**
+  - write its region bundles (the chosen region arm of that contour setting, linked, cannot-link as chosen; if only the
+    subtraction route passes, the region arm of the same contour setting with the highest train net) for all 80 train +
+    val images, in the format of the linking winner bundles (readable by training.matinputs.read; group_ids =
+    linked groups, region/groups, region/link_table, meta.groups.linking, plus meta.groups.stripes for the carving), and,
+    if the subtraction route passed, its material mask bundles (C, m1', illum per image);
+  - a SHA-256 manifest of the bundles, pinned in DECISIONS.md;
+  - copy them to <Project>/pipeline_study/bundles/ceiling_contour__all80/ and write
+    <Project>/pipeline_study/ready/ceiling_contour__all80.json listing the manifest, the route(s) passed, the setting
+    and the commit, so the GPU study can add it to Stage 4.
+- **If none passes:** no bundles; the closest setting (the highest val without 084 net among the routes' train choices) is
+  reported.
+
+### 7. Spot checks
+
+- **Pairs:**
+  - 075 painted lines t=1794166422173 and t=1794166444532: called (top three), stripe filled, and same region or split,
+    unlinked and linked (cannot-link off and on);
+  - 075 postbox t=1794171635191 and t=1794171617879; 070 under the car t=1794165897383;
+  - 084 "wall cast shadow" i pairs (SBR.group_of): calls and same-region shares;
+  - the five i pairs most often called material across the top three (ranked by the number of top-three settings calling
+    them, then by the contour's called share at the first setting, descending, then annotation order).
+- **Crops** (160 × 160 px around the pair, at the first top setting and A_s 200 unless the chosen region arm differs):
+  the image with all contours of length ≥ L_c (grey), material contours (red), stripe regions (cyan tint) and the pair;
+  the region map of the candidate and of the arm; the group maps with linking (cannot-link off and on).
+- **The five i pairs:** also a profile plot at x: b(t), the reference window(s), P_L(reference), median bright level,
+  P_L(pool) − m1 and P_H(pool) + m2 for the setting's ceiling rule.
