@@ -13685,3 +13685,53 @@ confirmation.
   - The per-pixel-λ solver extension and its parity check (λ_in = 1 on 008 against the lit6 solve).
   - Images: the 7 with rigid instances, 21 solves + 1 parity solve.
   - Readouts: passes, shadow pairs lost with both ends inside a mask, A4 L shares, gaps.
+
+## 2026-12-15: Semantic class boundaries, follow-up: slim check.json in git; class-change t 0.3 region split, per-image changes and Stage 6 paired bootstrap; all three intervals include 0 (owner; INFORMATION ONLY; val; read-only; no solves; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Owner's acceptance:** 96207e6 accepted. No further solves until the owner says so.
+- **Script:** illumination_edge/report_assets/semantic_followup.py (metrics env; imports pipeline_eval read-only).
+- **1. check.json slimmed in git.**
+  - The committed illumination_edge/report_assets/semantic/check/check.json was 361k lines. It is now a summary of
+    about 6.4k lines (110 KB). The summary keeps:
+    - the settings;
+    - per cell: the go flag, pooled shares with intervals, per-image counts, and the per-image counts of boundary runs
+      along illumination edges;
+    - per-image piece-variant counts;
+    - the adke_neel_083 named check.
+  - It drops the run lists, the piece-instance lists and medians, and the chained-pair lists. The number of chained
+    pairs is kept.
+  - The full file, <Project>/report_assets/review/material_term/semantic/check/check.json, is unchanged. The summary
+    records it by path and SHA-256 c6943f654952c4a47a4adc9c6c342a19b066fc231ab46f7a6d9fddd874e22643, the hash in the
+    96207e6 entry; the script asserts it.
+  - The committed firstpass_check.json (75k lines) is left as committed in 96207e6.
+- **2. cls_t0.3_split vs the stored configuration 3 solve** (eligible passes at τ 0.30; all 19 images use the arm's own
+  solve):
+  - Inputs: OUT/semantic/report.json, cross-checked against grades_semantic.json.
+  - **Paired image bootstrap as Stage 6:**
+    - pipeline_eval's own B 2000, SEED 0 and ci() (2.5 / 97.5 percentiles);
+    - idx = default_rng(SEED).integers(0, 19, (B, 19)) over the stage 6 val_without_084 image order;
+    - the statistic is the resampled sum of per-image (arm − stored).
+  - **Results:**
+    - lightness-like m +10, 95 % CI [−2, +23] (5.9 % of draws ≤ 0);
+    - shadow −2 [−7, +3];
+    - total (i + m + d_R) +10 [−10, +35] (23.2 % of draws ≤ 0).
+    - All three intervals include 0. The criterion's pass in 96207e6 is a point estimate at its bounds.
+  - **Per image** (lightness-like / shadow / total):
+    - acharya_mrudula_079 +5 / 0 / +9;
+    - visaria_keval_069 +3 / −1 / +7;
+    - amir_adnan_023 +2 / 0 / 0;
+    - baskar_akilan_072 +1 / 0 / +1;
+    - visaria_keval_017 +1 / −1 / 0;
+    - gade_surabhi_008 −2 / +1 / −2;
+    - gade_surabhi_013 0 / +1 / −1;
+    - visaria_keval_036 0 / −1 / −2;
+    - baskar_akilan_005 0 / −1 / −1;
+    - acharya_mrudula_039 0 / 0 / −1;
+    - the other 9 images unchanged.
+- **Outputs:** <Project>/report_assets/review/material_term/semantic/followup/; copies in
+  illumination_edge/report_assets/semantic/followup/. SHA-256:
+  - followup/followup.md 4000b412438a3e4b09be131a1ba2e6f50db252b1e30eefc1acb9debd57cd909d
+  - followup/followup.json e06860c20a38437e59aac309516f0b26438f7a491de36d43a81f13e1f3beb0b6
+  - committed summary illumination_edge/report_assets/semantic/check/check.json
+    80f24da12aac099a944f586891cd1d6377d3c09c05ab6e40bb2813a58c675b79
+- Val images only; no test-split image or result was read.

@@ -1,0 +1,284 @@
+{
+ "arm": "cls_t0.3_split",
+ "against": "stored_cfg3",
+ "images": [
+  "acharya_mrudula_039",
+  "acharya_mrudula_079",
+  "acharya_mrudula_094",
+  "adke_neel_026",
+  "adke_neel_074",
+  "adke_neel_083",
+  "amir_adnan_023",
+  "amir_adnan_037",
+  "baskar_akilan_004",
+  "baskar_akilan_005",
+  "baskar_akilan_056",
+  "baskar_akilan_072",
+  "gade_surabhi_008",
+  "gade_surabhi_013",
+  "gade_surabhi_046",
+  "visaria_keval_017",
+  "visaria_keval_036",
+  "visaria_keval_069",
+  "visaria_keval_074"
+ ],
+ "B": 2000,
+ "seed": 0,
+ "full_check_sha256": "c6943f654952c4a47a4adc9c6c342a19b066fc231ab46f7a6d9fddd874e22643",
+ "per_image": [
+  {
+   "stem": "acharya_mrudula_039",
+   "stored_m_light": 4,
+   "stored_i": 28,
+   "stored_all": 45,
+   "arm_m_light": 4,
+   "arm_i": 28,
+   "arm_all": 44,
+   "d_m_light": 0,
+   "d_i": 0,
+   "d_all": -1
+  },
+  {
+   "stem": "acharya_mrudula_079",
+   "stored_m_light": 16,
+   "stored_i": 40,
+   "stored_all": 65,
+   "arm_m_light": 21,
+   "arm_i": 40,
+   "arm_all": 74,
+   "d_m_light": 5,
+   "d_i": 0,
+   "d_all": 9
+  },
+  {
+   "stem": "acharya_mrudula_094",
+   "stored_m_light": 3,
+   "stored_i": 23,
+   "stored_all": 36,
+   "arm_m_light": 3,
+   "arm_i": 23,
+   "arm_all": 36,
+   "d_m_light": 0,
+   "d_i": 0,
+   "d_all": 0
+  },
+  {
+   "stem": "adke_neel_026",
+   "stored_m_light": 2,
+   "stored_i": 35,
+   "stored_all": 53,
+   "arm_m_light": 2,
+   "arm_i": 35,
+   "arm_all": 53,
+   "d_m_light": 0,
+   "d_i": 0,
+   "d_all": 0
+  },
+  {
+   "stem": "adke_neel_074",
+   "stored_m_light": 0,
+   "stored_i": 6,
+   "stored_all": 10,
+   "arm_m_light": 0,
+   "arm_i": 6,
+   "arm_all": 10,
+   "d_m_light": 0,
+   "d_i": 0,
+   "d_all": 0
+  },
+  {
+   "stem": "adke_neel_083",
+   "stored_m_light": 4,
+   "stored_i": 17,
+   "stored_all": 27,
+   "arm_m_light": 4,
+   "arm_i": 17,
+   "arm_all": 27,
+   "d_m_light": 0,
+   "d_i": 0,
+   "d_all": 0
+  },
+  {
+   "stem": "amir_adnan_023",
+   "stored_m_light": 3,
+   "stored_i": 28,
+   "stored_all": 40,
+   "arm_m_light": 5,
+   "arm_i": 28,
+   "arm_all": 40,
+   "d_m_light": 2,
+   "d_i": 0,
+   "d_all": 0
+  },
+  {
+   "stem": "amir_adnan_037",
+   "stored_m_light": 5,
+   "stored_i": 21,
+   "stored_all": 45,
+   "arm_m_light": 5,
+   "arm_i": 21,
+   "arm_all": 45,
+   "d_m_light": 0,
+   "d_i": 0,
+   "d_all": 0
+  },
+  {
+   "stem": "baskar_akilan_004",
+   "stored_m_light": 1,
+   "stored_i": 8,
+   "stored_all": 21,
+   "arm_m_light": 1,
+   "arm_i": 8,
+   "arm_all": 21,
+   "d_m_light": 0,
+   "d_i": 0,
+   "d_all": 0
+  },
+  {
+   "stem": "baskar_akilan_005",
+   "stored_m_light": 0,
+   "stored_i": 27,
+   "stored_all": 69,
+   "arm_m_light": 0,
+   "arm_i": 26,
+   "arm_all": 68,
+   "d_m_light": 0,
+   "d_i": -1,
+   "d_all": -1
+  },
+  {
+   "stem": "baskar_akilan_056",
+   "stored_m_light": 2,
+   "stored_i": 0,
+   "stored_all": 9,
+   "arm_m_light": 2,
+   "arm_i": 0,
+   "arm_all": 9,
+   "d_m_light": 0,
+   "d_i": 0,
+   "d_all": 0
+  },
+  {
+   "stem": "baskar_akilan_072",
+   "stored_m_light": 7,
+   "stored_i": 21,
+   "stored_all": 36,
+   "arm_m_light": 8,
+   "arm_i": 21,
+   "arm_all": 37,
+   "d_m_light": 1,
+   "d_i": 0,
+   "d_all": 1
+  },
+  {
+   "stem": "gade_surabhi_008",
+   "stored_m_light": 6,
+   "stored_i": 25,
+   "stored_all": 46,
+   "arm_m_light": 4,
+   "arm_i": 26,
+   "arm_all": 44,
+   "d_m_light": -2,
+   "d_i": 1,
+   "d_all": -2
+  },
+  {
+   "stem": "gade_surabhi_013",
+   "stored_m_light": 2,
+   "stored_i": 13,
+   "stored_all": 25,
+   "arm_m_light": 2,
+   "arm_i": 14,
+   "arm_all": 24,
+   "d_m_light": 0,
+   "d_i": 1,
+   "d_all": -1
+  },
+  {
+   "stem": "gade_surabhi_046",
+   "stored_m_light": 0,
+   "stored_i": 14,
+   "stored_all": 29,
+   "arm_m_light": 0,
+   "arm_i": 14,
+   "arm_all": 29,
+   "d_m_light": 0,
+   "d_i": 0,
+   "d_all": 0
+  },
+  {
+   "stem": "visaria_keval_017",
+   "stored_m_light": 3,
+   "stored_i": 34,
+   "stored_all": 60,
+   "arm_m_light": 4,
+   "arm_i": 33,
+   "arm_all": 60,
+   "d_m_light": 1,
+   "d_i": -1,
+   "d_all": 0
+  },
+  {
+   "stem": "visaria_keval_036",
+   "stored_m_light": 15,
+   "stored_i": 28,
+   "stored_all": 58,
+   "arm_m_light": 15,
+   "arm_i": 27,
+   "arm_all": 56,
+   "d_m_light": 0,
+   "d_i": -1,
+   "d_all": -2
+  },
+  {
+   "stem": "visaria_keval_069",
+   "stored_m_light": 9,
+   "stored_i": 27,
+   "stored_all": 52,
+   "arm_m_light": 12,
+   "arm_i": 26,
+   "arm_all": 59,
+   "d_m_light": 3,
+   "d_i": -1,
+   "d_all": 7
+  },
+  {
+   "stem": "visaria_keval_074",
+   "stored_m_light": 2,
+   "stored_i": 5,
+   "stored_all": 23,
+   "arm_m_light": 2,
+   "arm_i": 5,
+   "arm_all": 23,
+   "d_m_light": 0,
+   "d_i": 0,
+   "d_all": 0
+  }
+ ],
+ "pooled": {
+  "m_light": {
+   "value": 10,
+   "ci": [
+    -2.0,
+    23.0
+   ],
+   "share_draws_le_0": 0.0585
+  },
+  "i": {
+   "value": -2,
+   "ci": [
+    -7.0,
+    3.0
+   ],
+   "share_draws_le_0": 0.8515
+  },
+  "all": {
+   "value": 10,
+   "ci": [
+    -10.0,
+    35.0
+   ],
+   "share_draws_le_0": 0.2315
+  }
+ }
+}
