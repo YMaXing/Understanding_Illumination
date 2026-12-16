@@ -28,6 +28,10 @@ tread regions; sunlit x shaded tread unit pairs still apart by first failing con
 perpendicular, texture, linkage, other (guard)).
 taiwei_cui_084 is run and reported separately, never pooled. Writes <Project>/report_assets/review/linking_variants/.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import dataclasses
 import json
@@ -56,7 +60,7 @@ from edge_pipeline import regions as RE  # noqa: E402
 from edge_pipeline import regions_v5 as R5  # noqa: E402
 from edge_pipeline import writer as WR  # noqa: E402
 
-OUT = SC.PROJECT / "report_assets" / "review" / "linking_variants"
+OUT = PP.root("report_assets") / "review" / "linking_variants"
 BATCH = SC.CB / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
 EXCL = "taiwei_cui_084"
 DELTAS = (0.2, 0.3, 0.5)

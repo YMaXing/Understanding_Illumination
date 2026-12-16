@@ -1,12 +1,16 @@
 """Stairs diagnostic, grading (metrics env, the evaluator read-only, as val_pairs_measure.py):
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <abs path of this file>
 
 Grades amir_adnan_023 only (val) for: the stored solves cfg3 / d / c (the review's), and the counterfactual solves
 a / b / c (stairs023_solve.py) and d with grouping (b) (stairs023_solve_d.py). Gate: for the stored three, the call at tau 0.30 and ||Δ log R|| / ||Δ log L|| must equal the
 review CSV (amir_adnan_023_pairs.csv) on every pair, else nothing is written. Writes OUT/work/grades.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import json
 import sys
 from pathlib import Path
@@ -14,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stairs023_common as SC  # noqa: E402
 
-CP = SC.PROJECT / "codebase-pipeline"
+CP = PP.REPO
 sys.path.insert(0, str(CP))
 sys.path.insert(0, str(CP / "training" / "tools"))
 import phase7l as P7  # noqa: E402
