@@ -273,6 +273,25 @@ def arm_inputs(a, stem):
         prov = dict(c3_bundle=str(C3B), c3_content_hash=li["content_hash"], c3_config_hash=li["config_hash"], manifests={})
     prov["content_hash"], prov["config_hash"] = li["content_hash"], li["config_hash"]
     out = dict(w=li["w"], n=li["n"], regions=li["regions"], eligible=li["eligible"])
+    if a.get("lam_map"):                     # per-pixel material weight (owner's decision 3: c_fuse_q02_step_objmask)
+        if a["lam_map"] == "bundle":
+            man = a["_manifest"]
+            bd = Path(man["bundle_dir"])
+            bd = bd if bd.is_absolute() else PS / bd
+            with np.load(bd / f"{stem}.npz", allow_pickle=False) as z:
+                arrays = {k: z[k] for k in z.files}
+            bmeta = json.loads((bd / f"{stem}.json").read_text())
+            if CM.bundle_reader().content_hash(arrays, bmeta) != man["content_hashes"][stem] or "lam" not in arrays:
+                raise SystemExit(f"{stem}: bundle lam missing or the bundle's content hash differs from the manifest")
+            lamv = arrays["lam"]
+        elif a["lam_map"] == "ones":         # the registered parity check only: lambda = 1 everywhere
+            lamv = np.ones(li["w"].shape, np.float32)
+        else:
+            raise SystemExit(f"lam_map {a['lam_map']!r}: 'bundle' or 'ones'")
+        if lamv.shape != li["w"].shape or not np.all(np.isfinite(lamv)) or lamv.min() <= 0:
+            raise SystemExit(f"{stem}: lam map shape / values invalid")
+        out["lam"] = lamv.astype(np.float64)
+        prov["lam"] = dict(source=a["lam_map"], sha256=sha_arr(lamv), values=sorted(set(np.unique(lamv).round(4).tolist()))[:8])
     if a["regions"] not in ("frozen", "bundle"):
         man = load_manifest(a["regions"])
         r, p = read_entry(man, stem, "regions")
@@ -293,7 +312,7 @@ def arm_inputs(a, stem):
         r, p = read_entry(man, stem, "geom")
         out["w"] = geometry_min(out["w"], r["w"])
         prov["manifests"]["geometry"] = dict(path=str(man["path"]), sha256=man["sha256"], entry=p)
-    prov["arrays_sha256"] = {k: sha_arr(out[k]) for k in ("w", "n", "regions", "eligible")}
+    prov["arrays_sha256"] = {k: sha_arr(out[k]) for k in ("w", "n", "regions", "eligible") + (("lam",) if "lam" in out else ())}
     return out, prov
 
 
@@ -334,7 +353,10 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
         def cb(it, x64, c64):
             if it in want:
                 snap_x[it] = (x64.float().cpu().numpy(), c64.float().cpu().numpy())
-        r = PF.solve("an_bg", Pf, Pg, Pp, li["regions"], s=S, tol=PD.TOL, cap=cap, alt_every=None, snap=cb if want else None)
+        if "lam" in li:
+            r = solve_lam(Pf, Pg, li["lam"], s=S, tol=PD.TOL, cap=cap, snap=cb if want else None)
+        else:
+            r = PF.solve("an_bg", Pf, Pg, Pp, li["regions"], s=S, tol=PD.TOL, cap=cap, alt_every=None, snap=cb if want else None)
         if want:
             dsn = Path(out_dir) / stem
             dsn.mkdir(parents=True, exist_ok=True)
@@ -423,6 +445,130 @@ def solve_image(a, stem, out_dir, cap=FROZEN_CAP, run_meta=None):
     os.replace(tmp, d / f"{stem}_optimum.json")
     rec["wall_seconds_written"] = time.time() - t_claim
     return rec
+
+
+_STEP_LAM = None
+
+
+def _step_bg_lam(x, ct, yx, yy, y2, n, g3, ne, ge, idx, lab, isq, b, ax, ay, wx, wy, sc, labk, lo_t, hi_t):
+    """pd_fast._step_bg with the material dual box as per-pixel tensors (lo_t, hi_t) instead of the scalars sc[4], sc[5];
+    every other operation as _step_bg (codebase-report objmask_qmap_solve.step_q, 2b49f74)."""
+    import torch
+    from training import pd_solver as PD
+    kq, ke, tau, sigma = sc[0], sc[1], sc[2], sc[3]
+    _, H, W = x.shape
+
+    def Lmap(z):
+        return z[0][None] * n + z[1][None] * g3
+
+    def LT(u):
+        return torch.stack([(u * n).sum(0), (u * g3).sum(0)])
+
+    def D(l):
+        return l[:, :, 1:] - l[:, :, :-1], l[:, 1:, :] - l[:, :-1, :]
+
+    def DT(zx, zy):
+        g = torch.zeros_like(n)
+        g[:, :, 1:] += zx
+        g[:, :, :-1] -= zx
+        g[:, 1:, :] += zy
+        g[:, :-1, :] -= zy
+        return g
+
+    ga = torch.stack([torch.zeros(H * W + 1, dtype=x.dtype, device=x.device).index_copy_(0, idx, (y2 * ne).sum(1))[:H * W].reshape(H, W),
+                      torch.zeros(H * W + 1, dtype=x.dtype, device=x.device).index_copy_(0, idx, (y2 * ge).sum(1))[:H * W].reshape(H, W)])
+    R_, C_ = ct.shape
+    gc = torch.zeros((R_ * PD.REP, C_), dtype=ct.dtype, device=ct.device).index_add_(0, labk, y2).view(R_, PD.REP, C_).sum(1) * isq[:, None]
+    zx, zy = D(Lmap(x))
+    fg = kq * LT(DT(wx * zx, wy * zy)) + ke * x
+    x_new = x - tau * (fg + LT(DT(yx, yy)) + ga)
+    ct_new = ct - tau * gc
+    xb, cb = 2 * x_new - x, 2 * ct_new - ct
+    zx, zy = D(Lmap(xb))
+    yx = PD._prox_charb_conj(yx + sigma * zx, ax, sigma)
+    yy = PD._prox_charb_conj(yy + sigma * zy, ay, sigma)
+    Lb = Lmap(xb).reshape(3, -1)
+    v = torch.cat([Lb, Lb.new_zeros(3, 1)], 1)[:, idx].T + (cb * isq[:, None])[lab]
+    y2 = torch.minimum(torch.maximum(y2 + sigma * v - sigma * b, lo_t), hi_t)
+    return x_new, ct_new, yx, yy, y2
+
+
+def solve_lam(Pf, Pg, lam_map, s, tol, cap, snap=None, check_every=1000):
+    """pd_fast.solve (kind an_bg, no alternation) with a per-pixel material weight lambda_p (owner's decision 3): the dual box
+    of eligible pixel p is [-lam lambda_p q, lam lambda_p (1 - q)]; in the float64 problem the pinball sum is weighted by
+    lam lambda_p (the problem's own lam set to 1) and the dual repair uses the same per-pixel box (objmask_qmap_solve.py
+    lines ~101-148, 2b49f74). Warm start, step sizes, gap cadence and snapshots as pd_fast.solve. N = the eligible count."""
+    import math
+    import torch
+    from training import loss as LS
+    from training import pd_fast as PF
+    global _STEP_LAM
+    if _STEP_LAM is None:
+        _STEP_LAM = torch.compile(_step_bg_lam, fullgraph=True, dynamic=False)
+    f = _STEP_LAM
+    sigma = s / math.sqrt(Pf.normK2)
+    tau = 0.99 / (Pf.L_f / 2 + Pf.normK2 * sigma)
+    lo, hi = -Pf.lam * Pf.q, Pf.lam * (1 - Pf.q)
+    dev = Pf.n.device
+    x = torch.zeros((2, Pf.H, Pf.W), dtype=Pf.dt, device=dev)
+    ct = Pg.warm_c().to(Pf.dt)
+    yx = torch.zeros((3, Pf.H, Pf.W - 1), dtype=Pf.dt, device=dev)
+    yy = torch.zeros((3, Pf.H - 1, Pf.W), dtype=Pf.dt, device=dev)
+    y2 = torch.zeros((Pf.N, 3), dtype=Pf.dt, device=dev)
+    data, pad, crop = PF.padded_bg(Pf, tau, sigma, lo, hi)
+    le = (Pg.lam * torch.as_tensor(np.asarray(lam_map, np.float64).reshape(-1), device=dev)[Pg.idx])[:, None]   # (N, 1) float64
+    q = Pg.q
+    Pg.lam = 1.0                                         # the weight lives in le
+
+    def pinball_sum(v, Pg=Pg, le=le):
+        return (le * LS.pinball(Pg.b - v, Pg.q)).sum()
+
+    def repair_y2(y2, Pg=Pg, le=le):
+        lo_, hi_ = -le * Pg.q, le * (1 - Pg.q)
+        s_ = torch.zeros((Pg.R, Pg.C), dtype=y2.dtype, device=y2.device).index_add_(0, Pg.lab, y2)
+        sp = s_[Pg.lab]
+        slack = torch.where(sp > 0, y2 - lo_, hi_ - y2)
+        tot = torch.zeros_like(s_).index_add_(0, Pg.lab, slack)
+        frac = torch.clamp(s_.abs() / tot.clamp_min(1e-30), max=1.0)
+        return y2 - torch.sign(sp) * slack * frac[Pg.lab]
+    Pg.pinball_sum = pinball_sum
+    Pg.repair_y2 = repair_y2
+    st = pad(x, ct, yx, yy, y2)
+    Np = st[4].shape[0]
+    lo_t = torch.full((Np, 1), lo, dtype=Pf.dt, device=dev)
+    hi_t = torch.full((Np, 1), hi, dtype=Pf.dt, device=dev)
+    lo_t[:Pf.N, 0] = (-le[:, 0] * q).to(Pf.dt)
+    hi_t[:Pf.N, 0] = (le[:, 0] * (1 - q)).to(Pf.dt)
+    step = lambda st: f(*st, *data, lo_t, hi_t)  # noqa: E731
+    tc = time.time()
+    step(tuple(t.clone() for t in st))
+    torch.cuda.synchronize()
+    compile_s = time.time() - tc
+    d64 = lambda t: t.to(torch.float64)  # noqa: E731
+
+    def gap_of(st):
+        xc, ctc, yxc, yyc, y2c = crop(*st)
+        y3 = torch.zeros((3, Pg.H, Pg.W), dtype=torch.float64, device=dev)
+        return Pg.gap_tight(d64(xc), d64(ctc), d64(yxc), d64(yyc), d64(y2c), y3)
+
+    t0 = time.time()
+    it, G, hist = 0, None, []
+    while it < cap:
+        st = step(st)
+        it += 1
+        if snap is not None and it in PF.SNAPS:
+            xc, ctc, *_ = crop(*st)
+            snap(it, d64(xc), d64(ctc) * Pg.isq[:, None])
+        if it % check_every == 0 or it == cap:
+            G = gap_of(st)
+            G.update(it=it, seconds=time.time() - t0)
+            hist.append(dict(it=it, rel=G["rel"], NP=G["NP"]))
+            if G["rel"] <= tol:
+                break
+    torch.cuda.synchronize()
+    xc, ctc, *_ = crop(*st)
+    return dict(x=d64(xc), ct=d64(ctc), it=it, seconds=time.time() - t0, compile_seconds=compile_s, gap=G, hist=hist,
+                converged=bool(G is not None and G["rel"] <= tol), offsets=[], tau=tau, sigma=sigma)
 
 
 def variant_scale(stem, op):
