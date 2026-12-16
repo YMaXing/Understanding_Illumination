@@ -242,8 +242,9 @@ __marimo__/
 *.onnx
 /illumination_edge/models/weights/
 
-# Local clone of depth networks
+# Local clone of depth networks (a folder, or a symlink to one in another worktree)
 DA3/
+/DA3
 
 # Task prompt files (kept locally, not tracked)
 /geometry/**/TASK_*.md
