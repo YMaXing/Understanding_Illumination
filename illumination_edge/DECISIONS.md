@@ -17538,3 +17538,65 @@ Paired differences [95 % image-bootstrap CI]:
     5754f841c32f2b484e8a9c8a5526cb89b492f2022a05637a71bc2933cfc59788;
   - eval/objmask_train/: results 9c49f7d6…, rows 8e447c46…, tables 153d316f…;
   - eval/objmask_val/: results ba16c2ee…, rows 15a3a66b…, tables 9d5de872….
+
+## 2026-12-15: Pipeline study, THE SINGLE TEST LOOK (20 test images, six registered arms): primary NOT confirmed (c_fuse_q02_step − configuration 3: ΔS −1.22 [−2.48, +0.29]); no Holm secondary rejected (RESULT of the registered test protocol, 196a811 as amended through 027b12f, 943b9d6 and c00e37b; taken once; branch pipeline-study)
+
+- **When and how:** 19:41:04–19:42:15 Tuesday, with training/tools/test_look_run.sh (839672714191…), after the objmask
+  gate failed (359c646), as the owner instructed.
+  - **Preflight:** all six runs 20 / 20, content hashes equal to the test20 manifests; adke_neel_006 at 40k for
+    c_fuse_q02_step, d, c and the region candidate; configuration 3 and d + mix their own solves.
+  - **Then:** pipeline_eval --test-look (6bfc8d8; Grader('test', test=True); the exact 20 test stems), then
+    test_look.py (81660a2) with final = c_fuse_q02_step, weights kind.
+  - The marker pipeline_study/eval/TEST_LOOK_STARTED (SHA-256 20a8691e…) was created at 19:41:04 and records the six
+    runs. **No other test grading has run before or since.**
+  - **Arms (registered):** configuration 3 (a_cfg3.g_none.r_frozen, 20k), the final candidate c_fuse_q02_step, d, c,
+    d + mix, the region candidate. 20 images, no exclusions.
+- **Primary (registered):** c_fuse_q02_step − configuration 3: **ΔS −1.22 [−2.48, +0.29]. The CI includes 0, so the
+  final candidate is NOT confirmed on test.**
+  - S: configuration 3 41.08, c_fuse_q02_step 39.86.
+- **Secondaries (Holm, family-wise 0.05; two-sided bootstrap p, 2000 resamples, rng 0, floored at 1/2000):**
+
+  | hypothesis | Δ [95% CI] | p | rejected |
+  |---|---|---|---|
+  | H1 d − c (S) | +0.35 [−1.44, +2.37] | 0.863 | no |
+  | H2 d + mix − d (S) | −1.29 [−4.41, +1.13] | 0.477 | no |
+  | H3 region candidate − d (long-range error) | +7.08 [+0.49, +14.60] | 0.041 | no |
+  | H4 region candidate − d (S) | −0.56 [−3.09, +2.03] | 0.603 | no |
+
+  - The smallest p (0.041, H3) is above Holm's first threshold 0.0125, so none is rejected. H3's direction is a worse
+    long-range error for the region candidate, not a better one.
+- **Each arm against configuration 3 (test, 20 images; ΔS / ΔER_i / ΔER_m, points, 95% CI):**
+
+  | arm | S | ΔS | ΔER_i | ΔER_m |
+  |---|---|---|---|---|
+  | c_fuse_q02_step (final) | 39.86 | −1.22 [−2.48, +0.29] | −0.13 [−2.43, +3.02] | −2.32 [−4.85, −0.19] |
+  | d | 40.37 | −0.71 [−2.61, +1.18] | +2.17 [−0.59, +4.89] | −3.59 [−6.92, −1.28] |
+  | c | 40.02 | −1.06 [−2.02, +0.15] | −0.64 [−2.53, +1.95] | −1.48 [−3.37, +0.27] |
+  | d + mix | 39.09 | −2.00 [−3.77, −0.16] | −2.94 [−6.23, +0.49] | −1.05 [−4.15, +1.73] |
+  | region candidate | 39.82 | −1.27 [−5.18, +1.85] | +4.85 [+1.51, +8.96] | −7.38 [−14.45, −2.58] |
+
+  - Every arm's point estimate is below configuration 3's S. Only d + mix's CI excludes 0, and d + mix is not the
+    final candidate (it is H2's arm).
+  - The final candidate's gain is material pairs (ER_m −2.32, CI excluding 0). Its shadow failure rate is unchanged
+    (−0.13).
+- **Guards against configuration 3 (test; weights kind, the regions kind for the region candidate; margin 0.5):** no
+  arm is blocked.
+  - The final candidate's mean E i is −1.94 [−5.33, +1.18], which is not worse.
+- **Reading (information):**
+  - On the 20 test images the final candidate lowers S by 1.2 points against configuration 3, but the paired CI
+    reaches +0.29, so the registered primary is not confirmed.
+  - On the 79 development images the same comparison was −3.15 [−4.61, −1.78]. The test estimate is smaller and its
+    CI wider (the power note of 196a811: about ±2 points on 20 images).
+  - The selection was reopened once after the first rule application (deviation 9a6d23a). The development estimate of
+    the final candidate is therefore optimistically selected; the test look is the unbiased one.
+- **Outputs (SHA-256):**
+  - eval/test_look/: results.json ee8b665ca4bb3d8532ba4bd5efc4ba5d38034d46de931c2a524ba5ceaacd3dcd, rows.json
+    585f47f085f585cf6f4e9d880a9aa104ea6ef01c709b3d26b13f502210f7b5ca, tables.md
+    676a5dd40d6612b4cf10950e1c8983c03507883f11f33d1b44b3324358597b86;
+  - eval/test_look/protocol/: test_look.json b7a78c19fd87efca9edcb3f3898feccb9c3b9adf249b431b6c00d070d0ac323e,
+    test_look.md c8393188052c3fe26b5b14c1487514afb1204c94839d343265b61436bf8c88b4;
+  - marker TEST_LOOK_STARTED 20a8691eac4b07f0c340ceb70b64e369ca4b7ea8e6c9aab3dbbc2bac431ee001.
+- **Stop (registered).** Nothing of the registered result changes after this entry.
+  - Still to come, outside the registered result: decision 4's exploratory step-arm test scores. Those solves are
+    running, and their grading route is registered before use. They go in a separate file labelled "exploratory,
+    post-look; not part of the registered test result; cannot change the final candidate".
