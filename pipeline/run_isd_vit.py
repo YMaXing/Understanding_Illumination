@@ -1,6 +1,6 @@
 """Predict ISD maps with the ViT-12 linear model and compute log chromaticity images.
 
-Usage: python run_isd_vit.py <image_dir> <out_dir> [--weights vit_12_linear.pth] [--anchor 10.4]
+Usage: python run_isd_vit.py <image_dir> <out_dir> [--weights <vit_12_linear.pth; default: project_paths vit_weights>] [--anchor 10.4]
 """
 import argparse
 import csv
@@ -15,6 +15,11 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
+_pp_sys.path += [str(PP.REPO / "log_chromaticity"), str(PP.REPO / "log_chromaticity" / "model")]  # ISD ViT code in this repository
 from log_chroma_utils import LogChromaUtils
 from map_ViT_models import ViT_Patch2Patch_ver3
 
@@ -61,7 +66,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("image_dir")
     ap.add_argument("out_dir")
-    ap.add_argument("--weights", default="vit_12_linear.pth")
+    ap.add_argument("--weights", default=str(PP.root("vit_weights")))  # project_paths: vit_weights
     ap.add_argument("--anchor", type=float, default=10.4)
     args = ap.parse_args()
 
