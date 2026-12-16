@@ -17237,3 +17237,12 @@ Paired differences [95 % image-bootstrap CI]:
   - Nothing of the 80 is read or written. Any thin_veto gate failure stops the build, and it is reported.
 - **Unchanged:** e_step_r05_k08 is blocked and not the candidate (943b9d6). These bundles serve the exploratory test
   solves of decision 4 only.
+
+## 2026-12-15: Pipeline study, owner's decision 2: the hold on c_fuse_q02_step's test solves is released; the single look is NOT run yet (owner; REGISTRATION, timing only; amends the 14:00 hold of db3855b; branch pipeline-study)
+
+- **Owner (verbatim):** "Release the hold on c_fuse_q02_step's test solves (ready/test_winner.json, 62e0f4db…); do NOT
+  run the single look yet. The primary comparison and test_winner.json stay as registered."
+- ready/test_winner.json is unchanged (SHA-256 62e0f4dbf97ea2bcf7ddcd33050a6ac679163690ec315311811417e6cbd07580, checked
+  now). The GPU session solves it: 20k, 40k continuation above G, run --test on f5f5563, solves only.
+- **The single look waits** for decision 3's outcome: the objmask gate and, if it passes, the owner's go; or the 9:30
+  PM fallback. The primary comparison (c_fuse_q02_step against configuration 3) and the Holm secondaries are unchanged.
