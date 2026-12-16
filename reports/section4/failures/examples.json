@@ -1,0 +1,234 @@
+{
+ "thin shadows": [
+  {
+   "image": "taiwei_cui_070",
+   "id": "t=1794176887209",
+   "type": "i",
+   "cls": "R-THIN",
+   "failure": "recall",
+   "a": [
+    230,
+    476
+   ],
+   "b": [
+    236,
+    487
+   ],
+   "half": [
+    2,
+    2
+   ],
+   "w4": 1.0656280517578125
+  },
+  {
+   "image": "taiwei_cui_070",
+   "id": "t=1794179119792",
+   "type": "b",
+   "cls": "R-THIN",
+   "failure": "recall",
+   "a": [
+    296,
+    580
+   ],
+   "b": [
+    291,
+    574
+   ],
+   "half": [
+    1,
+    1
+   ],
+   "w4": 1.0286006927490234
+  }
+ ],
+ "glossy/specular": [
+  {
+   "image": "taiwei_cui_075",
+   "id": "t=1794166338440",
+   "type": "i",
+   "cls": "R-ADD",
+   "failure": "recall",
+   "a": [
+    109,
+    647
+   ],
+   "b": [
+    105,
+    617
+   ],
+   "half": [
+    1,
+    1
+   ],
+   "w4": 0.8200531005859375
+  }
+ ],
+ "lightness-only material boundaries": [
+  {
+   "image": "taiwei_cui_079",
+   "id": "t=1794171717869",
+   "type": "m",
+   "cls": "P-COLOURBLIND",
+   "failure": "precision",
+   "a": [
+    456,
+    649
+   ],
+   "b": [
+    416,
+    669
+   ],
+   "half": [
+    2,
+    3
+   ],
+   "w4": 1.2043218612670898
+  },
+  {
+   "image": "taiwei_cui_088",
+   "id": "t=1794170321786",
+   "type": "m",
+   "cls": "P-COLOURBLIND",
+   "failure": "precision",
+   "a": [
+    116,
+    61
+   ],
+   "b": [
+    133,
+    65
+   ],
+   "half": [
+    3,
+    3
+   ],
+   "w4": 0.8482704162597656
+  }
+ ],
+ "material edge missed by material detector, caught by step": [
+  {
+   "image": "taiwei_cui_075",
+   "id": "t=1794171635191",
+   "type": "m",
+   "cls": "P-OFFSET",
+   "failure": "precision",
+   "a": [
+    240,
+    559
+   ],
+   "b": [
+    222,
+    565
+   ],
+   "half": [
+    1,
+    1
+   ],
+   "w4": 2.561613082885742
+  },
+  {
+   "image": "taiwei_cui_075",
+   "id": "t=1794171638908",
+   "type": "m",
+   "cls": "P-GATING",
+   "failure": "precision",
+   "a": [
+    217,
+    661
+   ],
+   "b": [
+    195,
+    660
+   ],
+   "half": [
+    1,
+    1
+   ],
+   "w4": 2.216536045074463
+  }
+ ],
+ "narrow geometric seams": [
+  {
+   "image": "taiwei_cui_075",
+   "id": "t=1794171649570",
+   "type": "m",
+   "cls": "P-SEAM",
+   "failure": "precision",
+   "a": [
+    378,
+    433
+   ],
+   "b": [
+    352,
+    431
+   ],
+   "half": [
+    4,
+    2
+   ],
+   "w4": 1.8109221458435059
+  },
+  {
+   "image": "taiwei_cui_088",
+   "id": "t=1794170702764",
+   "type": "m",
+   "cls": "P-SEAM",
+   "failure": "precision",
+   "a": [
+    469,
+    416
+   ],
+   "b": [
+    454,
+    413
+   ],
+   "half": [
+    2,
+    2
+   ],
+   "w4": 1.622941017150879
+  }
+ ],
+ "other": [
+  {
+   "image": "taiwei_cui_083",
+   "id": "t=1794169203876",
+   "type": "b",
+   "cls": "R-SAT",
+   "failure": "recall",
+   "a": [
+    445,
+    461
+   ],
+   "b": [
+    442,
+    474
+   ],
+   "half": [
+    1,
+    1
+   ],
+   "w4": 3.064279079437256
+  },
+  {
+   "image": "taiwei_cui_075",
+   "id": "t=1794171615774",
+   "type": "m",
+   "cls": "P-SAT",
+   "failure": "precision",
+   "a": [
+    314,
+    685
+   ],
+   "b": [
+    289,
+    685
+   ],
+   "half": [
+    1,
+    1
+   ],
+   "w4": 2.5150537490844727
+  }
+ ]
+}

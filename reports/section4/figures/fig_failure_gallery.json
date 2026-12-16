@@ -1,0 +1,62 @@
+{
+ "thin shadows": {
+  "image": "taiwei_cui_070",
+  "id": "t=1794176887209",
+  "type": "i",
+  "crop": [
+   197,
+   445,
+   72
+  ]
+ },
+ "glossy/specular": {
+  "image": "taiwei_cui_075",
+  "id": "t=1794166338440",
+  "type": "i",
+  "crop": [
+   64,
+   589,
+   86
+  ]
+ },
+ "lightness-only material boundaries": {
+  "image": "taiwei_cui_079",
+  "id": "t=1794171717869",
+  "type": "m",
+  "crop": [
+   388,
+   611,
+   96
+  ]
+ },
+ "material edge missed by material detector, caught by step": {
+  "image": "taiwei_cui_075",
+  "id": "t=1794171635191",
+  "type": "m",
+  "crop": [
+   194,
+   525,
+   74
+  ]
+ },
+ "narrow geometric seams": {
+  "image": "taiwei_cui_075",
+  "id": "t=1794171649570",
+  "type": "m",
+  "crop": [
+   324,
+   391,
+   82
+  ]
+ },
+ "other": {
+  "image": "taiwei_cui_083",
+  "id": "t=1794169203876",
+  "type": "b",
+  "crop": [
+   407,
+   431,
+   72
+  ]
+ }
+}

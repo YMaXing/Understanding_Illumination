@@ -99,7 +99,8 @@ ipython_config.py
 #   Similar to Pipfile.lock, it is generally recommended to include uv.lock in version control.
 #   This is especially recommended for binary packages to ensure reproducibility, and is more
 #   commonly ignored for libraries.
-uv.lock
+# uv.lock is tracked here (reproducible environments: uv sync).
+# uv.lock
 
 # poetry
 #   Similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.
@@ -227,12 +228,70 @@ __marimo__/
 /geometry/dedicated/data/
 /geometry/dedicated/baseline_output*/
 
-# Log chromaticity and model weights
-/log_chromaticity
+# Log chromaticity: code is tracked; environment, data and weights are not
+/log_chromaticity/.venv/
+/log_chromaticity/data/
+/log_chromaticity/model/*.pth
+
+# Model weights and checkpoints (kept outside git)
 *.pth
+*.pt
+*.ckpt
+*.pkl
+*.safetensors
+*.onnx
+/illumination_edge/models/weights/
 
 # Local clone of depth networks
 DA3/
 
 # Task prompt files (kept locally, not tracked)
 /geometry/**/TASK_*.md
+
+# Experiment outputs and caches (regenerable or kept on disk; large). Already-tracked files are unaffected.
+**/outputs/
+/edges/runs/
+/metrics/annotate/cache/
+/metrics/annotations/.backups/
+/metrics/runs/
+/cpu_solve/parity_set*/
+/cpu_solve/timing/
+/training/cpu_solve/
+/segmodel/
+**/cache/
+# reports/section4: scripts, notes and figures are tracked; the maps and bulky snapshots stay on disk
+/reports/section4/maps/*
+!/reports/section4/maps/stems_trainval.txt
+/reports/section4/annotations_snapshot/
+/reports/section4/metrics_baselines_prelim/
+
+# Raw images anywhere, except tracked fixtures
+*.tif
+*.tiff
+!point-annotator/samples/*.tif
+!edges/tests/data/**/*.tif
+
+# Installers and binaries
+Miniconda3-*.sh
+*.exe
+
+# Claude Code local state
+.claude/settings.local.json
+.claude/scheduled_tasks.*
+.claude/routines/.state/
+.claude/worktrees/
+.claude/checkpoints/
+.claude/mailbox/
+.claude/agent-registry.json
+.claude/agent-memory-local
+.claude/first-run
+.claude/assistant-daemon-state.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*:Zone.Identifier
+.idea/
+*.swp
+*~
