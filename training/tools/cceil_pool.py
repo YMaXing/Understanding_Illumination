@@ -38,6 +38,7 @@ def main():
     ap.add_argument("--prefix")
     ap.add_argument("--arms", nargs="*")
     ap.add_argument("--vs", nargs="*", default=[], help="extra reference arms (among --arms): each other arm minus each of these")
+    ap.add_argument("--no-partial", action="store_true", help="skip the partial-relaxation table (arms without a weight R, e.g. the objmask arm)")
     a = ap.parse_args()
     VS[:] = a.vs
     if a.prefix:
@@ -69,12 +70,12 @@ def main():
         for x, y in pairs:
             res["compare"].setdefault(f"{x} - {y}", {})[sc] = PE.paired(rows, x, y, im)
     # partial relaxation share among eligible shadow pairs at tau*
-    rel = json.loads((OUT / "pair_relax.json").read_text())
+    rel = {} if a.no_partial else json.loads((OUT / "pair_relax.json").read_text())
     exp = json.loads((PE.CM.CODEBASE / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "export_pairs.json").read_text())
     val_of = {"cfg3": lambda s: {r["id"]: r["value"] for r in exp[s]["a_cfg3"]},
               "c": lambda s: {r["id"]: r["value"] for r in exp[s]["c_disc_conf"]},
               **{x: (lambda s, x=x: {r["id"]: r["value"] for r in rel[s][x]}) for x in RUNS[2:]}}
-    for sc in ("pooled79", "train60", "val_without_084", "val20"):
+    for sc in (() if a.no_partial else ("pooled79", "train60", "val_without_084", "val20")):
         for arm in RUNS:
             n = n_part = f_part = f_full = n_full = 0
             for s in scopes[sc]:

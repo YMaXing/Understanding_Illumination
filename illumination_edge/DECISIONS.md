@@ -17407,3 +17407,12 @@ Paired differences [95 % image-bootstrap CI]:
     per-pixel repair in the float64 gap (objmask_qmap_solve.py 2b49f74). N is the stored eligible count.
     - Parity check (registered): λ ≡ 1 ("lam_map": "ones") against c_fuse_q02_step on taiwei_cui_070, bit for bit
       (arrays, iterations, x hash). It runs after the masks.
+- **Appended:**
+  - **Val bundles built** (19:02; c_fuse_q02_step_objmask.g_none.r_frozen): 7 of the 19 decision-scope val images have
+    rigid instances (079 car + hydrant, 037, 008 car + trash can, 013, 046, 036 hydrant, 069). These are the same 7 as
+    2b49f74. The other 12 reuse c_fuse_q02_step's solves. Plan in pipeline_study/objmask/plan.json.
+  - **cceil_pool.py gains --no-partial** (default off): it skips the partial-relaxation table, which needs a weight R
+    that the objmask arm does not have. The gate uses only the S, guard and paired tables.
+  - **Accidental rerun:** while adding the flag, I unintentionally re-ran cceil_pool --prefix step4 at 19:03:36. The
+    rewritten eval/step4/results.json and tables.md are byte-identical to their recorded SHA-256 (85cca65a…,
+    a28e3144…), so no first-pass output was lost. It also shows the flag-off path is unchanged.
