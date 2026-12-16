@@ -17221,3 +17221,19 @@ Paired differences [95 % image-bootstrap CI]:
     once.
   - The preflight comes first because pipeline_eval writes the once-only marker before grading. A missing file found
     after it would end the look.
+
+## 2026-12-15: Pipeline study, owner's decision 1: e_step's test path is accepted at the 1e-6 weight tolerance in place of bit for bit; build e_step_r05_k08's test bundles (owner; REGISTRATION, amends 405402b's validation standard; before any test image goes through test20_estep.py; branch pipeline-study)
+
+- **Owner (verbatim):** "e_step test path: accept the 1e-6 weight tolerance in place of the registered bit-for-bit
+  standard. Reason: e's own stored weights differ from a fresh recompute by 6e-8, already recorded at e_step's
+  registration; the test path reproduces a fresh train-side computation exactly. No test result has been seen. Build
+  e_step_r05_k08's test bundles (images only)."
+- **Changed:** 405402b's standard for the R stage becomes the export tolerance R_TOL 1e-6 (WE.registered_gate's).
+  - c0580c0's validation meets it: max |ΔR| 1.19e-7, and the R is bit-identical to the fresh train-side computation.
+  - The masks stay bit for bit, and they were.
+- **No test result has been seen:** no test row graded, no marker.
+- **Build now** (test20_estep.py 726ef0e2…, token, image-only, under the test root): veto (tol4_cap from run_pair, then
+  thin_veto masks_one with its gates), export, verify, bundles, flag e_step_r05_k08.g_none.r_frozen__test20.
+  - Nothing of the 80 is read or written. Any thin_veto gate failure stops the build, and it is reported.
+- **Unchanged:** e_step_r05_k08 is blocked and not the candidate (943b9d6). These bundles serve the exploratory test
+  solves of decision 4 only.
