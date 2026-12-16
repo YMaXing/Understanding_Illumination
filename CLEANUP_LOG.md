@@ -300,36 +300,79 @@ Pre-cleanup branch tips are kept as local tags `archive/<branch>`; `archive/prep
 | batch | content | freed |
 |---|---|---|
 | 1 | stale items, git temp files, caches, the Miniconda installer copies | 2.31 GB |
-| 2 | Sobel bundles: deferred (see below) | 0 |
+| 2 | Sobel bundles, deleted after a passing regeneration test (see below) | 59.98 GB |
 | 3 | pipeline_study / report_assets arrays of uncited bundles and runs | 108.75 GB |
 | 4 | arrays of earlier training outputs (phase7c–7j, oracle_headroom, phase7m arms) | 24.97 GB |
 | 5 | geometry/baseline/.venv | 7.82 GB |
 | 6 | git: 24 branches, 2 agent-checkpoint refs, gc (.git 4.0 GB → 212 MB) | 3.98 GB |
 | 7 | worktrees codebase-softlink, codebase-prep-l2 (incl. its L2 bundles), codebase-cpusolve, codebase-prep-8r | 6.79 GB |
-| | **total** | **154.61 GB** |
+| | **total** | **214.59 GB** |
 
-## Deferred: Sobel bundles (batch 2, not deleted)
+## Sobel bundles (batch 2): regeneration test, then deleted
 
-The owner accepted broken links in codebase-pipeline and codebase-reflection. All seven bundle folders are also linked
-from worktrees kept until Phase 2: codebase-confsub, codebase-contour, codebase-contour-d and codebase-linking (the two
-ceiling folders only from contour and contour-d). So nothing was deleted. Once those links are accepted or the four
-worktrees are removed, the bundles are the `.npz` files below; every .json/.yaml/.log/.md/.png stays. The cited files
-(sobel_base k9/taiwei_cui_070, 075, 084 .npz) stay too. Commands are from branch sobel-base (in consolidated):
+Owner rulings, 2026-12-16:
+- accept broken links in codebase-pipeline and codebase-reflection;
+- then also accept links from codebase-confsub, -contour, -contour-d and -linking;
+- delete only after a one-image regeneration test passes.
 
-| folder (codebase-sobel/edge_pipeline/outputs/) | size | regenerate with | runtime (estimate) |
-|---|---|---|---|
-| region_sweep | 22.9 GB | edge_pipeline/run.sh tools/region_sweep.py (one φ setting per run; time1 for one image) | ~8 min per 80-image setting (run_phi1.5.log: export 297 s, S1 31 s, build 154 s); ~38 settings, ~5 CPU-h |
-| fold_regions | 12.2 GB | edge_pipeline/run.sh tools/fold_regions.py build [--workers 12] [--arms ...] | ~20 arms × ~8 min, ~2.5 CPU-h |
-| region_variants | 12.1 GB | edge_pipeline/run.sh tools/region_variants.py chain --cid <variant> / depth --det <det> [--workers 12] | ~20 variants × ~8 min, ~2.5 CPU-h |
-| sobel_base | 6.5 GB | illumination_edge/run.sh sobel_base_run.py build [--workers 16] | ~3 arms × 80, ~1 CPU-h |
-| ceiling2_regions | 3.7 GB | edge_pipeline/run.sh tools/ceiling2_regions.py build [--workers 8] | ~1 CPU-h |
-| ceiling_regions | 1.8 GB | edge_pipeline/run.sh tools/ceiling_regions.py build [--workers 12] | ~0.5 CPU-h |
-| isd_oracle | 1.3 GB | edge_pipeline/run.sh tools/isd_oracle_regions.py chain --v <variant> [--workers 12] | ~0.5 CPU-h |
+All the links target folders. Only the `.npz` bundle files were deleted; the folders, every
+.json/.yaml/.log/.md/.png, every symlink, and the cited sobel_base k9/taiwei_cui_{070,075,084}.npz were kept. All 155
+links into codebase-sobel still resolve.
 
-Links into these seven folders, all at folder level (no link targets a single .npz): codebase-pipeline 7 and
-codebase-reflection 7 (accepted); codebase-contour 7, codebase-contour-d 7, codebase-confsub 5, codebase-linking 5 (not
-accepted yet). Deleting only the .npz files would leave those links valid but pointing at folders with no bundles.
-Deleting the folders themselves would leave all 38 links dangling.
+**Generating code.** Each folder was built by one commit on sobel-base, and each commit is on origin (in
+`origin/consolidated`); no archive tag was needed. Each tool file is identical on consolidated. The test ran at
+sobel-base tip 1f7c5c2.
+
+| folder (codebase-sobel/edge_pipeline/outputs/) | commit | .npz deleted | size | regenerate with (sobel-base 1f7c5c2, from codebase-sobel) |
+|---|---|---|---|---|
+| region_sweep (incl. depth bundles written there by region_variants `depth --det frozen` and combined_region `build`) | 0301d86 (+ eb18ba5 region_variants, 7976088 combined_region) | 3,067 | 22.83 GB | `edge_pipeline/run.sh tools/region_sweep.py run --phi P` for P in 1.5 2.0 2.5 3.0 3.43; then `region_variants.py depth --det frozen`; then `combined_region.py build` |
+| region_variants | eb18ba5 | 1,600 | 12.01 GB | `edge_pipeline/run.sh tools/region_variants.py chain --cid tol2_cap`, `chain --cid finetau3`, `depth --det tol2_cap`, `depth --det finetau3` (after region_sweep) |
+| fold_regions | aad7c0b | 1,600 | 12.04 GB | `edge_pipeline/run.sh tools/fold_regions.py build` (all 20 arms; after combined_region) |
+| sobel_base | 18a5fdd | 237 (3 cited kept) | 6.38 GB | `illumination_edge/run.sh sobel_base_run.py build` |
+| ceiling2_regions | 1f7c5c2 | 480 | 3.61 GB | `edge_pipeline/run.sh tools/ceiling2_regions.py build` (after combined_region) |
+| ceiling_regions | d460002 | 240 | 1.81 GB | `edge_pipeline/run.sh tools/ceiling_regions.py build` (after combined_region) |
+| isd_oracle | 7b03324 | 224 | 1.30 GB | `edge_pipeline/run.sh tools/isd_oracle_regions.py chain --v global` and `--v local` (after region_sweep φ 3.43) |
+
+**Regeneration test (2026-12-16).** Image baskar_akilan_051 (train; α 2.10 < 4.7, so the φ 1.5 depth path ran; in
+both isd_oracle selections). All 17 build steps above ran with the tools' own functions, with only the job list
+restricted to that image. They ran in a scratch worktree at 1f7c5c2 whose seven output folders started empty, with
+the same input links as codebase-sobel. Result: every one of the image's bundle files has arrays **bit-identical** to
+the original, in all seven folders:
+
+| folder | files compared |
+|---|---|
+| region_sweep | 39 |
+| fold_regions | 20 |
+| region_variants | 20 |
+| isd_oracle | 14 |
+| ceiling2_regions | 6 |
+| ceiling_regions | 3 |
+| sobel_base | 3 |
+
+None was missing or extra. (Bundle JSONs carry work-folder paths in their provenance, as DECISIONS 2026-12-03
+records for the per-image runner.)
+
+**Runtime.** One image, all 17 steps: 13.7 min wall, 18.7 CPU-min (user + sys, incl. workers).
+- Full regeneration, upper bound: 21.7 CPU-h (each step's CPU × its image count: 80, or 27 for combined_region, or 16
+  for each isd_oracle chain). This counts ~15 s of process start-up once per step per image.
+- Without that start-up: ~16 CPU-h. The earlier estimate of 13 CPU-h was low.
+- Wall-clock: the original builds' own timing.json files sum to 1.5 h at 8–16 workers, plus a few minutes for the
+  depth, combined_region and sobel_base steps; about 2 h at 12 workers.
+
+**Inputs the commands read (keep these for regeneration).**
+- **Main checkout:**
+  - training/outputs/phase7m/M/e2e_cfg3/<stem>/ (images, isd, det/step_raw, probe, geom, export);
+  - edge_pipeline/outputs/phase8f (score model, score-cache manifest, 160 per-image caches) and phase8d_rev/rho;
+  - image_data/;
+  - the step-6 input targets: edge_pipeline/outputs/fresh38/{isd,geom}, illumination_edge/outputs/{glossy_dev, heldout,
+    glossy_confirm_run}/{isd,geom}, log_chromaticity/data/batch1/output, geometry/dedicated/baseline_output/stage_b;
+  - the metrics, log_chromaticity and edges environments.
+- **codebase-cbase:** illumination_edge/outputs/cbase_p1/step6/ (frozen_gates.json, the job list of every tool; and
+  inputs/{img,isd,geom}, links to the main-checkout paths above).
+- **codebase-sobel:** illumination_edge/outputs/{shadow_isd, fold_sign, ceiling, ceiling2, isd_oracle/isd,
+  sobel_base/parity/tifffile_hashes.json}, about 0.5 GB.
+- **Tracked, on origin:** the tools, illumination_edge/detector_configs/{cone_phi*, variants, isd_oracle},
+  edge_pipeline/configs/phase8f/C, illumination_edge/frozen, edges/sobel_base.py.
 
 The continuous Sobel arm's per-image optimum outputs (the owner asked to keep these for Prof. Maxwell) are not in
 codebase-sobel. They are the 8 runs `pipeline_study/runs/e_sobel_cont.g_none.r_frozen*` (base, .cap40k, .l_hessian,
