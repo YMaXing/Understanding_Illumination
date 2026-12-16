@@ -17695,3 +17695,18 @@ Paired differences [95 % image-bootstrap CI]:
     - "re-anchor whole regions": not sourced, rephrased;
     - three-layer false S under both options;
     - d + mix's pattern holds against configuration 3 only.
+- **Appended: the full report for Overleaf** (owner's request), codebase-report/report/final_report/, built from the old
+  LaTeX source codebase-report/report/old_report_tex.tex, which is left unchanged.
+  - **main.tex** (SHA-256 d4cc94aaa2b94e3e24f095f9b07f4a8e8e19b557f966974f1dfc117ceae2ce16).
+    - Title block, Introduction and Related Work: byte-identical to the old source.
+    - Methods, Results and Appendices A–D: from report_methods.md and report_results.md (report-assets 5e67a49).
+    - Analysis and Open problems: from report_analysis_draft.md (9acf93a0).
+    - The old Discussion and Current Status sections are replaced, and so are the old Methods / Results figures
+      (intuition profile, failure gallery); the dataset-sample figure is kept.
+    - Bibliography: the 16 old entries plus 10 newly cited works.
+  - figures/: the 12 committed report figures (fig02–fig13, PDF); plus "project logo.png".
+  - figures/fig_samples.jpg is not on this machine and comes from the owner's earlier Overleaf project.
+  - The converter is codebase-report/report/final_report_md2tex.py.
+  - **Not compiled here:** no LaTeX installation is available. The checks run were: every \ref has a label, no
+    duplicate labels, every \cite has a \bibitem, environments balance, and every non-ASCII character is mapped
+    (newunicodechar).
