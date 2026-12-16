@@ -1,0 +1,13 @@
+{
+ "chosen": "v1",
+ "rule": "v2 if its trees out-of-fold train AUC is \u2265 v1's + 0.01",
+ "v1_gbt_oof": 0.8416483516483516,
+ "v2_gbt_oof": 0.8488778450014405,
+ "model_file": "model_v1_gbt.json",
+ "model_sha256": "d9760b87de3d3dab1801ca3fc65bfa5090fe0960e0eeca3fae53a2bca47ccff2",
+ "thresholds": {
+  "0.01": 2.3555440434006734,
+  "0.05": 1.3203904889673412,
+  "0.1": 0.5302113735741529
+ }
+}
