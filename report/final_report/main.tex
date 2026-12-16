@@ -1,0 +1,1479 @@
+\documentclass[sigconf]{acmart}
+%%
+%% \BibTeX command to typeset BibTeX logo in the docs
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+
+% added for the final report
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{newunicodechar}
+\newunicodechar{°}{\ensuremath{^{\circ}}}
+\newunicodechar{±}{\ensuremath{\pm}}
+\newunicodechar{²}{\ensuremath{^{2}}}
+\newunicodechar{³}{\ensuremath{^{3}}}
+\newunicodechar{·}{\ensuremath{\cdot}}
+\newunicodechar{¹}{\ensuremath{^{1}}}
+\newunicodechar{½}{\ensuremath{\tfrac{1}{2}}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{ũ}{\~{u}}
+\newunicodechar{Δ}{\ensuremath{\Delta}}
+\newunicodechar{Σ}{\ensuremath{\Sigma}}
+\newunicodechar{α}{\ensuremath{\alpha}}
+\newunicodechar{δ}{\ensuremath{\delta}}
+\newunicodechar{θ}{\ensuremath{\theta}}
+\newunicodechar{λ}{\ensuremath{\lambda}}
+\newunicodechar{ρ}{\ensuremath{\rho}}
+\newunicodechar{σ}{\ensuremath{\sigma}}
+\newunicodechar{τ}{\ensuremath{\tau}}
+\newunicodechar{χ}{\ensuremath{\chi}}
+\newunicodechar{‖}{\ensuremath{\|}}
+\newunicodechar{⁴}{\ensuremath{^{4}}}
+\newunicodechar{⁻}{\ensuremath{^{-}}}
+\newunicodechar{₀}{\ensuremath{_{0}}}
+\newunicodechar{ℓ}{\ensuremath{\ell}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{∈}{\ensuremath{\in}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{⌊}{\ensuremath{\lfloor}}
+\newunicodechar{⌋}{\ensuremath{\rfloor}}
+
+\begin{document}
+
+\title{Understanding Illumination- Learning illumination fields from spectral ratios}
+
+\author{Yueren Xing}
+\affiliation{%
+  \institution{Khoury College of Computer Sciences, Northeastern University}
+  \city{Seattle, WA}
+  \country{USA}}
+\email{xing.yuer@northeastern.edu}
+
+\author{Sanvidha Vishal Haribhakta}
+\affiliation{%
+  \institution{Khoury College of Computer Sciences, Northeastern University}
+  \city{Seattle, WA}
+  \country{USA}}
+\email{haribhakta.s@northeastern.edu}
+
+\maketitle
+
+\begin{figure}[htb!]
+ \centering
+ \includegraphics[width=0.3\textwidth]{project logo.png}
+ \caption{\label{fig}A typical raw image taken outdoors with coupled illumination and reflectance}
+\end{figure}
+
+\section{Introduction}
+Illumination - the flux of light incident on surfaces - and Reflectance - the reflection of incident light on surfaces -  are among the fundamental aspects of an image and are of significant importance to understanding the color and the material of objects in an image. However, they are often intertwined in a complex and confounding way in real-world bi-illuminant (direct and ambient illuminations of different colors, e.g., the sun and blue sky) scenarios, prohibiting correct understanding of images. 
+
+Therefore, the central problem of this research is how we can disentangle illumination and reflectance to better understand both of them in images than traditional methods. Ideally, using a physics-grounded theoretical model, we can efficiently separate and map them for any single image to obtain accurate estimates of direct and ambient illumination and to detect and classify materials with different reflectance, despite changes in shading and depth. 
+
+The physics-grounded theoretical foundation - the Bi-illuminant Dichromatic Reflection (BIDR) model - was formulated in the paper \cite{BIDR08}. Based on the BIDR model, there are several previous works (see Section 2 for more details) trying to solve or improve one piece of the central problem while leaving the others open. In the unpublished Lightbrush manuscript by Maxwell et~al. \cite{Lightbrush}, Lightbrush, a physics-based linear system for intrinsic-image decomposition and editing, is interactive and requires user input, not automatic. In \cite{Garces}, deep networks have largely replaced hand-crafted priors, but most still assume a Lambertian world with grayscale shading ($I = A \odot S$), and the datasets they used are small, domain-narrow, and often sRGB. In \cite{careagaColorful}, the colorful diffuse shading layer that captures multi-illuminant and interreflection color is a snapshot of the current illumination, not a model of how color should change if more direct light is added. In a manuscript by Maxwell et~al. under review at WACV 2027 \cite{MaxwellISD}, the illuminant spectral direction (ISD), the log-space axis along which color moves as the amount of direct light changes, is estimated both as a single global vector and as a dense per-pixel map. However, it does not output reflectance or an illumination magnitude map.
+
+To bridge the gaps in data, utility and efficiency in the previous works, we propose a data-driven, deep-learning approach that derives its training losses from three kinds of automatically detected boundaries in linear images: shadow edges, found with a predicted ISD; geometry edges, found with monocular depth; and material regions, found with log-chromaticity statistics. A network is trained with these losses, and evaluated with sparse human annotations, so that it does not require pixel-perfect ground truth. It outputs both a reflectance map and an illumination map that interpret the color variation in an image consistently with the predicted ISD.
+
+The key intuition behind these losses is that, although no pixel level ground truth for illumination exists in real images, we do know \emph{where} illumination is allowed to change. Every image edge has one of three causes. At a \textbf{shadow} edge, the same material receives less light, so illumination changes and reflectance does not, and the color change follows the local ISD. At a \textbf{material} edge, reflectance changes under the same light, so illumination stays the same. At a \textbf{geometry} edge, such as an occlusion or a surface that turns, illumination may change, because the surface on the other side sees a different part of the sun and sky. Within a single material, reflectance is constant, so all variation of the log image there is due to illumination. Each of these statements can be computed automatically with existing tools (an ISD network for shadow edges, a depth network for geometry edges, and material clustering for material regions) and turned into a loss term. The network is then free to output any illumination field that satisfies all of the constraints, so the constraints play the role of the missing ground truth. In short, illumination should stay smooth everywhere except across shadow and geometry edges, and reflectance should stay constant within each material. Section~\ref{sec:methods} first defines the illumination field precisely and then describes how each constraint is obtained.
+
+The outcome of our research can potentially be used for realistic scene lighting manipulation; it can also be used for realistic augmented-reality lighting by matching direct-ambient color changes for shading. The illumination-invariant representation of reflectance can help with object detection tasks and shadow removal.
+
+Our contributions so far are: (1) a definition of the target illumination field and a set of losses derived from the BIDR model that encode where illumination may and may not change; (2) a geometry module that finds depth boundaries, orientation changes, and the depth second derivative from Depth Anything 3 \cite{DA3} depth on linear images, and does not respond to cast shadows; (3) an illumination-edge detector that removes ISD-based material edges from log-luminance steps, combined with the geometry module into a single smoothness weight map; and (4) a sparse pair annotation tool, protocol, and set of pair metrics for evaluating a decomposition of real linear images without pixel level ground truth.
+
+\section{Related Work}
+The theoretical framework of understanding illumination and reflectance was established in the paper \cite{BIDR08}. The objectives we intend to achieve - generating illumination and reflectance maps - were first proposed in the unpublished paper \textit{{Lightbrush}: Intrinsic Image Generation and Editing} \cite{Lightbrush}, where a non-automatic interactive system - Lightbrush - was also put forward to split illumination and reflectance. Deep-learning-based approaches to the decomposition of images into illumination and reflectance were developed in the papers \cite{Garces} and \cite{careagaColorful}. The paper \textit{Illumination Spectral Ratio Prediction} \cite{MaxwellISD}, currently under review, provides a reliable and efficient method to map Illumination Spectral Direction (ISD) on images, allowing us to map edges in illumination and reflectance to constrain the generated illumination and reflectance. The unpublished work by Maxwell and Ma \cite{MaxwellMa} provides us with log-chromaticity mapping as a baseline method for constraints on material clustering.
+
+\subsection{Theoretical Foundation - the BIDR model}
+Extending Shafer's dichromatic reflection model \cite{Shafer85}, the Bi-illuminant Dichromatic Reflection (BIDR) model defines a physics-based model of material appearance under different direct and ambient illumination. The complete BIDR model is given in Eq.\ref{BIDR}, with $m_b$ and $m_s$ representing the body-reflection and specular-reflection achromatic reflection characteristics and $c_b$ and $c_s$ representing the body-reflection and specular-reflection chromatic reflection characteristics. The Bidirectional Reflectance Distribution Function(BRDF) in all four terms in Eq.\ref{BIDR} describes the amount of illumination reflected at a particular angle or emittance ($\theta_e$, $\phi_e$) given illumination at a particular angle of incidence ($\theta_i$, $\phi_i$).
+\begin{equation}\label{BIDR}
+\begin{split}
+I(\theta_e, \phi_e, \lambda) &= m_b(\theta_e, \phi_e, \theta_i, \phi_i) c_b(\lambda) l_d(\theta_L, \phi_L, \lambda) \\
+&\quad + m_s(\theta_e, \phi_e, \theta_i, \phi_i) c_s(\lambda) l_d(\theta_L, \phi_L, \lambda) \\
+&\quad + c_b(\lambda) \int\limits_{\theta_i, \phi_i} m_b(\theta_e, \phi_e, \theta_i, \phi_i) l_a(\theta_i, \phi_i, \lambda) d\theta_i, d\phi_i \\
+&\quad + c_s(\lambda) \int\limits_{\theta_i, \phi_i} m_s(\theta_e, \phi_e, \theta_i, \phi_i) l_a(\theta_i, \phi_i, \lambda) d\theta_i, d\phi_i
+\end{split}
+\end{equation}
+Representing the ambient integrals as $M_{ab}(\theta_e, \phi_e, \lambda)$ and $M_{as}(\theta_e, \phi_e, \lambda)$, given a specific geometry where the scene angles become constants, the BIDR model simplifies to 
+\begin{equation}
+\begin{split}
+I(\lambda) &= m_b c_b(\lambda) l_d(\lambda) + m_s c_s(\lambda) l_d(\lambda) \\
+&\quad + c_b(\lambda) M_{ab}(\lambda) + c_s(\lambda) M_{as}(\lambda)
+\end{split}
+\end{equation}
+To characterize the shadows cast on surfaces, we introduce a constant $H\in[0,1]$ that multiplies the direct illuminant term, where $H = 0$ denotes complete blocking of direct illumination and $H = 1$ denotes fully lit surfaces. As the shadow term is achromatic, we can combine it with the geometric terms to get the achromatic multipliers $\gamma_b = m_b H$ and $\gamma_s = m_s H$. We only consider matte surfaces where the specular reflection terms are negligible in our research (glossy surfaces, which violate this assumption, are kept as a separate stress set in Section~\ref{sec:data}), so the BIDR model further simplifies to 
+\begin{equation}
+   I(\lambda) =  c_b(\lambda) [\gamma_bl_d(\lambda) + M_{ab}(\lambda)]
+\end{equation}
+in the linear RGB space, or as in the paper \textit{Illumination Spectral Ratio Prediction} \cite{MaxwellISD},
+\begin{equation}\label{simpleBIDR}
+   I =  R(L_A + \gamma L_D)
+\end{equation}
+where $R$ represents the reflectance and $L_A$ and $L_D$ represent the surface irradiance from ambient and direct illuminations.
+In log-RGB space, the reflectance and illumination terms separate, as in the following equation,
+\begin{equation}\label{logI}
+    \log{I}  = \log{R} + \log{(L_A + \gamma L_D)} = \log{R} + \log{L_A} + \log{\bigg(1 + \gamma \cdot \frac{L_D}{L_A} \bigg)}
+\end{equation}
+, which can be reasonably approximated as a thin cylinder that starts at $\log(R) + \log(L_A)(\gamma = 0)$ and ends at $\log(R) + \log(L_A + L_D)(\gamma=1)$.
+From the separation of the reflectance and illumination in Eq.\ref{logI} and the fact that the amount of direct illumination, $\gamma$, is the only changing term, we see that the intensity curves in log-RGB space under the same spectral ratio $S = L_A/L_D$ and different $R$ and/or $L_A$ are just translated curves (or more practically, cylinders) of the same shape.
+
+The Illumination Spectral Direction (ISD) is defined as
+\begin{equation}\label{eq:isd}
+    ISD = \log{I(\gamma = 1)} - \log{I(\gamma = 0)} = \log{(L_A + L_D)} - \log{L_A} = \log{\bigg(1 + \frac{1}{S}\bigg)}
+\end{equation}
+which further defines the perpendicular 2-D log-chromaticity plane that encodes the reflectance and the ambient illumination and is thus invariant against the amount of direct illumination - $\gamma$.
+
+The representation of chromaticity - the 2-D log-chromaticity plane invariant under varying amounts of direct illumination - can be utilized to cluster and classify materials, unlike typical chromaticity spaces like $\{r, g\} = \{R, G\} / (R + G + B),$ hue-saturation, or UV of YUV as shown in \cite{BIDR08}.
+
+\subsection{Other non-automatic and deep-learning-based methods}
+In the unpublished paper \textit{{Lightbrush}: Intrinsic Image Generation and Editing} \cite{Lightbrush},  Maxwell et~al. present Lightbrush, an interactive system for intrinsic-image decomposition and editing on multi-megapixel photographs. Rather than optimizing per-pixel reflectance and illumination under generic priors such as grayscale shading or piecewise-constant chromaticity, they attach physics-based constraints from the bi-illuminant dichromatic reflection model to a superpixel graph and solve a single linear system for reflectance. Lit–dark pairs, fully lit strokes, and constant-reflectance or constant-illumination marks give the user local and global control, and the method is aimed at linear, high-dynamic-range inputs so that the image-formation model is not broken by gamma encoding. The resulting decompositions support edits that are difficult on the original image, including reflectance changes under complex shadows, texture-map extraction, and illumination-only gamma compression. Lightbrush produces pixel-accurate results at interactive rates on images larger than those handled by earlier automatic or user-assisted methods, but it still depends on user guidance and does not estimate the illuminant spectral direction needed to recolor a shadow as if direct light had been added.
+
+The paper \cite{Garces} is a review of learning-based intrinsic decomposition after Bonneel et al.’s 2017 STAR on classical methods. It frames intrinsic imaging as a simplified inverse-rendering problem and walks through physically based rendering (LTE / Kajiya integral) so the Lambertian $I = A \odot S$ model can be seen as a special case. However, the datasets used in this paper are small, domain-narrow, and often sRGB. The paper also shows that standard metrics (WHDR on IIW, LMSE on MIT) correlate poorly with editing quality. Most importantly, most networks used in the paper still assume Lambert + grey light, so interreflection color, specularity, and two-illuminant shadows leak into albedo.
+
+In the paper \cite{careagaColorful}, Careaga and Aksoy address in-the-wild intrinsic decomposition without the grayscale Lambertian assumption $I=A\odot S$. They factor a photograph into a diffuse albedo, a colorful diffuse shading layer that can represent multiple illuminants and interreflections, and a non-diffuse residual for specularities and visible sources, $I=A_d\odot S_d+R$. Because that residual model is severely underconstrained and real ground truth is scarce, they solve it in stages: an off-the-shelf grayscale decomposition is extended by a shading-chromaticity network, a high-resolution diffuse albedo is estimated from that color, and the shading is then split into diffuse and residual components. The pipeline outperforms prior albedo estimators on Measured Albedo in the Wild in both intensity and chromaticity, generalizes beyond its indoor training imagery, and runs in about a second. The decomposition enables illumination-aware edits such as specularity removal and per-pixel white balancing, but the shading layer is a snapshot of the current illumination rather than the direction along which color should move if the amount of direct light changes.
+
+The WACV 2027 submission by Maxwell et~al. \cite{MaxwellISD}, currently under review, introduces the first general-purpose estimator of the illuminant spectral direction (ISD), the ratio of direct to ambient illumination that governs how surface color changes with lighting intensity under the bi-illuminant dichromatic reflection model. Prior automatic ISD estimation was limited to a single global value on road surfaces; the paper instead predicts both a global ISD and a dense, orientation-sensitive ISD map from a single RAW image. It contributes the RAW-SR dataset of more than 5,000 annotated linear photographs spanning indoor and outdoor scenes, physics-based log-space augmentations that rotate body-reflection cylinders onto new spectral ratios, and baseline networks (UNet, Vision Transformer, and MambaVision) that reach mean global angular errors below 1.5°. Because an ISD can be annotated from ordinary shadow boundaries without calibration targets, the task is more tractable than full intrinsic decomposition, and the resulting maps support illumination-invariant log chromaticity and physically realistic shadow brightening that adds the scene’s actual direct-light color rather than a generic gamma. The method does not itself recover reflectance or illumination magnitude, so the ISD remains a complementary signal rather than a complete intrinsic image.
+
+% ===== Methods, Results, Analysis, Open problems: from report/report_methods.md, report_results.md @ report-assets 5e67a49 and report_assets/report_analysis_draft.md (9acf93a0) =====
+\section{Methods}\label{sec:3}\label{sec:methods}
+\subsection{Model and per-image optimisation}\label{sec:3.1}
+We treat each linear raw image as the per-channel product $I = R \cdot L$ of a reflectance image $R$ and an illumination image $L$, and work in log space, $\ell I = \log R + \log L$. Under the bi-illuminant dichromatic reflection model \cite{BIDR08}, illumination differences in a sunlit scene lie close to one direction in log-RGB, the illuminant spectral direction (ISD). With a per-pixel unit ISD $n_p$, predicted by a pretrained ISD network from the image resized to 512 × 512, resized back to full resolution and normalised to unit length (the solver takes it as given), log illumination is restricted to
+
+\begin{equation}\label{eq:m1}
+\log L_p = a_p\, n_p + b_p\, g, \qquad g = (1,1,1)/\sqrt{3}
+\end{equation}
+\noindent so $L$ can change along the ISD and in overall grey level but not in an arbitrary colour direction, and $\log R_p = \ell I_p - \log L_p$. The fields $a$, $b$ and one reflectance level $c_j$ per region group $j$ and channel are found for each image by minimising
+
+\begin{equation}\label{eq:m2}
+P = E_\text{smooth} + \lambda_m E_\text{mat} + \delta\, Q + \eta\, \overline{a^2 + b^2}, \qquad \lambda_m = 1,\ \delta = 10^{-4},\ \eta = 10^{-6}.
+\end{equation}
+$Q = \sum_{(p,q)} w_{pq} \lVert \log L_p - \log L_q \rVert^2 / \sum_{(p,q)} w_{pq}$ is a quadratic smoothness term over the same links and weights as $E_\text{smooth}$, with the squared Euclidean norm over the channels. Both $a$ and $b$ are per-pixel fields, and the ridge covers both: $\eta$ times the mean over pixels of $a^2 + b^2$.
+
+\textbf{Smoothness.} $E_\text{smooth}$ is a weighted Charbonnier penalty \cite{Charbonnier94} on the four-neighbour differences of $\log L$, taken jointly over the three channels:
+
+\begin{equation}\label{eq:m3}
+E_\text{smooth} = \frac{\sum_{(p,q)} w_{pq}\, \rho_\varepsilon\!\left(\lVert \log L_p - \log L_q \rVert\right)}{\sum_{(p,q)} w_{pq}}, \qquad w_{pq} = \min(w_p, w_q),\ \varepsilon = 10^{-3}.
+\end{equation}
+Here $\rho_\varepsilon(x) = \sqrt{x^2 + \varepsilon^2} - \varepsilon$, applied to the Euclidean norm of the three-channel difference. Because $\rho_\varepsilon$ grows like $|x|$, a step of size $x$ in $\log L$ across a link costs about $w_{pq}|x|$. The weight map $w \in [0.05, 1]$ (Section~\ref{sec:3.2}) is what this study varies: where $w$ sits at its floor, $\log L$ can jump at one twentieth of the full cost; where $w = 1$, $L$ is held smooth.
+
+\textbf{Material term.} $E_\text{mat}$ anchors reflectance within region groups (Section~\ref{sec:3.2}) with the exact pinball loss $\rho_{q_m}$ at $q_m = 0.95$:
+
+\begin{equation}\label{eq:m4}
+E_\text{mat} = \frac{1}{N} \sum_j \sum_{p \in j} \sum_\text{ch} \rho_{q_m}\!\left(\log R_{p,\text{ch}} - c_{j,\text{ch}}\right)
+\end{equation}
+\noindent summed over eligible pixels, those outside the boundary-band, sky, saturated and small-region masks, and normalised by $N$, the number of eligible pixels. The anchor statistic uses the same pixels. At the optimum $c_j$ sits at the 95th percentile of the group's $\log R$. Pixels below the level are pulled up with slope $1 - q_m = 0.05$, and pixels above it are pulled down with slope $0.95$.
+
+\textbf{Solver.} Equation~(\ref{eq:m2}) is minimised with the Condat–Vũ primal–dual algorithm \cite{Condat2013, Vu2013}, jointly over $(a, b, c)$. The dual step is $\mu = s/\sqrt{\kappa}$ and the primal step $\nu = 0.99/(L_f/2 + \kappa\mu)$, with $s = 0.25$ and $\kappa = \max(10,\,10\,b_2)$, the bound on $\lVert K\rVert^2$ as amended after its first registration, where $b_2$ is the largest eigenvalue of $B_p^\top B_p$ over pixels for the per-pixel basis $B_p = [n_p, g]$ of Equation~(\ref{eq:m1}). Over the reported first-derivative solves $b_2$ ranged from 1.98 to 2.0, so $\kappa \approx 20$. The second-derivative loss terms add $64\,k^2 b_2$ to the bound, with $k$ the per-image scale of Appendix~\ref{app:A} (and drop the first-derivative part for the pure Hessian and Laplacian), so their $\kappa$ is larger and varies by image.  The solve starts from $a = b = 0$, with each $c_j$ at the 95th percentile of $\ell I$ over the group's eligible pixels and zero duals. It stops when the relative duality gap falls below $10^{-3}$ (checked every 1,000 iterations) or at 20,000 iterations. 20,000 is the smallest cap at which the median relative gap was under 1\% (0.0071, against 0.067 at 10,000).
+
+First-derivative solves never reached the $10^{-3}$ gap, so every comparison uses a common \textbf{convergence bar} $G = 0.03747$. $G$ is the largest relative gap at stop among the 72 solves of the weight screen (configuration 3 on baskar\_akilan\_051). It was read from those solves and registered before any later stage, and it is set by a single image. A first-derivative solve that stops above $G$ is continued to 40,000 iterations and scored at 40,000. As registered, configuration 3's reference solves are its stored 20,000-iteration solves; they were not continued: 6 of 60 training and 6 of 20 validation solves stop above $G$. Continuing the six validation solves to 40,000 iterations, for information, changes the validation comparisons by at most 0.11 points and one pair call (Section~\ref{sec:4.3}). One training solve (amir\_adnan\_096, soft step + confidence) stays above $G$ at 40,000 iterations (gap 0.0525). The weight re-rank scored it at 20,000 and the loss-term re-rank at 40,000; S is unchanged and long-range error differs by 0.15 points. Second-derivative loss terms (Section~\ref{sec:3.5}) are solved until the gap reaches $G$ and then continued to twice that iteration count (at most 200,000). They are ranked on the longer solution, and only when the split error moves by at most 0.5 points between the two solutions.
+
+\subsection{Smoothness weights and material regions}\label{sec:3.2}
+Every weight arm produces a relaxation map $r_p \in [0,1]$. It is shaped into weights by $w_p = \operatorname{clip}(1 - 0.95\, r_p,\ 0.05,\ 1)$, and with a geometry weight by $w_p = \operatorname{clip}(\min(1 - 0.95\, r_p,\ w^\text{geom}_p),\ 0.05,\ 1)$. In what follows, the \textbf{relaxation} of an edge or pair means $1 - w \in [0, 0.95]$: 0.95 is full relaxation, and an edge with relaxation in $[0.5, 0.9)$ is \emph{partly relaxed}.
+
+\textbf{Configuration 3}, the default, is the pipeline frozen before this study (30 Nov 2026).  A step-edge detector finds brightness steps whose log-RGB change follows the ISD. A material detector works in log-chromaticity: a colour change that leaves a cone around the ISD cannot come from a shadow, so the detector labels it material (cone half-angle $\arctan 0.06 = 3.43°$). Two add-on rules are applied to the material detector's map before the subtraction: one keeps material edges with strong fine-scale evidence without the coarse-scale check, and one releases material labels on a surface where a neutral darkening, bounded by the surface's own brightness, explains the change ; steps within 2 px of a material edge are then subtracted, and a band around each remaining step is relaxed (relaxation 1 within 2 px of the step, falling as $e^{-(d-2)^2/2}$ to zero at 5 px). The resulting map is close to binary: each edge is either fully relaxed or not relaxed.
+
+The weight arms (Table~\ref{tab:3.3} and Appendix~\ref{app:A}) change this pipeline in four ways:
+
+\begin{itemize}
+\item the \textbf{discrete candidate} widens the subtraction tolerance to 4 px, with a cap in dense texture and a veto for thin dark bands;
+\item \textbf{+ confidence} scales relaxation by one minus the material detector's calibrated confidence instead of removing the edge outright;
+\item the \textbf{soft step} replaces the step detector's hard threshold with a smooth ramp;
+\item \textbf{Sobel continuous}, which Prof. Maxwell asked for, is a threshold-free 9 × 9 Sobel detector weighted by alignment with the ISD.
+\end{itemize}
+
+\textbf{Material regions.} The material term acts on configuration 3's material regions, joined into region groups. A marker-controlled watershed first over-segments the image into units closed by all edge evidence; neighbouring units are then merged greedily while the merge score stays positive, with material-covered boundary length repelling a merge, the soft step score penalising it and similar ISD-aware levels attracting it. Configuration 3 links no regions, so each region group is one merged region. These \emph{frozen regions} are used in every arm unless a region arm replaces them.
+
+\textbf{Lightness-like material edges.} The material detector separates material edges from shadow edges by chromaticity. A material edge that differs mainly in lightness, such as a white window frame against grey siding, therefore looks like a shadow edge to it. We call these \emph{lightness-like material edges}. They are the target of the post-validation work (Section~\ref{sec:3.6}).
+
+\subsection{Data and annotation}\label{sec:3.3}\label{sec:data}
+The dataset has 100 linear raw images \textbf{\textcolor{red}{[YUEREN: dataset source]}}, stored as 16-bit, three-channel TIFFs with a short side of 768 px and a long side of 1,019 to 1,365 px (62 are 1,023 × 768, portrait or landscape). They were split once into 60 training, 20 validation and 20 test images (split file seeded 20261118, 23 Nov 2026), stratified by gloss and by annotator (Table~\ref{tab:3.1}). Two annotators labelled disjoint images: Yueren Xing (group A, 46 images) and Sanvidha Vishal Haribhakta (group B, 54 images), and every glossy image is in group A. We call group A's 42 training and validation images \textbf{the 42} (17 glossy) and group B's 38 \textbf{the 38} (none glossy). Because annotator and gloss are confounded, the two groups are reported separately throughout. 37 group-A images were placed in strata not eligible for test when the split was drawn.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_samples.jpg}
+\caption{Sample images from the dataset (linear data, tone mapped for display).}
+\label{fig:samples}
+\end{figure*}
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Images per split.}
+\label{tab:3.1}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+ & train & val & test \\
+\midrule
+all & 60 & 20 & 20 \\
+glossy & 13 & 4 & 4 \\
+group A (the 42 in train + val) & 32 & 10 & 4 (all glossy) \\
+group B (the 38 in train + val) & 28 & 10 & 16 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Annotations are point pairs, frozen on 23 Nov 2026 (tag annotations-v1.1; 10,455 pairs in all). Three pair types enter the scores:
+
+\begin{itemize}
+\item a \textbf{shadow pair} straddles a shadow edge on one material. The change belongs in $L$, so $R$ should be flat across the pair.
+\item a \textbf{material pair} straddles a material edge. The change belongs in $R$, so $L$ should be flat.
+\item a \textbf{long-range pair} joins two distant patches of the same material, whose $R$ should match.
+\end{itemize}
+
+Leak pairs join two points on the same material under the same light with no edge between them (the seed placed at random, the partner 20–80 px away); their error is that of a shadow pair, $\lVert \Delta \log R \rVert/\sqrt{3}$, and they enter only the guards (Section~\ref{sec:3.4}). Table~\ref{tab:3.2} gives the counts.
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Annotated pairs, with the number eligible for grading at τ* in brackets. Test pairs were never graded.}
+\label{tab:3.2}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+scope & images & shadow & material & long-range \\
+\midrule
+train & 60 & 2,275 (2,252) & 1,980 (1,539) & 683 (681) \\
+val & 20 & 564 (563) & 627 (528) & 224 (224) \\
+val without taiwei\_cui\_084 & 19 & 467 (466) & 527 (442) & 209 (209) \\
+test & 20 & 787 & 656 & 213 \\
+the 42 (train + val) & 42 & 1,900 (1,880) & 1,985 (1,578) & 563 (561) \\
+the 38 (train + val) & 38 & 939 (935) & 622 (489) & 344 (344) \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Two reviews of the labels were made, both on earlier label snapshots. A blind review of 100 material pairs (9 Nov) found label errors (deleted or relabelled pairs) in 0.23 [0.16, 0.32] of them and led to a revised snapshot. A blind precision review of 84 items (24 Nov) found no label errors. No review of the frozen labels as a whole is recorded.
+
+\textbf{taiwei\_cui\_084.} On this validation image, shadow steps on saturated blue paint leave the ISD (Section~\ref{sec:4.7}). Model (1) cannot put them into $L$. 51 of the image's 97 shadow pairs lie on one handrail shadow, and almost all of them fail in every arm. We treat the image as an accepted loss: decisions use validation without 084 (19 images), the \textbf{decision scope}, and validation with 084 is reported beside it.
+
+\subsection{Evaluation}\label{sec:3.4}
+\textbf{Pair errors.} Each end of a pair is read as the per-channel median of log values over a square patch of $(2r+1)^2$ pixels, $r$ the annotated half-size (4 by default), using only valid pixels (every channel above 0 and below 65,000 DN); a patch with fewer than 70\% valid pixels makes the pair ineligible. The error $E$ of a pair is the root mean square, over the three channels, of the difference in the map that should be flat: $E = \lVert \Delta \log R \rVert/\sqrt{3}$ for shadow and long-range pairs and $E = \lVert \Delta \log L \rVert/\sqrt{3}$ for material pairs. A pair fails when $E > \tau^*$, with $\tau^* = 0.30$ log units. $\tau^*$ was fixed on 29 Nov 2026 from the noise floor alone, as the smallest $\tau$ on the grid 0.10, 0.15, …, 0.50 at which at least 90\% of the leak pairs pass, using only the trivial decomposition $\log R = \log I$. No method had been scored at $\tau^*$ when it was fixed. Only eligible pairs are graded: a pair is excluded if a patch is invalid, if its noise standard error exceeds $\tau/3$, if the annotator marked it unsure, or, for shadow and material pairs, if its image step $\lVert \Delta \log I \rVert/\sqrt{3}$ is at most $\tau$ (no split information). The noise and contrast rules depend on $\tau$.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig02_pair_types.pdf}
+\caption{\textbf{The three scored pair types, one example each (shadow and material: val image acharya\_mrudula\_039; long-range: train image taiwei\_cui\_082).} Crops of the input with one annotated pair marked: the two patch squares (side 2r + 1) and a segment between them. A shadow pair joins the lit and shadowed side of one surface, so reflectance R should be equal at both ends. A material pair joins two materials under the same light, so illumination L should be equal. A long-range pair joins two far-apart patches of the same material, so R should be equal. Shadow and material, rule fixed before choosing: on acharya\_mrudula\_039, in annotation order, the first pair of each type that is eligible at τ* 0.30 (configuration 3's validation rows) and whose two squares fit inside a 160 × 160 px crop with an 8 px margin. Long-range, the owner's rule: among the eligible long-range pairs on non-glossy train images whose patch-to-patch distance is at or above the median, the pair with the lowest mean within-patch standard deviation of log I. Example chosen for legibility. Here eligible means eligible at τ* 0.30 in configuration 3's train rows (20k snapshot) from the weight re-rank (60 train images); the loss-term check (60 train images) gives the same set. That is 496 pairs (material ``same'') on the 47 non-glossy train images (split100.json). The distance is between the two patch centres; the median is 253.61668436778962 px, and 248 pairs are at or above it. The within-patch standard deviation is taken per end over the grader's patch: (2r + 1)² px, r the annotated half-size, valid pixels only, i.e. every channel > 0 and < 65000 DN. It is the population standard deviation of log(max(I, 1)) of the linear input in each channel, averaged over the 3 channels and then over the two ends. Ties would be broken by image name, then pair id. The pick is pair t=1795404355237 on taiwei\_cui\_082: distance 292.0273959751037 px, standard deviation 0.00943144292362159 (runner-up 0.01102236509454546, visaria\_keval\_003, pair t=1795451887084). Its crop is 317 × 317 px (the pair's span plus the 8 px margin), shown at half the scale of the other two. Every crop is centred on its pair and moved inside the image where needed. Display: linear input divided by the image's 99.5th percentile, clipped, gamma 1/2.2 (the mapping of the val comparison page, val\_page.py). No method output is shown.}
+\label{fig:2}
+\end{figure*}
+\textbf{Scores.} Failure rates are pooled over images as ratios of summed counts. The \textbf{split error} is
+
+\[
+S = 100 \times \tfrac{1}{2}\left(\text{ER}_\text{shadow} + \text{ER}_\text{material}\right),
+\]
+\noindent and the \textbf{long-range error} is $100 \times \text{ER}_\text{long-range}$. Both are in points, and lower is better. Putting everything into $R$ fails every shadow pair and no material pair; putting everything into $L$ does the reverse. Both trivial decompositions therefore score $S = 50$. Classic and colour Retinex \cite{Land1971, Zhang2011Retinex}, each with its threshold selected on training $S$, serve as further baselines.
+
+\textbf{Continuous errors.} The guards use two kinds of continuous error, both at eligibility $\tau = 0.10$ and in points (100 × log units):
+
+\begin{itemize}
+\item the mean $E$ over shadow, material, long-range and leak pairs;
+\item the leaked fraction $E / \lVert \Delta \log I \rVert$ for shadow and material pairs.
+\end{itemize}
+
+\textbf{Uncertainty.} All intervals are 95\% percentile intervals from an image bootstrap (2,000 resamples, seed 0). Differences between arms are paired: both arms are scored on the same resampled images, over identical eligible pairs. The gloss study uses 10,000 resamples.
+
+\textbf{Guard rule.} A guarded metric may worsen against its reference by up to 0.5 points. An arm is \textbf{blocked} if, on any guarded metric, the lower bound of the paired 95\% interval of its worsening exceeds 0.5 points. For continuous errors, 0.5 points means 0.005 log units. That reading was registered before the 60-image weight re-rank, but it was confirmed only after the re-rank's result (post hoc confirmation), and it is the reading under which Sobel continuous is blocked.
+
+\subsection{Study protocol}\label{sec:3.5}
+The study ran from 12 to 15 Dec 2026. Each stage was registered in METRICS.md or DECISIONS.md before its first result was committed, and exceptions are noted where they occur. The stages tested one lever at a time on the training images, carrying the best option forward, and then made one validation check (Table~\ref{tab:3.3}). Screening stages used 12 training images, six from the 42 (two glossy) and six from the 38 (Appendix~\ref{app:C}). Re-ranks used all 60.
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Stages, in order. All stages before the validation check used training images only.}
+\label{tab:3.3}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+stage & images & compared & outcome \\
+\midrule
+weight screen & 12 train & configuration 3; discrete candidate; discrete + confidence; soft step + confidence; Sobel continuous; discrete candidate + ceiling contour¹ & ranking replaced by the re-rank \\
+weight re-rank & 60 train & soft step + confidence; Sobel continuous; discrete + confidence; discrete candidate + ceiling contour & soft step + confidence and discrete + confidence carried; Sobel continuous and the ceiling-contour arm blocked \\
+loss-term screen & 12 train & first derivative vs Hessian, Laplacian and mixed (0.5/0.5), each with soft step + confidence, discrete + confidence and Sobel continuous² & mixed carried to the re-rank \\
+loss-term re-rank & 60 train & mixed vs first derivative (soft step + confidence) & first derivative kept \\
+geometry screen & 12 train (pair-level pre-screen on 60) & depth, depth + folds, full geometry, in the weights by min & no geometry and depth carried to the region screen; the validated pipeline uses no geometry: depth was dropped when the region re-rank and the validation check were registered, before any new solve (no geometry ranked first, 27.31 against 27.39, and is simpler) \\
+region screen and re-rank & 12, then 60 train & candidate regions; candidate regions + linking & frozen regions kept \\
+region variants & 12 train & 12 hard-link group maps; 4 hard links with a lift-only merge guard³; symmetric and lift-only soft links; a lit penalty & none eligible \\
+validation check & 19 val (084 reported beside) & soft step + confidence (first derivative, no geometry, frozen regions) vs configuration 3; discrete + confidence as information & criterion: ΔS < 0 with the interval excluding 0 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+¹ Added after the stage was registered and after solving had begun, before any result was evaluated. ² Sobel continuous joined after solving had begun, before any result was read. ³ Designed from merge forensics on the same 12 images (in-sample).
+
+From 13 Dec 2026 15:46 on, the validation images were treated as development data. \textbf{Everything in Section~\ref{sec:3.6} is post hoc relative to the validation check}, and only the test split stayed held out.
+
+\subsection{Post-validation development (post hoc)}\label{sec:3.6}
+Three lines of work followed the validation check. Section~\ref{sec:4} reports each with its registration status. None of them touched the test split.
+
+\textbf{Screening protocol.} Candidate cues were first screened at pair level on the 60 training images, without solving. A cue un-relaxes edge points it judges to be material, and it is scored by the material pairs it newly catches and the shadow pairs it loses, combined into a net in points with a paired interval. Each cue is compared with a \textbf{level control}: a uniform power reduction $w \to w^p$ ($p < 1$) of the base arm's weights, with $p$ matched so the control loses the same number of shadow pairs. A cue is worth more than uniform loosening only if it beats its control. Cues that passed were solved and scored as in Section~\ref{sec:3.4}.
+
+\textbf{Lightness-like material edges.} The single cues were:
+
+\begin{itemize}
+\item the ceiling contour (a shadow can darken a surface only so far, so an edge whose bright side is brighter than its dark side could be when lit must be material);
+\item an illumination floor;
+\item contour continuity;
+\item a local contour ratio test;
+\item texture continuity;
+\item SAM 2.1 segment boundaries \cite{SAM2}, as a contour rule and a per-point rule;
+\item thin bright bands;
+\item flags from the first-round $\log L$.
+\end{itemize}
+
+\textbf{Cue fusion} combines 13 label-free cues (Appendix~\ref{app:B}) at the relaxed edge points of discrete + confidence with depth-3 gradient-boosted trees (100 trees, learning rate 0.1). The trees were fitted on 2,141 shadow and 1,051 material training pairs, with five-fold cross-validation by image. An edge point is un-relaxed, within 5 px, when its P(material) exceeds a threshold $t_q$. $t_q$ is set on the out-of-fold scores so that a share $q \in \{2\%, 5\%, 10\%\}$ of relaxed training shadow pairs would be lost, giving cue fusion q02, q05 and q10. Training images are scored with their own fold's model, and validation and test images with a refit on all 60. The 13 cues were chosen on the same 60 images after earlier rounds, so cross-validation guards the fit but not the choice of features.
+
+Off-the-shelf models were screened as further evidence:
+
+\begin{itemize}
+\item Mask2Former \cite{Mask2Former} and OneFormer \cite{OneFormer} trained on ADE20K \cite{ADE20K};
+\item Mask2Former trained on Mapillary Vistas \cite{Vistas};
+\item DINOv2 \cite{DINOv2} and DINOv3 \cite{DINOv3} patch features, by cosine distance thresholded at 5\% of training shadow pairs.
+\end{itemize}
+
+The pass criterion was: at most 5\% of shadow pairs split, and material separation among discrete + confidence's failing lightness-like pairs clearly above zero. It was written after the ADE20K results and in the same commit as the Vistas result, so it is post hoc for those three models but came before the DINOv2 and DINOv3 runs. The \textbf{combined refit} adds 31 inputs from these models to the 13 cues, 44 inputs in all, and was solved at q02 and q05. \textbf{Iteration screens} tested, without solving, what a second solve could take from configuration 3's and discrete + confidence's first-round outputs. They are report-only and unregistered, except for the validation gate of the L-step flag.
+
+\textbf{Sobel family.} Prof. Maxwell asked to see Sobel continuous combined with levers developed later. Two variants of Sobel continuous were scored against configuration 3, Sobel continuous and discrete + confidence: one with the confidence factor of soft step + confidence, and one with a 4 px material tolerance. A soft-step grid then reshaped Sobel continuous's relaxation $r$ as
+
+\[
+r' = \operatorname{clip}\!\left(0.95\,\frac{\sigma(k(r - r_0))}{\sigma(k(0.95 - r_0))},\ 0,\ 0.95\right), \qquad r_0 \in \{0.3, 0.5\},\ k \in \{8, 16\},
+\]
+\noindent with $\sigma$ the logistic function, on the 12 screening images. These are exploratory and outside the selection rule.
+
+\textbf{Gloss and reflections.} A gloss study, registered before computation, compared glossy and non-glossy images within the 42 and traced long-range failures to region groups. For reflections, every failing pair on the 17 glossy images under configuration 3 was labelled blind for visible reflection (yes / no / unsure), together with as many passing pairs of each type: 1,442 items in all. The item images carried no image or pair identity, and no label was read until labelling was declared done. The comparison was registered after labelling and before analysis.
+
+\textbf{taiwei\_cui\_084.} For each shadow pair we measured two things:
+
+\begin{itemize}
+\item the angle θ between the lit-minus-dark step in log RGB (per-channel patch medians) and the mean ISD at the two patches;
+\item the red-channel excess of the dark end over its ISD prediction.
+\end{itemize}
+
+This diagnostic is report-only and unregistered. Its values were recomputed for the report from the committed script, and the outputs are byte-identical to the original files.
+
+\textbf{Three-layer prototype.} The prototype models $I = R \cdot L + H$, with a non-negative highlight layer $H$ inside a mask $M$, built on soft step + confidence. ($H$ is written $S$ in the code.) It was tested on CPU, on synthetic scenes only, against registered tolerances:
+
+\begin{itemize}
+\item relative L1 error of $H$ at most 0.15;
+\item false $H$ on a cast shadow at most 1\% of the masked shadow pixels;
+\item the $L$ step across the shadow within 0.02.
+\end{itemize}
+
+Two first-round options were compared: (A) masked pixels left out of the material term; (B) ten times the smoothness on unrelaxed links inside $M$.
+
+\textbf{Rigid-object masks.} One further arm, screened outside the selection rule, adds rigid-object masks from SAM 3 \cite{SAM3} to cue fusion q02 + soft step: each frozen region is split at the instance masks of six rigid classes (car, truck, van, trash can, fire hydrant, bench; score at least 0.5), the illumination-edge relaxation is switched off within 6 px of each mask's lit-side outline, and the material term's per-pixel weight is halved (× 0.5) inside the masks. Its gate was designed on the validation images.
+
+\subsection{Final selection and test protocol}\label{sec:3.7}
+\textbf{Pooled selection rule.} The candidate for the test is chosen on the 79 development images: 60 train plus the 19 validation images without 084. Among arms with complete solves on the 79, it is the arm with the lowest pooled S that passes every guard and the tolerance rule against configuration 3. Region arms must also improve long-range error. If no arm beats configuration 3 by point estimate, the candidate is discrete + confidence. The rule was registered on 13 Dec at 16:23, 79 minutes after the validation result, so it was fixed before any pooled number but not blind to the validation numbers that the pooled score contains.
+
+\textbf{Application and deviation.} The rule was applied at 01:10 on 15 Dec over twelve arms and picked cue fusion q02. At 08:08 we reopened selection to add four arms (a recorded deviation from the registered protocol, post hoc). At that point no test solve had run, no test row had been graded and no test annotation had been read. Each new arm applies the soft step with $r_0 = 0.5$, $k = 8$ (the setting chosen on the 12-image Sobel screen, which was in-sample for it) to one of four arms: Sobel continuous, cue fusion q02, combined refit q02 and combined refit q05. The 01:10 result is kept in the record. The rule itself was unchanged; it was re-applied at 13:59 on 15 Dec and picked cue fusion q02 + soft step.
+
+\textbf{Test look.} The test split gets one look: all 20 test images, no exclusions. The look ran once, at 19:41 on 15 Dec, after a pre-check passed for all six arms.  Six arms are solved as in the validation check:
+
+\begin{itemize}
+\item configuration 3;
+\item the final candidate;
+\item soft step + confidence;
+\item discrete + confidence;
+\item soft step + confidence with the mixed loss;
+\item soft step + confidence with candidate regions.
+\end{itemize}
+
+The primary comparison is the final candidate against configuration 3. It is confirmed if ΔS < 0 with the 95\% interval excluding 0.
+
+Four secondary hypotheses are Holm-corrected at family-wise 0.05:
+
+\begin{itemize}
+\item[1.] soft step + confidence against discrete + confidence, on S;
+\item[2.] mixed against first-derivative loss, both with soft step + confidence, on S;
+\item[3.] candidate against frozen regions, on long-range error;
+\item[4.] candidate against frozen regions, on S.
+\end{itemize}
+
+\noindent p-values are two-sided from the paired bootstrap, $2 \min(\Pr[\Delta \le 0], \Pr[\Delta \ge 0])$, floored at 1/2000. Guards apply as above. With 20 images, intervals are about ±2 points (registered power note).
+
+---
+
+
+\section{Results}\label{sec:4}
+\textbf{Conventions.}
+
+\begin{itemize}
+\item S and long-range error are in points, and lower is better.
+\item Differences are arm minus reference, so a negative ΔS is an improvement.
+\item Intervals are 95\% image-bootstrap intervals, paired for differences between arms; glossy − non-glossy differences (Section~\ref{sec:4.7}) compare different images and are unpaired.
+\item ``Val'' means the 19 validation images without taiwei\_cui\_084 (the decision scope) unless stated; validation with 084 is reported beside it.
+\item In training results, ``the 42'' and ``the 38'' mean their training members (32 and 28 images; 6 and 6 on the 12 screening images). In pooled results they mean their members among the 79 (41 and 38).
+\end{itemize}
+
+\subsection{Baselines}\label{sec:4.1}
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Split error S [95\% interval] (shadow / material failure, \%).}
+\label{tab:4.1}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+ & train (60) & val (19) & val with 084 (20) \\
+\midrule
+configuration 3 & 36.84 [32.56, 40.88] (18.4 / 55.3) & 34.34 [27.19, 40.24] (14.2 / 54.5) & 35.27 [28.72, 40.44] \\
+all in R & 49.98 (100.0 / 0.0) & 50.00 (100.0 / 0.0) & 50.00 \\
+all in L & 50.00 (0.0 / 100.0) & 50.00 (0.0 / 100.0) & 50.00 \\
+classic Retinex, threshold 0.08 & 49.40 [48.37, 50.38] (97.4 / 1.4) & 50.18 [47.88, 53.09] (97.4 / 2.9) & 50.17 [48.22, 52.53] \\
+colour Retinex, T\_Y 0.05 / T\_ρ 0.02 & 49.25 [48.56, 49.81] (98.5 / 0.0) & 50.46 [49.78, 51.52] (99.8 / 1.1) & 50.38 [49.81, 51.29] \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Configuration 3's long-range error is 26.4 (train), 29.2 (val) and 30.4 (val with 084). The Retinex thresholds were selected on training S. The shadow/material breakdown of the Retinex rows was added after their first results; it reports the same stored solves (post hoc reporting).
+
+Configuration 3 beats every baseline by 15.7–16.1 points on val and by 12.4–13.2 points on train. For example, all in R minus configuration 3 is +15.66 [+9.76, +22.81] on val, and colour Retinex minus configuration 3 is +16.11 [+10.03, +23.35]. Both Retinex variants land near the trivial 50: their selected thresholds leave almost every shadow in R, failing 97.4\% and 98.5\% of training shadow pairs.
+
+Most of configuration 3's error is on material pairs: 55.3\% of them fail on train, against 18.4\% of shadow pairs. A material pair fails when the material edge's change went into L, which usually means the edge was relaxed as if it were a shadow. This is the error the rest of the study targets.
+
+Across train and val (084 included), the two annotator groups differ:
+
+\begin{itemize}
+\item the 38 fail more material pairs than the 42 (61.6\% against 51.3\%);
+\item the 38 fail far fewer long-range pairs (13.1\% against 36.2\%).
+\end{itemize}
+
+Glossy images fail 45.1\% of long-range pairs, against 21.5\% on non-glossy images.
+
+\subsection{Training ablations}\label{sec:4.2}
+\textbf{Weights.} On the 12 screening images every weight arm lowered S in point estimate. Soft step + confidence lowered it most (−5.44 [−10.42, −1.26]), and almost all of its gain came from the 38: −10.73 [−18.20, −4.12], against −0.85 [−3.57, +1.35] on the 42. On all 60 training images the gains held (Table~\ref{tab:4.2}, Figure~\ref{fig:4}), and they came from material pairs. Soft step + confidence cut material failure by 8.84 points and left shadow failure unchanged.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig04_rerank60_forest.pdf}
+\caption{\textbf{Weight re-rank (60 train images): each smoothness-weight arm against configuration 3.} Paired differences against configuration 3 (20k snapshot, S 36.84) on the 60 train images at τ* 0.30, in points (lower is better). Left: ΔS, the change in split error. Middle and right: the changes in the shadow and material failure rates (ΔS = ½ Δshadow + ½ Δmaterial). Arms are ordered by S, best at the top. The dashed line at 0 is configuration 3. Lines are paired 95\% image-bootstrap CIs (2,000 resamples, numpy default\_rng(0), percentile, ratio of per-image sums). An open marker means the arm was blocked by a guard under the tolerance rule (margin 0.5 points): Sobel continuous (shadow mean E worsened by +2.76 [+0.78, +4.56]) and discrete candidate + ceiling contour (+2.22 [+0.92, +3.49]). Soft step + confidence (+2.28 [+0.16, +4.55]) and discrete + confidence (+1.30 [−0.25, +2.79]) passed. The comparison was registered (7c7e506, 2026-12-12 20:58; split added 339a8a6, 22:46) before its result (febbf31, 23:26).}
+\label{fig:4}
+\end{figure*}
+Two arms were blocked by the shadow-pair mean error: Sobel continuous and discrete candidate + ceiling contour. Sobel continuous is blocked under the reading of the 0.5-point margin that was confirmed after this result (Section~\ref{sec:3.4}). Soft step + confidence passed the same guard narrowly, with a lower bound of 0.16 against the 0.5 margin.
+
+Soft step + confidence also beat discrete + confidence: −1.70 [−3.09, −0.37] overall, −0.68 [−2.00, +0.75] on the 42 and −3.33 [−5.73, −0.94] on the 38. Figure~\ref{fig:3} shows the six weight maps on one image.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig03_weights_adke_neel_054.pdf}
+\caption{\textbf{Smoothness relaxation of each weight arm on adke\_neel\_054 (train image).} Top row: the input and each arm's relaxation 1 − w, where w is the smoothness weight in its bundle (no geometry, frozen regions, so w is the illumination weight alone). All panels share one fixed magma scale from 0 (full smoothness) to 1 (fully relaxed). Bottom row: the same crop (x 150–450, y 330–630, the yellow box) on the cast shadow over the tactile paving. The crop is the one chosen by eye for the earlier slide panel (slides\_panel\_054.py). The discrete arms relax thin bands of maximum strength on detected edges, including the paving's domes and the slab outlines. Soft step + confidence relaxes a wide continuous band of partial strength along the cast shadow. Sobel continuous relaxes weakly almost everywhere it sees texture. Input display: linear / its 99.5th percentile, clipped, gamma 1/2.2 (val\_page.py mapping). The weights come straight from the bundles; no solve is shown.}
+\label{fig:3}
+\end{figure*}
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Weight re-rank on the 60 training images, against configuration 3 (S 36.84).}
+\label{tab:4.2}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+arm & ΔS & Δshadow & Δmaterial & worst guard: shadow mean E & status & ΔS, the 42 / the 38 \\
+\midrule
+soft step + confidence & −4.60 [−6.89, −2.33] & −0.36 [−4.31, +3.37] & −8.84 [−11.71, −6.33] & +2.28 [+0.16, +4.55] & carried & −3.28 [−6.18, −0.52] / −7.17 [−10.07, −3.97] \\
+Sobel continuous & −3.66 [−5.98, −1.50] & +1.51 [−1.65, +4.40] & −8.84 [−12.02, −5.99] & +2.76 [+0.78, +4.56] & blocked & −2.17 [−4.85, +0.32] / −6.92 [−9.98, −4.22] \\
+discrete + confidence & −2.90 [−4.61, −1.31] & −0.67 [−2.57, +1.16] & −5.13 [−7.62, −2.98] & +1.30 [−0.25, +2.79] & carried & −2.60 [−4.80, −0.53] / −3.84 [−6.09, −1.65] \\
+discrete candidate + ceiling contour & −2.28 [−3.63, −1.02] & +0.31 [−1.31, +1.96] & −4.87 [−7.25, −2.65] & +2.22 [+0.92, +3.49] & blocked & −2.00 [−3.60, −0.34] / −2.73 [−4.96, −0.74] \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\textbf{Loss term.} Second-derivative terms trade shadow errors for material errors (Table~\ref{tab:4.3}). With soft step + confidence on the 12 screening images:
+
+\begin{itemize}
+\item every second-derivative term lowered the shadow-pair mean error (Hessian −3.53 [−5.52, −1.28]);
+\item the Hessian cut shadow failure from 12.1\% to 7.7\% but raised material failure from 42.5\% to 65.4\%.
+\end{itemize}
+
+The Hessian and the Laplacian were blocked by the material guards for every weight arm. The Laplacian was registered as reported-only because it leaves harmonic changes in log L unpenalised. Consistent with this, its S moved by more than 0.5 between the two solutions for discrete + confidence (+0.65) and Sobel continuous (−0.58).
+
+The mixed loss sat between the two and was carried. On all 60 images, mixed minus first derivative was +1.22 [+0.27, +2.23] in S: shadow failure fell by 3.86 [−5.35, −2.43] and material failure rose by 6.30 [+4.65, +7.94]. The 38 lost more than the 42 (+2.93 [+1.00, +5.01] against +0.57 [−0.54, +1.69]). The first-derivative loss was kept.
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Loss terms with soft step + confidence, 12 screening images (configuration 3: S 32.75, shadow 17.0\%, material 48.5\%).}
+\label{tab:4.3}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+loss term & S & shadow \% & material \% & Δ shadow mean E vs first derivative & status \\
+\midrule
+first derivative & 27.31 & 12.1 & 42.5 & – & kept \\
+mixed (0.5 / 0.5) & 28.05 & 9.1 & 47.0 & −2.17 [−3.43, −0.70] & carried to 60 images \\
+Hessian & 36.55 & 7.7 & 65.4 & −3.53 [−5.52, −1.28] & blocked: material leak +26.29 [+15.34, +45.34] \\
+Laplacian & 37.52 & 8.5 & 66.5 & −3.68 [−5.71, −1.11] & blocked; never carried (registered) \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\textbf{Geometry.} Adding geometry to the weights never helped. Against no geometry (soft step + confidence, first-derivative loss, 12 images), ΔS and Δmaterial were:
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\columnwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+geometry & ΔS & Δmaterial \\
+\midrule
+depth & +0.07 [−1.25, +1.96] & +0.75 \\
+depth + folds & +1.01 [−0.44, +2.76] & +2.63 [+0.00, +5.50] \\
+full geometry & +2.56 [−0.20, +6.09] & +7.14 [+2.55, +12.99] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The pair-level pre-screen on the 60 had predicted this. At relaxation 0.5 the three options newly relax 5.3\%, 13.4\% and 27.5\% of material pairs, but only 0.3\%, 1.4\% and 2.9\% of shadow pairs: depth and fold edges mostly coincide with material edges. With full geometry the cost fell on the 38 (+7.49 [+1.03, +13.00], against +0.56 [−1.97, +3.52] on the 42). Under the mixed loss, full geometry was blocked by material leak (+9.91 [+1.36, +21.44]).
+
+\textbf{Regions and linking.} Better regions could fix either long-range pairs or split error, but no variant fixed both (Table~\ref{tab:4.4}):
+
+\begin{itemize}
+\item Candidate regions lowered S on the 60 but worsened long-range error, and the shadow guard blocked them.
+\item Linking same-material regions did the reverse: long-range error fell by 5.73 points (12.43 on glossy images), but S rose by 2.33, almost all of it on material pairs.
+\end{itemize}
+
+On the 12 screening images, the region variants looked like this:
+
+\begin{itemize}
+\item The twelve hard-link group maps lowered long-range error by 3.38–7.43 points and raised S by 2.31–5.62.
+\item A lift-only merge guard, designed on the same 12 images, still raised S by 2.04–4.95.
+\item Soft links raised S against frozen regions (symmetric +2.41 to +3.63; lift-only +0.67 to +6.64).
+\item A penalty on L brighter than the lit level raised S by 0.84–1.81.
+\end{itemize}
+
+None of these variants was eligible.
+
+The merge forensics show where the cost comes from. 155 of the 156 newly passing long-range pairs sit in merged groups, but so do 418 of the 454 newly failing material pairs. 427 of those 454 are on the 42, and 156 are on a single image (taiwei\_cui\_075). Frozen regions were kept.
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Region re-rank on the 60 training images, against frozen regions (soft step + confidence, S 32.24).}
+\label{tab:4.4}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+regions & ΔS & Δlong-range & Δshadow / Δmaterial & guards & qualifies \\
+\midrule
+candidate & −1.09 [−2.21, −0.12] & +3.52 [+0.60, +6.73] & +1.78 [+0.57, +3.14] / −3.96 [−5.81, −2.17] & blocked: shadow mean E +3.86 [+1.38, +6.48] & no \\
+candidate + linking & +2.33 [+1.25, +3.46] & −5.73 [−9.31, −2.04] & +0.04 [−0.99, +1.10] / +4.61 [+2.43, +7.00] & pass & no (ΔS lower bound 1.25 > 0.5) \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+The training ablations fixed the pipeline that went to validation: soft step + confidence, first-derivative loss, no geometry and frozen regions.
+
+\subsection{Validation check}\label{sec:4.3}
+The validated pipeline did not meet its criterion (Table~\ref{tab:4.5}, Figure~\ref{fig:5}). On val, soft step + confidence minus configuration 3 was +1.43 [−0.55, +3.34]. The training gain of −4.60 reversed in point estimate for three reasons:
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig05_val_train_forest.pdf}
+\caption{\textbf{Soft step + confidence and discrete + confidence against configuration 3 on train and val.} Paired differences against configuration 3 at τ* 0.30, in points (lower is better). Left: ΔS (split error). Middle: Δ shadow failure rate. Right: Δ material failure rate. Each arm is shown on three scopes: val without taiwei\_cui\_084 (19 images; the decision scope, shaded and in bold), val with 084 (20) and train (60). Both arms improve on train. On val without 084, soft step + confidence raises the shadow failure rate (+5.58 [+2.11, +9.22]) and its ΔS CI includes 0 (+1.43 [−0.55, +3.34]). Lines are paired 95\% image-bootstrap CIs (2,000 resamples, numpy default\_rng(0), percentile). Train values come from the weight re-rank (60 train images), the registered 60-image comparison (7c7e506 / 339a8a6 → febbf31): first-derivative solves against configuration 3's 20k snapshot. Val values come from the validation evaluation (registered b3547d2 → 87f7ae3): soft step + confidence and discrete + confidence solves, continued to 40k where they stopped above G, against configuration 3's 20k batch solves. Only stored values are plotted; nothing is derived.}
+\label{fig:5}
+\end{figure*}
+\begin{itemize}
+\item the material gain shrank (−2.71 [−7.19, +1.65], against −8.84 on train);
+\item shadow failure rose (+5.58 [+2.11, +9.22]);
+\item against discrete + confidence, the sign flipped (+1.59 [+0.47, +2.94], against −1.70 on train).
+\end{itemize}
+
+Discrete + confidence tied configuration 3 (−0.16 [−1.42, +1.02]). Configuration 3 remained the default.
+
+Continuing configuration 3's six validation solves that stopped above the convergence bar G to 40,000 iterations (for information) moves the main comparison to +1.32 [−0.84, +3.33] and changes one pair call, so the conclusion stands.
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Validation check, with train beside.}
+\label{tab:4.5}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+comparison & train (60) ΔS & val ΔS & val Δshadow & val Δmaterial & val with 084 ΔS \\
+\midrule
+soft step + confidence − configuration 3 & −4.60 [−6.89, −2.33] & +1.43 [−0.55, +3.34] & +5.58 [+2.11, +9.22] & −2.71 [−7.19, +1.65] & +1.01 [−0.82, +2.86] \\
+discrete + confidence − configuration 3 & −2.90 [−4.61, −1.31] & −0.16 [−1.42, +1.02] & +1.72 [−0.63, +4.14] & −2.04 [−5.29, +1.00] & −0.28 [−1.35, +0.74] \\
+soft step + confidence − discrete + confidence & −1.70 [−3.09, −0.37] & +1.59 [+0.47, +2.94] & +3.86 [+1.39, +6.93] & −0.68 [−2.50, +1.42] & +1.29 [+0.27, +2.64] \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+By group, validation images with 084 (10 + 10):
+
+\begin{itemize}
+\item soft step + confidence minus configuration 3: +0.68 [−1.32, +2.87] on the 42, +2.20 [−0.54, +5.51] on the 38;
+\item discrete + confidence minus configuration 3: −0.44 [−1.75, +0.89] on the 42, +0.34 [−1.42, +2.07] on the 38;
+\item on 084 alone: −1.37 and −1.11.
+\end{itemize}
+
+\subsection{Why the training gain did not transfer (post hoc)}\label{sec:4.4}
+On val, soft step + confidence newly fails 42 shadow pairs that pass under configuration 3, and newly passes 16. The net 26 of the 466 eligible pairs is the +5.58-point rise in shadow failure. Configuration 3 relaxes these edges fully (median relaxation 0.95 over the 36 relaxed newly failing pairs on validation with 084). Under soft step + confidence most of them are only partly relaxed (Table~\ref{tab:4.6}).
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Newly failing shadow pairs under soft step + confidence, by relaxation at the crossing.}
+\label{tab:4.6}
+\begin{tabularx}{\columnwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+relaxation & val & val with 084 \\
+\midrule
+below 0.5 & 10 & 19 \\
+0.5–0.9 (partly relaxed) & 27 & 31 \\
+0.9 or more & 5 & 5 \\
+newly failing & 42 & 55 \\
+newly passing & 16 & 17 \\
+net & +26 & +38 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Of the 10 val pairs below 0.5, the confidence factor holds 7 below 0.5 and a weak soft step holds 3.
+
+A partly relaxed edge still charges a step in L a large share of the full cost. At relaxation 0.72 the link weight is 0.28, more than five times configuration 3's 0.05, so part of the shadow stays in R. Figure~\ref{fig:6} shows such a pair, whose relaxation of 0.72 is the median of the partly relaxed band among the 27 newly failing pairs on val without 084. The pair-level screens behind the training ablations counted an edge as relaxed once its relaxation reached 0.5, so they scored these pairs as caught. Only the solve shows that they fail.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig06_partial_relaxation.pdf}
+\caption{\textbf{A shadow pair that only partial relaxation fails: visaria\_keval\_069 (val), pair t=1794797672852.} This shadow pair is newly failing: it passes under configuration 3 and fails under soft step + confidence. It was chosen by a fixed rule as the pair whose soft step + confidence relaxation is closest to the median of the [0.5, 0.9) bin. That bin holds 27 of the 42 newly failing eligible shadow pairs on val without taiwei\_cui\_084 (19 images; report item J), and its median is this pair's own value, 0.7176824808120728. Left: the input with the 176 × 176 px crop marked, then the crop with the two 13 × 13 px patches (A is the lit end) and the segment. Each row on the right shows one arm on the crop: the relaxation 1 − w from that arm's weight bundle (fixed 0–1 scale; the weight's floor of 0.05 caps it at 0.95; × marks the pixel within 1 px of the segment where the pair's relaxation is read), then R and L. Under configuration 3 the shadow edge is fully relaxed at the pair (0.949999988079071), and R keeps E = 0.1815079336651539, so the pair passes at τ* 0.30. Under soft step + confidence the relaxation is 0.7176824808120728, R keeps E = 0.346167045625063, and the pair fails. The pair's image step ‖ΔℓI‖ is 1.824815403770722. E is the channel RMS of the difference of the two patch medians of log R. The figure script recomputes E from each solve and gets the stored value, and it recomputes each relaxation from the bundle and gets the value in the weight export. Display: the input is linear / its own 99.5th percentile, clipped, gamma 1/2.2. R and L are each divided by one 99.5th percentile pooled over the full images of both arms, clipped, gamma 1/2.2. This mapping is copied from illumination\_edge/report\_assets/val\_page.py @ 4b68b92 (commit 3726585). The solves are those the validation (val 20 / val without 084) scored: configuration 3's 20k batch solve, and soft step + confidence at 20,000 iterations.}
+\label{fig:6}
+\end{figure*}
+The loss appears on val and not on train because weak shadow edges are more common on val. Of the shadow pairs that soft step + confidence relaxes:
+
+\begin{itemize}
+\item in band 0.5–0.8, the share is 24.1\% on train against 33.0\% on val (36.0\% with 084);
+\item pairs in that band fail at similar rates on both (33.4\% on train, 31.8\% on val);
+\item re-weighted to train's mix of strengths, val would fail 16.7\% of relaxed shadow pairs, against 16.0\% on train.
+\end{itemize}
+
+So the difference lies in how many shadow edges are weak, not in how weak edges behave. On train, 70\% of the partly relaxed shadow pairs (740 of 1,059) owe their partial relaxation to the confidence factor rather than to the step. Per-pair confidence values were not saved on val.
+
+The cause categories were registered before the diagnostic result. The band counts, the newly passing counts, the without-084 columns and the band shares are post hoc.
+
+Material pairs dominate the remaining error (Table~\ref{tab:4.7}). Under configuration 3, 241 of 442 eligible val material pairs fail, against 66 of 466 shadow pairs, and neither confidence arm changes the material count much. A visual review of the failing validation pairs led us to target lightness-like material edges next. Its per-pair verdicts were not saved to a committed file, so only these counts are reported.
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Failing pairs at τ* on validation (configuration 3 / discrete + confidence / soft step + confidence).}
+\label{tab:4.7}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+pair type & val & 084 alone & val with 084 \\
+\midrule
+shadow (eligible 466 / 97 / 563) & 66 / 74 / 92 & 55 / 63 / 67 & 121 / 137 / 159 \\
+material (eligible 442 / 86 / 528) & 241 / 232 / 229 & 18 / 9 / 5 & 259 / 241 / 234 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Lightness-like material edges (post hoc)}\label{sec:4.5}
+\textbf{Single cues.} No single cue beat a uniform loosening of the weights (Table~\ref{tab:4.8}):
+
+\begin{itemize}
+\item On discrete + confidence, cues that caught many material pairs also lost many shadow pairs. The level control (w → w\^{}0.652), matched to lose the same 80 shadow pairs as the ceiling contour, caught 217 material pairs, more than any single cue (net +7.44 [+4.87, +10.18]).
+\item SAM 2.1 segment boundaries split 26.7\% of shadow pairs, and no rule built on them recovered from that.
+\item The cues on soft step + confidence passed their screens but did no better than their level controls. Solved, they moved S by less than 0.1 point against soft step + confidence (α-gated ceiling contour −0.07 [−0.26, +0.14], contour continuity −0.06 [−0.55, +0.39], local ratio test +0.03 [−0.09, +0.16]).
+\item On discrete + confidence, + ceiling contour tied its base (pooled −0.04 [−0.60, +0.55]). + level control gained (−0.91 [−1.70, −0.12]) but was blocked by the shadow guard. Both were worse than discrete + confidence on val (+0.96 [−0.32, +2.98] and +0.70 [−0.84, +2.73]).
+\item The first-round L-step flag beat its control on train (+3.08 [+0.89, +5.27] on configuration 3) but failed its registered validation gate: +0.59 [−4.41, +4.44] on configuration 3 and −0.76 [−8.03, +6.68] on discrete + confidence.
+\end{itemize}
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Pair-level screens on the 60 training images: net = material pairs caught minus shadow pairs lost, in points.}
+\label{tab:4.8}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+cue (base arm) & caught material / lost shadow & net & cue − level control \\
+\midrule
++ ceiling contour (discrete + confidence) & 127 / 80 & +2.90 [+0.74, +5.24] & −4.55 [−7.52, −1.24] \\
+α-gated ceiling contour (soft step + confidence) & 48 / 24 & +1.37 [−0.11, +3.19] & +0.61 [−0.47, +2.33] \\
+contour continuity, L 20 (soft step + confidence) & 210 / 164 & +3.40 [−0.15, +6.91] & +0.71 [−0.58, +2.30] \\
+texture continuity (discrete + confidence) & 26 / 30 & −0.01 [−1.04, +1.02] & −3.64 [−5.21, −2.14] \\
+SAM 2.1 contour rule (discrete + confidence) & 180 / 171 & +1.57 [−1.42, +4.21] & −10.86 [−15.54, −6.64] \\
+SAM 2.1 per-point rule (discrete + confidence) & 215 / 301 & −2.37 [−7.00, +1.89] & 304 fewer material pairs (counts only) \\
+thin bright band (discrete + confidence) & 41 / 16 & +1.37 [+0.36, +2.34] & +0.97 [+0.06, +1.85] (random control) \\
+cue fusion q02 (discrete + confidence) & 140 / 9 & +6.68 [+4.65, +8.86] & +6.31 [+4.32, +8.40] \\
+cue fusion q05 & 247 / 32 & +11.07 [+8.48, +14.07] & +7.53 [+4.75, +10.37] \\
+cue fusion q10 & 339 / 66 & +14.22 [+10.93, +17.90] & +8.13 [+5.01, +11.44] \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Texture continuity reached AUC 0.56–0.60 across settings. The thin bright band adds +0.45 [−0.20, +1.09] to cue fusion q02.
+
+\textbf{Cue fusion} was the first cue to beat its level control. At every threshold it caught 125–161 more material pairs than a control losing the same shadow pairs, with out-of-fold AUC 0.907 [0.879, 0.936]. The net was positive in both groups (q02: +6.77 on the 42, +6.33 on the 38). The most important inputs were:
+
+\begin{itemize}
+\item step strength;
+\item relaxation;
+\item the SAM 2.1 base-plus side label;
+\item the ISD-to-grey angle α;
+\item the cone angle.
+\end{itemize}
+
+The 13 cues were chosen on these same images, so the feature set is in-sample.
+
+Solved, all three fusion arms lowered S against discrete + confidence in every scope (Table~\ref{tab:4.9}, Figure~\ref{fig:8}). Stronger thresholds caught more material edges but cost shadow pairs. On the pooled 79, q05 and q10 were blocked by the shadow-pair mean error against configuration 3 (+1.83 [+0.51, +3.26] and +2.41 [+0.95, +3.87]). q02 passed (+1.49 [+0.24, +2.83]), as did discrete + confidence itself (+1.41 [+0.18, +2.72]). On val, no fusion interval against discrete + confidence excludes 0. On the pooled 79, q02 minus discrete + confidence was −0.28 [−0.95, +0.41] on the 42 and −0.72 [−1.51, +0.01] on the 38.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig08_cue_fusion.pdf}
+\caption{\textbf{Cue fusion against discrete + confidence, with guard status against configuration 3.} ΔS (split error, points, τ* 0.30) for cue fusion at three un-relax thresholds, minus discrete + confidence. The thresholds are set to lose 2, 5 or 10 \% of relaxed train shadow pairs out of fold (q02, q05, q10). Scopes: pooled train + val without taiwei\_cui\_084 (79 images), train (60) and val without 084 (19; the decision scope, shaded). The orange dashed line at 0 is discrete + confidence. The text at right gives each arm's guard status against configuration 3 under the pooled rule (tolerance rule, margin 0.5, pooled 79). q02 passes every guard. q05 and q10 are blocked by shadow mean E, and their pooled points are drawn open. All three thresholds lower ΔS on every scope, but every CI on val without 084 includes 0. Lines are paired 95\% image-bootstrap CIs (2,000 resamples, numpy default\_rng(0), percentile). For information (scope-level guards, not the pooled rule): on val without 084, discrete + confidence and all three fusion arms are flagged on long-range mean E against configuration 3. Registration: arms and scoring d33241c (2026-12-14 10:12) → result 471aaf2 (2026-12-14 13:36); pooled rule 196a811 (2026-12-13).}
+\label{fig:8}
+\end{figure*}
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Solved cue-fusion arms: ΔS against discrete + confidence (first four columns) and against configuration 3 (pooled), with the pooled guard.}
+\label{tab:4.9}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+arm & pooled 79 & train (60) & val & val with 084 & pooled vs configuration 3 & pooled guard (shadow mean E vs configuration 3) \\
+\midrule
+cue fusion q02 & −0.42 [−0.95, +0.17] & −0.32 [−0.94, +0.30] & −0.80 [−1.91, +0.14] & −0.67 [−1.72, +0.11] & −2.77 [−4.26, −1.38] & passes: +1.49 [+0.24, +2.83] \\
+cue fusion q05 & −0.91 [−1.58, −0.23] & −0.84 [−1.63, −0.06] & −1.14 [−2.57, +0.24] & −0.88 [−2.23, +0.23] & −3.26 [−4.80, −1.86] & blocked: +1.83 [+0.51, +3.26] \\
+cue fusion q10 & −0.90 [−1.72, −0.05] & −0.96 [−1.89, −0.03] & −0.51 [−2.55, +1.62] & −0.27 [−2.09, +1.52] & −3.25 [−4.91, −1.70] & blocked: +2.41 [+0.95, +3.87] \\
+combined refit q02 & −0.58 [−1.10, −0.09] & −0.56 [−1.15, −0.01] & −0.68 [−1.65, +0.27] & −0.76 [−1.53, +0.11] & −2.93 [−4.42, −1.59] & blocked: +1.71 [+0.54, +3.02] \\
+combined refit q05 & −0.83 [−1.39, −0.31] & −0.85 [−1.43, −0.30] & −0.71 [−2.27, +0.57] & −0.79 [−2.05, +0.37] & −3.18 [−4.68, −1.79] & blocked: +2.10 [+0.84, +3.50] \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+On val, every arm in this table, discrete + confidence included, is blocked by the long-range mean error against configuration 3. The selection rule uses the pooled guards. Cue fusion q02 minus configuration 3 on train is −3.22 [−5.06, −1.62]; the lower bound printed in the original entry (−5.01) does not reproduce.
+
+\textbf{Off-the-shelf models} behaved as follows:
+
+\begin{itemize}
+\item Semantic segmentation rarely splits a shadow. The ADE20K and Vistas models split 2.0–3.8\% of shadow pairs, but separated only 18.6–24.9\% of material pairs and 20.5–26.3\% of discrete + confidence's 594 failing lightness-like pairs.
+\item The union of the three segmentation models separated 39.1\% of those pairs while splitting 7.0\% of shadow pairs.
+\item DINOv3 features separate failing lightness-like pairs from shadows above chance (AUC 0.664 [0.609, 0.722]); DINOv2 features barely do (0.553 [0.512, 0.610]).
+\item Adding the ADE20K outputs alone to cue fusion did not help: out-of-fold AUC 0.897 against 0.907 (Δ −0.010 [−0.031, +0.009]).
+\end{itemize}
+
+The \textbf{combined refit} on all 44 inputs met its registered pair-level bar: its net beat cue fusion by +1.71 [+0.16, +3.44] at 2\% and +2.33 [+0.37, +4.29] at 5\%. DINOv3 distance was its third most important input. Solved, combined refit q02 improved on discrete + confidence (pooled −0.58 [−1.10, −0.09]) and on configuration 3 (−2.93 [−4.42, −1.59]). However, its pooled shadow-pair mean error rose by +1.71 [+0.54, +3.02]; the lower bound exceeds the 0.5 margin by 0.04, so it was blocked. The pair-level gain and the blocking guard both equal +1.71 by coincidence. Against cue fusion q02 it moved S by −0.16 pooled and +0.12 on val (point estimates; no paired interval computed).
+
+\textbf{Iteration screens} on the first-round solutions found nothing a second solve could use:
+
+\begin{itemize}
+\item SAM 2.1 on the solved R split more shadow pairs than SAM on the image (38.9\% and 36.3\%, against 26.7\%) and separated fewer material pairs.
+\item Re-joining groups across depth boundaries fixed at most 1 of 180 failing long-range pairs, because 98\% of depth boundaries also carry a material edge.
+\item An ISD-aligned R step flagged about as many passing material pairs as failing shadow pairs.
+\item A local ISD estimate moved the stored ISD by only 0.3–0.45°.
+\end{itemize}
+
+\textbf{A hard case.} On acharya\_mrudula\_039 (Figure~\ref{fig:7}), configuration 3 fails 25 of 30 eligible material pairs (83\%). Of those 25:
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig07_acharya_mrudula_039.pdf}
+\caption{\textbf{acharya\_mrudula\_039 (val): reflectance R and illumination L under configuration 3 and soft step + confidence, with each arm's failing material pairs.} From left: the input, then R and L for configuration 3, then R and L for soft step + confidence. Both are the 20k-iteration solves that the validation scored. Marked pairs (yellow squares joined by a segment) are the arm's eligible material pairs that fail at τ* 0.30. That is 25 of 30 for configuration 3 and 26 of 30 for soft step + confidence. The same pairs are drawn on the arm's R and L. A material pair fails when L is not flat across it, i.e. part of the material step leaked into L. Display (copied from val\_page.py): R = exp(log R) and L = exp(log L), each divided by the 99.5th percentile pooled over both arms' pixels and channels (p\_R and p\_L in the sources file), clipped, gamma 1/2.2. So brightness differences between the two arms come from the solutions, not from the display. Per-image S (validation): configuration 3 49.24242424242424, soft step + confidence 52.42424242424243.}
+\label{fig:7}
+\end{figure*}
+\begin{itemize}
+\item single cues caught 0–6;
+\item cue fusion caught 2, 4 and 6 at 2/5/10\%;
+\item the combined refit caught 6, 8 and 10.
+\end{itemize}
+
+\subsection{Sobel family (variants post hoc)}\label{sec:4.6}
+Sobel continuous lowered S on train (−3.66 [−5.98, −1.50]) and on the pooled 79 (−2.87 [−4.74, −1.05]), but not on val (+0.40 [−2.04, +2.91]). The shadow-pair mean error blocked it on both train and the pooled 79 (pooled +2.94 [+1.22, +4.79]). Its pooled gain sits in the 38 (−4.81 [−7.45, −2.27], against −1.77 [−4.09, +0.33] on the 42).
+
+Sobel continuous relaxes most shadow edges only partly: 52.1\% of val shadow pairs fall in 0.5–0.9 and 22.3\% reach 0.9. This is the pattern Section~\ref{sec:4.4} links to shadow failures. Two variants changed this, and neither was adopted:
+
+\begin{itemize}
+\item with the confidence factor, fewer shadow pairs were fully relaxed (7.9\%) and val shadow failure rose against Sobel continuous (+1.93 [+0.93, +3.04]);
+\item with a 4 px material tolerance, 18.9\% were fully relaxed and val shadow failure rose by +2.58 [+0.75, +4.66].
+\end{itemize}
+
+Both variants were blocked (Table~\ref{tab:4.10}).
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Sobel continuous and its variants, ΔS against configuration 3.}
+\label{tab:4.10}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+arm & val & pooled 79 & pooled guard \\
+\midrule
+Sobel continuous & +0.40 [−2.04, +2.91] & −2.87 [−4.74, −1.05] & blocked: shadow mean E \\
+× (1 − confidence) & +1.14 [−1.70, +4.03] & −2.82 [−4.81, −0.80] & blocked: shadow mean E, shadow leak \\
+4 px material tolerance & +1.58 [−1.67, +4.67] & −2.82 [−4.90, −0.78] & blocked: shadow mean E, shadow leak \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+The soft-step grid tested reshaping Sobel continuous's relaxation on the 12 screening images (Table~\ref{tab:4.11}). The step moves partly relaxed shadow edges to full relaxation, as Section~\ref{sec:4.4} predicts:
+
+\begin{itemize}
+\item r₀ = 0.3 moved the most shadow pairs to full relaxation, but relaxed 39–43 more material pairs.
+\item r₀ = 0.5, k = 8 was the only setting whose ΔS interval excludes 0 (−1.37 [−2.57, −0.28]), though 6 of the 12 images did not change.
+\end{itemize}
+
+The grid is exploratory: 12 images, four settings, no multiplicity correction. The r₀ = 0.5, k = 8 setting joined the final arm list (Section~\ref{sec:4.10}).
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Soft step on Sobel continuous, 12 screening images.}
+\label{tab:4.11}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+setting & ΔS vs Sobel continuous & ΔER shadow vs Sobel continuous & shadow pairs ≥ 0.9 & material newly relaxed (of 266) \\
+\midrule
+Sobel continuous & – & – & 21.7\% & – \\
+r₀ 0.3, k 8 & −0.75 [−1.85, +0.63] & −2.63 [−4.35, −0.96] & 42.5\% & 39 \\
+r₀ 0.3, k 16 & −1.16 [−2.69, +0.84] & −3.44 [−5.25, −1.72] & 76.5\% & 43 \\
+r₀ 0.5, k 8 & −1.37 [−2.57, −0.28] & −1.62 [−3.73, +0.23] & 26.1\% & 1 \\
+r₀ 0.5, k 16 & −1.19 [−2.50, +0.05] & −1.62 [−4.96, +1.42] & 53.6\% & 2 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Gloss and reflections}\label{sec:4.7}
+Within the 42, glossy images did not fail more on split error. Glossy minus non-glossy was −11.3 [−31.7, +4.7] on val and −1.2 [−10.4, +7.6] over train and val. They did fail more long-range pairs: +15.4 [+3.4, +27.9] over train and val (descriptive, and in-sample for train), and +3.8 [−29.4, +38.1] on val.
+
+The long-range failures track region groups, not gloss (Figure~\ref{fig:9}). Under configuration 3:
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig09_gloss.pdf}
+\caption{\textbf{Gloss within the 42 (Yueren's train + val images; 17 glossy, 25 non-glossy).} (a) Glossy minus non-glossy images under configuration 3 (40k solves of the reflection study), unpaired: ΔS (split error) and Δ long-range failure rate, in points at τ* 0.30. Scopes: val without taiwei\_cui\_084 (4 glossy / 5 non-glossy; decision scope), val with 084 (4 / 6), and train + val, all 42 (17 / 25; descriptive, in-sample for train). CIs are 95\% image bootstrap, 10,000 resamples, seed 0. Split error is alike between glossy and non-glossy images; long-range error is higher on glossy images only in the pooled 42. (b) Each arm minus configuration 3 (20k), paired, computed separately inside the glossy and the non-glossy images of the 42. Scopes are val without 084, train and pooled train + val without 084, with n per row in that order. CIs are paired 95\% image bootstrap, 2,000 resamples, numpy default\_rng(0). These values are derived. (c) Long-range failure rate (\%) when both patches lie in one region group of configuration 3's material term (open) vs in different groups (filled), train + val with 084. The fail / eligible counts sit above the markers. At right is the share of long-range failures that lie across groups. Configuration 3 at 40k is stored, with CIs. The other rows are derived and have no CI. Soft step + confidence and discrete + confidence use frozen regions, i.e. configuration 3's groups.}
+\label{fig:9}
+\end{figure*}
+\begin{itemize}
+\item long-range pairs inside one region group almost never fail (0 of 49 on glossy images, 2 of 127 on non-glossy images);
+\item pairs across groups fail at 57.0\% and 46.5\% (differences −57.0 [−66.9, −47.1] and −44.9 [−55.1, −33.6]).
+\end{itemize}
+
+Glossy images simply have more long-range pairs across groups (76\% against 60\%). The two confidence arms show the same pattern: 53.5\% and 54.7\% of cross-group pairs fail on glossy images.
+
+Of the 1,442 blind-labelled items, visible reflection was more common in failing than in passing material pairs (16.3\% against 8.7\%, +7.7 [+1.4, +12.8]). It was not more common in failing shadow pairs (+0.5 [−6.6, +7.6]) or long-range pairs (+0.0 [−10.0, +9.8]). Reflections thus explain part of the material failures on glossy images and none of the long-range failures.
+
+The gloss study and the label comparison were registered before computation and analysis. The per-arm breakdowns are post hoc. The configuration 3 numbers here use its 40,000-iteration solves, which differ from the 20,000-iteration solves by one glossy cross-group pair (98 against 97 of 172 failing).
+
+\subsection{taiwei\_cui\_084 (post hoc, report-only)}\label{sec:4.8}
+On 084, shadow steps on the blue-painted rail and wall leave the ISD (Table~\ref{tab:4.12}, Figure~\ref{fig:10}). On the other 19 validation images the step lies within a median 1.5° of the ISD. On the 51 pairs of the rail line the median angle is 8.8°.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig10_taiwei_cui_084.pdf}
+\caption{\textbf{taiwei\_cui\_084 (val) under configuration 3: shadow-pair groups, R, L and relaxation.} Top left: the input with every annotated shadow pair marked by group: rail line (51 pairs), lower rail (33), wall cast shadow (6), stairs (7). Groups are assigned by the rule in isd084\_diag.py, applied to each pair's midpoint. Top right and bottom left: configuration 3's R and L (the 20k solve the validation scored). Display copied from val\_page.py: exp(log R) and exp(log L), each divided by its own 99.5th percentile (one arm shown), clipped, gamma 1/2.2. Bottom right: configuration 3's relaxation 1 − w from its bundle, on a fixed 0–1 magma scale. This is the known bad-ISD image left out of the decision scope (val without 084); item S gives its ISD diagnostic by group.}
+\label{fig:10}
+\end{figure*}
+The shadowed side of the line carries more red than the ISD predicts: the median red excess is +0.609 log units, against −0.003 elsewhere. The script's checks rule out the obvious instrumental causes:
+
+\begin{itemize}
+\item the patch statistic reproduces the evaluator's exactly;
+\item both ends of every line pair are on blue paint;
+\item no lit wall patch is clipped;
+\item the shadowed red channel sits 16.4 noise standard deviations above zero.
+\end{itemize}
+
+Skylight alone would make the shadowed side bluer than the lit side in every channel ratio. All 51 line pairs violate this, and 48 still do after a possible sensor pedestal is subtracted. Whether the extra red is interreflected light or a pedestal cannot be told from the image alone. Either way the step is off the ISD, so model (1) cannot put it into L.
+
+Configuration 3 fails 48 of the 51 line pairs, and discrete + confidence and soft step + confidence fail all 51. The values were recomputed from the committed diagnostic script, and the outputs are byte-identical to the original files.
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Angle θ between each shadow step and the ISD, and the dark side's red excess.}
+\label{tab:4.12}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+pairs & n & median θ (°) & median red excess (log) \\
+\midrule
+084: rail line & 51 & 8.8 & +0.609 \\
+084: blue wall (lower rail band + wall cast shadow) & 39 & 3.7 & +0.243 \\
+lower rail band & 33 & 3.0 & – \\
+wall cast shadow & 6 & 12.3 & – \\
+084: stone stairs & 7 & 1.5 & −0.047 \\
+other 19 val images & 467 & 1.5 & −0.003 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Three-layer prototype (synthetic only)}\label{sec:4.9}
+On the synthetic scene, neither option met the registered tolerances (Figure~\ref{fig:11}):
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig11_three_layer.pdf}
+\caption{\textbf{The three-layer prototype I = R·L + H (highlight layer H; S in the code) on its synthetic test scene, with the layers recovered by round-1 options A and B.} Top row: the synthetic scene from the prototype's CPU tests (amendment 2; 40 × 56 px). It has four reflectance regions and flat illumination crossed by a cast-shadow band (log L −0.7·n), and the weight relaxes the two shadow edges (w 0.05). A coloured highlight blob H (σ 2 px, peak 1500 / 1200 / 600) sits inside the mask M, 9 px from the shadow; noise is N(0, 5²). Rows 2 and 3: the recovered R, L and H for the two round-1 options of amendment 2 (A: the masked pixels are left out of round 1's material term; B: the smoothness weight is × 10 on unrelaxed links inside M in round 1), and the false-H map, which marks H > 0 inside M where the true H is 0 (on the shadow, and more than 4 blob σ from the blob). The recovered layers come from re-running the committed CPU tests' synthetic solves on CPU (code exported from 7fc055c, test settings unchanged). The re-run reproduced the committed numbers at the stored precision (tolerance half a unit in the last digit). Σ H found per round was A 93.6 / 92.5 / 92.2 \% and B 14.9 / 46.9 / 76.3 / 87.7 \% of the true 82,896, and the relative L1 error was A 0.079 / 0.089 / 0.153 (B 0.236 / 0.245 / 0.342). The unmodified test file again gave 23 passes and 4 failures (the H test and the shadow check, for both options), so neither option passes. Display: I is linear / its own 99.5th percentile, clipped, gamma 1/2.2. R and L use the val comparison pages' mapping (copied from val\_page.py: one divisor per layer, the 99.5th percentile pooled over truth, A and B, then clipped, gamma 1/2.2), after the one global per-channel offset that the tests also remove. H is shown as Σ\_ch H / Σ\_ch I on the fixed 0–0.5 scale that the prototype's registration set for its S panels.}
+\label{fig:11}
+\end{figure*}
+\begin{itemize}
+\item Option A recovered 93.6\% of the true highlight energy after one round and 92.2\% at stop. Its relative L1 error was 0.079 / 0.089 / 0.153 (R / G / B) against the 0.15 tolerance, so the blue channel failed. It also placed small false highlights on 2 of the 160 masked shadow pixels (1.25\%, against a 1\% tolerance).
+\item Option B recovered 87.7\% after four rounds, with an error of 0.236–0.342.
+\end{itemize}
+
+The missing highlight went mostly into R (68–69\%) and partly into L (29–30\%). Both options put the cast shadow in L correctly: the L step was within 0.0004 of truth. The real-image run was not started.
+
+\subsection{Final selection}\label{sec:4.10}
+Applied at 01:10 on 15 Dec, the pooled rule picked cue fusion q02 (Table~\ref{tab:4.13}). Its pooled S was 33.62: −2.77 [−4.26, −1.38] against configuration 3 and −0.42 [−0.95, +0.17] against discrete + confidence. Eight arms had lower pooled S, and the shadow-pair mean error blocked every one of them. Candidate regions also failed the shadow leak guard and did not improve long-range error.
+
+The rule was registered before any pooled number. However, the training and validation results of its first six arms were already committed, so the pooled score is not blind to them (Section~\ref{sec:3.7}).
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{The 01:10 application, against configuration 3 (pooled S 36.39).}
+\label{tab:4.13}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+arm & pooled S & ΔS & blocked by & ΔS, the 42 / the 38 \\
+\midrule
+soft step + confidence, candidate regions & 31.64 & −4.76 [−6.89, −2.65] & shadow mean E, shadow leak, long-range not improved & −3.43 [−6.03, −0.95] / −7.22 [−11.00, −3.38] \\
+soft step + confidence & 32.99 & −3.40 [−5.37, −1.59] & shadow mean E & −2.49 [−4.95, −0.13] / −4.74 [−7.52, −1.95] \\
++ level control & 33.13 & −3.26 [−4.83, −1.77] & shadow mean E & −2.47 [−4.54, −0.62] / −4.72 [−7.16, −2.47] \\
+cue fusion q05 & 33.13 & −3.26 [−4.80, −1.86] & shadow mean E & −2.94 [−5.06, −1.10] / −3.95 [−5.97, −2.13] \\
+cue fusion q10 & 33.15 & −3.25 [−4.91, −1.70] & shadow mean E & −2.64 [−4.92, −0.65] / −4.53 [−6.80, −2.55] \\
+combined refit q05 & 33.22 & −3.18 [−4.68, −1.79] & shadow mean E & −2.80 [−4.79, −0.98] / −3.95 [−6.19, −2.14] \\
+combined refit q02 & 33.46 & −2.93 [−4.42, −1.59] & shadow mean E & −2.70 [−4.69, −0.98] / −3.44 [−5.48, −1.56] \\
+Sobel continuous & 33.52 & −2.87 [−4.74, −1.05] & shadow mean E & −1.77 [−4.09, +0.33] / −4.81 [−7.45, −2.27] \\
+\textbf{cue fusion q02} & \textbf{33.62} & \textbf{−2.77 [−4.26, −1.38]} & – & −2.49 [−4.47, −0.71] / −3.34 [−5.24, −1.52] \\
++ ceiling contour & 34.00 & −2.39 [−3.90, −0.97] & – & −2.18 [−4.18, −0.33] / −2.53 [−4.59, −0.86] \\
+discrete + confidence & 34.04 & −2.35 [−3.77, −1.06] & – & −2.21 [−4.11, −0.52] / −2.62 [−4.58, −0.87] \\
+soft step + confidence, mixed loss & 34.16 & −2.24 [−4.31, −0.37] & – & −1.71 [−4.39, +0.71] / −2.75 [−5.38, −0.11] \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Re-applied at 13:59 on 15 Dec over the 16 candidate arms (all 16 with complete solves on the 79), the rule picked cue fusion q02 + soft step (Table~\ref{tab:4.14}). On the 79 development images its ΔS against configuration 3 was −3.15 [−4.61, −1.78], and against discrete + confidence −0.80 [−1.50, −0.09]. It beat the runner-up, combined refit q02 + soft step, by 0.009 points, so the two are tied at this precision. Against its base arm, pooled, the soft step changed S by −0.43 [−0.91, +0.07] for Sobel continuous, −0.38 [−0.79, +0.05] for cue fusion q02, −0.21 [−0.64, +0.23] for combined refit q02 and −0.19 [−0.66, +0.26] for combined refit q05; every interval includes 0.
+
+One further arm was screened outside the selection rule (post hoc): cue fusion q02 + soft step with rigid-object masks (Section~\ref{sec:3.6}). Its gate was designed on the validation images, which favours it, and it still failed. Pooled ΔS against cue fusion q02 + soft step was −1.04 [−1.64, −0.51], all from material pairs, but the shadow-pair mean error blocked it against configuration 3 (+1.81, lower bound +0.59). It was never run on test.
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{The 13:59 re-application, against configuration 3 (pooled S 36.39).}
+\label{tab:4.14}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+arm & pooled S & ΔS & blocked by & ΔS, the 42 / the 38 & complete on 79 \\
+\midrule
+soft step + confidence, candidate regions & 31.64 & −4.76 [−6.89, −2.65] & shadow mean E, shadow leak, long-range not improved & −3.43 [−6.03, −0.95] / −7.22 [−11.00, −3.38] & yes \\
+soft step + confidence & 32.99 & −3.40 [−5.37, −1.59] & shadow mean E & −2.49 [−4.95, −0.13] / −4.74 [−7.52, −1.95] & yes \\
+combined refit q05 + soft step & 33.02 & −3.37 [−4.79, −2.02] & shadow mean E & −2.91 [−4.80, −1.25] / −4.42 [−6.57, −2.35] & yes \\
+Sobel soft step r0 0.5, k 8 & 33.09 & −3.30 [−5.17, −1.46] & shadow mean E & −2.05 [−4.39, −0.00] / −5.69 [−8.56, −2.95] & yes \\
++ level control & 33.13 & −3.26 [−4.83, −1.77] & shadow mean E & −2.47 [−4.54, −0.62] / −4.72 [−7.16, −2.47] & yes \\
+cue fusion q05 & 33.13 & −3.26 [−4.80, −1.86] & shadow mean E & −2.94 [−5.06, −1.10] / −3.95 [−5.97, −2.13] & yes \\
+cue fusion q10 & 33.15 & −3.25 [−4.91, −1.70] & shadow mean E & −2.64 [−4.92, −0.65] / −4.53 [−6.80, −2.55] & yes \\
+combined refit q05 & 33.22 & −3.18 [−4.68, −1.79] & shadow mean E & −2.80 [−4.79, −0.98] / −3.95 [−6.19, −2.14] & yes \\
+\textbf{cue fusion q02 + soft step} & \textbf{33.24} & \textbf{−3.15 [−4.61, −1.78]} & – & −2.87 [−4.86, −1.17] / −3.81 [−5.76, −1.90] & yes \\
+combined refit q02 + soft step & 33.25 & −3.14 [−4.57, −1.86] & – & −2.92 [−4.82, −1.28] / −3.60 [−5.73, −1.65] & yes \\
+combined refit q02 & 33.46 & −2.93 [−4.42, −1.59] & shadow mean E & −2.70 [−4.69, −0.98] / −3.44 [−5.48, −1.56] & yes \\
+Sobel continuous & 33.52 & −2.87 [−4.74, −1.05] & shadow mean E & −1.77 [−4.09, +0.33] / −4.81 [−7.45, −2.27] & yes \\
+cue fusion q02 & 33.62 & −2.77 [−4.26, −1.38] & – & −2.49 [−4.47, −0.71] / −3.34 [−5.24, −1.52] & yes \\
++ ceiling contour & 34.00 & −2.39 [−3.90, −0.97] & – & −2.18 [−4.18, −0.33] / −2.53 [−4.59, −0.86] & yes \\
+discrete + confidence & 34.04 & −2.35 [−3.77, −1.06] & – & −2.21 [−4.11, −0.52] / −2.62 [−4.58, −0.87] & yes \\
+soft step + confidence, mixed loss & 34.16 & −2.24 [−4.31, −0.37] & – & −1.71 [−4.39, +0.71] / −2.75 [−5.38, −0.11] & yes \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Figure~\ref{fig:12} shows R and L for configuration 3, discrete + confidence and the final candidate, cue fusion q02 + soft step, on three validation images, chosen by ΔS against configuration 3: largest gain, median and largest loss.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig12_qualitative.pdf}
+\caption{\textbf{Reflectance R and illumination L for configuration 3, discrete + confidence and the final candidate, cue fusion q02 + soft step, on three val images: largest gain, median and largest loss.} Rows are three val images chosen by a rule fixed in advance. ΔS = cue fusion q02 + soft step's per-image S minus configuration 3's, on val without 084 (19 images). The rule takes 18 images: baskar\_akilan\_056 has no shadow pair, so its S is undefined. The images are sorted by (ΔS, name). Largest gain = most negative ΔS (visaria\_keval\_017, −13.80). Largest loss = most positive (baskar\_akilan\_004, +6.25). Median = position ⌊(n − 1)/2⌋, the lower median for even n, with ties broken by name (baskar\_akilan\_005, −1.79). Per-image S = 100 × (shadow + material failure rate) / 2 at τ* 0.30, lower is better. It is printed under each R panel at 2 decimals; the sources file holds the stored values at full precision. Display copied from val\_page.py: per image, R and L are each divided by the 99.5th percentile pooled over the three arms, clipped, gamma 1/2.2. So differences within a row come from the solutions. The script takes the arm list as an argument and selects by its last arm.}
+\label{fig:12}
+\end{figure*}
+\subsection{Test}\label{sec:4.11}
+The test split was scored once, at 19:41 on 15 Dec, after a pre-check passed for all six arms. All 20 test images were used, with no exclusions.
+
+\textbf{Primary.} Cue fusion q02 + soft step against configuration 3: S 39.86 against 41.08, ΔS −1.22 [−2.48, +0.29]. The interval includes 0, so the primary comparison is \textbf{not confirmed}.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig13_test_forest.pdf}
+\caption{\textbf{The single test look (20 test images, run once): the primary comparison, the four Holm secondaries, and each arm against configuration 3.} (a) The registered primary comparison: cue fusion q02 + soft step − configuration 3, ΔS −1.22 [−2.48, +0.29], p 0.105. The CI includes 0, so the final candidate is not confirmed on test. (b) The four registered secondary comparisons under Holm's step-down (family-wise 0.05), each with its two-sided bootstrap p, its Holm rank and threshold (H3 rank 1, 0.0125; H2 rank 2, 0.05/3; H4 rank 3, 0.025; H1 rank 4, 0.05). None is rejected: the smallest p, 0.041 for H3, is above 0.0125, and H3's direction is a worse long-range error for candidate regions. H1 compares soft step + confidence with discrete + confidence; H2 compares the mixed loss with the first-derivative loss; H3 and H4 compare candidate regions with frozen regions, all on soft step + confidence. H3's metric is the long-range failure rate × 100; the others use S. (c) Each arm against configuration 3 on the same 20 images: ΔS, Δ shadow failure rate and Δ material failure rate (percentage points). These are descriptive only: no test and no multiplicity correction. Points are the stored full-precision values, and lines are 95\% CIs: paired image bootstrap over the 20 test images, B 2000, numpy default\_rng(0), percentile intervals. p = 2 × min(share ≤ 0, share ≥ 0), floored at 1/2000. Each panel has its own value axis with a reference line at 0, and lower is better. No test image is shown: the figure reads only the look's aggregate files.}
+\label{fig:13}
+\end{figure*}
+The direction matches development: material failure fell (−2.32 [−4.85, −0.19]) and shadow failure was flat (−0.13 [−2.43, +3.02]). The size shrank, from −3.15 on the development images. Some shrinkage is expected, because the candidate had the lowest pooled score of 16 arms after one reopening, and that selection favours arms whose development score is optimistic. With 20 images the interval's half-width is about 1.4 points. Configuration 3 remains the default.
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Secondary hypotheses, Holm-corrected at family-wise 0.05. Holm tests the smallest p first and stops at the first non-rejection.}
+\label{tab:4.15}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+hypothesis & metric & Δ [95\% CI] & p & Holm rank / threshold & rejected \\
+\midrule
+soft step + confidence − discrete + confidence & S & +0.35 [−1.44, +2.37] & 0.863 & 4 / 0.05 & no \\
+mixed − first-derivative loss (soft step + confidence) & S & −1.29 [−4.41, +1.13] & 0.477 & 2 / 0.0167 & no \\
+candidate − frozen regions (soft step + confidence) & long-range error & +7.08 [+0.49, +14.60] & 0.041 & 1 / 0.0125 & no \\
+candidate − frozen regions (soft step + confidence) & S & −0.56 [−3.09, +2.03] & 0.603 & 3 / 0.025 & no \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+No secondary hypothesis was rejected. The smallest p, 0.041, is for long-range error under candidate regions. That error rose by 7.08 points, in the same direction as on the 60 training images (+3.52 [+0.60, +6.73]), but it does not pass the Holm threshold of 0.0125. Soft step + confidence against discrete + confidence (+0.35) lies between its training value (−1.70) and its validation value (+1.59).
+
+\textbf{Guards.} No arm is blocked by a guard on test.
+
+\textbf{Descriptive only (not registered).} Every arm's S is below configuration 3's in point estimate. Only soft step + confidence with the mixed loss has an interval that excludes 0 (−2.00 [−3.77, −0.16]). It was not the selected arm and the comparison was not registered, so we draw no conclusion from it.
+
+\textbf{Exploratory, after the look (no intervals).} S of the final candidate and of configuration 3 on the 4 group-A test images (all glossy): 42.99 and 44.57; on the 16 group-B images: 36.40 and 36.97.
+
+
+\section{Analysis: recurring problems and lessons}\label{sec:5}
+Seven problems recurred across the studies. For each we give what we saw, where, the mechanism we believe explains it, and the evidence.
+
+\subsection{The material–shadow trade-off at the solve}\label{sec:5.1}
+\textbf{What we saw.} Almost every lever that cut material failures through relaxation cost shadow accuracy, and the reverse.
+
+\textbf{Where.}
+
+\begin{itemize}
+\item \textbf{Soft step + confidence on validation:} shadow failure +5.58 [+2.11, +9.22] points against configuration 3. That is a net 26 of 466 eligible shadow pairs.
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Second-derivative smoothness} (12 screening images): against the first derivative, material failure rose +20.7 to +24.1 points (Hessian, Laplacian), while shadow failure fell (soft step + confidence 12.1 \% → 7.7 \% / 8.5 \%).
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Geometry:} full geometry raised material failure +7.14 [+2.55, +12.99] against no geometry, and lowered shadow failure only −0.4 to −2.2.
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Regions and linking} (60 training images, against frozen regions):
+\begin{itemize}
+\item candidate regions worsened long-range error +3.52 [+0.60, +6.73] and shadow failure +1.78 [+0.57, +3.14], and were blocked by shadow mean E;
+\item adding links recovered long-range error (−5.73 [−9.31, −2.04]) but raised material failure +4.61 [+2.43, +7.00] and S +2.33 [+1.25, +3.46].
+\end{itemize}
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{The combined refit:} cue fusion with semantic inputs was blocked by the shadow mean E guard: q02 +1.71 [+0.54, +3.02], q05 +2.10 [+0.84, +3.50].
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{The rigid-object (SAM 3) add-on:} blocked by the same guard (+1.81, lower bound +0.59), although it lowered S against the final candidate by −1.04 [−1.64, −0.51].
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Sobel continuous with relaxation removed near material ends} (confidence or a 4 px material tolerance): shadow failure +1.93 [+0.93, +3.04] and +2.58 [+0.75, +4.66] against Sobel continuous. Material changes were −0.45 and −0.23, with both intervals spanning 0. ``Removing relaxation near material ends costs shadow pairs and buys no measurable material gain.''
+\end{itemize}
+
+\textbf{Mechanism.} Relaxation is a single currency. A lowered link weight lets L step across that edge whatever caused the step, and the solve decides where each step goes. Relaxation added for material edges is also available to absorb shadow; relaxation withheld from shadow-adjacent edges is also withheld from material.
+
+\subsection{Lightness-like material edges}\label{sec:5.2}
+\textbf{What we saw.} The hardest material edges are lightness-like: the colour change follows the ISD (folded angle ≤ 15°), as with white trim on grey siding or road paint.
+
+\textbf{Mechanism.} A detector keyed on the ISD sees such an edge locally as a shadow. The blind spot grows as the ISD approaches grey: the share of separated material pairs is 50.5 \% in the lowest α tercile against 74.2 \% in the highest.
+
+\textbf{Evidence.}
+
+\begin{itemize}
+\item \textbf{Single cues failed:}
+\begin{itemize}
+\item ceiling contour on soft step + confidence missed its bar (training net +1.72 [−0.31, +3.98]);
+\item on discrete + confidence it lost to its level control (−4.55 [−7.52, −1.24]);
+\item the floor cue barely fired (best +0.15 [+0.00, +0.44]);
+\item texture continuity ranked material above shadow only weakly (AUC 0.56–0.60), and no setting had a positive net;
+\item SAM 2.1 rules failed (contour rule AUC 0.456; per-point rule best net −2.37 [−7.00, +1.89]);
+\item the thin bright band passed its pair screen (+1.37 [+0.36, +2.34]) but added nothing to cue fusion (every interval spans 0).
+\end{itemize}
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Fusion helped modestly:} cue fusion q02 against discrete + confidence, pooled 79: −0.42 [−0.95, +0.17].
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Off-the-shelf semantic models were shadow-safe but low-recall:}
+\begin{itemize}
+\item ADE20K and Vistas models split 2.0–3.8 \% of shadow pairs, against SAM 2.1 base-plus's 26.7 \%;
+\item but they separated only 18.6–24.9 \% of material pairs and 20.5–26.3 \% of discrete + confidence's 594 failing lightness-like pairs;
+\item the union of three models reached 39.1 \% at 7.0 \% shadow splits.
+\end{itemize}
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{DINOv3 feature distance} separated 15 of 25 failing material pairs on acharya\_mrudula\_039, with 0 of 33 shadow pairs split.
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{SAM 3 class maps} passed their solve criterion only as a point estimate at its bounds; all three bootstrap intervals include 0.
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{The combined refit} of these inputs met its pair-level bar but was blocked at the solve (Section~\ref{sec:5.1}).
+\item \textbf{Example, acharya\_mrudula\_039:} its 30 eligible material pairs are the same in every arm, and the arms fail 21 to 27 of them (configuration 3: 25).
+\end{itemize}
+
+\subsection{Partial relaxation and the gap between pair-level screens and the solve}\label{sec:5.3}
+\textbf{What we saw.} Pair-level screens count a partly relaxed shadow edge as caught. At the solve, part of the shadow often stays in R.
+
+\textbf{Mechanism.} The smoothness term charges a step in L by the link weight, along the whole boundary. At relaxation 0.72 the link weight is 0.28, more than five times configuration 3's 0.05.
+
+\textbf{Evidence.}
+
+\begin{itemize}
+\item \textbf{Soft step + confidence on validation:} it newly fails 42 shadow pairs that pass under configuration 3 and newly passes 16. 27 of the 42 are only partly relaxed (0.5–0.9), where configuration 3 relaxes these edges fully (median 0.95). At a given strength, validation fails at the training rate.
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Sobel continuous} relaxes 62.5 \% of eligible shadow pairs only partly (their failure rate 17.5 \%). Discrete + confidence relaxes 25.7 \% only partly (33.4 \%) (pooled 79).
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Removing relaxation} near material ends lost shadow pairs without a material gain (Section~\ref{sec:5.1}).
+\item \textbf{The soft step pushes the other way.} Cue fusion q02 + soft step against cue fusion q02, pooled 79:
+\begin{itemize}
+\item shadow failure −0.81 [−1.46, −0.12], material +0.05;
+\item shadow pairs relaxed only partly 25.4 \% → 22.1 \%, fully 69.7 \% → 73.0 \%.
+\end{itemize}
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Level-matched controls showed most single cues were level changes:}
+\begin{itemize}
+\item two contour cues on soft step + confidence beat their level controls by −0.04 [−0.28, +0.21] and −0.27 [−0.75, +0.22], ``neither … more than a level change'';
+\item discrete + confidence + ceiling contour and texture continuity both lost to their level controls;
+\item cue fusion was the first cue to beat its level controls (+125 to +161 material pairs).
+\end{itemize}
+\end{itemize}
+
+\subsection{Region groups and anchors}\label{sec:5.4}
+\textbf{What we saw.} Long-range failures are almost all pairs that cross a region-group boundary. Under configuration 3 (the 42), long-range pairs inside one group fail 0 of 49 (glossy) and 2 of 127 (non-glossy); pairs across groups fail 57.0 \% and 46.5 \%.
+
+\textbf{Mechanism.} Each group carries its own reflectance level, anchored separately. Merging groups ties levels together, which fixes long-range pairs inside the merged group but moves material edges with it.
+
+\textbf{Evidence.}
+
+\begin{itemize}
+\item \textbf{Linking trades split error for long-range error} (Section~\ref{sec:5.1}: −5.73 long-range, +4.61 material).
+\begin{itemize}
+\item In the merge forensics, 155 of 156 newly passing long-range pairs sit in merged groups.
+\item So do 418 of the 454 newly failing material pairs.
+\end{itemize}
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Softer coupling did not help:}
+\begin{itemize}
+\item symmetric soft links raised S against frozen regions, +3.63 [−1.53, +7.43] and +2.41 [−1.50, +5.65];
+\item every lift-only setting raised S.
+\item Better coupling cannot repair links whose evidence is wrong.
+\end{itemize}
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{The test look repeats the region candidate's long-range cost:} +7.08 [+0.49, +14.60]. That is the same direction as on the 60 training images (+3.52 [+0.60, +6.73]), though not rejected under Holm.
+\end{itemize}
+
+\subsection{Limits of the illumination model}\label{sec:5.5}
+\textbf{What we saw.} L can change only along the ISD and the grey axis. Chroma off that plane stays in R.
+
+\textbf{Evidence.}
+
+\begin{itemize}
+\item \textbf{taiwei\_cui\_084:}
+\begin{itemize}
+\item shadow steps on blue paint leave the ISD: rail line median 8.8° (51 pairs), wall cast shadow 12.3° (6 pairs), against 1.5° on the other 19 validation images (467 pairs);
+\item the shadowed side carries more red than the ISD predicts, a median red excess of +0.609 log units against −0.003 elsewhere;
+\item all 51 line pairs violate a skylight-only model, and 48 still do after a possible sensor pedestal is subtracted;
+\item interreflected light and a pedestal cannot be told apart from the image alone;
+\item the line pairs fail 48 of 51 under configuration 3 and 51 of 51 under discrete + confidence and soft step + confidence.
+\end{itemize}
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Gloss:} long-range failures track region groups, not gloss (Section~\ref{sec:5.4}). Visible reflection was no more common in failing than in passing long-range pairs (+0.0 [−10.0, +9.8]); it was more common in failing material pairs (+7.7 [+1.4, +12.8]).
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Three-layer prototype} (I = R·L + S, synthetic data only): neither option passed.
+\begin{itemize}
+\item Under both options, S was non-zero on 2 of the 160 shadow-masked pixels inside the highlight (1.25 \% against ≤ 1 \%).
+\item Option A's blue-channel L1 error was 0.153 against the 0.15 tolerance.
+\end{itemize}
+\end{itemize}
+
+\subsection{Self-consistency of the solve}\label{sec:5.6}
+\textbf{What we saw.} Feeding the solve's own outputs back as evidence found nothing.
+
+\begin{itemize}
+\item \textbf{SAM 2.1 on R} split more shadow pairs (38.9 \% and 36.3 \%) than on the image (26.7 \%) and separated fewer material pairs (62.6 \% and 65.2 \% against 68.8 \%).
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{The L-step flag} failed its validation gate (+0.59 [−4.41, +4.44] and −0.76 [−8.03, +6.68]), so no solve was run.
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Residual shadows} caught 12–25 \% of failing shadow pairs with a net of about 0 (best +0.81 [−0.64, +2.43]), below a random control (+1.95).
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{A local ISD} improved the angle by 0.3–0.45° over the stored 1.5–1.8°, but on 084's blue paint it got worse (7.3° → 14.3° / 75.3°).
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Depth-only repair} qualified 26 (strict) or 41 (lenient) of 35,920 boundaries and fixed 0–1 of 180 and 167 failing long-range pairs.
+\end{itemize}
+
+\textbf{Mechanism.} The solve's errors are consistent with its own outputs: a shadow left in R looks like reflectance to anything that reads R. Evidence has to come from outside the solve: the image, semantics, or geometry.
+
+\subsection{Evaluation limits}\label{sec:5.7}
+\begin{itemize}
+\item \textbf{Test power.} The registered power note expected intervals of about ±2 points on 20 images. On test the final candidate's interval is [−2.48, +0.29] (2.77 points wide), and the other arms' intervals against configuration 3 are 2.17 to 7.03 points wide.
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Selection optimism.} The final candidate had the lowest pooled S among 16 candidates after one reopening of the selection: −3.15 [−4.61, −1.78] on the 79 development images, against −1.22 [−2.48, +0.29] on test.
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{Label quality.} A blind review of 100 material pairs on an earlier label snapshot found label errors in 0.23 [0.16, 0.32] of them and led to a revised snapshot. No review of the current labels was made.
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{D + mix's inconsistent record} (descriptive). Soft step + confidence with the mixed loss, against configuration 3:
+\begin{itemize}
+\item 60 training images −3.38 [−5.67, −1.05];
+\item validation +2.62 [+0.54, +4.79];
+\item test −2.00 [−3.77, −0.16] (not a registered comparison).
+\item Against soft step + confidence itself, the mixed loss was worse on training (+1.22 [+0.27, +2.23]), and the test secondary was not rejected (−1.29 [−4.41, +1.13]).
+\end{itemize}
+\end{itemize}
+
+\subsection{Lessons}\label{sec:5.8}
+\begin{itemize}
+\item Judge levers at the solve, not at pair level (Section~\ref{sec:5.3}).
+\item Compare every cue against a level-matched control before crediting it with information (Section~\ref{sec:5.3}).
+\item Register before looking, and keep one test look. The honest test null in Section~\ref{sec:4.11} is a product of that.
+\item Prefer fusing weak, complementary, shadow-safe cues over hunting for a single decisive one (Sections~\ref{sec:5.2}, \ref{sec:5.1}).
+\item Treat shadow safety as the binding constraint for any material evidence: in the final rule, every arm with a lower pooled S than the final candidate was blocked by the shadow mean E guard (Table~\ref{tab:4.14}).
+\end{itemize}
+
+Each recurring problem above maps to one open problem below.
+
+\section{Open problems and future work}\label{sec:6}
+\begin{itemize}
+\item \textbf{A shadow-safe, high-recall detector for lightness-like edges} (Section~\ref{sec:5.2}):
+\begin{itemize}
+\item DINOv3 and Vistas features with fusion trained on solve outcomes rather than pair labels;
+\item Materialistic, once licensed;
+\item facade parsers.
+\end{itemize}
+\item \textbf{Solve-aware objectives that penalise partial relaxation of shadows} (Sections~\ref{sec:5.1}, \ref{sec:5.3}): the soft-step remap, generalised.
+\item \textbf{A richer illumination model} (Section~\ref{sec:5.5}): local off-ISD chroma for bounce light, and the three-layer I = R·L + S with a dichromatic constraint.
+\item \textbf{Region linking with better link evidence} (Section~\ref{sec:5.4}): feature or material similarity.
+\item \textbf{More annotated held-out images} (Section~\ref{sec:5.7}): enough to measure effects of about one point, and to confirm soft step + confidence with the mixed loss, or cue fusion q02 + soft step, prospectively as hypotheses registered in advance.
+\end{itemize}
+
+
+\clearpage
+\begin{thebibliography}{26}
+
+\bibitem[Canny(1986)]{Canny86}
+John Canny. 1986.
+\newblock A Computational Approach to Edge Detection.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence} 8, 6 (1986), 679--698.
+
+\bibitem[Careaga and Aksoy(2024)]{careagaColorful}
+Chris Careaga and Ya{\u{g}}{\i}z Aksoy. 2024.
+\newblock Colorful Diffuse Intrinsic Image Decomposition in the Wild.
+\newblock \emph{ACM Transactions on Graphics} 43, 6, Article 178 (2024), 12 pages.
+
+\bibitem[Charbonnier et~al.(1994)]{Charbonnier94}
+Pierre Charbonnier, Laure Blanc-F{\'e}raud, Gilles Aubert, and Michel Barlaud. 1994.
+\newblock Two Deterministic Half-Quadratic Regularization Algorithms for Computed Imaging.
+\newblock In \emph{Proceedings of the IEEE International Conference on Image Processing (ICIP)}, Vol.~2. 168--172.
+
+\bibitem[Choudhury and Tumblin(2003)]{Trilateral}
+Prasun Choudhury and Jack Tumblin. 2003.
+\newblock The Trilateral Filter for High Contrast Images and Meshes.
+\newblock In \emph{Eurographics Workshop on Rendering (EGSR)}. 186--196.
+
+\bibitem[Garces et~al.(2022)]{Garces}
+Elena Garces, Carlos Rodriguez-Pardo, Dan Casas, and Jorge Lopez-Moreno. 2022.
+\newblock A Survey on Intrinsic Images: Delving Deep into Lambert and Beyond.
+\newblock \emph{International Journal of Computer Vision} 130 (2022), 836--868.
+\newblock doi:10.48550/arXiv.2112.03842
+
+\bibitem[Kirillov et~al.(2023)]{SAM}
+Alexander Kirillov et~al. 2023.
+\newblock Segment Anything.
+\newblock In \emph{IEEE/CVF International Conference on Computer Vision (ICCV)}.
+
+\bibitem[Lin et~al.(2026)]{DA3}
+Haotong Lin, Sili Chen, Jun Hao Liew, Donny Y. Chen, Zhenyu Li, Yang Zhao, Sida Peng, Hengkai Guo, Xiaowei Zhou, Guang Shi, Jiashi Feng, and Bingyi Kang. 2026.
+\newblock Depth Anything 3: Recovering the Visual Space from Any Views.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}.
+
+\bibitem[Maxwell et~al.(2018)]{Lightbrush}
+Bruce A. Maxwell et~al. 2018.
+\newblock Lightbrush: Intrinsic Image Generation and Editing.
+\newblock Unpublished manuscript.
+
+\bibitem[Maxwell et~al.(2026)]{MaxwellISD}
+Bruce A. Maxwell et~al. 2026.
+\newblock Illumination Spectral Ratio Prediction.
+\newblock Manuscript under review at WACV 2027.
+
+\bibitem[Maxwell et~al.(2008)]{BIDR08}
+Bruce A. Maxwell, Richard M. Friedhoff, and Casey A. Smith. 2008.
+\newblock A Bi-Illuminant Dichromatic Reflection Model for Understanding Images.
+\newblock In \emph{2008 IEEE Conference on Computer Vision and Pattern Recognition}. 1--8.
+
+\bibitem[Maxwell and Ma(2026)]{MaxwellMa}
+Bruce A. Maxwell and Yifei Ma. 2026.
+\newblock Log Chromaticity Map Generation.
+\newblock Unpublished manuscript.
+
+\bibitem[Oquab et~al.(2024)]{DINOv2}
+Maxime Oquab et~al. 2024.
+\newblock DINOv2: Learning Robust Visual Features without Supervision.
+\newblock \emph{Transactions on Machine Learning Research} (2024).
+
+\bibitem[Ronneberger et~al.(2015)]{UNet}
+Olaf Ronneberger, Philipp Fischer, and Thomas Brox. 2015.
+\newblock U-Net: Convolutional Networks for Biomedical Image Segmentation.
+\newblock In \emph{Medical Image Computing and Computer-Assisted Intervention (MICCAI)}. 234--241.
+
+\bibitem[Shafer(1985)]{Shafer85}
+Steven A. Shafer. 1985.
+\newblock Using Color to Separate Reflection Components.
+\newblock \emph{Color Research \& Application} 10, 4 (1985), 210--218.
+
+\bibitem[Veicht et~al.(2024)]{GeoCalib}
+Alexander Veicht, Paul-Edouard Sarlin, Philipp Lindenberger, and Marc Pollefeys. 2024.
+\newblock GeoCalib: Learning Single-image Calibration with Geometric Optimization.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}.
+
+\bibitem[Zhang et~al.(2011)]{Zhang2011Retinex}
+Wen-Chao Zhang, Xiang-Jing An, and Sheng-Dong Pan. 2011.
+\newblock An Improved Recursive Retinex for Rendering High Dynamic Range Photographs.
+\newblock In \emph{International Conference on Wavelet Analysis and Pattern Recognition}. 121--125.
+
+
+\bibitem[Carion et~al.(2025)]{SAM3}
+Nicolas Carion et~al. 2025.
+\newblock SAM 3: Segment Anything with Concepts.
+\newblock arXiv:2511.16719.
+
+\bibitem[Cheng et~al.(2022)]{Mask2Former}
+Bowen Cheng, Ishan Misra, Alexander G. Schwing, Alexander Kirillov, and Rohit Girdhar. 2022.
+\newblock Masked-attention Mask Transformer for Universal Image Segmentation.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}. 1290--1299.
+
+\bibitem[Condat(2013)]{Condat2013}
+Laurent Condat. 2013.
+\newblock A Primal--Dual Splitting Method for Convex Optimization Involving Lipschitzian, Proximable and Linear Composite Terms.
+\newblock \emph{Journal of Optimization Theory and Applications} 158, 2 (2013), 460--479.
+
+\bibitem[Jain et~al.(2023)]{OneFormer}
+Jitesh Jain, Jiachen Li, MangTik Chiu, Ali Hassani, Nikita Orlov, and Humphrey Shi. 2023.
+\newblock OneFormer: One Transformer to Rule Universal Image Segmentation.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}.
+
+\bibitem[Land and McCann(1971)]{Land1971}
+Edwin H. Land and John J. McCann. 1971.
+\newblock Lightness and Retinex Theory.
+\newblock \emph{Journal of the Optical Society of America} 61, 1 (1971), 1--11.
+
+\bibitem[Neuhold et~al.(2017)]{Vistas}
+Gerhard Neuhold, Tobias Ollmann, Samuel Rota Bul{\`o}, and Peter Kontschieder. 2017.
+\newblock The Mapillary Vistas Dataset for Semantic Understanding of Street Scenes.
+\newblock In \emph{IEEE International Conference on Computer Vision (ICCV)}.
+
+\bibitem[Ravi et~al.(2024)]{SAM2}
+Nikhila Ravi et~al. 2024.
+\newblock SAM 2: Segment Anything in Images and Videos.
+\newblock arXiv:2408.00714.
+
+\bibitem[Sim{\'e}oni et~al.(2025)]{DINOv3}
+Oriane Sim{\'e}oni et~al. 2025.
+\newblock DINOv3.
+\newblock arXiv:2508.10104.
+
+\bibitem[V{\~u}(2013)]{Vu2013}
+B{\`a}ng C{\^o}ng V{\~u}. 2013.
+\newblock A Splitting Algorithm for Dual Monotone Inclusions Involving Cocoercive Operators.
+\newblock \emph{Advances in Computational Mathematics} 38, 3 (2013), 667--681.
+
+\bibitem[Zhou et~al.(2017)]{ADE20K}
+Bolei Zhou, Hang Zhao, Xavier Puig, Sanja Fidler, Adela Barriuso, and Antonio Torralba. 2017.
+\newblock Scene Parsing through ADE20K Dataset.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}.
+
+\end{thebibliography}
+
+\appendix
+\section{Arm definitions}\label{app:A}
+$r$ is the relaxation map before shaping (Section~\ref{sec:3.2}). Code ids are given for reproducibility only.
+
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+arm & definition & code id \\
+\midrule
+configuration 3 & raw step minus material (2 px subtraction, add-on rules) with the frozen band & a\_cfg3 \\
+discrete candidate & subtraction tolerance 4 px, tolerance capped at the image median in dense texture, dark-thin-band veto (width 8) & b\_disc\_cand \\
+discrete + confidence & relaxation near raw steps × (1 − material confidence spread) & c\_disc\_conf \\
+soft step + confidence & soft-step strength (width 0.10) × (1 − material confidence spread) & d\_soft\_conf \\
+Sobel continuous & $m \cos^{460}\theta\, (1 - e^{-d^2/18})$: 9 × 9 Sobel magnitude $m$ (gate σ 0.10), alignment θ with the ISD, distance $d$ to the material mask & e\_sobel\_cont \\
+discrete candidate + ceiling contour & candidate material mask joined with the voted ceiling-contour mask before subtraction & f\_cand\_ceiling \\
+Hessian loss & $\sum_\text{ch} (L_{xx}^2 + 2L_{xy}^2 + L_{yy}^2)$ per site, site weight = min $w$ over the stencil, per-image scale $k$ set so the term equals the first-derivative term at configuration 3's stored 20,000-iteration optimum & l\_hessian \\
+Laplacian loss & $L_{xx} + L_{yy}$ (5-point), same weighting & l\_laplacian \\
+mixed loss & 0.5 × first derivative + 0.5 × Hessian & l\_mix \\
+depth / depth + folds / full geometry & network depth weight; min(depth, fold); stored full geometry weight (min of depth, fold, Laplacian) & g\_depth, g\_depthfold, g\_full \\
+candidate regions & finer or coarser region sweep by image α (threshold 4.7°), plus depth bounds & r\_cand \\
+candidate regions + linking & candidate regions + tier-2 linking (δχ 0.06, average linkage, minimum area 200) & r\_candlink \\
+soft link (symmetric / lift-only) & λ\_link × joint Charbonnier between linked group levels; lift-only: one-sided, with floor and ceiling; λ\_link ∈ \{3·10⁻⁴, 10⁻³, 10⁻²\} & sl\_* \\
+lit penalty & penalty on $\log L$ above the image's 95th-percentile first-pass $\log L$ plus a margin (0.1 or 0.2), weight 0.3 / 1 / 3 & lit\_p95\_* \\
++ ceiling contour & discrete + confidence with ceiling-contour edges un-relaxed, every image & c\_ceil \\
++ level control & discrete + confidence with $w \to w^{0.652}$ & c\_lvl \\
+cue fusion q02 / q05 / q10 & discrete + confidence with points of P(material) ≥ 0.8259 / 0.6454 / 0.4792 un-relaxed within 5 px & c\_fuse\_q* \\
+combined refit q02 / q05 & as cue fusion, 44 inputs; thresholds 0.798 / 0.651 & c\_fcomb\_q* \\
+Sobel continuous × (1 − confidence) & Sobel continuous × the confidence factor of soft step + confidence & e\_conf \\
+Sobel continuous, 4 px tolerance & Sobel continuous with the material distance offset by 4 px & e\_cand \\
+Sobel soft step $r_0$, $k$ & soft step (Section~\ref{sec:3.6}) on Sobel continuous's relaxation & e\_step\_* \\
+… + soft step & soft step $r_0 = 0.5$, $k = 8$ on the named arm's final relaxation & c\_fuse\_q02\_step, c\_fcomb\_q0*\_step \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{The 13 cues of cue fusion}\label{app:B}
+At each relaxed edge point of discrete + confidence:
+
+\begin{itemize}
+\item[1.] its relaxation;
+\item[2.] the angle between the colour change and the ISD;
+\item[3.] soft-step strength;
+\item[4.] the confidence factor;
+\item[5.] flank step magnitude;
+\item[6.] the image's ISD-to-grey angle α;
+\item[7–10.] SAM 2.1 side patches: whether the two sides' majority labels differ, and the smaller side's purity, each for the base-plus and small models;
+\item[11.] texture dissimilarity;
+\item[12.] its abstain flag;
+\item[13.] the ceiling-contour call.
+\end{itemize}
+
+\section{Screening images (12 training images)}\label{app:C}
+From the 42: acharya\_mrudula\_101, acharya\_mrudula\_113 (glossy), acharya\_mrudula\_103, taiwei\_cui\_075, taiwei\_cui\_083, taiwei\_cui\_100 (glossy). From the 38: adke\_neel\_028, baskar\_akilan\_051, acharya\_mrudula\_073, amir\_adnan\_005, amir\_adnan\_027, amir\_adnan\_071.
+
+\section{Provenance}\label{app:D}
+Every number in Sections~\ref{sec:3} and \ref{sec:4} is taken from committed files; the commits are listed below (branch, short hash, date and time, Pacific).
+
+\begin{itemize}
+\item Source tables, report/tables\_for\_report.md: report-assets 2f32819, 15 Dec 2026 19:54 (items A–V and the Methods facts; earlier versions 5fcebf0, a656a9f, 41d6d5d, cbdf1ca).
+\item Selection rule and test protocol, registered: pipeline-study 196a811, 13 Dec 2026 16:23; amended e3ff0f4 (14 Dec 17:09), e1748bd (14 Dec 17:11), 11b2899 (14 Dec 21:46), 027b12f (15 Dec 13:44) and c00e37b (15 Dec 18:57, the rigid-object arm).
+\item First application of the rule (cue fusion q02): pipeline-study 459d005, 15 Dec 2026 01:12 (applied at 01:10).
+\item Deviation, selection reopened: pipeline-study 9a6d23a, 15 Dec 2026 08:20 (owner's decision at 08:08).
+\item Re-application of the rule (cue fusion q02 + soft step): pipeline-study 943b9d6, 15 Dec 2026 13:59; soft-step arms scored in c0580c0, 15 Dec 13:58.
+\item Rigid-object gate (failed): pipeline-study 359c646, 15 Dec 2026 19:40.
+\item Test look: pipeline-study ba0d300, 15 Dec 2026 19:43 (run once at 19:41).
+\item Figures, report/figures/: report-assets 315b615, 15 Dec 2026 20:06 (figures 2–13; earlier versions 6384b94, 15 Dec 13:14, and c0953aa, 15 Dec 18:34).
+\end{itemize}
+
+
+\end{document}

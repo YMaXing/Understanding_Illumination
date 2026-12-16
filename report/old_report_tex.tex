@@ -1,0 +1,582 @@
+\documentclass[sigconf]{acmart}
+%%
+%% \BibTeX command to typeset BibTeX logo in the docs
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\begin{document}
+
+\title{Understanding Illumination- Learning illumination fields from spectral ratios}
+
+\author{Yueren Xing}
+\affiliation{%
+  \institution{Khoury College of Computer Sciences, Northeastern University}
+  \city{Seattle, WA}
+  \country{USA}}
+\email{xing.yuer@northeastern.edu}
+
+\author{Sanvidha Vishal Haribhakta}
+\affiliation{%
+  \institution{Khoury College of Computer Sciences, Northeastern University}
+  \city{Seattle, WA}
+  \country{USA}}
+\email{haribhakta.s@northeastern.edu}
+
+\maketitle
+
+\begin{figure}[htb!]
+ \centering
+ \includegraphics[width=0.3\textwidth]{project logo.png}
+ \caption{\label{fig}A typical raw image taken outdoors with coupled illumination and reflectance}
+\end{figure}
+
+\section{Introduction}
+Illumination - the flux of light incident on surfaces - and Reflectance - the reflection of incident light on surfaces -  are among the fundamental aspects of an image and are of significant importance to understanding the color and the material of objects in an image. However, they are often intertwined in a complex and confounding way in real-world bi-illuminant (direct and ambient illuminations of different colors, e.g., the sun and blue sky) scenarios, prohibiting correct understanding of images. 
+
+Therefore, the central problem of this research is how we can disentangle illumination and reflectance to better understand both of them in images than traditional methods. Ideally, using a physics-grounded theoretical model, we can efficiently separate and map them for any single image to obtain accurate estimates of direct and ambient illumination and to detect and classify materials with different reflectance, despite changes in shading and depth. 
+
+The physics-grounded theoretical foundation - the Bi-illuminant Dichromatic Reflection (BIDR) model - was formulated in the paper \cite{BIDR08}. Based on the BIDR model, there are several previous works (see Section 2 for more details) trying to solve or improve one piece of the central problem while leaving the others open. In the unpublished Lightbrush manuscript by Maxwell et~al. \cite{Lightbrush}, Lightbrush, a physics-based linear system for intrinsic-image decomposition and editing, is interactive and requires user input, not automatic. In \cite{Garces}, deep networks have largely replaced hand-crafted priors, but most still assume a Lambertian world with grayscale shading ($I = A \odot S$), and the datasets they used are small, domain-narrow, and often sRGB. In \cite{careagaColorful}, the colorful diffuse shading layer that captures multi-illuminant and interreflection color is a snapshot of the current illumination, not a model of how color should change if more direct light is added. In a manuscript by Maxwell et~al. under review at WACV 2027 \cite{MaxwellISD}, the illuminant spectral direction (ISD), the log-space axis along which color moves as the amount of direct light changes, is estimated both as a single global vector and as a dense per-pixel map. However, it does not output reflectance or an illumination magnitude map.
+
+To bridge the gaps in data, utility and efficiency in the previous works, we propose a data-driven, deep-learning approach that derives its training losses from three kinds of automatically detected boundaries in linear images: shadow edges, found with a predicted ISD; geometry edges, found with monocular depth; and material regions, found with log-chromaticity statistics. A network is trained with these losses, and evaluated with sparse human annotations, so that it does not require pixel-perfect ground truth. It outputs both a reflectance map and an illumination map that interpret the color variation in an image consistently with the predicted ISD.
+
+The key intuition behind these losses is that, although no pixel level ground truth for illumination exists in real images, we do know \emph{where} illumination is allowed to change. Every image edge has one of three causes. At a \textbf{shadow} edge, the same material receives less light, so illumination changes and reflectance does not, and the color change follows the local ISD. At a \textbf{material} edge, reflectance changes under the same light, so illumination stays the same. At a \textbf{geometry} edge, such as an occlusion or a surface that turns, illumination may change, because the surface on the other side sees a different part of the sun and sky. Within a single material, reflectance is constant, so all variation of the log image there is due to illumination. Each of these statements can be computed automatically with existing tools (an ISD network for shadow edges, a depth network for geometry edges, and material clustering for material regions) and turned into a loss term. The network is then free to output any illumination field that satisfies all of the constraints, so the constraints play the role of the missing ground truth. In short, illumination should stay smooth everywhere except across shadow and geometry edges, and reflectance should stay constant within each material. Section~\ref{sec:methods} first defines the illumination field precisely and then describes how each constraint is obtained.
+
+The outcome of our research can potentially be used for realistic scene lighting manipulation; it can also be used for realistic augmented-reality lighting by matching direct-ambient color changes for shading. The illumination-invariant representation of reflectance can help with object detection tasks and shadow removal.
+
+Our contributions so far are: (1) a definition of the target illumination field and a set of losses derived from the BIDR model that encode where illumination may and may not change; (2) a geometry module that finds depth boundaries, orientation changes, and the depth second derivative from Depth Anything 3 \cite{DA3} depth on linear images, and does not respond to cast shadows; (3) an illumination-edge detector that removes ISD-based material edges from log-luminance steps, combined with the geometry module into a single smoothness weight map; and (4) a sparse pair annotation tool, protocol, and set of pair metrics for evaluating a decomposition of real linear images without pixel level ground truth.
+
+\section{Related Work}
+The theoretical framework of understanding illumination and reflectance was established in the paper \cite{BIDR08}. The objectives we intend to achieve - generating illumination and reflectance maps - were first proposed in the unpublished paper \textit{{Lightbrush}: Intrinsic Image Generation and Editing} \cite{Lightbrush}, where a non-automatic interactive system - Lightbrush - was also put forward to split illumination and reflectance. Deep-learning-based approaches to the decomposition of images into illumination and reflectance were developed in the papers \cite{Garces} and \cite{careagaColorful}. The paper \textit{Illumination Spectral Ratio Prediction} \cite{MaxwellISD}, currently under review, provides a reliable and efficient method to map Illumination Spectral Direction (ISD) on images, allowing us to map edges in illumination and reflectance to constrain the generated illumination and reflectance. The unpublished work by Maxwell and Ma \cite{MaxwellMa} provides us with log-chromaticity mapping as a baseline method for constraints on material clustering.
+
+\subsection{Theoretical Foundation - the BIDR model}
+Extending Shafer's dichromatic reflection model \cite{Shafer85}, the Bi-illuminant Dichromatic Reflection (BIDR) model defines a physics-based model of material appearance under different direct and ambient illumination. The complete BIDR model is given in Eq.\ref{BIDR}, with $m_b$ and $m_s$ representing the body-reflection and specular-reflection achromatic reflection characteristics and $c_b$ and $c_s$ representing the body-reflection and specular-reflection chromatic reflection characteristics. The Bidirectional Reflectance Distribution Function(BRDF) in all four terms in Eq.\ref{BIDR} describes the amount of illumination reflected at a particular angle or emittance ($\theta_e$, $\phi_e$) given illumination at a particular angle of incidence ($\theta_i$, $\phi_i$).
+\begin{equation}\label{BIDR}
+\begin{split}
+I(\theta_e, \phi_e, \lambda) &= m_b(\theta_e, \phi_e, \theta_i, \phi_i) c_b(\lambda) l_d(\theta_L, \phi_L, \lambda) \\
+&\quad + m_s(\theta_e, \phi_e, \theta_i, \phi_i) c_s(\lambda) l_d(\theta_L, \phi_L, \lambda) \\
+&\quad + c_b(\lambda) \int\limits_{\theta_i, \phi_i} m_b(\theta_e, \phi_e, \theta_i, \phi_i) l_a(\theta_i, \phi_i, \lambda) d\theta_i, d\phi_i \\
+&\quad + c_s(\lambda) \int\limits_{\theta_i, \phi_i} m_s(\theta_e, \phi_e, \theta_i, \phi_i) l_a(\theta_i, \phi_i, \lambda) d\theta_i, d\phi_i
+\end{split}
+\end{equation}
+Representing the ambient integrals as $M_{ab}(\theta_e, \phi_e, \lambda)$ and $M_{as}(\theta_e, \phi_e, \lambda)$, given a specific geometry where the scene angles become constants, the BIDR model simplifies to 
+\begin{equation}
+\begin{split}
+I(\lambda) &= m_b c_b(\lambda) l_d(\lambda) + m_s c_s(\lambda) l_d(\lambda) \\
+&\quad + c_b(\lambda) M_{ab}(\lambda) + c_s(\lambda) M_{as}(\lambda)
+\end{split}
+\end{equation}
+To characterize the shadows cast on surfaces, we introduce a constant $H\in[0,1]$ that multiplies the direct illuminant term, where $H = 0$ denotes complete blocking of direct illumination and $H = 1$ denotes fully lit surfaces. As the shadow term is achromatic, we can combine it with the geometric terms to get the achromatic multipliers $\gamma_b = m_b H$ and $\gamma_s = m_s H$. We only consider matte surfaces where the specular reflection terms are negligible in our research (glossy surfaces, which violate this assumption, are kept as a separate stress set in Section~\ref{sec:data}), so the BIDR model further simplifies to 
+\begin{equation}
+   I(\lambda) =  c_b(\lambda) [\gamma_bl_d(\lambda) + M_{ab}(\lambda)]
+\end{equation}
+in the linear RGB space, or as in the paper \textit{Illumination Spectral Ratio Prediction} \cite{MaxwellISD},
+\begin{equation}\label{simpleBIDR}
+   I =  R(L_A + \gamma L_D)
+\end{equation}
+where $R$ represents the reflectance and $L_A$ and $L_D$ represent the surface irradiance from ambient and direct illuminations.
+In log-RGB space, the reflectance and illumination terms separate, as in the following equation,
+\begin{equation}\label{logI}
+    \log{I}  = \log{R} + \log{(L_A + \gamma L_D)} = \log{R} + \log{L_A} + \log{\bigg(1 + \gamma \cdot \frac{L_D}{L_A} \bigg)}
+\end{equation}
+, which can be reasonably approximated as a thin cylinder that starts at $\log(R) + \log(L_A)(\gamma = 0)$ and ends at $\log(R) + \log(L_A + L_D)(\gamma=1)$.
+From the separation of the reflectance and illumination in Eq.\ref{logI} and the fact that the amount of direct illumination, $\gamma$, is the only changing term, we see that the intensity curves in log-RGB space under the same spectral ratio $S = L_A/L_D$ and different $R$ and/or $L_A$ are just translated curves (or more practically, cylinders) of the same shape.
+
+The Illumination Spectral Direction (ISD) is defined as
+\begin{equation}\label{eq:isd}
+    ISD = \log{I(\gamma = 1)} - \log{I(\gamma = 0)} = \log{(L_A + L_D)} - \log{L_A} = \log{\bigg(1 + \frac{1}{S}\bigg)}
+\end{equation}
+which further defines the perpendicular 2-D log-chromaticity plane that encodes the reflectance and the ambient illumination and is thus invariant against the amount of direct illumination - $\gamma$.
+
+The representation of chromaticity - the 2-D log-chromaticity plane invariant under varying amounts of direct illumination - can be utilized to cluster and classify materials, unlike typical chromaticity spaces like $\{r, g\} = \{R, G\} / (R + G + B),$ hue-saturation, or UV of YUV as shown in \cite{BIDR08}.
+
+\subsection{Other non-automatic and deep-learning-based methods}
+In the unpublished paper \textit{{Lightbrush}: Intrinsic Image Generation and Editing} \cite{Lightbrush},  Maxwell et~al. present Lightbrush, an interactive system for intrinsic-image decomposition and editing on multi-megapixel photographs. Rather than optimizing per-pixel reflectance and illumination under generic priors such as grayscale shading or piecewise-constant chromaticity, they attach physics-based constraints from the bi-illuminant dichromatic reflection model to a superpixel graph and solve a single linear system for reflectance. Lit–dark pairs, fully lit strokes, and constant-reflectance or constant-illumination marks give the user local and global control, and the method is aimed at linear, high-dynamic-range inputs so that the image-formation model is not broken by gamma encoding. The resulting decompositions support edits that are difficult on the original image, including reflectance changes under complex shadows, texture-map extraction, and illumination-only gamma compression. Lightbrush produces pixel-accurate results at interactive rates on images larger than those handled by earlier automatic or user-assisted methods, but it still depends on user guidance and does not estimate the illuminant spectral direction needed to recolor a shadow as if direct light had been added.
+
+The paper \cite{Garces} is a review of learning-based intrinsic decomposition after Bonneel et al.’s 2017 STAR on classical methods. It frames intrinsic imaging as a simplified inverse-rendering problem and walks through physically based rendering (LTE / Kajiya integral) so the Lambertian $I = A \odot S$ model can be seen as a special case. However, the datasets used in this paper are small, domain-narrow, and often sRGB. The paper also shows that standard metrics (WHDR on IIW, LMSE on MIT) correlate poorly with editing quality. Most importantly, most networks used in the paper still assume Lambert + grey light, so interreflection color, specularity, and two-illuminant shadows leak into albedo.
+
+In the paper \cite{careagaColorful}, Careaga and Aksoy address in-the-wild intrinsic decomposition without the grayscale Lambertian assumption $I=A\odot S$. They factor a photograph into a diffuse albedo, a colorful diffuse shading layer that can represent multiple illuminants and interreflections, and a non-diffuse residual for specularities and visible sources, $I=A_d\odot S_d+R$. Because that residual model is severely underconstrained and real ground truth is scarce, they solve it in stages: an off-the-shelf grayscale decomposition is extended by a shading-chromaticity network, a high-resolution diffuse albedo is estimated from that color, and the shading is then split into diffuse and residual components. The pipeline outperforms prior albedo estimators on Measured Albedo in the Wild in both intensity and chromaticity, generalizes beyond its indoor training imagery, and runs in about a second. The decomposition enables illumination-aware edits such as specularity removal and per-pixel white balancing, but the shading layer is a snapshot of the current illumination rather than the direction along which color should move if the amount of direct light changes.
+
+The WACV 2027 submission by Maxwell et~al. \cite{MaxwellISD}, currently under review, introduces the first general-purpose estimator of the illuminant spectral direction (ISD), the ratio of direct to ambient illumination that governs how surface color changes with lighting intensity under the bi-illuminant dichromatic reflection model. Prior automatic ISD estimation was limited to a single global value on road surfaces; the paper instead predicts both a global ISD and a dense, orientation-sensitive ISD map from a single RAW image. It contributes the RAW-SR dataset of more than 5,000 annotated linear photographs spanning indoor and outdoor scenes, physics-based log-space augmentations that rotate body-reflection cylinders onto new spectral ratios, and baseline networks (UNet, Vision Transformer, and MambaVision) that reach mean global angular errors below 1.5°. Because an ISD can be annotated from ordinary shadow boundaries without calibration targets, the task is more tractable than full intrinsic decomposition, and the resulting maps support illumination-invariant log chromaticity and physically realistic shadow brightening that adds the scene’s actual direct-light color rather than a generic gamma. The method does not itself recover reflectance or illumination magnitude, so the ISD remains a complementary signal rather than a complete intrinsic image.
+
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Defining the illumination field}
+Starting from the matte BIDR model in Eq.~\ref{simpleBIDR}, we write the linear image at pixel $x$ in channel $c$ as
+\begin{equation}\label{formation}
+I_c(x) = R_c(x)\,L_c(x), \qquad L_c(x) = L_{A,c}(x) + \gamma(x)\,L_{D,c}(x).
+\end{equation}
+We define the \textbf{illumination field} as the three channel quantity $L(x)$: the total light arriving at the surface point imaged at pixel $x$, as measured by the camera. It includes the color of both illuminants and all shading and shadowing, so it is not a grayscale shading image. Following Eq.~\ref{logI}, log space separates the two factors:
+\begin{equation}\label{logsplit}
+\log I(x) = \rho(x) + \ell(x), \qquad \rho = \log R, \quad \ell = \log L.
+\end{equation}
+Throughout, $\log I$ denotes $\log \max(I, 1)$, applied per channel to the 16 bit linear values, which is the convention of \cite{MaxwellISD} and of our evaluation (Section~\ref{sec:annot}). Our network predicts the log reflectance $\rho(x) \in \mathbb{R}^3$ at the full input resolution, and the illumination field follows exactly as $\ell = \log I - \rho$, that is, $L = I/R$. Every prediction therefore reconstructs the input image by construction, and training only has to decide how each change in $\log I$ is split between $\rho$ and $\ell$.
+
+Eq.~\ref{logsplit} has one ambiguity: adding a constant vector to $\rho$ and subtracting it from $\ell$ leaves the image unchanged, since the absolute scale of reflectance cannot be observed. Both of our losses (Section~\ref{sec:losses}) are invariant to such a per-image, per-channel offset, so the offset receives no gradient during training. We fix it by convention when a prediction is exported: in each channel, the offset is chosen so that $Q_{0.99}(\ell_c) = 0$, where $Q_q$ denotes the $q$-quantile over the valid pixels of the image. The illumination field is then at most one on all but the brightest 1\% of pixels.
+
+\subsection{Every image edge has one of three causes}
+\label{sec:edges}
+How $\log I$ is split between $\ell$ and $\rho$ is decided almost entirely at image edges, and every edge has one of three causes:
+\begin{itemize}
+\item \textbf{Shadow.} The same material receives less light. Outdoors the color also shifts toward the bluer skylight, along the local ISD. Illumination changes; reflectance does not.
+\item \textbf{Material.} Different reflectances under the same light, such as pavers next to concrete. Reflectance changes; illumination does not.
+\item \textbf{Geometry.} An object in front of another (an occlusion) or a surface that turns (a crease, such as a wall corner). Illumination may change, because the surface on the other side sees a different part of the sun and sky.
+\end{itemize}
+Within a single material, reflectance is constant, so all variation of $\log I$ there is illumination. Figure~\ref{fig:intuition} illustrates these rules along a single scanline. We detect each kind of edge separately: geometry edges from monocular depth (Section~\ref{sec:geo}), material edges from log RGB statistics and the ISD (Section~\ref{sec:isd}), and illumination edges as image steps that are not material edges (Section~\ref{sec:illum}). Geometry and illumination edges mark where $\ell$ may change (Section~\ref{sec:weights}); material edges bound the regions within which $\rho$ should be constant (Section~\ref{sec:losses}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/intuition_profile.pdf}
+\caption{Synthetic scanline. Top: log image. Middle: log illumination, which changes only at shadow and depth edges. Bottom: log reflectance, which changes only at material and depth edges. The losses in Section~\ref{sec:losses} encode these rules.}
+\label{fig:intuition}
+\end{figure}
+
+\subsection{Data}
+\label{sec:data}
+Our images come from a pool of 503 linear photographs from the validation set of a larger RAW image dataset. % VERIFY: if this is the RAW-SR dataset of [MaxwellISD], name and cite it here.
+They are stored as three channel 16 bit linear RGB TIFFs, black-level subtracted and not white balanced, with a short side of 768 pixels and a long side between 1019 and 1365 pixels (Figure~\ref{fig:samples}). A pixel is valid if all three channels lie in $(0, 65000)$; saturated and zero pixels are excluded from every loss and metric. Linear data matters for our method: the factorization of Eq.~\ref{formation} and the ISD geometry of Eq.~\ref{eq:isd} hold only when pixel values are proportional to light.
+
+From the pool we selected 100 images for the first training run, in three groups (Table~\ref{tab:split}).
+
+\textbf{Development images (25).} Ten images were hand-picked to develop the geometric edge detector; they turned out to be rich in material and illumination edges as well. Fifteen more were drawn at random, with a fixed seed, from the rest of the pool. The edge detectors of Sections~\ref{sec:geo}--\ref{sec:weights} were developed on these images, except for the sheen release of Section~\ref{sec:illum}, which was developed on the glossy images below.
+
+\textbf{Glossy images (21).} Glossy surfaces violate the matte assumption of Section~2.1. We hand-picked all 40 glossy images in the pool (about 8\%), used 12 of them to study how glossy surfaces break the illumination-edge detector, and kept 9 others, after excluding near-duplicate scenes, to confirm the findings. These 21 images form a stress stratum and are reported separately.
+
+\textbf{Random draw (54).} The remaining 54 images were drawn at random, with a fixed seed and no hand-picking, from the 347 pool images left after removing the 46 images above, the rest of the glossy pool, images reserved by an earlier evaluation protocol, and two individually excluded images.
+
+The split is drawn with a fixed seed within strata defined by annotator (Section~\ref{sec:annot}) and glossy-pool membership, so each stratum is divided 60/20/20. As a result, eight images used to develop the detectors fall in the test split: five development images and three of the 12 glossy images used to study failures. The detectors only produce training losses; the network's test score uses human annotations alone (Section~\ref{sec:annot}). We therefore report detector accuracy on the training and validation splits only and reserve the test split for the network.
+
+\begin{table}[t]
+\caption{The 100 images of the first training run, by group and split.}
+\label{tab:split}
+\small
+\begin{tabular}{lcrrrr}
+\toprule
+Group & Annotator & $n$ & Train & Val & Test \\
+\midrule
+Development & A & 25 & 15 & 5 & 5 \\
+Glossy & A & 21 & 13 & 4 & 4 \\
+Random draw & B & 54 & 32 & 11 & 11 \\
+\midrule
+Total & & 100 & 60 & 20 & 20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_samples.jpg}
+\caption{Sample images from the dataset (linear data, tone mapped for display).}
+\label{fig:samples}
+\end{figure*}
+
+\subsection{Pipeline}
+Figure~\ref{fig:pipeline} shows the pipeline. From each linear image we compute three edge maps offline: geometric edges from monocular depth, material edges from log RGB statistics and the per-pixel ISD, and illumination edges from image steps that are not material edges. The geometric and illumination edges are merged into one smoothness weight map $w$, and the material edges bound the material regions. Both feed the two training losses of a U-Net that predicts log reflectance. Sparse pair annotations evaluate the predictions.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[font=\scriptsize,
+  b/.style={draw, rounded corners=2pt, align=center, minimum width=2.4cm, minimum height=0.8cm, inner sep=2pt},
+  done/.style={b, fill=green!18}, prog/.style={b, fill=orange!22}, plan/.style={b, fill=gray!15},
+  ar/.style={-{Stealth[length=1.6mm]}, thick}]
+\node[done] (img)  at (0,-1.3)  {Linear image};
+\node[done] (da3)  at (3.2,0)   {Depth Anything 3\\+ GeoCalib};
+\node[done] (geo)  at (6.4,0)   {Geometric edges\\(depth, fold, Laplacian)};
+\node[done] (step) at (3.2,-1.3) {Step detector\\(log luminance)};
+\node[done] (ill)  at (6.4,-1.3) {Illumination edges\\(steps $-$ material)};
+\node[done] (isd)  at (3.2,-2.6) {ISD network};
+\node[done] (mat)  at (6.4,-2.6) {Material edges\\(+ sheen release)};
+\node[done] (w)    at (9.8,-0.65) {Smoothness weight\\$w = \min(w_{\mathrm{geom}}, w_{\mathrm{ill}})$};
+\node[prog] (reg)  at (9.8,-2.6) {Material regions};
+\node[prog] (ls)   at (13,-0.65) {Smoothness loss\\$\mathcal{L}_{\mathrm{ill}}$};
+\node[prog] (lm)   at (13,-2.6)  {Material loss\\$\mathcal{L}_{\mathrm{mat}}$};
+\node[plan] (net)  at (16.2,-1.6) {U-Net\\$\log I \rightarrow \rho$};
+\node[prog] (ann)  at (13,-3.9)  {Pair annotations};
+\node[done] (met)  at (16.2,-3.9) {Pair metrics};
+\draw[ar] (img) |- (da3);
+\draw[ar] (img) -- (step);
+\draw[ar] (img) |- (isd);
+\draw[ar] (da3) -- (geo);
+\draw[ar] (step) -- (ill);
+\draw[ar] (isd) -- (mat);
+\draw[ar] (mat) -- (ill);
+\draw[ar] (geo.east) -- ++(0.45,0) |- ([yshift=1.5mm]w.west);
+\draw[ar] (ill.east) -- ++(0.45,0) |- ([yshift=-1.5mm]w.west);
+\draw[ar] (mat) -- (reg);
+\draw[ar] (w) -- (ls);
+\draw[ar] (reg) -- (lm);
+\draw[ar] (ls.east) -- ++(0.4,0) |- ([yshift=1.5mm]net.west);
+\draw[ar] (lm.east) -- ++(0.4,0) |- ([yshift=-1.5mm]net.west);
+\draw[ar] (net) -- (met);
+\draw[ar] (ann) -- (met);
+\end{tikzpicture}}
+\caption{Pipeline. Edge maps, the smoothness weight, and the metrics are computed offline before training. Green: implemented and run on the dataset. Orange: designed or in progress. Gray: planned. The sheen release also uses the geometric edges and the ISD map (Section~\ref{sec:illum}).}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Geometric edges from depth}
+\label{sec:geo}
+\textbf{Depth.} We estimate metric depth with the metric large model of Depth Anything 3 \cite{DA3}. The linear image is converted to 8 bit sRGB with an exposure gain that maps its 99th percentile to 0.9 (gain at most 64) and resized to a long side of 504 pixels ($504 \times 378$). Metric depth is $Z = f D / 300$, where $D$ is the network output and $f$ the focal length at network resolution, estimated per image with GeoCalib \cite{GeoCalib}. All geometric processing runs at network resolution on the disparity $\nu = 1/D$; only the final weight map is upsampled. Apart from the input of the depth network, the image never enters the weight, and since monocular depth does not respond to cast shadows, neither does the weight.
+
+\textbf{Prefiltering.} A sky mask removes sky pixels. The disparity is smoothed with a trilateral filter \cite{Trilateral}, a bilateral filter on the local tangent plane that preserves both steps and creases, giving $\nu_f$. Dense surface normals come from edge-aware weighted plane fits to $\nu_f$.
+
+\textbf{Depth steps.} Candidates are zero crossings of the second directional derivative of $\nu_f$ across the edge ($\sigma = 1.25$ px), normalized by the local disparity, whose two lobes are significant and well formed. The jump across each candidate is measured with two-sided plane fits and must pass a significance test ($z > 3.29$ under an additive noise model) and a relative-jump threshold, with hysteresis along linked contours. The metric step $\Delta Z$ then sets the weight $w_{\mathrm{dep}}$ in Eq.~\ref{eq:geomw}, with $\Delta Z_0 = 0.10$ m: a 10 cm step halves the weight, and sky boundaries reach the floor of 0.05.
+
+\textbf{Folds.} Candidates are ridges of the structure tensor of the normals, tested with two-sided plane fits under a multiplicative noise model and a curvature veto; weaker creases (at least $8^\circ$) are kept when the disparity Laplacian corroborates them. With the turn angle $\Delta\theta$ and $J = \sin(\min(\Delta\theta, \pi/2))$, the weight $w_{\mathrm{fold}}$ uses $J_{\min} = \sin 5^\circ$ and $J_0 = 0.25$, so it falls below 0.5 for turns above about $20^\circ$.
+
+\textbf{Laplacian.} The absolute Laplacian of Gaussian of $\nu_f$ ($\sigma = 1.25$ px), normalized by the local disparity, responds to steps and creases in one map. A scale-ratio veto caps each response by its band-pass counterpart (the Laplacian at $\sigma$ minus that at $4\sigma$), which suppresses broad curvature. A robust noise scale $\hat s$ (the median response divided by 0.6745) sets the threshold $\tau = 3\hat s$ and the softness $\varepsilon = 3\hat s$, and the thresholded response is pooled over a 2 px radius, giving $\bar q$.
+
+\textbf{Fusion.} The three channels are fused by a minimum,
+\begin{equation}\label{eq:geomw}
+\begin{aligned}
+w_{\mathrm{dep}} &= \max\big(0.05,\ \Delta Z_0/(\Delta Z + \Delta Z_0)\big),\\
+w_{\mathrm{fold}} &= \max\big(0.05,\ J_0/(\max(J - J_{\min}, 0) + J_0)\big),\\
+w_{\mathrm{lap}} &= \max\big(0.05,\ \varepsilon/(\bar q + \varepsilon)\big),\\
+w_{\mathrm{geom}} &= \min(w_{\mathrm{dep}},\ w_{\mathrm{fold}},\ w_{\mathrm{lap}}),
+\end{aligned}
+\end{equation}
+where each channel is 1 away from its detections. The fused map is upsampled bilinearly to full resolution and clipped to $[0.05, 1]$. It is a smoothness weight, not an edge probability: 1 keeps full smoothness and 0.05 relaxes it most. Where a binary geometric edge is needed (Sections~\ref{sec:illum} and \ref{sec:annot}), we use $w_{\mathrm{geom}} < 0.5$.
+
+\subsection{ISD maps and material edges}
+\label{sec:isd}
+\textbf{ISD maps.} We use the ViT-12 model of Maxwell et~al.~\cite{MaxwellISD} trained on linear RGB, the best model in that work (mean local angular error $1.62^\circ$). It receives the linear image scaled to $[0, 1]$ and resized to $512 \times 512$; its output is resized back to full resolution and renormalized to a unit vector $\mathbf{u}(x)$ per pixel with positive component sum. Running the network at full resolution instead changed the per-image median ISD direction by at most $0.86^\circ$, so we keep the resized maps.
+
+\textbf{Material edges.} A shadow moves a pixel's log RGB value along the ISD (Eq.~\ref{eq:isd}), so a material boundary is a change perpendicular to it, that is, a difference in log chromaticity \cite{BIDR08, MaxwellMa}. At every pixel and for 8 orientations, the detector compares the two halves of an oriented disk in log RGB, using their noise-weighted means $\mathbf{m}_L, \mathbf{m}_R$ and their in-plane scatters $T_L, T_R$ (the trace of each half's covariance with the ISD component removed, minus sensor noise). With $\Delta\mathbf{m} = \mathbf{m}_L - \mathbf{m}_R$, $d_\parallel = \mathbf{u}^\top \Delta\mathbf{m}$ and $d_\perp = (\|\Delta\mathbf{m}\|^2 - d_\parallel^2)^{1/2}$,
+\begin{equation}\label{eq:matdist}
+\begin{aligned}
+D_\mu &= \frac{\max(0,\ d_\perp - \alpha |d_\parallel|)}{\sqrt{\sigma_0^2 + (T_L + T_R)/4}},\\
+D_{\mathrm{tex}} &= \frac{1}{2}\left|\log \frac{T_L/2 + \sigma_0^2}{T_R/2 + \sigma_0^2}\right|,
+\end{aligned}
+\end{equation}
+and the boundary strength is $D = (D_\mu^2 + D_{\mathrm{tex}}^2)^{1/2}$, maximized over orientation, with $\alpha = 0.06$ and $\sigma_0 = 0.03$. The term $\alpha|d_\parallel|$ absorbs small ISD errors, $D_\mu$ measures a chromaticity change relative to the local texture, and $D_{\mathrm{tex}}$ a change in texture strength alone. Edges are extracted at two scales: a coarse pass at half resolution (disk radius 6) with non-maximum suppression and hysteresis thresholds 2 and 4 defines a support region, and a fine pass (radius 4) at threshold 2 keeps the precisely localized edges inside it. Pieces shorter than 10 px are dropped. In the default configuration, the coarse support is waived where the fine strength reaches 8, twice the high threshold, which recovers short but strong boundaries. The result is a thin edge map $E_{\mathrm{mat}}$.
+
+\subsection{Illumination edges}
+\label{sec:illum}
+A direct detector would label an edge as an illumination edge when its color change is aligned with the ISD. We instead obtain illumination edges by set difference: a detector tuned for recall finds all significant image steps, and the material edges are removed from them. Geometric edges are not removed, since geometric and illumination weights are merged by a minimum anyway (Section~\ref{sec:weights}).
+
+\textbf{Step detector.} The detector works on log luminance (Rec.~709 weights), so a step is measured as a brightness ratio; pixels with any channel at or above 98\% of the maximum are invalid. At scales $\sigma \in \{2, 4, 8, 16\}$ px, Canny edges \cite{Canny86} are found with absolute thresholds proportional to $\log 1.25$ and $\log 1.5$ and scaled with $\sigma$. Each candidate is kept only if the smoothed log luminance at distance $3\max(\sigma, 4)$ on either side along the edge normal differs by at least $\log 1.4$. Scales are merged from fine to coarse: a coarser pixel is added only if it lies more than $\sigma$ from every pixel already kept. The detector therefore marks steps of at least 40\% in brightness, whatever their absolute level, giving the raw step map $E_{\mathrm{step}}$.
+
+\textbf{Subtraction.} The illumination edges are the steps away from material edges,
+\begin{equation}\label{eq:illum}
+E_{\mathrm{ill}} = \{x \in E_{\mathrm{step}} : \operatorname{dist}(x, E_{\mathrm{mat}}) > 2\ \text{px}\},
+\end{equation}
+with the Euclidean distance.
+
+\textbf{Sheen release.} On glossy or sheened surfaces, a thin neutral surface reflection adds roughly the same offset $S$ to every channel. This tilts the log color step of a shadow away from the ISD, so the material detector fires on the shadow and Eq.~\ref{eq:illum} removes it. Before the subtraction, we therefore test the material-edge pixels within 2 px of a raw step for this case. Pixels are grouped into surfaces: connected regions with $w_{\mathrm{geom}} \ge 0.5$, split further by the chromaticity of their lit side. For each surface, a single offset $S \ge 0$, bounded by a low percentile of the darker side's values, is found by grid search to minimize the mean material distance after the correction
+\begin{equation}
+\Delta\mathbf{m}(S) = \Delta\mathbf{m} + \log\frac{\mathbf{A} - S}{\mathbf{B} - S} - \log\frac{\mathbf{A}}{\mathbf{B}},
+\end{equation}
+where $\mathbf{A}$ and $\mathbf{B}$ are the linear values of the two sides. A pixel is released from $E_{\mathrm{mat}}$, and so kept as an illumination edge, if $S > 0$, its corrected distance falls below 2, and the corrected step points along the ISD (cosine at least 0.5). % VERIFY: that the cosine test (glossy_h35sb.py, release_sb) is against the ISD.
+Material pieces shorter than 10 px are then dropped.
+
+\textbf{Status.} The combination of the step detector, the default material edges and the sheen release is our working default, chosen by judgment after visual review. It did not pass a blind confirmation test, so we keep the plain subtraction (raw steps minus the base material edges, without the waiver of Section~\ref{sec:isd} or the sheen release) as the validated reference, and Section~4 reports both. We also built two direct detectors that classify edges by their alignment with the ISD; both were tuned on synthetic data only, and neither was chosen.
+
+\textbf{Explored, not adopted.}\label{sec:ratio} Under Eq.~\ref{formation}, if $L$ is locally constant, then $\nabla^2 I \approx L\,\nabla^2 R$, so the ratio $I/|\nabla^2 I| \approx R/|\nabla^2 R|$ cancels illumination everywhere except at the shadow edge itself. On a paver scene, this ratio reduced the lit to shadow contrast across a shadow outline from $7.6\times$ to $1.1\times$, but it is noisy in flat regions and keeps a thin response at the shadow edge, so the current pipeline does not use it.
+
+\subsection{Smoothness weights}
+\label{sec:weights}
+The illumination edges are turned into a soft weight with a flat core and Gaussian flanks. With $d(x)$ the Euclidean distance to the nearest pixel of $E_{\mathrm{ill}}$,
+\begin{equation}\label{eq:willum}
+s = \begin{cases} \exp\big(-\max(d - r_0, 0)^2 / (2\sigma_w^2)\big), & d \le r_0 + 3\sigma_w,\\ 0, & \text{otherwise,}\end{cases}
+\end{equation}
+and $w_{\mathrm{ill}} = 1 - 0.95\,s$, with $r_0 = 2$ px and $\sigma_w = 1$ px, and $w_{\mathrm{ill}} \equiv 1$ in an image without illumination edges. The width $(r_0, \sigma_w)$ is a hyperparameter of the smoothness loss. The unified weight
+\begin{equation}\label{eq:wunion}
+w = \operatorname{clip}\big(\min(w_{\mathrm{geom}}, w_{\mathrm{ill}}),\ 0.05,\ 1\big)
+\end{equation}
+relaxes smoothness at geometric and illumination edges alike. Material edges are deliberately not relaxed, because illumination does not change across them.
+
+\subsection{Losses}
+\label{sec:losses}
+Training uses two losses. The smoothness loss keeps $\ell$ smooth except where $w$ relaxes it; the material loss makes $\rho$ constant within each material region, so that shadows inside a material move into $\ell$. Both use the Charbonnier penalty \cite{Charbonnier94} $\psi_\delta(s) = \sqrt{s^2 + \delta^2} - \delta$ and the channel norm $\|\mathbf{v}\|^2 = \frac{1}{3}\sum_c v_c^2$, and the objective is
+\begin{equation}\label{eq:total}
+\mathcal{L} = \mathcal{L}_{\mathrm{ill}} + \lambda_m\,\mathcal{L}_{\mathrm{mat}}, \qquad \lambda_m = 0.1.
+\end{equation}
+
+\textbf{Illumination smoothness.} With forward differences,
+\begin{equation}\label{eq:grad}
+\|\nabla\ell(p)\|^2 = \frac{1}{3}\sum_c \Big[\big(\partial_x \ell_c(p)\big)^2 + \big(\partial_y \ell_c(p)\big)^2\Big],
+\end{equation}
+where $\partial_x \ell_c(p) = \ell_c(p + \hat{x}) - \ell_c(p)$ and likewise for $y$.
+The stencil weight $\tilde w(p) = \min\{w(p), w(p + \hat x), w(p + \hat y)\}$ follows the same minimum rule as Eq.~\ref{eq:wunion}, and it is shaped by the remap
+\begin{equation}\label{eq:remap}
+\varphi_\eta(w) = 0.05 + 0.95\left(\frac{w - 0.05}{0.95}\right)^{\eta}, \qquad \eta \in \{0.5, 1, 2\},
+\end{equation}
+which moves the knee of the weight and keeps its floor at 0.05; a plain power $w^\eta$ would also move the floor ($0.05^2 = 0.0025$, $0.05^{0.5} \approx 0.22$). The loss is
+\begin{equation}\label{eq:lill}
+\mathcal{L}_{\mathrm{ill}} = \frac{1}{|V|}\sum_{p \in V} \varphi_\eta\big(\tilde w(p)\big)\,\psi_\delta\big(\|\nabla\ell(p)\|\big),
+\end{equation}
+where $V$ is the set of stencils whose three pixels are valid, and $\delta = 0.03$ log units per pixel (swept over $\{0.01, 0.03, 0.1\}$). Working in log units makes the loss scale invariant: a shadow that halves the light costs the same in a bright or a dark part of the image, whereas gradients of linear $L$ would let sunlit areas dominate and leave shadow interiors almost unconstrained. $\psi_\delta$ is quadratic below $\delta$, where smooth shading and noise live, and linear above it, where shadow steps live. A quadratic penalty would make a step cheaper when spread over many pixels, which blurs $\ell$ and prints a halo into $\rho$. A variant, not used in the first run, relaxes only the component of $\nabla\ell$ along the ISD by $w$ and penalizes the off-ISD component everywhere, which keeps chromatic material changes inside broad geometric bands out of $\ell$.
+
+\textbf{Material regions.} We dilate $E_{\mathrm{mat}}$ (after the sheen release) by 1 px to close small gaps and take the 4-connected components of the remaining valid pixels with at least 64 pixels as regions $\Omega_k$; edge pixels and smaller components stay unlabeled. Geometric and illumination edges are not cut in, because a region must hold both the lit and the shadowed part of a material, and both faces of a fold. The share of the image taken by the largest region is checked to detect leaks.
+
+\textbf{Material anchor.} Within one region, the lit pixels sit at the top of the reflectance distribution, so a high quantile estimates the lit level. Per region and channel, the anchor is
+\begin{equation}\label{eq:anchor}
+t_{k,c} = \operatorname{sg}\Big[Q_{0.95}\big(\{\rho_c(p) : p \in \Omega_k\}\big)\Big],
+\end{equation}
+where $\operatorname{sg}$ stops the gradient and the quantile is taken by nearest rank, and the loss is
+\begin{equation}\label{eq:lmat}
+\mathcal{L}_{\mathrm{mat}} = \frac{1}{|M|}\sum_{p \in M} \psi_{\delta_m}\big(\|\rho(p) - t_{k(p)}\|\big),
+\end{equation}
+over the set $M$ of labeled valid pixels, with $\delta_m = 0.02$. Darker pixels of a material are pulled up to the anchor, and their darkness reappears in $\ell$. The quantile, rather than the maximum, ignores highlights and noise. The stop-gradient is required: without it, the loss would drag the anchor pixels themselves down and the anchor would collapse. Per-channel quantiles are consistent because a shadow lowers every channel (the components of the ISD are positive). Pixels, not regions, are weighted equally, so small fragments cannot dominate. The anchor is computed from the prediction $\rho$ rather than from $\log I$: an anchor on the image would set $L = 1$ on the lit part of every region, including materials that lie entirely in shadow, whereas an anchor on $\rho$ only enforces uniformity within a region and leaves the levels between regions to the smoothness loss.
+
+\textbf{Balance between the losses.} Consider a darkening of depth $s$ (well above $\delta$ and $\delta_m$), area $A$, and perimeter $P$ inside one region. Put in $\ell$, it costs about $\omega P s$ in $\mathcal{L}_{\mathrm{ill}}$, where $\omega$ is the shaped weight on its outline; put in $\rho$, it costs about $\lambda_m A s$ in $\mathcal{L}_{\mathrm{mat}}$. The depth cancels, so the darkening goes to $\ell$ exactly when $\lambda_m A > \omega P$. For a disk of diameter $D$ this reads $D > D^{*} \approx 4.5\,\omega/\lambda_m$; the continuum value of the factor is 4, and 4.5 is measured on the forward-difference stencil of Eq.~\ref{eq:lill}. At $\lambda_m = 0.1$, $D^{*} \approx 45$ px where an edge is missed ($\omega = 1$) and $\approx 2.3$ px at the relaxation floor ($\omega = 0.05$). Smaller dark structures, such as fine texture, stay in $\rho$. In effect, $\lambda_m$ sets a size scale and the weights decide the rest.
+
+\textbf{Known weaknesses.} Shadow steps that coincide with a material edge are removed from $E_{\mathrm{ill}}$ by construction, so $w = 1$ there unless geometry relaxes it, and the smoothness loss forces them into $\rho$. A gap in $E_{\mathrm{mat}}$ merges two materials into one region and pulls the darker one up; the closing and the leak check limit this. A third loss on annotated lit and shadowed pairs is planned but is not part of the first run.
+
+\subsection{Network and training}
+\label{sec:net}
+\emph{Planned.} We will first train a U-Net \cite{UNet} that maps the log image to three channel log reflectance at full resolution. Its input is $\log I / \log(2^{16} - 1)$, the normalization of \cite{MaxwellISD}. Both losses are invariant to a per-channel offset of $\rho$, so a random global shift of the log image needs no change to the weight maps or regions and serves as a free exposure augmentation; we also flip images horizontally, together with their weight maps and region labels. We train on full images rather than crops, because a crop can exclude the lit part of a region and anchor the region to its shadow level. Since image sizes differ (Section~\ref{sec:data}), each batch holds one image, padded by reflection to a multiple of the network's downsampling factor, and padded and invalid pixels are excluded from both losses. The first runs use $\lambda_m = 0.1$, $\delta = 0.03$, $\delta_m = 0.02$, $q = 0.95$, and the three remap exponents $\eta \in \{0.5, 1, 2\}$; depth, width, and optimizer are not yet fixed. Models are selected on the validation pair metrics of Section~\ref{sec:annot}.
+
+\subsection{Evaluation with pair annotations}
+\label{sec:annot}
+There is no ground truth illumination for real images, but an annotator can judge, for two nearby patches, whether they share a material and whether they share the same light. We evaluate with sparse pair annotations made with a custom tool for linear TIFFs, which extends our earlier point annotation protocol.
+
+\textbf{Pair types.} Table~\ref{tab:pairs} lists the five pair types. Each type fixes which factor must stay flat between its two patches. Lit--lit and shadow--shadow pairs are both of type s; s pairs are either seeded at random or targeted at likely failures.
+
+\begin{table}[t]
+\caption{Pair types. Near pairs (i, m, b) cross exactly one boundary; d pairs are at least 150 px apart. The last column is the factor that must not change between the two patches.}
+\label{tab:pairs}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Type & Crosses & Material & Light & Flat \\
+\midrule
+i & illumination edge & same & different & $\rho$ \\
+m & material edge & different & same & $\ell$ \\
+b & edge of both kinds & different & different & -- \\
+s & no edge & same & same & $\rho$ \\
+d & any (distant) & labeled & labeled & $\rho$ or $\ell$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Placement.} Patches are $9 \times 9$ px squares with at least 70\% valid pixels. Near pairs (i, m, b) cross exactly one boundary, and their patches do not touch it; m and s pairs must not cross a depth step or fold; patches avoid fine patterns, specular highlights, and saturated or near-black areas. An i pair has one end fully lit and the other fully in shadow, away from the penumbra. Near pairs span at most about 80 px, and d pairs at least 150 px, at least half of them the same material in different light. A d pair constrains $\rho$ if its material is labeled the same and $\ell$ if its light is. Random s pairs start from a seeded uniform draw over valid pixels, which the annotator accepts, nudges by up to 10 px, or rejects with a reason; the partner is placed 20 to 80 px away. Per image, we aim for about 33 i, 33 m, and 3 b pairs, and 12 to 15 each of random s and d pairs.
+
+\textbf{Annotators.} Two annotators work on disjoint images: the first author on the 46 development and glossy images, whose pairs were made with an earlier version of the tool and converted, and the second author on the 54 randomly drawn images. % VERIFY: that the teammate annotating the random draw is the second author.
+A small set of images will be annotated by both to measure agreement.
+
+\textbf{Pair metrics.} The value of a patch is the per-channel median over its valid pixels, and for $X \in \{\rho, \ell, \log I\}$, $\Delta X$ is the difference between the two patch values. Besides this endpoint difference, the excursion $H_X$ is the largest distance between the smoothed profile of $X$ along the segment between the patches and the straight line joining the two patch values; it catches halos and overshoot between the patches even when the endpoints agree. Each pair is judged on its flat factor: the endpoint error is $E = \|\Delta\rho\|$ with excursion $H_\rho$ for i and s pairs, $E = \|\Delta\ell\|$ with $H_\ell$ for m pairs, and the endpoint error alone for d pairs. A pair passes if $E \le \tau$ and $H \le \tau$, with $\tau = 0.10$ log units (also reported at 0.05 and 0.20). For pairs whose $\rho$ must stay flat, the bounds widen to $E \le \max(\tau, 2.5\,\mathrm{se})$ and $H_\rho \le \max(\tau, H_{\log I})$, where se is a robust standard error of $\log I$ over the two patches, so that texture is not counted as error. Pairs are excluded if they are invalid, marked unsure, dominated by sensor noise, or, for i and m, of low contrast ($\|\Delta \log I\| \le \tau$). b pairs are diagnostic only: both factors should change by more than $\tau$.
+
+The headline metrics are error rates, the fraction of eligible pairs of a type that fail, pooled over the pairs of a split: Split $= (\mathrm{ER}_i + \mathrm{ER}_m)/2$, which weights the two ways a split can fail equally; Leak $= \mathrm{ER}_s$ on random s pairs, which measures spurious structure inside uniform areas; and Long-range $= \mathrm{ER}_d$ on same-material d pairs. Their mean is never reported alone. Continuous companions are the leaked fraction $E/\|\Delta\log I\|$ for i and m pairs and the mean and median of $E$ and $H$ per type. Failing i and m pairs are binned by the split fraction $\alpha = (\Delta\ell \cdot \Delta\log I)/(\Delta\log I \cdot \Delta\log I)$ into reversed, full leak, partial, and overshoot. Metrics are reported per split and never pooled across splits, with 95\% confidence intervals from a bootstrap over images; the test split is used only for the final evaluation. The same pairs also score the edge maps (Section~4): an i pair should cross an illumination edge, and an m pair should not.
+
+\textbf{Diagnostics and baselines.} Dense diagnostics, never used as headline metrics, are the mean $\|\nabla\ell\|$ where $w \ge 0.9$, the share of the image gradient taken by $\rho$ on illumination-edge pixels, and the share taken by $\ell$ on material-edge pixels away from geometric and illumination edges. Three reference decompositions bound the metrics: everything in reflectance ($\rho = \log I$), everything in illumination ($\rho = 0$), and a blurred illumination ($\ell = G_8 * \log I$). We will also compare against Retinex \cite{Zhang2011Retinex}.
+
+\section{Results}
+\label{sec:results}
+No network has been trained yet. This section therefore reports the state of the evaluation data, reference values of the pair metrics, and the accuracy and failure modes of the edge detectors that define the losses. All numbers use a frozen snapshot of the annotations taken on 20 November 2026 and are computed on the training and validation splits only; the test split was never loaded.
+
+\subsection{Annotation status}
+\label{sec:res-annot}
+Table~\ref{tab:annot} lists the pairs annotated so far. All 5,987 pairs lie on the 46 development and glossy images and were placed by the first annotator: about 130 per image, 98 per development image and 169 per glossy image. The 54 randomly drawn images are assigned to the second annotator and had no pairs at the time of the snapshot, so each split currently holds only development and glossy images: 28 of the 60 training images, 9 of the 20 validation images, and 9 of the 20 test images. About 2\% of the annotated pairs (69 in training, 32 in validation) are excluded as invalid, unsure, dominated by noise, or of low contrast, almost all of them m pairs. No image has yet been annotated by both annotators, so inter-annotator agreement is not yet available; the tool's blind relabeling mode will be used on the overlap set.
+
+\begin{table}[t]
+\caption{Annotated and eligible pairs per split (snapshot of 20 Nov 2026). Eligible pairs pass the exclusions of Section~\ref{sec:annot}. The s column counts random s pairs; no targeted s pairs exist yet. One validation d pair with an unsure label is eligible but not scored. Test eligibility is not computed, because it requires loading the test images.}
+\label{tab:annot}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+Split & & i & m & b & s & d & Total \\
+\midrule
+Train & annotated & 1280 & 1452 & 242 & 264 & 154 & 3392 \\
+      & eligible  & 1278 & 1386 & 241 & 264 & 154 & 3323 \\
+Val   & annotated & 655 & 411 & 70 & 134 & 126 & 1396 \\
+      & eligible  & 655 & 380 & 70 & 134 & 125 & 1364 \\
+Test  & annotated & 377 & 446 & 78 & 177 & 121 & 1199 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Reference values of the pair metrics}
+\label{sec:res-baselines}
+Table~\ref{tab:baselines} scores the three reference decompositions of Section~\ref{sec:annot} with the headline rule ($\tau = 0.10$, widened pass). Each trivial decomposition fails one side of the split completely. Putting everything in reflectance ($\rho = \log I$) fails 99.8\% of i pairs and no m pairs; putting everything in illumination ($\rho = 0$) does the reverse. Both therefore score $\mathrm{Split} \approx 0.50$, which is the value a trained network must improve on. The blurred illumination ($\ell = G_8 * \log I$) does worse than either (0.95 in training, 0.91 in validation), because the blur spreads each step across both factors: on average a third to two fifths of an i-pair step stays in $\rho$, and about two thirds of an m-pair step moves into $\ell$.
+
+The other two metrics show how much of the uniform-material pairs a correct decomposition must explain as illumination. Putting everything in reflectance fails 36\% of the random s pairs and 87\% to 90\% of the same-material d pairs, about half of which are by design in different light. Putting everything in illumination passes both trivially, because a constant $\rho$ never changes; this is why Leak and Long-range are read together with Split and their mean is never reported alone. A Retinex baseline \cite{Zhang2011Retinex} is not yet implemented: a detector-based variant with Poisson reintegration is queued.
+
+\begin{table*}[t]
+\caption{Pair metrics of the reference decompositions ($\tau = 0.10$, widened pass), with 95\% confidence intervals from an image bootstrap (2000 resamples). All $\rho$: $\rho = \log I$; all $\ell$: $\rho = 0$; blur $\ell$: $\ell = G_8 * \log I$. ER is the error rate of a pair type and leaked is the mean leaked fraction. Eligible pairs: train i 1278, m 1386, random s 264, same-material d 153; validation 655, 380, 134, 124.}
+\label{tab:baselines}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccccccc}
+\toprule
+Set & Method & Split & ER$_i$ & ER$_m$ & Leak & Long-range & leaked$_i$ & leaked$_m$ \\
+\midrule
+Train & all $\rho$ & 0.499 [0.498, 0.500] & 0.998 & 0.000 & 0.356 [0.253, 0.463] & 0.869 [0.795, 0.925] & 1.000 & 0.000 \\
+      & all $\ell$ & 0.500 [0.500, 0.500] & 0.000 & 1.000 & 0.000 [0.000, 0.000] & 0.000 [0.000, 0.000] & 0.000 & 1.000 \\
+      & blur $\ell$ & 0.947 [0.929, 0.964] & 0.966 & 0.929 & 0.375 [0.271, 0.488] & 0.464 [0.353, 0.558] & 0.336 & 0.679 \\
+\midrule
+Val   & all $\rho$ & 0.499 [0.497, 0.500] & 0.998 & 0.000 & 0.358 [0.272, 0.465] & 0.895 [0.823, 0.952] & 1.000 & 0.000 \\
+      & all $\ell$ & 0.500 [0.500, 0.500] & 0.000 & 1.000 & 0.000 [0.000, 0.000] & 0.000 [0.000, 0.000] & 0.000 & 1.000 \\
+      & blur $\ell$ & 0.909 [0.871, 0.965] & 0.973 & 0.845 & 0.381 [0.267, 0.492] & 0.468 [0.373, 0.585] & 0.430 & 0.623 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Edge detectors on annotated pairs}
+\label{sec:res-detectors}
+\textbf{Scoring rule.} We score the edge maps with our frozen pair scorer. A pair counts as relaxed if any pixel of a detection mask lies within 1 px of the segment joining the two patch centers, patches included; weight maps are binarized at $w < 0.5$, and pairs with a patch on the sky are dropped. The relaxed rate is the recall on i and b pairs, the confusion rate on m pairs, and the false-relaxation rate on random s pairs. A secondary rule counts a pair as relaxed if the minimum of $w$ along the segment is below 0.5.
+
+\textbf{Default versus reference.} On the nine original development images that lie in the training and validation splits (670 pairs), the validated reference (raw steps minus the base material edges) misses 28 i and b pairs and wrongly relaxes 141 m pairs. The working default misses 30 and wrongly relaxes 132. It fixes 10 m pairs, half of them where the material evidence existed but was gated by the coarse pass, which is the case the waiver of Section~\ref{sec:isd} targets, and it breaks 3 pairs (2 i, 1 m). Its largest gain during development, 35 i pairs on a glossy wall recovered by the sheen release, lies on an image that now belongs to the test split and is not counted here. On the training and validation data, the default is therefore not better than the reference.
+
+\textbf{Blind confirmation of the sheen release.} Before the split was drawn, we tested the sheen release against the default material edges without it on 9 glossy images, with pair labels frozen blind and criteria declared in advance as descriptive checks, not as a powered test. The release recovered 1 of 13 missed i and b pairs, for an efficacy of 0.086 (95\% CI 0.000 to 0.199) against the required 0.23. It newly confused 2 m pairs, and 22.5\% of the pixels it released lay on metal, in 4 of 5 separate metal-check images. Only the combined check, which trades recall gains against new confusions, passed. The confirmation therefore failed as declared. We keep the combination as a working default by judgment, not as a validated choice, and since these 9 images now belong to the dataset, no confirmation set remains.
+
+\textbf{Pending.} Rates for every detector on all annotated training and validation pairs, with image-bootstrap confidence intervals, edge-map coverage statistics, a side comparison with the two direct detectors on the original development images, and a qualitative panel of the edge maps are computed by scripts that have not yet been run on the full set of maps. They will replace the comparison above, which covers only the original development images.
+% TODO (results_facts.md item 3b): main detector table here, train and val separately, 95% image-bootstrap CIs.
+%   Rows: w_geom alone; E_ill reference (step - material); E_ill default; unified w (reference); unified w (default).
+%   Columns: i recall, b recall, m confusion, s false relaxation; by group (dev / glossy). Secondary rule (segmin) in a footnote.
+% TODO: side table on the 9 dev_v2 train/val images: reference, default, Phase 4, variant C.
+% TODO (item 2): coverage, fraction of valid pixels with w_geom < 0.5, w_ill < 0.5, w < 0.5 (median and range per image).
+% TODO (figure a): full-width edge panel, taiwei_cui_075 (train) and taiwei_cui_070 (val): image | w_geom | E_mat | E_step | E_ill | w.
+
+\subsection{Failure modes of the default detector}
+\label{sec:res-failures}
+Table~\ref{tab:failures} groups the 162 failures of the default detector on the same nine development images, and Figure~\ref{fig:gallery} shows one example per group. Wrong relaxation at material edges dominates: 132 of the failures are m pairs, and every one of them is a material edge that the step detector found and the material detector did not remove. The largest named groups are dark lines along narrow geometric seams (33), across which illumination is smooth, and material boundaries that differ only in lightness (26), which a chromaticity-based detector cannot see by design. In 19 more, the material detector had evidence for the edge but gated it, displaced it, or rejected it as below its scale. Recall failures are fewer (30). Twelve of them are thin shadows, which we currently defer, and only one is a glossy surface on these images. The remaining 71 failures are spread over a dozen smaller classes, including 9 shadow edges that coincide with a material edge and are therefore removed by the subtraction (Section~\ref{sec:losses}), 7 unclassified pairs, and the 3 pairs newly broken by the default. % VERIFY: the coincident-edge reading of class R-COINC against illumination_edge/walkthrough/TAXONOMY.md.
+
+The classes were assigned during a review of the validated reference; failures shared by the default keep their class, and the 3 new ones are unclassified. The default has not yet been reviewed on the glossy images, so this analysis covers the original development images only.
+
+\begin{table}[t]
+\caption{Failures of the default detector on the nine original development images in the training and validation splits (670 pairs), by failure group.}
+\label{tab:failures}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrr}
+\toprule
+Group & i/b missed & m confused & Total \\
+\midrule
+Thin shadows & 12 & 0 & 12 \\
+Glossy surface & 1 & 0 & 1 \\
+Lightness-only boundary & 0 & 26 & 26 \\
+Gated material evidence & 0 & 19 & 19 \\
+Narrow seam & 0 & 33 & 33 \\
+Other & 17 & 54 & 71 \\
+\midrule
+Total & 30 & 132 & 162 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_failure_gallery.pdf}
+\caption{Failure gallery: one crop per failure group on development images in the training and validation splits, with the failing pair drawn on it (linear data, tone mapped for display).}
+% VERIFY: caption against the figure produced by reports/section4/make_figures.py gallery.
+\label{fig:gallery}
+\end{figure}
+
+\section{Discussion}
+The results so far support the geometry part of our main idea. Geometry edges from monocular depth, both thresholded boundaries and the depth second derivative, respond to occlusions and creases but not to cast shadows, so they can mark where illumination may change because of geometry without confusing such changes with shadows. The image second derivative ratio offers a complementary, cheap way to suppress shadows, although it keeps a thin response at the shadow edge itself.
+
+Several questions remain open, and we are seeking feedback on them: (1) whether small creases such as siding board steps should count as orientation changes; (2) whether the thresholds $0.05$ and $30^\circ$ are reasonable or should adapt per image, given the hundredfold variation in depth edge strength; (3) whether the depth second derivative should be a network input or a loss constraint; and (4) whether more annotations or material clustering should come first.
+
+\section{Current Status and Plan}
+Depth maps are on schedule, and ISD maps are in progress. We plan to upgrade algorithms to more accurately characterize the depth and surface-normal edges, respectively. Since the ultimate goal of depth networks is to geometrically inform the weight of the smoothness loss at the depth and surface-normal edges, we plan to derive a weight map for each image in the dataset where the weight is reduced at depth edges(zero-crossing right on the edge with spikes in the second-order derivative of inverse depth with the sign order $+ \rightarrow - $ on the two flanks nearby) and surface-normal edges(small absolute cosine product of the normal vectors on the two adjacent surfaces). The exploration of DINO \cite{DINOv2} and SAM \cite{SAM} features and the log chromaticity baseline are behind schedule; in their place we added geometry edges, the second derivative ratio, and ground truth annotation. These items move one to two weeks, while training keeps its original end date. Table~\ref{tab:plan} shows the updated plan.
+
+\begin{table}[t]
+\caption{Updated plan.}
+\label{tab:plan}
+\begin{tabular}{lp{5.6cm}}
+\toprule
+Weeks & Tasks \\
+\midrule
+W4 & Finish ISD maps; DINO and SAM features; log chromaticity baseline; annotations to 20 images \\
+W5 & Material clustering scored with annotations; edge loss using ISD and geometry edges; finish 50 images \\
+W6 & Network architecture; material loss \\
+W7 to W9 & Train the $L$ map generator; ablations on depth, ISD, clusters, and the ratio image \\
+W9 to W10 & Evaluation against baselines \cite{Zhang2011Retinex}; final report \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\begin{thebibliography}{16}
+
+\bibitem[Canny(1986)]{Canny86}
+John Canny. 1986.
+\newblock A Computational Approach to Edge Detection.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence} 8, 6 (1986), 679--698.
+
+\bibitem[Careaga and Aksoy(2024)]{careagaColorful}
+Chris Careaga and Ya{\u{g}}{\i}z Aksoy. 2024.
+\newblock Colorful Diffuse Intrinsic Image Decomposition in the Wild.
+\newblock \emph{ACM Transactions on Graphics} 43, 6, Article 178 (2024), 12 pages.
+
+\bibitem[Charbonnier et~al.(1994)]{Charbonnier94}
+Pierre Charbonnier, Laure Blanc-F{\'e}raud, Gilles Aubert, and Michel Barlaud. 1994.
+\newblock Two Deterministic Half-Quadratic Regularization Algorithms for Computed Imaging.
+\newblock In \emph{Proceedings of the IEEE International Conference on Image Processing (ICIP)}, Vol.~2. 168--172.
+
+\bibitem[Choudhury and Tumblin(2003)]{Trilateral}
+Prasun Choudhury and Jack Tumblin. 2003.
+\newblock The Trilateral Filter for High Contrast Images and Meshes.
+\newblock In \emph{Eurographics Workshop on Rendering (EGSR)}. 186--196.
+
+\bibitem[Garces et~al.(2022)]{Garces}
+Elena Garces, Carlos Rodriguez-Pardo, Dan Casas, and Jorge Lopez-Moreno. 2022.
+\newblock A Survey on Intrinsic Images: Delving Deep into Lambert and Beyond.
+\newblock \emph{International Journal of Computer Vision} 130 (2022), 836--868.
+\newblock doi:10.48550/arXiv.2112.03842
+
+\bibitem[Kirillov et~al.(2023)]{SAM}
+Alexander Kirillov et~al. 2023.
+\newblock Segment Anything.
+\newblock In \emph{IEEE/CVF International Conference on Computer Vision (ICCV)}.
+
+\bibitem[Lin et~al.(2026)]{DA3}
+Haotong Lin, Sili Chen, Jun Hao Liew, Donny Y. Chen, Zhenyu Li, Yang Zhao, Sida Peng, Hengkai Guo, Xiaowei Zhou, Guang Shi, Jiashi Feng, and Bingyi Kang. 2026.
+\newblock Depth Anything 3: Recovering the Visual Space from Any Views.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}.
+
+\bibitem[Maxwell et~al.(2018)]{Lightbrush}
+Bruce A. Maxwell et~al. 2018.
+\newblock Lightbrush: Intrinsic Image Generation and Editing.
+\newblock Unpublished manuscript.
+
+\bibitem[Maxwell et~al.(2026)]{MaxwellISD}
+Bruce A. Maxwell et~al. 2026.
+\newblock Illumination Spectral Ratio Prediction.
+\newblock Manuscript under review at WACV 2027.
+
+\bibitem[Maxwell et~al.(2008)]{BIDR08}
+Bruce A. Maxwell, Richard M. Friedhoff, and Casey A. Smith. 2008.
+\newblock A Bi-Illuminant Dichromatic Reflection Model for Understanding Images.
+\newblock In \emph{2008 IEEE Conference on Computer Vision and Pattern Recognition}. 1--8.
+
+\bibitem[Maxwell and Ma(2026)]{MaxwellMa}
+Bruce A. Maxwell and Yifei Ma. 2026.
+\newblock Log Chromaticity Map Generation.
+\newblock Unpublished manuscript.
+
+\bibitem[Oquab et~al.(2024)]{DINOv2}
+Maxime Oquab et~al. 2024.
+\newblock DINOv2: Learning Robust Visual Features without Supervision.
+\newblock \emph{Transactions on Machine Learning Research} (2024).
+
+\bibitem[Ronneberger et~al.(2015)]{UNet}
+Olaf Ronneberger, Philipp Fischer, and Thomas Brox. 2015.
+\newblock U-Net: Convolutional Networks for Biomedical Image Segmentation.
+\newblock In \emph{Medical Image Computing and Computer-Assisted Intervention (MICCAI)}. 234--241.
+
+\bibitem[Shafer(1985)]{Shafer85}
+Steven A. Shafer. 1985.
+\newblock Using Color to Separate Reflection Components.
+\newblock \emph{Color Research \& Application} 10, 4 (1985), 210--218.
+
+\bibitem[Veicht et~al.(2024)]{GeoCalib}
+Alexander Veicht, Paul-Edouard Sarlin, Philipp Lindenberger, and Marc Pollefeys. 2024.
+\newblock GeoCalib: Learning Single-image Calibration with Geometric Optimization.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}.
+
+\bibitem[Zhang et~al.(2011)]{Zhang2011Retinex}
+Wen-Chao Zhang, Xiang-Jing An, and Sheng-Dong Pan. 2011.
+\newblock An Improved Recursive Retinex for Rendering High Dynamic Range Photographs.
+\newblock In \emph{International Conference on Wavelet Analysis and Pattern Recognition}. 121--125.
+
+\end{thebibliography}
+
+\end{document}
