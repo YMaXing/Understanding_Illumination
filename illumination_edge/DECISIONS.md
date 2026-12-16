@@ -5385,6 +5385,11 @@ Work continues on branch `edge-pipeline`, created at e98699b; `study1` is not re
   - `edge_pipeline/outputs/phase4c/bundles.json`: `77d1566e9b3791b0c9765bdeb4acab81296f3a8b8d11a787ed0597ba58abdc07`
   - `edge_pipeline/outputs/regions/s1_run.json` (S1 caches; per-file SHA-256s in each cache key):
     `b6838c085adf22e8ba0dffbc6e1065772cf7900cfd299a768248da5690958297`
+- **Correction note** (appended 2026-11-28 on the owner's Phase 8b ruling 4; the text above is unchanged): on the 42
+  the selected config's regions per image have median **180** (q90 **333**), not "175 [q10 68, q90 308]" as written
+  under "Regions per image" above. The other values there (q10 68, range 22–445) stand.
+  - Source: this entry's own `outputs/phase4c/select.json` (n_regions_median 180.0), reproduced exactly by the Phase 8a
+    rebuild of regions v1 (`outputs/phase8a/regions_v2/eval.json`: median 180, q10 68.9, q90 333.2).
 
 ## 2026-11-27: edge_pipeline Phase 4c review rulings and Phase 5 scope (owner-approved; recorded before any Phase 5 run)
 
@@ -22798,3 +22803,2635 @@ illumination_edge/docs/iteration_screens_2026-12-14.md). Report only; no test im
     (`be86882d33958ce6d7489568fd9756df7659ff18cf53085a0f1a541ebb60a572`).
 - **Hand-off:** scoring is the pipeline-study session's (pipeline_eval.py, stage softlink12, stage kind regions,
   each run against its base); its registration holds the carry rule. Nothing adopted.
+
+## 2026-11-28: Phase 8a (parallel): isolation, Part D implementation, Part A registration (recorded before any Part A run)
+
+- **Scope:** owner-approved CPU-only preparation while Phase 7d runs. Nothing in this phase is adopted. Every choice is
+  pre-registered and evaluated at region or group level only. Order: D, then A, then B; stop after B.
+- **Isolation:**
+  - A new git worktree `../codebase-prep-8a`, branch prep-8a, created from fc183c0, the commit Phase 7d runs on. The
+    Phase 7d worktree, its outputs and every existing bundle and config are untouched.
+  - Inputs that live outside git are symlinked read-only into the worktree. These are metrics/, image_data/,
+    log_chromaticity/, the illumination_edge/outputs entries, edge_pipeline/outputs/{bundles, fresh38, geom_nolap,
+    phase4b, phase4c, phase5, regions, sizing}, geometry/dedicated/{.venv, uv.lock, baseline_output*, data} and
+    edges/uv.lock. training/outputs (where Phase 7d writes) is not linked, and nothing under it is read.
+  - Every new output goes to new folders: edge_pipeline/outputs/phase8a/ (a real folder in the worktree).
+  - CPU only: `edge_pipeline/run_cpu.sh` and `training/run_cpu.sh` set CUDA_VISIBLE_DEVICES="" and cap the
+    OMP / MKL / OpenBLAS / numexpr threads at nproc − 4 = 28.
+    - They call the env interpreters directly, not through uv, so nothing is synced or installed into an env that
+      Phase 7d shares.
+    - Process-pool tools run one thread per worker with at most 28 workers.
+  - The test-split guard applies throughout (sources.assert_allowed, labels, the training guard).
+- **Part D: parameterisation variants (code and unit tests only; d3954df):**
+  - `training/training/param.py` holds log L for each kind and the U-Net's loss for any kind. The kinds are: an
+    (a·n), an_bg (D1: a·n + b·g, g = (1, 1, 1)/√3) and free (D2: a free 3-channel log L plus μ·P).
+  - `training/training/pd_param.py` is the Phase 7c primal–dual solver for any kind. `training/unet.py` gains
+    `cout`, the head's output count (default 1).
+  - pd_solver.py and loss.py are not modified, so the Phase 7d code path is unchanged.
+  - **Choices (mine):**
+    - **D2's P⊥ term.** Per loss link (the 4-neighbour forward differences), P⊥ projects onto the orthogonal
+      complement of span{n_link, g}, with n_link = unit(n_p + n_q). That is the pair rule the region distance uses.
+      The basis comes from Gram–Schmidt from g; where n_link ∥ g, the span is g alone.
+      - P = Σ_links ρ_ε(P⊥Δ log L) / number of links: unweighted by w, as "mean(|P⊥ ∇log L|)" says.
+      - ρ_ε is the loss's Charbonnier, ε = 1e-3, not the plain norm. The plain norm has no gradient at 0, and the
+        U-Net starts at log L = 0: the first test run gave a NaN gradient at step 0.
+    - **η term:** η·mean Σ_k coef_k², the coefficient form: a² for a·n (the Phase 7c term), a² + b² for D1, ‖log L‖²
+      for D2. An option η·mean‖log L‖² (eta_on "logL") exists for the D2 → D1 limit test.
+    - **D1 with b fixed at 0:** the fixed coefficient is the indicator of a constraint set in Condat–Vũ (projected
+      after each primal step). The step-size bound uses the active columns only, so the step sizes equal
+      pd_solver's.
+    - **Solver steps:** ‖K‖² ≤ max(10, 8β² + 2β² [+ 8 for D2's term]), β² = max_p ‖B_p‖². For D1,
+      ‖[n g]‖² = 1 + |n·g|. The stop is pd_solver's tightened certificate, extended by D2's term and the fixed set.
+    - pd_param is uncompiled and device-agnostic. The padded, compiled GPU step of pd_solver is not extended in this
+      phase.
+  - **Tests** (`training/tests/test_param.py`, CPU, float64; 34 pass; the existing CPU tests still pass, 18, with 5
+    CUDA-only tests skipped):
+    - **a·n recovered:** kind "an" and D1 with b fixed at 0 run pd_solver.Problem's iteration with equal step sizes.
+      Iterates agree to ≤ 1e-10 after 2000 steps, b stays exactly 0, and the objective and gap agree. Solved to a
+      1e-7 gap, D1 with b = 0 reaches the a·n optimum (log L within 1e-6), and its c pass the c-optimality check. Its
+      objective equals the Phase 7c stop-gradient objective (rel 1e-4).
+    - **S and masks as for a·n:** D1 at b = 0 gives loss.amended_total_loss's S, M, Q and total exactly. For every
+      kind, S = Q = 0 at a constant log L (with D2's P = 0). Values at ineligible pixels never change M. The solver's
+      eligible set, regions, data and link weights are identical across kinds.
+    - **D2 → D1 as μ grows** (constant n, η on log L for both, solved to a 1e-7 gap):
+      - D2's optimum is never above D1's, and it rises monotonically in μ ∈ {0, 0.1, 1, 10, 100}.
+      - The relative gap shrinks about as 1/μ, the Charbonnier being smooth at 0, to ≤ 2e-6 at μ = 100.
+      - sup |log L_D2 − log L_D1| ≤ 1e-4, and P → 0.
+    - **Finite differences:** gradcheck of the U-Net loss without M for every kind. With M, central differences on
+      every coefficient away from a pinball kink (the anchor pixels), against autograd. The solver's smooth gradient
+      for both η forms, the adjoints of K₁, K₂, K₃, and the ‖K‖² bound by power iteration.
+    - The U-Net head with cout 1 / 2 / 3 outputs log L = 0 at step 0, and its loss has a finite gradient.
+  - **[flag, mine]** With a spatially varying n, D2's limit set is wider than D1's:
+    - ∇(a·n) = ∇a·n + a·∇n, and a·∇n is not in span{n, g}, so D1 solutions pay a small P.
+    - As μ → ∞, D2 tends to log L with every link difference in span{n_link, g}. That differs from D1 by the a·∇n
+      component.
+    - The limit test therefore uses a constant n. A per-pixel P⊥ applied to log L itself (rather than to its
+      gradient) would make the limit exactly D1, but it is not what the scope says.
+- **Part A: region builder v2 (code c97aaa7, before any run; definitions in METRICS.md "Phase 8a (parallel): Part A"):**
+  - **Implementation:**
+    - New policy fields `coverage` ("v1" | "junction_v2"), `theta_tol_deg` and `tangent_half_px` (3). They are hashed,
+      and written into the region params, only when coverage ≠ v1, so every v1 config and region hash is unchanged.
+    - A pinned test checks the three v1 config hashes. v1 rebuilt in this worktree gives the v1 bundles' region hash.
+    - New source `region_builder_v2`; the policy refuses a source / coverage mismatch.
+    - `regions.rag_v2` scores each (u, v, pixel) triple of Γ_uv, so a pixel shared by two boundaries gets each pair's
+      own tangent.
+    - The bundle's region stats gain the label-free coverage counts for v2 only.
+  - **Choices (mine):**
+    - Node orientation is mat.fine_theta (the edge-normal angle), and the contour runs at t + 90°.
+    - The tangent window is Chebyshev ± 3 px over the same pair's Γ pixels, as a stand-in for "± 3 px of the boundary
+      chain".
+    - An undefined tangent falls back to v1.
+    - The v1 disk (Euclidean ≤ r_b) is kept.
+  - **Checks before any labelled run** (`edge_pipeline/tests/test_regions_v2.py`, 11 pass; edge_pipeline 114 pass):
+    - θ_tol = 90° reproduces v1's RAG exactly.
+    - A crossing material contour stops covering a boundary at a T-junction, while a contour running along the
+      boundary still covers it.
+    - PCA tangents of straight and staircase chains are correct.
+    - The disk offsets equal dist_to's reach.
+    - Label-free smoke run on one image: v1 rebuilt equals its bundle's region hash. One bundle per arm passes the
+      gate checks, with only the created stamp differing in meta, which the gate allows (as Phase 6's did).
+  - Registered grid, outputs and bundle gate: METRICS.md. No selection is made. Bundles go to
+    `edge_pipeline/outputs/phase8a/bundles/<config>/`, never to outputs/bundles/.
+
+## 2026-11-28: Phase 8a (parallel): Part B registration, linking prototype (recorded before any Part B run)
+
+- **Definitions, grid and selection rule:** METRICS.md "Phase 8a (parallel): Part B". Code: `edge_pipeline/linking.py`,
+  `tools/phase8a_linking.py`, `tests/test_linking.py` (6 pass). They are committed with this entry, before any
+  labelled Part B run.
+- **Label-free work before this entry** (one image, no pairs read):
+  - a timing and smoke run of the nodes, distances, clustering and S2 mapping;
+  - a check of the texture energy against the noise model on 3 images.
+- **OPEN item 1, the texture match (my proposal):** the median in-plane log-gradient energy per unit, compared in the
+  material detector's D_tex form, and combined as hypot(D_mu, D_tg).
+  - P⊥_n removes gradients along the ISD, i.e. shading and shadow edges.
+  - **Revised once, label-free, before this entry.** My first form subtracted the expected noise energy
+    (2·mean var, as the S2 statistics do).
+    - On 3 images the per-pixel noise model's 2·var exceeded the measured gradient energy by about tenfold: median
+      ratio E / 2var ≈ 0.07–0.09 on two images, and 0 / 49 and 0 / 610 units above it.
+    - So Tg was 0 almost everywhere, and the term was inert.
+    - The registered form drops the noise term and uses the median.
+  - **[flag, mine]** Without a noise term, dark units carry more gradient energy from noise. D_tg can therefore
+    separate the lit and shadowed parts of one material, which lowers d_R recall. The texture on / off axis of the grid
+    shows its net effect.
+- **OPEN item 2, how unit groups map onto S2 regions for the loss (my lean, the owner's):**
+  - An S2 region joins a group only if units covering ≥ 50% of its core area belong to that group, and never to two
+    groups; otherwise it stays a singleton.
+  - Added: a group of one unit does not count (it is that unit's own group, so joining it changes nothing).
+  - Ties at exactly 50% / 50% leave the region a singleton.
+  - Consequence: linking never splits an S2 region. Units of one S2 region that link to different groups do not divide
+    it; the region follows its majority group or stays alone.
+- **Choices (mine):**
+  - **Linkable units:** area ≥ A_min, with a core statistic and a texture energy.
+  - **The distance is pure appearance:** no cannot-links. keep_split between adjacent units is not used; the m
+    false-link rate measures what that costs.
+  - **d pairs:** all confidences (the i / b / m population has no confidence filter either). The kind follows the
+    grader's rule.
+  - **Rates are at the unit level** (pairs whose ends lie in different units), because linking acts on units. The
+    i-recovery tie-break is at the S2 level, as the scope says. The S2-level shares are reported alongside.
+  - **Weighting:** d pairs are unweighted (no |s(4)| descriptor). m and i are weighted, as in the region gate; their
+    unweighted rates are reported too.
+  - **Selection** uses point estimates. The tie order after split-i recovery (smaller t, complete, texture on)
+    prefers fewer links.
+- **Label-free observation (one image, for the record):** D_mu is 0 for more than a quarter of that image's unit pairs.
+  Its along-ISD discount, max(0, d⊥ − 0.06|d∥|), makes units that differ mainly along the ISD indistinguishable. This
+  is the expected lightness blind spot; the class split of the false links measures it.
+
+## 2026-11-28: Phase 8a (parallel): results, Parts D, A and B (branch prep-8a; nothing adopted; stopped after Part B)
+
+- **Code and runs:**
+  - Every piece of code was committed before its run: Part D d3954df; Part A c97aaa7, registered in 525b881; Part B
+    993ef0e, with its registration.
+  - One run each, and no tool was edited after its run.
+  - CPU only: CUDA_VISIBLE_DEVICES = "", at most 26 of the 28-thread cap in use at once (Part A bundles 20 workers,
+    Part B 6).
+  - No Phase 7d output was read.
+- **Part D** (code and unit tests only; see the isolation entry):
+  - 34 new tests pass, and the existing CPU tests still pass.
+  - Nothing ran on a GPU, and nothing was graded.
+- **Part A, region builder v2** (`edge_pipeline/outputs/phase8a/regions_v2/eval.md`; weighted; descriptive; no
+  selection):
+  - **Sanity:**
+    - v1 rebuilt in this worktree equals the v1 bundles' region hash on 80 / 80 images.
+    - Its numbers equal Phase 4c / Phase 5 exactly. On the 42: false merge 0.366, i split 0.357, causes (a) 0.052,
+      (b) 0.249, (c) 0.056, (d) 0.001. On the 38: 0.298 and 0.265.
+  - **Coverage (label-free):** v2 keeps 0.78 / 0.85 / 0.91 of the Γ pixels the v1 rule covers, at θ_tol 20 / 30 / 45°
+    (both sets). keep_split edges fall by 10–30%.
+  - **The 42, paired Δ (v2 − v1) [95% CI]:**
+
+    | config | Δ false merge m + b | Δ b | Δ i split | Δ cause (b) |
+    |---|---|---|---|---|
+    | t20_L8 | +0.021 [−0.001, 0.044] | +0.024 | −0.027 [−0.057, 0.002] | −0.024 |
+    | t20_L16 | +0.024 [−0.015, 0.065] | +0.068 | −0.060 [−0.091, −0.030] | −0.048 |
+    | t30_L8 | +0.015 | +0.021 | −0.009 | −0.006 |
+    | t30_L16 | +0.032 [−0.001, 0.068] | +0.071 | −0.047 [−0.081, −0.010] | −0.040 |
+    | t45_L8 | +0.008 | +0.013 | +0.001 | +0.001 |
+    | t45_L16 | +0.026 | +0.086 [0.005, 0.151] | −0.045 [−0.072, −0.016] | −0.038 |
+
+    - Chromatic m false merges rise by 0.009–0.025 in every config. Lightness-like m changes by −0.001 to +0.021.
+  - **The 38, paired Δ (v2 − v1):**
+    - False merges rise in every config: +0.019 (t45_L8) to +0.103 (t20_L16), all CIs above 0. Most of it is b:
+      +0.04 to +0.19.
+    - i splits fall significantly only at t20_L8 (−0.025), t30_L16 (−0.042) and t45_L16 (−0.039).
+  - **[flag, mine] The junction-aware rule trades false merges for i splits, and the trade is unfavourable at
+    L_min 8.**
+    - Cause (b) falls by at most 0.048 of 0.249 (the 42) and 0.047 of 0.214 (the 38).
+    - So most "nearby distinct material edge" splits are not junction artefacts. Their covering nodes run along Γ.
+    - The L_min 16 configs remove more splits, but mostly by raising the length bar, and they pay the largest
+      false-merge cost (b pairs).
+  - **Regions per image (the 42):** median 180 (v1) → 134–158 (v2). The largest region's share rises from 0.221 to
+    0.27–0.28. Coverage masks change little (any: 0.127 → 0.098–0.122).
+  - **[flag, mine] An earlier entry's numbers do not match its own output.** The Phase 4c results entry gives the
+    regions-per-image median on the 42 as "175 [q10 68, q90 308]". Its own select.json says 180 and q90 333, and this
+    run reproduces those. The earlier entry is not edited.
+  - **Bundles** (`outputs/phase8a/bundles.json`): **the gate passes.** 18 configs × 80, each 80 / 80 on:
+    - round trip (content hash, env_hash = env.lock);
+    - determinism (second pool);
+    - all 32 non-region arrays byte-identical to the arm's v1 bundle;
+    - region/s1_units identical;
+    - meta and provenance as registered;
+    - region hash equal to the evaluation run's.
+    - Regions are identical across the three arms, 480 / 480 (config, image).
+    - The 18 config hashes are distinct and differ from every v1 hash.
+    - The v2 regions differ from v1 on 79 / 80 images per config.
+    - The two bundle folders take 11 GB each. bundles_run2 exists only for the determinism check and can be deleted
+      (the owner decides).
+- **Part B, linking prototype** (`outputs/phase8a/linking/link.md`):
+  - **Result: no config is admissible, so nothing is selected (the registered outcome when none passes).**
+  - **The d_L constraint fails in all 20 configs.** Train d_L pairs: 22, of which 21 have ends in different units. The
+    best rate is 2 / 21 = 0.095, at every complete-linkage config.
+    - Diagnostic, added post hoc: both of those pairs are lightness-like (adke_neel_054, acharya_mrudula_073).
+    - D_mu between their units is exactly 0. Their ISD lies 4.2° and 9.3° from grey, and the level difference lies
+      almost entirely along it (d∥ −2.73 vs d⊥ 0.15; −0.29 vs 0.01), which the α-discount zeroes.
+    - **No threshold t ≥ 0 in this distance family can separate them.** This is the ISD-near-grey blind spot. The
+      texture term does not rescue them either.
+  - **The m constraint is met only by complete linkage:** 0.021–0.059 weighted on train. Average linkage gives
+    0.084–0.320.
+    - The m false links are almost all lightness-like. Example, t1_complete: lightness-like 0.050, chromatic 0.004.
+  - **d_R recall is low wherever m false links are low:**
+    - Complete linkage: 0.030 (t0.5, texture off) to 0.117 (t2, texture on).
+    - Average linkage: 0.165 to 0.550, at m false links of 0.08 to 0.32.
+    - Texture on raises complete-linkage recall a little (e.g. 0.073 → 0.102 at t1.5) at about equal m false links.
+    - Split-i recovery under complete linkage is ≤ 0.043 (weighted).
+  - **Train, for reference** (ends in different units): d_R 656 pairs, m 1743.
+    - 17–22% of those pairs have an end unit below A_min, which is never linked.
+    - Without linking, d_R ends share an S2 region on 0.369 of pairs (train).
+  - **Val** (20 images; descriptive, the registered rates with CIs for every config):
+    - Only 7 d_L pairs, every one in different units.
+    - Complete linkage has 0 / 7 d_L false links and m false links of 0.012–0.042, with d_R recall of 0.066–0.165.
+  - **S2 mapping (OPEN item lean):**
+    - Ties at 50 / 50 occurred twice in all 80 images.
+    - Under complete linkage, 7020–7627 of 15,293 S2 regions join a multi-unit group.
+    - Nearly every linkable unit (31.3–32.0k of 32.1k) lands in some multi-unit group, even at t 0.5. The many
+      D_mu = 0 unit pairs make that so.
+  - **[flag, mine] Before any new grid:**
+    - the d_L constraint on 21 train pairs has a resolution of about 0.048 per pair;
+    - the failing pairs are blind-spot pairs that D_mu scores at exactly 0.
+    - Linking on D_mu alone can therefore not meet it. A lightness term (|d∥| beyond the α-discount, e.g. the
+      brightness bound planned as a pass-2 resolver) or a cannot-link source would be needed. That is an owner
+      decision.
+  - Group assignments: `outputs/phase8a/linking/<config>/<stem>.npz` (unit_group, region_group), for 20 configs × 80
+    images. No bundle was written.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8a/, not in git):
+  - `regions_v2/eval.json`: `451d5a54d5568332b4d9e640ac9c49d187fdf7d996002d0803c4017a4181fbf8`
+  - `regions_v2/eval.md`: `ffd6f6c9eb37171e1cf016cd0acc9b2ec54e8dfe66eab3bdfb2568f57ae7cd3a`
+  - `regions_v2/records.json`: `e624157fcf7a1a62ed7c19d892e0562340abcc1617960da27bd81aec0b430a48`
+  - `bundles.json` (per-config SHA-256 of the sorted stem:content_hash lines inside): `5a84978dda2f37945074c9c08d2e0f5c6fa7f819eff0739489532aee80e879ea`
+  - `linking/link.json`: `d45ca2fd7a8ba95e074edc2e58b4ae960541b1a19652ee9d84112e4806cdab22`
+  - `linking/link.md`: `2911ea175c820c833cfa0dd8eac18db5ca986eb8dc7cd575171c69f5545d6761`
+  - `linking/records.json`: `3bce50da7c9d2cb0d846fd2977a3237eb3ea5bff6b8f2dd00c2a36fed9e61289`
+- Stopped after Part B. These entries merge after both phases stop.
+
+## 2026-11-28: Phase 8b (parallel): rulings on the Phase 8a report (owner-approved; recorded before anything runs)
+
+- **Scope:** CPU-only preparation, while Phase 7d runs or after it.
+  - The prep-8a worktree continues, on branch prep-8b created from prep-8a HEAD (f3c006a).
+  - The Phase 8a isolation rules stand (run_cpu.sh; threads ≤ nproc − 4; train + val only).
+  - No Phase 7d output is read, even if 7d finishes during this phase.
+  - Nothing is adopted. Choices are pre-registered and evaluated at region or group level only. Selection by
+    loss-level Split comes after Phase 7d.
+  - Order: these rulings and the housekeeping, then Parts T, S, G and L. Stop after Part L.
+- **Ruling 1, D2:** P⊥ applies to log L itself, not to its gradient, so that D2 → D1 exactly as μ → ∞.
+  - The Charbonnier smoothing (ε = 1e-3) is accepted.
+  - The limit test uses the real, varying bundle n.
+- **Ruling 2, builder v2 (junction-aware coverage) is not adopted.**
+  - The t45_L8 bundles (3 arms) are kept for the later loss-level check.
+  - bundles_run2 and the bundles of the other v2 configs are deleted, after confirming their hashes are recorded. They
+    regenerate deterministically.
+- **Ruling 3, linking with the D_mu family is not admissible.** Finding recorded:
+  - The persistent false links are lightness-like pairs with D_mu = 0 exactly.
+  - The ISD lies 4–9° from grey and the level difference along it.
+  - The 8a texture term's form is kept for reuse.
+- **Ruling 4:** a correction note is appended to the Phase 4c results entry: v1's regions per image have median 180
+  (q90 333), not 175 (q90 308). The old text is not edited.
+- **Ruling 5:** the input symlinks go into .git/info/exclude.
+
+## 2026-11-28: Phase 8b (parallel): housekeeping done, ruling 1 implemented, Parts T, S, G and L registered (before any of them runs)
+
+- **Housekeeping (rulings 2, 4, 5):**
+  - Before deleting, every on-disk Phase 8a bundle's meta content hash was checked against outputs/phase8a/bundles.json
+    (its SHA-256 is recorded in the Phase 8a results entry): 2,880 / 2,880 match, and run1 = run2.
+  - Deleted: bundles_run2 and the bundles of the 15 other v2 configs. Kept: the t45_L8 bundles of the 3 arms (80 each,
+    1.8 GB).
+  - Phase 4c correction note appended (80fe21b).
+  - .git/info/exclude now lists /metrics, /image_data and /geometry/dedicated/{baseline_output,
+    baseline_output_batch2, data}.
+  - **[flag, mine]** In a linked worktree that file is the main checkout's own. The other four paths were already
+    ignored there, but /metrics was not. The main checkout's `git status` therefore no longer lists its untracked
+    metrics/. That changes a display, not a file; deleting the /metrics line undoes it.
+- **Ruling 1, D2 (b06f7d3):** P⊥ now applies per pixel to log L itself:
+  - P = Σ_p ρ_ε(P⊥_p log L_p) / (number of pixels), Charbonnier ε = 1e-3, so P = 0 exactly on D1's set for any n.
+  - In the solver, K₃ = P⊥_p B x per pixel, a contraction, so ‖K‖² gains β² rather than 8β².
+  - **The limit test uses a real, varying bundle n:** the working_default_regions_v1 isd of the first train stem,
+    sampled every 32 px over the 8 × 10 window with the largest angular spread (1.8°).
+    - The resize-512 map is so smooth that no 8 × 10 crop varies by even 0.7°; that was the first attempt, and the test
+      refused it by its own spread check.
+    - D2 rises monotonically to D1 over μ ∈ {0, 0.1, 1, 10, 100} (gap ≤ 2e-6 at μ = 100), and log L converges.
+  - All 34 Part D tests pass.
+- **Code for Parts T, S, G and L** (53aa5b1, committed before any run; 127 edge_pipeline tests pass, 7 of them new):
+  - **Label-free work before this entry** (one image, no pairs): timing and smoke runs of the tracer, builder v3, the
+    blind-spot worker, one v3 bundle through the gate checks, and Part L's distances, links and guard.
+  - v1 rebuilt again equals its bundle's region hash.
+  - **Builder v3 has its own policy fields** (merge_rule, beta). They are hashed only when merge_rule ≠ constrained,
+    so v1 and v2 hashes are unchanged; a test checks this.
+- **Registered definitions, grids and the Part L selection rule:** METRICS.md "Phase 8b (parallel)".
+- **Choices (mine):**
+  - **Part T, direct vs inherited.** A blocking cannot-link always lies on the two regions' shared boundary, because
+    keep_split pairs are adjacent units. So "direct" is read as: the crossing's own unit pair is the blocker.
+    "Inherited" is read as: only other member-unit pairs on the R1 | R2 border block, off the crossing.
+  - **Part T, straddle threshold:** ≥ 5 node pixels deeper than r_b inside a unit. Shallower nodes are the ones that
+    cover the unit's own boundary.
+  - **Part T, class priority:** a, b3, b4, b1, b2, c, d (direct before inherited), keeping Phase 5's a > b > c > d.
+  - **Part T, false merge involved:** judged on the final regions R1 and R2.
+  - **Part G:** s_uv is fixed per unit pair (additive contraction sums A and R; appearance is not re-measured on merged
+    regions). Ties go to the smaller region ids.
+    - The rag's keep_split column keeps v1's rule for reference only.
+    - The merge log records merges only, with their net cost.
+  - **Part G, re-classifying v3 splits with T's classes:** the blocking edges are the covered edges (R > 0). c =
+    adjacent with no covered edge; d = not adjacent.
+  - **Part L:**
+    - The texture match passes at D_tg ≤ τ_c.
+    - A unit link must be in one unit group and pass the link test itself (relevant under average linkage).
+    - "A direct covered material boundary" is a keep_split unit edge (v1 rule) between the two regions.
+    - Links are added in order of unit-link count, so the guard keeps the better-supported links.
+    - Pooled false links use unweighted counts (d_L pairs have no |s(4)|).
+    - Recovery uses weights.
+  - **Part S, near grey:** the per-image median angle ≤ 10°. Lightness-like errors are reported as their share in
+    near-grey images and as rates inside each group.
+
+## 2026-11-28: Phase 8b (parallel): results, Parts T, S, G and L (branch prep-8b; nothing adopted; stopped after Part L)
+
+- **Code and runs:**
+  - Code: 53aa5b1, registered in 2a0de4e; the Part G conditional's code 4b6cd0f, committed after Part T triggered it and
+    before its run.
+  - One run each; no tool was edited after its run.
+  - CPU only: at most 28 threads at once (bundles 20 + conditional 6; bundles 20 + Part L 8).
+  - The edges env (scikit-image, for S1) is linked read-only from the main checkout and called directly.
+  - No Phase 7d output was read.
+  - v1 rebuilt equals the v1 bundles' region hash on 80 / 80, in both T and G.
+- **Part T, the i splits of regions v1** (`edge_pipeline/outputs/phase8b/trace/trace.md`; share of all i weight [95%
+  CI]):
+
+  | class | the 42 | the 38 |
+  |---|---|---|
+  | a (Phase 5 (a)) | 0.052 [0.021, 0.089] | 0.034 [0.007, 0.069] |
+  | b3 direct, straddling unit (sliver) | 0.060 [0.040, 0.085] | 0.045 [0.015, 0.084] |
+  | b4 direct, no straddle | 0.011 [0.005, 0.017] | 0.015 [0.001, 0.034] |
+  | b1 inherited, false merge involved | **0.103** [0.075, 0.132] | **0.114** [0.065, 0.170] |
+  | b2 inherited, no false merge | 0.074 [0.049, 0.101] | 0.040 [0.017, 0.069] |
+  | c appearance veto | 0.056 [0.036, 0.076] | 0.017 [0.004, 0.033] |
+  | d no merge path | 0.001 | 0.000 |
+  | total (= Phase 5 exactly) | 0.357 | 0.265 |
+
+  - Every traced crossing's last refusal agrees with its class (merge-log replay): 658 / 658 on the 42, 249 / 249 on
+    the 38. The 2 d pairs have no crossing.
+  - **b1 is the largest class.** The false merge involved is lightness-like in 170 / 185 b1 pairs (the 42) and
+    104 / 106 (the 38).
+    - So a third of the i splits come from a region that already merged across a lightness-like material boundary and
+      inherited a cannot-link from elsewhere on its border.
+    - Their blocking contour lies far from the shadow edge: median 53 px (the 42), 40 px (the 38).
+  - b3 slivers: the blocking contour is 12 px (the 42) or 11 px (the 38) from the shadow edge, at the median.
+    Class a: 1.1 / 1.3 px.
+  - 3 examples per class (stem and coordinates) are in trace.md.
+  - **Part G's conditional fired:** b3 = 0.060 > 0.05 on the 42 (0.045 on the 38).
+- **Part S, the lightness blind spot** (`outputs/phase8b/blindspot/blindspot.md`):
+  - **The ISD is near grey almost everywhere.** The per-image median angle from grey ranges 1.0–12.9°, with median
+    6.1° and q90 9.3°.
+    - 75 / 80 images lie within 10°: the 42 39 / 42, the 38 36 / 38, train 56 / 60, val 19 / 20.
+    - The 5 beyond: taiwei_cui_083, adke_neel_037, taiwei_cui_105, amir_adnan_037, taiwei_cui_102 (10.6–12.9°).
+  - The shares of lightness-like errors in near-grey images therefore mostly track the image share (0.94):
+    - region false merges (v1): m 0.950, b 0.797 (weighted);
+    - relaxed m (combined, pass/fail long): 0.961 / 0.962 / 0.965 (working_default / nolap / illum_only);
+    - 8a linking false links: 0.79–0.93 over the 20 configs.
+  - **Rates inside each group:**
+    - Region false merges are the same near and beyond: lightness-like m 0.400 vs 0.403, b 0.485 vs 0.500.
+    - Relaxed lightness-like m is higher near grey: 0.782 vs 0.612 (working_default), 0.704 vs 0.530 (nolap),
+      0.612 vs 0.423 (illum_only).
+    - 8a linking false links are lower near grey under complete linkage (e.g. t1_complete_texoff 0.039 vs 0.149).
+  - **[flag, mine] The 10° split does not isolate the blind spot.** With 75 / 80 images inside it, the blind spot is
+    the operating condition of this data set, not a subset. The per-pair angle between the level difference and n̄
+    (the 8a d_L diagnostic) is the quantity that separates it, not the per-image ISD angle.
+- **Part G, builder v3, greedy additive edge contraction** (`outputs/phase8b/gaec/gaec.md`; weighted; Δ = v3 − v1 with
+  paired CIs; descriptive, no selection):
+
+  | β | the 42: Δ false merge | Δ i split | the 38: Δ false merge | Δ i split |
+  |---|---|---|---|---|
+  | 0.5 | +0.151 [0.113, 0.187] | −0.226 [−0.255, −0.194] | +0.210 [0.147, 0.270] | −0.187 [−0.257, −0.122] |
+  | 1 | +0.114 | −0.199 | +0.184 | −0.174 |
+  | 2 | +0.093 | −0.160 | +0.164 | −0.156 |
+  | 4 | +0.065 [0.024, 0.103] | −0.129 [−0.160, −0.097] | +0.122 [0.066, 0.175] | −0.129 [−0.196, −0.073] |
+  | 8 | +0.036 [0.003, 0.066] | −0.078 [−0.109, −0.046] | +0.108 [0.049, 0.166] | −0.082 [−0.151, −0.020] |
+
+  - **Where the i-split drop comes from:** inherited splits (b1 + b2: 0.177 → 0.026–0.073 on the 42) and the veto (c:
+    0.056 → 0.005–0.008).
+    - Direct splits rise with β: b3 0.060 → 0.042–0.103; a 0.052 → 0.043–0.061.
+    - So the hard cannot-link's inheritance is what v3 removes, as intended.
+  - **The cost:** false merges, mostly b and lightness-like m.
+    - The 42: b +0.07 to +0.23; lightness-like m +0.04 to +0.18; chromatic m ≤ +0.005 at β ≥ 4.
+    - The 38: b +0.25 to +0.36.
+    - Regions per image (the 42, median): 132 (β 0.5) to 265 (β 8), against 180 for v1.
+  - **[flag, mine] No β is free on both sets.**
+    - β 8 is the mildest: the 42 +0.036 false merges for −0.078 i splits.
+    - On the 38 the false-merge cost is about 1.3× the i-split gain even at β 8.
+    - The loss-level check after Phase 7d decides.
+  - **Bundles** (`outputs/phase8b/bundles.json`): **the gate passes.** 15 configs × 80, each 80 / 80 on:
+    - round trip, env_hash, determinism;
+    - all non-region arrays byte-identical to the arm's v1 bundle, and s1_units identical;
+    - meta and provenance as registered;
+    - region hash equal to the evaluation run's.
+    - Regions are identical across arms, 400 / 400. The 15 config hashes are distinct and new.
+    - 8.8 GB, plus 8.8 GB in bundles_run2, which exists for the determinism check only.
+  - **Conditional, S1 at a 4 px minimum marker area under v1's S2** (`outputs/phase8b/s1a4.md`; new S1 caches in
+    outputs/phase8b/s1/, 80 / 80 probe checks pass; region level only):
+    - Units per image rise from 784 to 2226 (median, the 42), and regions from 180 to 602.
+    - The 42: false merges −0.037 [−0.061, −0.014], i splits −0.018 [−0.045, 0.012], b3 −0.038 [−0.058, −0.021].
+    - The 38: false merges +0.038 [0.003, 0.068], i splits +0.043 [−0.009, 0.093], b3 −0.012.
+    - Chromatic m false merges halve on both sets (0.128 → 0.066; 0.079 → 0.054).
+    - **[flag, mine]** The sliver gain is real on the 42 but does not carry to the 38. The 3× region count would also
+      put many more pixels in the small-region and band masks of the loss.
+- **Part L, lighting-safe linking** (`outputs/phase8b/linking/link.md`):
+  - **Selection (train, as registered): pick dp0.2_tc2_average_k1.** 21 of the 24 configs are admissible: pooled false
+    links on m ∪ d_L 0.010–0.024, and 2 d_L false links each.
+  - **Recovery is very small.** Weighted recovery of S2-split i pairs is at most 0.040 [0.014, 0.077] on train, at the
+    pick. On val (the 20) it is 0.003 [0.000, 0.010] at the pick, with pooled false links 0.023, 0 / 7 d_L, and d_R
+    recall 0.119.
+  - The 2 train d_L false links at the pick: acharya_mrudula_073 (lightness-like) and amir_adnan_027 (chromatic).
+  - d_R recall on train: 0.04–0.20.
+  - **Diagnostic, added post hoc:** recovery at the pick by Part T class (train, S2-split i pairs):
+    - c (veto) splits: 34 / 116 recovered (0.269 of their weight);
+    - a, b1–b4 (0.86 of the split weight): 2 / 614.
+  - **[flag, mine] The guard blocks recovery of every cannot-link split by construction.** A Part T class a or b split
+    exists because R1 and R2 share a keep_split edge, and that is exactly the "direct covered material boundary" the
+    guard forbids in one group. So no chain of unit links can rejoin those regions while the guard holds. Recovery is
+    limited to the veto class, 0.056 / 0.017 of i weight.
+    - The lit–shadow bridge mechanism needs the guard narrowed: e.g. only boundaries the trace calls direct, or
+      cannot-links excluding inherited ones. That is an owner decision.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8b/, not in git):
+  - `trace/trace.json`: `793366d72108a40082032b417c04102f89c1048c3b74db4c18aab9cd1412106f`
+  - `trace/trace.md`: `837cd647991fad6c721ff7b30d85e09080a086572dd2361d88638d4932ab5164`
+  - `trace/records.json`: `7130d33c1952ff2f3df1a1cf0ceeb7b4e1b1aa8414a7c484dc4217e3e85352d9`
+  - `blindspot/blindspot.json`: `9505c28cbdd977a2b1208c19f7d722b37fa1e229393faa25b85d0503bae4e869`
+  - `blindspot/blindspot.md`: `e06da5a59758e13f8c172ba0bd05ed97bc6eafaee0396267ae26f9cf860a316b`
+  - `gaec/gaec.json`: `2ef045cc00e5c8e96dfea9058e5e2087df46ec4d0f07c59d2d225a5ca1e1c592`
+  - `gaec/gaec.md`: `7b48c7b6233c9a682cfabca2bcdff4147766a50ee297607addeee29163121260`
+  - `gaec/records.json`: `4c85513105a924bf25e4b634127164cf270c18ab1c916fdcbde93581b32ee41d`
+  - `bundles.json` (per-image content hashes of both runs): `1152a2829c8324c3c2050ced3883fe58da657ea56b19cc38ec2a115cf9247706`
+  - `s1a4.json`: `6adc35bbd7eb84b0bd2bfc73b3b00f8329347045e0de363fc18aa026345615f2`
+  - `s1a4.md`: `662280ea4e806f7034dc0fe7cc7eaada402096722b540404d6a4a22ca0179b33`
+  - `s1/s1_worker_result.json`: `dd986e7a7c86ec6481ad9092322623cbcd25830ec248eb2c2651fb6054f1e954`
+  - `linking/link.json`: `c42562b1dc2f7e3ae10a97ce2287e0b444d3e607386e6f8e7fb5c14600b5e362`
+  - `linking/link.md`: `88f568d1ee672ce89605a48b568d23d4c60c52c54fa8c2f4376041ddf3dd2335`
+  - `linking/records.json`: `6b4afcc1d7f8d900d796ecc102828265cd5a1b6ab21875e9b8202e1074f06862`
+- Stopped after Part L. These entries merge after both phases stop.
+
+## 2026-11-28: Phase 8c (parallel): scope and registration, colour-blind cues for lightness edges (before the first labelled computation)
+
+- **Scope:** owner-approved, CPU-only sizing of how well each cue separates lightness-like material edges (targets)
+  from shadow edges (controls).
+  - No resolver is built, and nothing is selected for adoption.
+  - Branch prep-8c from prep-8b HEAD (bd6e5ed), in the same worktree; the 8a / 8b isolation rules stand.
+  - No Phase 7d output is read.
+  - Stop after the combination.
+- **Code:** 75e9bdc, committed before any labelled computation. 129 edge_pipeline tests pass, 2 of them new: AUC, KDE
+  mode, logistic fit, and X-crossing preservation.
+- **Definitions, parameters, score signs and evaluation choices:** METRICS.md "Phase 8c (parallel)".
+- **Label-free work before this entry:** one smoke image with two fake pair positions (no annotation read): timing
+  (4 s per image) and the feature path.
+  - It showed that a K = 5 group mode built from 3 near-identical contours had a spread of 0.003, so the normalised R
+    feature blew up (78).
+  - The spread floor was therefore raised from 0.01 to the KDE bandwidth (0.05) before registration.
+- **Choices (mine):**
+  - **Step contours** are components of the raw step set (graph nodes) with ≥ 16 px, the region builder's length
+    convention. The node-level σ-4 Δ is export_fields step.dlogrgb4.
+  - **Mode:** a length-weighted Gaussian KDE, bandwidth 0.05, over the darkening contours only.
+  - **R2:** spherical k-means with a deterministic farthest-point initialisation. A contour's dark side is 8 px down
+    the L₄ gradient. A pair's group is the majority over its dark patch. An undefined group mode falls back to the image
+    mode.
+  - **R3:** the anchor is per pair (along its own n̄). K = 1 is primary.
+  - **P:** a 3 px disc around the edge point. The peak σ is taken from the medians.
+  - **X:** runs ≤ 8 px within 1 px of H29, sides as 4-connected non-material components in a ± 10 px window, the
+    3–8 px annulus. Longer runs are coincident stretches, not crossings.
+  - **Score signs fixed in advance:** R and X up, P down.
+  - **Combination:** standardised features, missing set to 0 with indicators, L2 C = 1, folds by a rng(0) permutation
+    of the train stems.
+  - **Reach:** a b1 split counts as reached if any falsely merged m pair inside R1 or R2 is flagged. b1 splits whose
+    false merge involves only b pairs count as not reached; their share is reported as the ceiling.
+
+## 2026-11-28: Phase 8c (parallel): results, colour-blind cues for lightness edges (sizing only; branch prep-8c; stopped after the combination)
+
+- **Code and runs:**
+  - Code 75e9bdc, registered in ece999d.
+  - One features run (80 images, label-free, 24 workers) and one evaluation run; no tool was edited after its run.
+  - CPU only. No Phase 7d output was read.
+- **Population:** targets (lightness-like m) / controls (i): 1013 / 1900 on the 42, 358 / 939 on the 38.
+- **Separation** (`edge_pipeline/outputs/phase8c/eval.md`; AUC unweighted [95% image-bootstrap CI], with the registered
+  score signs; recall at control FPR 0.10):
+
+  | cue | the 42 | the 38 | coverage, targets / controls (the 42) |
+  |---|---|---|---|
+  | R_raw K1 / K3 / K5 | 0.367 / 0.446 / 0.466 | 0.423 / 0.348 / 0.350 | 1 / 1 |
+  | R_norm K1 / K3 / K5 | 0.369 / 0.452 / 0.483 | 0.417 / 0.304 / 0.326 | 1 / 1 |
+  | R3 flag K1 (targets / controls flagged) | 0.070 / 0.013 | 0.084 / 0.004 | 1 / 1 |
+  | P: s(8)/s(2) | 0.589 [0.532, 0.651]; recall 0.115 | 0.773 [0.700, 0.837]; recall 0.445 | 0.70 / 0.94 |
+  | P: s(4)/s(2) | 0.603 [0.534, 0.673]; 0.118 | 0.785 [0.723, 0.841]; 0.498 | 0.70 / 0.94 |
+  | P: peak σ | 0.602 [0.551, 0.653] | 0.748 [0.687, 0.802] | 0.70 / 0.94 |
+  | X (covered pairs) | 0.526 [0.300, 0.705] | 0.707 [0.439, 0.870] | **0.03 / 0.10** |
+  | combination (out of fold / held out) | 0.713 [0.659, 0.769]; recall 0.314 | 0.735 [0.681, 0.788]; 0.377 | 1 / 1 |
+
+  - **Combination:** train out-of-fold 0.720 [0.673, 0.774], recall 0.239 / 0.324 at FPR 0.05 / 0.10; val
+    0.734 [0.666, 0.789], recall 0.132 / 0.287.
+  - Weighted AUCs run 0.00–0.05 lower for P and the combination.
+- **R (shadow-ratio consistency) separates in the wrong direction on both sets**, at every K. Under the registered sign
+  (a larger deviation from the mode = material), the AUC is 0.30–0.48.
+  - **Diagnostic, added post hoc:** the image modes are built from node-level σ-4 steps on step contours, median
+    −1.52 / −1.35 log units (the 42 / the 38).
+    - The targets' patch steps (median s∥ −1.31 / −1.60) lie closer to them than the controls' (−2.91 / −3.25).
+    - The annotated shadows are deeper than the typical step contour, and the σ-4 node step and the patch-median step
+      are not on the same scale.
+    - So |s∥ − mode| measures "deep shadow" more than "not a shadow".
+  - **[flag, mine]** Read with the sign reversed, R reaches about 0.63–0.70 AUC. That is post hoc and partly that scale
+    effect, so R as registered is negative evidence for a mode-based ratio test.
+  - Orientation groups (K 3, 5) help on the 42 below 5° (0.54–0.58) and hurt on the 38.
+- **R3 (the brightness bound) is high-precision, low-recall:**
+  - flags 7.0% of targets at 1.3% of controls (the 42), and 8.4% at 0.4% (the 38), at K = 1;
+  - K = 3 flags 11.3% / 3.9% (the 42).
+  - It is the only cue whose false-positive rate on shadows stays near 1%.
+- **P (profile width)** is the strongest single cue, much stronger on the 38 (AUC 0.75–0.79) than on the 42
+  (0.59–0.60).
+  - It covers 70% of targets and 94% of controls: a lightness-like m edge often has no raw step pixel within 3 px.
+  - p_peak's discrete values give recall 0 at both FPR points; its threshold lands on the controls' mode, σ = 2.
+- **X (X-junctions) is not usable at this coverage:** 3% of targets and 10% of controls on the 42, 3% / 9% on the 38.
+  The CIs span 0.3–0.9.
+- **[flag, mine] The combination leans on the missing-P indicator.** Its largest weight is miss_P, +1.72: "no step
+  pixel near the edge" predicts material. That is a detector-coverage effect, not a colour-blind cue, and those edges
+  are not relaxed by the step detector anyway.
+  - **Diagnostic, added post hoc:** on pairs where P exists, the combination's AUC is 0.654 (train, out of fold) and
+    0.705 (val).
+  - A refit without the three missing indicators gives 0.656 / 0.683 on those pairs.
+  - So the colour-blind part of the combination is worth about 0.65–0.70 AUC, mostly P plus R3.
+- **By per-pair ISD angle from grey:**
+  - The combination: < 5° 0.672, 5–10° 0.724, ≥ 10° 0.832 (the 42); 0.749 / 0.723 / 0.766 (the 38).
+  - P is steady across the bins.
+  - Few pairs lie beyond 10°: 97 / 214 (the 42).
+- **Glossy vs non-glossy (the 42; the 38 has no glossy image):** combination 0.722 / 0.706; P 0.60 / 0.58–0.61. R_raw K1
+  is worst on glossy (0.268).
+- **Reference pairs:** chromatic m scores like the targets under the combination (AUC vs i 0.80 / 0.82; half flagged at
+  FPR 0.10), as expected for material edges. b pairs score like controls (0.55 / 0.43).
+- **Potential reach** (at control FPR 0.10; weighted):
+  - **Lightness-like region false merges flagged:** the combination 0.188 / 0.336 (the 42 / the 38); P s(4)/s(2)
+    0.066 / 0.351; R3 0.045 / 0.110.
+  - **Part T's b1 splits with a flagged defining m pair:** the combination 0.794 / 0.896, against a ceiling of 0.899 /
+    1.000 (b1 splits that have a defining m pair at all).
+  - **[flag, mine]** The b1 reach is lenient: a b1 region often holds several falsely merged m pairs, and one flag
+    suffices. Reaching a split also needs the flagged edge to become a cannot-link at the right place, which this
+    sizing does not test.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8c/, not in git):
+  - `eval.json`: `ed4dcd17d410bfb6fcef9d2ddef5bc64d4798457e2f93e9fd6166ea56e28f6ae`
+  - `eval.md`: `3342b9f0238699a779a1ebcb15c3bda7f7f9d35adca83ed6e353e81ab3a0f87b`
+  - `features/<stem>.json` (80 per-pair feature files, 3.9 MB): SHA-256 of the sorted "file:sha256" lines
+    `1fdcea5cfc5376e738afc54f48f4568813004cbaf08c63f6a7c5a8ccd2c04495`
+- Stopped after the combination. These entries merge after both phases stop.
+
+## 2026-11-28: Phase 8d (parallel): revised scope, housekeeping, registration (before the first labelled computation)
+
+- **An earlier Phase 8d run exists** and is superseded by this scope.
+  - The owner's first Phase 8d prompt arrived truncated (mid-Part E, no stop line). I ran it as registered there:
+    Part A diagnostics, builder v4 with support-ordered phases and repair, and R3 at pair scale.
+  - Its code and DECISIONS / METRICS entries are on the renamed branch prep-8d-first (52e7622 … 2059f96). Its outputs
+    (15 GB of bundles) are in edge_pipeline/outputs/phase8d/.
+  - Nothing of it is carried over here. This branch starts again from prep-8c HEAD (1123200), as the revised scope
+    says.
+  - Its findings, for the record, all region level:
+    - conflict-driven repair as specified there had 2–6% precision;
+    - support ordering without repair beat v3 β 8 on the 42;
+    - R3 at pair scale recalled 0.12 / 0.24 at 1% control FPR.
+  - The owner decides whether those outputs are kept.
+- **Isolation:** branch prep-8d from 1123200, same worktree, CPU only, no Phase 7d output read. New outputs go to
+  edge_pipeline/outputs/phase8d_rev/, so the earlier run's folder is untouched.
+- **Housekeeping (done):** the v3 bundles_run2 is deleted, after checking its hashes are recorded. 1,200 / 1,200 bundle
+  metas match outputs/phase8b/bundles.json, whose SHA-256 the Phase 8b results entry records, and run1 = run2.
+  - From now on determinism is checked by recomputing region hashes, without a second bundle set.
+- **Code:** 631c393, before any labelled computation. 132 edge_pipeline tests pass, including 3 new ones:
+  - the tiered builder respects every cannot-link (keep_split and added), with and without V3;
+  - it is deterministic;
+  - the v1 and v3 hashes are unchanged.
+  - The new policy fields (s1_tau_g, the tiered fields) are hashed only when they act. The 33 variant configs hash
+    distinctly.
+- **Label-free work before this entry** (one image, outputs in the scratchpad; no annotation read):
+  - A V1 S1 cache at τ_g 0.05: 503 → 429 units, and v1's S2 on it gives 83 regions against 148.
+  - The ρ cache: 2119 darkening points; ρ (K 1) −2.99 from the mixture.
+  - V1 / V2 / V3 builds in 1–4 s, with no cannot-link violated.
+  - **V2's repairs undo about 460 boundaries on that image and leave 266 regions against v1's 148.**
+  - P4 never decided (P3 always separated the top two).
+- **Definitions, grids and evaluation:** METRICS.md "Phase 8d (parallel): Part Q diagnostics and region builder v4
+  variants".
+- **Choices (mine):**
+  - **Q2:** points every 8 px (greedy, raster order); the pair code's 9 × 9 patches 12 px either side along the L₄
+    gradient; group ρ needs ≥ 10 points; the degenerate fallback also applies when the two means coincide.
+  - **V1:** g_L is the Sobel response / 8 of the step detector's own preprocessed log luma at σ = 1.
+  - **V2, "inherited" (my reading).** A keep_split pair is always adjacent, so it always lies on the r₁|r₂ boundary.
+    - I take the candidate boundary to be a single unit edge: the highest-attraction non-cannot-link edge between the
+      two regions (it also becomes the merge's tree edge).
+    - A refusal is inherited when such an edge exists, and direct, with no repair, when every unit edge between the two
+      regions is a cannot-link.
+  - **V2, details:**
+    - Coverage and step coverage are summed over all unit edges between the two regions.
+    - Tier 1 needs exactly 0 covered and 0 step-covered pixels.
+    - Points (pair-scale depths) supply a boundary's depth and contour, because the scope's ρ is at pair scale and
+      node-level steps are not (Phase 8c).
+    - P3 ranks |depth − ρ| and the raw jump on one log scale.
+    - P4 is the attraction summed at merge time. A repair continues until no cannot-link is left between reg(x) and
+      reg(y), or a cycle is fully protected.
+  - **V3:** the R3′ test for a boundary uses Q2's per-image anchor along the median ISD (one anchor per image), and the
+    image ρ (K 1). A converted pair gets cannot-links on every unit edge between the regions.
+  - **Determinism:** each bundle's region hash is compared with the evaluation run's (an independent process pool).
+
+## 2026-11-28: Phase 8d (parallel): results, Q1, Q2, V1–V3, bundles (revised scope; branch prep-8d; nothing adopted; stopped after the bundles)
+
+- **Code and runs:**
+  - Code 631c393, registered in 5e43814.
+  - One run each, in the registered order: Q1, Q2 (the label-free ρ cache, then its evaluation), the V1 S1 caches,
+    the evaluation, the bundles. No tool was edited after its run.
+  - CPU only: at most 24 workers. No Phase 7d output was read.
+  - The first attempt at the registration edit was refused by the edit tool (the files had changed with the branch
+    switch). Nothing was committed or run until it went in.
+- **Q1, S1-level share of the false merges on regions v1** (`outputs/phase8d_rev/q1.md`; weighted [CI]):
+
+  | group | the 42 | the 38 |
+  |---|---|---|
+  | all (m + b) | 0.234 [0.175, 0.299] | 0.120 [0.068, 0.196] |
+  | m lightness-like | 0.198 | 0.184 |
+  | m chromatic | 0.791 [0.684, 0.867] | 0.560 [0.278, 0.789] |
+  | b | 0.111 | 0.033 |
+
+  - Lightness-like false merges are mostly S2-level (undoable by an S2 rule). Chromatic ones are mostly inside one S1
+    unit, where no S2 rule can act.
+- **Q2, ρ at pair scale and R3′** (`outputs/phase8d_rev/q2.md`; targets lightness-like m vs controls i):
+  - **ρ sources:** a mixture on almost every image (K = 1: 4208 / 4208 pairs on the 42; 1692 / 1778 on the 38, the rest
+    by the p90 fallback).
+  - **R3′ margin, K = 1:**
+    - AUC 0.588 [0.517, 0.657] (the 42) and 0.609 [0.542, 0.675] (the 38).
+    - Recall at control FPR 1 / 2 / 5%: 0.117 / 0.145 / 0.192 and 0.240 / 0.293 / 0.324.
+    - Flag rates (targets / controls / b / chromatic m): 0.227 / 0.073 / 0.104 / 0.338 and 0.257 / 0.015 / 0.000 /
+      0.333.
+  - **Depth match |s∥ − ρ|, K = 1:**
+    - AUC 0.765 [0.715, 0.815] (the 42) and 0.696 [0.614, 0.769] (the 38).
+    - Recall 0.062 / 0.115 / 0.239 and 0.182 / 0.221 / 0.341.
+    - Chromatic m vs i: 0.857 / 0.837. b vs i: 0.571 / 0.576.
+  - K = 3 is no better on the 38 (match 0.649) and about equal on the 42 (0.772).
+  - **[flag, mine]** The depth match is the strongest colour-blind cue measured so far. It is above 8c's P (0.60 / 0.79
+    there) on the 42, and at full coverage, not P's 70%. Its low-FPR recall stays modest.
+- **The variants** (`outputs/phase8d_rev/eval.md`; weighted; Δ vs v1 with paired CIs):
+  - **V1 (S1 sensitivity; v1's S2):** small and mixed.
+    - τ_g 0.05: the 42 Δ false merges +0.028, Δ i splits +0.018 (CIs include 0), regions 180 → 144; the 38 +0.065 /
+      −0.010.
+    - τ_g 0.10: the 42 −0.016 / +0.029; the 38 +0.076 / +0.034.
+    - Units change little (median 753 / 787 vs 784 on the 42), but S2 merges more.
+    - Of the Phase 8b traced splits, 0.30–0.45 are restored, b1 0.44–0.60. New splits replace them, so the i-split rate
+      barely moves.
+  - **V2 and V3 over-fragment.**
+    - The 42: false merges fall to 0.214 (V2₀) and 0.16–0.22 (V3), Δ −0.12 to −0.21. i splits rise to 0.56–0.79, Δ +0.21
+      to +0.43, all CIs away from 0.
+    - The 38: false merges −0.08 to −0.21; i splits +0.31 to +0.53.
+    - Regions per image rise to 376–450 (the 42) and 513–548 (the 38), against 180 / 150. The largest regions shrink:
+      q99 area share 0.019–0.025 vs 0.080.
+    - The new splits are direct (b3 0.18–0.30, b4 0.18–0.38 on the 42), because undone boundaries and V3 conversions
+      become cannot-links on the shadow edges themselves.
+    - b1, the target class, does fall to 0.008–0.029 (the 42) and 0.004–0.020 (the 38).
+  - **Repairs (V2 and V3; summed over images):**
+    - On the 42: 33–50k attempted, 18–22k completed, 8.6–22k failed (a fully protected cycle), 33–40k boundaries undone
+      (about 800–950 per image).
+    - Deciding class: "only" (a single unprotected boundary) 53–57%, P3 42–46%, P2 1.3–1.7%, P4 almost never.
+    - **Undone boundaries are cut almost at random.** Crossed by an m or b pair: 0.017–0.022 (the 42), 0.009–0.012 (the
+      38). Crossed by an i pair: 0.013–0.019 and 0.010–0.012. That is no better than chance, with most cut boundaries
+      crossed by no annotated pair at all.
+    - V3 converts 5–10k tier-2 boundaries.
+  - **[flag, mine] V2's repair rule does not find the false merge.**
+    - It undoes about 1.9 boundaries per completed repair, chosen by P3 or as the only unprotected one. That is 800–950
+      per image on the 42, more than v1's whole merge count there (about 670 per image: 27,954 merges over 42 images).
+    - Only 3–4% of the undone boundaries are crossed by any annotated pair.
+    - Those cuts land on correct merges as often as on false ones. The result is the inverse of v3: false merges halve,
+      i splits double.
+    - Part T's b1 class falls, but the b3 / b4 splits the cuts create replace it many times over.
+    - Narrowing repair to cycles with P2 evidence, or capping undone boundaries per repair, would be the next registered
+      test. That is an owner decision.
+  - **v3 at β 4, for reference:** Δ false merges +0.065 (the 42) / +0.122 (the 38), Δ i splits −0.129 / −0.129. It
+    restores 0.48 / 0.59 of the traced splits, b1 0.80 / 0.84.
+  - **Q1 per variant:** the S1-level share of the false merges rises under V2 / V3 (0.38–0.60 on the 42). The S2-level
+    false merges are the ones the cuts remove; S1-level merges are untouched by construction.
+- **Bundles** (`outputs/phase8d_rev/bundles.json`): **the gate passes.** 33 configs × 80, each 80 / 80 on:
+  - round trip and env_hash;
+  - all non-region arrays byte-identical to the arm's v1 bundle;
+  - meta and provenance as registered, with V1's S1 inputs allowed;
+  - determinism: the region hash equals the independent evaluation run's.
+  - Regions are identical across the three arms, 880 / 880. The 33 config hashes are distinct.
+  - No second bundle set was written. 20 GB, plus the V1 S1 caches (2 × 0.45 GB).
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8d_rev/, not in git):
+  - `q1.json`: `9428623afa849a66b7cbdc0915c4199c7d8f2738d29cb6c5f996a861b3173a20`
+  - `q1.md`: `000345745a2506e8dd99ba2defdb90002e4dd50b426a1a29dad8e7683f1d7af2`
+  - `q2.json`: `5e103a9a5b016a3268f1282ea4321cabd6760f626fc42ff0b8409790c0c7d904`
+  - `q2.md`: `55b7a1b840ee639458c933eb304a9fef3e3bcc5f1e8a4695669a6a4f8e655407`
+  - `q2_pairs.json`: `b6bffd4eecf47919df854733457eef8446431ba769391d60d58cf2adf9cb29aa`
+  - `rho/` (160 files): SHA-256 of the sorted "file:sha256" lines `89e3dfe1df05676dde1901af95a40b5eab4507af0820e44a55e975c06b6b0a00`
+  - `s1_tg0.05/s1_worker_result.json`: `a3dc3dda77069a1954f01be17b07962b96dfecd490404efea2f723d950520ceb`
+  - `s1_tg0.1/s1_worker_result.json`: `3a9ef872c30bd4234f2ab9b1539a848be4cf1ef4868308e75ddbb04ea7d26320`
+  - `eval.json`: `3434f1dbd148feb8330ec875f9e7e1bc5a745254c41891001c850bf56ca78dce`
+  - `eval.md`: `f3f42b10d2476c30b233b54a658c59061c988c7adf87904002f3cc0da13b4419`
+  - `eval_records.json`: `9398983480085c2a59f761860c2098c5dead9cfc311b07a654ce24885aca465b`
+  - `bundles.json`: `b354d8b644fa6bc6d6dc9c433b14f60d1931d489b621bf91de70afcc9788e56d`
+- Stopped after the bundles. These entries merge after both phases stop.
+
+## 2026-11-28: Phase 8e (parallel): rulings on the revised Phase 8d (owner-approved; recorded before anything runs)
+
+- **Scope:** CPU-only. Part A, a depth-based keep-split rule; Part B, one restricted repair retry; Part C, a combined
+  shadow-vs-material score and a score-based keep-split rule; Part D, ratio-gated linking; Part E, sun-direction
+  feasibility.
+  - Branch prep-8e from prep-8d HEAD (0758ed6); isolation as before.
+  - Nothing adopted; labels only for evaluation, except the Part C models.
+  - Stop after Part E.
+- **Ruling 1:** the S1 gradient-term variants (V1) are not adopted. Lightness false merges happen mostly at the merge
+  stage, not inside S1 units.
+- **Ruling 2:** conflict-driven repair is not adopted as built; it cut boundaries almost at random. One restricted retry
+  follows in Part B.
+- **Ruling 3:** orientation groups for the shadow depth are dropped. One ρ per image is used.
+- **Ruling 4:** every existing variant bundle is kept until the loss-level selection after Phase 7d. The outputs of the
+  first, truncated Phase 8d run (outputs/phase8d/, 15 GB) are deleted, after confirming DECISIONS.md records that run.
+
+## 2026-11-28: Phase 8e (parallel): housekeeping and registration (before the first labelled computation)
+
+- **Housekeeping (ruling 4):** outputs/phase8d/ is deleted, 15 GB.
+  - That run is recorded in DECISIONS.md on branch prep-8d-first: its registration and results entries ("Phase 8d
+    (parallel): Phase 8c findings recorded; …" and "… results, Parts A, B and E"), with output SHA-256s matching the
+    files on disk before deletion (bundles.json `1e0efdcc…`, eval.json `84656bfc…`, r3.json `d2dc5816…`).
+  - This branch's line notes it in the revised Phase 8d entry.
+  - **[flag, mine]** prep-8d-first is not an ancestor of prep-8e. Its entries survive only if that branch is kept or
+    merged.
+- **Code:** ac81462, before any labelled computation. 135 edge_pipeline tests pass, 3 new:
+  - the logistic and tree models fit separable data and rank the right feature first;
+  - the tiered builder in v1 order without repair equals v1;
+  - the sun directions and a synthetic cast shadow.
+  - The new policy fields are hashed only when they differ from their defaults, so every earlier config and region hash
+    is unchanged (the existing pinned tests pass).
+- **Label-free work before this entry** (2 smoke images, outputs in the scratchpad; no annotation read):
+  - **Part B's base:** the tiered builder in v1 order reproduces v1's regions exactly on both images.
+  - **Part A:** δ 0.5 adds 238 / 420 keep-splits (regions 148 → 206, 95 → 174).
+  - **Part B:** only 7–9 repairs complete per image; most refusals have no P2 boundary on the cycle.
+  - **Part D:** 0.1 s per linking config.
+  - **Part E:** 22 s per image. R²_gain 0.07 and 0.22, and both fits chose k = 16, the top of the first grid, so the k
+    grid was extended to 64 before registration. About 40% of pixels are predicted shadowed (attached shadows
+    included).
+- **Definitions, grids, criteria and hyperparameters:** METRICS.md "Phase 8e (parallel)".
+- **Choices (mine):**
+  - **Part A:** "contour-level darkening" is the median depth of the whole crossing contour's Q2 points; the bound is
+    applied at unit level.
+  - **Part B:**
+    - The base is the tiered builder in v1 order, so the forest exists.
+    - A P2 boundary also needs step or material coverage.
+    - Among several qualifying boundaries, P3 then P4 choose.
+    - The criterion is pooled over the 80 images, with m pairs as "material pairs".
+  - **Part C:**
+    - Pairs and boundaries share one feature set at pair scale (the boundary's depth from the Q2 points near it), and
+      the margin uses the per-image anchor for both.
+    - The keep rule uses the model with the higher out-of-fold train AUC.
+    - **[flag, mine]** Pair features (patches) and boundary features (units, Γ) are similar but not identical, so the
+      rule's realised false-positive rate on boundaries can differ from the pair-level t.
+  - **Part D:** the guard is v1's material keep_split only, and region links need one unit link.
+  - **Part E:** the hemisphere is "up" in the camera frame (no gravity correction); attached shadows count; the score is
+    the difference in shadowed patch share; failed-fit images are excluded from the AUC.
+
+## 2026-11-28: Phase 8e (parallel): results, Parts A–E (branch prep-8e; nothing adopted; stopped after Part E)
+
+- **Code and runs:**
+  - Code ac81462, registered in 2376f94.
+  - One run each, in order A, B, C, D, E. The Part A and Part C bundle gates overlapped the next part's runs: at most 26
+    of the 28-thread cap in use.
+  - No tool was edited after its run. No Phase 7d output was read.
+- **Part A, depth keep-split rule on regions v1** (`outputs/phase8e/eval_A/eval.md`; weighted, Δ vs v1 with paired CIs):
+
+  | config | the 42: Δ false merges / Δ shadow splits / Δ lightness m | the 38: Δ false merges / Δ shadow splits |
+  |---|---|---|
+  | δ 0.5 | −0.151 / +0.309 / −0.228 | −0.123 / +0.248 |
+  | δ 0.5 + bound | −0.163 / +0.313 / −0.245 | −0.137 / +0.245 |
+  | δ 0.75 | −0.138 / +0.236 / −0.202 | −0.103 / +0.188 |
+  | δ 0.75 + bound | −0.150 / +0.250 / −0.217 | −0.110 / +0.186 |
+  | δ 1.0 | −0.109 / +0.124 / −0.178 | −0.057 / +0.134 |
+  | δ 1.0 + bound | −0.131 / +0.151 / −0.199 | −0.070 / +0.144 |
+
+  - The rule fires on 44–67% of the 15,028 candidate boundaries on the 42 (6,657 at δ 1.0 to 10,105 at δ 0.5 + bound).
+  - The new splits are direct: b3 + b4 0.20–0.48 on the 42 (v1 0.07).
+  - **[flag, mine]** In plain terms, it removes about one false merge per extra shadow split at δ 1.0, and about one
+    per two at δ 0.5.
+    - Real shadow depths scatter around the image's ρ by about 0.7 log units (Phase 8d), so a depth gap of 0.5–1.0 also
+      flags many genuine shadow edges.
+    - The bound flags add a little on both sides.
+  - **Bundles:** 6 configs × 3 arms × 80; **the gate passes** (480 / 480 consistent across arms; every check 80 / 80).
+- **Part B, restricted repair: the keep criterion FAILS. Repair is recorded as dropped**, and no bundles are written.
+  - Undone boundaries crossed by an annotated pair, all 80 images: material (m) 38 vs shadow (i) 40. The criterion
+    needed m ≥ 2 × i.
+  - The inherited-split drop (0.029) did exceed the new direct splits (0.017).
+  - 1,326 boundaries were undone over the 80; only 621 repairs completed out of 115,665 attempts. Most refusals have no
+    qualifying P2 boundary on the cycle.
+  - Effects are small: the 42 Δ false merges −0.024, Δ shadow splits +0.009; the 38 +0.004 / −0.001.
+- **Part C, combined shadow-vs-material score** (`outputs/phase8e/score/score.md`; lightness-like m vs shadow pairs):
+  - **Trees:** out of fold on train AUC 0.842 [0.791, 0.887], recall 0.103 / 0.300 / 0.530 at shadow FPR 1 / 5 / 10%;
+    val 0.815 [0.743, 0.889], recall 0.083 / 0.360 / 0.578.
+  - **Logistic:** train 0.829, val 0.787.
+  - The 42: 0.818 (trees); the 38: 0.873.
+  - Chromatic m vs shadows: 0.91–0.95 (material is material). b vs shadows: 0.56–0.62.
+  - **Importances:** shadow-depth match first in both models (logistic |w| 0.91; trees gain share 0.31), then the
+    sub-threshold material strength D (0.83 / 0.19), then edge softness (peak σ, r42) and the ISD angle. The
+    no-step indicator is moderate (logistic 0.42, trees 0.03), not dominant as in Phase 8c.
+  - **The rule** used the trees (higher out-of-fold train AUC). Thresholds from the out-of-fold shadow scores: 2.36
+    (FPR 1%) and 1.32 (FPR 5%).
+    - **FPR 1%:** the 42 Δ false merges −0.021 [−0.054, 0.003], Δ shadow splits +0.020 [0.001, 0.042], lightness m
+      −0.043; the 38 +0.005 / +0.002.
+    - **FPR 5%:** the 42 −0.039 [−0.060, −0.019] / +0.027 [0.009, 0.047], lightness m −0.062; the 38 −0.007 / +0.016.
+    - It adds 408–1,690 keep-splits (the 42), against Part A's 6,657–10,105.
+  - **[flag, mine]** The score is the best colour-blind separation so far (val 0.82). As a keep-split rule it is
+    conservative and better balanced than the depth rule (about 1.4 false merges removed per extra shadow split at
+    FPR 5% on the 42), but small. On the 38 it does nothing measurable.
+  - **Bundles:** 2 configs × 3 × 80; **the gate passes** (160 / 160).
+- **Part D, ratio-gated linking: no config is admissible on any base.** Nothing is selected, and no linking bundles are
+  written (`outputs/phase8e/link/link.md`).
+  - **Base v1:**
+    - Recovery of split shadow pairs is only 0.022–0.040 (train).
+    - Pooled false links 0.017–0.031 pass, but every config has 3–4 false links on the 18 train d_L pairs; the limit
+      is 2.
+  - **Bases A δ 0.5 / A δ 1.0:**
+    - Linking does rejoin what the depth rule split: recovery 0.21–0.27 (δ 0.5) and 0.15–0.18 (δ 1.0).
+    - But pooled false links run 0.066–0.085, above 0.05. Lightness-like m false links run 0.09–0.14 (weighted).
+  - **[flag, mine]** As on v1 in Phase 8b, the guard keeps the inherited, false-merge-driven splits apart, and the
+    lit–shadow link test catches lightness-like material edges whose step happens to match ρ.
+- **Part E, sun direction: no-go** (`outputs/phase8e/sun.md`).
+  - The sun fit failed on 16 / 80 images (6 / 42, 10 / 38), under the early-stop threshold of half, so the alignment
+    check ran. Fit quality R²_gain: median 0.125, q10 0.038, q90 0.304.
+  - **Alignment AUC (shadow pairs vs lightness-like material pairs): 0.506 [0.485, 0.531] (the 42), 0.481
+    [0.449, 0.509] (the 38)**, against a go criterion of 0.75 on both. The predicted cast-shadow boundaries do not line
+    up with the annotated shadow edges.
+  - **[flag, mine]** 30 of the 64 fits chose k = 64, the top of the extended grid; the fitted sun is strong relative to
+    the sky.
+    - The masks include attached shadows, and the camera-frame "up" ignores the GeoCalib gravity.
+    - Either could matter, but at an AUC near 0.5 neither is likely to move it to 0.75.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8e/, not in git; bundles 15 GB):
+  - `eval_A/eval.json`: `bd4fdb186d0f04b06c925ac698172dd4a4756d433122dc3b473cf269a03ecd6d`
+  - `eval_A/eval.md`: `bd871f039064d85521fadb62800667ca37cc02a9e9c15212126f65f832e5a123`
+  - `eval_B/eval.json`: `d201c4cbc09b65dcf9e80c3a3a31350cebc0fd1276ac85e0fdcb9a08adb5d648`
+  - `eval_B/eval.md`: `5b0976ae9bd44e2c740bee7c4ecfb42b8fb2141ed0d8a0e1ede1c7740253055c`
+  - `eval_C/eval.json`: `a6f7f54592a393fb7c19f06bf8f06c9b98faeaeaf07617f8ed0b544f25ddfe2f`
+  - `eval_C/eval.md`: `3e5bc6dd7b7f88d1a3d6f89f90eb7d8c02f607c2e301c91f67c663472925b17c`
+  - `score/score.json`: `f94d15129610f1bd70b4ec23ed5bab08cb2e663e482a727e449a81d86072cd67`
+  - `score/score.md`: `a48ad993bcf58d68c3a735bc6d21a43bd4f8a8748cae173e815c6892127056f8`
+  - `score/selection.json`: `79a250ace3435adb4c056e6244421266f91d4758100d8ead239850d1e46339f7`
+  - `score/model_lr.json`: `2481764b5953e7c14d6c5b53efa34ef44ce5402900316c1ffe705adc3609a5f7`
+  - `score/model_gbt.json`: `33f235a7a8fa0d2033e1a45eb96bac672a8965af183788e1b21e80e8f6840328`
+  - `score/features/` (80 files): SHA-256 of the sorted "file:sha256" lines `9731d71c3c810e533ee431a604afba43761a7ee725f0361a753cee09b32deaa4`
+  - `link/link.json`: `2ebb45e3d693689a28f4a3206a387787275f15f72a8ed27e5b46906b5eb0ab31`
+  - `link/link.md`: `e8dc489390b2c700c2ca8c0abb139a28f9516aeeb4c698e5dc3277ab8542a9dc`
+  - `sun.json`: `20912670ad59daf41192e9f184641c20338d4bc90ece33424e496d7583e453dd`
+  - `sun.md`: `920d0b4433fbef782e8ce677e26289403e0aebdbf907105851fa01f28730a280`
+  - `bundles_A.json`: `2585b1ca375930f73419e6ed79db464914fa69fb052a92ef8263d6726425da81`
+  - `bundles_C.json`: `55b832aad20daba3e0e63a39066d84f7710ebea63e6d042adcdad8f735c271aa`
+- Stopped after Part E. These entries merge after both phases stop.
+
+## 2026-11-28: Phase 8f (parallel): rulings on Phase 8e (owner-approved; recorded before anything runs)
+
+- **Scope:** CPU-only. Part A, score v2 (new label-free features, same protocol); Part B, the score in the relax rule;
+  Part C, the score as a soft cost in the cost-based merger.
+  - Branch prep-8f from prep-8e HEAD (945f59c).
+  - A GPU session (Phase 7e) runs in the main training worktree. It is not touched, and no Phase 7d or 7e output is
+    read.
+  - **The working arm is illum_only.** Bundles are written for that arm only.
+  - Nothing adopted. Labels only for training the score (out of fold) and for evaluation.
+  - Stop after Part C.
+- **Ruling 1, not adopted:** the depth keep-split rule (it trades errors roughly one for one) and ratio-gated linking (no
+  setting passed).
+- **Ruling 2:** repair is dropped for good. The sun-direction route is parked (no-go).
+- **Ruling 3:** the score is kept. It will be used softly, not as a hard threshold.
+- **Ruling 4:** prep-8d-first is tagged phase8d-first-record so that run's record survives. No merge.
+- **Ruling 5:** all existing variant bundles are kept until the reduced loss-level sweep has selected its configs.
+
+## 2026-11-28: Phase 8f (parallel): housekeeping and registration (before the first labelled computation)
+
+- **Housekeeping:**
+  - Tag phase8d-first-record → 2059f96 (prep-8d-first HEAD), local only. No merge.
+  - No bundle set is deleted (ruling 5).
+  - The Phase 8e variant configs (configs/phase8e/A, C) were written during 8e but never committed. Committed now
+    (a0b6cd8), unchanged.
+- **Code:** 754f2bc, before any labelled computation. 138 edge_pipeline tests pass, 3 new:
+  - a v2 model scores by its own feature names, and v1 model files keep the 8e layout;
+  - the resolver raises p_mat only on contours scored at or above t, the raised nodes stop relaxing, and a cache other
+    than the pinned one is refused;
+  - the soft term keeps two units apart when γ·T exceeds A, a negative logit only attracts, and the defaults leave
+    every earlier config hash unchanged.
+- **Label-free work before this entry** (1 image, scratchpad; no annotation read): the v2 contour values exist for all
+  92 contours of the image; normal change is missing on 17% (no valid DA3 normal at the points), and the 8e feature dZ on 83%.
+- **Definitions, grids, gates:** METRICS.md "Phase 8f (parallel)".
+- **Choices (mine):**
+  - **Part A:**
+    - "Darkening along n over its 8-px sample points" is the Q2 cache's per-point depth (the 8-px samples) of the
+      contour's darkening points.
+    - "Normal change" compares the normal at the dark patch centre with the normal at its mirror across the contour
+      point, since the cache stores no bright centre.
+    - Closedness is the endpoint gap over the pixel count (0 for a loop), so lower means more closed.
+  - **Contour scores:** to put the score into the relax rule and the merger, every step contour is scored from
+    contour-level features (from its Q2 points), not from pairs.
+    - **[flag, mine]** The model is trained on pair features (annotated patches) and applied to contour features, and
+      t is the pair-level threshold. The realised false-positive rate on contours can differ from the nominal one; the
+      share of contours above each t is reported.
+  - **Part B:**
+    - "Raise p_mat" sets p_mat = 1 on the hot contour's step nodes. The resolver runs last and is marked as not
+      affecting regions, so the builder sees the earlier graph and regions v1 stay unchanged.
+    - The contour rule uses the base's illumination node set for every arm, as in Phase 6.
+  - **Part C:**
+    - ℓ_s counts Γ pixels within 2 px of a relaxed node (8e's step coverage). A boundary's contour is the majority of
+      its Γ pixels' nearest contours within 2 px.
+    - T is signed: shadow-like contours (negative log-odds) make a merge more attractive, as the formula implies.
+    - The configs pin the score cache by its SHA-256 (score_cache_sha256), so the config hash covers the scores used.
+
+## 2026-11-28: Phase 8f (parallel): results, Parts A–C (branch prep-8f; nothing adopted; stopped after Part C)
+
+- **Outputs** (edge_pipeline/outputs/phase8f/, not committed; SHA-256):
+  - score/score.json `73b71a02…`, score/choice.json `9d9f9d5d…`, score/model_v1_gbt.json `d9760b87…`;
+  - cscores/thresholds.json `bf43db4e…`;
+  - evalB/evalB.json `0ffa6906…`;
+  - evalC/evalC.json `4606738f…`, evalC/same_beta.json `b11d78a9…`;
+  - bundles_B.json `ad44d3ff…`, bundles_C.json `35c36c1c…`.
+  - Code at 754f2bc; the supplementary same-β command and the configs at 3274519.
+- **Part A, score v2: not chosen.**
+  - Trees, out-of-fold train AUC: v1 0.8416 (reproduces 8e exactly), v2 0.8489. The gain, +0.0072, is below the
+    +0.01 bar, so **v1 is used**.
+  - Val (the full model): v1 0.815 [0.743, 0.889], v2 0.803 [0.711, 0.902]. The 42: v1 0.818, v2 0.809. The 38: v1
+    0.873, v2 0.908.
+  - Logistic: v2 is higher out of fold (0.846 vs 0.829) but lower on val (0.751 vs 0.787).
+  - Of the new features, only normal change carries weight (trees gain share 0.156, second after match). The shape and
+    consistency features each have ≤ 0.036; occlusion coincidence 0.006.
+  - v1 trees on val at the out-of-fold train thresholds: recall 0.092 / 0.251 / 0.462 at shadow FPR 0.012 / 0.035 /
+    0.067 (nominal 1 / 5 / 10%).
+- **Contour scores:** 24,945 contours over the 80 images. Thresholds (log-odds) 2.356 / 1.320 / 0.530.
+  - Share of contours at or above t (1 / 5 / 10%): the 42 9.1 / 28.6 / 45.2%; the 38 11.0 / 29.3 / 45.9%.
+  - Most step contours are not annotated shadows, so these shares are not false-positive rates. They do show the
+    contour-level score sits high: at the 5% threshold, more than a quarter of all contours are switched.
+- **Part B, the score in the relax rule** (weight level against illum_only; merged-band rule; weighted Δ [paired 95%
+  CI]):
+  - All gates hold: regions equal to v1 on 80 / 80 for each threshold, w ≥ the base w everywhere, no new relaxing
+    pixels.
+  - Illumination node pixels that stop relaxing: the 42 3.1 / 11.7 / 20.7% (of 782,346); the 38 3.4 / 10.9 / 19.3%
+    (of 561,690).
+  - **The 42** (base recall 0.944, confusion 0.478, confusion on lightness-like m 0.649):
+    - 1%: recall −0.021 [−0.035, −0.008], confusion −0.027 [−0.041, −0.016], lightness-like m −0.026, chromatic m
+      −0.028;
+    - 5%: recall −0.057 [−0.092, −0.030], confusion −0.074 [−0.099, −0.051], lightness-like m −0.087, chromatic m
+      −0.054;
+    - 10%: recall −0.086 [−0.127, −0.052], confusion −0.115 [−0.151, −0.083], lightness-like m −0.143, chromatic m
+      −0.072.
+  - **The 38** (base 0.978, 0.412, 0.497):
+    - 1%: recall −0.004 [−0.011, 0.000], confusion −0.015 [−0.026, −0.006], lightness-like m −0.012;
+    - 5%: recall −0.031 [−0.078, −0.005], confusion −0.057 [−0.080, −0.035], lightness-like m −0.068;
+    - 10%: recall −0.060 [−0.128, −0.018], confusion −0.112 [−0.156, −0.072], lightness-like m −0.134.
+  - Continuous and unweighted rates move the same way. Under the contour rule, the recall changes are the same and the
+    confusion drops are 0.6–0.8 times as large.
+  - **Reading:** each threshold cuts confusion by 1.3× (the 42) to 4× (the 38, at 1%) the recall it costs. The drop
+    falls mostly on lightness-like m, the score's target. Only the 1% setting on the 38 is almost free in recall.
+  - Bundles: 3 × 80, gates pass (80 / 80 on round trip, env hash, base arrays identical, w ≥ base, recomputed w and
+    regions equal).
+- **Part C, the score as a soft merge cost** (weighted; false merges m + b / shadow-pair splits / regions per image):
+  - The 8e hard rule rebuilt here reproduces its 8e region hashes on 80 / 80.
+  - **The 42:** v1 0.366 / 0.357 / 180; cost-based merger β 4 0.431 / 0.228 / 226; 8e hard rule 0.327 / 0.384 / 194.
+    Soft configs: false merges 0.423–0.459, shadow splits 0.162–0.208, 180–232 regions.
+  - **The 38:** v1 0.298 / 0.265 / 150; β 4 0.420 / 0.136 / 204; 8e hard rule 0.291 / 0.282 / 162. Soft configs:
+    false merges 0.436–0.475, shadow splits 0.099–0.125, 175–212 regions.
+  - Against v1, every soft config has many more false merges (+0.06 to +0.18) and many fewer shadow splits (−0.14 to
+    −0.20). Inherited splits almost vanish (0.03–0.04 vs 0.177 on the 42); direct splits stay near v1's.
+  - **Supplementary (not registered): each soft config against the cost-based merger at its own β** (γ = 0; v3 β 2
+    rebuilt for this; Δ = soft − v3):
+    - The 42: shadow splits −0.020 to −0.035 (CIs exclude 0 except at γ 1, where they reach or cross it); false merges −0.009
+      to +0.004, all CIs spanning 0; at γ 1, lightness-like m false merges −0.033 (β 2, [−0.065, −0.002]) and −0.032
+      (β 4, [−0.065, 0.000]).
+    - The 38: shadow splits −0.002 to −0.015; false merges +0.004 to +0.028, with CIs excluding 0 at β 4, γ 0.25 and
+      0.5.
+  - **Reading:** the soft term is a small refinement of the cost-based merger, not a different trade-off. It inherits
+    that merger's +0.07 to +0.16 false merges against v1, and the score's own effect is a few points of shadow splits on
+    the 42 and close to nothing on the 38.
+  - Bundles: 6 × 80, gates pass (80 / 80 on round trip, env hash, non-region arrays identical to illum_only_regions_v1,
+    recomputed region hashes equal).
+- **Flags, mine:**
+  - The model is trained on pairs and applied to contours. The contour scores run high (over a quarter of all contours
+    above the 5% threshold), which makes Part B's thresholds act more loosely than their names.
+  - Part C's same-β comparison was added after seeing the registered tables, because the registered comparators
+    include no β 2 reference. It is descriptive only.
+
+## 2026-11-28: Phase 8g (parallel): Part 0 bundles released; registration (before the first labelled computation)
+
+- **Scope (owner-approved):** Part 0, coinciding-edge bundles for the GPU test; Part H, safe cleanup; Part 1, occlusion
+  test; Part 2, edge-level thresholds for the score; Part 3, diffuse edges; Part 4, reflections. CPU only, branch
+  prep-8g from prep-8f HEAD (fe63286). A GPU session (Phase 7f) runs in the main training worktree: not touched, its
+  outputs not read. Nothing adopted. Stop after Part 4.
+- **Code:** 00d1d0a. 140 edge_pipeline tests pass, 2 new: the resolver lifts only shadow-like suppressed nodes and
+  changes no label, the policy lift relaxes exactly those, a wrong cache is refused; lift_subtraction is hashed only
+  when set (every earlier config hash unchanged).
+- **Part 0 bundles (label-free; released before this entry because the GPU test waits on them):**
+  illum_only_b_v1, config hash `a2289855…`, 80 bundles in outputs/phase8g/bundles/illum_only_b_v1/, READY written.
+  - Gate: 80 / 80 on round trip, env hash, region arrays + group ids + isd + w_geom_term + graph p_mat / p_illum
+    identical to illum_only_regions_v1, w ≤ base, no lift outside the suppressed set, and recomputed content / w /
+    region hashes equal. w changes on 77 images.
+  - bundles0.json `f15e93f9…` (per-image content hashes; sorted manifest `54a2e251…`).
+  - Suppressed step nodes adjudicated b: the 42 25.6% (71,983 of 281,204); the 38 17.9% (36,839 of 206,323).
+- **Label-free work before this entry:** 2 smoke images (the relaxing node set grows by exactly the adjudicated
+  nodes); the Part H inventory below.
+- **Definitions, rules, thresholds:** METRICS.md "Phase 8g (parallel)".
+- **Choices (mine):**
+  - **Part 0:**
+    - "Score below 0.5" is the trees model's probability, i.e. log-odds < 0, read from the 8f contour-score cache. Its
+      model file is identical to the 8e trees model (folds, fold models, full model, thresholds).
+    - "The subtraction is lifted for them" is a policy field, lift_subtraction, naming the resolver whose examined
+      nodes are exempt. The b nodes are recorded as adjudicated for p_illum, with no label changed, so p_mat (material
+      evidence) is intact. The resolver is marked as not affecting regions, so regions v1 and the boundary band the
+      loss excludes are unchanged.
+    - The harness recomputes the relaxing node set with the same lift, so weight-level evaluation of these bundles
+      works.
+  - **Part H:** "S1 caches of the revised 8d variants" = phase8d_rev/s1_tg0.05 and s1_tg0.1. The ρ cache
+    phase8d_rev/rho is kept (the score uses it). v1's S1 caches live in the main checkout (outputs/regions) and are
+    not touched.
+  - **Part 1:** coverage is judged at the crossing pixels, within 2 px of a p_mat ≥ 0.5 node. **[flag, mine]** The
+    "adds coverage" bar (≥ 10% of the m + b crossing weight uncovered) is my threshold.
+  - **Part 2:** the edge population is every step contour ≥ 16 px. The density-ratio weights come from a logistic
+    classifier on the contour features (pair edges vs all edges), clipped at the 99th percentile.
+  - **Part 3:** "log I along n" uses the image's median ISD, as the sun fit did. The fit is per region at network
+    resolution.
+  - **Part 4:** the additive-vs-multiplicative test uses the crossing contour's Q2 points, split by the v1 region of
+    their dark centre. Grazing angle uses |n · r̂|, so it does not depend on the normals' sign convention.
+
+## 2026-11-28: Phase 8g (parallel): Part H, regeneration record of the sets deleted (written before deletion)
+
+Each set can be regenerated from the commit and configs below. Its per-image content hashes stay in the kept
+manifest (SHA-256 checked against this file by tools/phase8g.py cleanup before anything is removed).
+
+| set (edge_pipeline/outputs/…) | size | manifest (kept) | generating commit | configs |
+|---|---|---|---|---|
+| phase8d_rev/bundles (33 sets) | 21.1 GB | phase8d_rev/bundles.json `b354d8b6…` | 631c393 | configs/phase8d (33) |
+| phase8d_rev/s1_tg0.05 (S1 cache, τ_g 0.05) | 0.47 GB | tree SHA-256 `8874c4091040cd0a52a3549d9bd89cebe7ba06bfd8c9275afe7c6f9754cb6319` (322 files) | 631c393 | its s1_jobs.json (marker area 16, τ_g 0.05) |
+| phase8d_rev/s1_tg0.1 (S1 cache, τ_g 0.1) | 0.47 GB | tree SHA-256 `25202af9c455ddebf392ca9a39a3a860313bb08d6f2e5d5274cfcb7674fe4a2c` (322 files) | 631c393 | its s1_jobs.json (marker area 16, τ_g 0.1) |
+| phase8b/s1 (S1 cache, marker area 4) | 0.47 GB | tree SHA-256 `174f03b85e57345f01b74ce847b95186cbbbd4a28b79c1fbfc07e1a14cd97875` (322 files); s1a4.json `6adc35bb…` | 4b6cd0f | its s1_jobs.json (marker area 4) |
+| phase8e/bundles/A (depth keep-split, 18 sets) | 11.4 GB | phase8e/bundles_A.json `2585b1ca…` | ac81462 | configs/phase8e/A (18; committed a0b6cd8) |
+| phase8a/bundles (v2 t45_L8, 3 sets) | 1.9 GB | phase8a/bundles.json `5a84978d…` | c97aaa7 | configs/phase8a (t45_L8) |
+| phase8b/bundles v3 β 0.5, 1, 2, 8 (12 sets) | 7.4 GB | phase8b/bundles.json `1152a282…` | 53aa5b1 | configs/phase8b |
+
+- The tree SHA-256 is over the sorted "relative path:file SHA-256" lines.
+- Kept: v3 β 4 (3 sets), phase8e/bundles/C, all of phase8f/bundles, phase8g/bundles/illum_only_b_v1, the ρ cache
+  phase8d_rev/rho, every result file. outputs/regions (v1 S1 caches) and outputs/bundles (v1 bundles) are symlinks
+  into the main checkout and are not touched.
+
+## 2026-11-29: Phase 8g (parallel): results, Parts 0, H, 1–4 (branch prep-8g; nothing adopted; stopped after Part 4)
+
+- **Outputs** (edge_pipeline/outputs/phase8g/, not committed; SHA-256): bundles0.json `f15e93f9…`, report0.json
+  `d85731b7…`, cleanup.json `007cd29e…`, part1.json `2358dd84…`, part2.json `730fad9d…`, part3.json `19d414a8…`,
+  part4.json `3476736f…`; per-image records in records/ (12 MB). Code at 00d1d0a (Part 0), 31f6faa (report0,
+  cleanup), c8b24f3 (Parts 1–4).
+- **Part 0, coinciding edges relax** (illum_only_b_v1 vs illum_only_regions_v1; merged-band rule; weighted Δ [paired
+  95% CI]). The bundles were released before the labelled report (READY; gate in the registration entry).
+  - Suppressed step nodes adjudicated b: the 42 25.6%, the 38 17.9%. Relaxing node pixels +9.2% (the 42) and +6.6%
+    (the 38).
+  - **b pairs relaxed:** already high before. The 42 0.882 → 0.909 (+0.027 [+0.005, +0.063]); the 38 0.971 → 0.981
+    (+0.011 [0.000, +0.030]).
+  - **Confusion on m:** the 42 0.478 → 0.555 (+0.077 [+0.048, +0.117]); lightness-like m +0.057, chromatic m +0.106.
+    The 38 0.412 → 0.509 (+0.097 [+0.054, +0.143]); lightness-like +0.115, chromatic +0.057. Under the contour rule
+    the rises are +0.029 (the 42) and +0.032 (the 38).
+  - **Shadow recall:** the 42 0.955 → 0.977 (+0.021 [+0.005, +0.043]); the 38 0.980 → 0.981 (+0.001).
+  - **Reading:** lifting the subtraction on shadow-like contours relaxes some missed shadows and a few b pairs, but it
+    also relaxes far more material weight. On the merged-band rule, confusion rises 3.5× (the 42) to ~30× (the 38) the
+    gain in b + shadow recall.
+- **Part H:** 18 directories deleted, 43.3 GB freed (55.1 → 11.8 GB in outputs/phase8a, 8b, 8d_rev, 8e, 8f, 8g; disk
+  264 → 224 GB used). Every manifest checked against this file first; afterwards one image of each of three kept sets (8e
+  hard rule, v3 β 4, illum_only_b_v1) read back through bundle_reader, and READY is still present.
+- **Part 1, occlusion test: FAIL** (the registered rule needs both sets).
+  - Crossing pairs: the 42 200 (weight 156.5), the 38 117 (132.1).
+  - Type mix by weight: the 42, lightness-like m 0.189, chromatic m 0.352, b 0.212, shadow 0.246; the 38, 0.624, 0.313,
+    0.037, 0.027. No other pair type exists in the v1.1 pairs.
+  - m + b share of the crossing weight: the 42 0.754 [0.610, 0.885] (fails 90%); the 38 0.973 [0.940, 1.000] (passes).
+  - Already covered by detected material evidence: m + b crossings 0.754 (the 42) and 0.557 (the 38), so occlusion
+    does add coverage (25% and 44% uncovered).
+  - Shadow pairs that cross an occlusion edge: 1.5% of shadow weight (the 42) and 0.3% (the 38). Material pairs: 6.2%
+    and 23.4%.
+  - **Reading:** occlusion edges are mostly material, but on the 42 a quarter of the crossing weight is shadows,
+    consistent with cast shadows that start at depth edges.
+- **Part 2, edge-level thresholds.**
+  - Classifier (pair edges vs all edges, train) AUC 0.873. Train shadow pairs with a crossing edge: 2,050 of 2,275.
+    Effective sample size of the weights 497 (clip 30.4).
+  - Thresholds (log-odds) at 1 / 5 / 10% edge-level shadow FPR: 3.540 / 2.613 / 1.864. The same edge scores
+    unweighted: 2.931 / 1.444 / 0.548. The 8e pair-level ones: 2.356 / 1.320 / 0.530.
+  - Edges flagged at the new thresholds: the 42 1.7 / 6.4 / 17.5%; the 38 1.7 / 7.9 / 18.3%. Unweighted: 3.9–4.7 /
+    26–27 / 45–46%.
+  - **Val check:** the weighted shadow FPR at the train thresholds is 3.0 / 8.6 / 16.3%, two to three times the
+    nominal rates. The reweighting is optimistic out of sample.
+  - **Reading:** weighting the shadow pairs toward the edge population raises the thresholds a lot, because the
+    shadow pairs whose edges resemble the typical (unannotated) edge score higher than the rest. The flagged share
+    falls from about a quarter of all edges to 6–8% at 5%. Even so, by the val check the realised false-positive rate
+    is above the nominal one.
+- **Part 3, diffuse edges.**
+  - No step response within 3 px: shadow pairs 2.5% of weight in both sets (count 5.7% and 7.2%); material pairs 21%
+    (count ~40%).
+  - Relaxed: no-step shadow pairs 0.306 (the 42) and 0.482 (the 38), vs 0.972 and 0.993 with a step. No-step
+    material pairs 0.164 / 0.163, vs 0.643 / 0.539 with a step.
+  - Shading fit: R² median 0.370 (the 42; 4,933 regions) and 0.330 (the 38; 4,078); quartiles 0.20–0.58 and
+    0.18–0.52; area-weighted median 0.27 / 0.24.
+  - No-step shadow pairs inside one region with a prediction: 77 (the 42) and 45 (the 38). Correlation of predicted
+    with observed darkening: Pearson −0.076 [−0.502, 0.400] and 0.304 [−0.013, 0.537]; Spearman −0.164 and 0.322. Both
+    CIs include 0.
+  - **Reading:** diffuse shadow edges are rare by weight. Normal-based shading explains about a third of the
+    within-region variance, but it does not predict the darkening at no-step shadow pairs.
+- **Part 4, reflections** (the 42 only: the 38 has no glossy image and no metal/glass mark).
+  - Glossy images (17 of 42) hold 45.4% of the confusion weight (50.6% of the m weight), and **77.5% of the
+    missed-shadow weight** (52.9% of the shadow weight). Missed-shadow rate: glossy 0.065 [0.029, 0.103] vs
+    non-glossy 0.021 [0.012, 0.031].
+  - Metal/glass pairs (145 m, 22 shadow): 13.9% of the confusion weight (10.7% of the m weight), 5.8% of the
+    missed-shadow weight (1.1% of the shadow weight).
+  - Separation of metal/glass m pairs (118) from other m pairs (950) within the glossy images, AUC [95% CI]: neutral
+    0.404 [0.319, 0.515]; bright vs anchor 0.406 [0.254, 0.665]; grazing 0.408 [0.254, 0.582]; additive vs
+    multiplicative 0.374 [0.164, 0.548] (coverage 39% / 18%). Every CI includes 0.5.
+  - **Reading:** the glossy images' problem is mainly missed shadows, not confusion. None of the four reflection cues
+    separates metal/glass pairs reliably.
+- **Flags, mine:**
+  - Part 0's confusion rise is large; the GPU test will show whether relaxing these nodes is worth it at the loss level.
+  - Part 2's reweighting assumes the score distribution of shadow edges given their features is the same for annotated
+    and unannotated edges. The val check shows it under-states the FPR.
+  - Part 3's reference correlation over all shadow pairs inside one region was not registered; it is descriptive only.
+  - Part 4's metal/glass marks cover only the 42 (the glossy strata and the dev precision review).
+
+## 2026-11-29: Phase 8h (parallel): rulings on Phase 8g (owner-approved; recorded before anything runs)
+
+- **Scope:** CPU-only diagnostics. What the relaxed material edges are (Part 4), geometry as a complement to the
+  detectors (Part 5), why shadows are missed in glossy images (Part 3), what no-step shadow pairs look like (Part 2),
+  shadow pairs crossing occlusion edges (Part 1). Order 4, 5, 3, 2, 1; stop after Part 1.
+  - Branch prep-8h from prep-8g HEAD (8cf9bf1). The GPU session (Phase 7f), if still running, is not touched and its
+    outputs are not read.
+  - Diagnostics only: nothing adopted, no bundles written. The working configuration is illum_only with regions v1
+    (the illum_only_regions_v1 bundles).
+- **Ruling 1:** the coinciding-edge (b) policy is pending the GPU test; its weight-level trade looks unfavourable.
+- **Ruling 2:** the occlusion rule failed as registered. The occlusion variant stays as one loss-level test.
+- **Ruling 3:** score thresholds will be chosen by their validated false-positive rate, not the nominal one.
+- **Ruling 4:** dropped: the normal-based shading prior, and reflection detection from cheap cues.
+- **Ruling 5:** missed shadows in glossy images get diagnosed (Part 3).
+
+## 2026-11-29: Phase 8h (parallel): registration (before the first labelled computation)
+
+- **Rules:** METRICS.md "Phase 8h (parallel)". Code: tools/phase8h.py, plus tools/phase8h_step.py, which runs in the step
+  detector's environment (edges/.venv: scikit-image is not in the metrics env) with the same CPU and thread caps.
+- **Label-free / smoke work before this entry:** 2 images, to check the records build (one read of their pairs; no
+  tables computed).
+- **Choices (mine):**
+  - **Relaxed m pair** = counted in the pass/fail confusion (merged band, long map), the metric that reports it;
+    **missed shadow** = the pass/fail recall miss.
+  - **Part 4:**
+    - The relaxing node "nearest its crossing" is the one nearest the edge point. The material boundary's
+      orientation at the crossing is the normal to the pair's segment, since pairs are drawn across the edge.
+    - Class order B, A/D, C, E. A requires no final material within 6 px, and D material at 2–6 px. A relaxing node
+      with final material within 2 px is suppressed, so "no material within r_sub" holds for every relaxing node
+      not in B.
+    - "3–5 px away" is read as 2 < d\* ≤ 5, so no distance falls between A/D and C.
+  - **Score threshold (ruling 3):** the validated 5% threshold is the weighted 95th percentile of the val shadow pairs'
+    edge scores, under Phase 8g's reweighting. It is chosen on val by construction.
+  - **Part 5:** the fold and Laplacian channels are each channel's own weight below 0.5 (the geometry exporter's
+    attribution cut). "Material evidence near the crossing" uses the registered 3 px radius.
+  - **Part 3:** "piece drop" as a reason for no release is read as a material piece that kept ≥ 10 px after its
+    candidates were released.
+  - **Part 2:** the step response is the detector's two-sided step test without its Canny stage, at σ 8, 16, 32; σ 32
+    is beyond the detector's own scales (2–16). Concavity is relative to each image's own 90th percentile.
+
+## 2026-11-29: Phase 8h (parallel): results, Parts 4, 5, 3, 2, 1 (branch prep-8h; diagnostics only; stopped after Part 1)
+
+- **Outputs** (edge_pipeline/outputs/phase8h/, not committed; SHA-256): part4.json `2c105d88…`, part5.json `8918c279…`,
+  part3.json `89bce1fd…`, part2.json `4cd52eff…`, part1.json `bb7e0470…`, part1_contact_sheet.png `f4ae45d3…`,
+  step_out.json `8df71abf…`; per-image records in records/ (2.7 MB). Code at f14fc4f, plus 26079ba (an empty-group
+  guard in the share helper, needed because the 38 has no glossy image).
+- **Part 4, what the relaxed material edges are** (weight shares of the relaxed m pairs; illum_only_regions_v1):
+  - Relaxed m pairs: the 42 718 of 1,985; the 38 206 of 622.
+  - **The 42:** A, misclassified own edge, 0.53; B, release 0.01; C, collateral 0.35; D, offset 0.07; E, other 0.03.
+  - **The 38:** A 0.47, B 0.02, C 0.40, D 0.08, E 0.03.
+  - By m class: lightness-like pairs are mostly A (0.63 on the 42, 0.54 on the 38; C 0.28 / 0.33). Chromatic pairs are
+    mostly C (0.72 / 0.73; A 0.07 / 0.12).
+  - Glossy vs non-glossy (the 42): A 0.49 vs 0.56, C 0.36 vs 0.34; no real difference.
+  - C splits about evenly between a crossing contour (> 30°) and a parallel one 2–5 px away (the 42: 106 vs 125 by
+    weight).
+  - **Class A and the score:** the validated 5% threshold is 3.296 (log-odds; 482 val shadow pairs). The train 5%
+    threshold recomputed here equals Phase 8g's 2.613. Median A score: −0.39 (the 42) and −0.31 (the 38). At the
+    threshold, 2 of 339 A pairs (the 42) and 0 of 86 (the 38) are flagged.
+  - **Reading:** half of the relaxed material weight is a material edge that the step detector fires on and the
+    material detector misses entirely (no evidence within 6 px). Another third is collateral relaxation from a nearby
+    or crossing step contour. Releases contribute almost nothing. The score cannot separate the A edges from shadows
+    at a validated false-positive rate.
+- **Part 5, geometry as a complement** (coincidence within 3 px of the edge point; weights):
+  - **Material pairs with no material evidence near the crossing that a channel coincides with:** occlusion 0.017
+    (the 42) / 0.203 (the 38); fold 0.245 / 0.222; Laplacian 0.409 / 0.569.
+  - **As material evidence** (undetected m weight added vs shadow weight marked as material):
+    - occlusion: the 42 10.8 vs 24.8; the 38 44.3 vs 3.5;
+    - fold: 157.6 vs 184.9; 48.5 vs 44.5;
+    - Laplacian: 263.1 vs 549.6; 124.2 vs 119.2.
+    - Nearly all of the marked shadow weight is relaxed now and would be lost.
+  - **As an illumination candidate** (missed shadow weight added vs m weight newly relaxed):
+    - occlusion: 0.5 vs 58.8; 0 vs 41.3;
+    - fold: 5.5 vs 96.8; 3.2 vs 57.4;
+    - Laplacian: 46.5 vs 230.1; 3.7 vs 188.6.
+  - Relaxed class-A pairs coinciding: occlusion 0.02 / 0.26, fold 0.29 / 0.27, Laplacian 0.46 / 0.67.
+  - **Reading:** no channel is a clean complement. As material evidence, only occlusion on the 38 adds clearly more
+    material than shadow. Fold is about even on the 38 and worse on the 42. The Laplacian channel coincides with much
+    of everything, shadows included. As an illumination candidate, every channel relaxes 5× (Laplacian, the 42) to over 100×
+    (occlusion) more material weight than the missed shadow weight it would recover.
+- **Part 3, why shadows are missed** (missed shadow pairs, weights):
+  - The 42: 129 pairs (weight 111.6); missed-shadow rate glossy 0.065, non-glossy 0.021. The 38: 47 (24.7), no glossy
+    image.
+  - **Classes:** every missed shadow is either without a step response or switched off by material evidence; no pair
+    is partly relaxed or other.
+    - The 42 glossy: switched off 0.68, no step 0.32. The 42 non-glossy: no step 0.60, switched off 0.40.
+    - The 38: no step 0.64, switched off 0.36.
+  - **Switched off, why the material stayed:** every suppressing pixel was an H35-SB candidate. This holds by
+    construction: candidates are the H29 pixels within 2 px of a step pixel, which is exactly what suppresses.
+    The release failed because of the surface fit (no positive offset S, or undefined) or D(S) ≥ 2, never the cosine
+    test:
+    - the 42: 0.52 surface fit, 0.48 D(S) ≥ 2 (glossy 0.50 / 0.50);
+    - the 38: 0.82 surface fit, 0.18 D(S) ≥ 2.
+  - **Reading:** glossy images miss shadows mainly because material evidence sits on the shadow edge and H35-SB cannot
+    fit a shadow-explaining offset there. Non-glossy misses are mostly edges without a step response.
+- **Part 2, what no-step shadow pairs look like:**
+  - The 42: 108 pairs (weight 61.9). The 38: 68 (30.6).
+  - **Registered classes:** wide penumbra 0.92 (the 42) and 0.96 (the 38); shallow, offset, concavity and other share
+    the rest (≤ 0.04 each).
+  - They are strong shadows, not shallow ones: median darkening −1.77 / −1.84.
+  - **[flag, mine; post-hoc, descriptive]:** the "wide penumbra" class is inflated by the classes' order. Its test
+    passes at σ 8 too for most pairs (median σ 8 response 0.63 and 0.82, above ln 1.4). It also reaches a step that
+    sits a few pixels away:
+    - 79% (the 42) and 84% (the 38) of the no-step weight has a step pixel 3–8 px from the labelled edge point;
+    - only 18% (the 42) and 9% (the 38) respond at σ 16 / 32 but not at σ 8, the signature of a genuinely wide
+      penumbra.
+    - Most no-step shadow pairs are therefore offset: the detector found the shadow edge, 3–8 px from where it was
+      labelled.
+- **Part 1, shadow pairs crossing occlusion edges:**
+  - The 42: 29 pairs (weight 38.5), 20 at the edge (≤ 3 px), 9 elsewhere on the segment. The 38: 3 pairs, all at the
+    edge.
+  - 31 of the 32 are relaxed now.
+  - 9 of the 20 at-edge pairs on the 42 come from one image (taiwei_cui_084).
+  - Contact sheet: outputs/phase8h/part1_contact_sheet.png.
+  - From the crops (my reading, not scored): most at-edge cases are shadows cast along an object's lip or contact line
+    (a ledge over a pool, a post's base), where the depth edge and the shadow boundary coincide.
+- **Flags, mine:**
+  - Part 3's "was it a candidate" split is uninformative by construction (see above).
+  - Part 2's class order makes "wide penumbra" absorb offset pairs. The post-hoc breakdown above is descriptive.
+  - Part 4's material-boundary orientation is the normal to the pair segment. For pairs drawn obliquely across the
+    edge, θ is overstated, which moves pairs from A/D to C.
+
+## 2026-11-29: Phase 8i (parallel): scope and registration (before the first labelled computation)
+
+- **Scope (owner-approved):** Part A, cheap structural levers (weight level, then bundles); Part B, built-but-unused
+  cues on the hard material edges; Part C, typed geometric evidence; Part D, a class-agnostic segmentation model.
+  Order A, B, C, D; stop after D (or after C if D cannot run). Nothing adopted.
+  - Branch prep-8i from prep-8h HEAD (0b9eb54). CPU only. Part D may use the GPU only while no Phase 7f process runs.
+    At the start a Phase 7f run (phase7f_runs.py, stage 1) held the GPU. Its worktree and outputs are not touched.
+- **Definitions, grids, rules and thresholds:** METRICS.md "Phase 8i (parallel)".
+- **Code (Part A):** policy field min_relax_len (A2; hashed only when set; one shared function now computes the
+  evidence ramp for the policy and the harness), resolver h35sb_glossy (A4), tools/phase8i.py. 141 tests pass, 1 new.
+- **Label-free work before this entry:** the A4 cache.
+  - With the frozen radius and tolerance, the re-run reproduces the exported release and final material bit for bit
+    on all 17 glossy images.
+  - The loosened settings remove 4,056 / 4,749 / 5,791 / 6,489 more material pixels (radius 6 / 6 / 8 / 8, τ 2.5 / 3 /
+    2.5 / 3; h35g.json).
+- **Choices (mine):**
+  - **A1:** "fades out by 5 px" is the kernel's cut-off r0 + 3σ, so σ = (cut-off − r0)/3.
+  - **A2:** "step contours" are the graph's step contours (8-connected step.raw components), measured in pixels.
+  - **A4:**
+    - "The window used to estimate the offset" is the half-disk statistics radius. "The offset-fit tolerance" is τ.
+      The grid is {6, 8} px × τ {2.5, 3}.
+    - The loosened release is added to the frozen one (union), so it only ever releases more.
+    - It acts on the weight only. Regions stay those of the frozen release, so every Part A bundle keeps regions v1.
+  - **Selection rule:** confusion and recall are the combined metric's weighted pass/fail rates on the merged band,
+    pooled per set. "Largest drop" is summed over the two sets. A lever whose best does not improve keeps its
+    current value and gets no bundle.
+  - **Part B:**
+    - "Validated" thresholds come from the val shadow pairs, at pair level.
+    - The softness, normal-change and θ directions are fixed on train.
+  - **Part C:**
+    - Segments are cut by connected component and a 16 × 16 network-pixel grid.
+    - The fold tolerance is 0.3 log units.
+    - Untypable segments (no ρ, or no fit) count as material.
+  - **Part D:** the model runs in a separate environment in the worktree, so no environment the GPU session uses is
+    modified.
+
+## 2026-11-29: Phase 8i (parallel): results, Parts A–D (branch prep-8i; nothing adopted; stopped after Part D)
+
+- **Outputs** (edge_pipeline/outputs/phase8i/, not committed; SHA-256): h35g.json `c5fddde0…`, gridA.json `ebbf5bef…`,
+  evalA.json `30262da8…`, bundlesA.json `decf96a0…`, partB.json `cc338ed2…`, partC.json `31062c80…`, partD.json
+  `88eddec8…`. Masks: sam/masks/ (104 MB with the inputs). Code: cac92b8 (A), c5f226b (tie-break), then the Part B / C /
+  D commits up to 37a68f0.
+- **Part A, structural levers** (weighted Δ vs illum_only_regions_v1, merged band [paired 95% CI]):
+  - **Selected: a narrower relaxation band, full relax to 2 px with cut-off 4 px.** It is the only lever value that
+    passes the rule, and it is also the best combination: every combination adding another lever loses more than
+    0.01 recall.
+    - The 42: recall −0.0068 [−0.0102, −0.0039], confusion −0.045 [−0.060, −0.031]; contour rule −0.019.
+    - The 38: recall −0.0035 [−0.0072, −0.0010], confusion −0.043 [−0.064, −0.026].
+    - The confusion drop is mostly collateral: relaxed collateral weight 231.8 → 178.0 (the 42) and 86.4 → 66.7 (the
+      38). Hard material edges barely move (350.4 → 348.6).
+    - Glossy missed-shadow weight rises 86.5 → 98.2.
+    - [mine] Cut-offs 1–5, 2–3 and 2–4 give identical pass/fail cells: at integer pixel distances they relax the
+      same pixels (d ≤ √5). The tie went to 2–4, the closest to the current setting, as registered. The combination
+      search first broke it by iteration order (1–5); I fixed that to the registered grid-distance tie-break and
+      re-ran before evaluating (c5f226b).
+  - **Not selected** (recall falls > 0.01 on a set; 42 recall / confusion Δ):
+    - relax only long contours: L 8 −0.015 / −0.040; L 16 −0.034 / −0.064; L 32 −0.075 / −0.109;
+    - switch-off radius: 3 px −0.017 / −0.058; 4 px −0.034 / −0.090; 6 px −0.076 / −0.137.
+    - All of them trade 2–4 confusion points per recall point, against 6.6 for the narrower band. All cut
+      collateral the most.
+  - **Glossy-only release loosening:** it recovers glossy missed shadows (86.5 → 84.6 / 81.1 / 75.9 / 75.9 weight
+    for radius 6 / 6 / 8 / 8, τ 2.5 / 3 / 2.5 / 3). It adds a little confusion (+0.003 to +0.004 on the 42; no glossy
+    image in the 38), so the rule does not select it.
+  - **Bundles:** illum_only_regions_v1_band2-4 (config hash `02aacf89…`), 80 / 80 on every gate.
+- **Part B, cues on the hard material edges** (339 on the 42, 86 on the 38; pair level; thresholds at val shadow
+  FPR):
+  - **AUC, the 42 / the 38:**
+    - combined score 0.724 / 0.806;
+    - depth match 0.729 / 0.676; margin 0.569 / 0.643;
+    - θ 0.689 / 0.825; normal change 0.655 / 0.791;
+    - softness r42 0.585 / 0.796;
+    - X-junction covers 1–2% only, since hard edges by definition have no material nearby.
+  - **Recall at 5%, the 42:** combined 52.0 of 350.4 weight; margin 49.9; match 43.6; θ 19.4. Normal change and peak
+    catch nothing at 1% or 5%: their overlap is in the tails.
+  - **The single cues together catch 82 hard edges (60.2) that the combined score misses** on the 42; 19 (22.7) on the
+    38. But "any single cue at 5%" flags 22.5% of the val shadow pairs (descriptive), so the extra catches are not
+    at a 5% rate.
+- **Part C, typed geometric evidence:**
+  - **Occlusion:** the contact-shadow rule rarely fires (446 of 8,256 segments on the 42). Shadow pairs at occlusion
+    edges are typed shadow in 2 of 18 (the 42) and 0 of 3 (the 38). As material evidence the trade is unchanged:
+    the 42 adds 10.5 material weight against 21.9 shadow weight marked (untyped 10.8 / 24.8); the 38 adds 41.7 against
+    3.5.
+  - **Fold:** typing is near chance, correct on 0.60 / 0.57 of shadow-pair weight and 0.47 / 0.43 of m weight. As
+    material evidence, the typed fold halves both sides (the 42: 86.1 added vs 90.7 marked; untyped 157.6 / 184.9).
+    As an illumination candidate it recovers 4.1 missed-shadow weight for 68.7 m weight newly relaxed.
+  - On hard material edges: occlusion typing is right on 1.00 / 0.90; fold on 0.53 / 0.56.
+  - [mine] The 8g per-region shading fits are poorly conditioned (coefficients in the thousands). 355 of 5,920 fold
+    segments (the 42) get a |prediction| > 2 log units. That limits the fold test but does not explain the result.
+- **Part D, segmentation model** (SAM 2.1 hiera-small; CPU, because the Phase 7f run held the GPU throughout):
+  - **Model:** facebook/sam2.1-hiera-small @ ee5bba1d82bb, Apache-2.0, model.safetensors SHA-256
+    `0a4067b11ce1e23d5229203f11c718a823060d15a4b23fa2372a7d4b77cbbc60` (all file hashes in segmodel/model_record.json).
+  - **Environment:** segmodel/.venv (excluded from git), uv. Requested torch 2.14.1, torchvision 0.29.1, transformers
+    5.5.4, numpy, scipy, pillow; their dependencies are in segmodel/packages.txt (SHA-256 `799d28f5…`).
+  - **Run:** 80 images, median 25 s each, median 44 masks per image, median 23.5% of pixels in no mask.
+  - **Boundary share** of the crossing contour, hard edges vs shadows: AUC 0.724 [0.644, 0.781] (the 42) and 0.718
+    [0.636, 0.801] (the 38). Recall at val shadow FPR 5%: 93.3 of 350.4 weight (the 42), 29.6 of 102.7 (the 38). On the
+    42 that is 1.8 times the combined score's 52.0. At 1% it catches nothing.
+  - **Ends in different masks (weighted):** shadow pairs 0.234 (the 42) / 0.457 (the 38); chromatic m 0.658 / 0.905;
+    lightness-like m 0.745 / 0.808; b 0.427 / 0.626; hard edges 0.771 / 0.736. The model does split a quarter to almost
+    half of the shadows into their own masks.
+  - **Score refit with the three segmentation features** (lightness-like m vs shadows):
+    - trees: train out-of-fold AUC 0.842 → 0.872, val 0.815 → 0.871 [0.810, 0.933]; val recall at 1 / 5 / 10% 0.083
+      / 0.360 / 0.578 → 0.238 / 0.535 / 0.670;
+    - logistic: 0.829 → 0.859 (train), 0.787 → 0.856 (val).
+    - The boundary share ranks third in the trees' importances.
+- **Choices and flags (mine):**
+  - Part D images were tone-mapped to 8 bits for the model: the 99.5th percentile of the per-pixel channel maximum
+    maps to 1, then gamma 1/2.2. SAM's small-region clean-up is replaced by dropping masks under 100 px (no hole
+    filling). The checkpoint is published as the video variant and loads into the image model with all 357 weights
+    (a library warning).
+  - The pair-level segmentation flag (ends in different masks) uses the annotated patch centres, as the other pair
+    features do. A deployed rule would use the contour-level features only.
+  - Part B's union-of-cues result is descriptive: its false-positive rate is not controlled.
+
+## 2026-11-29: Phase 8j (parallel): rulings on Phase 8i (owner-approved; recorded before anything runs)
+
+- **Scope:** CPU only. A deployable segmentation score, bundle variants on the adaptive band, and the cost of region
+  clipping for the new loss.
+  - Branch prep-8j from prep-8i HEAD (36d545d). The GPU session (Phase 7g) runs in the main training worktree. That
+    worktree is not touched, except to read 7g's adaptive-band bundles, read-only, for the Part 3 check.
+  - Nothing the GPU session reads is modified or deleted: the Phase 8f bundles (especially the 10% score relax-rule
+    ones), the illum_only bundles, regions v1.
+  - Nothing adopted.
+- **Ruling 1:** the narrower relaxation band passed. As a base it is superseded by 7g's adaptive band, which keeps the
+  narrow band at sharp edges.
+- **Ruling 2:** the structural levers rejected by the 0.01-recall rule are re-tested at loss level, under the new
+  loss.
+- **Ruling 3:** geometry as typed evidence is closed. The occlusion variant remains as one bundle variant.
+- **Ruling 4:** the segmentation model becomes an evidence source for the score, with edge-level features only. Its
+  masks are never used as regions, because it splits shadows into their own masks.
+
+## 2026-11-29: Phase 8j (parallel): registration (before the first labelled computation)
+
+- **Prompt:** the first copy arrived truncated (Part 2 cut off; Part 4, the order and the stop point missing). Only
+  the rulings were recorded until the owner re-sent it in full. Order 3, 5, 1, 2, 4; stop after Part 4.
+- **Definitions, rules, grids:** METRICS.md "Phase 8j (parallel)".
+- **Code:**
+  - policy fields band / band_cache_sha256 (the adaptive band) and extra_material (B3), each hashed only when set;
+  - aux_inputs.py: one loader of the per-image inputs, used by the pipeline and the harness;
+  - tools/phase8j.py.
+  - 143 tests pass, 2 new. Every earlier config hash is unchanged.
+- **Part 3, the pinned definition** (owner, mid-session; registered verbatim in METRICS.md; it replaces my first
+  reading, which was built label-free and never evaluated):
+  - **Items 5 and 6 conflicted.** The kernel exp(−(d − r)²/2) failed the gate on all 80 images (2.06 M pixels change
+    pass/fail; max |Δw| 0.28). σ = 2/3 passes it bit for bit on all 80, on both the dilation and the EDT paths
+    (gate6.json). I flagged this; the owner then amended item 5 to σ = 2/3. Nothing was built with σ = 1.
+  - **The owner amended item 1:** s(16) uses export_fields' own call, pixel_s on smooth(L, 16), recomputed from the
+    images. The GPU session's METRICS.md (read-only, that one entry) records no s(16) call yet. Its Phase 7g entry
+    predates the pin and still describes ρ = 1.5σ\* from step.scale. So the call follows export_fields' own line
+    verbatim. The bit-for-bit check against 7g's bundles will show any mismatch.
+  - A first cache built s(16) with the step detector's two-sided test, before that amendment. It was discarded unused.
+  - **Band cache:** band.json, manifest SHA-256 `dbd4bb82…`.
+    - The recomputed s(2), s(4), s(8) equal the export bit for bit on all 80. s(16) is available at 92.9% of nodes on
+      average.
+    - σ\*_node over the step pixels: 2 → 742,635; 4 → 300,792; 8 → 340,105; 16 → 439,282. 8,749 nodes have no
+      available scale.
+  - On two smoke images (first cache) the relaxed share (w < 0.5) went from 0.05 to 0.18 and from 0.22 to 0.42 (fixed
+    band → adaptive).
+  - 7g's adaptive-band bundles do not exist yet, so the bit-for-bit check is pending.
+- **Choices (mine):**
+  - **Part 3:**
+    - The contour is the graph's step contour.
+    - A scale is unavailable where one of its ±2σ sample points falls outside the image. A contour with no σ\*_node
+      gets 2.
+  - **Part 5:**
+    - "Just outside the relaxation band" = r + 3. "Different regions" includes a start outside the image or in
+      region 0.
+    - Truncation stops at any w < 1 (any band, own included).
+  - **Part 1:** "whether the contour's two sides fall in different masks" is measured as the share of the contour's
+    Q2 sample points whose two sides do (a contour-level number, not a single flag).
+  - **Part 2:** the log tone map's black and white points pool all channels.
+  - **Part 4:**
+    - **[flag, mine]** B3 adds the occlusion mask to the material evidence of the subtraction, not as graph nodes.
+      The graph requires every node to come from the step or material detector. Adding a third source changes the
+      graph schema the shared bundle reader validates. The effect on w is the same as nodes with p_mat = 1 at those
+      pixels, but provenance is recorded in the config, not per node.
+    - Regions stay v1 in all six variants (weight-level changes only).
+    - B6 takes radius 8, τ 2.5. τ 3 recovered the same glossy weight (75.9), so the smaller loosening is taken.
+
+## 2026-11-29: Phase 8j (parallel): owner addendum: Part 3 stopped, Part 4 on hold
+
+- **Addendum (owner-approved):**
+  - In Phase 7g the adaptive band is being replaced: the band will be sized to each contour's measured penumbra width
+    (cut-off about 3·σ_b, from a blurred-step profile fit), not the scale ladder.
+  - **Part 3** stops. It is not finalised against the pinned definition. The code is kept, to be adapted once the new
+    definition is registered.
+  - **Part 4** holds. Nothing is built on the old band. It resumes on the owner's go-ahead, with the definition from
+    7g's "Phase 7g addendum 2" entry in the main worktree's METRICS.md, read-only.
+  - **Parts 1 and 2** continue as written.
+  - **Part 5** continues with the current pinned band. Strip start positions will shift under the new band, so a quick
+    rerun may follow.
+- **State of Part 3 when stopped:**
+  - Gate 6 passes bit for bit on all 80 (σ = 2/3).
+  - Against 7g's pinned-band bundles (outputs/phase7g/bundles/illum_only_regions_v1_adaptive, 80 images, read-only):
+    w differs on all 80 (check7g.json). 673,003 pixels differ; 517,461 change pass/fail; max |Δw| 0.95. Mine is never
+    higher than 7g's: my band is wider on some contours. Median relaxed share: mine 0.319, 7g 0.310.
+  - Diagnosis (label-free, on the bundles alone):
+    - Mine was compared with three alternative readings: no unavailable-scale exclusion, σ\* over all of a contour's
+      step nodes, and contours as relaxed pieces. None reproduces 7g's w; mine is the closest.
+    - On contours where my σ\* is larger, 7g's is smaller even when every node there has the same σ\*_node in my
+      cache. The difference is therefore in the per-node scale. My s(2)–s(8) equal the export bit for bit, so most
+      likely it lies in s(16) or its availability.
+    - Not resolvable without 7g's code or σ cache, which I did not read (isolation rule). Moot now that the definition
+      is being replaced.
+- **Part 4:** nothing was built. The six variant configs exist in configs/phase8j and were smoke-run label-free on one
+  image; no labelled evaluation, no bundles.
+
+## 2026-11-29: Phase 8j (parallel): results, Parts 5, 1, 2 (Parts 3 and 4 on hold; nothing adopted)
+
+- **Outputs** (edge_pipeline/outputs/phase8j/, not committed; SHA-256):
+  - band.json `06af1cde…`, gate6.json `ad167352…`, check7g.json `503956a2…`;
+  - part5.json `31689a5c…`, part1.json `37d9ec29…`, part2.json `29a33abc…`, sam_bplus/timing.json `ce85e6f8…`;
+  - masks in sam_log/ and sam_bplus/ (80 each), kept with the 8i masks and the segmentation environment.
+  - Code up to 199ad71.
+- **Part 5, region clipping under the pinned adaptive band** (weights; sample points every 4 px on relaxed contours ≥ 16
+  px):
+  - The band relaxes a median 0.34 (the 42) and 0.27 (the 38) of each image's pixels.
+  - **Fallback:** the two strips start in different v1 regions (or in none) at 0.459 (the 42) and 0.446 (the 38) of
+    the sample points.
+    - Shadow pairs with a sample point within 8 px: the 42 1,694 of 1,900, the 38 847 of 939.
+    - Of those, falling back to local patches: 0.352 of the weight on the 42 (612 pairs) and 0.260 on the 38 (225).
+  - **Truncation only:** mean reachable depth 4.0 px (the 42) and 3.7 px (the 38); only 8.4% of strips reach 32 px.
+    - Other relaxed bands (w < 1) stop most strips: under this band they cover about a third of each image.
+    - Strips crossing a v1 region boundary: 1.7% and 1.5%. Of these, 1.5% and 1.0% have material evidence within 4
+      px; none within 2 px, by construction.
+    - **Risk:** strips run across the edge of 4.9% (the 42) and 7.9% (the 38) of the lightness-like m pairs with no
+      material evidence within 3 px. By weight, 2.6% and 3.8%, or 1.1% and 1.3% of all m weight.
+  - **Note (addendum):** strip start positions depend on the band (σ\* + 3). Under 7g's penumbra-width band they will
+    shift, so a quick rerun may follow.
+- **Part 1, deployable segmentation score** (8e features + contour-level boundary share and sides share, 8i masks;
+  trees):
+  - train out-of-fold AUC 0.842 → 0.872; val 0.815 → 0.851 [0.784, 0.917];
+  - val recall at the out-of-fold 1% / 5% thresholds 0.092 / 0.251 → 0.158 / 0.323;
+  - actual val shadow FPR 0.007 / 0.039.
+  - **Adoption rule: 0.323 < 0.42, not met.**
+  - Importances: the boundary share is third (0.139), after match and D; the sides share 0.047.
+  - The logistic version reaches 0.436 at 5%, but its realised val shadow FPR there is 6.6%. The rule is on the trees
+    model.
+- **Part 2, segmentation variants** (trees; val recall at the out-of-fold 5% threshold, val AUC, realised val FPR):
+  - log tone map, SAM small: 0.330, AUC 0.847, FPR 0.041;
+  - base-plus on CPU: 22 s per image (3-image timing), projected 29.6 min, so it ran on all 80. Recall 0.347, AUC
+    0.835, FPR 0.051. Model facebook/sam2.1-hiera-base-plus @ b7320756, Apache-2.0, model.safetensors SHA-256
+    `2012733a0de5d03efd1bba550a2847c4551be9ef2e0d497c83074df66189f780` (segmodel/model_record_bplus.json).
+  - **No variant meets 0.42. The registered choice for Part 4 is the 8e score** (Part 4 on hold).
+  - The logistic versions reach 0.455 (log) and 0.452 (base-plus) at realised val FPR 7.3% and 8.3%.
+- **Flags, mine:**
+  - Across the three mask sets the segmentation features add 0.07–0.10 val recall at a held 5% rate. That is
+    consistent but below the bar. The 8i figure (0.535) used the annotated patch positions and val-quantile
+    thresholds, so it is not comparable.
+  - Part 5's strip and fallback geometry follows 7g's registered strip definitions, as far as they are recorded.
+    Sample points come from cues.sample_points, not 7g's ordered branches.
+
+## 2026-11-29: Phase 8j (parallel): owner addenda 2 and 3 (recorded before their labelled computations)
+
+- **Addendum 2, ruling (score adoption):** the 0.42 bar was anchored to Phase 8i's baseline of 0.36, measured under a
+  different threshold protocol. Under this phase's protocol the baseline is 0.25.
+  - **Amended bar:** at least +0.05 val recall at the out-of-fold 5% threshold over the same-protocol baseline, with
+    realised val false positives within 1.5 points of nominal.
+  - The base-plus deployable score meets it (0.347 vs 0.251, +0.096; realised val FPR 5.1% at nominal 5%) and is
+    **adopted for the relax-rule variants**.
+  - The reason is the protocol mismatch, not the result.
+- **Addendum 2, new parts:**
+  - Part 6, contour scores with the adopted score.
+  - Part 7, a preview of the new strip stopping rule (pinned band; a quick rerun of Part 5).
+  - Part 8, pre-staging of Part 4's graph-level changes, plus, once 7g's final band code exists, a read-only
+    cherry-pick checked bit for bit against 7g's bundles.
+  - Part 9 (optional), an annotation queue of 200 train contours (generated only, never labelled by me).
+  - Order 6, 7, 8, 9. Part 4's build stays on hold until the owner's go-ahead.
+- **Addendum 3, Part 10 (after Part 9):** external segmentation cues, one model at a time, lightest first:
+  1. a boundary detector;
+  2. a shadow detector;
+  3. a general semantic model;
+  4. a street-scene model with marking classes;
+  5. a material model.
+  - **Scope:** no intrinsic-decomposition models; CPU only. Each model's settings, features and thresholds are
+    registered before its first labelled computation. A report follows each model, with no waiting between models.
+  - **Obtaining models:** skip any that is gated, research-restricted, or would take over 60 min for all 80 without a
+    registered downscale. Separate environments where dependencies conflict.
+  - **Edge-level features only.**
+  - **Evaluation per model:** hard material edges and all lightness-like m vs shadows; AUC, recall at the out-of-fold
+    5% threshold, realised val FPR; the gain over the adopted score in a refit.
+  - **Combined refit:** includes each model whose single refit gains ≥ +0.02 val recall at 5%.
+
+## 2026-11-29: Phase 8j (parallel): results, Parts 6–9 (Part 4 on hold)
+
+- **Outputs** (SHA-256): part6.json `cb6eba0c…`, cscores/thresholds.json `0aebb50f…`, part7.json `4735ea48…`,
+  part8.json `ba4d214f…`, part9.json `93fcfdee…`, annotation_queue/queue.csv `03017083…`; pre-stage manifests B1
+  `668f0fa9…`, B2 `8c243bad…`, B3 `a5f1d813…`, B4 `ed46ec79…`, B5 `975fff62…`, B6 `dfe1d994…`.
+- **Part 6, contour scores (adopted score):**
+  - Thresholds (out of fold, pair level): 1% at log-odds 2.477, 5% at 1.243.
+  - Realised val shadow rate at pair level: 0.009 and 0.051.
+  - **[flag]** At contour level, the val shadow pairs' crossing contours are flagged at 0.110 and 0.162: the
+    pair-to-contour gap seen in 8f / 8g. A relax rule using these thresholds would mark about 11–16% of shadow
+    edges.
+  - Contours flagged: the 42 10.5% / 28.1%; the 38 12.5% / 29.8% (at 1% / 5%).
+- **Part 7, the new stopping rule** (pinned band; to be rerun under the final band; weights):
+
+  | | region-clipped, 42 | region-clipped, 38 | truncation-only, 42 | truncation-only, 38 |
+  |---|---|---|---|---|
+  | mean reach | 5.3 px | 5.3 px | 5.7 px | 5.7 px |
+  | strips reaching 32 px | 10.1% | 10.9% | 11.7% | 12.6% |
+  | shadow pairs falling back / dropped | 0.846 | 0.853 | 0.778 | 0.816 |
+  | risk, share of unmarked lightness m weight | 0.020 | 0.014 | 0.039 | 0.044 |
+  | risk, share of all m weight | 0.008 | 0.005 | 0.016 | 0.015 |
+
+  - With 7g's < 8-pixel rule, most points fall back or are dropped, because the bands of long contours still stop
+    strips at once under the pinned band. The rerun under the penumbra-fitted band will show whether that changes.
+- **Part 8, pre-staged** (no w). Relaxing node pixels switched off, on the 42 / the 38:
+  - B1 (score at 1%): 3.7% / 4.2%;
+  - B2 (score at 5%): 12.4% / 12.2%;
+  - B3 (occlusion): 7.3% / 6.7%;
+  - B4 (contours < 16 px): 27.6% / 34.1%;
+  - B5 (switch-off radius 4): 14.5% / 14.8%;
+  - B6 (glossy release): 4,818 node pixels switched on (the 42 only; no glossy image in the 38).
+  - **The cherry-pick is deferred.** 7g's penumbra band code (edge_pipeline/adaptive_band.py modified, penumbra.py
+    untracked) is uncommitted in the main checkout, and its addendum 3 run was still under way. It is copied and
+    checked bit for bit once committed. No variant w is built until the owner's go-ahead.
+  - **[flag, unchanged]** B3 adds the occlusion mask as material evidence at weight level, not as graph nodes. The
+    graph schema requires every node to come from the step or material source. Changing that is an owner decision.
+  - New resolver score_lightness_seg: the 8f relax rule with the 8j cache. The 8f resolver's behaviour and hash are
+    unchanged (its tests pass).
+- **Part 9, annotation queue** (generated only; nothing labelled):
+  - 200 contours on 48 train images, all from the hard-material tier (8,581 of 18,524 candidates), ranked by score
+    uncertainty (|log-odds| near 0) then segmentation disagreement.
+  - Many are texture contours (foliage, branches, glass reflections); the labels "both" and "unsure" are there for
+    them.
+  - Files: outputs/phase8j/annotation_queue/ (queue.csv, crops/, sheets/, README.md).
+
+## 2026-11-29: Phase 8j (parallel): owner addendum 4: Part 11 (inserted before continuing Part 10)
+
+- **Part 11:** a weight-level evaluation of 7g's fitted-band bundles, read-only from the main worktree.
+  - Sets: band cap 30 px and 16 px, each without a relax rule and with the 10% score rule. The 30 px sets now; the 16
+    px sets when they appear (at the start, only 1 of 80 cap-16 bundles existed and no cap-16 score set).
+  - All 80 train + val images, against the current illum_only bundles and Phase 8i's narrower band.
+  - Nothing is written in the main worktree. A short summary follows Part 11, then Part 10 resumes.
+- **Read-only inputs** besides the bundles: 7g's per-contour band sidecar (outputs/phase7g/sigma/<set>/<stem>.json, keys
+  r and sigma_b by graph step-contour id), for the band-width distribution and the "inside a band ≥ 16 px" test.
+- Part 10 so far: only the availability survey (model hub API; no download).
+
+## 2026-11-29: Phase 8j (parallel): Part 11 results, cap 30 (read-only; 16 px pending when this was written)
+
+- **Output:** part11_cap30.json `159d986c…` (part11_cap30.md). Code: tools/phase8j.py part11. A first run counted
+  non-m pairs in the "none" class column; it was fixed (only m pairs) and re-run before this entry. The same fix is in
+  the held Part 4 evaluation.
+- **7g's band at cap 30, against the current illum_only bundles** (weighted Δ, merged band [paired 95% CI]):
+  - **The 42:** recall +0.046 [+0.030, +0.064]; confusion +0.365 [+0.291, +0.446], from 0.478 to 0.843. Lightness-like
+    m +0.260, chromatic +0.523. Contour rule +0.124.
+  - **The 38:** recall +0.021 [+0.010, +0.036]; confusion +0.469 [+0.395, +0.542], from 0.412 to 0.881.
+  - With the 10% score rule: the 42 recall +0.021, confusion +0.323; the 38 recall −0.000, confusion +0.431.
+  - Against Phase 8i's band 2–4 the rises are larger still (confusion +0.410 on the 42, +0.512 on the 38).
+- **Relaxed area:** pixels with w < 0.5 go from 0.169 to 0.554 (the 42) and from 0.138 to 0.486 (the 38). With w < 1:
+  0.262 → 0.573 and 0.218 → 0.503.
+- **Where the extra confusion comes from:** the Phase 8h classes barely move (own edge A 350.4 → 350.4; collateral C
+  231.8 → 229.6 on the 42). The rise is m pairs not relaxed before: 505.4 weight on the 42 and 248.7 on the 38, about
+  37% and 47% of all m weight. The wide bands sweep over material edges that no step contour touches.
+- **Inside a band ≥ 16 px:** 1,429 of 1,985 m pairs (1,083.8 of 1,376.8 weight, 79%) on the 42; 446 of 622 (432.1 of
+  529.3, 82%) on the 38.
+- **Band widths (relaxing contours, the 42):** r = 2: 19,428 contours; 3–8: 6,360; 9–15: 5,548; 16–29: 11,141; 30:
+  22,575. The median contour r is 16. By relaxing pixels, r = 2 holds 306k and r ≥ 16 holds 312k.
+- **Reading:** under the fitted band, half of the image relaxes. The fitted σ_b runs at the top of its range on many
+  contours, so a third of the contours get the 30 px cap. Confusion on material roughly doubles.
+
+## 2026-11-29: Phase 8j (parallel): Part 11 results, cap 16, and Part 10 results (models 1–5, combined)
+
+- **Part 11, cap 16** (part11_cap16_cap30.json `95b88055…`, all four 7g sets in one run; the cap-30 rows equal the
+  earlier run). Against the current illum_only bundles (weighted Δ, merged band [CI]):
+  - **No relax rule:**
+    - the 42: recall +0.037 [+0.022, +0.054]; confusion +0.282 [+0.215, +0.350], from 0.478 to 0.760;
+    - the 38: recall +0.018 [+0.009, +0.030]; confusion +0.368 [+0.295, +0.436], from 0.412 to 0.780.
+  - **With the 10% score rule:**
+    - the 42: recall −0.003 [−0.040, +0.028]; confusion +0.224 [+0.166, +0.288], to 0.702;
+    - the 38: recall −0.022 [−0.078, +0.014]; confusion +0.296 [+0.216, +0.375], to 0.708.
+  - **Relaxed area (w < 0.5):** 0.430 (the 42) and 0.369 (the 38), against 0.554 and 0.486 at cap 30.
+  - **m newly relaxed** (no 8h class): 390.6 weight on the 42 and 196.7 on the 38. The 8h classes are again unchanged.
+  - **m pairs inside a band ≥ 16 px:** 887.7 of 1,376.8 weight (the 42) and 347.8 of 529.3 (the 38).
+  - **Band widths:** the cap moves every contour above 16 to 16. On the 42, 33,716 contours sit at 16, 59% of the
+    relaxing contours with a band; 2 px: 19,428.
+  - **Reading:** capping at 16 roughly halves the excess relaxed area against cap 30. Confusion still rises by about 0.3
+    for a 0.02–0.04 recall gain. The 10% score rule removes the recall gain and only part of the confusion.
+- **Part 10, external models** (CPU; each model's report in outputs/phase8j/ext/<model>/report.md):
+
+  | model | val recall @ OOF 5% (adopted 0.347) | gain | val AUC change | single features (hard edges vs shadows, AUC 42 / 38) |
+  |---|---|---|---|---|
+  | 1. PiDiNet tiny-l (boundaries) | 0.446, FPR 0.053 | **+0.099** | +0.018 | mean boundary prob. 0.61 / 0.40 (direction: lower on material) |
+  | 2. Shadow detector | — | — | — | not run (see below) |
+  | 3. SegFormer-B0 ADE20K | 0.347, FPR 0.037 | +0.000 | −0.001 | boundary share 0.56 / 0.35; sides 0.46 / 0.66 |
+  | 4. MaskFormer R50 Mapillary Vistas | 0.314, FPR 0.037 | −0.033 | −0.011 | boundary 0.46 / 0.64; sides 0.48 / 0.68; marking 0.52 / 0.54 |
+  | 5. Apple DMS46 (materials) | 0.307, FPR 0.050 | −0.040 | +0.003 | boundary 0.52 / 0.62; sides 0.55 / 0.67 |
+
+  - Reports SHA-256: pidinet `b8b1575f…`, segformer `b382a4ca…`, maskformer_vistas `ccda1a3b…`, dms46 `8c635718…`,
+    combined `4b072ec3…`.
+  - **Combined refit** (registered rule: models gaining ≥ +0.02): PiDiNet only. Val AUC 0.853 [0.779, 0.929] against
+    0.835; val recall at the out-of-fold 5% threshold 0.446 against 0.347; realised val FPR 0.053.
+  - **Model 2 (shadow detector) was not run:**
+    - No licensed, ungated SBU / ISTD model on the model hub.
+    - BDRAR, MTMT and Unveiling-Deep-Shadows declare no licence. DSC's weights need a university OneDrive login.
+    - SynShadow (MIT) offers DSDNet++ fine-tuned on ISTD, and was downloaded. Its constructor also loads a separate
+      ResNeXt-101 backbone file. The fine-tuned checkpoint holds those weights, but running it needs a local patch of
+      the downloaded code. The session's permission system refused that step. The code is unmodified and nothing was
+      evaluated. Owner decision pending.
+  - **Environments:** all four models ran in the existing segmentation environment with no new package (torch 2.14.1,
+    torchvision 0.29.1, transformers 5.5.4). Model files and records are in ~/.cache/phase8j_models/<model>/
+    (model_record.json each: source, version, licence, SHA-256). Inputs are the Phase 8i 8-bit tone-mapped PNGs; DMS46
+    and SegFormer resize internally as their authors specify.
+  - **Timing (CPU, per image):** PiDiNet 0.6 s, SegFormer 0.4 s, MaskFormer 1.2 s, DMS46 1 s. No downscale was needed.
+  - **[flag, mine]**
+    - PiDiNet's gain is large for a feature that is weak and inconsistent on its own (AUC below 0.5 on the 38). Val is
+      only 20 images, so it should be confirmed on more data before it is relied on.
+    - The semantic, street-scene and material models' sides features are better on the 38 than on the 42, but add
+      nothing to the score.
+
+## 2026-11-29: Phase 8j (parallel): owner addendum 5 (recorded before its labelled computations)
+
+- **Ruling 1:** the penumbra-fitted band is rejected for relaxation (confusion 0.76–0.88 for +0.02–0.05 recall). The
+  next loss design keeps relaxation on Phase 8i's narrow band (full relaxation to 2 px, cut-off at 4 px). The penumbra
+  fit is used only to place continuity patches. So Part 8's planned cherry-pick of 7g's band code is no longer needed.
+- **Ruling 2:** occlusion stays policy-level evidence; no schema change.
+- **Ruling 3:** the shadow-detector patch is approved: on the downloaded copy only, skip loading the separate backbone
+  file, whose weights are in the fine-tuned checkpoint. The diff is recorded with Part 13's results.
+- **Ruling 4:** Part 7's rerun is dropped. Deep strips are being replaced by short offset patches (Part 14).
+- **New parts:**
+  - Part 12: Part 4 resumed on the narrow-band base, with bundles.
+  - Part 13: the shadow detector, then a pooled 80-image confirmation of the external cues, with an adoption rule.
+  - Part 14: sizing of offset continuity patches.
+  - Order 12, 13, 14; stop after 14.
+- **Part 14 input:** 7g's penumbra code is now committed in the main checkout (410361d, "penumbra-fitted band …"). Its
+  per-contour σ_b sidecars are outputs, which this project never commits. "Once they're committed" is read as: the
+  code and the run that produced them are committed. They are read read-only.
+
+## 2026-11-29: Phase 8j (parallel): results, Parts 12–14 (stopped after Part 14)
+
+- **Outputs** (SHA-256):
+  - part12.json `14ae0031…`, bundles12.json `afb36a48…`;
+  - ext/synshadow/report.json `911a8783…`, part13_pooled.json `03689b18…`;
+  - part14.json `c0faa565…`.
+  - Bundles: outputs/phase8j/bundles12/illum_only_regions_v1_band2-4_B1 … B6. Sorted-manifest hashes: B1 `7de6ae0a…`,
+    B2 `14e83859…`, B3 `575397b7…`, B4 `fce8f402…`, B5 `2e0a8f43…`, B6 `b482a27f…`.
+- **Part 12, variants on the narrow-band base:**
+  - The recomputed base equals Phase 8i's band 2–4 bundles' w on 80 / 80.
+  - All six bundle sets pass the gate on 80 / 80: round trip, env hash, region arrays + group ids + isd + w_geom_term
+    identical, only by-design arrays differ, w equal to the evaluation's. The arrays that differ:
+    - all six: w, w_illum_term;
+    - B1, B2, B6 (resolvers): graph p_mat / provenance / adjudication arrays and their delta arrays;
+    - B1, B2, B3, B5, B6: mask/unresolved. B6 also changes it, because the loosened release changes the suppressed
+      set; the registration listed only B3 and B5.
+  - Weighted Δ against the base (merged band [paired 95% CI]); recall / confusion:
+
+    | variant | the 42 | the 38 |
+    |---|---|---|
+    | B1 (score, 1%) | −0.023 [−0.045, −0.008] / −0.029 [−0.043, −0.019] | −0.007 / −0.035 |
+    | B2 (score, 5%) | −0.051 / −0.088 | −0.051 / −0.074 |
+    | B3 (occlusion evidence) | −0.009 / −0.009 | −0.004 / −0.083 [−0.126, −0.047] (lightness-like m −0.112) |
+    | B4 (contours < 16 px off) | −0.036 / −0.053 | −0.025 / −0.060 |
+    | B5 (switch-off 4 px) | −0.034 / −0.069 | −0.046 / −0.064 |
+    | B6 (glossy release) | +0.004 / +0.004 | 0 / 0 (no glossy image) |
+
+  - **By 8h class (the 42, relaxed m weight, base → variant):**
+    - own-edge (A) falls most under B2: 348.6 → 286.6;
+    - collateral (C) falls most under B5 (178.0 → 125.0) and B4 (→ 135.2).
+  - **Relaxed area (w < 0.5)** from the base's 0.135 (the 42): B4 0.088, B2 0.120, B5 0.115.
+  - **Glossy missed-shadow weight** (the 42, base 98.2): B1 118.7, B2 142.9, B3 101.9, B4 137.5, B5 136.4, B6 86.3.
+    Every confusion-reducing variant costs glossy recall; the glossy release recovers some.
+- **Part 13, the shadow detector:**
+  - **Patch (owner-approved, ruling 3)**, applied to the downloaded copy only. ~/.cache/phase8j_models/synshadow/src/
+    models/networks/base/resnext/resnext101_regular.py, original SHA-256 `94308a6a…`, patched `cda5f149…`:
+
+    ```
+    -        backbone_path = str(Path(__file__).parent / 'resnext_101_32x4d.pth')
+    +        backbone_path = None  # Phase 8j patch (owner-approved, addendum 5 ruling 3): the fine-tuned checkpoint holds these weights
+    ```
+
+  - The handler also registers empty parent packages (models, models.networks), so the packages' training-only
+    `__init__` imports are skipped. The downloaded files are not changed by that.
+  - The checkpoint loads with torch.load(weights_only=True), strict. Settings: 480 × 640 bicubic input, ToTensor;
+    sigmoid output, bilinear to full resolution; 0.6 s per image on CPU. Record:
+    ~/.cache/phase8j_models/synshadow/model_record.json (MIT).
+  - **Single features:** the dark-minus-bright shadow-probability difference separates hard edges from shadows at AUC
+    0.753 (the 42) and 0.733 (the 38), and lightness-like m at 0.768 / 0.819. It is the strongest external single cue
+    so far and the most consistent across sets.
+  - **[flag]** Its single-feature 5% threshold is degenerate. Many shadow pairs tie near a difference of 0, so the
+    realised val FPR is 0.197.
+  - **Refit (val, 20 images):** AUC 0.835 → 0.849; recall at 5% 0.347 → 0.343 (−0.003). It becomes the most important
+    feature (0.327).
+- **Part 13, pooled confirmation (80 images, 5-fold by image, nested thresholds):**
+  - Adopted: AUC 0.872 [0.842, 0.903], recall at 5% 0.374, realised FPR 0.042.
+  - **+PiDiNet:** recall 0.448, **gain +0.074 [+0.048, +0.101]**, AUC +0.004, FPR 0.045. **ADOPT** under the registered
+    rule.
+  - +shadow detector: recall 0.344, gain −0.030 [−0.057, −0.006], AUC +0.011, FPR 0.039. Not adopted.
+  - +both: recall 0.395, gain +0.020 [−0.008, +0.048], AUC +0.016. Not adopted.
+  - **Reading:** PiDiNet's val result holds on all 80. The shadow detector improves the ranking overall (AUC) but not
+    at the strict 5% operating point.
+- **Part 14, offset continuity patches** (narrow-band base; 7g's σ_b, read-only):
+  - Offsets: d = 3 px for 42% of points (σ_b = 1), 24 px (the cap) for 29% (the 42).
+  - **Points with an unusable patch:**
+    - fitted offset: 0.625 (the 42) and 0.606 (the 38);
+    - fixed 4 px: 0.609 and 0.598;
+    - reasons: another piece's band 0.45–0.47, material evidence 0.24–0.28, outside / sky / saturated each ≤ 0.03.
+  - **Shadow pairs with both patches usable** at their nearest point (weight share of the pairs with a point within 8
+    px; 1,694 of 1,900 on the 42, 847 of 939 on the 38):
+    - fitted offset: 0.679 (the 42), 0.746 (the 38);
+    - fixed 4 px: 0.726, 0.714.
+  - Own-band overlap (amended rule; not counted as unusable): 0.53–0.55 of points at the fitted offset, all at 4 px.
+  - **Reading:** patches can be placed for about 70% of shadow weight either way. The fitted offset neither helps nor
+    hurts usability much: it gains on the 38 and loses on the 42.
+
+## 2026-11-29: Phase 8j (parallel): owner addendum 6 (recorded before its labelled computations)
+
+- **Ruling:** the shadow detector is not adopted for hard marks: it lowers recall at the strict 5% point despite a
+  better AUC. It is kept for a possible soft use later.
+- **Part 15:** score v4 = the adopted score + PiDiNet's feature. In the same pooled 80-image cross-validation, the
+  normal-change feature is re-tested on top of v4; it joins on gain ≥ +0.03 with a CI excluding 0. Out-of-fold
+  contour marks at 1% and 5% for all 80 images.
+- **Part 16:** the corrected brightness bound as a separate rule (score marks at 5% OR the bound at its 1%
+  threshold), against score marks alone, on the narrow-band base, with a registered joining rule.
+- **Part 17:** the combined bundle (narrow band + score marks at 5% [+ the bound if it joined] + switch-off 4 px +
+  short contours off + occlusion evidence + the loosened glossy release), with leave-one-out contributions and
+  bundles.
+- Order: the ruling, then 15, 16, 17; stop after 17.
+
+## 2026-11-29: Phase 8j (parallel): results, Parts 15–17 (stopped after Part 17)
+
+- **Outputs** (SHA-256):
+  - part15.json `3e2e9c3f…`, marks_v4/manifest.json `51c12fd4…`, part16.json `0822746e…`, part17.json `50af5730…`;
+  - bundles17.json `e3402abf…`. The combined bundle: outputs/phase8j/bundles17/illum_only_regions_v1_band2-4_combined
+    (config hash `1e7f09c6…`; sorted manifest `a44004c0…`).
+  - New resolver score_marks: the 8f relax rule on per-image out-of-fold marks, cache pinned by SHA-256.
+- **Part 15, score v4** (pooled 80-image cross-validation, nested thresholds):
+  - adopted: AUC 0.872, recall 1% / 5% 0.131 / 0.374, realised FPR 0.007 / 0.042;
+  - **v4** (+ PiDiNet): AUC 0.876, recall 0.126 / 0.448, FPR 0.003 / 0.045. Gain +0.074 [+0.048, +0.101].
+  - **v4 + normal change:** recall at 5% 0.419; gain −0.028 [−0.057, −0.001]. **Does not join.** The final score is v4.
+  - **Contour marks** (all 80, out of fold):
+    - shares marked: 9.6% / 30.0% (the 42) and 10.3% / 29.2% (the 38) at 1% / 5%;
+    - the bound at its 1% threshold marks 8.4% / 9.4%.
+  - Shadow pairs whose crossing contour is marked at 5%: 5.2% pooled, but 3.3% on the 60 train-split images and 13.3%
+    on the 20 val-split images. Both groups are scored out of fold the same way, so the pair-to-edge gap seen in Part 6
+    sits mainly in the val images. At 1%: 0.7% pooled.
+- **Part 16, the brightness bound as a separate rule** (narrow-band base):
+  - Score v4 marks at 5% alone, against the base: the 42 recall −0.046, confusion −0.107 [−0.166, −0.069]; the 38
+    recall −0.017, confusion −0.073. Relaxed hard-edge weight 348.6 → 264.5 (the 42), 100.8 → 81.6 (the 38).
+  - Adding the bound (OR): the 42 recall −0.015 [−0.026, −0.008], confusion −0.006; the 38 −0.001 / −0.004. It removes
+    4.5 more hard-edge weight on the 42 and none on the 38.
+  - **Overlap:**
+    - contours (the 42): score only 3,628, bound only 563, both 622;
+    - hard edges (the 42): score only 77, bound only 8, both 12.
+  - **Registered rule: the bound does not join** (confusion drop < 0.01, and on the 42 recall falls by 0.015).
+- **Part 17, the combined bundle** (narrow band + v4 marks at 5% + switch-off 4 px + short contours off + occlusion
+  evidence + glossy release), against the narrow-band base (weighted, merged band [paired 95% CI]):
+  - **The 42:** recall 0.937 → 0.829 (−0.108 [−0.142, −0.079]); confusion 0.433 → 0.240 (−0.193 [−0.252, −0.147]).
+    Lightness-like m −0.236, chromatic −0.126. Contour rule −0.116.
+  - **The 38:** recall 0.975 → 0.894 (−0.081 [−0.126, −0.047]); confusion 0.369 → 0.137 (−0.232 [−0.279, −0.185]).
+  - **Relaxed area (w < 0.5):** 0.135 → 0.056 (the 42), 0.110 → 0.041 (the 38).
+  - **By 8h class** (relaxed m weight, the 42): own edge A 348.6 → 239.9; release B 9.5 → 1.3; collateral C 178.0 → 77.9;
+    offset D 45.7 → 10.6; other E 12.5 → 1.4.
+  - **Glossy missed-shadow weight** (the 42): 98.2 → 213.0.
+  - **Leave-one-out** (the combination minus a component, Δ against the combination; recall / confusion):
+
+    | component removed | the 42 | the 38 |
+    |---|---|---|
+    | score marks | +0.038 / +0.084 | +0.009 / +0.039 |
+    | switch-off 4 px | +0.023 / +0.035 | +0.035 / +0.046 |
+    | short-contour gating | +0.032 / +0.033 | +0.022 / +0.036 |
+    | occlusion evidence | +0.006 / +0.005 | +0.003 / +0.057 |
+    | glossy release | −0.004 / 0.000 | 0 / 0 |
+
+  - Each component still contributes inside the combination. The leave-one-out contributions sum to less than the
+    total, so the components overlap partly. The score marks carry the most on the 42; occlusion carries the most
+    confusion on the 38.
+  - **Bundles:** 80 / 80 on every gate. Region arrays, group ids, isd and w_geom_term are identical. Only w,
+    w_illum_term, the resolvers' graph label / provenance / adjudication arrays and deltas, and mask/unresolved differ.
+    w equals the evaluation's.
+- **[flag, mine]** The combination trades about 0.08–0.11 recall for about 0.19–0.23 lower confusion. It more than
+  doubles the glossy missed-shadow weight (98 → 213), and the loosened glossy release recovers only a little of it.
+
+## 2026-11-30: Phase 8k (parallel): scope and registration, linking v2 (recorded before the first labelled computation)
+
+- **Scope (owner-approved; a requirement from the project lead):** regions of the same material, however disjoint,
+  must end with the same reflectance up to texture. Phase 8k builds groups that join a material's lit and shadowed
+  parts, precision first. Nothing is adopted.
+- **Isolation:** branch prep-8k from prep-8j HEAD d66d4e5; CPU only, threads capped; the GPU session's worktree and
+  outputs are only read (Part 5's saved solutions, bundles).
+- **Parts** (definitions: METRICS.md "Phase 8k (parallel)"):
+  - **1:** each S1 unit of regions v1 gets the SynShadow detector's mean shadow probability: lit ≤ 0.3, shadowed
+    ≥ 0.7, otherwise uncertain. Label distribution, and agreement with the annotated shadow pairs.
+  - **2:** link tests: same-light (|Δ·n| ≤ 0.2, chroma ≤ τ_c, texture), lit–shadow (chroma ≤ τ_c, the darker side's
+    step within δ of ρ, texture); uncertain units same-light only; cannot-link across directly covered material
+    boundaries.
+  - **3:** region-level groups by complete linkage (every pair in a group passes), on robust region levels;
+    grid τ_c ∈ {2, 1} × δ ∈ {0.3, 0.5}.
+  - **4:** precision (false links on m ∪ d_L, lightness-like separately) and coverage (distant same-material pairs,
+    shadow pairs, regions in multi-region groups); selection on train (max distant same-material coverage s.t. pooled
+    false-link rate ≤ 0.05 and ≤ 2 distant different-material false links), confirmed on val.
+  - **5:** the anchor's demand under the flattening reference's and D1's saved solutions, against D2's 0.39.
+- **Choices (mine), registered with the definitions:**
+  - An uncertain unit may take a same-light link with a unit of any state, never a lit–shadow link.
+  - A lit–shadow link also needs the shadowed side to be the darker one.
+  - The unit probability is the mean over the unit's core pixels.
+  - The region-level "high quantile of block means over the region's lit units" is read as 16 × 16 px image blocks
+    over the lit units' core pixels, ranked by brightness along the ISD, the 0.9 quantile. A region without a lit
+    part takes its shadowed part's level (state shadowed), then its uncertain part's. A region with both lit and
+    shadowed parts links as lit, and these are counted.
+  - Groups use complete-linkage clustering cut at d ≤ 1, which guarantees that every pair in a group passes.
+  - Val confirmation: the pick's pooled false-link rate ≤ 0.05, ≤ 2 d_L false links, and its d_R coverage CI above 0.
+  - Part 5's demand: the RMS gap between a region's mean log R and its group's weighted geometric median (the D2
+    term's minimiser) under each saved solution. D2's 0.39 measured D2's jointly solved anchors against D1's
+    lighting, so the comparison is close but not identical; Phase 8b's groups are measured the same way as a
+    like-for-like reference.
+
+## 2026-11-30: Amendment to Phase 8k (owner-approved; recorded before the first labelled computation)
+
+- Received after the registration above and before anything labelled ran. Definitions: METRICS.md "Amendment to Phase
+  8k".
+- **1. Unit-level nodes and groups:** S1 units, complete linkage. Units below A_min take only same-light links, and
+  never anchor a group.
+- **2. Added cannot-links:** across a step contour marked material by score v4 at 1%; and lit–shadow pairs for which
+  the corrected brightness bound fires.
+- **3. Brightness-bound validation:** after grouping, drop lit–shadow links whose implied lit appearance of the
+  shadowed unit exceeds the image's 99.5th-percentile level along n; report how many go.
+- **4. Added coverage:** shadow pairs whose lit and shadowed units land in one group.
+- **5. Part 5 at unit level.**
+- **Choices (mine):**
+  - A cluster with no anchoring unit is dissolved.
+  - "Separated by a marked contour" is read at RAG edges: the marked contour holds the majority of, and ≥ 50% of,
+    the edge's boundary pixels within 2 px.
+  - The bound cannot-link applies to lit–shadow pairs only.
+  - The validation's implied appearance is the shadowed unit's 0.9-quantile block brightness plus the link's lift;
+    violating pairs become cannot-links and the clustering is rerun until none remain.
+  - Pair ends are grouped through their S1 units. Link-induced rates keep the "different S2 regions" population.
+
+## 2026-11-30: Phase 8k (parallel): results, Parts 1–5 (branch prep-8k; nothing adopted)
+
+- **Summary:** the unit-level groups are almost perfectly precise but cover almost nothing.
+  - Pooled false links 0.002–0.005, and no distant different-material pair is grouped.
+  - Distant same-material coverage is 0.02–0.03 on train, and its val CI touches 0, so **the pick is not confirmed**.
+  - The anchor's demand under these groups is small (median 0.05), but mostly because the groups are small
+    look-alike cliques.
+- **Part 1, unit states (SynShadow):**
+  - About 75% of units are lit, 19–21% shadowed and 4–6% uncertain (all 80; val 81% / 15% / 4%).
+  - Agreement: the dark end of a shadow pair is in a shadowed unit for 0.528 [0.450, 0.599] of shadow weight on the
+    42 and 0.559 [0.416, 0.698] on the 38. Dark shadowed with the bright end lit: 0.448 / 0.520. Val alone: 0.378.
+  - Read from the end patch directly instead of the unit: 0.567 / 0.644. So the unit aggregation costs a few
+    points; the detector itself misses the rest.
+  - Of 2,839 shadow pairs, 1,151 have both ends lit.
+  - Lightness-like material pairs read dark-shadowed / bright-lit in 0.058 (42) and 0.086 (38) of their weight.
+    These are the potential lit–shadow false links.
+- **Part 2, links:**
+  - Over 199,810 RAG edges: 45,730 are keep_split, 3,644 cross a contour marked at 1% (1,072 of them not already
+    keep_split).
+  - At tc2_d0.5: 1.91 M same-light and 198 k lit–shadow candidate unit links. The bound cuts 315; cannot-links cut
+    5,359.
+  - Direct unit links on pair ends (tc2_d0.5): d_R 68 same-light and 63 lit–shadow of 868; d_L 0 of 28; m 100 and 7
+    of 2,307; i 24 and 333 of 2,647.
+- **Part 3, groups:**
+  - About 8,200 multi-unit groups on train (5–6 units each), holding 80% of units (88% of valid pixels). They touch
+    73% of regions, and 1,540 hold both lit and shadowed units.
+  - Validation removes 480–693 lit–shadow links over the 80 (46 units leave groups at tc2_d0.5).
+- **Part 4, selection:** all 4 configs are admissible on train; **pick tc2_d0.5** (the highest d_R coverage).
+
+  | train, ends in different regions | Phase 8b pick | tc2_d0.5 |
+  |---|---|---|
+  | pooled false links m ∪ d_L | 0.019 | 0.004 [0.001, 0.008] |
+  | d_L false links | 2 | 0 |
+  | d_R coverage | 0.197 | 0.028 [0.014, 0.042] |
+  | d_R coverage, different light | 0.160 | 0.014 |
+  | shadow pairs grouped (w) | 0.043 | 0.006 |
+  | lit and shadowed units grouped, ends in different regions (w) | 0.066 | 0.015 [0.002, 0.035] |
+
+  - Val: pooled false links 0.004, 0 d_L, d_R coverage 0.013 [0.000, 0.031]. **Not confirmed**, since the CI's
+    lower bound is 0; the same holds for every config.
+  - On the 42 / 38: pooled false links 0.005 / 0.002; d_R coverage 0.026 / 0.018; different-light d_R coverage
+    0.014 / 0.000.
+  - Among shadow pairs with ends in different units, the unit groups join only 0.9% (train). Regions v1 already
+    puts 64–74% of them in one region, which the Phase 8b reference inherits.
+- **Part 5, the anchor's demand** (tc2_d0.5, unit level, saved solutions read-only):
+  - D1: median 0.050, p90 0.551. Lit–shadow groups 0.119; same-light groups 0.047.
+  - Flattening reference: median 0.046, p90 0.370.
+  - The Phase 8b groups under the same measure: D1 0.273 (p90 1.036), flattening reference 0.083. D2's recorded
+    figure was 0.39 / 1.03 (region level, D2's anchors).
+  - Grouped split pairs under D1 (few): shadow pairs 0.101 (n 7), d_R 0.057 (n 14), m 0.061 (n 6).
+- **[flag, mine]** Complete linkage at unit level makes many small cliques of near-identical units. That is what
+  buys the precision, and also why coverage and demand are both small: a material whose shading or texture drifts
+  across its units cannot form one clique. Lit–shadow candidates are plentiful at unit level (333 of 2,647 shadow pairs
+  pass directly), but clustering joins most units into same-light cliques first.
+  - Possible levers are an owner decision: two-stage grouping (cliques first, then lit–shadow links between cliques)
+    or region-level cores with unit-level validation.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8k/, not in git). Group assignments are in groups/<config>/,
+  states in state/.
+  - `part1_4.json`: `920ddf6ca82b946da90a186ee31a43fb3e31fdc04bc4b72f8c9746460ec900d7`
+  - `part1_4.md`: `db8801a695a9d93121bfb0cfe604e293db997e77372541404b9322f2b68dc76b`
+  - `records.json`: `45993db1c8332ce78ab53fcc0bd80e36df2636d3772c67bc651119048fe05220`
+  - `part5.json`: `ac13fadda526de5a8ecb536316d403968d00594af592537898c33480e34b58da`
+  - `part5.md`: `a13ca07d0c939fa9e84cecbc220e6eaa06fa365b906c3e04ece44de3bdeac520`
+
+## 2026-11-30: Phase 8l (parallel): scope, addendum and registration (recorded before the first labelled computation)
+
+- **Scope (owner-approved):** new cues for lightness-like material edges. Nothing is adopted. Branch prep-8l from
+  prep-8k ad8ab14; CPU only; the GPU session untouched (only read for the grader's code, which is in this worktree).
+- **Parts** (definitions: METRICS.md "Phase 8l (parallel)"):
+  1. texture continuity across each step contour on log-image gradients;
+  2. shadow-detector sidedness as (a) a protect rule and (b) monotone-constrained score features;
+  3. shadow-direction consistency;
+  4. a combined refit of whichever parts gain ≥ +0.03 recall at 5%;
+  5. witness linking for Phase 8k;
+  6. (addendum) depth excess for coinciding edges.
+  - Addendum 1: every separation is reported on all pairs and on pairs qualifying at τ* = 0.30.
+- **Choices (mine), registered with the definitions:**
+  - Contour sides by the sign along the L₄ gradient at the nearest contour pixel. Texture distance = the mean of an
+    orientation-histogram distance and a KS distance on noise-normalised log gradient magnitudes. "Both smooth" =
+    both sides' median z² ≤ 4.
+  - Part 2(b) constrains only the darker-side probability (decreasing). The difference feature is left out because it
+    would bypass the constraint. The monotone trees are a new function; the existing score code is unchanged.
+  - Part 3's confident shadow contours: ≥ 64 px with an out-of-fold v4 logit ≤ the fold's 5% threshold − 2.
+  - Part 5 uses Phase 8k's pick, tc2_d0.5. A witness's colour / texture cluster is everything passing the same-light
+    test with its lit or shadowed unit.
+  - τ*-qualification uses the grader's own patch medians, and is applied to both positives and negatives.
+  - Coinciding pairs = b.
+- **Correction before any computation:** Part 1's noise model uses common.estimate_noise_robust, not regions.Image's
+  estimate_noise, which overstates low-intensity noise 10–50× (METRICS.md updated).
+
+## 2026-11-30: Phase 8l (parallel): results, Parts 1–6 (branch prep-8l; nothing adopted)
+
+- **Summary:** no new cue separates lightness-like material edges from shadows well enough to help the score. No part
+  reaches the +0.03 recall gain, so Part 4's combined refit does not run. The monotone shadow-detector features raise
+  the score's AUC and its 1% recall but not its 5% recall.
+- **Check:** the pooled v4 row reproduces Phase 8j Part 15 exactly (AUC 0.876, recall 0.126 / 0.448 at 1% / 5%, FPR
+  0.003 / 0.045).
+- **τ* qualification changes almost nothing:** 1,880 of 1,900 (42) and 935 of 939 (38) shadow pairs qualify, and
+  874 / 1,013 and 316 / 358 lightness-like m pairs. Every separation moves by ≤ 0.01.
+- **Part 1, texture continuity** (`cues.md`):
+  - The texture distance runs the wrong way: AUC 0.447 [0.380, 0.505] for hard edges vs shadows and 0.410 for all
+    lightness-like m (42: 0.455 / 0.403; 38: 0.402 / 0.423). Shadow pairs differ more across the edge than material
+    pairs do.
+  - Its two halves split:
+    - orientation-histogram distance: AUC 0.624 (hard) and 0.619 (lightness-like), with recall at 5% only 0.11 / 0.07;
+    - noise-normalised magnitude distance: AUC 0.36 / 0.32, strongly reversed.
+  - **[flag, mine]** The reversal is expected in hindsight. Shot noise normalisation makes z depend on brightness, so a
+    shadow's darker side has a different z distribution even with the same texture.
+  - Both-smooth contours are rare (0.9% of shadow pairs, 8% of hard edges); within them AUC 0.21 (31 vs 22 pairs).
+  - Coverage of lightness-like m is 0.58: 42% have no crossing contour.
+- **Part 2, shadow-detector sidedness** (pooled, all 80):
+  - The protect rule applies to 35% of shadow pairs but only 2.9% of lightness-like m. Against v4 it changes recall
+    at 5% by −0.005 [−0.010, −0.001] (0.448 → 0.443; FPR 0.045 → 0.042).
+  - Monotone features (darker-side probability decreasing):
+    - AUC 0.894 [0.867, 0.920] against 0.876;
+    - recall at 1%: 0.169 against 0.126;
+    - recall at 5%: 0.438 against 0.448 (gain −0.010 [−0.042, +0.023]), so it does not qualify;
+    - hard edges: 1% recall 0.151 against 0.101, 5% recall 0.356 against 0.321.
+- **Part 3, shadow direction:** 77 / 80 images have ≥ 3 confident shadow contours.
+  - AUC 0.571 (hard) and 0.582 (lightness-like); 42: 0.59 / 0.61; 38: 0.51 / 0.52. Recall at 5%: 0.04 / 0.05.
+  - Added to v4: −0.023 [−0.041, −0.006].
+- **Part 4:**
+  - Texture added to v4: −0.039 [−0.072, −0.006] (AUC 0.886, 1% recall 0.167).
+  - No part qualifies, so no combined refit.
+  - Hard-edge recall under v4: 0.101 / 0.321 at 1% / 5% (405 lightness-like hard edges in the pooled rows).
+- **Part 5, witness linking** (Phase 8k units, tc2_d0.5): 488 witnesses over 80 images (median 3.5; 62 images have
+  ≥ 1).
+  - Pairs whose end units are anchoring and lit/shadowed:
+    - distant different-material pairs: only 1 (none linked either way);
+    - distant same-material pairs: 63 / 252 linked without the witness requirement, 30 with it;
+    - material pairs: 7 / 68 linked without, 3 with;
+    - shadow pairs: 333 / 1,033 without, 267 with.
+  - Pooled false-link rate (d_L ∪ m): 0.101 without, 0.043 with.
+- **Part 6, depth excess** (pairs on shadow-like contours: 35% of shadow pairs, 37% of coinciding pairs, 2% of m):
+  - AUC 0.554 [0.461, 0.668]; recall at 5% 0.104 (all 80).
+  - 42: 0.482; 38: 0.690 [0.492, 0.867].
+- **[flag, mine]** The shadow-detector features are the only new signal that moves the score. They sharpen its strict
+  end (1% recall +0.04, hard edges +0.05) without helping at 5%. That may be worth revisiting if the marks move to the
+  1% threshold.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8l/, not in git; per-contour features in features/):
+  - `cues.json`: `b10eb186ffb9b71082bb4dc15297b7764db415b93911a2ab45a57ff314a493c1`
+  - `cues.md`: `f724cc00ef03b6d339d2ee49e528872d795d0c51871b6a848f771250e1f22a21`
+  - `part5.json`: `cc7b78fa82731d6e7f0103aed2ef366c13b7a9679282c67dd90580df1e480226`
+  - `part5.md`: `f32821021a7339e195b44bb491c1adfd6e312dc2747b2386a74bdf2c932b1869`
+  - `tau.json`: `c5db94363723fe4ae666c412eab8478ffdfd6175ca77abc8e1e4df822481853d`
+
+## 2026-11-30: Phase 8m (parallel): rulings on Phase 8l, scope and registration (recorded before the first labelled computation)
+
+- **Rulings (owner):**
+  - Dropped as cues: texture continuity, shadow direction, depth excess.
+  - Adopted for linking: the witness rule. A lit-to-shadow link is allowed only if the image contains a direct witness
+    for that material, i.e. adjacent lit and shadowed pieces across a confident shadow edge.
+  - The cannot-link operating point is 1% shadow false positives, using score v4 plus the shadow detector's
+    constrained sidedness features, refit under the Phase 8l protocol.
+- **Scope (owner-approved; nothing adopted):**
+  - Part 1: two-stage grouping. Same-light clusters of fine pieces by complete linkage, then witnessed lit-to-shadow
+    links between clusters. Grid τ_c ∈ {2, 1} × δ ∈ {0.3, 0.5}.
+  - Part 2: coverage and precision. Selection on train (max distant same-material coverage, pooled false links
+    ≤ 0.05), confirmed on val. Phase 8k's best and the witness-only variant are on the same tables.
+  - Part 3: anchor demand with pieces at their median level.
+  - Part 4: an annotation queue of 150 train piece pairs (generated only, nothing labelled).
+  - Val is reported with and without taiwei_cui_084. Branch prep-8m from prep-8l ae59a4b; CPU only.
+- Definitions: METRICS.md "Phase 8m (parallel)".
+- **Choices (mine), registered with the definitions:**
+  - Stage 1 links only lit–lit and shadowed–shadowed pieces; uncertain pieces stay singletons. Small pieces join
+    clusters but never anchor them (Phase 8k's rule).
+  - A cluster's level, ISD, covariance, noise and texture are medians over its anchoring pieces.
+  - Stage 2 is greedy, by ascending distance, and has no chaining:
+    - each shadowed cluster joins at most one lit cluster;
+    - a join is refused if any piece-level cannot-link connects it to the group.
+  - "A witness for that material": a witness whose lit piece is in, or passes the same-light test with, the lit
+    cluster, and whose shadowed piece is in, or passes it with, the shadowed cluster.
+  - Confident shadow edges use the refit score's out-of-fold logits, with Phase 8l's rule: ≤ the 5% threshold − 2,
+    contours ≥ 64 px.
+  - The witness-only variant = Phase 8k's pick (tc2_d0.5) with unwitnessed lit–shadow unit links cut.
+  - The queue's near-threshold rejects are lit–shadow cluster pairs whose stage-2 distance is in (1, 1.5]. Whether a
+    pair was linked is kept in a separate key file, so the labelling sheet does not reveal it.
+
+## 2026-11-30: Phase 8m (parallel): results, Parts 0–4 (branch prep-8m; nothing adopted)
+
+- **Summary:**
+  - Two-stage grouping puts the lit and shadowed sides of shadow pairs in one group about 5× as often as Phase 8k
+    (train 0.086 against 0.018), at the same precision.
+  - Distant same-material coverage does not move (0.028 on train), and val does not confirm the pick, with or without
+    taiwei_cui_084.
+- **Part 0, score v5** (v4 + constrained sidedness, pooled 80):
+  - AUC 0.894 [0.867, 0.920]; recall 0.169 / 0.438 at 1% / 5%; realised shadow FPR 0.005 / 0.042. v4: 0.876,
+    0.126 / 0.448, 0.003 / 0.045.
+  - Hard material edges: 0.151 / 0.356 at 1% / 5% (v4 0.101 / 0.321).
+  - Contours marked at 1%: 12.1% (42), 13.7% (38). Confident shadow contours: 7.8% / 5.8%.
+  - 4,985 RAG edges are cut by the 1% marks.
+- **Part 1, stages** (all 80, tc2_d0.5):
+  - 13,068 clusters (9,696 lit, 3,372 shadowed; 10,363 with ≥ 2 pieces) and 593 witnesses.
+  - 3,130 stage-2 candidates; the validator cuts 60, and 522 joins are made.
+- **Part 2, selection:** all 4 configs are admissible; **pick tc2_d0.5**.
+
+  | train, ends in different regions | Phase 8k best | witness-only | pick tc2_d0.5 |
+  |---|---|---|---|
+  | pooled false links m ∪ d_L | 0.004 | 0.005 | 0.005 [0.002, 0.010] |
+  | m false links (count) / d_L false links | 5 / 0 | 6 / 0 | 6 / 1 |
+  | d_R coverage | 0.028 | 0.026 | 0.028 [0.013, 0.045] |
+  | d_R coverage, different light | 0.014 | 0.007 | 0.010 |
+  | lit and shadowed pieces of shadow pairs grouped (w) | 0.018 | 0.034 | 0.086 [0.047, 0.131] |
+  | the same, ends in different regions (w) | 0.015 | 0.010 | 0.049 [0.017, 0.093] |
+
+  - **Val:** pooled false links 0.000; d_R coverage 0.013 [0.000, 0.031]; lit and shadowed pieces grouped
+    0.180 [0.030, 0.377]. **Not confirmed** (the CI's lower bound is 0).
+  - Without taiwei_cui_084: d_R coverage 0.014 [0.000, 0.033], lit and shadowed pieces grouped 0.181, also not
+    confirmed.
+  - The 42 / 38: pooled false links 0.002 / 0.008; d_R coverage 0.026 / 0.018; lit and shadowed pieces grouped
+    0.071 / 0.147.
+- **Part 3, anchor demand** (pieces at their median, all 80):
+  - Pick: D1 median 0.043, p90 0.466; flattening reference 0.044 / 0.344.
+  - Pick's lit–shadow groups: D1 0.111, flattening reference 0.075 (4,519 pieces).
+  - Phase 8k's best under the same measure: D1 0.043 / 0.553. Witness-only: 0.041 / 0.469. D2's recorded figure was
+    0.39 / 1.03.
+- **Part 4, annotation queue** (generated, nothing labelled):
+  - 150 piece pairs from 46 train images (75 linked of 383 available, 75 near of 15,846), shuffled.
+  - The crops show both pieces, outlined, with their surroundings. queue.csv has an empty label column; key.csv
+    holds the decisions.
+- **[flag, mine]** Stage 2 does what it should: lit–shadow joins are now witnessed, validated and non-chaining. But
+  coverage of distant same-material pairs is capped by stage 1: complete linkage still splits a material into many
+  small same-light clusters (13,068 clusters for 71k pieces), and distant pairs fall in different clusters.
+  - The queue labels will show whether the stage-2 decisions are right, before the stage-1 thresholds are loosened.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8m/, not in git; groups in groups/<config>/, queue in queue/):
+  - `score.json`: `55ca91f03d768b2ebbcdac91a24d93c7f826674220ec96ead3570116e7dddfee`
+  - `score.md`: `3868653e1f7f23859e6a34bacca976156ac6a9b3919cf0f3a4e6321761943ccb`
+  - `marks_v5/manifest.json`: `ebec33b222e941b2708063f731853ab229ba2c62cdb77190ab5950e1a267c20f`
+  - `part1_2.json`: `69154c60a31937715b66cc431f377f510ec4f27d1e53dec20cac0ec615c113e6`
+  - `part1_2.md`: `92db424bf458f320cb1bfb9a9fb467047f8933d4004be92053d51687147ecc1c`
+  - `records.json`: `98d5598b9f2f7020263a85e92468cb3fa535e7908854b90f3a0978770f1e0d30`
+  - `part3.json`: `3344c9f2ab93ffc786d1562da68ac0fded0d3bcf3d03ddf476dd6207ef345f89`
+  - `part3.md`: `eb704e0e8e5ba994a9814462b02f4f6915879b6952edc1ae6398cc9be631d4fd`
+  - `queue/info.json`: `657bf17331cd45affcdac7ab1dfdadd3e0b917d8e7d2ca9aa1c6ac8afbc78edf`
+    (queue.csv `ba95e96e2f4e17cf832c4a730078737985253228d28b86cd2346fafe954bf712`, key.csv
+    `4262aea37e567ba0fa849918fb69c0ceed3f6d25ade27fb115a95a64e522fa71`)
+
+## 2026-11-30: Phase 8n (parallel): optimum overlay, val Split per image, the taiwei_cui_084 diagnostic, labelling pages (branch prep-8n; nothing adopted, nothing labelled)
+
+- **Scope:** three owner tasks from existing outputs only, with no new experiments. Definitions were registered in
+  METRICS.md "Phase 8n (parallel)" before any error, pass/fail or Split value was computed.
+- **Main-checkout write (owner-approved):** the owner paused the GPU session so that maps.html could be rebuilt in place.
+  - Changed: main training/tools/report_first_run.py, adding the second overlay and the per-image Split. The change
+    is left uncommitted on the main branch training, for the owner.
+  - Rebuild: training/outputs/report_first_run/, using the grader env, CPU only, taskset 0–3.
+  - Unchanged: numbers.json (`6fac8b006e99b82b0d1ca2e5adaca5751999724fd4b8ae5aff8336ff30512140`) and tables.md
+    (`e5f3b06e46e94e0e20b2aab5fecc0eae193933546db5a30c526fd462ad8c2ff9`) came out byte-identical to the hashes
+    recorded for the first-run report.
+  - New maps.html: 15,950,764 bytes, `56c9faad64b65c9e280beea7f52a3399bfe94c2945770a08b350f3270454a2c4`. The previous
+    version was 15,493,027 bytes, `f9480a57…`.
+  - New per_image_split.json `a7a5e83267f54da1306cd34b188f6bcebb82bed03a5f09dc1ef875266009c875` and per_image_split.md
+    `865f053ce64727c4c8a58cbf698757f9fe7a90d2db203d639f872f3546bdc0c0`.
+  - Nothing else in the main checkout was written. report.md is untouched.
+- **Task 1, the optimum overlay:**
+  - Every drawn pair's exclusions at τ* agree between the network and the optimum (the build checks this).
+  - On taiwei_cui_084, the overlays draw 90/97 (network) and 60/97 (optimum) shadow pairs as failing.
+- **Task 2, val Split per image** (pooled → per-image, τ*):
+
+  | Method | val | val without 084 |
+  |---|---|---|
+  | Network | 0.570 → 0.556 [0.448, 0.661] | 0.537 → 0.547 |
+  | Optimum | 0.387 → 0.382 | 0.376 → 0.379 |
+  | All-in-R | 0.500 → 0.500 | 0.500 → 0.500 |
+
+  - At τ 0.10: network 0.881 → 0.879, optimum 0.678 → 0.693.
+  - baskar_akilan_056 is left out of every per-image average: it has no eligible shadow pair.
+- **Task 2, the taiwei_cui_084 diagnostic** (outputs/phase8n/diag084/; the reproduction check against numbers.json
+  passed):
+  - The groups reproduce the owner's counts: 51 / 33 / 6 / 7.
+  - **Upper rail line (51):**
+    - Network fails 51/51 and optimum 48/51 at τ*; median E is 1.85 / 1.63.
+    - 44/51 touch a 5% material contour, 43 touch a region boundary, and only 18 share a merged region.
+    - In the crops, the lit end sits on the grey concrete ledge above the dark line, and the other end on the blue
+      paint.
+    - **Correction (2026-11-30):** the statement above is wrong.
+      - What is true: on all 51 upper-rail-line pairs, the lit end (A) is on lit blue paint and the dark end (B) is
+        inside the thin dark line. Neither end is on the ledge.
+      - Source: the training branch's DECISIONS.md entry "2026-11-30: Correction check of taiwei_cui_084's
+        upper-rail-line pairs" (training/tools/check084_groups.py, commits 12b8ff6, 5f49763 and aa0d345), which
+        measured each patch against local lit-paint, dark-blue and ledge references:
+        - all 51 A patches are 9 lit-paint pixels with no ledge pixel;
+        - all 51 B patches are nearest the dark-blue reference (2 of them contain 1 and 2 ledge pixels);
+        - no patch touches the rail tube.
+      - The original text is kept as written; only this note was added. The counts in this entry and in diag084's
+        outputs are unchanged.
+      - The two rail counts differ. This entry's "6 upper-line pairs touch the rail" counts patches within the 3 × 3
+        neighbourhood of a hand-traced mask accurate to about ±3 px; it is not overlap with the tube. The check084
+        entry finds no patch on the tube.
+  - **Lower rail band (33):**
+    - Network fails 33/33 and optimum 7/33; median E is 0.50 / 0.13.
+    - 4 touch a 5% material contour; 16 share a merged region.
+    - Both ends are on blue paint, either side of the rail's shadow band.
+  - **Wall cast shadow (6):** network fails 6/6, optimum 5/6.
+  - **Steps (7):** both pass 7/7 at τ*.
+  - **Rail contact:** no endpoint patch overlaps either rail tube except 6 upper-line pairs.
+- **Task 3, labelling pages** (tools/label_pages.py; generated only):
+  - phase8j/annotation_queue/label.html: 36.5 MB, `b5becd1bf0fbc7921454249d79c4166343fd6f0c62266e4146cde9625229d73c`.
+  - phase8m/queue/label.html: 41.7 MB, `b94127f34ca649b672687e5741bdcedc4eb07b5d2910ec878d0040cb094467b8`.
+  - Both are self-contained, with base64 images.
+  - The 8j crops' score header strip is removed before embedding.
+  - key.csv was never read.
+  - Export keeps each queue's own columns. The 8m export appends a notes column.
+- **Outputs** (SHA-256; under edge_pipeline/outputs/phase8n/diag084/, not in git):
+  - `pairs.csv`: `b7fe50cc60630075c933edbdda04ee4e8f5ceba6aeb248b6abb642f529060202`
+  - `summary.json`: `b63a673cb9cb2e004ce49f5961fc8a833f1a8d5ec6f7faffe436e1e58ffac575`
+  - `summary.md`: `9f056ee0fb2e0ce4cba83c026939f3b988e27da40535ea16c20e77c57f880491`
+  - `crop_upper.png`: `00dc762a1798ecae742a550112d0b68987e0527a5cdaef9c131573ac0ed9dd25`
+  - `crop_lower.png`: `b7b6fa74c774a9687613b3d4b7170c7960db5e87eda80e44005b0262dd634e7e`
+- **Pending:** when exported label CSVs come back, the labelling protocol is registered in METRICS.md before any
+  labelled computation uses them.
+  - **Done since (2026-11-30, branch training):** main METRICS.md "Owner labels of the two annotation queues", commit
+    421d925.
+
+## 2026-12-01: Phase 8o (parallel): θ as score features: scope and registration (recorded before the first labelled computation)
+
+- **Owner request:**
+  - two label-free contour features:
+    - θ, the angle between the contour's median log-RGB step and n;
+    - z⊥, the step's off-n component over the noise model;
+  - a redundancy check against the faint-material-evidence feature;
+  - both features added to the frozen method's contour score and to the deployable Phase 8j score, each refitted
+    under its own protocol;
+  - evaluation on pairs and on the owner's 200 labelled hard contours, clutter and non-clutter apart;
+  - the 8j qualification bar. Nothing is adopted.
+- **Registered** in METRICS.md "Phase 8o (parallel)" before any labelled computation.
+- **Readings of the request (mine, flagged in the registration):**
+  - **Faint material evidence:** no feature has that name. Taken as D, the median mat.fine_D over the contour, the
+    scores' only material-detector feature.
+  - **The two scores:**
+    - "The frozen method's score" is configuration 3's contour score: phase8f v1 trees, outputs/phase8f/cscores.
+    - "The deployable Phase 8j score" is the adopted base-plus score: v1 + seg_bshare, seg_sides,
+      outputs/phase8j/cscores.
+    - Both are fitted under the 8f protocol, so "its own protocol" is the same fold scheme for both. Phase 8j's later
+      score v4 (pooled CV, with PiDiNet) was never adopted, and is not refitted here.
+  - **Clutter proxy:** the walkthrough's raw-step density (QUEUE item 10), registered for pairs, applied to contours.
+    - The primary top decile is taken over the 200 labelled contours, as the walkthrough took it over its set.
+    - A secondary decile, over all train contours, is also reported.
+  - **Qualification:** the 8j addendum-2 bar per score: val recall at the out-of-fold 5% mark ≥ the baseline + 0.05,
+    with the realised val shadow FPR in [0.035, 0.065].
+- **Reproduction gates** before any with-θ number is read:
+  - the frozen baseline's out-of-fold AUC and thresholds equal phase8f choice.json;
+  - the deployable baseline's thresholds equal phase8j cscores;
+  - both baselines' contour logits equal their caches on all 80 images.
+- **Isolation:** branch prep-8o from prep-8n; CPU only (12 workers, 1 thread each); nothing the GPU session reads is
+  touched; the main checkout is only read.
+
+## 2026-12-01: Phase 8o (parallel): θ as score features: results (branch prep-8o; nothing qualifies; nothing adopted)
+
+- **Gates pass.**
+  - Frozen baseline: out-of-fold AUC 0.84165, equal to choice.json; thresholds equal.
+  - Deployable baseline: thresholds equal to phase8j cscores.
+  - Both baselines' contour logits equal their caches on all 80 images (max |Δ| 0).
+  - The refitted baseline models are byte-identical to the recorded ones: frozen `d9760b87…`, deployable `9532d569…`.
+  - On the 200 labelled contours, the frozen baseline gives AUC 0.512 and 10/84 material at the 5% mark, as the main
+    session's owner-labels analysis recorded.
+- **Features:** 22,137 of 24,945 contours have θ and z⊥. The others have fewer than 20 strip pixels on a side.
+- **Part 1, redundancy with D (Spearman; contours):**
+  - θ: 0.60 overall [0.57, 0.63] (the 42 0.60, the 38 0.60), and 0.70 on lightness-like material contours
+    [0.63, 0.75]. At pair level, 0.73 on lightness-like m pairs and 0.61 on shadow pairs.
+  - z⊥: 0.24 [0.18, 0.31] overall, and 0.28 on lightness-like material contours.
+  - **Reading (mine):** θ carries much of what D already carries; z⊥ much less.
+- **Part 2, refits** (lightness-like m vs shadow pairs; marks are the out-of-fold train 1% / 5% shadow quantiles):
+
+  | Score | Split | AUC: base → with θ | Recall at 5%: base → with θ |
+  |---|---|---|---|
+  | Frozen | train OOF | 0.842 → 0.848 | 0.300 → 0.292 |
+  | Frozen | val | 0.815 → 0.831 | 0.251 → 0.234 (gain −0.017 [−0.040, +0.007]) |
+  | Frozen | val without 084 | 0.838 → 0.852 | 0.250 → 0.233 |
+  | Deployable | train OOF | 0.868 → 0.874 | 0.395 → 0.389 |
+  | Deployable | val | 0.835 → 0.849 | 0.347 → 0.340 (gain −0.007 [−0.048, +0.045]) |
+  | Deployable | val without 084 | 0.868 → 0.886 | 0.344 → 0.330 |
+
+  - The 42 / the 38: frozen 0.278 → 0.271 / 0.318 → 0.302; deployable 0.384 → 0.373 / 0.385 → 0.391.
+  - Recall at 1% falls with θ: frozen train 0.103 → 0.071; deployable 0.133 → 0.113.
+  - θ is the second most important feature in both full models: frozen 0.205, deployable 0.180, after match.
+  - **Reading (mine):** θ adds a little overall ranking, but no reach at the marks. The highest-scoring part of the
+    ranking is unchanged or worse.
+- **Part 2b, the 200 labelled contours** (84 material, 62 shadow, 23 both, 31 unsure; selection caveat as registered):
+
+  | Model | AUC, material vs shadow | Material / shadow / both at the 5% mark |
+  |---|---|---|
+  | Frozen baseline | 0.512 [0.417, 0.614] | 10/84, 5/62, 0/23 |
+  | Frozen + θ | 0.514 [0.416, 0.603] | 17/84, 6/62, 3/23 |
+  | Deployable baseline | 0.551 [0.474, 0.629] | 0/84 (by construction) |
+  | Deployable + θ | 0.567 [0.468, 0.655] | 1/84, 0/62 |
+
+  - Nothing reaches the 1% mark under any model.
+  - **Frozen + θ:** the logits rise overall (median material 0.32 → 0.58, shadow 0.29 → 0.45). Its 7 extra material
+    contours come with 1 shadow and 3 both, so separation does not improve.
+  - **Cluttered** (primary decile: 6 material and 10 shadow; secondary: 4 and 9) is too small to read: AUCs 0.50–0.72,
+    with CIs spanning 0–1.
+  - **Not cluttered:** frozen 0.508 → 0.501, deployable 0.540 → 0.577.
+  - **The 42's images:** frozen 0.506 → 0.535, deployable 0.564 → 0.517. **The 38's:** frozen 0.516 → 0.497,
+    deployable 0.548 → 0.629.
+- **Part 3:** neither score qualifies.
+  - Frozen: val gain −0.017, FPR 0.041.
+  - Deployable: val gain −0.007, FPR 0.053.
+  - The same holds without taiwei_cui_084: −0.017 and −0.014.
+- **Outputs** (SHA-256; edge_pipeline/outputs/phase8o/, not in git):
+  - `results.json`: `f15b196e32015f4c9fe8f6d1485386511c158ad361434a59989f8bd5a8a2bc54`
+  - `results.md`: `9b9b1d86b62378e39b18ff4e697389d4abb82a29a80ff5bb30667cd55629d972`
+  - `labelled_scores.csv`: `fe26af35826bb9a8ab07b1776fe62064c738cc803364160284ac2e92c02f7df3`
+  - `features/manifest.json`: `392c331989d6006ec743d4f6b9309c0018c74b6c3c66c054d496d9f8223120e3`
+  - `model_frozen_theta.json`: `ae6d15c2de5212758b8ac0ae8dc5895109893dd245b46623da78d5f4b2dc1e08`
+  - `model_deployable_theta.json`: `7fef2b41c8e714994cb0fefe246412abdd430a2907b18b9f0fbebc96da1abd82`
+
+## 2026-12-01: Phase 8p (parallel): colour identifiability of lightness-like material edges on the hard slice: scope and registration (recorded before the first labelled computation)
+
+- **Owner request:** test whether, under BIDR, a neutral material step (along grey) and a shadow step (on the curve
+  from the 1/(1 + S) tangent to the 1/S tangent, chord n) are separable in colour on the hard slice, given the ISD's
+  uncertainty.
+  - New contour scores: m_sector, m_chord, |z_c| and combined.
+  - Baselines: frozen, 8j, θ and |d⊥|.
+  - The decision rule is registered verbatim: COLOUR WORTH MORE WORK or COLOUR AT CEILING.
+- **Registered** in METRICS.md "Phase 8p (parallel)" before any labelled computation.
+- **Readings (mine, flagged in the registration):**
+  - **Branch:** prep-8p from prep-8o. The task named prep-8o, which already holds Phase 8o; prep-8o contains prep-8n.
+  - **σ_n with ≥ 2 pairs:** the per-pair RMS angle to the image's n (dispersion), not the SE of the mean.
+  - **Angles:** φ_lit and φ_umbra are in-plane angles, atan2(·ê, ·ĝ), like ψ. Their out-of-plane angle is reported.
+  - **Sides:** the 8j / 8f Q2 patches (9 × 9 boxes at the dark centre 12 px down the L4 gradient, and at its mirror),
+    without the features' darkening-point filter, which would select against chromatic steps.
+  - **θ in the rule:** the Phase 8o formula on this phase's Δ and image n. Phase 8o's own feature is reported for
+    reference.
+  - **"Pooled over all 80":** all labelled contours. The 200 lie on train images only.
+  - **"The gain has the same sign":** positive on both the 42 and the 38.
+  - **Clutter:** Phase 8o Part 2b's registered proxy, primary decile over the 200.
+- **Isolation:** CPU only. No decomposition runs. The frozen detector and its consumers are not touched. The main
+  checkout is only read.
+
+## 2026-12-01: Phase 8p (parallel): colour identifiability: results (branch prep-8p): COLOUR AT CEILING
+
+- **Verdict: COLOUR AT CEILING.**
+  - The best new score on non-clutter contours is combined, with AUC 0.628, 90% CI [0.540, 0.716].
+  - It fails the AUC ≥ 0.65 condition and the lower bound > 0.55 condition.
+  - It passes the other two: it beats θ by +0.058 [−0.013, +0.132], and the gain is positive on both the 42 (+0.054)
+    and the 38 (+0.090).
+- **Checks:**
+  - Registration was committed before any labelled computation: 5872098.
+  - The frozen and 8j logits of the 200 labelled contours equal Phase 8o's labelled_scores.csv (max |Δ| 0). The
+    clutter flags are equal too.
+  - Unit tests check the BIDR identities: S from N, φ_lit < α < φ_umbra, shadow steps on the curve give
+    φ_chord = ψ, and full depth gives ψ = α.
+- **Step 1, smoke test** (taiwei_cui_102, visaria_keval_018, adke_neel_094): nothing looked wrong, so the run went on.
+  - S is 0.11–0.43, with blue highest.
+  - The curve ends exactly at N.
+  - Every Δ has a positive grey component, within N's scale.
+  - visaria_keval_018 has σ_n = 7.0° against a sector of 0.8°–4.5°.
+- **Data:** 24,945 contours. 24,302 have every new score. 2 images have no i pairs (amir_adnan_069, baskar_akilan_056)
+  and 1 has a single pair (bootstrap σ_n). No image has an undefined S.
+  - Bright and dark sides swapped on 126 contours.
+  - The 8f darkening-point filter would have changed 149 contours.
+- **Evaluated:** 83 material and 61 shadow contours on 45 images. 1 material and 1 shadow contour lie on amir_adnan_069,
+  which has no n. Both (23) and unsure (31) are not compared.
+- **Table 2, per image** (median [p10, p90], degrees):
+
+  | Quantity | The 42 | The 38 | All |
+  |---|---|---|---|
+  | α | 6.5 [3.0, 9.7] | 5.9 [1.8, 10.3] | 6.0 [2.5, 10.0] |
+  | φ_lit | 2.6 [1.0, 4.8] | 2.3 [0.6, 4.5] | 2.5 [0.8, 4.7] |
+  | φ_umbra | 11.3 [5.7, 17.0] | 11.3 [3.9, 20.0] | 11.3 [4.6, 18.3] |
+  | α − φ_lit | 3.3 [1.6, 5.3] | 3.2 [1.1, 6.2] | 3.3 [1.3, 5.6] |
+  | σ_n | 3.1 [1.6, 5.6] | 1.6 [0.7, 3.3] | 2.4 [0.8, 5.3] |
+
+  - Out of plane: the lit tangent ≤ 0.5°, the umbra tangent ≤ 2.9°.
+  - α < 5° on 33 images: 19 of the 42 and 14 of the 38.
+  - **Reading (mine):** the hypothesis holds at image level. The gap between grey and the shadow sector's grey-side
+    edge (α − φ_lit, median 3.3°) is the size of the ISD uncertainty (σ_n, median 2.4°).
+- **Table 3, curve check on labelled shadows** (n 61):
+  - **Spearman ψ vs depth fraction:** −0.18 (the 42 −0.05, the 38 −0.32). The positive prediction fails.
+  - **Inside [φ_lit − 2σ_ψ, φ_umbra + 2σ_ψ]:** 53/61 = 0.87, with 5 below and 3 above.
+  - **z_c:** mean +0.25, SD 1.14, so the out-of-plane noise model is about right.
+  - **m_chord:** mean −0.00, SD 2.47, so the in-plane spread is about 2.5× the model's.
+  - Median σ_ψ 3.6°, of which se_ψ 1.7°.
+- **Table 4, resolvable (combined ≥ 2) labelled material contours:** 28/83 = 0.34. Shadows, for reference: 9/61 = 0.15.
+  - **Not cluttered:** the 42 17/49, the 38 10/28.
+  - **Cluttered:** the 42 1/4, the 38 0/2.
+  - **By α:** 8/30 (0.27) at α < 5°, 20/53 (0.38) at α ≥ 5°.
+  - Of the 27 resolvable non-clutter contours, 20 pass via |z_c| (out of plane) and 12 via m_sector.
+- **Table 5, AUC** (material vs shadow; 90% CI):
+
+  | Subset | m_sector | m_chord | \|z_c\| | combined | frozen | 8j | θ | \|d⊥\| | θ_8o (ref.) |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Pooled (83 / 61) | 0.504 | 0.495 | 0.616 | 0.617 | 0.519 | 0.545 | 0.583 | 0.590 | 0.672 |
+  | Not cluttered (77 / 51) | 0.491 | 0.484 | 0.612 | 0.628 [0.540, 0.716] | 0.516 | 0.533 | 0.570 [0.460, 0.679] | 0.590 | 0.674 |
+  | Cluttered (6 / 10) | 0.733 | 0.683 | 0.633 | 0.533 | 0.667 | 0.667 | 0.733 | 0.583 | 0.767 |
+  | The 42 (53 / 30) | 0.536 | 0.545 | 0.542 | 0.564 | 0.506 | 0.564 | 0.525 | 0.573 | 0.691 |
+  | The 38 (30 / 31) | 0.446 | 0.426 | 0.713 | 0.684 | 0.537 | 0.534 | 0.635 | 0.600 | 0.656 |
+  | α < 5° (30 / 19) | 0.389 | 0.407 | 0.707 | 0.696 | 0.470 | 0.581 | 0.582 | 0.653 | 0.568 |
+  | α ≥ 5° (53 / 42) | 0.549 | 0.527 | 0.573 | 0.596 | 0.546 | 0.532 | 0.597 | 0.565 | 0.742 |
+
+  - The cluttered bin has CIs spanning roughly 0.2–1.0, too small to read.
+  - The full CIs are in results.md.
+- **Readings (mine):**
+  - **The in-plane (grey vs sector) cue carries nothing.** m_sector and m_chord are at chance (0.49), and below chance at
+    α < 5°. On this slice, shadows are as often below φ_lit as material is: the smoke images show shadows at ψ ≈ 0
+    with φ_lit 1.9°.
+  - **What there is comes from the out-of-plane |z_c|.** It is chromatic content, mostly on the 38 and at α < 5°.
+  - **θ_8o, reported for reference only, is the strongest score: 0.674 non-clutter.** It uses 3–12 px strip medians and
+    the contour's bundle ISD. The new scores beat this phase's θ (the registered comparator) but not θ_8o. The verdict
+    is the same either way.
+  - **Crops:** the top "material" contours include visaria_keval_094's roofline against sky, a strong colour step, not
+    a lightness-like one. The top "shadow" (acharya_mrudula_101 c234) is a mortar line: the Q2 patches 8–16 px out
+    land on grey mortar on one side and red brick on the other. The side sampling picks up neighbouring material,
+    which puts colour on the shadow steps.
+- **Amendment 1 (registered at 8cff6d9, after steps 1–6 were read; outside the rule):** the Spearman correlation of ψ
+  with dark-side mean log intensity on labelled material contours. The prediction was negative.
+  - **Pooled:** −0.210 [−0.360, −0.044] (n 83, 40 images).
+  - **Not cluttered:** −0.185 [−0.341, −0.003].
+  - **Cluttered:** +0.429 [−0.636, +1.000] (n 6).
+  - **The 42:** −0.187 [−0.377, +0.017]. **The 38:** −0.201 [−0.479, +0.158].
+  - The sign matches the prediction everywhere except the 6-contour cluttered bin. The 90% CI excludes 0 only when
+    pooled and in the not-cluttered bin.
+- **Code:** `edge_pipeline/colour_8p.py`, `tools/phase8p.py`, `tools/phase8p_plot.py` and `tests/test_phase8p.py` (7
+  pass). The figure is drawn with geometry/dedicated/.venv, read-only, because matplotlib is not in the metrics env.
+- **Outputs** (SHA-256; edge_pipeline/outputs/phase8p/, not in git):
+  - `results.json`: `40070d9cafc8f696ffe248fd959a2f3e66923995b6c688cfcb1529d4407ab97e`
+  - `results.md`: `0cda708e7c206d546349f9089160da3857ff3bfe89ff3566e84c66bf14069323`
+  - `labelled.csv`: `0ba2756e808c0d1bac2e33067259e720fb7afa445aa6b3367dc9ad59558c7de8`
+  - `features/manifest.json`: `8a4f798f7cf37fb2a300fca021962c45a5c88199daca6166bd42d048acfeaf21`
+  - `images.json`: `7e7516a7deb1973dcc24fc6e6d8bbb50f247826b1d5bdd239203c7445d6cfed7`
+  - `smoke/plane.png`: `2744278ac096e7058118cb54975568f0bc57f05e8dbd78632447fdcec149cd84`
+  - `smoke/smoke.json`: `902abe4945ad0055d811a37f25eb5051b78c24f033c3cd5611303c9b2166e999`
+  - `crops/material_1_visaria_keval_094_c1600.png`: `c26c91c64d1433d6c515d51ce01de61426c428616e2d67f156e46339861f6b70`
+  - `crops/material_2_visaria_keval_094_c38.png`: `b89c1bfd08217b6b7948daddbde6e247736d40dc096bc2f9ffd59b0dc9109a4a`
+  - `crops/material_3_acharya_mrudula_073_c322.png`: `b6258c847d8771dbba62f3c4d8cd2eec2a1bafaa4936d2982a4f596dea6d51fc`
+  - `crops/material_4_adke_neel_099_c204.png`: `74b39f5ab233b71eaba90d0076547ad5d45bf998eea741accf3766ef4d9f01b5`
+  - `crops/material_5_visaria_keval_094_c2200.png`: `1895d325920a135e767cc06d66b7e2e3951c9a051e82308691f4ded932bdba5e`
+  - `crops/shadow_1_acharya_mrudula_101_c234.png`: `eadb3e49d064f64e3ad3b6eb8c105ff636aa3e705c4b80fc60d46746ae9ebf3a`
+  - `crops/shadow_2_taiwei_cui_102_c4668.png`: `5449b2f99cf6b02da2e331527205f063c7ebddb9765455cda287ed6e92cb8905`
+  - `crops/shadow_3_acharya_mrudula_113_c1097.png`: `eca6fb5b58580e3bf9f6602e4afdfcb01ee2a744ac1ca86ca381494a5b85737c`
+  - `crops/shadow_4_taiwei_cui_102_c1991.png`: `ee7370e011746e174a2122863d5f1dd9ee8182d1d4ad441303bb57bd7fe4af77`
+  - `crops/shadow_5_taiwei_cui_071_c817.png`: `355cc533f656817f13cd956e5ae7d3398f437c3016dc402b8e889a6fb1bbe8dd`
+
+## 2026-12-01: Phase 8q (parallel): are false merges at lightness-like material edges direct or chained? Scope and registration (recorded before any computation)
+
+- **Owner request:** for configuration 3's false merges at lightness-like material edges:
+  - the merge path between the units on the edge's two sides;
+  - direct (one link across the edge) against chained (two or more links);
+  - whether chains pass through thin units (Lightbrush's seed-size-1 criterion);
+  - the decision rule, registered verbatim: merge hygiene next, or not.
+- **Registered** in METRICS.md "Phase 8q (parallel)" before any computation.
+- **Readings (mine, flagged in the registration):**
+  - **The report that gave 85–88%:** Phase 5's lightness-like share of m false merges, 0.847 / 0.879 on the 42 / the
+    38 (tools/phase5_sizing.py, on regions v1). Its definition is applied unchanged to configuration 3's s2, behind a
+    reproduction gate on regions v1.
+  - **The merge graph:** the bundles keep the RAG and GAEC's merge log, so no merge order is reconstructed by
+    re-running the builder. The registered gate replays the log against s2.
+  - **The two sides:** the S1 units just outside the pair's ±2 px edge zone along the segment, not the end units. A
+    unit between an end and the edge, on the same side, would otherwise count as a chain link.
+  - **The builder's uniformity tolerance:** the appearance test D_μ < lo (s_uv > 0) on single pixels, not the S1
+    marker depth h.
+  - **The rule** reads |s(4)|-weighted shares on train, with every class in the denominator, S1-level included.
+  - **Clutter:** the walkthrough's pair proxy (QUEUE item 10). Its decile is retaken over every v1.1 pair of the 80,
+    because the walkthrough's cuts were over its own 10- and 15-image sets.
+- **Branch:** prep-8q from prep-8p (90f87ad), made in place in this worktree after Phase 8p's results commit. No file
+  changed.
+- **Isolation:** CPU only. No decomposition runs. The frozen detector and its consumers are only read. The main
+  checkout is only read (configuration 3's frozen-cap optima, for the full-leak bins of the smoke-test choice).
+
+## 2026-12-01: Phase 8q (parallel): results: configuration 3's false merges at lightness-like edges are direct or S1-level, almost never chained; NOT MERGE HYGIENE (branch prep-8q)
+
+- **Gates (all 80):**
+  - **A, the definition:** pass. On regions v1, fm and cls equal Phase 5's records.json for all m pairs (0
+    mismatches). The lightness-like share of m false merges reproduces sizing.json exactly: 0.8469186214563151 /
+    0.8792335760675536.
+  - **B, the merge log:** pass on all 80. Replaying region/merge_log reproduces region/s2, and every logged pair is
+    adjacent at its step. The merge graph is recovered from the bundles, with no rebuild.
+  - **C, clutter:** 1,963 of 1,964 shared pairs equal the walkthrough's cached values. The one mismatch
+    (acharya_mrudula_039, t 1794275150163, a b pair) is v1.1's only moved pair (desc_source "fresh (moved)"), so its
+    segment differs.
+    - **Reading (mine, made after a 2-image debug run and before any result was read):** gate C does not compare moved
+      pairs. Strictly by t, the gate fails on that one pair. The clutter split is kept.
+- **Context:** configuration 3's own lightness-like share of m false merges is 0.852 (565 of 716) on the 42 and 0.895
+  (149 of 187) on the 38. Phase 5's figure carries over to configuration 3.
+- **Step 1, smoke test:** the three train images with the most full-leak m pairs at τ\*, among those with lightness-like
+  false merges:
+  - baskar_akilan_047: 36 full leaks; 61 false merges, 51 direct and 10 S1-level;
+  - acharya_mrudula_076: 27; 50, of which 28 direct, 21 S1-level and 1 off-region;
+  - taiwei_cui_071: 11; 17, of which 6 direct and 11 S1-level.
+  - No chain on any of the three. The overlays show direct joins across crosswalk-paint / asphalt and similar
+    neutral steps, and S1 units that span worn paint.
+  - Full-leak bins: configuration 3 at cap 20,000. The pooled train m bins (168 / 212 / 215 / 44 / 212) equal Part M's
+    iters_cfg3.json at cap 20,000.
+- **Step 2** (|s(4)|-weighted [95% image-bootstrap CI]; counts in brackets):
+
+  | Split | n | S1-level | Direct | One link elsewhere | Chained | Off-region |
+  |---|---|---|---|---|---|---|
+  | Train (60 images) | 589 | 0.371 [0.275, 0.499] (298) | 0.602 [0.460, 0.709] (271) | 0.005 (2) | 0.001 [0.000, 0.003] (1) | 0.022 (17) |
+  | Train, the 42 | 480 | 0.358 | 0.612 | 0.006 | 0.001 | 0.023 |
+  | Train, the 38 | 109 | 0.422 | 0.560 | 0 | 0 | 0.018 |
+  | Val (20) | 125 | 0.298 [0.144, 0.561] (58) | 0.658 [0.397, 0.803] (61) | 0.029 (1) | 0 | 0.015 (5) |
+  | Val without taiwei_cui_084 | 124 | 0.298 | 0.658 | 0.029 | 0 | 0.015 |
+  | Val, the 42 / the 38 | 85 / 40 | 0.324 / 0.247 | 0.613 / 0.747 | 0.043 / 0 | 0 / 0 | 0.020 / 0.006 |
+
+  - **Path length on train** (weighted / counts): 0 links 0.379 / 0.521; 1 link 0.620 / 0.477; 2 links 0.001 / 0.002;
+    none longer.
+  - **The one chain:** taiwei_cui_097 (train), 2 links through unit 403 (985 px), which is not thin. So the share of
+    chains through a thin unit is 0 of 1, under all three variants.
+  - **Thin units:** 2,726 of 71,462 S1 units (3.8%). Only 1 is shape-thin (no 2 × 2 block at all), as min_marker_area
+    16 implies. A side unit is thin in 0.07% of train false merges (weighted).
+  - **Clutter** (primary decile cut 0.0909 over all v1.1 pairs of the 80; secondary 0.0965):
+    - train cluttered (68): S1-level 0.471, direct 0.513, chained 0;
+    - train not cluttered (521): S1-level 0.348, direct 0.622, chained 0.001;
+    - val cluttered (16): direct 0.927. The secondary decile gives the same picture.
+- **Verdict (registered rule, train, weighted): NOT MERGE HYGIENE.**
+  - Chained is 0.001 against the ≥ 0.50 bar, and the thin share of chained is 0 against ≥ 0.5. Counts agree (0.002;
+    0), so no flag.
+- **Reading (mine, not part of the rule):**
+  - About 60% of these false merges are one contraction across the edge itself. That is the merge-side target.
+  - About 37% weighted (51% by count) are already one S1 unit before any merge. No merge-side change, hygiene or
+    detection, can separate those. They need the S1 surface f, or its markers, to see the edge.
+- **Outputs** (SHA-256; edge_pipeline/outputs/phase8q/, not in git):
+  - `gates.json`: `053fe180db05aee396dfa4975fdf5d16a98f239d6ebaabb04ab22c8ab178f83c`
+  - `gates_records.json`: `c51bf39c0560f88efc4d733dae257d084fa0359ebc239474a5f1098ea19f6ee7`
+  - `leaks.json`: `cd006a797c052157b627ece4b274af408d99d85ca0e981ed747a7ddabb864065`
+  - `records.json`: `4acc5031f27f10e5b3c0ccf42b62ef797bbfe4b9ce7a247db7c7740c0cc81ec9`
+  - `summary.json`: `6c4b427b0b6344f4b6275436a4c38b34894716cb7ab3a6b24b531c601fc46fbb`
+  - `smoke/smoke.json`: `12834efbf8bd316b62b03f3f6c0c49a2505984bec0ea97e12f8aa327e73aaebc`
+  - `smoke/baskar_akilan_047_overlay.png`: `65ffec6b795cf2d4db36938754230c49654557396066c6d7196ec2c6dfb97736`
+  - `smoke/acharya_mrudula_076_overlay.png`: `fc3de6e10d77161539db23cd2d1382b8d53e8384642c4c53cb127e086f7f982b`
+  - `smoke/taiwei_cui_071_overlay.png`: `dd230ba48b26afb200c55dcd95cd5d9a125b092d4ddbbc9f2587c6256ace8249`
+
+## 2026-12-01: Phase 8r (parallel): why Phase 8o's θ beats θ on Phase 8p's step: scope and registration (recorded before any labelled computation)
+
+- **Owner request:** find which measurement factor makes Phase 8o's θ (AUC 0.674 not cluttered) beat Phase 8p's θ
+  (0.570). Decision rule: MEASUREMENT LEVER or NO LEVER, registered verbatim.
+- **Step 0, Phase 8o's verdict on θ** (quoted from its 2026-12-01 results entry):
+  - "## 2026-12-01: Phase 8o (parallel): θ as score features: results (branch prep-8o; nothing qualifies; nothing
+    adopted)"
+  - "**Reading (mine):** θ adds a little overall ranking, but no reach at the marks. The highest-scoring part of the
+    ranking is unchanged or worse."
+  - "**Part 3:** neither score qualifies. Frozen: val gain −0.017, FPR 0.041. Deployable: val gain −0.007, FPR 0.053.
+    The same holds without taiwei_cui_084: −0.017 and −0.014."
+  - **θ is not in configuration 3's score.** That score is phase8f's v1 trees (match, margin, r42, r82, peak, angle, D,
+    dZ, length, nostep), not the 8j score. Its "angle" is the ISD's angle from grey at the Q2 points, not θ.
+  - **Owner:** this task's payoff is the measurement, for features sharing the 8p-style sampling, not θ itself.
+- **Owner decisions:**
+  - **Contour set:** the 132 contours where both θs are defined (121 not cluttered). The 0.674 was on θ_8o's defined
+    subset, which lacks 12 of Phase 8p's 144.
+  - **Location:** a new worktree, codebase-prep-8r on branch prep-8r from prep-8p. Branch prep-8q and
+    codebase-prep-8a were in use by another session's Phase 8q.
+- **Registered** in METRICS.md "Phase 8r (parallel)":
+  - five factors (N, STAT, DIST, SHAPE, SIDE) and the named pair DIST × SHAPE;
+  - forward swaps as decision cells; reverse swaps and the darkening filter, report only;
+  - parity gates;
+  - the regions-v1 ISD statement: the ViT resize-512 map, in which a contour's own pixels are part of the input that
+    predicts its n.
+- **Isolation:** CPU only. The frozen detector and its consumers are not touched. The other session's checkout and
+  branch are not touched.
+
+## 2026-12-01: Phase 8r (parallel): why Phase 8o's θ beats θ on Phase 8p's step: results (branch prep-8r): NO LEVER
+
+- **Verdict: NO LEVER.**
+  - No single factor recovers ≥ 0.05 AUC of the gap on the 121 not-cluttered contours with a positive gain on both the
+    42 and the 38.
+  - The named pair, DIST × SHAPE, recovers +0.083 but is −0.030 on the 38.
+- **Commits:** registration fec54b7, made before any labelled computation; results in this commit.
+- **Step 1, parity: pass.**
+  - The 8o recipe equals the cached θ_8o on all 132 (max |Δ| 0). Its AUC on the 121 is 0.6735 (71 material / 50
+    shadow).
+  - The 8p recipe equals Phase 8p's θ on all 144 (max |Δ| 0). Its AUC on the 144's not-cluttered contours is 0.5702.
+  - With o = 12 and median-compare, the recomputed dark centres equal the Q2 cache's at all 879 points.
+- **Contour-set component** (8p θ, the 144 → the 132):
+  - **Not cluttered:** 0.570 → 0.567. **All:** 0.583 → 0.585. Negligible.
+  - **The 12 excluded** (θ_8o undefined: fewer than 20 strip pixels on one side at 3–12 px):
+    - 7 material and 5 shadow; 6 on the 42's images and 6 on the 38's;
+    - 5 are cluttered: 1 material and 4 shadow.
+- **The gap** (8o − 8p, not cluttered, the 132): +0.107 [+0.008, +0.212].
+  - It sits almost wholly on the 42 (+0.194 [+0.071, +0.332]). On the 38 it is +0.020 [−0.116, +0.144].
+- **Forward cells** (recovery = AUC(cell) − AUC(8p) on the 121; paired 90% CI):
+
+  | Cell | AUC (121) | Recovery | Share of gap | The 42 | The 38 | Eligible |
+  |---|---|---|---|---|---|---|
+  | N (local n) | 0.558 | −0.008 [−0.036, +0.020] | −0.08 | −0.010 | −0.017 | yes |
+  | STAT (median) | 0.568 | +0.001 [−0.039, +0.048] | 0.01 | +0.043 | −0.055 | yes |
+  | DIST (near patches) | 0.607 | +0.040 [−0.024, +0.106] | 0.37 | +0.061 | +0.032 | yes |
+  | SHAPE (far strips) | 0.530 | −0.044 [−0.171, +0.096] | — | +0.084 | −0.188 | no: undefined on 64 of 132 |
+  | SIDE (gradient) | 0.565 | −0.002 [−0.039, +0.039] | −0.02 | +0.006 | −0.018 | yes |
+  | DIST × SHAPE (near strips) | 0.649 | +0.083 [−0.012, +0.176] | 0.77 | +0.182 | −0.030 | yes |
+
+- **Reverse cells** (loss against 8o's 0.674; report only):
+  - image n −0.017; mean −0.009; near patches with gradient sides −0.004;
+  - far strips −0.137 (defined on 68 of 132);
+  - far patches with gradient sides −0.114 [−0.202, −0.037].
+- **The regions-v1 ISD map, next to the N result** (as registered):
+  - The bundle's isd is the frozen material detector's resize-512 ViT map (ViT_Patch2Patch_ver3, 16-px patches,
+    global attention), normalised and resized back.
+  - A contour's own pixels, and both its sides, are inside the input patch that predicts n at the contour.
+  - Phase 8o's local n is this map's median over the contour's pixels.
+  - Swapping it in for the image's n from lit-dark pairs changes the AUC by −0.008 forward and −0.017 in reverse. So
+    the local, self-including n is not what makes 8o's θ better.
+- **Prediction** (report only; N recovers the largest share): **does not hold.** N is about 0. The largest single
+  factor is DIST.
+- **Darkening filter** (report only): it changes the point set of 1 contour among both the 144 and the 132 (a shadow),
+  and makes none undefined. ΔAUC is +0.000 in every bin.
+- **Phase 8p's scores on the 132** (report only; the Phase 8p verdict is unchanged). Not cluttered:
+  - combined 0.637 [0.544, 0.723];
+  - |z_c| 0.622 [0.528, 0.710];
+  - m_sector 0.506 [0.383, 0.617].
+- **Readings (mine):**
+  - **Side distance carries the gap.**
+    - Moving 8p's patches from 12 px to 7.5 px out is the only single swap that helps on both groups (+0.040).
+    - Near strips reach 77% of the gap, but only on the 42.
+    - Pulling 8o's sides back out to 12 px removes most of its advantage (−0.114).
+    - n source, statistic and side labelling each move the AUC by less than 0.01 pooled.
+  - **The same-sign condition is hard to meet, because the gap itself barely exists on the 38** (+0.020).
+  - **The 8–16 px strip band is mostly claimed by neighbouring step contours.** The median contour's thinner side has
+    15 pixels, against 105 at 3–12 px, and 48 of the 144 have none at all. So far strips are not a usable recipe on
+    this slice.
+- **Step 3:** not triggered (NO LEVER). No feature list made.
+- **Isolation audit** (owner request, mid-run):
+  - prep-8q holds the other session's 78e641d and 11b05c9. No commit after prep-8p mixes the two tasks.
+  - Both branches only add to METRICS.md and DECISIONS.md. A later merge will conflict where both appended, to be
+    resolved by keeping both blocks.
+  - Phase 8q's 9 recorded outputs match their SHA-256s. They were never written by this task. The read-only
+    outputs/phase8q symlink that worktree setup mirrored into codebase-prep-8r was removed.
+- **Code:** `edge_pipeline/theta_recipes_8r.py`, `tools/phase8r.py`.
+- **Outputs** (SHA-256; edge_pipeline/outputs/phase8r/ in codebase-prep-8r, not in git):
+  - `results.json`: `d49f4f69a244fd5b60421cb9f5f5277bac163ea7d8cfcf64d6c057468d80b6fd`
+  - `results.md`: `5819c4786de00648e89e3b4c2e15fd72fcead46b21a1730dbe543b160ae39489`
+  - `rows.csv`: `616a0af15ee0c7c788a99e3b12f13d9a0ee78469130c5b5feb3efcc33ddddae6`
+  - `theta/manifest.json`: `822262efd0c0712171c5fa0a8396f2a94526fa300c4946ddf477144a5bb5c806`
+
+## 2026-12-01: Correction to the Phase 8p results reading on α − φ_lit (add-on to the Phase 8p report)
+
+- **The Phase 8p results entry** (2026-12-01, "colour identifiability: results") said, under Table 2, that the gap
+  between grey and the shadow sector's grey-side edge was α − φ_lit, median 3.3°. That is wrong. The earlier entry
+  stands unedited; this entry corrects it.
+- **Corrected:**
+  - **φ_lit** (median 2.5°) is the grey margin, the angle from grey to the lit-end tangent 1/(1 + S). It is set against
+    σ_n (median 2.4°).
+  - **α − φ_lit** (median 3.3°) is the distance from the lit tangent to the chord n.
+- **Medians per image, stated separately** (degrees; Phase 8p images.json, label-free):
+
+  | Group | φ_lit | α − φ_lit | σ_n |
+  |---|---|---|---|
+  | The 42 | 2.61 | 3.28 | 3.10 |
+  | The 38 | 2.30 | 3.21 | 1.56 |
+  | All | 2.51 | 3.26 | 2.37 |
+
+- **The conclusion is unchanged:** the grey margin is the size of the ISD's uncertainty, as the hypothesis states.
+  Phase 8p's verdict (COLOUR AT CEILING) does not change.
+- The same medians are in Phase 8r's results.md, "Add-on to the Phase 8p report".
+
+## 2026-12-02: Phase 8s (parallel): noise-matched texture continuity: scope and registration (recorded before the first labelled computation)
+
+- **Owner request:** two texture-continuity statistics with explicit noise matching, against Phase 8l's tex_dist, on
+  the labelled hard contours.
+  - Statistic 1: the log ratio of noise-corrected high-pass variances.
+  - Statistic 2: the chi-square distance between local-ternary-pattern histograms at a 2σ noise threshold.
+  - Decision rule, registered verbatim: TEXTURE USABLE or TEXTURE NOT USABLE.
+- **Location:** codebase-prep-8r, branch prep-8s from prep-8r (0f55e27).
+  - prep-8s was free. No METRICS entry used the name, and nothing had touched that worktree since 2026-12-01.
+  - The one busy peer session was running a Phase 7m batch in the main checkout.
+- **Registered** in METRICS.md "Phase 8s (parallel)".
+- **Readings (mine, flagged there):**
+  - **"Linear raw data"** is the linear uint16 image. No camera raw exists, and the adapters' "raw" npz holds detector
+    masks.
+  - **"Flat patches":** 8 × 8 tiles in the lowest 20% of smoothed log-gradient within each intensity bin, with a plane
+    removed before the variance is taken.
+  - **"log I"** is the log of the channel mean, as in Phase 8l, with the per-channel fits combined.
+  - **Noise subtraction** follows the request, without the high-pass noise gain. That gain, κ, is measured on flat tiles
+    as a diagnostic.
+  - **"Same sign"** means AUC > 0.5 on both groups' not-cluttered contours.
+  - **"Coverage"** is the share of not-cluttered material contours.
+- **Gates:**
+  - Phase 8l's tex_dist must reproduce on every labelled contour.
+  - Step 1 stops on any noise-fit residual above 30%.
+- **Isolation:** CPU only, with modest worker counts while the peer's batch runs. The frozen detector and its
+  consumers are not touched.
