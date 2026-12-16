@@ -17483,3 +17483,14 @@ Paired differences [95 % image-bootstrap CI]:
   - The look's preflight passes for all six: 20 / 20 each, content hashes equal to the test20 manifests, 006 at 40k
     for c_fuse_q02_step, d, c and the region candidate.
   - The marker does not exist. The look is not run; it waits for the objmask gate and the owner's go, or 9:30 PM.
+
+## 2026-12-15: Pipeline study, owner's decision: the objmask solver check is restated as "within the plain-rerun envelope"; it passes; the 32 gate solves are released (owner; REGISTRATION, amends c00e37b's solver-level check; branch pipeline-study)
+
+- **Owner's choice** (asked in this session, after the result above): "Within rerun envelope."
+- **Restated check:** the λ ≡ 1 extended path is accepted if it differs from the stored c_fuse_q02_step solve no more
+  than a plain rerun of the unchanged path does: max |Δ log R| ≤ 1.34e-5 (stored against plain rerun on
+  taiwei_cui_070), and P/N within 1e-6 relative.
+- **Result: passes.** The λ ≡ 1 path against the stored solve: max |Δ log R| 1.00e-5, relative ΔP/N 1.3e-7.
+- **Unchanged:** the owner's port check (bundle level, bit for bit), the gate and its pass rule, the bias note, the
+  owner's go before any test work on this arm, and the 9:30 PM fallback.
+- ready/objmask79.json (fb9ae87b) is released to the GPU session.
