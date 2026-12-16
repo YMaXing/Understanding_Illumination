@@ -17600,3 +17600,25 @@ Paired differences [95 % image-bootstrap CI]:
   - Still to come, outside the registered result: decision 4's exploratory step-arm test scores. Those solves are
     running, and their grading route is registered before use. They go in a separate file labelled "exploratory,
     post-look; not part of the registered test result; cannot change the final candidate".
+
+## 2026-12-15: Pipeline study, decision 4's post-look grading route for the exploratory step arms (REGISTRATION, before any of these test rows is graded; under b5b4f62 and ba0d300; branch pipeline-study)
+
+- **Solves (GPU session, ready/test_steparms.json f232f7cf; harness 1510c5e run --test; 19:36–20:13):**
+  - c_fcomb_q02_step, c_fcomb_q05_step, e_step_r05_k08: 20 / 20 each, failed 0.
+  - adke_neel_006 continued to 40k in each (gap 0.0133, 0.0125, 0.0112).
+- **Route: pipeline_eval --test-exploratory** (a new mode; the --test-look path and its marker are unchanged). Gate,
+  checked before any grader exists:
+  1. the single look is done: the marker pipeline_study/eval/TEST_LOOK_STARTED exists with SHA-256 20a8691e…, and
+     eval/test_look/results.json has SHA-256 ee8b665c… (ba0d300);
+  2. the stems are exactly the 20 test images;
+  3. --out is eval/test_steparms_exploratory and does not exist yet (once);
+  4. the runs are configuration 3, c_fuse_q02_step and the three exploratory arms only.
+- **Grading:** the same Grader('test', test=True) as the look.
+- **Consistency check:** configuration 3's and c_fuse_q02_step's re-graded rows must equal the look's rows.json
+  exactly. If they do not, the exploratory scores are withheld and the difference is reported.
+- **Readouts (decision 4, verbatim scope):** for each arm against configuration 3 and against c_fuse_q02_step, ΔS with
+  the paired CI (2000, rng 0), shadow (ER_i) and material (ER_m) failure rates, and the guards against configuration 3
+  (weights kind, margin 0.5).
+- **Labels:** results.json carries label = "exploratory, post-look; not part of the registered test result; cannot
+  change the final candidate", and tables.md starts with the same line.
+- **Nothing here changes the registered test result** (ba0d300), the final candidate, or the look's marker and outputs.
