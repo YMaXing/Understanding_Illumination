@@ -17173,3 +17173,51 @@ Paired differences [95 % image-bootstrap CI]:
 - **Next (027b12f):** the single registered look once all six arms' test solves exist. pipeline_eval --test-look on
   configuration 3, c_fuse_q02_step, d, c, d + mix and the region candidate, then test_look.py with final = c_fuse_q02_step
   (weights kind). The primary and the Holm secondaries are as registered.
+
+## 2026-12-15: Pipeline study, the fixed arms' test solves are in; the winner's test solves are on hold (owner); the remaining step arms' test bundles; the look scripts (RECORD under 027b12f and 943b9d6; no grading, no annotation read; branch pipeline-study)
+
+- **Harness correction (GPU session):** the test harness is training f5f5563 (pipeline_study.py 8fd40995…), not 7853376
+  alone as 9fedf07 records.
+  - The first test run (13:48) was refused before any solve: the training layer's own split guard
+    (common.assert_allowed in read_bundle) refused the 20 configuration 3 test stems.
+  - f5f5563 replaces that guard, in test mode only, by one that admits only test_override.admits stems; train / val are
+    refused in test mode.
+  - The 20 refusal records are kept in runs/_test20_refused_1348/. The rerun started at 13:54, with the same folders,
+    arm files and k method.
+- **The five fixed arms' test solves (ready/test_fixed.json 105ffca5; 13:51–15:07; runs/test_fixed_driver.log):**
+  - 20 / 20 each, failed 0.
+  - **Configuration 3:** 20k, no continuation, as specified. adke_neel_006 and visaria_keval_042 stopped above G;
+    recorded only.
+  - **d, c, region candidate:** adke_neel_006 above G at 20k in each, continued to 40k (.test20.cap40k) and below G
+    there.
+  - **d + mix:** stop solutions in .l_mix.test20.stopG; k per image in runs/_scale_test20/hessian/ (20 files, each with
+    its reference optimum path and SHA-256).
+  - **Pre-flight here** (test_look_preflight.py; solve records and manifests only): all five arms 20 / 20, content
+    hashes equal to the test20 manifests, continuations where above G.
+- **The winner's test solves are on hold (owner, 14:00, in the GPU session's chat):** "stop the supervisor before
+  15:30."
+  - It was stopped at 14:00:41, while still waiting for the fixed driver. No c_fuse_q02_step test solve, arm file or
+    run folder exists.
+  - **So the single look's condition (all six arms' test solves) is not met, and the look is not run.** The marker
+    pipeline_study/eval/TEST_LOOK_STARTED does not exist.
+- **Test bundles of the two remaining step arms** (test20_cfuse.py f1fa3ee5, token, 13:57–14:04; built under 027b12f
+  before the rule re-ran):
+  - **c_fcomb_q02_step:** test weight manifest 57f3a7ad…, verify 20 / 20, flag manifest
+    307169eda88984dc2ec14f4f25cfe4c909701a0255faeae3b636eb1823a5ecbe. Reports: export 2cd9c5d9, verify c29c14e8,
+    bundles 572e8c78. Test config 223e0e9a….
+  - **c_fcomb_q05_step:** test weight manifest 2baaa250…, verify 20 / 20, flag manifest
+    42d9b5e2b87f22521ff2985c4fa79a329e6ab71c7f7ad2111c1e6751867e2607. Reports: export 825784dd, verify c29c14e8,
+    bundles f84f0b30. Test config 83bbe3bb….
+  - Every listed arm except e_step_r05_k08 now has test bundles. e_step_r05_k08's path stopped at validation (c0580c0)
+    and it is not the candidate.
+- **The look scripts** (training/tools; this commit):
+  - **test_look_preflight.py** (SHA-256 618db45e573eba08ebce1768a716a90e499279d126eb28ab10be873cc31f7638): for the
+    six runs, it builds per-stem link folders. It takes the 40k solve where the 20k one stopped above G (configuration
+    3 and the mix: their own solves only). It checks every content hash against the test20 manifest. It reads no
+    annotation.
+  - **test_look_run.sh** (SHA-256 839672714191ec0eb3a495e5b6a078f197369057a60c01a161ebf9b71d53a47e): runs the preflight
+    and stops if it fails or the marker exists. Then pipeline_eval --test-look (six runs, reference configuration 3,
+    weights kind, --allow-mixed-cap, --set test20), then test_look.py (final = c_fuse_q02_step, weights kind). Run
+    once.
+  - The preflight comes first because pipeline_eval writes the once-only marker before grading. A missing file found
+    after it would end the look.
