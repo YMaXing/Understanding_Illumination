@@ -17629,3 +17629,40 @@ Paired differences [95 % image-bootstrap CI]:
     grader exists; nothing was written.
   - The cfcomb_val stage rerun with the changed tool is byte-identical to the stored eval/cfcomb_val (results, rows,
     tables).
+
+## 2026-12-15: Pipeline study, EXPLORATORY, POST-LOOK (not part of the registered test result; cannot change the final candidate): the three step arms on the 20 test images (RESULT under b5b4f62 / 8a8a0eb; scored after the look, ba0d300; branch pipeline-study)
+
+- **Label (decision 4):** exploratory, post-look; not part of the registered test result; cannot change the final
+  candidate.
+- **Run:** pipeline_eval --test-exploratory (1447410), about 23:05.
+  - Runs: configuration 3, c_fuse_q02_step and the three step arms. adke_neel_006 is at 40k for each step arm (content
+    hashes checked against their test20 manifests).
+  - **Consistency check passed:** configuration 3's and c_fuse_q02_step's re-graded rows equal the look's rows.json
+    exactly. So the numbers below share the look's grading, and the look's own numbers are reproduced: c_fuse_q02_step
+    − configuration 3 −1.22 [−2.48, +0.29].
+- **Against configuration 3 (test, 20 images; points, paired 95% CI; ΔER_i shadow / ΔER_m material failure rate):**
+
+  | arm | S | ΔS | ΔER_i | ΔER_m | guards |
+  |---|---|---|---|---|---|
+  | configuration 3 | 41.08 (ER_i 20.56, ER_m 61.60) | | | | |
+  | c_fuse_q02_step (registered final) | 39.86 | −1.22 [−2.48, +0.29] | −0.13 [−2.43, +3.02] | −2.32 [−4.85, −0.19] | none blocked |
+  | c_fcomb_q02_step | 39.46 | −1.62 [−3.18, +0.22] | +0.77 [−1.26, +3.61] | −4.01 [−5.98, −2.16] | none blocked |
+  | c_fcomb_q05_step | 39.57 | −1.51 [−3.26, +0.46] | +1.40 [−0.43, +4.38] | −4.43 [−6.77, −2.18] | none blocked |
+  | e_step_r05_k08 | 37.43 | −3.65 [−7.54, +1.10] | −0.77 [−6.20, +6.86] | −6.54 [−9.77, −3.25] | none blocked |
+
+- **Against c_fuse_q02_step (test):**
+  - c_fcomb_q02_step −0.40 [−1.42, +0.81] (ΔER_i +0.89, ΔER_m −1.69 [−3.11, −0.27]);
+  - c_fcomb_q05_step −0.29 [−1.47, +1.02] (+1.53, −2.11 [−3.86, −0.22]);
+  - e_step_r05_k08 −2.43 [−5.94, +1.74] (−0.64, −4.22 [−7.76, −0.69]).
+- **Reading (information only):**
+  - No exploratory arm's ΔS CI excludes 0, against configuration 3 or against c_fuse_q02_step.
+  - Every arm lowers the material failure rate with a CI excluding 0. The shadow failure rate is flat or worse for the
+    c_fcomb step arms.
+  - e_step_r05_k08 has the lowest test S (37.43) with the widest CI. On the 79 development images it was blocked by
+    the shadow mean E guard (943b9d6), so the rule could not pick it.
+  - These are post-look and selected after the fact. They do not change the final candidate (c_fuse_q02_step) or the
+    registered result (primary not confirmed).
+- **Outputs (SHA-256), eval/test_steparms_exploratory/:** results.json
+  8282a027c018a5a4d54f8fab0913b533aa5a199a3b1f9fae14b0fc64c478c2a2 (label field), rows.json
+  ed6f44e35cd3224518c7557669068da6a4335d9bea7a540fbc65945b641ea96b, tables.md
+  d2b0e3b0fa64d94544d2e35a99e296770ea12e0220adda2e0a4a880a24dcaae9 (label as first line).
