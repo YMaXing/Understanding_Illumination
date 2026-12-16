@@ -31,7 +31,9 @@ CLI
   python3 project_paths.py check           report which roots exist
   python3 project_paths.py setup           in a fresh clone: link image_data, DA3 and the ViT weights from the
                                            configured roots, and restore edge_pipeline/outputs/phase8f from
-                                           edge_pipeline/pinned/ (never overwrites an existing path)
+                                           edge_pipeline/pinned/, and link the relocated folders listed in
+                                           <artifacts>/RELOCATED.tsv (never overwrites an existing path)
+  python3 project_paths.py link-artifacts  only the last step
 """
 from __future__ import annotations
 
@@ -174,6 +176,40 @@ def to_windows(p) -> str:
         return str(p)
 
 
+def _link_tree(src: Path, dst: Path, made: list) -> None:
+    """Link src at dst; if dst is already a real folder, descend and link the children that are missing."""
+    if dst.is_symlink() or not dst.exists():
+        if not dst.is_symlink():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.symlink_to(src)
+            made.append(dst)
+        return
+    if dst.is_dir() and src.is_dir():
+        for c in sorted(src.iterdir()):
+            _link_tree(c, dst / c.name, made)
+
+
+def link_artifacts(verbose: bool = True) -> list:
+    """Link every relocated folder listed in <artifacts>/RELOCATED.tsv (worktree <TAB> relative path) into this checkout
+    at its original relative path, so code that reads repository-relative output folders finds the relocated data.
+    Existing paths are never replaced; existing folders are descended into."""
+    man = root("artifacts") / "RELOCATED.tsv"
+    made: list = []
+    if not man.exists():
+        print(f"no {man}")
+        return made
+    for line in man.read_text().splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        wt, rel = line.split("\t")[:2]
+        src = root("artifacts") / wt / rel
+        if src.exists():
+            _link_tree(src, REPO / rel, made)
+    if verbose:
+        print(f"linked {len(made)} relocated paths from {man}")
+    return made
+
+
 def setup() -> None:
     links = {REPO / "image_data": root("image_data"), REPO / "DA3": root("da3"),
              REPO / "log_chromaticity" / "model" / "vit_12_linear.pth": root("vit_weights")}
@@ -192,6 +228,7 @@ def setup() -> None:
         else:
             shutil.copytree(pin / sub, out / sub)
             print(f"restored {(out / sub).relative_to(REPO)} from edge_pipeline/pinned/")
+    link_artifacts()
 
 
 def _main(argv) -> None:
@@ -212,6 +249,8 @@ def _main(argv) -> None:
                 print(f"unset   {k}")
     elif argv[0] == "setup":
         setup()
+    elif argv[0] == "link-artifacts":
+        link_artifacts()
     else:
         print(root(argv[0]) if argv[0] not in _TOOLS else tool(argv[0]))
 
