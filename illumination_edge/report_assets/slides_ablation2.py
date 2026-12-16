@@ -20,6 +20,10 @@ stop-at-G save is checked to have gap ≤ G. The Laplacian is marked "not identi
 reported, never carried). Arm e, when present, is labelled "reference arm, requested (blocked at Stage 1 by the shadow-pair
 guard)".
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import argparse
 import json
 import re
@@ -163,7 +167,7 @@ def collect(res, rank, root, scope, tag, P):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--eval", type=Path, required=True)
-    ap.add_argument("--runs-root", type=Path, default=PROJECT / "pipeline_study" / "runs")
+    ap.add_argument("--runs-root", type=Path, default=PP.root("pipeline_study") / "runs")
     ap.add_argument("--first-from", type=Path)
     ap.add_argument("--scope", default="train")
     ap.add_argument("--weights", nargs="*", help="arm letters in plot order, e.g. d c e (default: every weight in the results)")

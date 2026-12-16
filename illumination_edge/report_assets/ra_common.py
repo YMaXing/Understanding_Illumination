@@ -10,20 +10,24 @@ Outputs go to <Project>/report_assets/ (outside the worktrees):
   tables/<name>.md + .csv
   sources/<part>.json  captions, files, sources, mismatches, flags (read by build_readme.py)
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import hashlib
 import json
 from pathlib import Path
 
-PROJECT = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project")
-OUT = PROJECT / "report_assets"
+PROJECT = PP.root("project")
+OUT = PP.root("report_assets")
 WT = {
-    "sobel": PROJECT / "codebase-sobel",
-    "confsub": PROJECT / "codebase-confsub",
-    "contour": PROJECT / "codebase-contour",
-    "linking": PROJECT / "codebase-linking",
-    "pipeline": PROJECT / "codebase-pipeline",
-    "main": PROJECT / "codebase",
+    "sobel": PP.legacy("codebase-sobel"),
+    "confsub": PP.legacy("codebase-confsub"),
+    "contour": PP.legacy("codebase-contour"),
+    "linking": PP.legacy("codebase-linking"),
+    "pipeline": PP.legacy("codebase-pipeline"),
+    "main": PP.legacy("codebase"),
 }
 IE = WT["sobel"] / "illumination_edge" / "outputs"
 EP = WT["sobel"] / "edge_pipeline" / "outputs"

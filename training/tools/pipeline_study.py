@@ -37,8 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from training import common as CM  # noqa: E402
 
-PROJECT = CM.CODEBASE.parent
-PS = PROJECT / "pipeline_study"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+PS = PP.root("pipeline_study")
 RUNS = PS / "runs"
 READY = PS / "ready"
 ARMS = PS / "arms"
@@ -75,7 +75,7 @@ def enable_test():
     """Load the override from codebase-pipeline and require its token; from here on only the 20 test stems are admitted."""
     global TEST, TO
     import importlib.util
-    spec = importlib.util.spec_from_file_location("_to", PROJECT / "codebase-pipeline" / "edge_pipeline" / "edge_pipeline" / "test_override.py")
+    spec = importlib.util.spec_from_file_location("_to", PP.REPO / "edge_pipeline" / "edge_pipeline" / "test_override.py")
     TO = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(TO)
     if not TO.active():

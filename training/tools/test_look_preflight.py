@@ -1,7 +1,11 @@
 """Pre-flight for the single test look: solve files and content hashes only (no annotation, no grading)."""
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import json, os, sys
-R = "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study"
-SP = "/tmp/claude-1000/s/242262392770/scratchpad"
+R = PP.root("pipeline_study")
+SP = str(PP.root("scratch") / "test_look")
 G = 0.03747
 stems = [l.strip() for l in open(f"{R}/manifests/test20_stems.txt") if l.strip()]
 ARMS = {  # run name -> (folder, continuation folder or None, manifest bundle id or None)

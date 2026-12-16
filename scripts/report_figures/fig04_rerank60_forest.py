@@ -9,6 +9,10 @@ report/figures/sources/fig04_rerank60_forest.json.
 
     env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python scripts/report_figures/fig04_rerank60_forest.py
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import re
@@ -23,7 +27,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 STEM = "fig04_rerank60_forest"
-EV = FS.PROJECT / "pipeline_study" / "eval" / "stage1_rerank60"
+EV = PP.root("pipeline_study") / "eval" / "stage1_rerank60"
 PIN, DEC = "d05f4ac", "illumination_edge/DECISIONS.md"
 INPUTS = [  # path, recorded SHA-256 prefix, entry that records it
     (EV / "results.json", "64087bd3e99c3f5aa01f", "febbf31 (Stage 1 re-rank on all 60 train images)"),

@@ -1,4 +1,8 @@
 """Assemble <Project>/report_assets/README.md from sources/part_*.json (written by the part scripts)."""
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import json
 import subprocess
 import sys
@@ -15,9 +19,9 @@ for k in ORDER:
     f = OUT / "sources" / f"part_{k}.json"
     if f.exists():
         parts[k] = json.loads(f.read_text())
-head = subprocess.run(["git", "-C", str(PROJECT / "codebase-report"), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+head = subprocess.run(["git", "-C", str(PP.REPO), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
 resources = sys.argv[1] if len(sys.argv) > 1 else ""
-cal = json.loads((PROJECT / "pipeline_study" / "manifests" / "calibration.json").read_text())
+cal = json.loads((PP.root("pipeline_study") / "manifests" / "calibration.json").read_text())
 ires = json.loads((OUT / "sources" / "I_calibration_results.json").read_text())
 
 L = ["# Report assets: figures and tables for Monday's presentation and Wednesday's report", "",

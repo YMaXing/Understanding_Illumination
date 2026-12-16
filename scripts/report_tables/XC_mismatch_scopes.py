@@ -12,13 +12,17 @@
     stage6_diag.q: np.median, np.percentile 25 / 75); then the same quantiles over the 32 relaxed pairs of val without
     taiwei_cui_084, and per-image counts of the relaxed pairs.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
 
-PS = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/eval")
+PS = PP.root("pipeline_study") / "eval"
 ROWS = PS / "stage2_all" / "rows.json"
 RES2 = PS / "stage2_all" / "results.json"
 DIAG = PS / "stage6_diag" / "results.json"

@@ -1,6 +1,6 @@
 """Metric geometry of the annotated val pairs: step size, edge blur and annotation density (read-only, arm-blind).
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <abs path of this file>
 
 Information only, to inform a possible metric revision; no change to the method, METRICS.md or any registered
@@ -27,6 +27,10 @@ For every i (shadow) and m (material) pair:
 
 Writes <Project>/report_assets/review/metric_geometry/.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import hashlib
 import json
@@ -34,9 +38,9 @@ import math
 import sys
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parents[3]  # <Project>/codebase-report/illumination_edge/report_assets/<this>
-assert (PROJECT / "pipeline_study").is_dir(), PROJECT
-CP = PROJECT / "codebase-pipeline"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+assert (PP.root("pipeline_study")).is_dir(), PROJECT
+CP = PP.REPO
 sys.path.insert(0, str(CP))
 sys.path.insert(0, str(CP / "training" / "tools"))
 import numpy as np  # noqa: E402
@@ -46,8 +50,8 @@ from scipy.sparse import csgraph  # noqa: E402
 from scipy.special import ndtr  # noqa: E402
 import phase7l as P7  # noqa: E402
 
-OUT = PROJECT / "report_assets" / "review" / "metric_geometry"
-RES6 = PROJECT / "pipeline_study" / "eval" / "stage6" / "results.json"
+OUT = PP.root("report_assets") / "review" / "metric_geometry"
+RES6 = PP.root("pipeline_study") / "eval" / "stage6" / "results.json"
 TYPES = ("i", "m")
 TYPE_NAME = {"i": "shadow (i)", "m": "material (m)", "all": "both"}
 SIGMA_G = 1.0          # crossing-point / direction gradient scale (px)

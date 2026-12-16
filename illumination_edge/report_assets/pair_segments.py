@@ -6,6 +6,10 @@ For each of the 5,991 i / m / b pairs, in continuous_screen pair_meta order: the
 pipeline_study/bundles/e_sobel_cont.g_none.r_frozen/<stem>.npz (key w), the per-pair minimum w_min.
 Gate: 1 - w_min == 0.95 r within 1e-6 wherever the stored pair-run relaxation r < 0.95.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import subprocess
@@ -17,8 +21,8 @@ from ra_common import OUT, PROJECT, Part
 
 P = Part("I_seg", "Pair segments and Sobel bundle minima")
 X, img, typ, thin, meta = PD.load(P)
-BUN = PROJECT / "pipeline_study" / "bundles" / "e_sobel_cont.g_none.r_frozen"
-MAN = PROJECT / "pipeline_study" / "manifests" / "e_sobel_cont.g_none.r_frozen__all80.json"
+BUN = PP.root("pipeline_study") / "bundles" / "e_sobel_cont.g_none.r_frozen"
+MAN = PP.root("pipeline_study") / "manifests" / "e_sobel_cont.g_none.r_frozen__all80.json"
 man = json.loads(P.src(MAN, "pipeline-study 64170c9 (Stage 0 outputs)").read_text())
 
 
@@ -45,7 +49,7 @@ seg_i, seg_r, seg_c = [], [], []
 wmin = np.full(len(meta), np.nan)
 k = 0
 for s in stems:
-    txt = subprocess.run(["git", "-C", str(PROJECT / "codebase"), "show", f"annotations-v1.1:metrics/annotations/{s}.json"],
+    txt = subprocess.run(["git", "-C", str(PP.legacy("codebase")), "show", f"annotations-v1.1:metrics/annotations/{s}.json"],
                          check=True, capture_output=True, text=True).stdout
     ann = json.loads(txt)
     pairs = [p for p in ann["pairs"] if p["type"] in ("i", "m", "b")]

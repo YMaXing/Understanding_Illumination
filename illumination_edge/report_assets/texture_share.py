@@ -9,6 +9,10 @@ beta = sum_M sum_c HP(lL) HP(lI) / sum_M sum_c HP(lI)^2, HP(x) = x - G_sigma * x
 mode reflect, truncate 4). M = (edge distance > k) & evaluator-valid & 9x9 valid fraction >= 0.70. Edge sets: coarse
 E_c (RMS over channels of |np.gradient(G_sc * lI)| >= t-th percentile over valid pixels) and the raw step mask.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import json
 import sys
@@ -20,9 +24,9 @@ from scipy import ndimage as ndi
 
 from ra_common import OUT, PROJECT, Part
 
-PS = PROJECT / "pipeline_study"
-CFG3_DIR = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
-E2E = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
+PS = PP.root("pipeline_study")
+CFG3_DIR = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
+E2E = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
 ARMS = [("cfg3", "cfg3.batch20k", None), ("d", "final.d_long", "d_soft_conf.g_none.r_frozen"),
         ("c", "info.c_long", "c_disc_conf.g_none.r_frozen")]
 ARM_NAME = {"cfg3": "configuration 3", "d": "d", "c": "c"}

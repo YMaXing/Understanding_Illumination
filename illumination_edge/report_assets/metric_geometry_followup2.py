@@ -1,7 +1,7 @@
 """Second follow-up to metric_geometry.py (read-only, arm-blind, val only; information only). Reads only
 review/metric_geometry/pairs.csv (no image, annotation file, prediction or arm output):
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <abs path of this file>
 
 1. Cell h 8, k 2: pairs binned by estimate (b) sigma_b (0-0.5, 0.5-1, 1-1.5, 1.5-2, 2-3, 3-4, > 4 px), per type. Per
@@ -15,6 +15,10 @@ review/metric_geometry/pairs.csv (no image, annotation file, prediction or arm o
    (quantiles, share s <= 0.30, Mann-Whitney U two-sided).
 Writes review/metric_geometry/followup2/.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import hashlib
 import json
@@ -23,8 +27,8 @@ from pathlib import Path
 import numpy as np
 from scipy import stats
 
-PROJECT = Path(__file__).resolve().parents[3]
-SRC = PROJECT / "report_assets" / "review" / "metric_geometry"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+SRC = PP.root("report_assets") / "review" / "metric_geometry"
 OUT = SRC / "followup2"
 CN = "h8_k2"
 EDGES = [0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, np.inf]

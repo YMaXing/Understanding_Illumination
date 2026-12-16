@@ -9,6 +9,10 @@ registered extras: α tercile scopes, the gated 17 for gated arms, and cue-again
 Reads eval/<stage>/rows.json and results.json (pipeline_eval); recomputes per-image vectors from rows with
 pipeline_eval.paired (same resampling). Writes eval/<stage>/cue_report.{json,md}.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -20,7 +24,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pipeline_eval as PE  # noqa: E402
 
-IE = PE.PROJECT / "codebase-pipeline" / "illumination_edge"
+IE = PP.REPO / "illumination_edge"
 
 
 def main():
@@ -30,7 +34,7 @@ def main():
     ap.add_argument("--arms", nargs="+", required=True)
     ap.add_argument("--gated", nargs="*", default=[])
     ap.add_argument("--controls", nargs="*", default=[])
-    ap.add_argument("--gated-stems", default="/tmp/claude-1000/s/242262392770/scratchpad/gated17.txt")
+    ap.add_argument("--gated-stems", default=str(PP.root("scratch") / "gated17.txt"))
     a = ap.parse_args()
     ev = PE.SHARED / "eval" / a.stage
     rows = json.loads((ev / "rows.json").read_text())

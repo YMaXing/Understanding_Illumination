@@ -2,9 +2,9 @@
 
 Relax rules (all regions v1):
   illum_only  edge_pipeline/outputs/bundles/illum_only_regions_v1
-  fpr0.05     ../codebase-prep-8a/edge_pipeline/outputs/phase8f/bundles/B/illum_only_regions_v1_scorerelax_fpr0.05 (read-only)
-  fpr0.1      ../codebase-prep-8a/edge_pipeline/outputs/phase8f/bundles/B/illum_only_regions_v1_scorerelax_fpr0.1  (read-only)
-  b_v1        ../codebase-prep-8a/edge_pipeline/outputs/phase8g/bundles/illum_only_b_v1 (Part D, only if READY exists)
+  fpr0.05     <artifacts>/codebase-prep-8a/edge_pipeline/outputs/phase8f/bundles/B/illum_only_regions_v1_scorerelax_fpr0.05 (read-only)
+  fpr0.1      <artifacts>/codebase-prep-8a/edge_pipeline/outputs/phase8f/bundles/B/illum_only_regions_v1_scorerelax_fpr0.1  (read-only)
+  b_v1        <artifacts>/codebase-prep-8a/edge_pipeline/outputs/phase8g/bundles/illum_only_b_v1 (Part D, only if READY exists)
 Samples: step-source graph nodes → illumination_edge/contours.branches (thinned, ordered) → every 4th point, kept where
 w < 1; normal fitted to the traced contour (±4 points; owner revision), the cached orientation mat.fine_theta as the
 fallback for < 3 points; ω = clip((1 − w)/0.95, 0, 1)·(1 − m), m = max
@@ -12,6 +12,10 @@ rasterised p_mat within Euclidean 2 px.
 """
 
 from __future__ import annotations
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import sys
 
@@ -19,7 +23,7 @@ import numpy as np
 
 from . import common as CM
 
-PREP = CM.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs"
+PREP = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs"
 RULES = {
     "illum_only": CM.BUNDLES / "illum_only_regions_v1",
     "fpr0.05": PREP / "phase8f" / "bundles" / "B" / "illum_only_regions_v1_scorerelax_fpr0.05",

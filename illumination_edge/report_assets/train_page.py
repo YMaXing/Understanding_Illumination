@@ -16,6 +16,10 @@ c_fuse_q02's train weights: each train image's own fold model (out of fold; expo
 all-60 refit. Pooled numbers: sources/train_page_summary.json (pipeline_eval's own bootstrap on the stored rows).
 Train images only; no test image or annotation is read. Writes <Project>/report_assets/train_page/train_comparison_{1,2,3}of3.html.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import argparse
 import hashlib
 import html
@@ -29,10 +33,10 @@ import numpy as np
 from ra_common import OUT, PROJECT, Part
 from val_page_cfuse import ARMS4, fmt_er, jpeg, magma_lut, overlay_svg, pts, sgn, tone
 
-PS = PROJECT / "pipeline_study"
+PS = PP.root("pipeline_study")
 EV = PS / "eval"
-SNAP_DIR = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "iters_cfg3" / "cap_20000"
-WEXP = PROJECT / "codebase-pipeline" / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "c_fuse_q02"
+SNAP_DIR = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "iters_cfg3" / "cap_20000"
+WEXP = PP.legacy("codebase-pipeline") / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "c_fuse_q02"
 G3 = np.ones(3) / np.sqrt(3)
 BUNDLE = {"cfg3": "a_cfg3.g_none.r_frozen", "d": "d_soft_conf.g_none.r_frozen", "c": "c_disc_conf.g_none.r_frozen", "cf": "c_fuse_q02.g_none.r_frozen"}
 SRC = {"cfg3": ("cfuse_train", "a_cfg3.snapshot20k"), "d": ("losscheck60", "d_long"), "c": ("cfuse_train", "c_tr"), "cf": ("cfuse_train", "c_fuse_q02")}
@@ -67,7 +71,7 @@ def main():
     lut = magma_lut()
     blocks = []
     for stem in imgs:
-        ann = json.loads(subprocess.run(["git", "-C", str(PROJECT / "codebase"), "show", f"annotations-v1.1:metrics/annotations/{stem}.json"],
+        ann = json.loads(subprocess.run(["git", "-C", str(PP.legacy("codebase")), "show", f"annotations-v1.1:metrics/annotations/{stem}.json"],
                                         check=True, capture_output=True, text=True).stdout)
         assert ann["split"] == "train", (stem, ann["split"])  # train only: never a test (or val) image
         coords = {p["id"]: (p["type"], (p["A"]["x"], p["A"]["y"]), (p["B"]["x"], p["B"]["y"])) for p in ann["pairs"]}

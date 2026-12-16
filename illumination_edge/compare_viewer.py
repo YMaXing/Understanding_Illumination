@@ -28,6 +28,10 @@ Sheets (no pair labels): row 1 input | step - material | Phase 4 | variant C (il
   bridging; components whose bounding box is >= 4% filled are texture clusters and rank last),
   "most textured" = the window with the highest high-pass log-luminance energy (sky and invalid pixels excluded).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import base64
@@ -49,7 +53,7 @@ CANDS = [("step_minus_material", "step \u2212 material", "ref_nogeom", (40, 120,
          ("phase4", "Phase 4", "p4", (220, 110, 30)),
          ("variant_c", "variant C", "ablC", (60, 170, 60))]
 CLASSES = ("illum", "ambiguous", "material")
-CHROME = "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"
+CHROME = PP.tool_or_none("chrome") or ""  # paths.local.json: chrome
 CROP = 200
 
 
@@ -558,7 +562,7 @@ def sheets(args):
 # ---------------------------------------------------------------- headless self-test
 def chrome(url, extra):
     return subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run",
-                           "--user-data-dir=C:\\Temp\\compare_chrome_test", *extra, url],
+                           f"--user-data-dir={PP.tool('win_temp')}\\compare_chrome_test", *extra, url],
                           capture_output=True, text=True, timeout=600)
 
 

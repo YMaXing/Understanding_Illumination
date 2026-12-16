@@ -8,6 +8,10 @@
 
 OpenCV and numpy only on image data; plots are drawn with cv2 and never read back.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -35,7 +39,7 @@ import m_confusion as MC               # noqa: E402
 OUT = C.OUT / "edge_profile"
 CACHE = SBR.CACHE
 TAG = SBR.TAG
-RHO = ROOT.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8d_rev" / "rho"
+RHO = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8d_rev" / "rho"
 FEATS = ("log_r", "w_e", "beta", "beta_pol", "log_q", "abs_log_q")
 QS = (10, 25, 50, 75, 90)
 SPOT = {"taiwei_cui_070": ["t=1794176887209", "t=1794165897383"],

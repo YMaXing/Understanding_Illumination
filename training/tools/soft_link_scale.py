@@ -17,6 +17,10 @@ log R below c. Lifting above the q-quantile is resisted by at most (1 − q)·N_
     sufficient merge threshold λ_merge per component.
 Train images only (the 12 screening images); no grade is read.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -30,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from training import common as CM  # noqa: E402
 from training.pd_link import MARGIN, clique_pairs  # noqa: E402
 
-PS = CM.CODEBASE.parent / "pipeline_study"
+PS = PP.root("pipeline_study")
 Q = 0.95
 SETS = {"v2_frozen_c0.10_a200_g0.7": "frozen", "v2b_cand_c0.10_a200_g0.7": "cand"}
 QUANTS = (0.10, 0.25, 0.50, 0.75, 0.90)

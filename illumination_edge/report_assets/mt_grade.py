@@ -1,6 +1,6 @@
 """Material term, grading (metrics env, the evaluator read-only, as stairs023_grade.py / val_pairs_measure.py):
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <abs path of this file> A|B|A4|anchor|objmask|semantic
 
 Part A: the stored configuration-3 solve and every solve under OUT/solves/A/<variant>/<stem>/ on the 5 part-A images.
@@ -8,6 +8,10 @@ Part B: the stored configuration-3 and d solves and every solve under OUT/solves
 part-B images. Gate: for each stored solve, the call at tau 0.30 and ||Δ log R|| / ||Δ log L|| equal the review CSV
 (<stem>_pairs.csv) on every pair, else nothing is written. Val only (split_guard). Writes OUT/work/grades_<part>.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import json
 import sys
 from pathlib import Path
@@ -15,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mt_common as MT  # noqa: E402
 
-CP = MT.PROJECT / "codebase-pipeline"
+CP = PP.REPO
 sys.path.insert(0, str(CP))
 sys.path.insert(0, str(CP / "training" / "tools"))
 import phase7l as P7  # noqa: E402

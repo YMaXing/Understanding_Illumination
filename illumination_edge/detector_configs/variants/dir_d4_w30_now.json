@@ -12,8 +12,8 @@
  },
  "reference": {
   "kind": "registered variant masks",
-  "masks_dir": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/material_variants/masks/dir_d4_w30_now",
-  "manifest": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/material_variants/masks_sha256.txt",
+  "masks_dir": "{codebase-sobel}/illumination_edge/outputs/material_variants/masks/dir_d4_w30_now",
+  "manifest": "{codebase-sobel}/illumination_edge/outputs/material_variants/masks_sha256.txt",
   "manifest_sha256": "fbc2561d3852444d84adc51cd65f8473567d89f9a13a5c6609a6c5c9552714a5"
  }
 }

@@ -10,6 +10,10 @@ solves). P = 95 (owner, 2026-12-13, from the reflection session's lit_check/labe
 first pass's means of a and b over all pixels (the penalty's gauge pin), and the share of eligible pixels above the
 level + m for m 0.1 and 0.2 (information).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -22,7 +26,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from training import common as CM  # noqa: E402
 
-PS = CM.CODEBASE.parent / "pipeline_study"
+PS = PP.root("pipeline_study")
 RUN = "d_soft_conf.g_none.r_frozen"
 
 

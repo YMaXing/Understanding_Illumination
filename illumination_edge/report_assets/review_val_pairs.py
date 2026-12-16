@@ -1,6 +1,6 @@
 """Review of the shadow and same-surface pair results at tau 0.30 on val (metrics env; the evaluator, read-only):
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <this file>
 
 Val only (the 20 val images of Stage 6); no test-split image or result is read. Re-grades the three Stage 6 val solves
@@ -11,24 +11,28 @@ alpha and eligible / fail at 0.10 and 0.30 reproduce eval/stage6/rows.json on ev
 
 Writes <Project>/report_assets/review/val_pairs/: pairs_full.json, step2_adke_neel_074.md, step4_counts.md / .json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import math
 import sys
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parents[3]
-assert (PROJECT / "pipeline_study").is_dir(), PROJECT
-CP = PROJECT / "codebase-pipeline"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+assert (PP.root("pipeline_study")).is_dir(), PROJECT
+CP = PP.REPO
 sys.path.insert(0, str(CP))
 sys.path.insert(0, str(CP / "training" / "tools"))
 import numpy as np  # noqa: E402
 import phase7l as P7  # noqa: E402
 import pipeline_eval as PE  # noqa: E402
 
-PS = PROJECT / "pipeline_study"
-OUT = PROJECT / "report_assets" / "review" / "val_pairs"
-CFG3_DIR = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
+PS = PP.root("pipeline_study")
+OUT = PP.root("report_assets") / "review" / "val_pairs"
+CFG3_DIR = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
 RUNS = {"cfg3": ("cfg3.batch20k", None), "d": ("final.d_long", "d_soft_conf.g_none.r_frozen"), "c": ("info.c_long", "c_disc_conf.g_none.r_frozen")}
 NAME = {"cfg3": "configuration 3", "d": "d (soft step + confidence)", "c": "c (discrete + confidence)"}
 TAUS = (0.10, 0.30)

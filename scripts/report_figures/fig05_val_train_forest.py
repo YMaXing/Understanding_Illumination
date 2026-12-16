@@ -12,6 +12,10 @@ tables.md "ΔS split" row before drawing. Scope images checked against split100.
 
     env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python scripts/report_figures/fig05_val_train_forest.py
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import re
@@ -26,7 +30,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 STEM = "fig05_val_train_forest"
-EV = FS.PROJECT / "pipeline_study" / "eval"
+EV = PP.root("pipeline_study") / "eval"
 PIN, DEC = "d05f4ac", "illumination_edge/DECISIONS.md"
 E_RR, E_S6 = "febbf31 (Stage 1 re-rank on all 60 train images)", "87f7ae3 (Stage 6, val confirmation)"
 INPUTS = [

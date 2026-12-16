@@ -20,16 +20,20 @@ soft step + confidence 159 / 92).
 
     env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python J_newfail_bins.py
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
 
-PROJ = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project")
-ROWS = PROJ / "pipeline_study" / "eval" / "stage6" / "rows.json"
-DIAG = PROJ / "pipeline_study" / "eval" / "stage6_diag" / "results.json"
-EXP = PROJ / "codebase-pipeline" / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "export_pairs.json"
+PROJ = PP.root("project")
+ROWS = PP.root("pipeline_study") / "eval" / "stage6" / "rows.json"
+DIAG = PP.root("pipeline_study") / "eval" / "stage6_diag" / "results.json"
+EXP = PP.legacy("codebase-pipeline") / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "export_pairs.json"
 EXPECT = {ROWS: "ad5f1244ab888099d93d", DIAG: "7f95c8e27515ad3125de0324b02d7ebb533a88b62ce88b69297eb930a95a3048", EXP: "52c3bd0bea58ea45da73"}
 STEM084 = "taiwei_cui_084"
 

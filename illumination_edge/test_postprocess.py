@@ -10,6 +10,10 @@ roundtrip: inject OUTPUT.json into a copy of annotate_pairs.html (#roundtrip mod
   it through the tool's own loader in headless Chrome and read back the state it would save; pairs, deleted pairs
   and verdicts must be identical. Then `annotate_pairs.py export` both JSONs; the CSVs must be identical.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import html
@@ -22,7 +26,7 @@ from pathlib import Path
 import common as C
 
 TEST = C.OUT / "annotate" / "_test"
-CHROME = "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"
+CHROME = PP.tool_or_none("chrome") or ""  # paths.local.json: chrome
 
 
 def run_tool(tool, src, out_dir):
@@ -66,7 +70,7 @@ def roundtrip(args):
     win = subprocess.run(["wslpath", "-w", str(rt_html)], capture_output=True, text=True).stdout.strip()
     url = "file:///" + win.replace("\\", "/").replace(" ", "%20") + "#roundtrip"
     dom = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run",
-                          "--user-data-dir=C:\\Temp\\annot_chrome_test", "--virtual-time-budget=20000", "--dump-dom", url],
+                          f"--user-data-dir={PP.tool('win_temp')}\\annot_chrome_test", "--virtual-time-budget=20000", "--dump-dom", url],
                          capture_output=True, text=True, timeout=300).stdout
     m = re.search(r'<pre id="selftest"[^>]*>RT (.*?)</pre>', dom, re.S)
     assert m, "no round-trip output in the page"

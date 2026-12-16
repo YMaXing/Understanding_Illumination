@@ -23,6 +23,10 @@ Shaping (configuration 3's, unchanged; policy.py transfer / geom_term / evaluate
 """
 
 from __future__ import annotations
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import hashlib
 import json
@@ -34,7 +38,7 @@ from . import policy as PO
 from .hashing import array_sha256
 
 CODEBASE = Path(__file__).resolve().parents[2]
-CANON = CODEBASE.parent / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
+CANON = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
 VERSION = "1.0"
 W_MIN = 0.05
 GAMMA = 1.0

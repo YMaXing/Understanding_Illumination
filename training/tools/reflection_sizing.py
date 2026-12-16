@@ -11,6 +11,10 @@ the Phase 7 metal / glass cache, configuration 3's stored pair relaxation, the D
 Writes only training/outputs/reflection_sizing/ in this worktree. Never test: the grader refuses it, and every stem is
 checked against split100 (train / val).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import csv
@@ -26,18 +30,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from training import common as CM  # noqa: E402
 import pipeline_eval as PE  # noqa: E402
 
-PROJ = CM.CODEBASE.parent
+PROJ = PP.root("project")  # project folder (project_paths.py)
 OUT = CM.OUT / "reflection_sizing"
 RUN = "configuration_3_e2e"          # no manifest of this name: the hash check is base_hash_check() below
 REF_S1 = "a_cfg3.g_none.r_frozen"     # Stage 1 reference (the GPU session's 20k solve)
-CFG3_DIR = PROJ / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
-METAL = PROJ / "codebase" / "training" / "outputs" / "phase7" / "m_classes_metal.json"
+CFG3_DIR = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
+METAL = PP.legacy("codebase") / "training" / "outputs" / "phase7" / "m_classes_metal.json"
 METAL_SHA = "07b5cea63b51eeeef2880bee7a117748bbe5e6ce94686312b3b25ebf6ead413f"
-VERD = PROJ / "codebase-pipeline" / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "export_pairs.json"
+VERD = PP.legacy("codebase-pipeline") / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "export_pairs.json"
 VERD_SHA = "52c3bd0bea58ea45da73845f35818527925eed04c98894e2f3ed87f3b803b3f0"
 STAGE1 = PE.SHARED / "eval" / "stage1" / "rows.json"
-DMS = PROJ / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8j" / "ext" / "dms46"
-PNG = PROJ / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "png"
+DMS = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8j" / "ext" / "dms46"
+PNG = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "png"
 ANN = CM.METRICS / "annotations"
 B, SEED = 10000, 0
 TS, T0 = 0.30, 0.10

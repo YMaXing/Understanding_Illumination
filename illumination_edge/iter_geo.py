@@ -18,6 +18,10 @@ Control ("unexplained"): the same material and colour conditions with no depth c
 Repair: union-find over the qualifying boundaries. Pair ends: majority group in the end's patch (half-width r).
 A pair "crosses" a boundary when consecutive samples of its A-B segment (0.5 px steps) change between the two groups.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -47,7 +51,7 @@ def RE():
 
 def annotations(stem):
     IC.guard(stem)
-    t = subprocess.run(["git", "-C", str(IC.PROJECT / "codebase"), "show", f"{TAG}:metrics/annotations/{stem}.json"],
+    t = subprocess.run(["git", "-C", str(PP.legacy("codebase")), "show", f"{TAG}:metrics/annotations/{stem}.json"],
                        check=True, capture_output=True, text=True).stdout
     return json.loads(t)["pairs"]
 

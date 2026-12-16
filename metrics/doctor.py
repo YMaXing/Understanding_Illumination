@@ -8,6 +8,10 @@ TIFF with a matching SHA-256, the ℓI loader hook, the annotation cache (prepar
 maps (local detector maps or an imported archive; without them overlays are n/a and targeted s pairs are disabled),
 dense-diagnostic maps, the parity CSV, Chrome + PowerShell for the browser self-test.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import importlib.metadata as md
@@ -124,8 +128,8 @@ def main():
     pc = cfg["parity"]["csv"]
     say("ok" if pc and K.repo_path(pc).exists() else "warn", "parity CSV", pc or "not configured", "only the parity test needs it (it skips)")
     T = cfg.get("tools", {})
-    for k, std in (("chrome", "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"),
-                   ("powershell", "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe")):
+    for k, std in (("chrome", PP.tool_or_none("chrome") or ""),
+                   ("powershell", PP.tool_or_none("powershell") or "")):
         p = T.get(k) or (std if Path(std).exists() else shutil.which(k))
         say("ok" if p and Path(p).exists() else "warn", f"{k} (browser self-test)", p or "not found", f"set tools.{k} in config.local.yaml")
     nf = RESULTS.count("fail")

@@ -11,6 +11,11 @@
 Every subcommand takes --config base|cfg3 (default cfg3, the frozen method; METRICS.md "Part M, amended"). Writes
 outputs/phase7m/M/ (base: e2e/, iters/, *.json; configuration 3: e2e_cfg3/, iters_cfg3/, *_cfg3.json).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
+_PROJ = str(PP.root("project")) + "/"  # worker processes run scripts under the project folder
 
 import argparse
 import json
@@ -542,8 +547,8 @@ def cmd_contention(a):
                         born = ts - elapsed(p["el"])
                     except ValueError:
                         born = None
-                    worker = (born is not None and -2 <= born - start <= 30 and " /mnt/f/" in p["args"]
-                              and p["args"].startswith("/mnt/f/"))
+                    worker = (born is not None and -2 <= born - start <= 30 and " " + _PROJ in p["args"]
+                              and p["args"].startswith(_PROJ))
                     if p["pid"] in ours or worker:
                         continue
                     if p["cpu"] >= 20 and not any(m in p["args"] for m in mine):

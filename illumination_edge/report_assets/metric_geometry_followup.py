@@ -1,6 +1,6 @@
 """Follow-up to metric_geometry.py (read-only, arm-blind, val only; information only):
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <abs path of this file>
 
 (1) Edge grouping again with g in {10, 20, 40, 80, 160} px (same Canny, snap and chaining as metric_geometry.py).

@@ -21,6 +21,10 @@ Inputs (SHA-256 printed and checked against committed records):
 
     env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python R_gloss_diff_by_arm.py
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import hashlib
 import json
@@ -28,9 +32,9 @@ from pathlib import Path
 
 import numpy as np
 
-PROJ = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project")
-RS = PROJ / "codebase-reflection" / "training" / "outputs" / "reflection_sizing"
-EV = PROJ / "pipeline_study" / "eval"
+PROJ = PP.root("project")
+RS = PP.legacy("codebase-reflection") / "training" / "outputs" / "reflection_sizing"
+EV = PP.root("pipeline_study") / "eval"
 EXPECT = {RS / "rows_cfg3.json": "478eee4558f28ae65ffa", RS / "glossy_images.csv": "dcf054038fc455930e91",
           RS / "followups" / "followups.json": "843822e20f2dceefbea3",
           EV / "stage1_rerank60/rows.json": "b8c726ef5bd7e31b46d8", EV / "losscheck60/rows.json": "23ee889e5be2e4b5441c",

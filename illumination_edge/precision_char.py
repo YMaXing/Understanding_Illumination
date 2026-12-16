@@ -28,6 +28,10 @@ Review order: the 10 dev images (discovery) and the 15 (confirmation) are separa
 controls are shuffled (seed 0) and unlabelled (review ids R-dev-001 ... / R-15-001 ...). The arm / control key is
 written to outputs/precision_char/key.json, never into the pages.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import base64
@@ -847,7 +851,7 @@ def cmd_package(a):
                                     "".join(f"| {x['anchor']} | {x['rid']} | {x['image']} | {x['t']} | {x['confused']} | {x['arm_if_not_anchor']} | {x['primary_class']} | "
                                             f"{x['angle_class']}, {x['det_class']} (D {x['D_pair']}) | {x['m2f']} |\n" for x in rows))
     print("anchors:", ad / "anchors.html", len(rows))
-    print("open in a browser (from Windows):", str(rev).replace("/mnt/f/", "F:\\").replace("/", "\\"))
+    print("open in a browser (from Windows):", PP.to_windows(rev))
 
 
 def cmd_merge(a):

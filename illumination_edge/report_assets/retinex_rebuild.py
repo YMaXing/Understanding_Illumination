@@ -10,6 +10,10 @@ only change: core.retinex's DCT backend (scipy.fft.dctn / idctn, orthonormal typ
 implementation, so no scipy call touches image data; it is checked against scipy on synthetic arrays first.
 ℓI is the grader's own (Grader(split, images, keep_log_I=True).log_I), as tools/grade_refs.py used it.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import argparse
 import json
 import sys
@@ -20,9 +24,9 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project")
-PIPE = PROJECT / "codebase-pipeline"
-OUTR = PROJECT / "report_assets" / "retinex"
+PROJECT = PP.root("project")
+PIPE = PP.REPO
+OUTR = PP.root("report_assets") / "retinex"
 RUNS = OUTR / "runs"
 CLASSIC = [0.0025, 0.005, 0.01, 0.02, 0.04, 0.08, 0.16]
 COLOUR = [(ty, tr) for ty in (0.025, 0.05, 0.1, 0.2) for tr in (0.0025, 0.005, 0.01, 0.02)]
@@ -159,7 +163,7 @@ def cmd_maps(workers):
         d.mkdir(parents=True, exist_ok=True)
         f = d / f"{s}_optimum.npz"
         if not f.exists():
-            f.symlink_to(PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3" / s / f"{s}_optimum.npz")
+            f.symlink_to(PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3" / s / f"{s}_optimum.npz")
     half = [ROWS[0::2], ROWS[1::2]]
     jobs = [(spl, sp[spl], rows) for spl in ("train", "val") for rows in half]
     t0 = time.time()
@@ -173,8 +177,8 @@ def cmd_pairs():
     """Detector variant inputs: per pair, |dlY| and |d rho| at the band's edge link (largest |dlY| link with both pixels in
     the pair's segment band), from the grader's lI. Threshold-free; the score uses the selected T_Y, T_rho later."""
     CM, RX, P7, CR = modules()
-    seg = np.load(PROJECT / "report_assets" / "sources" / "pair_segments.npz")
-    meta = json.loads((PROJECT / "codebase-sobel" / "illumination_edge" / "outputs" / "continuous_screen" / "pair_meta.json").read_text())
+    seg = np.load(PP.root("report_assets") / "sources" / "pair_segments.npz")
+    meta = json.loads((PP.legacy("codebase-sobel") / "illumination_edge" / "outputs" / "continuous_screen" / "pair_meta.json").read_text())
     sp, _ = split_stems()
     dY = np.full(len(meta), np.nan)
     dR = np.full(len(meta), np.nan)

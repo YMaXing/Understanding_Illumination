@@ -1,4 +1,8 @@
 """Part A: continuous Sobel base (sobel-base 18a5fdd). Re-plots stored synth.json and the k = 9 caches."""
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import cv2
 import numpy as np
 
@@ -91,7 +95,7 @@ for s in STEMS:
     npz = EP / "sobel_base" / "k9" / f"{s}.npz"
     P.src(npz, C, build["images"][s]["npz_sha256"]["9"])
     vm[s] = np.load(npz)["vmag"]
-    tif = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3" / s / "images" / f"{s}.tif"
+    tif = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3" / s / "images" / f"{s}.tif"
     P.src(tif, "canonical image (pipeline_study README)")
     bgr = cv2.imread(str(tif), cv2.IMREAD_UNCHANGED)
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float64)  # explicit BGR -> RGB

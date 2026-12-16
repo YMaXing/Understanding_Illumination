@@ -16,6 +16,10 @@ Caches are read in place from the prep worktree (read-only; --prep-out): the res
 manifests' SHA-256s are still checked against the configs' pins. Every file opened under the project folder during the
 builds is recorded (audit hook) and listed in the summaries.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import os
 
@@ -38,7 +42,7 @@ from edge_pipeline.hashing import file_sha256  # noqa: E402
 OUT = SRC.OUT / "phase7j"
 BDIR = OUT / "bundles"
 CREATED = "2026-11-29T00:00:00"                       # tools/phase8j.py CREATED
-PREP_OUT_DEFAULT = SRC.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs"
+PREP_OUT_DEFAULT = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs"
 NARROW_CFG = SRC.ROOT / "configs" / "phase8i" / "illum_only_regions_v1_band2-4.yaml"
 COMBINED = "illum_only_regions_v1_band2-4_combined"
 COMBINED_CFG = SRC.ROOT / "configs" / "phase8j" / f"{COMBINED}.yaml"

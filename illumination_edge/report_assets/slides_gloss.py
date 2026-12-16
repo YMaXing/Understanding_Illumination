@@ -11,15 +11,19 @@ reflection_sizing/followups/followups.json, reflection-sizing bf3f69f). da3 env.
     non-glossy 200 / 335, from the stored pair counts).
 Every plotted number is checked against the bf3f69f results entry; the file's SHA-256 against the prefix it quotes.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import numpy as np
 
 from ra_common import PROJECT, Part, figure, new_fig, note, INK, MUTED
 
 P = Part("slides_gloss", "Monday slides, gloss")
-F = PROJECT / "codebase-reflection" / "training" / "outputs" / "reflection_sizing" / "followups" / "followups.json"
+F = PP.legacy("codebase-reflection") / "training" / "outputs" / "reflection_sizing" / "followups" / "followups.json"
 d = P.json(F, "reflection-sizing bf3f69f", "843822e20f2dceefbea3")
 W = d["part1"]["within42"]
-FL = PROJECT / "codebase-reflection" / "training" / "outputs" / "reflection_labels" / "step1.json"
+FL = PP.legacy("codebase-reflection") / "training" / "outputs" / "reflection_labels" / "step1.json"
 LAB = P.json(FL, "reflection-sizing e8fb6a3", "488ab971fc7ac32ed6d0")
 REF_KIND = "unsure as no"   # the entry's headline column; 'unsure as yes' in the footer
 TAKEAWAY = "Gloss's long-range penalty runs through depth-separated pieces and ISD drift, not visible reflections."

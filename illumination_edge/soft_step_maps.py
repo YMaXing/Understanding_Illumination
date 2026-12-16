@@ -3,7 +3,7 @@
 Runs in Phase 1b's edges env (skimage / scipy / tifffile: the owner's inherited exception, 2026-12-12), with every
 skimage / scipy call on image data guarded (dtype and value range). No cv2 here.
 
-    env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 ../codebase-cbase/edges/.venv/bin/python illumination_edge/soft_step_maps.py [--workers 8]
+    env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 edges/.venv/bin/python illumination_edge/soft_step_maps.py [--workers 8]
 """
 
 import argparse

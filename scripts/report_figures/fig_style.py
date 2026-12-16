@@ -22,6 +22,10 @@ confidence, cue fusion q02}: normal vision ≥ 11.8, worst simulated CVD 6.6 (di
 any pair of the 19 in normal vision ≥ 6.9 (the existing soft step + confidence / cue fusion q10), added pairs ≥ 8.2;
 under CVD some added pairs fall to 1.1 (Sobel soft step / cue fusion q02 + soft step, tritan), so they rely on the names.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 from pathlib import Path
 
 import matplotlib
@@ -29,8 +33,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-PROJECT = Path(__file__).resolve().parents[3]          # <Project>/codebase-report/scripts/report_figures/<this>
-REPO = Path(__file__).resolve().parents[2]             # <Project>/codebase-report
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+REPO = Path(__file__).resolve().parents[2]             # repository root
 FIG = REPO / "report" / "figures"
 
 INK, MUTED, GRID = "#222222", "#8A8A8A", "#E3E3E3"

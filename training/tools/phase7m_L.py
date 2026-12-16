@@ -22,7 +22,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from training import common as CM  # noqa: E402
 
-PREP = CM.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs"
+PREP = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs"
 OUT = CM.OUT / "phase7m" / "L"
 RUN_C = CM.OUT / "phase7l" / "runs" / "C_an_bg__illum_only__lam1"
 BASE = CM.BUNDLES / "illum_only_regions_v1"

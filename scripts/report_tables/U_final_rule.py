@@ -28,6 +28,10 @@ Prints the SHA-256 of every input and its committed record.
 
 Output: report/derived/final_rule/U_final_rule.{json,md} in the codebase-report worktree.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import sys
@@ -40,7 +44,7 @@ import U_rule_guards_by_scope as U  # noqa: E402  (pipeline_eval @ d05f4ac copy;
 
 PROJECT = U.PROJECT
 EV = U.EV
-REPO = PROJECT / "codebase-report"
+REPO = PP.REPO
 OUTD = REPO / "report" / "derived" / "final_rule"
 REG = U.REG
 PIN = "c82f9ee"

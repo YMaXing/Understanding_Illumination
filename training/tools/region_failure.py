@@ -8,6 +8,10 @@ ANALYSIS ONLY; TRAIN ONLY). Grader env:
 Never reads a val grade: every rows.json is filtered to train stems at load. Builds no bundle, solves nothing; writes
 only training/outputs/region_failure/.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -20,8 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from training import common as CM  # noqa: E402
 
-PROJ = CM.CODEBASE.parent
-SHARED = PROJ / "pipeline_study"
+PROJ = PP.root("project")  # project folder (project_paths.py)
+SHARED = PP.root("pipeline_study")
 OUT = CM.OUT / "region_failure"
 MAPS = {"frozen": "a_cfg3.g_none.r_frozen", "cand": "a_cfg3.g_none.r_cand", "candlink": "a_cfg3.g_none.r_candlink"}
 KINDS = ("i", "m", "d_R")

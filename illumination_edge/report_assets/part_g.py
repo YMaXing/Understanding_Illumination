@@ -1,5 +1,9 @@
 """Part G: illumination ceiling (first run d460002, v2 1f7c5c2, contour voting b95ffba). Re-plots stored stage-1
 setting readouts, the dense subtraction nets, and the stored label-free masks / stripes / region maps of 075."""
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import cv2
 import numpy as np
 
@@ -177,7 +181,7 @@ Cm = np.load(fm)["C"]
 stripes = np.load(fs)["C_w40_g0_v0.3_L10__As50"]
 Z = np.load(fr)
 before, after = Z["map/candidate"], Z["map/C_w40_g0_v0.3_L10__As50"]
-tif = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3" / STEM / "images" / f"{STEM}.tif"
+tif = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3" / STEM / "images" / f"{STEM}.tif"
 P.src(tif, "canonical image")
 rgb = cv2.cvtColor(cv2.imread(str(tif), cv2.IMREAD_UNCHANGED), cv2.COLOR_BGR2RGB).astype(np.float64)  # explicit BGR -> RGB
 rgb = np.clip(rgb / np.percentile(rgb, 99.5), 0, 1) ** (1 / 2.2)

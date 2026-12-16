@@ -12,6 +12,10 @@ Validation (rows, item IDs and every original column against the queue; allowed 
 Queues, key and the queue's own score are read in place (read-only) in the prep worktree. "unsure" is excluded from
 every metric. No score is refitted. Writes outputs/owner_labels_1130/report.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import csv
 import json
@@ -28,7 +32,7 @@ from edge_pipeline.hashing import file_sha256  # noqa: E402
 LAB = SRC.ROOT / "data" / "labels"
 F8J = LAB / "contours_8j_labels_yueren_2026-11-30.csv"
 F8M = LAB / "pairs_8m_labels_yueren_2026-11-30.csv"
-PREP = SRC.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs"
+PREP = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs"
 Q8J = PREP / "phase8j" / "annotation_queue" / "queue.csv"
 Q8M = PREP / "phase8m" / "queue" / "queue.csv"
 K8M = PREP / "phase8m" / "queue" / "key.csv"

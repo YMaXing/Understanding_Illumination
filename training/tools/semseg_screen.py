@@ -21,6 +21,10 @@ at t = 0, then the three with the most shadow pairs split, distinct images), inp
 boundaries and a legend, the pairs marked split (red) or not (green); material ends squares, shadow ends circles.
 Writes <Project>/pipeline_study/semseg/screen/: results.json, pairs.json, sheet/index.html and sheet/*.png.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import html
 import json
@@ -30,16 +34,16 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT = Path(__file__).resolve().parents[3]
-CODEBASE = PROJECT / "codebase"
-SEM = PROJECT / "pipeline_study" / "semseg"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+CODEBASE = PP.legacy("codebase")
+SEM = PP.root("pipeline_study") / "semseg"
 ALL_MODELS = {"m2f": "m2f_swinL_ade", "oneformer": "oneformer_swinL_ade", "vistas": "m2f_swinL_vistas"}
 MODELS = {"m2f": "m2f_swinL_ade", "oneformer": "oneformer_swinL_ade"}      # default; --models overrides
 OUT = SEM / "screen"                                                       # default; --out-name overrides
-PNG = PROJECT / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "png"
-R7 = PROJECT / "codebase-contour-d" / "illumination_edge" / "outputs" / "contour_on_d" / "round7" / "rows.json"
-C_ROWS = PROJECT / "pipeline_study" / "eval" / "stage1_rerank60" / "rows.json"
-S6_ROWS = PROJECT / "pipeline_study" / "eval" / "stage6" / "rows.json"
+PNG = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "png"
+R7 = PP.legacy("codebase-contour-d") / "illumination_edge" / "outputs" / "contour_on_d" / "round7" / "rows.json"
+C_ROWS = PP.root("pipeline_study") / "eval" / "stage1_rerank60" / "rows.json"
+S6_ROWS = PP.root("pipeline_study") / "eval" / "stage6" / "rows.json"
 SIZING = CODEBASE / "edge_pipeline" / "outputs" / "sizing" / "records.json"
 TAG = "annotations-v1.1"
 DEV = "acharya_mrudula_039"

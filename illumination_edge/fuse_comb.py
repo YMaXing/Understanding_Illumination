@@ -22,6 +22,10 @@ Inputs per image (label-free):
   - the new inputs' definitions are the screen's (cfuse_comb_screen.py; ADE20K block = cfuse_sem_screen.py), copied
     here; pipeline_weight_fcomb.py verify checks every node's 44 inputs against the screen's stored inputs.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -37,8 +41,8 @@ import samp_run as SP
 import tex_run as TX
 from edge_pipeline import shadow_score as SS
 
-PROJECT = X.C.CODEBASE.parent
-SEM = {"trainval": PROJECT / "pipeline_study" / "semseg", "test": PROJECT / "pipeline_study" / "test20_semseg"}
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+SEM = {"trainval": PP.root("pipeline_study") / "semseg", "test": PP.root("pipeline_study") / "test20_semseg"}
 SCREEN = SEM["trainval"] / "cfuse_comb"
 MODEL_DIR = X.C.CODEBASE / "edge_pipeline" / "configs" / "pipeline_study" / "weights" / "c_fcomb"
 SETTINGS = ("q02", "q05")

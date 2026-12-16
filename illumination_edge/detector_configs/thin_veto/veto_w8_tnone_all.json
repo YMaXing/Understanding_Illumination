@@ -18,8 +18,8 @@
  "base": "material_variants tol4_cap (manifest fbc2561d...)",
  "reference": {
   "kind": "registered veto masks",
-  "masks_dir": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/thin_veto/masks/veto_w8_tnone_all",
-  "manifest": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/thin_veto/masks_sha256.txt",
+  "masks_dir": "{codebase-sobel}/illumination_edge/outputs/thin_veto/masks/veto_w8_tnone_all",
+  "manifest": "{codebase-sobel}/illumination_edge/outputs/thin_veto/masks_sha256.txt",
   "manifest_sha256": "2b0e16e4eef43eee0833db255e8f30e1d332fb3cb33e7b2c9faea3773f85e9ff"
  }
 }

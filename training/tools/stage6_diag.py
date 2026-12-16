@@ -6,6 +6,10 @@
 Reads stored grade rows (eval/stage6, eval/losscheck60, eval/stage1_rerank60), the weight export's pair relaxations,
 edge_profile_v2 profiles, the soft-step maps and the registered R files. Writes <Project>/pipeline_study/eval/stage6_diag/.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import json
 import math
@@ -23,7 +27,7 @@ import pipeline_weights as PW  # noqa: E402
 import confidence_sub as CF  # noqa: E402
 import cone_sweep as CS  # noqa: E402
 
-P = CB.parent / "pipeline_study"
+P = PP.root("pipeline_study")
 EV = P / "eval"
 OUT = EV / "stage6_diag"
 W = CB / "edge_pipeline" / "outputs" / "pipeline_study" / "weights"

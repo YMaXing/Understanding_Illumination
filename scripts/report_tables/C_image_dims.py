@@ -7,6 +7,10 @@ header is read (PIL opens lazily; no pixel data is decoded), so nothing of a tes
 folder is the one metrics/config.yaml names (image_data/val_set, in the codebase checkout). Prints counts per
 (width, height) and bit depth / band count per split, and writes report/derived/image_dims/image_dims.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import json
 import subprocess
 from collections import Counter
@@ -15,8 +19,8 @@ from pathlib import Path
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[2]
-PROJECT = REPO.parent
-CB = PROJECT / "codebase"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+CB = PP.legacy("codebase")
 TAG = "annotations-v1.1"
 
 

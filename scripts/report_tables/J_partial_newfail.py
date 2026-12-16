@@ -7,11 +7,15 @@ DECISIONS d807f41):
       train / val / val without 084, from the supplementary_strength counts.
 Read-only; numbers only.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 from pathlib import Path
 
-P = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/eval/stage6_diag/results.json")
+P = PP.root("pipeline_study") / "eval" / "stage6_diag" / "results.json"
 
 
 def main():

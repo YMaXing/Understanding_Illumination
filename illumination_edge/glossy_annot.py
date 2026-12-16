@@ -14,6 +14,10 @@ other images) are refused. No detector output or overlay is in the tool (the bad
 near-black pixels only). Save the downloaded pairs_*.json files into illumination_edge/glossy_dev/annotation/.
 Note: the frozen detector was run on these images earlier for the Study 2 calibration (numbers only, never shown).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import html
@@ -38,7 +42,7 @@ SESSION = "glossy_dev_12"
 STEMS = ["acharya_mrudula_072", "baskar_akilan_005", "adke_neel_037", "taiwei_cui_105", "baskar_akilan_030",
          "gade_surabhi_013", "acharya_mrudula_113", "taiwei_cui_100", "visaria_keval_025", "baskar_akilan_013",
          "taiwei_cui_097", "visaria_keval_036"]
-CHROME = "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"
+CHROME = PP.tool_or_none("chrome") or ""  # paths.local.json: chrome
 TOOL = ROOT / "annotate" / "annotate_glossy_dev.html"
 
 
@@ -82,7 +86,7 @@ def cmd_prepare(a):
 
 def chrome(url, extra):
     return subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run",
-                           "--user-data-dir=C:\\Temp\\glossy_annot_chrome_test", *extra, url], capture_output=True, text=True, timeout=900)
+                           f"--user-data-dir={PP.tool('win_temp')}\\glossy_annot_chrome_test", *extra, url], capture_output=True, text=True, timeout=900)
 
 
 def winurl(p):

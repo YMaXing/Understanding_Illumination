@@ -28,8 +28,8 @@
  ],
  "reference": {
   "kind": "registered oracle-ISD masks",
-  "masks_dir": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/isd_oracle/masks/b_global_s3",
-  "manifest": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/isd_oracle/masks_sha256.txt",
+  "masks_dir": "{codebase-sobel}/illumination_edge/outputs/isd_oracle/masks/b_global_s3",
+  "manifest": "{codebase-sobel}/illumination_edge/outputs/isd_oracle/masks_sha256.txt",
   "manifest_sha256": "075791f1bb1e92573f0c468a3d5d07df44a3cc6a5b85cacc962bb2a24656ccfe"
  }
 }

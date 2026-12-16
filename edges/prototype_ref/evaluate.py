@@ -1,3 +1,8 @@
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
+EXP = str(PP.root("scratch") / "prototype_ref" / "exp")
 import numpy as np, json
 from PIL import Image
 from scipy import ndimage as ndi
@@ -28,7 +33,7 @@ if __name__ == '__main__':
     res = {k: {} for k in DET}
     for stem in SPECS:
         a, Y, L, valid, eps = load_raw(stem)
-        g = np.load(f"/home/claude/exp/gt/{stem}.npz"); GT, GID, NEG = g["GT"], g["GID"], g["NEG"]
+        g = np.load(f"{EXP}/gt/{stem}.npz"); GT, GID, NEG = g["GT"], g["GID"], g["NEG"]
         for name, fn in DET.items():
             E = fn(stem, L, valid)
             dist = ndi.distance_transform_edt(~E)
@@ -36,11 +41,11 @@ if __name__ == '__main__':
             per_b = [float((dist[GID == i] <= 6).mean()) for i in range(1, GID.max() + 1) if (GID == i).any()]
             fp = 1000 * E[NEG].mean()
             res[name][stem] = dict(r3=r3, r6=r6, per_b=per_b, fp=fp, frac=E.mean())
-            if name.startswith("v3: "): np.save(f"/home/claude/exp/out3/{stem}_E.npy", E)
-    json.dump(res, open("/home/claude/exp/results.json", "w"), indent=1, default=float)
+            if name.startswith("v3: "): np.save(f"{EXP}/out3/{stem}_E.npy", E)
+    json.dump(res, open(f"{EXP}/results.json", "w"), indent=1, default=float)
     print("%-42s %7s %7s %10s %11s %9s %8s" % ("detector", "R@3px", "R@6px", "worst bnd", "missed(<.5)", "FP/1k neg", "edge%"))
     for name in DET:
-        R = res[name]; gtn = {s: np.load(f"/home/claude/exp/gt/{s}.npz")["GT"].sum() for s in R}
+        R = res[name]; gtn = {s: np.load(f"{EXP}/gt/{s}.npz")["GT"].sum() for s in R}
         tot = sum(gtn.values())
         r3 = sum(R[s]["r3"] * gtn[s] for s in R) / tot; r6 = sum(R[s]["r6"] * gtn[s] for s in R) / tot
         pb = [x for s in R for x in R[s]["per_b"]]

@@ -9,6 +9,10 @@ plus the depth-edge region policy"). log_chromaticity env:
 
 Masks are built with material_trace's gated replica; H35-SB and the subtraction are the frozen functions.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -33,7 +37,7 @@ import sobel_base_run as SBR
 
 OUT = C.OUT / "material_variants"
 CFG_DIR = C.ROOT / "detector_configs" / "variants"
-SAM = C.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "masks"
+SAM = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "masks"
 TOLS, TEX = (2, 3, 4), ("now", "cap")
 DIRS = [(d, w) for d in (3, 4, 6) for w in (15, 30)]
 FTAUS = (3, 4, 5, 6)
@@ -176,7 +180,7 @@ def masks(workers):
     for cid, p in config_ids().items():
         params = dict(alpha=0.06, **{k: v for k, v in p.items() if k != "group"})
         cfg = dict(id=f"variant_{cid}", group=p["group"], params=params,
-                   reference=dict(kind="registered variant masks", masks_dir=str(OUT / "masks" / cid), manifest=str(man), manifest_sha256=msha))
+                   reference=dict(kind="registered variant masks", masks_dir=PP.portable(OUT / "masks" / cid), manifest=PP.portable(man), manifest_sha256=msha))
         (CFG_DIR / f"{cid}.json").write_text(json.dumps(cfg, indent=1) + "\n")
     (OUT / "caps.json").write_text(json.dumps({s: c for s, _, c in res}, indent=1))
     print(f"gate ok on {len(res)}; manifest {msha}; {len(config_ids())} configurations registered")

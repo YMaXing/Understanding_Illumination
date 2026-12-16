@@ -20,6 +20,10 @@ Every bundle is the canonical configuration-3 bundle (../codebase/training/outpu
 everything else (isd, graph, deltas, mask/unresolved, provenance) as the base. The R file passes the export gate
 before use: a_cfg3 its export record and the default bit-equality gate; b-e the configuration's pinned manifest.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import datetime as dt
@@ -40,8 +44,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from edge_pipeline import weight_export as WE  # noqa: E402
 
 CB = WE.CODEBASE
-PROJECT = CB.parent
-SHARED = PROJECT / "pipeline_study"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+SHARED = PP.root("pipeline_study")
 CANON = WE.CANON
 OUTW = CB / "edge_pipeline" / "outputs" / "pipeline_study" / "weights"
 CFG_DIR = CB / "edge_pipeline" / "configs" / "pipeline_study"
@@ -349,7 +353,7 @@ def geomcheck(workers):
 
 
 # ---------------------------------------------------------------- region variants (B; DECISIONS 33b5d49)
-VARMAPS = PROJECT / "codebase-reflection" / "training" / "outputs" / "region_failure" / "group_maps"
+VARMAPS = PP.legacy("codebase-reflection") / "training" / "outputs" / "region_failure" / "group_maps"
 VARIANT_PINS = CFG_DIR / "region_variants_pins.json"     # {variant: manifest.json SHA-256}, from the reflection DECISIONS
 
 

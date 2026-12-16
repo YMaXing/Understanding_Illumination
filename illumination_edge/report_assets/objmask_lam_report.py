@@ -1,7 +1,7 @@
 """Object masks, lambda_in sweep: grading and report (owner 2026-12-15; registered in METRICS.md, Diagnostics, "Scaled material
 weight inside rigid-object masks, lambda_in"; information only; val only).
 
-    1. cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    1. cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
            uv run --offline --frozen --project ../metrics python <abs path of this file> grade
     2. env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python <abs path of this file> report      (after mt_a4.py on OUT/objmask/lam/solves)
 

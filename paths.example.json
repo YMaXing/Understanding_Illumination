@@ -1,0 +1,15 @@
+{
+  "_comment": "Copy to paths.local.json (untracked) and edit. Every key is optional; see project_paths.py for the defaults. Relative paths are relative to this repository.",
+  "project": "..",
+  "main": ".",
+  "pipeline_study": "../pipeline_study",
+  "report_assets": "../report_assets",
+  "artifacts": "../artifacts",
+  "image_data": "image_data",
+  "vit_weights": "log_chromaticity/model/vit_12_linear.pth",
+  "da3": "DA3",
+  "chrome": "<path to chrome.exe, as seen from WSL>",
+  "powershell": "<path to powershell.exe, as seen from WSL>",
+  "win_temp": "<a Windows temp folder, e.g. as Windows writes it>",
+  "legacy": {}
+}

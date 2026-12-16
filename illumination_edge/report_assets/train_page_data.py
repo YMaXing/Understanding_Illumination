@@ -1,6 +1,6 @@
 """Pooled numbers for the train comparison pages (metrics env; read-only; no grading, no solves):
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <this file>
 
 The 60 train images. Rows as stored by the evaluations that scored each arm:
@@ -12,19 +12,23 @@ merged rows, for train 60, the 42 and the 38 (the folders' own scope lists). Che
 hold (S and its CI per arm and scope; Δ against configuration 3) and the c_fuse results entry's train-60 numbers.
 Writes <Project>/report_assets/sources/train_page_summary.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import sys
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parents[3]
-assert (PROJECT / "pipeline_study").is_dir(), PROJECT
-CP = PROJECT / "codebase-pipeline"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+assert (PP.root("pipeline_study")).is_dir(), PROJECT
+CP = PP.REPO
 sys.path.insert(0, str(CP))
 sys.path.insert(0, str(CP / "training" / "tools"))
 import pipeline_eval as PE  # noqa: E402
 
-EV = PROJECT / "pipeline_study" / "eval"
+EV = PP.root("pipeline_study") / "eval"
 SRC = {"cfg3": ("cfuse_train", "a_cfg3.snapshot20k"), "d": ("losscheck60", "d_long"), "c": ("cfuse_train", "c_tr"), "cf": ("cfuse_train", "c_fuse_q02")}
 EXPECT = {"cfuse_train/results.json": "7060b784", "cfuse_train/rows.json": "3a222417", "cfuse/results.json": "08cfe69f"}
 
@@ -105,7 +109,7 @@ def main():
         if bad:
             out["mismatches"].append(f"per-image S differs for {k} on {bad[:3]}")
     out["checks_summary"] = dict(n=len(out["checks"]), passed=sum(bool(c["ok"]) for c in out["checks"]))
-    dst = PROJECT / "report_assets" / "sources" / "train_page_summary.json"
+    dst = PP.root("report_assets") / "sources" / "train_page_summary.json"
     dst.write_text(json.dumps(out, indent=1))
     print(f"{out['checks_summary']}, {len(out['mismatches'])} mismatches -> {dst}")
     for m in out["mismatches"]:

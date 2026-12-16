@@ -2,7 +2,7 @@
 ΔS and Δlong-range against d with frozen regions (d_soft_conf.g_none.r_frozen), paired 95% CIs, on the 12 and on the
 11 without taiwei_cui_075.
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <this file> [extra eval folder ...]
 
 The paired differences come from pipeline_eval.paired (the evaluator's own image bootstrap: 2000 resamples, rng 0,
@@ -11,19 +11,23 @@ with-075 value against the stored rank / compare blocks; the without-075 values 
 where the folder has them; the reference rows identical across folders. Extra folders (e.g. the re-issued lift-only
 soft-link arms, once scored) are picked up by name. Writes <Project>/report_assets/sources/region_tradeoff.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import sys
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parents[3]
-assert (PROJECT / "pipeline_study").is_dir(), PROJECT
-CP = PROJECT / "codebase-pipeline"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+assert (PP.root("pipeline_study")).is_dir(), PROJECT
+CP = PP.REPO
 sys.path.insert(0, str(CP))
 sys.path.insert(0, str(CP / "training" / "tools"))
 import pipeline_eval as PE  # noqa: E402
 
-EV = PROJECT / "pipeline_study" / "eval"
+EV = PP.root("pipeline_study") / "eval"
 REF = "d_soft_conf.g_none.r_frozen"
 X075 = "taiwei_cui_075"
 # folder -> (registered results commit, expected SHA-256 prefix of results.json and rows.json)
@@ -115,7 +119,7 @@ def main():
                 out["checks"].append(dict(arm=run, scope="the12", metric=m, ok=ok))
                 if not ok:
                     out["mismatches"].append(f"{run} {m}: stored {stored[m]} vs computed {mine}")
-    dst = PROJECT / "report_assets" / "sources" / "region_tradeoff.json"
+    dst = PP.root("report_assets") / "sources" / "region_tradeoff.json"
     dst.write_text(json.dumps(out, indent=1))
     print(f"{len(out['arms'])} arms, {len(out['checks'])} checks, {len(out['mismatches'])} mismatches -> {dst}")
     for m in out["mismatches"]:

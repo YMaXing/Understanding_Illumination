@@ -1,6 +1,6 @@
 """Object masks, combo arm a at full scale: grading and report (owner's go, 2026-12-15; information only; val only).
 
-    1. cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    1. cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
            uv run --offline --frozen --project ../metrics python <abs path of this file> grade
     2. env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python <abs path of this file> report
 

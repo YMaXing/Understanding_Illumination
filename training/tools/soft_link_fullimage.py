@@ -9,6 +9,10 @@ The harness's inputs for setting sl_v2f_lift (frozen regions, V2-frozen links, t
 runs/d_soft_conf.g_none.r_frozen), Stage 1 constants; Pf in the given dtype (float32 = the GPU's iterates), the gap in
 float64; uncompiled. Every `every` iterations: the relative gap, P/N, and max |Δ log L| against the base's stored solve.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -25,9 +29,9 @@ from training import common as CM  # noqa: E402
 from training import pd_fast as PF  # noqa: E402
 from training import pd_link as PL  # noqa: E402
 
-PS = CM.CODEBASE.parent / "pipeline_study"
+PS = PP.root("pipeline_study")
 BASE = "d_soft_conf.g_none.r_frozen"
-LINKS = CM.CODEBASE.parent / "codebase-reflection/training/outputs/region_failure/link_lists/v2_frozen_c0.10_a200_g0.7"
+LINKS = PP.legacy("codebase-reflection") / "training" / "outputs" / "region_failure" / "link_lists" / "v2_frozen_c0.10_a200_g0.7"
 Q, LAM, DELTA, ETA, S = 0.95, 1.0, 1e-4, 1e-6, 0.25
 G3 = np.ones(3) / np.sqrt(3)
 

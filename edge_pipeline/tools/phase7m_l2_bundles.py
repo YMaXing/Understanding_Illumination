@@ -30,7 +30,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve()
-MY_ROOT = HERE.parents[2]                                         # ../codebase-prep-l2
+MY_ROOT = HERE.parents[2]                                         # the checkout this runs in (built in the removed codebase-prep-l2 worktree)
 BASE_COMMIT = "0f55e27"                                           # prep-8r
 sys.path[:0] = [str(MY_ROOT / "edge_pipeline")]
 import numpy as np  # noqa: E402

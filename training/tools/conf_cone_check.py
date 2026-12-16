@@ -6,6 +6,10 @@
 The category comes from eval/strength/results.json (item 2 pairs, source "confidence suppression (inside the cone)").
 Grades from eval/stage1_rerank60. Writes <Project>/pipeline_study/eval/conf_cone/.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import json
 from pathlib import Path
@@ -14,7 +18,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve()
 CB = HERE.parents[2]
-P = CB.parent / "pipeline_study"
+P = PP.root("pipeline_study")
 EV = P / "eval"
 OUT = EV / "conf_cone"
 W = CB / "edge_pipeline" / "outputs" / "pipeline_study" / "weights"

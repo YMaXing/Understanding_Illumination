@@ -15,6 +15,10 @@ with a self-check against numbers.json line_failures and against the 084 totals 
 <scratch_dir> receives only the extracted copy of the committed code. Val images only; no test image is read.
 The diagnostic's Part bookkeeping write (report_assets/sources/part_isd084.json) and folder creation are disabled.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import hashlib
 import importlib
@@ -25,12 +29,12 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-PROJ = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project")
-REPO = PROJ / "codebase"
+PROJ = PP.root("project")
+REPO = PP.legacy("codebase")
 PIN = "b1e375d"
 CODE_PATHS = ["illumination_edge/report_assets/isd084_diag.py", "illumination_edge/report_assets/ra_common.py"]
-DEST = PROJ / "codebase-report" / "report" / "derived" / "isd084"
-ORIG = PROJ / "report_assets" / "review" / "isd084"
+DEST = PP.REPO / "report" / "derived" / "isd084"
+ORIG = PP.root("report_assets") / "review" / "isd084"
 ANN_TAG = "annotations-v1.1"
 STEM084 = "taiwei_cui_084"
 # 084 totals from DECISIONS df8e584 (report-assets 4b68b92): failing shadow pairs, val 20 and val without 084
@@ -87,7 +91,7 @@ def main():
     m.main()
 
     # ---------------- inputs (every file the diagnostic reads, plus each image's configuration 3 solve)
-    PS = PROJ / "pipeline_study"
+    PS = PP.root("pipeline_study")
     res = json.loads((PS / "eval" / "stage6" / "results.json").read_text())
     val = res["scopes"]["val"]["images"]
     assert len(val) == 20
@@ -95,7 +99,7 @@ def main():
     inputs = dict(shared=[], per_image={})
     for p, role in ((PS / "eval" / "stage6" / "results.json", "Stage 6 (validation) results: val image list; SHA-256 recorded in DECISIONS 87f7ae3 (prefix 0cbee1117ae97fe52dc5)"),
                     (PS / "eval" / "stage6" / "rows.json", "validation per-pair rows: eligible / fail at tau 0.30 for configuration 3 (cfg3.batch20k), soft step + confidence (final.d_long), discrete + confidence (info.c_long); SHA-256 recorded in DECISIONS 87f7ae3 (prefix ad5f1244ab888099d93d)"),
-                    (PROJ / "report_assets" / "review" / "val_pairs" / "pairs_full.json", "evaluator re-grade, stored patch medians PA_I / PB_I (gate); SHA-256 recorded in DECISIONS df8e584 (report-assets)")):
+                    (PP.root("report_assets") / "review" / "val_pairs" / "pairs_full.json", "evaluator re-grade, stored patch medians PA_I / PB_I (gate); SHA-256 recorded in DECISIONS df8e584 (report-assets)")):
         inputs["shared"].append(dict(path=str(p), role=role, sha256=sha(p)))
     for stem in val:
         opt = PS / "runs" / "d_soft_conf.g_none.r_frozen" / stem / f"{stem}_optimum.json"
@@ -150,7 +154,7 @@ def main():
     runner = Path(__file__).resolve()
     manifest = dict(
         ruling="owner: 084 accepted as a recomputation; cells marked 'recomputed (committed script)'",
-        script=code_info, runner=dict(path=str(runner.relative_to(PROJ / "codebase-report")), sha256=sha(runner)),
+        script=code_info, runner=dict(path=str(runner.relative_to(PP.REPO)), sha256=sha(runner)),
         run_at=datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
         python=sys.version.split()[0], outputs=outs, inputs=inputs, group_failures=gf, checks=[dict(check=c, ok=ok) for c, ok in checks],
         notes=["The diagnostic was run unchanged; only DEST was redirected and its Part bookkeeping write disabled.",

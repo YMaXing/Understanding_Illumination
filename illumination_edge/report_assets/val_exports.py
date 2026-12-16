@@ -14,6 +14,10 @@ Sources: eval/stage6/results.json and rows.json (87f7ae3); val_page/pairs_measur
 reproduces rows.json on every pair); relaxation from edge_pipeline/outputs/pipeline_study/weights/export_pairs.json
 (Stage 0 export; i, m and b pairs only); solves and weights as in val_page.py.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import io
 import json
@@ -28,7 +32,7 @@ from val_page import ARMS, BAD, CFG3_DIR, PS, REF, magma_lut, tone
 
 DEST = OUT / "val_page" / "per_image"
 REVIEW = OUT / "review" / "val_pairs"
-EXPORT = PROJECT / "codebase-pipeline" / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "export_pairs.json"
+EXPORT = PP.legacy("codebase-pipeline") / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "export_pairs.json"
 EXP_ARM = {"cfg3": "a_cfg3", "d": "d_soft_conf", "c": "c_disc_conf"}
 TYPE_HEX = {"i": "#56B4E9", "m": "#CC79A7"}
 
@@ -206,7 +210,7 @@ def main():
     lut = magma_lut()
     total_pairs = 0
     for stem in val:
-        ann = json.loads(subprocess.run(["git", "-C", str(PROJECT / "codebase"), "show", f"annotations-v1.1:metrics/annotations/{stem}.json"],
+        ann = json.loads(subprocess.run(["git", "-C", str(PP.legacy("codebase")), "show", f"annotations-v1.1:metrics/annotations/{stem}.json"],
                                         check=True, capture_output=True, text=True).stdout)
         assert ann["split"] == "val"
         M = {k: {r["id"]: r for r in meas["pairs"][run][stem]} for k, run, *_ in ARMS}

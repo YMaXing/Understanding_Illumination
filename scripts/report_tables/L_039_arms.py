@@ -9,6 +9,10 @@ EXPECT. Self-check first: the per-image S of every run must equal results.json["
 pipeline_eval's per_image_S) before anything is reported.
 Writes report/derived/L_039/039_by_arm.json (relative to this worktree) and prints it. Read-only otherwise.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import ast
 import hashlib
 import json
@@ -17,9 +21,9 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project")
-REPO, PIN = PROJECT / "codebase", "d05f4ac"
-EV = PROJECT / "pipeline_study" / "eval"
+PROJECT = PP.root("project")
+REPO, PIN = PP.legacy("codebase"), "d05f4ac"
+EV = PP.root("pipeline_study") / "eval"
 OUT = Path(__file__).resolve().parents[2] / "report" / "derived" / "L_039" / "039_by_arm.json"
 STEM = "acharya_mrudula_039"
 # file: (recorded SHA-256 or prefix, recording DECISIONS entry commit at d05f4ac)

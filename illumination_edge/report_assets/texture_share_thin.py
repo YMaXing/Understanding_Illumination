@@ -12,6 +12,10 @@ Masks (image-only, drawn by hand on gridded full-resolution crops; no annotation
     roofline-shaped shadow, y 600-705): inside two hand-drawn boxes, the pixels darker than the box's Otsu threshold on
     mean log I, dilated 3 px.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import json
 import sys
 
@@ -22,7 +26,7 @@ from scipy import ndimage as ndi
 import texture_share as T
 from ra_common import PROJECT, Part
 
-STAIRS = PROJECT / "report_assets" / "review" / "val_pairs" / "amir_adnan_023_stairs" / "step4_masks.npz"
+STAIRS = PP.root("report_assets") / "review" / "val_pairs" / "amir_adnan_023_stairs" / "step4_masks.npz"
 RAIL_SHADOW_LINE = [(99, 702), (62, 721), (85, 724), (44, 746), (67, 749), (27, 771), (50, 775), (7, 800), (30, 803), (0, 819)]
 EAVE_BOXES = [(0, 524, 186, 549), (0, 600, 256, 706)]  # x0, y0, x1, y1 (exclusive)
 DIL = 3

@@ -6,14 +6,18 @@
 
 Selection (each family): the lowest train S of the all80 run; ties to the larger threshold (colour: larger T_Y, then T_rho).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import json
 import subprocess
 import sys
 from pathlib import Path
 
-PROJECT = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project")
-PIPE = PROJECT / "codebase-pipeline"
-R = PROJECT / "report_assets" / "retinex"
+PROJECT = PP.root("project")
+PIPE = PP.REPO
+R = PP.root("report_assets") / "retinex"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from retinex_rebuild import ROWS, TRIVIAL  # noqa: E402
 

@@ -17,6 +17,10 @@ Read-only; no solve. Inputs:
   - scope image lists from eval/stage1_rerank60/results.json and eval/stage6/results.json (hashes recorded).
 Output: report/derived/iterations/B_iteration_gaps.{json,md} in the codebase-report worktree.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import subprocess
@@ -25,11 +29,11 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project")
-M = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M"
-EV = PROJECT / "pipeline_study" / "eval"
-RUNS = PROJECT / "pipeline_study" / "runs"
-OUTD = PROJECT / "codebase-report" / "report" / "derived" / "iterations"
+PROJECT = PP.root("project")
+M = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M"
+EV = PP.root("pipeline_study") / "eval"
+RUNS = PP.root("pipeline_study") / "runs"
+OUTD = PP.REPO / "report" / "derived" / "iterations"
 G = 0.0374725623221707
 REC = {M / "iters_cfg3.json": "c68e6839d65da54704b346a4bfa75216d9c1ed67f291a97b0c3f3a9e777dd4f2",
        EV / "stage1_rerank60" / "results.json": "64087bd3e99c3f5aa01f",
@@ -47,7 +51,7 @@ def main():
         print(f"input {p} sha256 {h} recorded {pre} {'MATCH' if h.startswith(pre) else 'DIFFERS'}")
         if not h.startswith(pre):
             fails.append(str(p))
-    cont = json.loads(subprocess.run(["git", "-C", str(PROJECT / "codebase"), "show",
+    cont = json.loads(subprocess.run(["git", "-C", str(PP.legacy("codebase")), "show",
                                       "4b68b92:illumination_edge/report_assets/continuation/continuation.json"],
                                      capture_output=True, check=True).stdout)
     print("input git 4b68b92:illumination_edge/report_assets/continuation/continuation.json (committed)")

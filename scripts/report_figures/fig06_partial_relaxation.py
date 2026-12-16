@@ -22,6 +22,10 @@ the soft step + confidence relaxation equals the bin median of report item J (0.
 
     env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python scripts/report_figures/fig06_partial_relaxation.py
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import sys
 from pathlib import Path
 
@@ -40,7 +44,7 @@ FIGSTEM = "fig06_partial_relaxation"
 STEM = "visaria_keval_069"
 PID = "t=1794797672852"
 EV = C.PS / "eval" / "stage6"
-EXP = C.PROJECT / "codebase-pipeline" / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "export_pairs.json"
+EXP = PP.legacy("codebase-pipeline") / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "export_pairs.json"
 # plain name, stage6 run, bundle, export arm key
 ARMS = [("configuration 3", "cfg3.batch20k", "a_cfg3.g_none.r_frozen", "a_cfg3"),
         ("soft step + confidence", "final.d_long", "d_soft_conf.g_none.r_frozen", "d_soft_conf")]

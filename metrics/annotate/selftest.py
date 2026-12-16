@@ -12,6 +12,10 @@ set by script (only text fields need real typing). Checks are made on the page s
 then on disk: the copy validates, backups exist, the real annotation file is unchanged. Writes selftest.txt,
 results.json and screenshot.png next to the copy.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -29,7 +33,7 @@ sys.path.insert(0, str(HERE))
 from core import schema as SC  # noqa: E402
 import server as SV  # noqa: E402
 
-PS_STD = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"     # standard location (fallback)
+PS_STD = PP.tool_or_none("powershell") or ""     # fallback: project_paths (paths.local.json: powershell)
 
 
 def powershell():

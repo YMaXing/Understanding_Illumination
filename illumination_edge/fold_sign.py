@@ -6,6 +6,10 @@ top of the region candidate"). log_chromaticity env:
     illumination_edge/run.sh fold_sign.py stage1 [--workers 16]     # 1b, 1c, 1d (labelled)
     illumination_edge/run.sh fold_sign.py tables
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -29,7 +33,7 @@ import sobel_base_run as SBR
 SB = SG.SB
 OUT = C.OUT / "fold_sign"
 GEOM = CS.S6 / "inputs" / "geom"
-CANON = C.CODEBASE.parent / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
+CANON = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
 KS, EPS = (3, 6), (0.002, 0.005)
 GRID = [(k, e) for k in KS for e in EPS]
 CLS = {1: "concave", 2: "convex", 3: "undecided"}

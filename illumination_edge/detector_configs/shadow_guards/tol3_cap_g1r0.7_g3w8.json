@@ -17,8 +17,8 @@
  "colour_model_sha256_prefix": "569904972d8a3eb9f925",
  "reference": {
   "kind": "registered guard masks (illum)",
-  "masks_dir": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/shadow_guards/masks/tol3_cap_g1r0.7_g3w8",
-  "manifest": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/shadow_guards/masks_sha256.txt",
+  "masks_dir": "{codebase-sobel}/illumination_edge/outputs/shadow_guards/masks/tol3_cap_g1r0.7_g3w8",
+  "manifest": "{codebase-sobel}/illumination_edge/outputs/shadow_guards/masks_sha256.txt",
   "manifest_sha256": "1ac11f46103b938f2258a22ffa226c834892012080a971df42baf9a08a7dd184"
  }
 }

@@ -6,8 +6,8 @@
  },
  "reference": {
   "kind": "registered cone-sweep masks",
-  "masks_dir": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/cone_sweep/masks/phi2.0_h1.0",
-  "manifest": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase-sobel/illumination_edge/outputs/cone_sweep/masks_sha256.txt",
+  "masks_dir": "{codebase-sobel}/illumination_edge/outputs/cone_sweep/masks/phi2.0_h1.0",
+  "manifest": "{codebase-sobel}/illumination_edge/outputs/cone_sweep/masks_sha256.txt",
   "manifest_sha256": "ad9fe6d6eda93175ab48e3d54b563e2e6d691a049639e83041a19e91d1caa5dd"
  }
 }

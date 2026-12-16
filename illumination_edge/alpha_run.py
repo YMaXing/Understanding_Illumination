@@ -6,6 +6,10 @@
 
 OpenCV and numpy only on image data; the scatter is drawn with cv2.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -36,8 +40,8 @@ from edges import signed_lightness as SL    # noqa: E402
 from edges import sobel_base as SB          # noqa: E402
 
 OUT = C.OUT / "alpha"
-SAM = ROOT.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "masks"
-CFG3 = ROOT.parent / "codebase" / "training" / "outputs" / "oracle_headroom" / "rows" / "snapshot_60.json"
+SAM = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "masks"
+CFG3 = PP.legacy("codebase") / "training" / "outputs" / "oracle_headroom" / "rows" / "snapshot_60.json"
 RHOS = (1.1, 1.25, 1.5, 2.0, 3.0)
 KS = (0, 1, 2, 3)
 FLOORS = (2.0, 3.1, 4.0)

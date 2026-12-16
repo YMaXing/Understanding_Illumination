@@ -22,6 +22,10 @@ Stage rule (information here; the decision is the owner's): carry the top 2 by t
 of the second. Panels (reflectance, illumination, weight) for the panel images in every run.
 The run's <stem>_optimum.json content_hash must equal the bundle manifest's (when both exist).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -35,8 +39,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from training import common as CM  # noqa: E402
 import phase7l as P7  # noqa: E402
 
-PROJECT = CM.CODEBASE.parent
-SHARED = PROJECT / "pipeline_study"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+SHARED = PP.root("pipeline_study")
 SETS = CM.CODEBASE / "edge_pipeline" / "configs" / "pipeline_study" / "imagesets.json"
 T0, TS = 0.10, 0.30
 TAUS = (T0, TS)
@@ -108,7 +112,7 @@ def load_run(run_dir: Path, stem: str):
 # Configuration 3's stored 20k snapshot as a run (owner, Stage 1 re-rank): coefficients x only; log L = x0 n + x1 g with
 # n the configuration-3 bundle's isd, log R = ℓI − log L (as Part L / L2 graded it). Files pinned by snapshot_60.json.
 SNAPSHOT_RUN = "a_cfg3.snapshot20k"
-SNAPSHOT = dict(dir=CM.CODEBASE.parent / "codebase" / "training" / "outputs" / "phase7m" / "M" / "iters_cfg3" / "cap_20000",
+SNAPSHOT = dict(dir=PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "iters_cfg3" / "cap_20000",
                 bundle=SHARED / "bundles" / "a_cfg3.g_none.r_frozen", manifest=SHARED / "manifests" / "snapshot_60.json", cap=20000)
 G3 = np.ones(3) / np.sqrt(3)
 

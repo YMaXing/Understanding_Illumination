@@ -7,6 +7,10 @@ log_chromaticity env:
 Reads stored grade rows (eval/stage1_rerank60, eval/stage1, eval/stage6), the weight export's pair relaxations, the
 stored d R maps, the soft-step maps and edge_profile_v2. Writes <Project>/pipeline_study/eval/strength/.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import json
 import math
@@ -22,7 +26,7 @@ sys.path.insert(0, str(IE))
 import common as C  # noqa: E402
 import pipeline_weights as PW  # noqa: E402
 
-P = CB.parent / "pipeline_study"
+P = PP.root("pipeline_study")
 EV = P / "eval"
 OUT = EV / "strength"
 W = CB / "edge_pipeline" / "outputs" / "pipeline_study" / "weights"

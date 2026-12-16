@@ -4,25 +4,29 @@ Read-only on every cache: the stored configuration-3 workdir, the pipeline-study
 Everything is written under OUT. No test-split image or result is loaded (STEM is val in metrics/splits/split100.json).
 Pure numpy + cv2, so every env (edges, edge_pipeline / metrics, torch) can import it.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import json
 from pathlib import Path
 
 import numpy as np
 
-PROJECT = Path(__file__).resolve().parents[3]          # <Project>/codebase-report/illumination_edge/report_assets/<this>
-assert (PROJECT / "pipeline_study").is_dir(), PROJECT
-CB = PROJECT / "codebase"                               # the training checkout: configuration 3's stored workdir and solver
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+assert (PP.root("pipeline_study")).is_dir(), PROJECT
+CB = PP.legacy("codebase")                               # the training checkout: configuration 3's stored workdir and solver
 STEM = "amir_adnan_023"
 WORK = CB / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3" / STEM    # stored configuration-3 workdir (read-only)
-PS = PROJECT / "pipeline_study"
+PS = PP.root("pipeline_study")
 RUNS = {"cfg3": WORK / f"{STEM}_optimum.npz",
         "d": PS / "runs" / "d_soft_conf.g_none.r_frozen" / STEM / f"{STEM}_optimum.npz",
         "c": PS / "runs" / "c_disc_conf.g_none.r_frozen" / STEM / f"{STEM}_optimum.npz"}
 BUNDLES = {"cfg3": WORK / "bundle" / f"{STEM}.npz",
            "d": PS / "bundles" / "d_soft_conf.g_none.r_frozen" / f"{STEM}.npz",
            "c": PS / "bundles" / "c_disc_conf.g_none.r_frozen" / f"{STEM}.npz"}
-PAIRS_CSV = PROJECT / "report_assets" / "review" / "val_pairs" / f"{STEM}_pairs.csv"
-OUT = PROJECT / "report_assets" / "review" / "val_pairs" / f"{STEM}_stairs"
+PAIRS_CSV = PP.root("report_assets") / "review" / "val_pairs" / f"{STEM}_pairs.csv"
+OUT = PP.root("report_assets") / "review" / "val_pairs" / f"{STEM}_stairs"
 H, W = 1023, 768
 CROP = (slice(600, 1023), slice(0, 768))                # rows y 600-1022, columns x 0-767 (the brief's x 0-768, y 600-1023)
 DISTANT = ("t=1795060233174", "t=1795060243309", "t=1795060229431")

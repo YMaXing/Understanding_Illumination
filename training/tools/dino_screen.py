@@ -30,6 +30,10 @@ level, the shadow share called different (an uninformative distance separates th
 chance reading was added after DINOv2's numbers were first seen; for DINOv3 it is stated before any DINOv3 number.
 Writes <Project>/pipeline_study/semseg/<out-name>/: results.json, scores.json, hist.png.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -39,8 +43,8 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT = Path(__file__).resolve().parents[3]
-SEM = PROJECT / "pipeline_study" / "semseg"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+SEM = PP.root("pipeline_study") / "semseg"
 PAIRS = SEM / "screen_vistas" / "pairs.json"
 TAGS = {"dinov2": "dinov2_giant_reg", "dinov3_7b": "dinov3_vit7b16", "dinov3_hplus": "dinov3_vith16plus"}
 DEV = "acharya_mrudula_039"

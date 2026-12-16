@@ -5,6 +5,10 @@ ONLY; TRAIN ONLY). Grader env:
     training/grade.sh tools/chroma_drift.py collect
     training/grade.sh tools/chroma_drift.py report
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -23,9 +27,9 @@ import region_failure_report as RR  # noqa: E402
 
 OUT = CM.OUT / "chroma_drift"
 VARS = ("a", "b", "c", "d", "e1", "e2", "f")
-DMS = RF.PROJ / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8j" / "ext" / "dms46"
+DMS = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8j" / "ext" / "dms46"
 DMS_SET = {18, 22, 23}
-ORACLE = RF.PROJ / "codebase-sobel" / "illumination_edge" / "outputs" / "isd_oracle" / "results.json"
+ORACLE = PP.legacy("codebase-sobel") / "illumination_edge" / "outputs" / "isd_oracle" / "results.json"
 
 
 def noise_params(img):

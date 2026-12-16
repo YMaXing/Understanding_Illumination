@@ -1,5 +1,9 @@
 """Part J: Retinex baseline row (registered 5507635 + be28ee1) and the colour-Retinex detector variant. Reads the
 pipeline_eval outputs in <Project>/report_assets/retinex/eval/ and the per-pair edge links; da3 env (numpy, matplotlib)."""
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import json
 
 import numpy as np
@@ -13,8 +17,8 @@ A80 = P.json(RX / "eval" / "all80" / "results.json", "report-assets retinex_eval
 S12 = P.json(RX / "eval" / "screen12" / "results.json", "report-assets retinex_eval.py (pipeline_eval, read-only)")
 SEL = P.json(RX / "eval" / "selection.json", "report-assets retinex_eval.py")
 DCT = P.json(RX / "dct_check.json", "report-assets retinex_rebuild.py")
-OLD = P.json(PROJECT / "codebase" / "training" / "outputs" / "phase7" / "refs.json", "450678f (Phase 7 results)")
-STAGE1 = P.json(PROJECT / "pipeline_study" / "eval" / "stage1" / "results.json", "training (GPU) / pipeline-study Stage 1 eval")
+OLD = P.json(PP.legacy("codebase") / "training" / "outputs" / "phase7" / "refs.json", "450678f (Phase 7 results)")
+STAGE1 = P.json(PP.root("pipeline_study") / "eval" / "stage1" / "results.json", "training (GPU) / pipeline-study Stage 1 eval")
 REF = "a_cfg3.g_none.r_frozen"
 pick = SEL["pick"]
 PH7 = SEL["phase7"]
@@ -111,7 +115,7 @@ v12 = lambda r, sc="train", h="split": S12["scopes"][sc]["runs"][r][H[h]]["value
 st1 = STAGE1["scopes"]["train"]["runs"][REF]["S"]["value"]
 P.add("table", "J2_baseline_rows_screen12",
       "The 12 screening images, train split / leak / long-range: " + "; ".join(f"{lab(r)} {v12(r):.1f} / {v12(r, h='leak'):.1f} / {v12(r, h='long_range'):.1f}" for r in ROWS)
-      + f". Parity: configuration 3's train S here {v12(REF):.2f} against Stage 1's stored {st1:.2f}.", f2, SRC + [str(PROJECT / "pipeline_study" / "eval" / "stage1" / "results.json")])
+      + f". Parity: configuration 3's train S here {v12(REF):.2f} against Stage 1's stored {st1:.2f}.", f2, SRC + [str(PP.root("pipeline_study") / "eval" / "stage1" / "results.json")])
 P.notes.append(f"screen12 parity: configuration 3 (batch_cfg3) train S {v12(REF):.3f} vs Stage 1 a_cfg3 {st1:.3f}.")
 
 # ---- grid table (selection)
@@ -158,7 +162,7 @@ f4 = table("J4_phase7_connection", ["row", "train: Phase 7 Split (refs.json)", "
            ["Phase 7: training/outputs/phase7/refs.json (450678f). At τ 0.10 the tool reproduces every Phase 7 Split to 4 decimals (checked), "
             "so the rebuild (numpy DCT backend) matches the old code; τ* 0.30 is the study's ranking threshold (S / 100)."])
 P.add("table", "J4_phase7_connection", "At the Phase 7 thresholds the rebuilt rows reproduce the old Phase 7 Split exactly at τ 0.10 (all-R / classic 0.4996 / 0.5000, colour 0.5068 / 0.5190, train / val); at τ* 0.30 colour Retinex reads 0.4956 / 0.5028.", f4,
-      SRC + [str(PROJECT / "codebase" / "training" / "outputs" / "phase7" / "refs.json")])
+      SRC + [str(PP.legacy("codebase") / "training" / "outputs" / "phase7" / "refs.json")])
 
 
 # ---- figure: headline errors

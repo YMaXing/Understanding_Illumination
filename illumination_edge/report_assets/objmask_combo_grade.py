@@ -1,7 +1,7 @@
 """Object masks, combo and highlight-trim follow-ups: pair grading on gade_surabhi_008 and amir_adnan_037 (metrics env, the
 evaluator read-only):
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <abs path of this file> combo|trim
 
 mt_grade.py's grading loop (one grader per image, tau 0.30, the stored configuration 3 solve gated against the review CSV)

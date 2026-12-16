@@ -7,6 +7,10 @@ Image-only. log_chromaticity env:
     illumination_edge/run.sh test20_sam_png.py --validate acharya_mrudula_039 --out DIR   # train / val: equals the cached PNG
     PIPELINE_TEST_FRONTEND=<token> illumination_edge/run.sh test20_sam_png.py --test --out DIR   # the 20 test images
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -21,8 +25,8 @@ import common as C
 
 HERE = Path(__file__).resolve().parent
 P = HERE.parents[1]
-CANON = P / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
-CACHED = P / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "png"
+CANON = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
+CACHED = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "png"
 
 
 def _to():

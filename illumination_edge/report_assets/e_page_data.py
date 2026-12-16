@@ -1,6 +1,6 @@
 """Pooled numbers for the continuous-Sobel (arm e) comparison pages (metrics env; read-only; no grading, no solves):
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <this file>
 
 Arms: configuration 3, e (e_sobel_cont.g_none.r_frozen), c (c_disc_conf.g_none.r_frozen), c_fuse_q02, e_conf, e_cand. Rows as stored by
@@ -20,19 +20,23 @@ registered summary, paired-difference and shadow-relaxation tables) is parsed, h
 Also reads e's stored train solve records (status files) for the stopping gap. Writes
 <Project>/report_assets/sources/e_page_summary.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import sys
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parents[3]
-assert (PROJECT / "pipeline_study").is_dir(), PROJECT
-CP = PROJECT / "codebase-pipeline"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+assert (PP.root("pipeline_study")).is_dir(), PROJECT
+CP = PP.REPO
 sys.path.insert(0, str(CP))
 sys.path.insert(0, str(CP / "training" / "tools"))
 import pipeline_eval as PE  # noqa: E402
 
-PS = PROJECT / "pipeline_study"
+PS = PP.root("pipeline_study")
 EV = PS / "eval"
 G = 0.03747
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -283,7 +287,7 @@ def main():
     out["e2_caps"] = {sp: {k: sorted(s for s, v in loaded[f"{f}/results.json"]["checks"][r].items() if not s.startswith("_") and v["it"] == 40000)
                            for k, (f, r) in SRC[sp].items() if f.startswith("e2")} for sp in ("val", "train")}
     out["checks_summary"] = dict(n=len(out["checks"]), passed=sum(bool(c["ok"]) for c in out["checks"]))
-    dst = PROJECT / "report_assets" / "sources" / "e_page_summary.json"
+    dst = PP.root("report_assets") / "sources" / "e_page_summary.json"
     dst.write_text(json.dumps(out, indent=1))
     print(f"{out['checks_summary']}, {len(out['mismatches'])} mismatches -> {dst}")
     print("e train above G:", len(out["e_train_above_G"]), out["e_train_above_G"], "missing gap:", out["e_train_missing_gap"])

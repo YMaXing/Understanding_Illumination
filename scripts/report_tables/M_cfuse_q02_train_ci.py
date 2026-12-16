@@ -9,6 +9,10 @@ train = sorted train stems. Self-check first: every q02 / q05 / q10 - cfg3 and -
 eval/cfuse/results.json for scopes pooled79, train60, val_without_084, val20 must be reproduced exactly.
 Read-only; prints JSON.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import ast
 import hashlib
 import json
@@ -17,9 +21,9 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project")
-REPO, PIN = PROJECT / "codebase", "d05f4ac"
-EV = PROJECT / "pipeline_study" / "eval"
+PROJECT = PP.root("project")
+REPO, PIN = PP.legacy("codebase"), "d05f4ac"
+EV = PP.root("pipeline_study") / "eval"
 X084 = "taiwei_cui_084"
 # file: (recorded SHA-256 or prefix, recording DECISIONS entry at d05f4ac)
 EXPECT = {"cfuse_train/rows.json": ("3a222417", "471aaf2"),

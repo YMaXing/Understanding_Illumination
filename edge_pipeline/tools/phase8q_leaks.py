@@ -8,6 +8,10 @@ prediction construction (training/tools/phase7m_Lgrade.py: log I − (x₀·n + 
 
 Writes edge_pipeline/outputs/phase8q/leaks.json (this checkout).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import json
 import sys
@@ -18,7 +22,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve()
 PREP = HERE.parents[2]
-MAIN = PREP.parent / "codebase"
+MAIN = PP.legacy("codebase")
 sys.path.insert(0, str(MAIN / "training"))
 sys.path.insert(0, str(MAIN / "training" / "tools"))
 from training import common as CM  # noqa: E402

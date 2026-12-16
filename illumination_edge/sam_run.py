@@ -7,6 +7,10 @@ Train only for readouts; acharya_mrudula_039 (val) as development; never the tes
 Contours = components of c-relaxed k = 7 centres linked as round 2; boundary share = share of a contour's centres within
 2 px of a SAM 2.1 base-plus segment boundary; c_sam_s<s>: un-relax contours with share >= s (5 px exact attribution).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -26,7 +30,7 @@ import tex_run as TX
 
 PB, WE, SBR, CV = X.PB, X.WE, X.SBR, X.CV
 OUT7 = X.OUT / "round7"
-PREP = X.C.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs"
+PREP = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs"
 SAM = {"bplus": PREP / "phase8j" / "sam_bplus" / "masks", "small": PREP / "phase8i" / "sam" / "masks"}
 SS = (0.5, 0.8)
 SETTINGS = [f"s{str(s).replace('.', '')}" for s in SS]          # s05, s08

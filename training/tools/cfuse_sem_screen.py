@@ -2,8 +2,8 @@
 """Report-only pair-level screen (owner, 2026-12-14; not registered; not part of the 18:00 rule; no solves): c_fuse
 refitted with semantic inputs from the stored Mask2Former and OneFormer ADE20K maps (semseg_maps.py).
 
-    <Project>/codebase-contour-d/illumination_edge/run.sh <abs path>/training/tools/cfuse_sem_screen.py feats [--workers 4]
-    <Project>/codebase-contour-d/illumination_edge/run.sh <abs path>/training/tools/cfuse_sem_screen.py run   [--workers 4]
+    <repo>/illumination_edge/run.sh <abs path>/training/tools/cfuse_sem_screen.py feats [--workers 4]
+    <repo>/illumination_edge/run.sh <abs path>/training/tools/cfuse_sem_screen.py run   [--workers 4]
 
 Everything but the new inputs is contour-on-d round 9 (fuse_run.py, imported read only from ../codebase-contour-d):
 the 13 label-free cues (round 9's stored feats), the units (c-relaxed i / m pairs at their at7 points), the GBT and its
@@ -20,6 +20,10 @@ side-based cues' offset (samp_run.side_mode: offset 5, patch 5 x 5):
 Train 60 only for fitting and readouts; acharya_mrudula_039 (val) diagnostic with the all-60 refit; never a test image.
 Writes <Project>/pipeline_study/semseg/cfuse_sem/: feats/<stem>.npz, rows.json, results.json, tables.md.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -30,16 +34,16 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT = Path(__file__).resolve().parents[3]
-CD = PROJECT / "codebase-contour-d" / "illumination_edge"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+CD = PP.REPO / "illumination_edge"
 sys.path.insert(0, str(CD))
 import fuse_run as FR  # noqa: E402
 
 X, TX, F, SP, SR, C2, SS = FR.X, FR.TX, FR.F, FR.SP, FR.SR, FR.C2, FR.SS
-SEM = PROJECT / "pipeline_study" / "semseg"
+SEM = PP.root("pipeline_study") / "semseg"
 MODELS = {"m2f": "m2f_swinL_ade", "oneformer": "oneformer_swinL_ade"}
 OUT = SEM / "cfuse_sem"
-SIZING = PROJECT / "codebase" / "edge_pipeline" / "outputs" / "sizing" / "records.json"
+SIZING = PP.legacy("codebase") / "edge_pipeline" / "outputs" / "sizing" / "records.json"
 SCREEN_PAIRS = SEM / "screen" / "pairs.json"
 GROUND = {"floor", "road", "grass", "sidewalk", "earth", "field", "sand", "rug", "path", "dirt track", "runway", "land",
           "carpet", "water", "sea", "river", "snow", "stairs", "stairway", "step", "mountain", "hill", "rock"}

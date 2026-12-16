@@ -53,6 +53,10 @@ import cv2
 import numpy as np
 from scipy import ndimage as ndi
 
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import common as C
 
 HERE = Path(__file__).resolve().parent
@@ -93,7 +97,11 @@ def load_detector_config(path):
         prm.pop("tex")
     if prm == FROZEN_CONFIG["params"]:
         raise SystemExit("a detector configuration identical to the frozen one must use the default (frozen) gate")
-    ref = cfg["reference"]
+    ref = dict(cfg["reference"])
+    for k in ("masks_dir", "manifest"):          # "{codebase-x}/..." references (project_paths.resolve_ref); absolute paths still work
+        if k in ref:
+            ref[k] = str(PP.resolve_ref(ref[k]))
+    cfg = dict(cfg, reference=ref)
     if sha(ref["manifest"]) != ref["manifest_sha256"]:
         raise SystemExit(f"{ref['manifest']}: SHA-256 differs from the registered manifest_sha256")
     return dict(cfg, kind="registered", param_hash=param_hash(cfg["params"]))

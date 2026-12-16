@@ -1,6 +1,6 @@
 """Region-linking sizing, step 2 (metrics env, the evaluator read-only; no solves; information only):
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <abs path of this file>
 
 Inputs: the stored configuration 3 (batch_cfg3 workdir), d and c (pipeline-study runs) solves of the 19 val images
@@ -25,6 +25,10 @@ centred on the evaluator's own pair geometry.
 4. Per-pair CSV.
 Writes OUT/sizing/pairs.csv, summary.md, summary.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import json
 import sys
@@ -35,7 +39,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mt_common as MT  # noqa: E402
 
-CP = MT.PROJECT / "codebase-pipeline"
+CP = PP.REPO
 sys.path.insert(0, str(CP / "metrics"))
 from core import api as API  # noqa: E402
 from core import pair_metrics as PM  # noqa: E402

@@ -12,13 +12,17 @@ pooled_rule.py (sorted train + sorted val without 084). Sources (as pooled_rule.
 Scope image lists (the 42 / the 38) from the scopes in stage1_rerank60 / stage6 results.json.
 A validation line reproduces stored values (pooled d - cfg3, train d - c) before anything is printed.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
 
-EV = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/pipeline_study/eval")
+EV = PP.root("pipeline_study") / "eval"
 T0, TS = 0.10, 0.30
 TAUS = (T0, TS)
 KINDS = ("i", "m", "s_random", "d_R")

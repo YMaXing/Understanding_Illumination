@@ -18,6 +18,10 @@ febbf31, 6c0b387, 87f7ae3). Scope images checked against split100.json @ annotat
 
     env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python scripts/report_figures/fig09_gloss.py
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import contextlib
 import hashlib
 import importlib.util
@@ -35,8 +39,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 STEM = "fig09_gloss"
-EV = FS.PROJECT / "pipeline_study" / "eval"
-RS = FS.PROJECT / "codebase-reflection" / "training" / "outputs" / "reflection_sizing" / "followups"
+EV = PP.root("pipeline_study") / "eval"
+RS = PP.legacy("codebase-reflection") / "training" / "outputs" / "reflection_sizing" / "followups"
 TABLES = FS.REPO / "scripts" / "report_tables"
 DEC = "illumination_edge/DECISIONS.md"
 INPUTS = [  # path, recorded prefix, pin, entry

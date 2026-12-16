@@ -13,6 +13,10 @@ branch. Train + val only (sources.jobs_42() + jobs_38()).
 (c) the ISD of illum_only_regions_v1 equals working_default_regions_v1's bitwise (ρ and the scores read the latter).
 Summary: outputs/phase7m/cfg3_gate.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import os
 
@@ -39,7 +43,7 @@ CREATED = "2026-11-28T00:00:00"                       # tools/phase8f.py CREATED
 OUT = SRC.OUT / "phase7m"
 BDIR = OUT / "bundles" / NAME
 GATE = OUT / "cfg3_gate"
-PREP = SRC.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8f" / "bundles" / "C" / NAME
+PREP = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8f" / "bundles" / "C" / NAME
 RHO_CACHE = SRC.OUT / "phase8d_rev" / "rho"
 CS_CACHE = SRC.OUT / "phase8f" / "cscores"
 

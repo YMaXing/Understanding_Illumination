@@ -21,6 +21,10 @@ unit in the last stored digit (shares ± 0.05 percentage points, errors ± 0.000
         "<Project>/codebase/geometry/dedicated/.venv/bin/python" scripts/report_figures/fig11_three_layer_run.py \
         --export /tmp/.../three_layer_run/export_7fc055c
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import argparse
 import hashlib
 import json
@@ -33,9 +37,9 @@ from pathlib import Path
 
 os.environ["CUDA_VISIBLE_DEVICES"] = ""                       # CPU only, before torch is imported
 
-REPO = Path(__file__).resolve().parents[2]                    # <Project>/codebase-report
-PROJECT = REPO.parent
-GIT = PROJECT / "codebase"
+REPO = Path(__file__).resolve().parents[2]                    # repository root
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+GIT = PP.legacy("codebase")
 PIN = "7fc055c"
 OUT = REPO / "report" / "derived" / "three_layer"
 DEC = "illumination_edge/DECISIONS.md"

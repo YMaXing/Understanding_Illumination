@@ -7,6 +7,10 @@ Row 1: the input image, then the smoothness weight maps of arms a–e (and f whe
 colour scale [0.05, 1]. Row 2: the same crop of each, on the cast shadow crossing the tactile paving (default x 150–450,
 y 330–630, chosen by eye on the image, no labels). Image: canonical TIFF, cv2 (BGR→RGB explicit), display-scaled.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import argparse
 
 import cv2
@@ -14,7 +18,7 @@ import numpy as np
 
 from ra_common import ARMS, PROJECT, Part, figure, new_fig, note
 
-BUN = PROJECT / "pipeline_study" / "bundles"
+BUN = PP.root("pipeline_study") / "bundles"
 ARMRUN = [("a", "cfg3", "a_cfg3.g_none.r_frozen"), ("b", "cand", "b_disc_cand.g_none.r_frozen"), ("c", "dconf", "c_disc_conf.g_none.r_frozen"),
           ("d", "sconf", "d_soft_conf.g_none.r_frozen"), ("e", "cont", "e_sobel_cont.g_none.r_frozen"), ("f", "ceil", "ceiling_contour_weight")]
 
@@ -25,7 +29,7 @@ def main():
     ap.add_argument("--crop", nargs=3, type=int, default=[150, 330, 300], metavar=("X0", "Y0", "SIZE"))
     a = ap.parse_args()
     P = Part(f"slides_panel_{a.stem}", "Monday slides, panel row")
-    tif = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3" / a.stem / "images" / f"{a.stem}.tif"
+    tif = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3" / a.stem / "images" / f"{a.stem}.tif"
     P.src(tif, "canonical image")
     rgb = cv2.cvtColor(cv2.imread(str(tif), cv2.IMREAD_UNCHANGED), cv2.COLOR_BGR2RGB).astype(np.float64)
     rgb = np.clip(rgb / np.percentile(rgb, 99.5), 0, 1) ** (1 / 2.2)

@@ -1,7 +1,7 @@
 """Third follow-up to metric_geometry.py (read-only, arm-blind, val only; information only). Reads only
 review/metric_geometry/pairs.csv (no image, annotation file, prediction or arm output):
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <abs path of this file>
 
  1. Agreement by (b) sigma_b bin for the 16 px half-length cells h16_k2 and h16_k5 (and h8_k2 again with the same bins
@@ -15,6 +15,10 @@ review/metric_geometry/pairs.csv (no image, annotation file, prediction or arm o
     min(r + 0.5 - |dx|, r + 0.5 - |dy|); r + 0.5 means the crossing point is the patch centre).
 Writes review/metric_geometry/followup3/.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import hashlib
 import json
@@ -23,8 +27,8 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT = Path(__file__).resolve().parents[3]
-SRC = PROJECT / "report_assets" / "review" / "metric_geometry"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+SRC = PP.root("report_assets") / "review" / "metric_geometry"
 OUT = SRC / "followup3"
 EDGES = [0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, np.inf]
 A_FAIL = {"order", "bound", "invalid", "nostep"}

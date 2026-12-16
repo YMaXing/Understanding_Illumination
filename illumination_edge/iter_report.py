@@ -9,6 +9,10 @@ Graded outcomes: pipeline_study/eval/stage1_rerank60 rows (train; a_cfg3.snapsho
 and eval/stage6 rows (039; cfg3.batch20k and c), eligible and failing at tau* 0.30.
 Rates and bootstrap as contour-on-d: rates over all train pairs of the type, image bootstrap 2000 (rng 0), 95% CI.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import json
 import sys
@@ -22,7 +26,7 @@ OUT = X.OUT / "iter"
 ROWS = {"train": IC.SHARED / "eval" / "stage1_rerank60" / "rows.json", "dev": IC.SHARED / "eval" / "stage6" / "rows.json"}
 RUN = {"train": {"cfg3": "a_cfg3.snapshot20k", "c": "c_disc_conf.g_none.r_frozen"},
        "dev": {"cfg3": "cfg3.batch20k", "c": "c_disc_conf.g_none.r_frozen"}}
-SIZING = IC.PROJECT / "codebase" / "edge_pipeline" / "outputs" / "sizing" / "records.json"
+SIZING = PP.legacy("codebase") / "edge_pipeline" / "outputs" / "sizing" / "records.json"
 R7 = X.OUT / "round7" / "rows.json"
 DEV = IC.DEV
 RHO = 0.5

@@ -7,12 +7,16 @@ Per image: cells sorted by contrib_d_minus_cfg3_D, most negative first; contribu
 sum of contrib_d_minus_cfg3_D (so shares of cells that add to the gap are positive); the number of cells at which the
 cumulative share first reaches 50 % and 80 %; the top 15 cells with contribution share and magenta share (share_of_D).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import hashlib
 import json
 from pathlib import Path
 
-D = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/texture_share/disagreement_overlays")
+D = PP.root("report_assets") / "texture_share" / "disagreement_overlays"
 STEMS = ("acharya_mrudula_039", "gade_surabhi_008", "visaria_keval_069", "gade_surabhi_013", "visaria_keval_017")
 SHA = {"acharya_mrudula_039": "a8db0e91f4a7acbb627c12eac6746037efe97379b7d270312096c38093c264e8",
        "gade_surabhi_008": "c14dd4142b82e7823acadb27499fd9ab81768670fe9318ba63f6f3f2aa9346a8",

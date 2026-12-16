@@ -1,6 +1,6 @@
 """Semantic class boundaries, follow-up (owner 2026-12-15; information only; val only; read-only; no solves):
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <abs path of this file>
 
 1. The committed copy illumination_edge/report_assets/semantic/check/check.json is replaced by a summary: settings, per
@@ -20,6 +20,10 @@ Writes OUT/semantic/followup/followup.md, followup.json and the slim check.json 
 With the argument `firstpass`, only step 1 runs, for check/firstpass_check.json (the superseded first pass; full file
 asserted against the 96207e6 hash 86f84fe5...).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import sys
@@ -30,7 +34,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mt_common as MT  # noqa: E402
 
-CP = MT.PROJECT / "codebase-pipeline"
+CP = PP.REPO
 sys.path.insert(0, str(CP))
 sys.path.insert(0, str(CP / "training" / "tools"))
 import pipeline_eval as PE  # noqa: E402

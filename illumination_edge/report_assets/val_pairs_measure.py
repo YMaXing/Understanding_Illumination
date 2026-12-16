@@ -1,6 +1,6 @@
 """Per-pair measurement for the val comparison exports, with the evaluator itself (read-only), metrics env:
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <this file>
 
 Why: Stage 6's rows.json keeps E (= ||Δ log R|| for i, s, d_R; ||Δ log L|| for m, d_L; none for b, d_unscored), nI and
@@ -11,24 +11,28 @@ tau 0.10 and 0.30 must reproduce rows.json for every pair and arm, else nothing 
 
 Val images only; nothing from the test split. Writes <Project>/report_assets/val_page/pairs_measured.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import math
 import sys
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parents[3]  # <Project>/codebase-report/illumination_edge/report_assets/<this>
-assert (PROJECT / "pipeline_study").is_dir(), PROJECT
-CP = PROJECT / "codebase-pipeline"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+assert (PP.root("pipeline_study")).is_dir(), PROJECT
+CP = PP.REPO
 sys.path.insert(0, str(CP))
 sys.path.insert(0, str(CP / "training" / "tools"))
 import numpy as np  # noqa: E402
 import phase7l as P7  # noqa: E402
 import pipeline_eval as PE  # noqa: E402  (load_run only)
 
-PS = PROJECT / "pipeline_study"
-OUT = PROJECT / "report_assets" / "val_page"
-CFG3_DIR = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
+PS = PP.root("pipeline_study")
+OUT = PP.root("report_assets") / "val_page"
+CFG3_DIR = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
 RUNS = {"cfg3.batch20k": None, "final.d_long": "d_soft_conf.g_none.r_frozen", "info.c_long": "c_disc_conf.g_none.r_frozen"}
 TAUS = (0.10, 0.30)
 KEEP = ("id", "type", "kind", "pool", "lighting", "material", "illumination", "confidence", "used_in_loss", "ax", "ay", "ar", "bx", "by",

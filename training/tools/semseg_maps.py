@@ -4,7 +4,7 @@ evidence, two models. Per-pixel class map, top-1 probability and top-two margin 
 tone-mapped sRGB PNGs the SAM 2.1 run used (codebase-prep-8a edge_pipeline/outputs/phase8i/sam/png/<stem>.png).
 
 Run in the isolated transformers env (read only; nothing installed):
-    env -u PYTHONPATH <Project>/codebase-prep-8a/segmodel/.venv/bin/python training/tools/semseg_maps.py --model m2f|oneformer
+    env -u PYTHONPATH <repo>/segmodel/.venv/bin/python training/tools/semseg_maps.py --model m2f|oneformer
 
 Models (the largest ADE20K semantic checkpoint that runs here):
   m2f        facebook/mask2former-swin-large-ade-semantic
@@ -27,6 +27,10 @@ in pipeline_study/test20_semseg/<tag>/ with its own model.json. No annotation, s
 Writes <Project>/pipeline_study/semseg/<tag>/<stem>.npz and .json, and model.json (id, snapshot, versions, weight SHA-256,
 id2label). The pipeline-study bundles themselves are not modified (manifests pin their content hashes).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -39,10 +43,10 @@ import torch
 import torch.nn.functional as Fn
 from PIL import Image
 
-PROJECT = Path(__file__).resolve().parents[3]
-CODEBASE = PROJECT / "codebase"
-PNG = PROJECT / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "png"
-ROOT = PROJECT / "pipeline_study" / "semseg"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+CODEBASE = PP.legacy("codebase")
+PNG = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8i" / "sam" / "png"
+ROOT = PP.root("pipeline_study") / "semseg"
 DEV_VAL = "acharya_mrudula_039"
 SIZE = {"shortest_edge": 640, "longest_edge": 2560}
 # Mapillary Vistas (Mask2Former's Mapillary config: MIN_SIZE_TEST 2048, MAX_SIZE_TEST 2048 -> longest edge 2048);
@@ -116,15 +120,15 @@ def main():
     tab = split_table()
     if a.test:
         import importlib.util
-        spec = importlib.util.spec_from_file_location("_to", PROJECT / "codebase-pipeline" / "edge_pipeline" / "edge_pipeline" / "test_override.py")
+        spec = importlib.util.spec_from_file_location("_to", PP.REPO / "edge_pipeline" / "edge_pipeline" / "test_override.py")
         TO = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(TO)
         if a.val or a.stems or not TO.active():
             raise SystemExit("--test: needs PIPELINE_TEST_FRONTEND = the exact-set token, and no --val / --stems")
         stems = TO.test_stems()
         assert len(stems) == 20 and all(TO.admits(s) for s in stems)
-        PNG = PROJECT / "pipeline_study" / "test20_sam" / "png"
-        ROOT = PROJECT / "pipeline_study" / "test20_semseg"
+        PNG = PP.root("pipeline_study") / "test20_sam" / "png"
+        ROOT = PP.root("pipeline_study") / "test20_semseg"
         want = json.loads((PNG.parent / "png_sha256.json").read_text())
         assert sorted(want) == stems and all(sha_file(PNG / f"{s}.png") == want[s] for s in stems), "test PNG hashes differ"
         a.stems = stems

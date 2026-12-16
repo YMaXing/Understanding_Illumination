@@ -3,11 +3,11 @@
 options below (--session, --glossy-tag, --lightness-tag). Future test sets name a SCORER_v5 manifest covering this file.
 
     illumination_edge/run.sh annotate_pairs_v5.py build  [--out ...html] [--no-candidates] [--session NAME] [--glossy-tag] [--lightness-tag]
-    illumination_edge/run.sh annotate_pairs_v5.py export /mnt/c/Users/<you>/Downloads/pairs_*.json [--out ...csv] [--glossy-tag] [--lightness-tag]
+    illumination_edge/run.sh annotate_pairs_v5.py export <Downloads>/pairs_*.json [--out ...csv] [--glossy-tag] [--lightness-tag]
     (run.sh works from any directory: it resolves ../log_chromaticity and this script from its own location)
 
 OpenCV here is headless and matplotlib is not installed, so the tool is an HTML file with no dependencies (open it in
-any browser, e.g. F:\\...\\illumination_edge\\outputs\\annotate\\annotate_pairs.html from Windows). It embeds, per
+any browser, e.g. <this repository, as a Windows path>\\illumination_edge\\outputs\\annotate\\annotate_pairs.html from Windows). It embeds, per
 image, the tonemapped view (99.5th-percentile scaling, gamma 2.2), a x4-exposure view, an overlay of saturated /
 near-black pixels and, unless --no-candidates, the 26 prototype boundaries from ../edges/eval/labels/dev as an
 optional candidate overlay (hidden until you press c; never used for scoring). The raw uint16 pixels go to a sidecar

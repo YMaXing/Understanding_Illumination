@@ -15,6 +15,10 @@ Display mapping copied from illumination_edge/report_assets/val_page.py @ 4b68b9
 image / its own 99.5th percentile, clipped to [0, 1], gamma 1/2.2; R and L = exp(log R), exp(log L), divided by the
 99.5th percentile pooled over all pixels and channels of the arms shown for that image, clipped, gamma 1/2.2.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import hashlib
 import io
@@ -28,9 +32,9 @@ import numpy as np
 import fig_style as FS
 
 PROJECT = FS.PROJECT
-PS = PROJECT / "pipeline_study"
-CFG3_DIR = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
-READY_INDEX = PROJECT / "codebase-pipeline" / "edge_pipeline" / "outputs" / "pipeline_study" / "ready_index.json"
+PS = PP.root("pipeline_study")
+CFG3_DIR = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
+READY_INDEX = PP.legacy("codebase-pipeline") / "edge_pipeline" / "outputs" / "pipeline_study" / "ready_index.json"
 READY_INDEX_SHA = "ba30019cdb4491197da5cddd2dc579db646dac56d79be3fc1d4d7a5bf576c025"  # DECISIONS.md @ d05f4ac, entry 64170c9
 PIN_PS, PIN_RA, SIDECAR_COMMIT, ANN_TAG = "d05f4ac", "4b68b92", "7efc2a0", "annotations-v1.1"
 DEC = "illumination_edge/DECISIONS.md"
@@ -155,7 +159,7 @@ def split_of(stem):
 
 
 def image_candidates(stem):
-    M = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M"
+    M = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M"
     return [CFG3_DIR / stem / "images" / f"{stem}.tif", M / "e2e_cfg3" / stem / "images" / f"{stem}.tif"]
 
 

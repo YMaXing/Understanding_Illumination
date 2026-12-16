@@ -5,7 +5,7 @@ RELAXATION BAND" and its item-5 amendment; this supersedes the first build with 
     taskset -c 0-3 edge_pipeline/run.sh tools/phase7g_bundles.py [--workers 4]
 
 V-a: base outputs/bundles/illum_only_regions_v1 → outputs/phase7g/bundles/illum_only_regions_v1_adaptive
-V-b: base ../codebase-prep-8a/.../phase8f/bundles/B/illum_only_regions_v1_scorerelax_fpr0.1 (read-only)
+V-b: base <artifacts>/codebase-prep-8a/.../phase8f/bundles/B/illum_only_regions_v1_scorerelax_fpr0.1 (read-only)
      → outputs/phase7g/bundles/illum_only_regions_v1_scorerelax_fpr0.1_adaptive
 Only w and w_illum_term change (adaptive_band.weights: s(2/4/8) from export_fields, s(16) recomputed by
 illumination_edge.importance from the image loaded with illumination_edge.common.load_rgb). Gate per image: read back
@@ -13,6 +13,10 @@ through bundle_reader with the env.lock hash; every other array byte-identical t
 graph reproduces the base w_illum_term; a second computation is byte-identical; and (V-a) forced σ* = 2 equals the Phase
 8i illum_only_regions_v1_band2-4 bundle's w and w_illum_term bit for bit. Writes outputs/phase7g/bundles.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import dataclasses
@@ -29,7 +33,7 @@ from edge_pipeline import sources as SRC  # noqa: E402
 from edge_pipeline.hashing import file_sha256  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-PREP = ROOT.parent.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8f" / "bundles" / "B"
+PREP = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8f" / "bundles" / "B"
 VARIANTS = {
     "illum_only_regions_v1_adaptive": ROOT / "outputs" / "bundles" / "illum_only_regions_v1",
     "illum_only_regions_v1_scorerelax_fpr0.1_adaptive": PREP / "illum_only_regions_v1_scorerelax_fpr0.1",
@@ -37,7 +41,7 @@ VARIANTS = {
     "illum_only_regions_v1_scorerelax_fpr0.1_adaptive_cap16": PREP / "illum_only_regions_v1_scorerelax_fpr0.1",
 }
 CAP = {k: (16.0 if k.endswith("_cap16") else 30.0) for k in VARIANTS}
-PREP8I = ROOT.parent.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8i" / "bundles" / "illum_only_regions_v1_band2-4"
+PREP8I = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8i" / "bundles" / "illum_only_regions_v1_band2-4"
 OUT = ROOT / "outputs" / "phase7g"
 CFG = ROOT / "configs" / "illum_only_regions_v1.yaml"
 

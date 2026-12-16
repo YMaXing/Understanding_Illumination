@@ -1,9 +1,14 @@
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
+EXP = str(PP.root("scratch") / "prototype_ref" / "exp")
 import numpy as np, os
 from PIL import Image
 from scipy import ndimage as ndi
 from common import *
 from gt_specs import SPECS
-os.makedirs("/home/claude/exp/gt", exist_ok=True)
+os.makedirs(f"{EXP}/gt", exist_ok=True)
 def med(S, xy, r=4):
     x, y = xy; return np.median(S[max(y-r,0):y+r+1, max(x-r,0):x+r+1])
 for stem, sp in SPECS.items():
@@ -35,12 +40,12 @@ for stem, sp in SPECS.items():
     NEG = np.zeros((H, W), bool)
     for (x0, y0, x1, y1) in sp["neg"]: NEG[y0:y1, x0:x1] = True
     NEG &= valid
-    np.savez_compressed(f"/home/claude/exp/gt/{stem}.npz", GT=GT, GID=GID, NEG=NEG)
+    np.savez_compressed(f"{EXP}/gt/{stem}.npz", GT=GT, GID=GID, NEG=NEG)
     tm = tonemap(a, valid); o = tm.copy()
     o[ndi.binary_dilation(GT)] = (255, 0, 255)
     for (x0, y0, x1, y1) in sp["neg"]:
         o[y0:y1, [x0, x1-1]] = (0, 255, 255); o[[y0, y1-1], x0:x1] = (0, 255, 255)
     for (dk, lt, roi) in sp["b"]:
         x0, y0, x1, y1 = roi; o[y0:y1, [x0, min(x1, W)-1]] = (255, 255, 0); o[[y0, min(y1, H)-1], x0:x1] = (255, 255, 0)
-    Image.fromarray(o).save(f"/home/claude/exp/gt/ov_{stem}.png")
+    Image.fromarray(o).save(f"{EXP}/gt/ov_{stem}.png")
     print(stem, info)

@@ -17,6 +17,10 @@ Sources (all read-only):
 Display: R and L share one scale per image across the three arms (stated on the page); relaxation 1 - w on one fixed
 scale [0, 0.95] for every image. JPEG via OpenCV (RGB->BGR explicit).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import argparse
 import base64
 import html
@@ -29,8 +33,8 @@ import numpy as np
 
 from ra_common import OUT, PROJECT, Part
 
-PS = PROJECT / "pipeline_study"
-CFG3_DIR = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
+PS = PP.root("pipeline_study")
+CFG3_DIR = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
 REF, RD, RC = "cfg3.batch20k", "final.d_long", "info.c_long"
 ARMS = [  # key, run in Stage 6, bundle id, label, colour (report palette: cfg3 grey, d = soft step + conf., c = discrete + conf.)
     ("cfg3", REF, None, "configuration 3", "#4D4D4D"),
@@ -157,7 +161,7 @@ def main():
     blocks, index_rows = [], []
     sha_note = []
     for stem in val:
-        ann = json.loads(subprocess.run(["git", "-C", str(PROJECT / "codebase"), "show", f"annotations-v1.1:metrics/annotations/{stem}.json"],
+        ann = json.loads(subprocess.run(["git", "-C", str(PP.legacy("codebase")), "show", f"annotations-v1.1:metrics/annotations/{stem}.json"],
                                         check=True, capture_output=True, text=True).stdout)
         assert ann["split"] == "val", stem
         coords = {p["id"]: (p["type"], (p["A"]["x"], p["A"]["y"]), (p["B"]["x"], p["B"]["y"])) for p in ann["pairs"]}

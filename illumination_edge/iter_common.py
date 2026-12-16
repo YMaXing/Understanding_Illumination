@@ -7,6 +7,10 @@ First-round outputs of configuration 3 and arm c on the 60 train images and acha
   - c: pipeline_study/runs/c_disc_conf.g_none.r_frozen/<stem>/<stem>_optimum.npz.
 lI = log(max(I, 1)) of the canonical image (metrics loader). Never a test stem.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import hashlib
 import json
@@ -20,8 +24,8 @@ import contour_on_d as X
 PB = X.PB
 PROJECT = X.PROJECT
 SHARED = PB.SHARED
-E2E = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
-SNAP_DIR = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "iters_cfg3" / "cap_20000"
+E2E = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
+SNAP_DIR = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "iters_cfg3" / "cap_20000"
 SNAP_MAN = SHARED / "manifests" / "snapshot_60.json"
 CFG3_BUNDLE = SHARED / "bundles" / "a_cfg3.g_none.r_frozen"
 C_RUN = SHARED / "runs" / "c_disc_conf.g_none.r_frozen"

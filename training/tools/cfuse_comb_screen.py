@@ -4,8 +4,8 @@ current 13 label-free cues plus the ADE20K inputs (Mask2Former and OneFormer, ex
 Mapillary Vistas inputs (Mask2Former Swin-L v1.2, screen A's maps) and the DINOv3 feature distance (ViT-H+/16 at 2x,
 screen C's features; DINOv3 passed screen C, so by the pre-stated rule it is used and DINOv2 is not).
 
-    <Project>/codebase-contour-d/illumination_edge/run.sh <abs path>/training/tools/cfuse_comb_screen.py feats [--workers 4]
-    <Project>/codebase-contour-d/illumination_edge/run.sh <abs path>/training/tools/cfuse_comb_screen.py run   [--workers 4]
+    <repo>/illumination_edge/run.sh <abs path>/training/tools/cfuse_comb_screen.py feats [--workers 4]
+    <repo>/illumination_edge/run.sh <abs path>/training/tools/cfuse_comb_screen.py run   [--workers 4]
 
 Everything but the inputs is the ADE20K-only refit (cfuse_sem_screen.py, 3b97413), which is contour-on-d round 9: the
 units (c-relaxed i / m pairs at their at7 points), the GBT and its hyperparameters (fuse_run / shadow_score.fit_gbt with

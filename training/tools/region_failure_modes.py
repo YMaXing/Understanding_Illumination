@@ -8,6 +8,10 @@ items 2-6; ANALYSIS ONLY; TRAIN ONLY). Grader env:
 Builds no bundle (variant maps exist only in memory), solves nothing, reads no val grade; writes only
 training/outputs/region_failure/.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import importlib.util
@@ -24,9 +28,9 @@ from training import common as CM  # noqa: E402
 import region_failure as RF  # noqa: E402
 
 PROJ = RF.PROJ
-SW = PROJ / "codebase-sobel" / "edge_pipeline" / "outputs" / "region_sweep"
-C3 = PROJ / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
-LINK = PROJ / "codebase-linking" / "edge_pipeline"
+SW = PP.legacy("codebase-sobel") / "edge_pipeline" / "outputs" / "region_sweep"
+C3 = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
+LINK = PP.REPO / "edge_pipeline"
 DESCR = LINK / "outputs" / "region_linking2" / "branchA" / "descr" / "map"
 OUT = RF.OUT
 DCHI = (0.04, 0.06, 0.08, 0.10)

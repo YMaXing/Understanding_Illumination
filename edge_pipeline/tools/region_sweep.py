@@ -11,6 +11,10 @@ tools/e2e_optimum.py.
 Per cone: ROOT/phi<P>/<stem>/ in e2e_optimum.paths' layout. images, isd, det, probe and geom link to the canonical
 configuration-3 cache (read-only); export and regions are per-cone shared folders. Nothing outside ROOT is written.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -31,8 +35,8 @@ sys.path.insert(0, str(EDGE))
 sys.path.insert(0, str(HERE.parent))
 from edge_pipeline import sources as SRC  # noqa: E402
 
-CANON = CODEBASE.parent / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
-MAIN_OUT = CODEBASE.parent / "codebase" / "edge_pipeline" / "outputs"
+CANON = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
+MAIN_OUT = PP.legacy("codebase") / "edge_pipeline" / "outputs"
 ROOT = SRC.OUT / "region_sweep"
 IE = CODEBASE / "illumination_edge"
 CONFIGS = IE / "detector_configs"

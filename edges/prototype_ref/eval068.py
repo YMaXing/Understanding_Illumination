@@ -1,5 +1,5 @@
 import numpy as np, sys
-sys.path.insert(0, "/home/claude/proto")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from PIL import Image
 from scipy import ndimage as ndi
 from proto import load

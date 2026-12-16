@@ -11,6 +11,10 @@ Per lift-only run and image: Δ = max over channels of |log L(run) − log L(bas
   - for anchored regions: linked (≥ 1 kept pair) or not, and at its floor (c_g within 1e-3 of ĉ_g in every channel).
 Shares are of the blow-up pixels; beside them, the same categories' shares of all pixels.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -25,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from training import common as CM  # noqa: E402
 from training.pd_link import clique_pairs  # noqa: E402
 
-PS = CM.CODEBASE.parent / "pipeline_study"
+PS = PP.root("pipeline_study")
 RUNS = PS / "runs"
 LIFT = [f"{b}.sl_{t}_lift_l{l}" for t, b in (("v2f", "d_soft_conf.g_none.r_frozen"), ("v2b", "d_soft_conf.g_none.r_cand"))
         for l in ("3e-4", "1e-3", "1e-2")]

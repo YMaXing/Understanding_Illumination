@@ -19,6 +19,10 @@ The bundle is the base bundle with group_ids and w replaced and the key lam adde
 the content hash is recomputed (bundle_reader.content_hash). Images without a rigid instance get no bundle (they reuse
 c_fuse_q02_step's solves).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import datetime as dt
@@ -36,16 +40,16 @@ import pipeline_eval as PE  # noqa: E402
 CM = PE.CM
 P = PE.PROJECT
 SHARED = PE.SHARED
-RA = P / "codebase-report" / "illumination_edge" / "report_assets"
+RA = PP.REPO / "illumination_edge" / "report_assets"
 PINS = {"objmask_jobs.py": "725a9b14797b27d1", "objmask_segments.py": "7d933c8c419ea635", "mt_common.py": "3585fa02d4283f83"}
 BASE = "c_fuse_q02_step.g_none.r_frozen"
 ARM = "c_fuse_q02_step_objmask.g_none.r_frozen"
 RIGID = ("car", "truck", "van", "trash can", "fire hydrant", "bench")
 T, SHIFT, BAND, LAM_IN = 0.5, 0, 6, 0.5
 MASK_TRAIN = SHARED / "objmask" / "masks" / "sam3"
-MASK_VAL = P / "report_assets" / "review" / "material_term" / "objmask" / "masks" / "sam3"
+MASK_VAL = PP.root("report_assets") / "review" / "material_term" / "objmask" / "masks" / "sam3"
 VAL19_SHA = CM.CODEBASE / "training" / "pipeline_study_sha" / "objmask_val19.sha256"
-CANON_CFG3 = P / "codebase" / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
+CANON_CFG3 = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
 
 
 def sha(p):
@@ -221,7 +225,7 @@ def cmd_cfg3cmp(a):
     """Information: the port on configuration 3's canonical bundle with 2b49f74's nine-prompt split (094 instance 2
     excluded, as committed) against the committed matoff w6 and split regions."""
     OJ, SG = committed()
-    W = P / "report_assets" / "review" / "material_term" / "objmask"
+    W = PP.root("report_assets") / "review" / "material_term" / "objmask"
     plan = json.loads((W / "combo_full" / "work" / "plan.json").read_text())
     out = {}
     for s, p in plan.items():

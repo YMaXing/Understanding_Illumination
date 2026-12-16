@@ -15,6 +15,10 @@ Numbers: the rank file's S must equal results.json's; with --expect (JSON {run: 
 entry) every listed S is checked too. Output names end in _<tag>img (default: the train scope's image count), so a
 later 60-image version sits beside the 12-image one.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import argparse
 import json
 from pathlib import Path
@@ -27,7 +31,7 @@ from slides_common import draw_three, rank_marks, val
 GEOMS = [("none", "none"), ("depth", "depth"), ("depthfold", "depth\n+ folds"), ("full", "full")]
 REGIONS = [("frozen", "frozen"), ("cand", "α rule +\ndepth"), ("candlink", "+ tier-2\nlinking")]
 SERIES_COL = {"first": ARMS["sconf"]["color"], "mix": "#00573F"}
-RUNS = PROJECT / "pipeline_study" / "runs"
+RUNS = PP.root("pipeline_study") / "runs"
 # numbers quoted in the Stage 3 results entry (pipeline-study f494de3), checked when that evaluation is read
 ENTRY3 = {"stage3": dict(
     S={"d_soft_conf.g_none.r_frozen": 27.31, "d_soft_conf.g_depth.r_frozen": 27.39, "d_soft_conf.g_none.r_frozen.l_mix": 28.05,

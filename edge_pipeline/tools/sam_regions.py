@@ -5,6 +5,10 @@ count, and the registered gate.
 
     edge_pipeline/run.sh tools/sam_regions.py step0
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import csv
 import hashlib
@@ -21,9 +25,9 @@ from edge_pipeline.hashing import file_sha256  # noqa: E402
 HEADER = "CONFIGURATION, NOT ORACLE: a method candidate on configuration 3; grader pairs and labels only evaluate and gate it."
 OUT = SRC.OUT / "sam_regions"
 DUMP = OUT / "dump"
-CACHED = SRC.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8j" / "sam_bplus" / "masks"
+CACHED = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8j" / "sam_bplus" / "masks"
 LABELS = SRC.ROOT / "data" / "labels" / "contours_8j_labels_yueren_2026-11-30.csv"
-CLUT = SRC.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8o" / "labelled_scores.csv"
+CLUT = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8o" / "labelled_scores.csv"
 ROWS = SRC.CODEBASE / "training" / "outputs" / "oracle_headroom" / "rows" / "frozen.json"
 SMOKE = ("baskar_akilan_047", "acharya_mrudula_076", "taiwei_cui_097")
 FLOORS = (0.005, 0.001)

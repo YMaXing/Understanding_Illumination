@@ -10,6 +10,10 @@ Scope images checked against split100.json @ annotations-v1.1.
 
     env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python scripts/report_figures/fig08_cue_fusion.py
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import re
@@ -24,7 +28,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 STEM = "fig08_cue_fusion"
-EV = FS.PROJECT / "pipeline_study" / "eval" / "cfuse"
+EV = PP.root("pipeline_study") / "eval" / "cfuse"
 PIN, DEC = "d05f4ac", "illumination_edge/DECISIONS.md"
 ENTRY = "471aaf2 (cue fusion solved results)"
 INPUTS = [

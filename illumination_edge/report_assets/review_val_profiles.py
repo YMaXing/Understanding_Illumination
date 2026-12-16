@@ -1,6 +1,6 @@
 """Profiles along each pair for the val crop sheets (metrics env; the evaluator, read-only):
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <this file> adke_neel_074 acharya_mrudula_039
 
 Val images only (refused otherwise). Grades the three Stage 6 val solves of the named images with
@@ -8,23 +8,27 @@ Grader.grade(..., profiles=True) and keeps, per pair and arm, the evaluator's ow
 p_L (core/profiles.py profile_R) with the sample positions t. Gate: E and H equal review/val_pairs/pairs_full.json
 (the full val re-grade, itself equal to Stage 6's rows.json). Writes review/val_pairs/profiles_<stem>.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import json
 import math
 import sys
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parents[3]
-assert (PROJECT / "pipeline_study").is_dir(), PROJECT
-CP = PROJECT / "codebase-pipeline"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+assert (PP.root("pipeline_study")).is_dir(), PROJECT
+CP = PP.REPO
 sys.path.insert(0, str(CP))
 sys.path.insert(0, str(CP / "training" / "tools"))
 import numpy as np  # noqa: E402
 import phase7l as P7  # noqa: E402
 import pipeline_eval as PE  # noqa: E402
 
-PS = PROJECT / "pipeline_study"
-OUT = PROJECT / "report_assets" / "review" / "val_pairs"
-CFG3_DIR = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
+PS = PP.root("pipeline_study")
+OUT = PP.root("report_assets") / "review" / "val_pairs"
+CFG3_DIR = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
 RUNS = {"cfg3": ("cfg3.batch20k", None), "d": ("final.d_long", "d_soft_conf.g_none.r_frozen"), "c": ("info.c_long", "c_disc_conf.g_none.r_frozen")}
 
 

@@ -24,6 +24,10 @@ Order (env in brackets; run from the codebase-pipeline root):
     depth     [metrics]   edge_pipeline/run.sh ../illumination_edge/test20_frontend.py depth
     bundles   [metrics]   edge_pipeline/run.sh ../illumination_edge/test20_frontend.py bundles   # build + ready (test20)
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -38,11 +42,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent            # illumination_edge/
 CB = HERE.parent
-P = CB.parent
+P = PP.root("project")  # project folder (project_paths.py)
 EDGE = CB / "edge_pipeline"
-CANON = P / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
-VAL_SET = P / "codebase" / "image_data" / "val_set"
-SHARED = P / "pipeline_study"
+CANON = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
+VAL_SET = PP.legacy("codebase") / "image_data" / "val_set"
+SHARED = PP.root("pipeline_study")
 # Validation mode (train/val image only, no token): TEST20_VALIDATE_STEM names it and TEST20_ROOT a scratch root; every
 # step then runs on that image and its outputs are compared with the stored files of the 80 (cmd validate).
 VALIDATE = os.environ.get("TEST20_VALIDATE_STEM") or None
@@ -309,7 +313,7 @@ def cmd_weights(a):
         man = TW / arm / "manifest.json"
         h = WE.write_manifest(WE.load_weight_config(PW.CFG_DIR / f"{arm}.json", require_pinned=False), ent, man)
         src = json.loads((PW.CFG_DIR / f"{arm}.json").read_text())
-        src["reference"] = dict(manifest=str(man.relative_to(CB)) if man.is_relative_to(CB) else str(man), manifest_sha256=h,
+        src["reference"] = dict(manifest=str(man.relative_to(CB)) if man.is_relative_to(CB) else PP.portable(man), manifest_sha256=h,
                                 note="test20 manifest (DECISIONS 2026-12-13, test front end); params identical to the registered configuration")
         (TCFG / "weights").mkdir(parents=True, exist_ok=True)
         (TCFG / "weights" / f"{arm}.json").write_text(json.dumps(src, indent=1) + "\n")
@@ -360,7 +364,7 @@ def cmd_cone(a):
     man = TCONE / "masks_sha256.txt"
     man.write_text("".join(f"{sha(d / f'{s}.npz')}  ./phi1.5_h1.0/{s}.npz\n" for s in sorted(st)))
     src = json.loads((HERE / "detector_configs" / "cone_phi1.5.json").read_text())
-    src["reference"] = dict(src["reference"], masks_dir=str(d), manifest=str(man), manifest_sha256=sha(man),
+    src["reference"] = dict(src["reference"], masks_dir=PP.portable(d), manifest=PP.portable(man), manifest_sha256=sha(man),
                             note="test20 cone masks (DECISIONS 2026-12-13, test front end); id and params identical")
     (TCFG / "detector_configs").mkdir(parents=True, exist_ok=True)
     (TCFG / "detector_configs" / "cone_phi1.5.json").write_text(json.dumps(src, indent=1) + "\n")
@@ -496,7 +500,7 @@ def cmd_validate(a):
         out[f"R_{arm}"] = dict(max_abs=float(np.max(np.abs(R1 - R0))), equal=bool(np.array_equal(R1, R0)))
     if a80 < AC:
         out["cone_phi1.5"] = eq(TCONE / "masks" / "phi1.5_h1.0" / f"{s}.npz",
-                                P / "codebase-sobel" / "illumination_edge" / "outputs" / "cone_sweep" / "masks" / "phi1.5_h1.0" / f"{s}.npz")
+                                PP.legacy("codebase-sobel") / "illumination_edge" / "outputs" / "cone_sweep" / "masks" / "phi1.5_h1.0" / f"{s}.npz")
     phi = "phi1.5" if a80 < AC else "phi3.43"
     f1 = TSWEEP / phi / s / "bundle_depth_default" / f"{s}.npz"
     f0 = EDGE / "outputs" / "region_sweep" / phi / s / "bundle_depth_default" / f"{s}.npz"

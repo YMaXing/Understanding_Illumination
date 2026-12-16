@@ -11,6 +11,10 @@ points regions_v5.CSCORES at its oracle cache in the build process only (Part L2
     edge_pipeline/run.sh tools/oracle_headroom.py masks
     edge_pipeline/run.sh tools/oracle_headroom.py relax --stems S1 S2 S3   # relaxation-decision w (smoke only)
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import os
 
@@ -36,7 +40,7 @@ from edge_pipeline.hashing import array_sha256, file_sha256  # noqa: E402
 OUT = SRC.OUT / "oracle_headroom"
 LABELS = SRC.ROOT / "data" / "labels" / "contours_8j_labels_yueren_2026-11-30.csv"
 LABELS_SHA = "58fb7298cc67d36deccef8fe7a8944a0a76a6394f2d31dbacd9c9b50ec2dae03"
-CLUT = SRC.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8o" / "labelled_scores.csv"
+CLUT = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8o" / "labelled_scores.csv"
 CLUT_SHA = "fe26af35826bb9a8ab07b1776fe62064c738cc803364160284ac2e92c02f7df3"
 CS = SRC.OUT / "phase8f" / "cscores"
 C3NAME = "illum_only_regions_v3_soft_b4_g0.5"

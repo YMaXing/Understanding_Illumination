@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 def guard_out(out):
     from training import common as CM
-    ps = (CM.CODEBASE.parent / "pipeline_study").resolve()
+    ps = (PP.root("pipeline_study")).resolve()
     o = Path(out).resolve()
     if o == ps or ps in o.parents:
         raise SystemExit(f"{o}: refused (nothing is written under {ps})")

@@ -293,3 +293,6 @@ desktop.ini
 .idea/
 *.swp
 *~
+
+# Local data-root configuration (project_paths.py; copy paths.example.json)
+/paths.local.json

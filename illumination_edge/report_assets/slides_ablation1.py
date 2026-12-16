@@ -10,6 +10,10 @@ Reads only the evaluation session's outputs (results.json, tables.md). Writes, l
   slides/AB1_scopes_dS_<tag>img.png   ΔS vs configuration 3 per scope, the 42 against the 38, same arms
 (+ report/ versions at 300 dpi, sources/slides_ablation1_<tag>.json)
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import argparse
 import json
 import re
@@ -84,7 +88,7 @@ def find_controlled(res, tables_md):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--eval", type=Path, default=PROJECT / "pipeline_study" / "eval" / "stage1")
+    ap.add_argument("--eval", type=Path, default=PP.root("pipeline_study") / "eval" / "stage1")
     ap.add_argument("--tag", default=None, help="image count label (default: the train scope's image count)")
     ap.add_argument("--scope", default="train")
     a = ap.parse_args()

@@ -9,6 +9,10 @@ the survival reason (S1-internal / no SAM separation / gated through / separated
 bundle's S1 units, group_ids and a replay of its merge log, plus the context columns that live on the edge side
 (objects, sub-floor flag, clutter bin, glossy, set, depth step). Writes outputs/sam_regions/severe_lg/pairs.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -27,7 +31,7 @@ HEADER = "ANALYSIS of existing train solves (grader pairs used to select and des
 OUT = SRC.OUT / "sam_regions" / "severe_lg"
 BUN = SRC.OUT / "sam_regions" / "bundles" / "lg_tJ"
 ROWS = SRC.CODEBASE / "training" / "outputs" / "oracle_headroom" / "rows"
-PREP = SRC.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs"
+PREP = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs"
 R8G = PREP / "phase8g" / "records"
 F8O = PREP / "phase8o" / "features"
 RES8O = PREP / "phase8o" / "results.json"

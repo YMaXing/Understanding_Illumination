@@ -12,6 +12,10 @@ Gate: Phase 8e's per-image checks (reader_ok, env_hash_is_lock, groups_in_reader
 illum_only_regions_v1, meta_ok, prov_ok), plus the config hash, every per-image content hash and the sorted-hash SHA-256
 equal to the prep manifest outputs/phase8e/bundles_A.json (read-only). Summary: outputs/phase7m/bundles_A_d1.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import os
 
@@ -37,7 +41,7 @@ OUT = SRC.OUT / "phase7m"
 BDIR = OUT / "bundles" / NAME
 CREATED = "2026-11-28T00:00:00"                       # tools/phase8e.py CREATED at ac81462
 REF = SRC.OUT / "bundles" / "illum_only_regions_v1"
-MANIFEST = SRC.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8e" / "bundles_A.json"
+MANIFEST = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8e" / "bundles_A.json"
 ALLOWED_META = {"content_hash", "groups", "region", "provenance", "created"}
 
 

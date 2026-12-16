@@ -5,6 +5,10 @@ annotations of screen12 only. log_chromaticity env:
 
     illumination_edge/run.sh ../training/tools/estep_relax.py
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import json
 import multiprocessing
@@ -18,7 +22,7 @@ CB = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(CB / "illumination_edge"))
 import pipeline_weights as PW  # noqa: E402
 
-OUT = CB.parent / "pipeline_study" / "eval" / "estep"
+OUT = PP.root("pipeline_study") / "eval" / "estep"
 ARMS = ["e_sobel_cont", "e_step_r03_k08", "e_step_r03_k16", "e_step_r05_k08", "e_step_r05_k16"]
 SETS = CB / "edge_pipeline" / "configs" / "pipeline_study" / "imagesets.json"
 

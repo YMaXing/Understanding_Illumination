@@ -7,6 +7,10 @@ val without 084 / val at the primary p, delta m false relaxation against the can
 continuous refit on its bundle weight (w_min per pair from pair_segments.py; relaxation 1 - w_min), which replaces the
 pair-run fit in calibration.json if the two differ by more than 0.01. Nothing is adopted.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import subprocess
@@ -111,7 +115,7 @@ replace = abs(pp_bun - pp_pair) > 0.01
 res["sobel_bundle_rule"] = dict(p_pair_run=pp_pair, p_bundle=pp_bun, diff=pp_bun - pp_pair, bundle_replaces=replace)
 
 # ---- calibration.json for Stage 5
-head = subprocess.run(["git", "-C", str(PROJECT / "codebase-report"), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+head = subprocess.run(["git", "-C", str(PP.REPO), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
 cal = {
     "what": "weight-shaping exponent p, w' = w^p applied to the arm's illumination weight; prepared for Stage 5, nothing adopted",
     "registration": "report-assets 5c6eb69 (Calibration prep) and 5507635 (amendment 1: train target ruling, Sobel bundle refit)",
@@ -142,7 +146,7 @@ for arm, aid, name in ARMS[:3]:
         e["pair_run_fit_information"] = {"p": fp["primary_train_recall"]["p"], "secondary_unused_p": fp["secondary_quoted_0.966"]["p"]}
         e["bundle_vs_pair_run"] = res["sobel_bundle_rule"]
     cal["arms"][aid] = e
-calp = PROJECT / "pipeline_study" / "manifests" / "calibration.json"
+calp = PP.root("pipeline_study") / "manifests" / "calibration.json"
 calp.write_text(json.dumps(cal, indent=1) + "\n")
 cal_sha = hashlib.sha256(calp.read_bytes()).hexdigest()
 res["calibration_json"] = dict(path=str(calp), sha256=cal_sha)

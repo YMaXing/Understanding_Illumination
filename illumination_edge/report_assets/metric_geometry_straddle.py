@@ -1,7 +1,7 @@
 """Straddle sensitivity of the registered val comparison (read-only; information only; no change to METRICS.md or any
 registered number). Metrics env:
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <abs path of this file>
 
 Inputs: review/metric_geometry/followup4/straddle.csv (straddle flags at f 0.3 / 0.5 / 0.7), review/val_pairs/
@@ -17,6 +17,10 @@ Then, for each f: pairs with straddle 'yes' at f are removed from every arm (und
 (1) eligible failing i / m pairs with a straddling patch per arm, (2) S, ER_i, ER_m beside the registered values,
 (3) d - cfg3 and c - cfg3 on S with and without them. Writes review/metric_geometry/straddle_sensitivity/.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import hashlib
 import json
@@ -24,18 +28,18 @@ import math
 import sys
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parents[3]
-assert (PROJECT / "pipeline_study").is_dir(), PROJECT
-CP = PROJECT / "codebase-pipeline"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+assert (PP.root("pipeline_study")).is_dir(), PROJECT
+CP = PP.REPO
 sys.path.insert(0, str(CP))
 sys.path.insert(0, str(CP / "training" / "tools"))
 import numpy as np  # noqa: E402
 import pipeline_eval as PE  # noqa: E402
 
-MGD = PROJECT / "report_assets" / "review" / "metric_geometry"
+MGD = PP.root("report_assets") / "review" / "metric_geometry"
 STRADDLE = MGD / "followup4" / "straddle.csv"
-PAIRS = PROJECT / "report_assets" / "review" / "val_pairs" / "pairs_full.json"
-RES6 = PROJECT / "pipeline_study" / "eval" / "stage6" / "results.json"
+PAIRS = PP.root("report_assets") / "review" / "val_pairs" / "pairs_full.json"
+RES6 = PP.root("pipeline_study") / "eval" / "stage6" / "results.json"
 OUT = MGD / "straddle_sensitivity"
 ARMS = {"cfg3": "cfg3.batch20k", "d": "final.d_long", "c": "info.c_long"}
 REF = "cfg3"

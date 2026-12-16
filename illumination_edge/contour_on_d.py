@@ -10,6 +10,10 @@ the registered shaping. Readouts against d alone: caught m, lost i, net, AUC, ma
 Task 2: d-relaxed k = 7 centres linked into curves (contour_vote, omega 40 g 0 + omega 20 g 11; >= 10 centres), crossings
 with B = candidate m1 | frozen region boundary (transverse, two-sided), pair sizing within 3 px / 50 px.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -37,8 +41,8 @@ for p in (EP, EP / "tools"):
 import pipeline_bundles as PB  # noqa: E402
 from edge_pipeline import weight_export as WE  # noqa: E402
 
-PROJECT = C.CODEBASE.parent
-CONTOUR = PROJECT / "codebase-contour"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+CONTOUR = PP.legacy("codebase-contour")
 _spec = importlib.util.spec_from_file_location("contour_vote", C.CODEBASE / "edges" / "contour_vote.py")  # = b95ffba
 CV = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(CV)

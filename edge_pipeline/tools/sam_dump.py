@@ -2,7 +2,7 @@
 """SAM object regions (METRICS.md "SAM object regions"): re-dump of the Phase 8j base-plus masks with every kept mask
 saved. Runs in the prep worktree's isolated segmentation env (read only); writes edge_pipeline/outputs/sam_regions/dump/.
 
-    ../codebase-prep-8a/segmodel/.venv/bin/python edge_pipeline/tools/sam_dump.py JOBS.json MODEL_DIR cpu THREADS
+    segmodel/.venv/bin/python edge_pipeline/tools/sam_dump.py JOBS.json MODEL_DIR cpu THREADS
 
 run() is tools/phase8i_sam.py's run (prep-8a), line for line, except that it also returns the kept masks (packed bits,
 in painting order: largest area first), their areas, predicted IoU and stability. The painted label map is computed

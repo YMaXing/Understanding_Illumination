@@ -17,6 +17,10 @@ The contour products are contour_run.py's own functions (codebase-contour d48375
 dependency byte-identical to codebase-pipeline's), with OUT redirected: dense_one, contours_one, and mask C of setting
 C_w40_g0_v0.3_L10 from the votes exactly as submask_one builds it (C only: c_fuse reads only C).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import importlib.util
@@ -33,11 +37,11 @@ sys.path.insert(0, str(HERE))
 import test20_frontend as TF  # noqa: E402  (roots, token, validation mode)
 
 P, CB, EDGE = TF.P, TF.CB, TF.EDGE
-CONTOUR_RUN = P / "codebase-contour" / "illumination_edge" / "contour_run.py"
+CONTOUR_RUN = PP.REPO / "illumination_edge" / "contour_run.py"
 CONTOUR_RUN_SHA = "d483757b049d1dba"
 SETTING_C = "C_w40_g0_v0.3_L10"
 TCC = TF.TEST / "ceiling_contour"
-TSAM = P / "pipeline_study" / "test20_sam"
+TSAM = PP.root("pipeline_study") / "test20_sam"
 
 
 def _cr():
@@ -221,7 +225,7 @@ def cmd_validate(a):
     if not TF.VALIDATE:
         raise SystemExit("validate needs TEST20_VALIDATE_STEM and TEST20_ROOT")
     s = TF.VALIDATE
-    ref = P / "codebase-contour" / "illumination_edge" / "outputs" / "ceiling_contour"
+    ref = PP.legacy("codebase-contour") / "illumination_edge" / "outputs" / "ceiling_contour"
     same = lambda x, y: x.dtype == y.dtype and np.array_equal(x, y, equal_nan=bool(np.issubdtype(x.dtype, np.floating)))
     out = {}
     z1, z0 = np.load(TCC / "dense" / f"{s}.npz"), np.load(ref / "dense" / f"{s}.npz")

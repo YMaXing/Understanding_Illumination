@@ -18,5 +18,5 @@ dataset:
 
 # Optional: browser tests (annotate/selftest.py) on WSL2 + Windows Chrome.
 # tools:
-#   chrome: /mnt/c/Program Files/Google/Chrome/Application/chrome.exe
-#   powershell: /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+#   chrome: <path to chrome.exe as seen from WSL>
+#   powershell: <path to powershell.exe as seen from WSL>

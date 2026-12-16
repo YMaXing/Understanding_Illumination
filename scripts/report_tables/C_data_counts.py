@@ -10,12 +10,16 @@ filters that can be applied from the annotation alone; the grader's low_snr / in
 need descriptors and are not applied).
 Run: env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python C_data_counts.py
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import subprocess
 from collections import defaultdict
 
-REPO = "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase"
+REPO = PP.legacy("codebase")
 TAG = "annotations-v1.1"
 SKIP = "taiwei_cui_084"
 

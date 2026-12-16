@@ -22,6 +22,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import common as C
 import cone_sweep as CS
 import m_confusion as MC
@@ -214,7 +218,7 @@ def masks(workers):
         tex, t = BASES[b]
         params = dict(alpha=0.06, tex=tex, subtract=dict(kind="isotropic", tol=t, ring_guard=g, ring=[2, t]))
         cfg = dict(id=f"shadow_guard_{cid}", params=params, base_manifest_sha256=MV_MAN_SHA, colour_model_sha256_prefix=SL_SHA,
-                   reference=dict(kind="registered guard masks (illum)", masks_dir=str(OUT / "masks" / cid), manifest=str(man), manifest_sha256=msha))
+                   reference=dict(kind="registered guard masks (illum)", masks_dir=PP.portable(OUT / "masks" / cid), manifest=PP.portable(man), manifest_sha256=msha))
         (CFG_DIR / f"{cid}.json").write_text(json.dumps(cfg, indent=1) + "\n")
     (OUT / "mask_stats.json").write_text(json.dumps({s: st for s, _, st in res}, indent=1))
     print(f"gates ok on {len(res)} (frozen illum, base masks, none = base, distances); manifest {msha}; {len(cfg_ids())} configurations")

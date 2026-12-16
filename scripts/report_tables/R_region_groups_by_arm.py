@@ -13,15 +13,19 @@ The reflection session's own rates use configuration 3's 40k e2e solves; the csv
 as 'configuration 3 (40k, csv)' to reproduce its published numbers (0 of 49 / 57.0 %; 2 of 127 / 46.5 %).
 Scope: all 42 images (train + val, 084 included), as the reflection follow-up's pooled table. Rates only; no CI.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import hashlib
 import json
 from collections import defaultdict
 from pathlib import Path
 
-PROJ = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project")
-EV = PROJ / "pipeline_study" / "eval"
-CSV = PROJ / "codebase-reflection" / "training" / "outputs" / "reflection_sizing" / "followups" / "longrange_d_pairs.csv"
+PROJ = PP.root("project")
+EV = PP.root("pipeline_study") / "eval"
+CSV = PP.legacy("codebase-reflection") / "training" / "outputs" / "reflection_sizing" / "followups" / "longrange_d_pairs.csv"
 
 
 def sha(p):

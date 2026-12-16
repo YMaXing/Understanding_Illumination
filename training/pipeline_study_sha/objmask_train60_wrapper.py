@@ -11,6 +11,10 @@ HF offline, so facebook/sam3 loads from the cache at revision 3c879f39 (refs/mai
 
     env -u PYTHONPATH HF_HUB_OFFLINE=1 ~/.venvs/objmask/bin/python <this file>
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import importlib.util
 import json
@@ -19,13 +23,13 @@ import sys
 import time
 from pathlib import Path
 
-P = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project")
-RA = P / "codebase-report" / "illumination_edge" / "report_assets"
-READY = P / "pipeline_study" / "ready" / "objmask_masks.json"
+P = PP.root("project")
+RA = PP.REPO / "illumination_edge" / "report_assets"
+READY = PP.root("pipeline_study") / "ready" / "objmask_masks.json"
 H_READY = "99c90f39edcf55a13ababdc7220140d4b5d8b92401fc2f4b4de614b659d2a209"
 REV = "3c879f39826c281e95690f02c7821c4de09afae7"
-OD = P / "pipeline_study" / "objmask" / "masks" / "sam3"
-CANON = P / "codebase" / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
+OD = PP.root("pipeline_study") / "objmask" / "masks" / "sam3"
+CANON = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "e2e_cfg3"
 SHA_PREFIX = "304931598879477c"
 
 

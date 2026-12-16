@@ -14,6 +14,10 @@ Gates:
     (shadow_guards.block against the candidate, ceiling_run.unrelaxed_thin, per ceiling_run.scopes), equals its stored
     results_sub.json for C_w40_g0_v0.3_L10 exactly (values and CIs), and the spot calls match.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -40,8 +44,8 @@ ARM = "f_cand_ceiling"
 SID = "C_w40_g0_v0.3_L10"
 CFG = PW.CFG_DIR / f"{ARM}.json"
 OUT = PW.OUTW / ARM
-PROJECT = C.CODEBASE.parent
-STORED = PROJECT / "codebase-contour" / "illumination_edge" / "outputs" / "ceiling_contour" / "results_sub.json"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+STORED = PP.legacy("codebase-contour") / "illumination_edge" / "outputs" / "ceiling_contour" / "results_sub.json"
 STORED_SHA = "6a6b9df06b26c2717ee0"            # prefix pinned in the research session's results entry (b95ffba)
 
 

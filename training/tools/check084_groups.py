@@ -13,6 +13,10 @@ the segments of the upper line, the lower band and the wall cast shadow, in the 
 share of the step left in R per group, for the network (step 14,000) and the per-image optimum.
 Writes outputs/check084/ (check.json, pairs_upper.csv, segments.csv).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import csv
 import json
@@ -32,7 +36,7 @@ TS = 0.30
 ARM = "illum_only_regions_v1"
 OUT = CM.OUT / "check084"
 ANN = CM.CODEBASE / "metrics" / "annotations" / f"{STEM}.json"
-DIAG = CM.CODEBASE.parent / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8n" / "diag084" / "pairs.csv"
+DIAG = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8n" / "diag084" / "pairs.csv"
 
 # ---- copied verbatim from prep-8n edge_pipeline/tools/phase8n_084.py (group rule and rail mask)
 GROUPS = ("upper rail line", "lower rail band", "wall cast shadow", "steps")

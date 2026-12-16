@@ -34,6 +34,10 @@ image_sha256.
 
     env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python scripts/report_figures/fig02_pair_types.py
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import json
 import math
 import sys
@@ -60,7 +64,7 @@ FX = [pe.withStroke(linewidth=1.5, foreground="black")]
 
 
 def dataset_image(stem):
-    return [C.PROJECT / "codebase" / "image_data" / "val_set" / f"{stem}.tif"]
+    return [PP.legacy("codebase") / "image_data" / "val_set" / f"{stem}.tif"]
 
 
 def span_of(p):

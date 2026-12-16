@@ -22,6 +22,10 @@ ratio_R ≤ ratio_G ≤ ratio_B, since skylight is bluer than sunlight), and the
 compared with the stairs and the other 19 images.
 Writes <Project>/report_assets/review/isd084/ (README.md, numbers.json, pairs.csv).
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import hashlib
 import json
@@ -33,8 +37,8 @@ import numpy as np
 
 from ra_common import OUT, PROJECT, Part
 
-PS = PROJECT / "pipeline_study"
-CFG3_DIR = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
+PS = PP.root("pipeline_study")
+CFG3_DIR = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
 DEST = OUT / "review" / "isd084"
 STEM = "taiwei_cui_084"
 SAT, NEAR = 65000, 64224
@@ -105,7 +109,7 @@ def main():
     assert len(val) == 20 and STEM in val
     recs, gate_max, ped = [], 0.0, {}
     for stem in val:
-        ann = json.loads(subprocess.run(["git", "-C", str(PROJECT / "codebase"), "show", f"annotations-v1.1:metrics/annotations/{stem}.json"],
+        ann = json.loads(subprocess.run(["git", "-C", str(PP.legacy("codebase")), "show", f"annotations-v1.1:metrics/annotations/{stem}.json"],
                                         check=True, capture_output=True, text=True).stdout)
         assert ann["split"] == "val", stem
         img_path = Path(json.loads((PS / "runs" / "d_soft_conf.g_none.r_frozen" / stem / f"{stem}_optimum.json").read_text())["inputs"]["image"])

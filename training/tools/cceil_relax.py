@@ -5,6 +5,10 @@ come from weights/export_pairs.json). Reads annotations: train / val only, never
 
     illumination_edge/run.sh ../training/tools/cceil_relax.py
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import json
 import multiprocessing
@@ -18,7 +22,7 @@ CB = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(CB / "illumination_edge"))
 import pipeline_weights as PW  # noqa: E402
 
-OUT = CB.parent / "pipeline_study" / "eval" / "cceil"
+OUT = PP.root("pipeline_study") / "eval" / "cceil"
 ARMS = ["c_ceil", "c_lvl"]          # --arms / --out override (c_fuse: eval/cfuse)
 
 
@@ -48,7 +52,7 @@ def main():
     if a.arms:
         ARMS[:] = a.arms
     if a.out:
-        OUT = CB.parent / "pipeline_study" / "eval" / a.out
+        OUT = PP.root("pipeline_study") / "eval" / a.out
     st = PW.SG.SBR.split_map()
     stems = sorted(s for s, v in st.items() if v in ("train", "val"))
     with ProcessPoolExecutor(6, mp_context=multiprocessing.get_context("spawn")) as ex:

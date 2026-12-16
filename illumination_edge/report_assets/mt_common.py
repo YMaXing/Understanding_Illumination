@@ -6,6 +6,10 @@ the pipeline-study bundles and runs, and the review CSVs are only read. Every ne
 (val in metrics/splits/split100.json) before anything of it is opened.
 Pure numpy (+ cv2 lazily), so the edge_pipeline / metrics env and the torch env can both import it.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import csv
 import hashlib
 import json
@@ -13,12 +17,12 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT = Path(__file__).resolve().parents[3]          # <Project>/codebase-report/illumination_edge/report_assets/<this>
-assert (PROJECT / "pipeline_study").is_dir(), PROJECT
-CB = PROJECT / "codebase"                               # the training checkout: stored workdirs and the solver
-PS = PROJECT / "pipeline_study"
-OUT = PROJECT / "report_assets" / "review" / "material_term"
-REVIEW = PROJECT / "report_assets" / "review" / "val_pairs"
+PROJECT = PP.root("project")  # project folder (project_paths.py)
+assert (PP.root("pipeline_study")).is_dir(), PROJECT
+CB = PP.legacy("codebase")                               # the training checkout: stored workdirs and the solver
+PS = PP.root("pipeline_study")
+OUT = PP.root("report_assets") / "review" / "material_term"
+REVIEW = PP.root("report_assets") / "review" / "val_pairs"
 STAIRS = REVIEW / "amir_adnan_023_stairs"               # the earlier stairs diagnostic (read only)
 
 GLOSSY = ("amir_adnan_037", "acharya_mrudula_079", "baskar_akilan_004")

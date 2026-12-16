@@ -1,7 +1,7 @@
 """d - c on S with straddling pairs excluded (add-on to metric_geometry_straddle.py; information only; val; no change to
 METRICS.md or any registered number). Metrics env:
 
-    cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
+    cd <repo>/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
         uv run --offline --frozen --project ../metrics python <abs path of this file>
 
 Same inputs, exclusion rule and bootstrap as metric_geometry_straddle.py. The paired difference d - c on S comes from

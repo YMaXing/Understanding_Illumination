@@ -10,6 +10,10 @@ On the crop (arm d's model, Stage 1 constants, float64 iterates, uncompiled): λ
 and b the pin, its log L the reference), then each variant at λ, cap 20,000 with no early stop; every 1,000 iterations
 the relative gap and P/N are recorded, and at the end max |Δ log L| against λ = 0 and the anchor changes.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -25,10 +29,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from training import common as CM  # noqa: E402
 from training import pd_link as PL  # noqa: E402
 
-PS = CM.CODEBASE.parent / "pipeline_study"
+PS = PP.root("pipeline_study")
 BASE = "d_soft_conf.g_none.r_frozen"
 GPU_RUN = BASE + ".sl_v2f_lift_l1e-3"
-LINKS = CM.CODEBASE.parent / "codebase-reflection/training/outputs/region_failure/link_lists/v2_frozen_c0.10_a200_g0.7"
+LINKS = PP.legacy("codebase-reflection") / "training" / "outputs" / "region_failure" / "link_lists" / "v2_frozen_c0.10_a200_g0.7"
 Q, LAM, DELTA, ETA, S = 0.95, 1.0, 1e-4, 1e-6, 0.25
 G = 0.0374725623221707
 WIN, STRIDE = 96, 16

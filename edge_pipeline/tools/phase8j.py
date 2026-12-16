@@ -5,6 +5,10 @@ outputs/phase8j/.
     edge_pipeline/run_cpu.sh tools/phase8j.py band   [--workers 24]   # Part 3: per-node adaptive radius cache (label-free)
     edge_pipeline/run_cpu.sh tools/phase8j.py check7g                 # Part 3: w vs 7g's adaptive-band bundles (when they exist)
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import hashlib
@@ -679,7 +683,7 @@ def cmd_bundles4(a):
 
 
 # ---------------------------------------------------------------- Part 3 check against 7g (read-only)
-G7 = SRC.CODEBASE.parent / "codebase" / "edge_pipeline" / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_adaptive"
+G7 = PP.legacy("codebase") / "edge_pipeline" / "outputs" / "phase7g" / "bundles" / "illum_only_regions_v1_adaptive"
 
 
 def _check7g_one(job):
@@ -1173,7 +1177,7 @@ def cmd_part9(a):
 
 
 # ---------------------------------------------------------------- Part 11: 7g's fitted-band bundles (read-only)
-G7R = SRC.CODEBASE.parent / "codebase" / "edge_pipeline" / "outputs" / "phase7g"
+G7R = PP.legacy("codebase") / "edge_pipeline" / "outputs" / "phase7g"
 P8F_10 = SRC.OUT / "phase8f" / "bundles" / "B" / "illum_only_regions_v1_scorerelax_fpr0.1"
 P8I_BAND = SRC.OUT / "phase8i" / "bundles" / "illum_only_regions_v1_band2-4"
 

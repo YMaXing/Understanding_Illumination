@@ -16,6 +16,10 @@ a764f86f... and 5a0d3ff7...) and a_cfg3.g_none.r_frozen; each bundle .npz is che
 SHA-256, and the isd is checked identical across the three bundles.
 Output: report/derived/solver/B_solver_b2.{json,md} in the codebase-report worktree.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import hashlib
 import json
 import sys
@@ -23,10 +27,10 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT = Path("/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project")
-PS = PROJECT / "pipeline_study"
+PROJECT = PP.root("project")
+PS = PP.root("pipeline_study")
 EV = PS / "eval"
-OUTD = PROJECT / "codebase-report" / "report" / "derived" / "solver"
+OUTD = PP.REPO / "report" / "derived" / "solver"
 NORM_K2 = 10.0
 BUNDLES = {"d_soft_conf.g_none.r_frozen": "a764f86f", "c_disc_conf.g_none.r_frozen": "5a0d3ff7", "a_cfg3.g_none.r_frozen": None}
 

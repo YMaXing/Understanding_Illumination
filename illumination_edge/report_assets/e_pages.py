@@ -21,6 +21,10 @@ Pooled numbers: sources/e_page_summary.json (pipeline_eval's own bootstrap on th
 value). No test image or annotation is read: every annotation is checked to be of the page's split.
 Writes <Project>/report_assets/e_page/e_comparison_val.html and e_comparison_train_{1,2,3}of3.html.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 import argparse
 import hashlib
 import html
@@ -35,11 +39,11 @@ import e_page_arms as EA
 from ra_common import OUT, PROJECT, Part
 from val_page_cfuse import fmt_er, jpeg, magma_lut, overlay_svg, pts, sgn, tone
 
-PS = PROJECT / "pipeline_study"
+PS = PP.root("pipeline_study")
 EV = PS / "eval"
-CFG3_VAL = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
-SNAP_DIR = PROJECT / "codebase" / "training" / "outputs" / "phase7m" / "M" / "iters_cfg3" / "cap_20000"
-WEXP = PROJECT / "codebase-pipeline" / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "c_fuse_q02"
+CFG3_VAL = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "batch_cfg3"
+SNAP_DIR = PP.legacy("codebase") / "training" / "outputs" / "phase7m" / "M" / "iters_cfg3" / "cap_20000"
+WEXP = PP.legacy("codebase-pipeline") / "edge_pipeline" / "outputs" / "pipeline_study" / "weights" / "c_fuse_q02"
 G3 = np.ones(3) / np.sqrt(3)
 BAD = "taiwei_cui_084"
 DEST = OUT / "e_page"
@@ -77,7 +81,7 @@ def build(split, P, S, a):
     lut = magma_lut()
     blocks = []
     for stem in imgs:
-        ann = json.loads(subprocess.run(["git", "-C", str(PROJECT / "codebase"), "show", f"annotations-v1.1:metrics/annotations/{stem}.json"],
+        ann = json.loads(subprocess.run(["git", "-C", str(PP.legacy("codebase")), "show", f"annotations-v1.1:metrics/annotations/{stem}.json"],
                                         check=True, capture_output=True, text=True).stdout)
         assert ann["split"] == split, (stem, ann["split"])   # never a test image (or one of the other split)
         coords = {p["id"]: (p["type"], (p["A"]["x"], p["A"]["y"]), (p["B"]["x"], p["B"]["y"])) for p in ann["pairs"]}

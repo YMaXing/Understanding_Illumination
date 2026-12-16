@@ -6,6 +6,10 @@ Writes training/outputs/surface_picker/assets/: img_NN.png (the Phase 8i tone-ma
 2.1 label map encoded as RGB: id = R + 256 G), images.json. Also `finalize`: regenerate every mask from its selection
 and the SAM map, check it against the saved PNG, and write manifest.json.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import hashlib
 import json
@@ -19,8 +23,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from training import common as CM  # noqa: E402
 
-PROJ = CM.CODEBASE.parent
-P8I = PROJ / "codebase-prep-8a" / "edge_pipeline" / "outputs" / "phase8i" / "sam"
+PROJ = PP.root("project")  # project folder (project_paths.py)
+P8I = PP.legacy("codebase-prep-8a") / "edge_pipeline" / "outputs" / "phase8i" / "sam"
 OUT = CM.OUT / "surface_picker"
 
 

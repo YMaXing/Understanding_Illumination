@@ -15,6 +15,10 @@ Rule (R = the relaxation map before shaping; weight = configuration 3's shaping,
              So the confidence term (cap + veto) keeps suppressing edges whose colour change leaves the cone, and stops
              suppressing edges whose colour change stays inside it.
 """
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
 
 import argparse
 import json
@@ -110,7 +114,7 @@ def check(out):
     st = PB.split_table()
     train = sorted(s for s, r in st.items() if r["split"] == "train")
     exp = json.loads((PB.OUTW / "export_pairs.json").read_text())
-    strength = json.loads((C.CODEBASE.parent / "pipeline_study" / "eval" / "strength" / "results.json").read_text())
+    strength = json.loads((PP.root("pipeline_study") / "eval" / "strength" / "results.json").read_text())
     cat = {(q["image"], q["id"]) for q in strength["item2"]["pairs"] if q["source"] == "confidence suppression (inside the cone)"}
     rows, never_lower = [], True
     for s in train:
