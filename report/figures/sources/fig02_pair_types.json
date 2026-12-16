@@ -1,0 +1,585 @@
+{
+ "figure": "fig02_pair_types",
+ "script": "scripts/report_figures/fig02_pair_types.py",
+ "inputs": [
+  {
+   "path": "pipeline_study/eval/stage6/rows.json",
+   "sha256": "ad5f1244ab888099d93d7eb7f3ba170129a832a141b0cc9e2131855fe211a448",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (validation, val look 1) (prefix ad5f1244ab888099d93d)",
+   "ok": true,
+   "recorded_prefix": "ad5f1244ab888099d93d"
+  },
+  {
+   "path": "codebase/image_data/val_set/acharya_mrudula_039.tif",
+   "sha256": "2ef8aa12e92681611c00e31ff1a561f32f3866fe3459fcdf343f3b3994537a6a",
+   "record": "metrics/annotations/acharya_mrudula_039.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/eval/stage1_rerank60/rows.json",
+   "sha256": "b8c726ef5bd7e31b46d8d90b836bb041eb25b917d4e8aaab69e3b27586935275",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry febbf31 (weight re-rank, 60 train images) (prefix b8c726ef5bd7e31b46d8)",
+   "ok": true,
+   "recorded_prefix": "b8c726ef5bd7e31b46d8"
+  },
+  {
+   "path": "pipeline_study/eval/losscheck60/rows.json",
+   "sha256": "23ee889e5be2e4b5441c1e727eb36f02d89de72557366f32fc42a46650740837",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 6c0b387 (loss-term check, 60 train images) (prefix 23ee889e5be2e4b5441c)",
+   "ok": true,
+   "recorded_prefix": "23ee889e5be2e4b5441c"
+  },
+  {
+   "path": "codebase/image_data/val_set/acharya_mrudula_073.tif",
+   "sha256": "ff7997a6bb2cf18c43f41f1c43aa716789bfabdc6def78f587d8ae8a6c2d7970",
+   "record": "metrics/annotations/acharya_mrudula_073.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/acharya_mrudula_101.tif",
+   "sha256": "526bc5632ba1cf3b3211d0c525e7d35c21c1299ae1bcf2e53b746b6bca9f5ef8",
+   "record": "metrics/annotations/acharya_mrudula_101.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/acharya_mrudula_103.tif",
+   "sha256": "e02cd829c4075b6923db77bfbc1220e9ef4efa6122818d6037eaefef5c457998",
+   "record": "metrics/annotations/acharya_mrudula_103.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/acharya_mrudula_112.tif",
+   "sha256": "3176dcdfcbe7e14fda9a36aa92771943eb20d71c24d70efefacecb4081e40671",
+   "record": "metrics/annotations/acharya_mrudula_112.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/adke_neel_008.tif",
+   "sha256": "d5782c981809f8cc630946866d2ca0e9b2a72e00a82a5eadc2f4590a0d659599",
+   "record": "metrics/annotations/adke_neel_008.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/adke_neel_028.tif",
+   "sha256": "2788560d5e78ce02c978ad5773496c97fbf1475ba81bd89b0430aa126401b931",
+   "record": "metrics/annotations/adke_neel_028.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/adke_neel_042.tif",
+   "sha256": "ef9d2d0ceaaf5f5023a05343cba7432081808b529aad2286f8978bdf78d4318f",
+   "record": "metrics/annotations/adke_neel_042.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/adke_neel_054.tif",
+   "sha256": "af16611150fa5689849edffccb2355f12b229f9db0aa9502a7864f8ad72533f2",
+   "record": "metrics/annotations/adke_neel_054.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/adke_neel_094.tif",
+   "sha256": "d90f4fcbc4bf64c32ec9d93bd46c68c6812007b56e1b5585ff83b3a497afa63f",
+   "record": "metrics/annotations/adke_neel_094.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/adke_neel_096.tif",
+   "sha256": "927def7ab6304e559656ccc03a0120b2f2b08a67599513c3e93f800136b720d9",
+   "record": "metrics/annotations/adke_neel_096.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/adke_neel_097.tif",
+   "sha256": "5de7b37ba4f5b9313b67f20060b8f7456101b159d4f2a5fcb4a7b066b0ddc0d1",
+   "record": "metrics/annotations/adke_neel_097.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/adke_neel_099.tif",
+   "sha256": "bf0869fc5a91a4c7027e55a0cfd390e7a25cd8042067b0a3eef98ad618762792",
+   "record": "metrics/annotations/adke_neel_099.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/amir_adnan_005.tif",
+   "sha256": "4242b9d32370da7b5d4497c0df83ce1537fea7148040e7acbd1659a67728fae1",
+   "record": "metrics/annotations/amir_adnan_005.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/amir_adnan_027.tif",
+   "sha256": "4048266bb9fd437f195d5c8d9b8d0ebf90ae9ae1958d4b8512db6e173b9ac910",
+   "record": "metrics/annotations/amir_adnan_027.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/amir_adnan_045.tif",
+   "sha256": "8f88f5ea0ea49a3ccc7aeaed966a8fe61cfbf26f32b02f6d1fff32b684707e6e",
+   "record": "metrics/annotations/amir_adnan_045.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/amir_adnan_066.tif",
+   "sha256": "5f088908266a2abcc3262d5b8f8fbe557319d0b6254ea02819511dd9ea6cc3d2",
+   "record": "metrics/annotations/amir_adnan_066.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/amir_adnan_069.tif",
+   "sha256": "a2dc484e613ede04e1d7a3efb0eda3b3e14f2a12d82f5839969817f14edb866d",
+   "record": "metrics/annotations/amir_adnan_069.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/amir_adnan_071.tif",
+   "sha256": "133fb2c56ca7c6bc0ca908e2100b1e4f960076d59e8843a2550f9bd692cac3f4",
+   "record": "metrics/annotations/amir_adnan_071.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/amir_adnan_080.tif",
+   "sha256": "aa47625ad5f40b776d520d00a894471fbac4bb34c8b60e214dd00e0fe893f84a",
+   "record": "metrics/annotations/amir_adnan_080.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/amir_adnan_096.tif",
+   "sha256": "87478a1dca3232f670a5d499eba7882747cdc642393a31fa5856e260f4de8a28",
+   "record": "metrics/annotations/amir_adnan_096.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/baskar_akilan_047.tif",
+   "sha256": "21eb01562c39d20383ffc4dd007d0c6b8ceb7947a8373cc73aa9a9b7c33e78fd",
+   "record": "metrics/annotations/baskar_akilan_047.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/baskar_akilan_051.tif",
+   "sha256": "6b836dd64114427a71a75fb4d657005fece05f8ac997525921fb87ca99bdae59",
+   "record": "metrics/annotations/baskar_akilan_051.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/baskar_akilan_054.tif",
+   "sha256": "049c18f81ee109a32e3d967727ba56776efa5dbc0251ef8e52373d9228187514",
+   "record": "metrics/annotations/baskar_akilan_054.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/baskar_akilan_068.tif",
+   "sha256": "6d1351a99ec92783c7f2bec7c260d973a76dd8fbf71fddff4eafd40834341e3b",
+   "record": "metrics/annotations/baskar_akilan_068.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/baskar_akilan_076.tif",
+   "sha256": "21a0ba84b82bb73b0c32e4e4f6f08765e616b6d18a84b4d35c8bb6ab5fc1bc52",
+   "record": "metrics/annotations/baskar_akilan_076.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/baskar_akilan_099.tif",
+   "sha256": "fc23f85fcb645ec040e202ba866355ed9adecec9d91eac6c38af7e97158e36bb",
+   "record": "metrics/annotations/baskar_akilan_099.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/gade_surabhi_003.tif",
+   "sha256": "8777faf8cd992e0f3290cac23d2af57616845c747a576c74303cc458fdb8ad03",
+   "record": "metrics/annotations/gade_surabhi_003.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/taiwei_cui_070.tif",
+   "sha256": "c3ca6289430b86e2ebd3af73e8908e1d80605359e159276fd371dc6c2204cf9a",
+   "record": "metrics/annotations/taiwei_cui_070.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/taiwei_cui_071.tif",
+   "sha256": "c8ed789536bef9646058e14c5e698e0fedef7589d4412f30dda63cd1a9674e8b",
+   "record": "metrics/annotations/taiwei_cui_071.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/taiwei_cui_075.tif",
+   "sha256": "90b6b8a18ea17c94636e2161c01e53724252a0da8e218757ad29e20ae4ecf9a7",
+   "record": "metrics/annotations/taiwei_cui_075.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/taiwei_cui_076.tif",
+   "sha256": "af79f216817385a41c1429237d7fafa824c192e8a55bf70be8fff409398a00d6",
+   "record": "metrics/annotations/taiwei_cui_076.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/taiwei_cui_079.tif",
+   "sha256": "3c3e1fe424d9f2beb4ccb57df651751755f30aaccba39f288cf388cb4ee4aa82",
+   "record": "metrics/annotations/taiwei_cui_079.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/taiwei_cui_080.tif",
+   "sha256": "02da4e7dc06e630e7276ff0e02613ce44f6b7ee3edfb50a3a222fc736dbe621b",
+   "record": "metrics/annotations/taiwei_cui_080.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/taiwei_cui_082.tif",
+   "sha256": "6aab43ecc980772c4c99c5a02cd124652948d3bfca8995f63746063ce8164a64",
+   "record": "metrics/annotations/taiwei_cui_082.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/taiwei_cui_083.tif",
+   "sha256": "17c62b874662cc58c57bc8adf8eafee15c0ab63a00d504202fbf16f064638806",
+   "record": "metrics/annotations/taiwei_cui_083.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/taiwei_cui_088.tif",
+   "sha256": "eaa6a6c8b9fc9ab41a8da01a5d0e4506fcb499df402abf621fd848b3d3332b86",
+   "record": "metrics/annotations/taiwei_cui_088.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/taiwei_cui_090.tif",
+   "sha256": "2e326db555b29a3169739cb4184ca84bb3df98da0fc0d442c7f8d054f66bdcef",
+   "record": "metrics/annotations/taiwei_cui_090.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/taiwei_cui_102.tif",
+   "sha256": "d5b520e6ed759e90b45c16ec5c4658af00ab85a0c70221bf85df97fc79228870",
+   "record": "metrics/annotations/taiwei_cui_102.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/visaria_keval_003.tif",
+   "sha256": "516ad52e5aa174e51aaf1da1cd4c713cb5000c17cae78820def94d49176c9855",
+   "record": "metrics/annotations/visaria_keval_003.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/visaria_keval_018.tif",
+   "sha256": "8a6e34460561fbc509ec98883334e5152e1aa66ea4896a67f7323c82b2931595",
+   "record": "metrics/annotations/visaria_keval_018.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/visaria_keval_037.tif",
+   "sha256": "e7f0758df923ce3ebde85d850b286c450d736262969990043ddf5b50df3d0388",
+   "record": "metrics/annotations/visaria_keval_037.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/visaria_keval_054.tif",
+   "sha256": "8eaa88fd39709bcffd13370782463581d38fc84a4939dc226c0015483cb8cc9b",
+   "record": "metrics/annotations/visaria_keval_054.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/visaria_keval_076.tif",
+   "sha256": "a20892894b0f622ff6e0d01489ca8d6279ddd055c5680a092e17a7dd64663f55",
+   "record": "metrics/annotations/visaria_keval_076.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/visaria_keval_090.tif",
+   "sha256": "9e915dee48748540213d8d2ebbc86b37b57f476a8302c2885cd043a3d6d634d4",
+   "record": "metrics/annotations/visaria_keval_090.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/visaria_keval_093.tif",
+   "sha256": "4544f7b9dc4e15cd118baf57c40076037630037eef903ebecf12fb4446c2bb1e",
+   "record": "metrics/annotations/visaria_keval_093.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  }
+ ],
+ "skipped_panels": [],
+ "notes": [],
+ "split_check": "acharya_mrudula_039: val; taiwei_cui_082: train (glossy_pool false) in split100.json @ annotations-v1.1; every image read for the long-range rule is a train image",
+ "rule": {
+  "shadow_material": "val image acharya_mrudula_039: first pair of each kind (annotation order) eligible at tau* 0.30 in configuration 3's stage6 rows whose patch squares span <= 144 px; 160 px crop centred on the midpoint, clamped",
+  "long_range": "owner's rule (2026-12-15): among eligible long-range (d_R) pairs on non-glossy train images with patch-centre distance >= the median of that set, the lowest mean within-patch std of log I (per-channel population std of log(max(I,1)) over the grader patch's valid pixels, mean over 3 channels, then over the 2 ends); ties by (stem, pair id); crop side max(160, span + 16) px, centred, clamped. Example chosen for legibility."
+ },
+ "long_range_selection": {
+  "run": "eval/stage1_rerank60:a_cfg3.snapshot20k (identical eligible set in eval/losscheck60:a_cfg3.snapshot20k)",
+  "n_nonglossy_train_images": 47,
+  "n_images_with_eligible_long_range": 47,
+  "n_eligible": 496,
+  "median_distance": 253.61668436778962,
+  "n_at_or_above_median": 248,
+  "ranking_top10": [
+   {
+    "stem": "taiwei_cui_082",
+    "id": "t=1795404355237",
+    "distance": 292.0273959751037,
+    "std": 0.00943144292362159,
+    "std_A": [
+     0.010669437379563348,
+     0.007827826638170568,
+     0.00836926851112589
+    ],
+    "std_B": [
+     0.010992599520832235,
+     0.007975166856110097,
+     0.010754358635927405
+    ],
+    "valid_A": 1.0,
+    "valid_B": 1.0
+   },
+   {
+    "stem": "visaria_keval_003",
+    "id": "t=1795451887084",
+    "distance": 374.09223461601016,
+    "std": 0.01102236509454546,
+    "std_A": [
+     0.0080244768865941,
+     0.006512877323277675,
+     0.01650891169866871
+    ],
+    "std_B": [
+     0.010755636557557286,
+     0.01175319880088161,
+     0.012579089300293379
+    ],
+    "valid_A": 1.0,
+    "valid_B": 1.0
+   },
+   {
+    "stem": "taiwei_cui_090",
+    "id": "t=1795056325533",
+    "distance": 284.1144135731237,
+    "std": 0.01447140232947959,
+    "std_A": [
+     0.018805785325792662,
+     0.010159961427268858,
+     0.019322789984492324
+    ],
+    "std_B": [
+     0.011207751827509528,
+     0.010095585086110673,
+     0.017236540325703494
+    ],
+    "valid_A": 1.0,
+    "valid_B": 1.0
+   },
+   {
+    "stem": "taiwei_cui_090",
+    "id": "t=1795056330630",
+    "distance": 313.4645115479582,
+    "std": 0.01488428461067937,
+    "std_A": [
+     0.02543660580062121,
+     0.009289980952273203,
+     0.01750137026744702
+    ],
+    "std_B": [
+     0.014551449094858445,
+     0.008904179396179959,
+     0.013622122152696394
+    ],
+    "valid_A": 1.0,
+    "valid_B": 1.0
+   },
+   {
+    "stem": "acharya_mrudula_112",
+    "id": "t=1795230665217",
+    "distance": 580.9380345613463,
+    "std": 0.017934974839415353,
+    "std_A": [
+     0.008595254151322354,
+     0.008474568078657414,
+     0.00792061096015054
+    ],
+    "std_B": [
+     0.03167294058476009,
+     0.027061235861841882,
+     0.023885239399759825
+    ],
+    "valid_A": 1.0,
+    "valid_B": 1.0
+   },
+   {
+    "stem": "baskar_akilan_076",
+    "id": "t=1795234708052",
+    "distance": 294.0153057240388,
+    "std": 0.018171454084579895,
+    "std_A": [
+     0.018219131946114065,
+     0.014188799102625271,
+     0.018286960001910796
+    ],
+    "std_B": [
+     0.023105548679791088,
+     0.017922556184333582,
+     0.01730572859270457
+    ],
+    "valid_A": 1.0,
+    "valid_B": 1.0
+   },
+   {
+    "stem": "baskar_akilan_076",
+    "id": "t=1795234747113",
+    "distance": 294.0272096252318,
+    "std": 0.02072249949360222,
+    "std_A": [
+     0.028185480522184825,
+     0.020461562238831,
+     0.021013101535761473
+    ],
+    "std_B": [
+     0.022478103632148406,
+     0.018446123359301132,
+     0.013750625673386488
+    ],
+    "valid_A": 1.0,
+    "valid_B": 1.0
+   },
+   {
+    "stem": "baskar_akilan_051",
+    "id": "t=1795414722074",
+    "distance": 427.3511436746133,
+    "std": 0.02087622992996452,
+    "std_A": [
+     0.020770028894964813,
+     0.021514725315990073,
+     0.026279714971219476
+    ],
+    "std_B": [
+     0.014687167914456518,
+     0.01866258213870503,
+     0.02334316034445123
+    ],
+    "valid_A": 1.0,
+    "valid_B": 0.9506172839506173
+   },
+   {
+    "stem": "amir_adnan_096",
+    "id": "t=1795232820303",
+    "distance": 262.08586379276545,
+    "std": 0.02206776735733562,
+    "std_A": [
+     0.023393408987178538,
+     0.02035168031704839,
+     0.023757468984615802
+    ],
+    "std_B": [
+     0.021924931014285567,
+     0.019608508745677846,
+     0.02337060609520757
+    ],
+    "valid_A": 1.0,
+    "valid_B": 1.0
+   },
+   {
+    "stem": "amir_adnan_096",
+    "id": "t=1795232925848",
+    "distance": 647.800123494894,
+    "std": 0.025605135665484842,
+    "std_A": [
+     0.02267143909875084,
+     0.02156048270243388,
+     0.023915256377034125
+    ],
+    "std_B": [
+     0.0334375879541818,
+     0.022754108455973174,
+     0.02929193940453522
+    ],
+    "valid_A": 1.0,
+    "valid_B": 1.0
+   }
+  ]
+ },
+ "picks": [
+  {
+   "kind": "i",
+   "label": "shadow pair",
+   "stem": "acharya_mrudula_039",
+   "split": "val",
+   "id": "t=1794274810526",
+   "A": {
+    "x": 118,
+    "y": 424,
+    "r": 3
+   },
+   "B": {
+    "x": 106,
+    "y": 412,
+    "r": 3
+   },
+   "x0": 32,
+   "y0": 338,
+   "side": 160,
+   "span": [
+    19,
+    19
+   ],
+   "extra": {
+    "lit_end": "A"
+   }
+  },
+  {
+   "kind": "m",
+   "label": "material pair",
+   "stem": "acharya_mrudula_039",
+   "split": "val",
+   "id": "t=1794275208193",
+   "A": {
+    "x": 532,
+    "y": 355,
+    "r": 4
+   },
+   "B": {
+    "x": 551,
+    "y": 356,
+    "r": 4
+   },
+   "x0": 462,
+   "y0": 276,
+   "side": 160,
+   "span": [
+    28,
+    10
+   ],
+   "extra": {}
+  },
+  {
+   "kind": "d_R",
+   "label": "long-range pair",
+   "stem": "taiwei_cui_082",
+   "split": "train",
+   "id": "t=1795404355237",
+   "A": {
+    "x": 510,
+    "y": 311,
+    "r": 4
+   },
+   "B": {
+    "x": 514,
+    "y": 603,
+    "r": 4
+   },
+   "x0": 354,
+   "y0": 298,
+   "side": 317,
+   "span": [
+    13,
+    301
+   ],
+   "extra": {
+    "material": "same",
+    "illumination": "same"
+   },
+   "distance": 292.0273959751037,
+   "std": 0.00943144292362159
+  }
+ ],
+ "display": "input: linear / own 99.5th percentile (whole image), clipped, gamma 1/2.2 (val_page.py @ 4b68b92)"
+}

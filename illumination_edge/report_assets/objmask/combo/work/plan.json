@@ -1,0 +1,16 @@
+{
+ "gade_surabhi_008": {
+  "rigid_instances": 10,
+  "inside_px": 48364,
+  "eligible_stored": 526854,
+  "eligible_inside": 36749,
+  "lam_matoff": 0.9302482281618817
+ },
+ "amir_adnan_037": {
+  "rigid_instances": 13,
+  "inside_px": 23817,
+  "eligible_stored": 494717,
+  "eligible_inside": 16740,
+  "lam_matoff": 0.9661624726864045
+ }
+}

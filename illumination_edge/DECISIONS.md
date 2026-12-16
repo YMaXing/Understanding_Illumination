@@ -18966,3 +18966,2184 @@ Paired differences [95 % image-bootstrap CI]:
   - the dev totals (train 19, val 6, test 0).
 - **Check:** re-parsed after the edit, 25 / 25 cells equal `split100.json`. `methods_facts.md` SHA-256 after the
   correction: `7237e83a27cfd9088768749045a507444e28b1f99af733a1ed4a3462f2521f84`.
+
+## 2026-12-12: Calibration prep: the weight-shaping exponent p that matches each arm's train i recall to the discrete candidate's (owner; REGISTRATION, before computing; branch report-assets)
+
+- **Definitions:** METRICS.md "Calibration prep: weight-shaping exponent p matching the discrete candidate's train i
+  recall".
+- **Branch:** worktree ../codebase-report, branch report-assets, cut from sobel-base 1f7c5c2. This is the
+  results-and-figures session. Apart from this calibration it re-plots registered results only.
+- **Arms:** discrete + confidence, soft step + confidence and Sobel continuous: the pipeline study's arms c, d and e,
+  with their gate columns. The reference is the discrete candidate (arm b).
+- **Shaping:** w' = w^p on the arm's pair-run illumination weight w = 1 − r. The shaped pair relaxation is
+  1 − (1 − max r)^p, read from the stored per-pair max relaxation.
+- **Target, with a mismatch recorded before computing:**
+  - The run brief gives the discrete candidate's train i recall at ρ 0.5 as 96.6 %.
+  - The stored train value is 92.79 % (continuous_screen results.json `2c866666…`, discrete_cand, train, ρ 0.5).
+    96.6 % is its val-without-084 value (96.57 %).
+  - **Primary target:** the brief's definition, the train value (92.79 %).
+  - **Secondary target** (reported beside it, not picked): the quoted 96.6 %.
+  - Both p values are written, labelled, to <Project>/pipeline_study/manifests/calibration.json.
+- **Search:** a 25-point log grid on [0.25, 4], then bisection on log p to 1e-9. p* is the smallest p whose train i
+  recall reaches the target. It is checked against the analytic order statistic.
+- **Readouts at p*:** i recall and m false relaxation at ρ 0.5 on train, val without 084 (decision scope) and val with
+  084, with the 42 and the 38 as information. Image-bootstrap CIs (p fixed). The candidate's and each arm's unshaped
+  values are shown beside them.
+- **Nothing is adopted.** No weight file, bundle or optimum is written or changed. Only the calibration manifest is
+  written, for Stage 5. **Stop and report.**
+
+## 2026-12-12: Calibration prep, amendment 1, and the Retinex baseline row (owner; REGISTRATION, before computing; branch report-assets)
+
+- **Calibration target (owner):** train is the target. The brief's 96.6 % was an error.
+  - **Primary target:** train 92.79 % (choose on train, confirm on val). Stage 5 uses the primary p.
+  - The 96.6 % fits stay in calibration.json, labelled secondary and unused.
+- **Added readouts:** see METRICS.md "Calibration prep ..., Amendment 1".
+  - At each arm's primary p: i recall on val without 084 and on val.
+  - Δ m false relaxation against the discrete candidate, with paired CIs, on train and val without 084.
+- **Sobel continuous refit on its bundle weight:** read-only from pipeline_study/bundles/e_sobel_cont.g_none.r_frozen.
+  - Per pair, the minimum of w over the A–B segment band; shaped relaxation 1 − w_min^p.
+  - If it differs from the pair-run fit by more than 0.01, it replaces it in calibration.json.
+- **Retinex baseline row:** METRICS.md "Retinex baseline row". It is a baseline row only, never an arm of the study,
+  and nothing goes to the GPU.
+  - The Phase 7 code is re-run unchanged on the 80 train + val images, except that it saves full maps and that the
+    Poisson solve's DCT is numpy-only (OpenCV + numpy only on image data).
+  - Grids: classic × 0.5–32 of 0.005; colour T_Y × 0.5–4 of 0.05 × T_ρ × 0.5–4 of 0.005.
+  - Each family is picked on train by S (Split at τ* 0.30). The pipeline-study evaluation tool scores the rows
+    read-only, against configuration 3 with paired CIs.
+  - The Phase 7 thresholds are reported as well, to connect to the old grades.
+  - The colour-Retinex link map is the pair-level detector variant: AUC and the matched m false relaxation against the
+    discrete candidate.
+- **Configuration 3 as described in the report** (GPU session's registration, branch training, 2026-12-12):
+  - log L = a·n + b·g, with g the grey axis;
+  - smoothness: Charbonnier (ε 1e-3) on 4-neighbour differences of log L, jointly over the three channels;
+  - link weight min(w_p, w_q), floor 0.05, normalised by the weight sum;
+  - solver: primal–dual, gap 1e-3 or the 20,000 cap.
+- **Stop and report** after the results entry.
+
+## 2026-12-12: Calibration prep results: primary p (train target 92.79 %) is 0.821 for discrete + confidence, 1.280 for soft step + confidence and 2.938 for Sobel continuous (bundle weight, replacing the pair-run fit 2.773); every arm's val-without-084 i recall at its p is at least the target; soft step + confidence relaxes fewer m pairs than the discrete candidate on train (−6.9 pp), Sobel continuous more (+8.7); nothing adopted (CALIBRATION PREP FOR STAGE 5; branch report-assets)
+
+- **Registration:** 5c6eb69 (calibration prep) and 5507635 (amendment 1), both before computing.
+- **Code:**
+  - illumination_edge/report_assets/part_i_calibration.py (metrics env, numpy only);
+  - pair_segments.py (the bundle minima), pairs_data.py (the stored columns).
+- **Inputs:** the stored per-pair max relaxation of the pipeline study's gate columns (5,991 pairs), and Sobel
+  continuous's bundle weight (pipeline_study/bundles/e_sobel_cont.g_none.r_frozen, key w, read-only).
+  - Every bundle file's SHA-256 is in the all80 manifest.
+- **Target (owner ruling):** train 92.79 %, the discrete candidate's stored train i recall at ρ 0.5 (2,111 of 2,275
+  train i pairs). Stage 5 uses the primary p.
+  - The fits to the brief's 96.6 % stay in calibration.json, labelled secondary and unused:
+    - discrete + confidence 1.715;
+    - soft step + confidence 1.965;
+    - Sobel continuous: the p = 4 bound, train recall 94.9 % (bundle 94.6 %).
+- **Search check:** the bisection p equals the analytic order statistic (the 2,111th smallest per-pair threshold) for
+  every arm, within 1e-6 in log p.
+- **Bundle gate:** wherever the stored pair-run relaxation r < 0.95 (5,488 pairs), 1 − w_min = 0.95·r within 7.7e-8.
+  The segment code (m_confusion.seg_hits, copied verbatim) and the bundle agree with the pair run.
+- **Primary p and readouts** (ρ 0.5; image bootstrap 2000, rng 0, p fixed; Δ = arm − discrete candidate, paired):
+
+  | arm | p | val − 084 i recall | val i recall | train Δ m FR | val − 084 Δ m FR | val Δ m FR |
+  |---|---|---|---|---|---|---|
+  | discrete + confidence | 0.8208 | 98.1 [96.5, 99.4] | 92.7 [83.8, 99.1] | +0.7 [−1.5, +2.5] | +4.0 [−0.2, +8.4] | +3.8 [+0.4, +7.6] |
+  | soft step + confidence | 1.2802 | 94.0 [88.8, 97.4] | 90.1 [82.5, 96.8] | **−6.9 [−11.5, −2.7]** | −3.6 [−8.1, +0.6] | −6.1 [−11.4, −0.7] |
+  | Sobel continuous, pair-run weight | 2.7726 | 97.2 [93.7, 99.7] | 88.7 [74.4, 99.2] | +8.7 [+4.2, +13.8] | +10.1 [+1.1, +20.6] | +8.5 [+1.0, +18.3] |
+  | Sobel continuous, bundle weight | **2.9383** | 97.2 | 88.7 | +8.7 | +10.1 | +8.5 |
+  | discrete candidate (reference) | – | 96.6 [95.0, 98.2] | 92.9 [86.8, 97.8] | m FR 47.5 % | 46.9 % | 45.1 % |
+
+  - Absolute m false relaxation at p (train / val − 084):
+    - discrete + confidence 48.1 / 50.9 %;
+    - soft step + confidence 40.6 / 43.3 %;
+    - Sobel continuous 56.2 / 56.9 %.
+  - The 42 / the 38 i recall (information): discrete + confidence 91.0 / 96.4, soft step + confidence 91.7 / 93.3,
+    Sobel continuous 89.4 / 97.1.
+- **Does the train-fitted p transfer?** On val without 084, every arm's i recall at its primary p is at least the train
+  target: 94.0–98.1 %, against the candidate's 96.6 %. Soft step + confidence lands 2.6 points below the candidate there.
+  - On val with 084, all arms and the candidate drop to 88.7–92.9 % (084's handrail shadows).
+- **Δ m false relaxation against the candidate at matched train recall:**
+  - Only soft step + confidence is lower on train with the CI excluding 0. On val without 084 its CI reaches +0.6; on
+    val with 084 it is −6.1 [−11.4, −0.7].
+  - Discrete + confidence is level on train and +4.0 on val without 084 (CI reaches −0.2).
+  - Sobel continuous relaxes more m in every scope (CIs above 0).
+- **Sobel continuous, bundle weight against pair-run weight:**
+  - The pair-run fit is p 2.7726. The fit on the GPU study's bundle weight (1 − 0.95·R) is p 2.9383, a difference of
+    +0.166.
+  - That exceeds 0.01, so **the bundle fit replaces the pair-run fit** in calibration.json (registered rule). The
+    pair-run fit is kept there as information.
+  - The readouts are identical: both weights are monotone in R, and at the two fitted p the same pairs cross ρ 0.5 in
+    every scope.
+- **Output:** <Project>/pipeline_study/manifests/calibration.json, SHA-256
+  `74edca10e47240b2b8ad94c3af42d0ac6683d6b6f9b80c764097ea6fcfd18fdb`, written by script commit a77e619. Primary p per
+  arm: c 0.8208, d 1.2802, e 2.9383 (fitted on the bundle weight).
+  - Tables: report_assets/tables/I1_calibration_p (primary) and I2_calibration_secondary_unused.
+  - Figure: report_assets/{slides,report}/I1_calibration_recall_vs_p.
+- **Nothing adopted.** No weight, bundle or optimum is written or changed.
+
+## 2026-12-12: Retinex baseline rows: rebuilt with saved maps; every Retinex setting scores split ≈ 50, like the trivial decompositions, against configuration 3's 34.3 (val without 084; Δ +15.8 to +16.1, CIs above 0); the rebuild reproduces Phase 7's grades exactly; the colour-Retinex link map does not beat the discrete candidate (AUC 0.571 vs 0.767); baseline rows only, nothing to the GPU (BASELINE ROW; branch report-assets)
+
+- **Registration:** 5507635, with amendment be28ee1, both before computing.
+  - Amendment be28ee1 adds the two cheats (owner): the trivial all-R and all-L rows.
+  - It also corrects the configuration-3 source, recorded before any grade was read.
+- **Code** (scripts commit a77e619):
+  - illumination_edge/report_assets/retinex_rebuild.py: the maps, the trivial rows, the pair edge links;
+  - retinex_eval.py: the pipeline_eval driver;
+  - part_j.py: the tables, the figure and the detector readouts.
+- **Rebuild:** the Phase 7 code, unchanged and imported read-only from ../codebase-pipeline.
+  - classic_retinex: metrics-v1 65f8c5c, file SHA-256 2b9d86c9… equal to the working copy.
+  - colour_retinex: training/training/retinex.py, unchanged since 450678f.
+  - **The one change:** core.retinex's DCT backend is a numpy FFT implementation. Against scipy on synthetic arrays
+    (768 × 1023, 7 × 5, 1 × 9, 6 × 4), max |Δ| is 3.1e-15. No scipy call touches image data.
+  - ℓI is the grader's own (Grader keep_log_I).
+  - 25 rows × 80 images, float32 log_R and log_L (savez_compressed), 23 GB in report_assets/retinex/runs/.
+  - Wall time: 23 min for the 23 Retinex rows (2 workers; median 1.0–2.2 s per image per row), plus 3 min for the
+    trivial rows.
+- **The evaluation tool scores these maps:** pipeline_eval.py from ../codebase-pipeline, read-only and unchanged, via its
+  grade.sh.
+  - Runs that come with no solve record skip the bundle-hash check, and the tool takes them as is.
+  - Eligibility was identical for every run; the tool checks this and would have stopped otherwise.
+- **Configuration-3 reference:** Part M's 20,000-cap batch solve (batch_cfg3), npz only.
+  - It agrees with Stage 1's a_cfg3 runs within the parity tolerance (max |Δ log R| ≤ 8e-4 over 15 images).
+  - On screen12, its train S equals Stage 1's stored value exactly (32.75).
+- **Connection to the old grades:** at the Phase 7 thresholds, the tool's Split at τ 0.10 reproduces refs.json to four
+  decimals: all-R and classic 0.4996 / 0.5000; colour 0.5068 / 0.5190 (train / val).
+- **Selection on train S** (the 60 train images of the all80 run):
+  - classic: **threshold 0.08** (× 16), S 49.40;
+  - colour: **T_Y 0.05 / T_ρ 0.02**, S 49.25. T_ρ 0.02 is the loose end of its grid (× 4).
+  - Grid range: every Retinex row scores train S 49.2–49.98, except classic 0.16 (55.3) and colour T_Y 0.2 / T_ρ ≥ 0.01
+    (51.3–51.8). Trivial all-R 49.98, all-L 50.00; configuration 3 36.84.
+  - Most-to-R settings are all-R-like (classic ≤ 0.005 equals all-R to two decimals).
+- **Headline errors, all 80** (points; split S / leak / long-range; Δ split vs configuration 3 with paired CI):
+
+  | row | val without 084 | Δ split | val with 084 | train |
+  |---|---|---|---|---|
+  | configuration 3 | 34.3 / 5.8 / 29.2 | – | 35.3 / 5.4 / 30.4 | 36.8 / 6.3 / 26.4 |
+  | all-R | 50.0 / 9.2 / 77.0 | +15.7 [+9.8, +22.8] | 50.0 / 8.7 / 77.2 | 50.0 / 8.5 / 75.6 |
+  | all-L | 50.0 / 0.0 / 0.0 | +15.7 [+9.8, +22.8] | 50.0 / 0.0 / 0.0 | 50.0 / 0.0 / 0.0 |
+  | classic 0.08 (selected) | 50.2 / 7.9 / 72.7 | +15.8 [+9.9, +22.5] | 50.2 / 7.4 / 73.2 | 49.4 / 8.8 / 72.4 |
+  | colour 0.05 / 0.02 (selected) | 50.5 / 8.6 / 73.7 | +16.1 [+10.0, +23.4] | 50.4 / 8.0 / 74.1 | 49.2 / 9.8 / 74.2 |
+  | classic 0.005 (Phase 7) | 50.0 / 12.7 / 77.0 | +15.7 | 50.0 / 11.9 / 77.2 | 50.0 / 10.6 / 75.6 |
+  | colour 0.05 / 0.005 (Phase 7) | 50.3 / 10.3 / 74.6 | +16.0 | 50.3 / 9.6 / 75.0 | 49.6 / 9.9 / 75.3 |
+
+  - The 42 / the 38 split: configuration 3 36.0 / 38.6; selected classic 48.9 / 51.5; selected colour 49.2 / 50.2.
+  - **Reading:** no Retinex setting separates i from m. Split stays at the trivial ≈ 50, and leak and long-range are
+    worse than configuration 3 (all-L "wins" those two by putting everything in L, with ER_m = 1).
+  - **Which pair type fails** (owner request; ER_i / ER_m at τ*, %; added to tables J1–J3, same stored results):
+    - val without 084: configuration 3 14.2 / 54.5; all-R 100 / 0; all-L 0 / 100;
+    - selected classic 97.4 / 2.9; selected colour 99.8 / 1.1; Phase 7 classic 100 / 0; Phase 7 colour 100 / 0.7.
+    - Retinex's split near 50 is all-R-like: shading edges go to reflectance, and almost no m pair fails.
+    - Loosening the thresholds only trades one failure for the other (train): classic 0.16 is 91.8 / 18.8 (S 55.3), and
+      colour T_Y 0.2 / T_ρ 0.02 is 90.9 / 12.7 (S 51.8).
+  - Val with 084 does not change the reading.
+- **screen12** (12 train images): configuration 3 32.75; selected classic 51.5; selected colour 49.9; all-R and all-L
+  50.0. The same reading.
+- **Detector variant** (colour-Retinex link map at the selected T_Y 0.05 / T_ρ 0.02; pair level):
+  - Every i / m pair has an edge link.
+  - **Binary decision:** the link goes to L for 0–0.8 % of i pairs and 0 % of m pairs. At these thresholds every real
+    edge goes to R.
+  - **AUC:** 0.571 [0.489, 0.659] on val without 084 (val 0.481, train 0.547), against the discrete candidate's 0.767.
+    Δ −0.196 [−0.283, −0.103].
+  - **Matched** (threshold set on train to the candidate's train i recall, 92.79 %): m false relaxation 87.3 % on val
+    without 084, Δ +40.4 pp [+24.5, +54.2] against the candidate.
+  - **It does not beat the discrete candidate.** Nothing goes to the GPU study.
+- **Outputs** (SHA-256 prefixes):
+  - report_assets/retinex/eval/all80/results.json `924b5b2f26bb96acabe1`, tables.md `20432be5fbefd2dbba5c`;
+  - screen12/results.json `abcc6f9b6bebd06d0ffe`;
+  - selection.json `15508e1998fab7acf3a2`;
+  - pair_edge_links.npz `3e829c8f589594b0580f`;
+  - dct_check.json `78d5891f5663c49514e0`;
+  - report_assets/sources/pair_segments.npz `e855dbae0f6eaa30b5f0`, J_detector.json `560399e60a6d7eb60558`.
+  - Tables J1–J5 and figure J1 are in report_assets.
+- **Baseline rows only.** Retinex and the trivial rows are never arms of the study; no bundle, weight or optimum was
+  written.
+
+## 2026-12-13: Evaluator rule: three clauses documented in METRICS.md (eligibility guards, non-finite values, no profile test for distant pairs); documentation of existing behaviour, no number changes (owner; DOCUMENTATION ONLY; branch report-assets)
+
+- **Why:** the val pair review (step 1) compared the evaluator's pass rule with METRICS.md's Phase 7 section "How the
+  grader measures a pair, and what τ means". That section states the magnitude test, the profile test and the widened
+  tolerances, but not these three clauses of the code:
+  - the eligibility guards (low_snr, invalid, unsure, low_contrast, types outside the headline);
+  - non-finite values (a NaN E or H fails; a NaN se_tex or H_I sends the widened tolerance back to τ);
+  - distant pairs have no profile test.
+- **What was added:** METRICS.md, new section "Evaluator rule: three clauses not stated above", quoting the code with
+  line numbers.
+- **What did not change:** the evaluator, its config, every cache, result and number. The section describes what every
+  grade already did. The evaluator files quoted (metrics/, untracked here; the copy used through codebase-pipeline/metrics):
+  - core/pair_metrics.py 4c113577b2e2a8b5ec90cdedd3d4e99ad0d9be5e50fac79dd714803be147adf1
+  - core/patches.py 2dcba5dc8572c397e3d7e8747a35190df423eec495863ccd493a06261158cb97
+  - core/profiles.py cc485946fe86a2b4c8491a2ba89f21d11abd912f949b6f39968fc0b75d776e69
+  - config.yaml 120ab67000b8d3e1bb0156ea18fc2846872eaf97ecea56a937aa95df68350787
+- **How often the clauses apply on val at τ 0.30** (the Stage 6 solves; re-graded read-only, equal to eval/stage6/rows.json
+  on all 5,667 pair × arm rows): low_contrast 100 pairs; types outside the headline 162 (b 147, d other labels 8, d same
+  light 7); no low_snr, invalid or unsure pair; no eligible pair with a non-finite E, H, se_tex or H_I. The same in all
+  three arms.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-13: Diagnostic: texture share β of log L on val (configuration 3, d, c); beside the registered metric, changes no registered number (owner; DIAGNOSTIC ONLY; registered before computing; branch report-assets)
+
+- **What:** METRICS.md gets a new section "Diagnostics (not part of S)" with the definition "Texture share β of log L".
+  - β is the least-squares slope of HP(log L) on HP(log I), with HP(x) = x − GaussianBlur(x, σ) per channel.
+  - The sums run over a mask M: pixels more than k px from an edge set E, minus pixels the evaluator calls invalid
+    (saturated or zero), minus pixels whose 9 × 9 patch valid fraction is below the evaluator's 0.70 guard.
+  - Two variants of E, both image-only and arm-independent (owner amendment before committing):
+    - primary, "coarse": pixels where the RMS over channels of |∇(G_sc ∗ log I)| (np.gradient) is at or above the
+      image's t-th percentile, sc ∈ {4, 8} px, t ∈ {90, 95}; fine texture does not register at these scales, so
+      textured areas stay in M;
+    - secondary, "raw step": the step detector's raw illumination edges (e2e_cfg3 det/step_raw "illum"), for
+      comparison only.
+  - 0 = all fine texture in R, 1 = all in L.
+  - Grid σ ∈ {1, 2, 4} px × k ∈ {5, 10, 20} px × mask {coarse sc4 t90, sc4 t95, sc8 t90, sc8 t95, raw step}. Arms:
+    configuration 3, d and c, the Stage 6 val solves.
+  - Primary readout for the summary, fixed before computing: coarse sc4 t90, σ 2, k 10.
+- **Status:** a diagnostic beside the registered metric. It is not part of S and feeds no pass rule, ranking, stage
+  decision or adoption. It changes no registered number: the evaluator, its config, rows.json / results.json and every
+  cache, bundle and solve stay as they are (read-only).
+- **Readouts:** per-image tables; the share of valid pixels in M per image and mask setting; pictures of M at k = 5
+  (coarse sc4 t90 and raw step) on adke_neel_083, baskar_akilan_004 and amir_adnan_023, saying whether
+  amir_adnan_023's handrail shadow falls inside M; pooled means over val with and without taiwei_cui_084; the 42 and
+  the 38 separately; paired differences d − configuration 3, c − configuration 3 and d − c with 95 % percentile bootstrap CIs
+  over images (10,000 resamples, numpy default_rng seed 20261213).
+- **Checks:** the trivial decompositions log L = 0 (must be 0) and log L = log I (must be 1). β on adke_neel_083 and
+  baskar_akilan_004, where by eye d < c < configuration 3, as information.
+- **Figure:** L crops at full resolution for the three arms on adke_neel_074, acharya_mrudula_039, adke_neel_083 and
+  baskar_akilan_004, with one display scale per image.
+- Val images only; no test-split image or result is read.
+
+## 2026-12-13: Results: texture share β of log L on val (registration 87fbe15); d puts the least fine texture into L, configuration 3 the most, under every coarse mask; the raw-step mask reverses the order at sizes below 0.01 (DIAGNOSTIC ONLY; not part of S; no registered number changed; branch report-assets)
+
+- **Run:** illumination_edge/report_assets/texture_share.py (compute, report, figures). da3 env, one process, about 4 min.
+  It reads the Stage 6 val solves (configuration 3 batch_cfg3; d final.d_long; c info.c_long), the canonical images and
+  the e2e_cfg3 step_raw caches, all read-only; 101 source files hashed, 0 mismatches. Outputs are in
+  <Project>/report_assets/texture_share/ (outside the repository), SHA-256:
+  - beta.json b0071a7bfa621ece9223026005b6311f1ebbdb209009bf54bbcd5a26517d44a1
+  - pooled.json 90a3fea8d6d60e5362cb2b096b698c18328820f1a933f2f1e08d0c61ed3e4f9d
+  - pooled.md 8aa09cb96a5aef4f67e1321a9f7503cd75eaa3e94064b6e22ed5b07a1323cadf
+  - per_image.md 82c0ebf553d5ddafc30705f5bc5f5fb74f9e03bdd0e020a26cb4fb08f61fc4fe
+  - per_image_beta.csv a800e3607b0bcb209eccd60e1ce8a865450005493793c1710a512db26347e71b
+  - M_share.csv 7bd19c77e6392e6264ea013ade3e2fa1f5dc096afb40026d737f709089fe65ae
+  - M_k5_adke_neel_083.png 8292d866ffda309aa65f7d04d7631b6f6d2d692228a7aac5b859cd42d4f9864a
+  - M_k5_baskar_akilan_004.png f16ba1ec7870128a5912db86833d50571a6b43650538f34d01c9facf859985c4
+  - M_k5_amir_adnan_023.png 80aa7d73e1bf90271900b45da0333416f434cb4c5b4911deeb88e8b97d1c3686
+  - L_crops_4img.png f708249cb9499d66a4246dab9cf2077d07401e22e5397f9a506e227690a5b4cc
+  - L_crops_4img.json b6e5a3e2ce747ecd5ad8e0e9bae56eb8ecc3aa1c83f0d4100f4690da0e428189
+- **Checks:**
+  - Trivial decompositions: log L = 0 gives β = 0 and log L = log I gives β = 1 exactly (max error 0) on every image
+    at every setting. Pass.
+  - |log R + log L − log I| over valid pixels is at most 7.1e-7 in all three arms (float32 storage), so 1 − β is R's
+    share.
+- **Primary readout** (coarse sc4 t90, σ 2, k 10). Each cell is the pooled mean of the per-image β; the differences
+  have 95 % bootstrap CIs and n+, the number of images with a positive difference:
+
+  | scope | cfg3 | d | c | d − cfg3 | c − cfg3 | d − c |
+  |---|---|---|---|---|---|---|
+  | val (20) | 0.163 | 0.085 | 0.116 | −0.078 [−0.116, −0.046] (0/20) | −0.047 [−0.069, −0.027] (1/20) | −0.031 [−0.059, −0.013] (1/20) |
+  | val without 084 (19) | 0.166 | 0.087 | 0.119 | −0.079 [−0.120, −0.045] (0/19) | −0.047 [−0.070, −0.027] (1/19) | −0.032 [−0.062, −0.013] (1/19) |
+  | the 42 (val, 10) | 0.187 | 0.082 | 0.128 | −0.105 [−0.169, −0.057] (0/10) | −0.060 [−0.085, −0.036] (0/10) | −0.046 [−0.099, −0.014] (0/10) |
+  | the 42 without 084 (9) | 0.196 | 0.085 | 0.135 | −0.111 [−0.178, −0.057] (0/9) | −0.061 [−0.088, −0.034] (0/9) | −0.050 [−0.106, −0.015] (0/9) |
+  | the 38 (val, 10) | 0.139 | 0.088 | 0.104 | −0.051 [−0.091, −0.019] (0/10) | −0.034 [−0.070, −0.008] (1/10) | −0.016 [−0.027, −0.007] (1/10) |
+
+  - The two positive per-image differences round to +0.000: c − cfg3 on acharya_mrudula_094 and d − c on
+    adke_neel_026.
+  - The largest per-image d − cfg3 values are acharya_mrudula_039 −0.343, amir_adnan_037 −0.176, visaria_keval_069
+    −0.146, acharya_mrudula_079 −0.141, gade_surabhi_008 −0.135 and gade_surabhi_013 −0.126.
+  - The pooled β is below 0.2 in every arm and scope (per image up to 0.451, configuration 3 on
+    acharya_mrudula_039). Most fine texture goes to R in all three arms.
+- **Other settings** (pooled.md):
+  - All four coarse masks, at every σ and k, give the same order, d < c < configuration 3, in every scope. All three
+    paired CIs exclude 0 in all 180 coarse rows (36 settings × 5 scopes).
+  - At σ 2, k 10 the other coarse masks give larger β but the same picture. For example coarse sc8 t95 on val
+    without 084: 0.265 / 0.134 / 0.182, d − cfg3 −0.131 [−0.172, −0.092].
+  - The raw-step mask reverses the order with small differences. At σ 2, k 10 on val without 084: 0.058 / 0.065 /
+    0.062, d − cfg3 +0.007 [+0.005, +0.009] (18/19).
+  - Reading, not tested: the raw step mask removes pixels near any step edge, and those are where the arms differ
+    (configuration 3's L copies the siding and crack lines in the crops). It also keeps fewer pixels: 0.27–0.85 of
+    valid pixels at k 10, against 0.61–0.75 for coarse sc4 t90.
+- **Sanity images:** on adke_neel_083 and baskar_akilan_004 the eye order d < c < configuration 3 holds in all 36
+  coarse settings and in none of the 9 raw-step settings. At the primary setting: 083 0.106 / 0.093 / 0.098 (cfg3 / d /
+  c); 004 0.136 / 0.074 / 0.123.
+- **M pictures (k 5):**
+  - amir_adnan_023, handrail shadow (the zigzag cast shadow on the steps, left): under coarse sc4 t90 it falls
+    partly inside M. Short pieces of it are in E_c and excluded with their 5 px rings, and the rest of the band lies
+    inside M. Under raw step the whole band is outside M (the step detector traces its edges).
+  - The building's soft shadow boundary across the steps is inside M under coarse sc4 t90.
+  - M shares: coarse sc4 t90 0.77, raw step 0.70.
+- **Figure** (L_crops_4img.png): 320 × 320 crops at 1:1 pixels. Each crop is the window with the largest HP(log I)²
+  energy (σ 2) inside the primary M. Columns: input, configuration 3, d, c. One display divisor per image (99.5th
+  percentile of the pooled exp(log L)), gamma 1/2.2. By eye, configuration 3's L carries the siding planks (039), the
+  cracks (004) and the grain (074, 083); c carries less, and d is the smoothest.
+- **Status:** a diagnostic only. It is not part of S and feeds no pass rule, ranking, stage decision or adoption. The
+  evaluator, rows.json / results.json and every cache, bundle and solve are unchanged.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-13: Texture share β, thin-shadow sensitivity: hand masks for amir_adnan_023 (handrail shadow) and acharya_mrudula_079 (eave shadows), pinned before β is recomputed (owner; DIAGNOSTIC ONLY; val only; changes no registered number; branch report-assets)
+
+- **Plan** (owner):
+  1. Hand-drawn thin-shadow masks on the two images.
+  2. β for all three arms with M = coarse sc4 t90, k 10, minus the mask, at σ 1, 2 and 4; reported as stored and
+     with the mask removed, with the change in d − configuration 3 and d − c per image.
+  3. The pooled paired differences on val without taiwei_cui_084, recomputed with only these two images' M changed:
+     same seed 20261213 and the same bootstrap index sets as the results run (69dac10).
+- **Masks.** Code illumination_edge/report_assets/texture_share_thin.py (masks). Both masks are image-only, drawn on
+  gridded full-resolution crops; no annotation, label or solve was used.
+  - **amir_adnan_023, handrail shadow:** two parts, joined.
+    - The rail's sawtooth cast shadow on the steps: a hand-traced polyline through (99, 702), (62, 721), (85, 724),
+      (44, 746), (67, 749), (27, 771), (50, 775), (7, 800), (30, 803), (0, 819), drawn 9 px wide and dilated 3 px
+      (4,181 px).
+    - The stairs session's rail mask (report_assets/review/val_pairs/amir_adnan_023_stairs/step4_masks.npz, key
+      "rail", SHA-256 af203bcc0baa8eff87ef7d2ae8584d4aa17742a5e198f724d859f98a939ca277), dilated 3 px (12,270 px).
+    - Deviation from the brief: the rail mask covers the rails themselves. The shadow lies 100–200 px to their left,
+      so no reasonable dilation of the rail mask reaches it; the band was traced instead. Two small dark rectangles on
+      the risers next to the rail (around x 170–190, y 725–745 and x 122–145, y 800–820) are not included: from the
+      image alone they cannot be told apart from darker stone.
+    - Union: 16,451 px.
+  - **acharya_mrudula_079, eave shadows:** the cast shadows on the road at the lower left: a thin line with a blob
+    (box x 0–185, y 524–548) and the roofline-shaped shadow (box x 0–255, y 600–705). Inside each box, the pixels with
+    mean log I below the box's Otsu threshold (9.217 and 9.053), dilated 3 px: 13,276 px. The faint diagonal line at
+    y 548–565 is not included.
+- **Files** (<Project>/report_assets/texture_share/, outside the repository), SHA-256:
+  - thin_masks.npz 89876c7f2361fd228b794c0c47d0cc02f51c2329412b632c5716f2dcda1f743d
+    - key amir_adnan_023: packbits SHA-256 221a01b51075f65cf03068e42b86728714a5567619d4ccaaee8ace3080d581ed
+    - key acharya_mrudula_079: packbits SHA-256 7af40fc4b6cbf5636c506ce99ad3e84921c51efb643c9f2e896313a2f10acfdf
+  - thin_masks.json 19392215f6b4080a4c2abc01a318f26de524d75c280ebdfb2ef05012358af170
+  - thin_mask_amir_adnan_023.png 8486302589af063cebf6779d7fbb3382c80e6d40caa0b800774e7ec61ce1e311
+  - thin_mask_acharya_mrudula_079.png ddd69f75d5a20d80232e20863eeba0886a9a06c513bf9a207d5cb6243f418848
+- Val images only; no test-split image or result is read.
+
+## 2026-12-13: Results: texture share β, thin-shadow sensitivity (masks 868038d): removing the 023 handrail shadow and the 079 eave shadows from M moves the per-image differences by under 0.001 and no pooled CI (DIAGNOSTIC ONLY; val only; no registered number changed; branch report-assets)
+
+- **Run:** texture_share_thin.py compute (da3, one process). It reproduces the stored β (|Δ| < 1e-12) and the stored
+  pooled rows on val without 084 before changing anything. Outputs (<Project>/report_assets/texture_share/), SHA-256:
+  - thin_sensitivity.json 45c1ee2fbeff2e09d78df1f354458c35e67777d58dcfbb777ac7d2bd9977184c
+  - thin_sensitivity.md d2bfa0f7de2496a87ff9e845cafb1975fcff2d6f43897d511bb73eade443fcbb
+- **How much of each mask was in M** (coarse sc4 t90):
+  - **amir_adnan_023:** M at k 10 holds 529 of the mask's 16,451 px, 0.10 % of M. 527 of these are from the shadow
+    band (527 of its 4,181 px) and 2 from the rail. At k 5, 2,269 mask pixels are in M.
+  - **acharya_mrudula_079:** M at k 10 holds 1,591 of the mask's 13,276 px, 0.31 % of M. At k 5 the figure is 4,073.
+  - Most of both shadows is already outside M: in E_c or within its 10 px ring (023: 8,922 mask pixels in E_c;
+    079: 4,633).
+- **Per image** (β stored → minus mask; Δ = minus − stored for the difference):
+
+  | image | σ | cfg3 | d | c | d − cfg3 (Δ) | d − c (Δ) |
+  |---|---|---|---|---|---|---|
+  | amir_adnan_023 | 1 | 0.109 → 0.108 | 0.078 → 0.078 | 0.085 → 0.085 | −0.031 → −0.030 (+0.0006) | −0.007 → −0.007 (+0.0001) |
+  | amir_adnan_023 | 2 | 0.140 → 0.140 | 0.106 → 0.106 | 0.115 → 0.115 | −0.034 → −0.033 (+0.0005) | −0.008 → −0.008 (+0.0001) |
+  | amir_adnan_023 | 4 | 0.178 → 0.178 | 0.146 → 0.146 | 0.155 → 0.155 | −0.032 → −0.032 (+0.0006) | −0.009 → −0.009 (+0.0002) |
+  | acharya_mrudula_079 | 1 | 0.175 → 0.176 | 0.059 → 0.059 | 0.092 → 0.092 | −0.117 → −0.117 (−0.0006) | −0.033 → −0.033 (−0.0002) |
+  | acharya_mrudula_079 | 2 | 0.217 → 0.218 | 0.076 → 0.076 | 0.122 → 0.123 | −0.141 → −0.142 (−0.0008) | −0.046 → −0.047 (−0.0002) |
+  | acharya_mrudula_079 | 4 | 0.238 → 0.239 | 0.098 → 0.098 | 0.142 → 0.143 | −0.140 → −0.141 (−0.0007) | −0.044 → −0.045 (−0.0002) |
+
+  - The handrail shadow carried slightly more texture into configuration 3's L than into d's. Removing it narrows
+    d − cfg3 on 023 by about 0.0005.
+  - On 079 the removed eave-shadow pixels had a lower β than the rest, so the differences widen slightly.
+- **Pooled, val without 084** (19 images, only 023 and 079 changed; seed 20261213, the same index sets). At σ 2:
+  - d − cfg3: −0.079 [−0.120, −0.045], unchanged.
+  - c − cfg3: −0.047 [−0.070, −0.027] → −0.047 [−0.070, −0.026].
+  - d − c: −0.032 [−0.062, −0.013] → −0.032 [−0.062, −0.014].
+  - At σ 1 and σ 4 all three rows are unchanged at three decimals.
+  - No mean changes sign, and no CI crosses 0, at any σ.
+- **Reading:** the check is weak by construction. The masks remove 0.1–0.3 % of M because the coarse mask and its
+  10 px ring already exclude most of both shadows. So the primary readout is not driven by these two thin shadows.
+  This says nothing about thin shadows that the coarse mask keeps on other images.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Texture share β: acharya_mrudula_079 eave mask pinned, and β with arm-detected edges removed from M, defined before computing (owner; DIAGNOSTIC ONLY; val = development data; information only; changes no registered number; branch report-assets)
+
+- **Correction to 868038d / 25e2415:** the road masks there are not what "eave shadows" meant. The eave shadows are
+  the dark bands under the roof eaves of the house at the top centre. Those results stand as a check of the road
+  shadows only.
+- **Owner's question about the road mask:** does it contain the stripe crossed by t=1794271387302, t=1794271403860,
+  t=1794271412590 and t=1794271416237? Yes. All four shadow-side endpoints ((126, 537), (100, 536), (149, 538),
+  (158, 539)) are inside the road mask, and all four lit endpoints are outside.
+- **Eave mask** (illumination_edge/report_assets/texture_share_eave.py masks). It was traced by hand on gridded
+  full-resolution crops after the owner's five shadow pairs located the bands. Each polygon is filled, then dilated
+  3 px.
+  - **Upper-storey eave:** polygon (397, 54), (472, 53), (480, 34), (490, 34), (484, 48), (479, 60), (397, 60).
+    - It covers the dark band under the solar panel's lower edge (x 397–478, y 54–60) and the dark wedge between
+      the panel's right edge and the lit gable.
+    - The band ends at the trim at x ≈ 395 on the left and at the gable on the right; no dark band continues along
+      the eave beyond the gable.
+    - 1,524 px.
+  - **Porch-roof eave:** polygon (414, 138), (456, 138), (456, 144), (424, 145), (429, 152), (434, 160), (439, 168),
+    (441, 175), (430, 176), (414, 176).
+    - It covers the dark strip under the porch roof, ending at the white column (x 456), and the diagonal dark wedge
+      on the siding beside the left column, down to y 176 where the shrubs start.
+    - Right of the column the strip cannot be told apart from the siding's grooves, so it is not included.
+    - 1,525 px.
+  - Union 3,049 px. The road mask (thin_masks.npz) is kept separate.
+  - Pair endpoints: every shadow-side endpoint of the five pairs is inside the mask. Two lit endpoints are inside
+    too, (454, 62) and (433, 153), because of the 3 px dilation (they lie 2–4 px from the band edge).
+- **Eave files** (<Project>/report_assets/texture_share/), SHA-256:
+  - eave_mask.npz cc67a5c6545bd58e764bbae43b5659b920a96ba625005903fea06b0b304aa880. Packbits SHA-256 per key:
+    - eave 08adb73566cf512bac792fbdde26a2d905bad0ea067a4a92c4ac94a8b13f7e7f
+    - upper 8e35a28610acfa85e436206e5f3ab1e11b932acab92f97148c8b40066f766aee
+    - porch 68c045421c3216539a2312be34f1c51be0256278b6e16ffaccaf9e22b805fd9f
+  - eave_mask.json 6811e9a36d563f577cbfffaa77d6442014b4a462d3f711053872bd287df297c7
+  - eave_mask_check_upper.png 8ef4788269578c06651c7f01302f602760d257a6787c2ac090225e635a42575c
+  - eave_mask_check_porch.png 9f438af0e442bc1dd860eba1bff6afe1cff0d74a6cfd7348974432d096e5dc18
+- **Eave readouts** (texture_share_eave.py compute):
+  - Eave-mask pixels in M for coarse sc ∈ {4, 8} × t ∈ {90, 95}, k 10.
+  - β per arm with M = coarse sc4 t90, k 10, at σ ∈ {1, 2, 4}, removing (a) the eave mask and (b) the eave and road
+    masks.
+  - Pooled d − cfg3, c − cfg3 and d − c on val without 084 with only 079 changed (seed 20261213, the results run's
+    index sets).
+  - One PNG: the eave outline over the input crop, with M shaded.
+- **Edges removed from M** (owner, optional; texture_share_edges.py):
+  - Relaxation = 1 − w, with w the arm's bundle weight (the bundles the Stage 6 solves used).
+  - E_w = pixels where any of the three arms has relaxation ≥ w. This is a union, so every arm uses the same mask.
+  - M' = M minus E_w dilated by k px (Euclidean distance ≤ k; k 0 = E_w itself), with M = coarse sc4 t90, k 10.
+  - Grid w ∈ {0.2, 0.5, 0.8} × k ∈ {0, 3, 6} at σ 2. σ 1 and 4 are added for every cell where a pooled mean changes
+    sign or a CI crosses 0, measured against the stored primary row.
+  - Per cell: the median fraction of M kept, the pooled β per arm, and d − cfg3, c − cfg3 and d − c with CIs, on val
+    without 084 with the same seed and index sets. Every image where M' keeps under 20 % of M is flagged.
+- Val images only; no test-split image or result is read.
+
+## 2026-12-14: Results: 079 eave shadows lie outside the primary M (no change); with arm-detected edges removed from M the coarse-mask order reverses: the d < c < configuration 3 gap sits on relaxed-edge pixels (registration 3946fad; DIAGNOSTIC ONLY; val only; no registered number changed; branch report-assets)
+
+- **Outputs** (<Project>/report_assets/texture_share/), SHA-256:
+  - eave_sensitivity.json fcef64618019011870c487d1bf04aa772c45d5a718daaba7228d1a80b3f18ac1
+  - eave_sensitivity.md f49cc35d8d1587a76862c866ff0cbac7d1aba6c1cd407a6ee6bc8ca943b6bf6d
+  - eave_mask_M.png 1591d0dfe392a08b8b3379073d33a80c5c35ec553504a49fe40bd6d194532206
+  - edges_removed.json d22e0a10caaa227e34fd91d774e6e47860743bafa39e20b26309868ef8322a53
+  - edges_removed.md cc749d23897e741a0529ca4fe96b68be26eacc01f07978fc908d9c23e137027b
+  - Both scripts reproduce the stored β (|Δ| < 1e-12) before changing M.
+- **Eave-mask pixels in M** (k 10; eave 3,049 px; upper / porch in brackets; the road mask for comparison):
+  - coarse sc4 t90: 0 (0 / 0); road 1,591.
+  - coarse sc4 t95: 439 (0 / 439); road 4,577.
+  - coarse sc8 t90: 1,489 (454 / 1,035); road 4,886.
+  - coarse sc8 t95: 2,472 (947 / 1,525); road 7,869.
+  - Under the primary mask both eave bands are already outside M: they lie in E_c or its 10 px ring (eave_mask_M.png).
+- **β on 079** (coarse sc4 t90, k 10):
+  - (a) Minus the eave mask: identical to the stored values at every σ, since no eave pixel is in M.
+  - (b) Minus eave and road: the same as the road-only result in 25e2415. At σ 2: cfg3 0.217 → 0.218, d 0.076 →
+    0.076, c 0.122 → 0.123; d − cfg3 −0.141 → −0.142; d − c −0.046 → −0.047.
+- **Pooled, val without 084** (only 079 changed):
+  - (a) Unchanged at every σ.
+  - (b) Unchanged at three decimals except d − c at σ 2, whose CI moves from [−0.062, −0.013] to [−0.062, −0.014].
+  - No sign change and no CI crossing 0.
+- **Edges removed from M** (val without 084, 19 images, σ 2). Stored, no removal: cfg3 / d / c 0.166 / 0.087 /
+  0.119; d − cfg3 −0.079 [−0.120, −0.045]; c − cfg3 −0.047 [−0.070, −0.027]; d − c −0.032 [−0.062, −0.013].
+
+  | w | k | median M kept (min) | cfg3 | d | c | d − cfg3 | c − cfg3 | d − c |
+  |---|---|---|---|---|---|---|---|---|
+  | 0.2 | 0 | 88.0 % (66.0 %) | 0.064 | 0.068 | 0.068 | +0.004 [+0.000, +0.007] | +0.003 [+0.002, +0.005] | +0.000 [−0.002, +0.002] |
+  | 0.2 | 3 | 78.6 % (46.0 %) | 0.058 | 0.063 | 0.062 | +0.005 [+0.003, +0.008] | +0.004 [+0.002, +0.006] | +0.002 [+0.000, +0.003] |
+  | 0.2 | 6 | 68.3 % (36.5 %) | 0.055 | 0.061 | 0.059 | +0.005 [+0.003, +0.008] | +0.004 [+0.002, +0.005] | +0.002 [+0.000, +0.003] |
+  | 0.5 | 0 | 95.1 % (73.6 %) | 0.068 | 0.072 | 0.072 | +0.004 [−0.000, +0.007] | +0.004 [+0.002, +0.005] | +0.000 [−0.003, +0.003] |
+  | 0.5 | 3 | 89.9 % (56.2 %) | 0.062 | 0.068 | 0.066 | +0.007 [+0.005, +0.009] | +0.004 [+0.003, +0.006] | +0.003 [+0.001, +0.004] |
+  | 0.5 | 6 | 85.1 % (44.2 %) | 0.059 | 0.065 | 0.063 | +0.006 [+0.004, +0.009] | +0.004 [+0.002, +0.005] | +0.003 [+0.001, +0.004] |
+  | 0.8 | 0 | 96.3 % (79.8 %) | 0.069 | 0.074 | 0.073 | +0.005 [+0.002, +0.007] | +0.004 [+0.002, +0.006] | +0.001 [−0.001, +0.003] |
+  | 0.8 | 3 | 91.2 % (61.0 %) | 0.063 | 0.069 | 0.067 | +0.007 [+0.004, +0.009] | +0.004 [+0.003, +0.006] | +0.002 [+0.001, +0.004] |
+  | 0.8 | 6 | 87.0 % (48.0 %) | 0.060 | 0.066 | 0.064 | +0.007 [+0.005, +0.009] | +0.004 [+0.003, +0.006] | +0.003 [+0.001, +0.004] |
+
+  - Every cell is flagged on every contrast (sign change or CI crossing 0, against the stored row), so all nine were
+    repeated at σ 1 and σ 4 (edges_removed.md). At σ 2, d − cfg3 and c − cfg3 are positive in every cell; d − c is
+    +0.000 at k 0 for w 0.2 and 0.5 and positive elsewhere.
+  - **σ 1:** every cell keeps the reversed order. d − cfg3 is +0.004 to +0.010, all CIs above 0. c − cfg3 is +0.003
+    to +0.005, all CIs above 0. d − c is +0.001 to +0.005; its CI crosses 0 in two cells (w 0.2, k 0; w 0.5, k 0) and
+    touches 0 in three (w 0.2, k 3 and k 6; w 0.8, k 0).
+  - **σ 4:** mostly reversed. The exceptions are all at k 0:
+    - w 0.8, k 0: d − cfg3 −0.003 [−0.010, +0.002], c − cfg3 +0.001 [−0.001, +0.003], d − c −0.004 [−0.010,
+      −0.001].
+    - w 0.5, k 0 and w 0.2, k 0: d − cfg3 and d − c are near 0, with CIs crossing 0.
+    - With k ≥ 3, d − cfg3 is +0.005 to +0.008, all CIs above 0. d − c is +0.001 to +0.003; its CI crosses 0 at w
+      0.8, k 3.
+  - No image keeps under 20 % of M in any cell. The lowest share is 36.5 % (w 0.2, k 6).
+  - At w 0.8, k 0, σ 2, d − cfg3 per image is positive on 15 of 19 images. The negative ones are all small:
+    acharya_mrudula_079 −0.005, amir_adnan_037 −0.001, acharya_mrudula_039 −0.001, acharya_mrudula_094 −0.000.
+- **Reading:**
+  - The primary readout's gap (d < c < configuration 3) sits almost entirely on pixels where some arm relaxes the
+    weight. Removing the pixels with relaxation ≥ 0.8 in any arm (median 3.7 % of M) cuts configuration 3's pooled β
+    from 0.166 to 0.069 and reverses d − cfg3 to +0.005. On the rest of M the three arms carry about the same fine
+    texture in L: β 0.06–0.07, with d slightly higher by 0.004–0.007.
+  - So "configuration 3 puts more texture into L" means, in these numbers, that configuration 3 relaxes more fine
+    image edges (its relaxation ≥ 0.8 covers 13.8 % of 079's pixels, against 2.2 % for d and 4.1 % for c) and L
+    copies the image across them. It is not a diffuse leak of texture into L away from edges.
+  - Not tested here: E_w is a union, so these numbers do not say which arm's relaxed pixels carry the gap.
+    Configuration 3's own E_w alone would answer that.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Texture share β, edges removed per arm: definitions pinned before computing (owner; DIAGNOSTIC ONLY; val without taiwei_cui_084; information only; no solves; changes no registered number; branch report-assets)
+
+- **Code:** illumination_edge/report_assets/texture_share_edges_arm.py.
+- **Relaxation:** r_a = 1 − w_a, the arm's bundle weight, the same as in the union run (c4fb77d).
+- **Edge sets, per image and threshold w:**
+  - (i) configuration 3 alone: r_cfg3 ≥ w.
+  - (ii) d alone: r_d ≥ w.
+  - (iii) c alone: r_c ≥ w.
+  - (iv) the disagreement set: r_cfg3 ≥ w and r_d < w.
+- **M':** M minus the set dilated by k px (Euclidean distance ≤ k; k 0 = the set itself), with M = coarse sc4 t90,
+  k 10. All three arms' β use the same M'.
+- **Grid:** w ∈ {0.5, 0.8} × k ∈ {0, 3, 6} for each set, at σ 2. σ 1 and 4 are added for every (set, cell) where a
+  pooled mean changes sign or a CI crosses 0, measured against the stored primary row.
+- **Readouts per cell:** the median share of M kept (with the minimum), the pooled β per arm, and d − cfg3, c − cfg3
+  and d − c with 95 % CIs. These are pooled over val without 084, with seed 20261213 and the results run's index sets.
+  Images where M' keeps under 20 % of M are flagged.
+- **Per image:** the share of M in the disagreement set (k 0), and the share removed with its 3 and 6 px dilations.
+- Val images only; no test-split image or result is read.
+
+## 2026-12-14: Results: texture share β, edges removed per arm (registration 65b9f25): the d − cfg3 gap sits on pixels configuration 3 relaxes and d does not; d's own relaxed pixels carry none of it; the d − c gap sits on c's relaxed pixels (DIAGNOSTIC ONLY; val without 084; no registered number changed; branch report-assets)
+
+- **Run:** texture_share_edges_arm.py (da3, one process). It reproduces the stored β (|Δ| < 1e-12) on all 19 images
+  before changing M. 116 sources hashed, 0 mismatches. Outputs (<Project>/report_assets/texture_share/), SHA-256:
+  - edges_removed_arm.json dd35e2bfe45a1ad1825f62b4effe50dfa6b5f91ba2b0b23794b4273ddf72e215
+  - edges_removed_arm.md d78379aa18a6c693da90a6c8ef05fbcc624b61d8a7c2cce39c15f7020978d8e1
+- **Results at σ 2** (val without 084, 19 images). Stored, no removal: cfg3 / d / c 0.166 / 0.087 / 0.119; d − cfg3
+  −0.079 [−0.120, −0.045]; c − cfg3 −0.047 [−0.070, −0.027]; d − c −0.032 [−0.062, −0.013].
+
+  | set | w | k | median M kept | cfg3 | d | c | d − cfg3 | c − cfg3 | d − c |
+  |---|---|---|---|---|---|---|---|---|---|
+  | (i) cfg3 alone | 0.5 | 0 | 95.2 % | 0.068 | 0.072 | 0.072 | +0.004 [−0.000, +0.007] | +0.004 [+0.002, +0.006] | +0.000 [−0.003, +0.003] |
+  | (i) cfg3 alone | 0.8 | 0 | 96.4 % | 0.069 | 0.074 | 0.073 | +0.005 [+0.002, +0.007] | +0.004 [+0.002, +0.006] | +0.001 [−0.001, +0.003] |
+  | (ii) d alone | 0.5 | 0 | 99.5 % | 0.152 | 0.080 | 0.108 | −0.072 [−0.110, −0.041] | −0.045 [−0.066, −0.025] | −0.027 [−0.053, −0.011] |
+  | (ii) d alone | 0.8 | 0 | 100.0 % | 0.163 | 0.084 | 0.116 | −0.079 [−0.120, −0.045] | −0.047 [−0.070, −0.027] | −0.032 [−0.061, −0.013] |
+  | (iii) c alone | 0.5 | 0 | 97.2 % | 0.099 | 0.074 | 0.075 | −0.025 [−0.043, −0.009] | −0.024 [−0.040, −0.010] | −0.000 [−0.003, +0.002] |
+  | (iii) c alone | 0.8 | 0 | 98.7 % | 0.123 | 0.078 | 0.080 | −0.045 [−0.070, −0.022] | −0.042 [−0.065, −0.021] | −0.003 [−0.005, +0.000] |
+  | (iv) cfg3 ≥ w, d < w | 0.5 | 0 | 95.7 % | 0.094 | 0.082 | 0.093 | −0.013 [−0.032, −0.001] | −0.002 [−0.005, +0.001] | −0.011 [−0.027, −0.001] |
+  | (iv) cfg3 ≥ w, d < w | 0.8 | 0 | 96.4 % | 0.076 | 0.078 | 0.079 | +0.002 [−0.003, +0.006] | +0.003 [+0.002, +0.005] | −0.001 [−0.005, +0.002] |
+
+  The k 3 and k 6 rows are in edges_removed_arm.md. No image keeps under 20 % of M in any cell; the lowest share is
+  45.5 %.
+- **(i) Configuration 3 alone:** matches the union run (c4fb77d) to within 0.001. At k ≥ 3, d − cfg3 is +0.006 to
+  +0.007, with CIs above 0.
+- **(ii) d alone:** d relaxes ≥ 0.5 on a median 0.5 % of M. Removing those pixels leaves every difference negative
+  with its CI below 0 in all six cells; at k 6, d − cfg3 is −0.039 to −0.070. No σ 1 / 4 repeat was needed.
+- **(iii) c alone:**
+  - d − cfg3 and c − cfg3 shrink but stay negative with CIs below 0 in every cell: −0.013 to −0.045 at σ 2, −0.012
+    to −0.038 at σ 1 and −0.013 to −0.050 at σ 4.
+  - d − c falls to near 0: −0.003 to +0.002 at σ 2, −0.007 to +0.003 over all three σ. Its CI includes or touches 0
+    in most cells. It lies above 0 at w 0.5, k 6 (σ 2 +0.002 [+0.001, +0.003]; σ 4 +0.003 [+0.001, +0.004]) and below
+    0 at σ 4, w 0.8, k 0 (−0.007 [−0.012, −0.003]).
+- **(iv) Disagreement set (cfg3 ≥ w and d < w):**
+  - It holds a median 4.3 % of M at w 0.5 and 3.6 % at w 0.8 (k 0).
+  - w 0.8, k 0: d − cfg3 goes to +0.002 [−0.003, +0.006] at σ 2, +0.007 [+0.004, +0.011] at σ 1 and −0.005 [−0.014,
+    +0.001] at σ 4.
+  - w 0.5, k 0: d − cfg3 stays negative but shrinks to −0.013 [−0.032, −0.001] (σ 1 −0.010 [−0.028, +0.000];
+    σ 4 −0.014 [−0.031, −0.003]).
+  - With k ≥ 3 the order reverses at every w and σ: d − cfg3 +0.005 to +0.008, all CIs above 0.
+- **Per image:** the share of M in the disagreement set at w 0.8, k 0 is largest on acharya_mrudula_039 17.2 %,
+  gade_surabhi_008 14.6 %, visaria_keval_069 11.5 %, gade_surabhi_013 9.5 % and visaria_keval_017 9.1 %, and smallest
+  on acharya_mrudula_094 0.6 %. Every image and dilation is in edges_removed_arm.md. Across the 19 images this share
+  and the stored per-image d − cfg3 (σ 2) have a rank correlation of −0.85.
+- **Reading:**
+  - d's own relaxed pixels carry none of the d − cfg3 gap.
+  - Removing the pixels that configuration 3 relaxes and d does not (about 4 % of M) removes it at w 0.8, or reverses
+    it once their 3–6 px neighbourhood goes too.
+  - The w 0.5, k 0 cell keeps part of the gap. A reading, not tested: configuration 3's relaxation there also spreads
+    onto edge neighbours where d's relaxation is above 0.5 but lower, so the dilation, not the threshold, catches them.
+  - c's relaxed pixels hold the d − c gap and part of the d − cfg3 gap.
+  - On the remaining pixels, d's L carries slightly more fine texture than configuration 3's (+0.005 to +0.008).
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Texture share β: disagreement-set overlays for the five images with the largest share (owner; figures only; val; information only; no solves; branch report-assets)
+
+- **Code:** illumination_edge/report_assets/texture_share_overlays.py (da3, read-only; 36 sources hashed, 0
+  mismatches).
+- **Images:** acharya_mrudula_039, gade_surabhi_008, visaria_keval_069, gade_surabhi_013, visaria_keval_017.
+- **Each PNG:** three panels at 2× (nearest neighbour) over the full image.
+  - Left: the input, with the disagreement set at w 0.8, k 0 in magenta (configuration 3 relaxation ≥ 0.8, d
+    relaxation < 0.8, inside M = coarse sc4 t90, k 10).
+  - Middle and right: configuration 3's L and d's L, on one display divisor per image (99.5th percentile of the
+    pooled exp(log L) over configuration 3, d and c, as on the val page), gamma 1/2.2.
+  - A 64 px image grid, with column letters and row numbers in the margins.
+  - The shares match edges_removed_arm.md: 17.2, 14.6, 11.5, 9.5 and 9.1 % of M.
+- **Outputs** (<Project>/report_assets/texture_share/disagreement_overlays/), SHA-256:
+  - acharya_mrudula_039_disagreement_w0.8.png 87054f08ce3cf7e7220ced378301acde7804318724e0a844061660c58878bc61
+  - gade_surabhi_008_disagreement_w0.8.png 50b999093a6df50aae95b55c03eda25acee46acbaf17ece7d4693a1060bec2dc
+  - visaria_keval_069_disagreement_w0.8.png 35d9244f2e81f8faf5bb9f4ff1a5f65c81f86ce93235a46b98f750ac8193f5a9
+  - gade_surabhi_013_disagreement_w0.8.png 27accf4cfef6f958579ea633930371a0c6be86ea84180ad43f68725310ca4d74
+  - visaria_keval_017_disagreement_w0.8.png 7fb87acfa8afd0de685f6f636c42254d443fb8c32801dbfdac87eceb5be6aca3
+  - overlays.json ae883ce4a7fbcc5f4a7539bd43f1f9c9c9f141418e8ff0c012be8a27e01523ca
+- **By eye (information only, not measured):**
+  - The disagreement set is mostly material texture: siding plank lines and fish-scale shingles (039), grass (069
+    rows 12–21, 013 columns A–C), brick courses and facade detail, and window frames.
+  - On some images it also lies on what look like fine cast shadows: branch shadows on the sidewalk (008 rows 12–16;
+    017 rows 16–21) and dappled light on the sunlit pillar face (017 columns G–H, rows 4–14).
+  - Configuration 3's L carries the dappled pattern on that pillar face and d's L is smooth there. β counts such
+    shadow detail as "texture in L" as well.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Texture share β: disagreement-set cell tables for the five overlay images, definitions pinned before computing (owner; DIAGNOSTIC ONLY; val; information only; no solves; no labels; branch report-assets)
+
+- **Code:** illumination_edge/report_assets/texture_share_cells.py.
+- **Images and setting:** acharya_mrudula_039, gade_surabhi_008, visaria_keval_069, gade_surabhi_013 and
+  visaria_keval_017. M = coarse sc4 t90, k 10; σ 2; w 0.8.
+- **Cells:** the 64 px grid of the overlay PNGs (3d0eab5). Cell "C5" = columns C (x 128–191), row 5 (y 256–319).
+  Edge cells are partial.
+- **One CSV per image, one row per cell, sorted by magenta count (descending; ties by cell name):**
+  - cell, x0, x1, y0, y1 (inclusive pixel bounds).
+  - magenta_px: pixels in the disagreement set D = configuration 3 relaxation ≥ 0.8 and d relaxation < 0.8, inside
+    M. share_of_D = magenta_px / |D|.
+  - M_px: pixels of M in the cell.
+  - **Contribution to the stored β over M ∩ cell** (with HP at σ 2 as in METRICS.md):
+    - num_cfg3 = Σ HP(log L_cfg3) · HP(log I);
+    - num_d = Σ HP(log L_d) · HP(log I);
+    - den = Σ HP(log I)², summed over channels.
+  - share_num_cfg3, share_num_d and share_den: each term over its image total. Σ num / Σ den over all cells
+    reproduces the stored β.
+  - beta_cell_cfg3 = num_cfg3 / den and beta_cell_d = num_d / den, empty where den = 0.
+  - contrib_d_minus_cfg3 = (num_d − num_cfg3) / den_total, with den_total the image's Σ den over M. It sums over the
+    cells to the image's stored β_d − β_cfg3.
+  - The same three terms restricted to D ∩ cell: num_cfg3_D, num_d_D, den_D, and contrib_d_minus_cfg3_D =
+    (num_d_D − num_cfg3_D) / den_total.
+- **No labels:** cells carry no label or interpretation. The owner sends labels back.
+- Val images only; no test-split image or result is read.
+
+## 2026-12-14: Disagreement-set cell tables written (registration 2eeb9cf; DIAGNOSTIC ONLY; val; no labels; branch report-assets)
+
+- **Run:** texture_share_cells.py (da3, read-only; 32 sources hashed, 0 mismatches). Checks, each to 1e-12:
+  - Σ num / Σ den over the cells reproduces the stored β_cfg3 and β_d on each image.
+  - Σ contrib_d_minus_cfg3 reproduces the stored β_d − β_cfg3.
+  - Σ magenta_px = |D|.
+- **Outputs** (<Project>/report_assets/texture_share/disagreement_overlays/), SHA-256:
+  - acharya_mrudula_039_cells_w0.8.csv a8db0e91f4a7acbb627c12eac6746037efe97379b7d270312096c38093c264e8
+  - gade_surabhi_008_cells_w0.8.csv c14dd4142b82e7823acadb27499fd9ab81768670fe9318ba63f6f3f2aa9346a8
+  - visaria_keval_069_cells_w0.8.csv 3987d7a9d070dbd417cc803d0eb94c42ec45b3d9d115aed75eb5e7a3536f7154
+  - gade_surabhi_013_cells_w0.8.csv 466792f27b8c708219c1aacffdad40c6abb27f8a9c4d057cc5b4e3e3a914e5aa
+  - visaria_keval_017_cells_w0.8.csv 9f5dc771e3a90cc1837b622619a06a3e7d9d891f55cc529b24c791cf1048e37c
+  - cells_summary.json 02ec271ef8a20aea6b5ec90ced07c8ece51ab68d986201fc4c3e5bf086b56ab8
+- **Summary per image** (|D|; cells with D / all cells; top-10 cells' share of D; Σ contrib_d_minus_cfg3_D against
+  the stored β_d − β_cfg3):
+
+  | image | \|D\| | cells with D | top-10 share of D | D's part of d − cfg3 | stored d − cfg3 |
+  |---|---|---|---|---|---|
+  | acharya_mrudula_039 | 85,653 | 165 / 192 | 19.1 % | −0.325 | −0.343 |
+  | gade_surabhi_008 | 69,451 | 172 / 192 | 15.2 % | −0.141 | −0.135 |
+  | visaria_keval_069 | 74,542 | 198 / 264 | 16.5 % | −0.154 | −0.146 |
+  | gade_surabhi_013 | 49,281 | 131 / 192 | 21.0 % | −0.125 | −0.126 |
+  | visaria_keval_017 | 61,701 | 217 / 264 | 15.4 % | −0.093 | −0.092 |
+
+  - On each image the D pixels carry nearly all of the per-image d − cfg3 difference. On 008, 069 and 017 they carry
+    slightly more than all of it: the rest of M leans the other way.
+  - D is spread over most cells: the 10 cells with the most magenta hold 15–21 % of it.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Concentration of the d − cfg3 gap by cell (owner; DIAGNOSTIC ONLY; val; no labels; no solves; branch report-assets)
+
+- **Run:** illumination_edge/report_assets/texture_share_concentration.py.
+  - It reads only the five cell CSVs and checks their SHA-256 against 10071cf.
+  - Cells are sorted by contrib_d_minus_cfg3_D, most negative first.
+  - Contribution share = the cell's value over the image's sum, so cells that add to the gap are positive.
+  - Reported: the cell count at which the cumulative share first reaches 50 % and 80 %, and the top 15 cells with
+    contribution and magenta shares.
+- **Outputs** (<Project>/report_assets/texture_share/disagreement_overlays/), SHA-256:
+  - concentration.md 360332cd4c087edae7039fd6c2c3455aec75a55adf5040135cc7ba0dae26bf8e
+  - concentration.json ae998750aab31c1cb3f43039e68a07a364653814514cb43c9a30f0c2497e7eb2
+- **Cells to 50 % / 80 %** (cells with magenta; top-15 share):
+  - acharya_mrudula_039: 21 / 47 (165; 41.1 %).
+  - gade_surabhi_008: 21 / 55 (172; 42.0 %).
+  - visaria_keval_069: 30 / 69 (198; 31.8 %).
+  - gade_surabhi_013: 17 / 41 (131; 48.0 %).
+  - visaria_keval_017: 22 / 59 (217; 39.6 %).
+- Almost every cell with magenta adds to the gap: 157, 161, 196, 124 and 207 cells. The cumulative share peaks at
+  100.0–100.7 %.
+- Per-image top-15 tables are in concentration.md.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Texture share β closed (owner): no cell labels; summary of the diagnostic (DIAGNOSTIC ONLY; val; no registered number changed; branch report-assets)
+
+- **Status:** closed by the owner. No cell labels will be collected. Nothing was adopted. METRICS.md's "Diagnostics
+  (not part of S)" section and every registered number stand as they are.
+- **Findings:**
+  - **Where the gap sits.** The d − cfg3 texture gap sits on fine edges that configuration 3 relaxes and d does not.
+    The disagreement set (configuration 3 relaxation ≥ 0.8, d < 0.8; a median 3.6 % of M) carries nearly all of each
+    image's d − cfg3 (9bda163, 10071cf). Removing it removes the gap at w 0.8, k 0, and reverses it once its 3–6 px
+    neighbourhood is removed too. d's own relaxed pixels carry none of it.
+  - **How spread it is.** It takes 17–30 cells to reach 50 % of the disagreement-set contribution and 41–69 to reach
+    80 %. Almost every cell with disagreement pixels adds to the gap (64d11da).
+  - **visaria_keval_017.** The sunlit pillar cells carry about 23 % of the gap from about 5 % of the disagreement
+    pixels. F8, G4, G5, G6, G8, H5 and H6 give 23.4 % of the contribution from 5.3 % of the magenta pixels; with G7,
+    24.8 % from 5.6 %. Calling them the sunlit pillar is by eye from the overlay (3d0eab5).
+- **Code:** all texture-share scripts are committed in illumination_edge/report_assets/: texture_share.py,
+  texture_share_thin.py, texture_share_eave.py, texture_share_edges.py, texture_share_edges_arm.py,
+  texture_share_overlays.py, texture_share_cells.py and texture_share_concentration.py. None is left uncommitted.
+- **Outputs:** in <Project>/report_assets/texture_share/, outside the repository. Each output's SHA-256 is in its
+  results entry; for the concentration outputs see the entry above (concentration.md 360332cd…, concentration.json
+  ae998750…).
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Material term B2, groupings pinned before solving (owner; DIAGNOSTIC ONLY; val; information only; branch report-assets)
+
+- **Scope:** linking across thin boundaries on amir_adnan_023 and adke_neel_083 (val), solved for configuration 3 and d.
+  - Nothing adopted: no method, METRICS.md or registered number changes.
+  - Scripts are illumination_edge/report_assets/mt_b_regions.py, mt_b_variants.py, mt_b_tiles.py and mt_b_jobs.py,
+    all uncommitted.
+  - Outputs go to <Project>/report_assets/review/material_term/.
+- **Linking test:** regions_v5.ratio_link on configuration 3's own regions. Configuration 3 itself applies no linking.
+  - Candidates are every pair of linkable S1 units in the image: area ≥ 0.0005·H·W, core pixels, finite texture
+    energy. There is no adjacency rule and no distance cap.
+  - ×k scales τ_c, δ_link and the same-light tolerance together.
+- **Owner choices:**
+  - Bridge reading "u". For region pairs that are not 4-adjacent and have a gap < w px, a direct region link is added
+    when the unit test passes at ×1 (min unit d ≤ 1) between their linkable units. This drops only the average-linkage
+    condition; the material-boundary guard still applies.
+  - On amir_adnan_023, u3 groups exactly like ×1, so it is solved once (as k1).
+  - Stairs oracle: the 93 tread / riser regions (≥ 50 % stair pixels) in one group. The 11 rail-class regions
+    (≥ 30 % rail-mask pixels) are left out. The earlier stairs oracle's 99 regions included 6 of them.
+- **adke_neel_083 oracle (owner's tile sets).** Region ids are configuration 3's S2 regions, which equal its groups.
+  - slab = region 1, and region 5 minus its paver piece.
+  - light = regions 56, 71.
+  - dark = regions 19, 33, 49, 72, 90, 92, 119, 126, 129, 138, 152, and region 5's paver piece.
+  - Region 5's paver piece = its pixels outside the slab polygon (mt_b_regions.SLAB_083) inside x 357–586,
+    y 471–668: 20,809 px, the shaded paver between 49 and 72.
+  - Seam regions 87 and 55 stay out.
+- **Pixel-level oracle map, core erosion k ∈ {0, 3, 6}.**
+  - Each member (each listed region; region 5's slab part and its paver piece separately) is eroded by k px: pixels
+    whose Euclidean distance to the member's outside is > k.
+  - Core pixels take the set's new group id (161 slab, 162 light, 163 dark). Every other pixel keeps its stored group.
+  - The eligible mask is unchanged.
+  - Core pixels slab / light / dark: k 0 401,273 / 71,103 / 238,681; k 3 390,234 / 65,377 / 215,334; k 6
+    377,991 / 59,694 / 193,239.
+- **Group maps** (SHA-256 of the int64 (H, W) array as mt_common.sha_arr: bytes + dtype + shape; groups in brackets):
+  - amir_adnan_023:
+    - stored e09e8727d0bb1858e71ea9090ab3ca97c72d7d69a0ec73a0f36e31cbe9681f88 (352)
+    - k1 895d1896fb312300b1f4a6ffbdf6696889ec38fdd32ec314215fbc13e71d9c64 (219)
+    - k1.5 0008dec71ba062a631efacc384594ce6dd141fdeb05aa8c8ad044aec1a186f60 (200)
+    - k2 e51cee51c16b7863694e34242b73e4108c6dfec3006f8d894bf7d8fc00f2938c (185)
+    - k3 1a07e5d589b9b31edcd44ad5c7d3fe1ca4911d6c7d6208552e088126a300e0a0 (178)
+    - u6 df166db2188a53b6d8170db14915c1f09aa915089f280e9c8c0c2b59fb13221e (219)
+    - u10 9bd07f3345e0427ee8d0caa41f959419e776ac49cbf3900e3cf73e2583e6f81f (220)
+    - oracle 3da6142cfb8f15a365c225bb2ffabe40d4b0acbf961c1df49b952c6195b92281 (260)
+  - adke_neel_083:
+    - stored 441ab7a92c7169f7e9b6b45a14eeab15719946947ac78c66a63dd55b27e5256a (160)
+    - k1 d5c1fa6c50561a061140053c9c8ded6754d283d34ad8c3e7f00d2876407ceb45 (130)
+    - k1.5 19a7732ab5a554157c72766dfdfc48128d5f9f7aec969371bda2a1d8638cc840 (125)
+    - k2 4ab29b98b10607db512b99c1611a2e1eb8c4805a5f9141e552902ef47387b451 (120)
+    - k3 00edcb34909c014002079f00ef9684ddcc9a0b57cb50f01f5eee9d497c612b36 (110)
+    - u3 bacf53b13299138d1addea5257568b1889d7097e32be3f856df52324b3bc08bd (129)
+    - u6 5cf9bfbe8210e17556e76cd8806b9b4b032478d626b279bf42b32ef8e8ba3b22 (130)
+    - u10 aa6e0badcd9af32e4ac5284185dee5bd0a4d26bb83bc9b9de5f4b17b22549d47 (128)
+    - oracle_k0 9158acff55784dc300dec08f62f9ef4448d1d89bd0e84ff4e29282bf93a52930 (148)
+    - oracle_k3 c036cf9e4e54caf6b81cdaad4e0cacbaf5f1daba38bef813b747435a311f2a6b (163)
+    - oracle_k6 3d5be32e66b3fab52c0f14ea8779d715ced487278836573b013cb38e61837be1 (163)
+- **Input files** (<Project>/report_assets/review/material_term/work/B/), SHA-256:
+  - group_maps.json c4a2760eea7f49fd250f79b585d6f3686cade23d794706161396d1e7afcc0ef0
+  - jobs.json b1b70cd36ee7b7cadc33d3f53919c54bd646993d8e1a32eb32ab5b05fab519de
+  - adke_neel_083_oracle_px.npz 91edecc58a1f9d173e787720a60dfac6ac3081bc40a91c16a8e1ceec5669da62
+  - amir_adnan_023_variants.npz d5088a1436ec9fb778c6855eb43f4d0caf70b5bd3e5032faaa8bdac74a397fda
+  - adke_neel_083_variants.npz 5158e4c1a565ee9bd12e95dde3c5ddf9c8b3d586e3d48857e200c712652099cb
+- **Solves:** 17 groupings × 2 arms = 34, at cap 20,000 as stored. Only the group ids change; eligible, w and n stay
+  each arm's own.
+  - Configuration 3 runs through e2e_solve.solve_stem (mt_solve.py).
+  - d runs through the pipeline-study harness's solve_image (mt_solve_d.py). Gate: d's inputs equal the stored d
+    solve's array SHA-256s, and d's regions equal configuration 3's.
+  - The GPU pipeline session goes first: each job waits while a pipeline_study worker runs.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Material term B2, results (groupings pinned in the entry above; DIAGNOSTIC ONLY; val; information only; branch report-assets)
+
+- **Solves:** 34 / 34 completed.
+  - cfg3 ran at cap 20,000. In d, oracle_k0 and oracle_k3 on adke_neel_083 met the convergence criterion at 17,000.
+  - Every solve's recorded group-map hash equals the pinned one: cfg3 via job.json (mt_common.sha_arr); d via the
+    harness's own arrays_sha256 regions (pipeline_study.sha_arr).
+  - Run note: the first launch's configuration-3 driver also took d jobs. It was stopped before writing anything, and
+    mt_solve.py now skips non-cfg3 jobs. That launch's d step (mt_solve_d.py, the correct driver) then ran all 17 d
+    solves while the relaunch ran the cfg3 ones, so two solves shared the GPU for about 13 min. Results are unaffected.
+- **Grading:** mt_grade.py B, τ 0.30. Gate: the stored cfg3 and d solves reproduce the review CSVs on every pair
+  (0 differences). Reports are written by mt_b2_report.py.
+- **Outputs** (<Project>/report_assets/review/material_term/), SHA-256:
+  - B2/b2.md 1aaf425bcbd588fb95c6402717a6aea67fbc956fe2d0407b55b06fd3ecaaa6c0
+  - B2/b2.json 212924919fbc07dfca47093e6eb1f0081196d44cdd3b909f99d05194b6c30ce7
+  - work/grades_B.json 218eb886f922e81c9143d963426ff1e28ea1707a0decba6d89669e6ac73d8ed0
+- **amir_adnan_023, eligible passes / 96** (cfg3; d):
+  - stored 57; 52.
+  - k1 70; 62. k1.5 65; 58. k2 64; 56. k3 69; 62.
+  - u6 70; 62. u10 71; 62.
+  - oracle (93 regions) 66; 56.
+  - D1 and D2 pass in every linking variant and in the oracle, for both arms.
+  - False links (m / b): 0 / 1 at k1, u6 and u10; 3 / 0 at k1.5; 4 / 0 at k2; 1 / 0 at k3; 0 / 1 for the oracle.
+  - Handrail pixels are linked: rail-class regions 266 and 323 share a group with tread regions at k1, u6 and u10.
+    More rail regions join at k1.5–k3 (245, 295, 306, 342). The oracle joins none.
+- **d's 8 handrail-shadow pairs** (S11, S12, S15–S20) fail in every variant, ||Δ log R|| 0.60–1.06. Configuration 3
+  passes all eight in every variant.
+- **adke_neel_083, eligible passes / 49** (cfg3; d):
+  - stored 39; 39.
+  - k1–k3 36–37; 36–37. u3 / u6 / u10 37–38; 37–38.
+  - oracle k0 39; 42. k3 38; 42. k6 37; 38.
+  - False links m: 6 for k1–k3, u3 and u6; 3 for u10; 10 / 9 / 7 for the oracle at k 0 / 3 / 6.
+- **adke_neel_083, std over tiles of the per-tile median log R, dark set (12 tiles + region 5's paver piece), r g b:**
+  - cfg3: stored 0.34 0.35 0.39; linking variants 0.25–0.28 / 0.27–0.30 / 0.33–0.36; oracle k0 0.16 0.17 0.20,
+    k3 0.21 0.22 0.28, k6 0.25 0.27 0.34.
+  - d: stored 0.31 0.33 0.37; oracle k0 0.20 0.22 0.27, k3 0.22 0.25 0.31, k6 0.26 0.28 0.35.
+  - The slab (2) and light (2) sets are ≤ 0.08 throughout.
+- **Part C:** not proposed. Its condition (d's handrail-shadow pairs move back into L with no new false links) is
+  not met.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Region-linking sizing, results (owner; INFORMATION ONLY; val; no solves; branch report-assets)
+
+- **Scope:** the 19 val images, i.e. the 20 with review CSVs minus taiwei_cui_084. Stored configuration 3, d and c
+  solves and the B2 outputs are only read.
+  - Nothing adopted: no method, METRICS.md or registered number changes. No test-split image or result was read.
+- **Runs:**
+  - Step 1, illumination_edge/report_assets/mt_sizing_link.py (edge_pipeline env, 3 min). It rebuilds each image's
+    configuration-3 run from read-only symlinks; all 19 bundle gates pass and the stored workdirs are unchanged.
+    It checks that cfg3, d and c share one set of regions and groups (r_frozen; no linking).
+  - Step 1 then forms the B2 linking test groups: regions_v5.ratio_link at ×1 / 1.5 / 2 / 3. On amir_adnan_023 and
+    adke_neel_083 these equal B1's groups.
+  - Step 1 also classes every m pair with labels.angle_classes (Study 1: folded QC angle ≤ 15° = lightness-like). The
+    pair geometry comes from the review CSV, since those are the only fields the function reads.
+  - Step 2, mt_sizing.py (metrics env, 1.5 min). The evaluator itself scores every pair (pair_metrics.measure_pred +
+    judge, τ 0.30, eligible = no exclusions, pass = pass_wide).
+  - Gate: the calls equal the review CSVs on every pair for all three arms (0 differences).
+- **Definitions:**
+  - Endpoint region = the majority configuration-3 region over the endpoint's (2r + 1) patch (evaluator geometry).
+  - Recall proxy, i and d_R pairs: for an eligible failing pair whose endpoints lie in different regions, offset =
+    level(A) − level(B) of the arm's log R per channel. Region B's log R is shifted by it and the pair re-scored.
+  - Level = the median or the 95th percentile over the region's pixels eroded by 0 / 3 / 6 px. An empty eroded
+    region counts as not passing.
+  - Precision proxy, m pairs whose endpoints lie in different regions: would ratio_link at ×k put the two regions in
+    one group? Arm-independent.
+- **Recall, totals over the 19 images** (failing i + d_R; cross-region; passing after offset removal for median e0 /
+  e3 / e6, p95 e0 / e3 / e6):
+  - cfg3: 127; 93; 60 / 61 / 57, 54 / 66 / 61.
+  - d: 155; 101; 57 / 53 / 50, 49 / 57 / 53.
+  - c: 138; 94; 54 / 53 / 48, 48 / 54 / 50.
+- **Calibration** (predicted − oracle gain on i + d_R; oracle from the B2 grades):
+  - amir_adnan_023, cfg3 (oracle +7 i + d_R, +9 all): +4 / +4 / +3, +1 / +6 / +5.
+  - amir_adnan_023, d (oracle +3, +4 all): +8 / +8 / +9, +6 / +8 / +8.
+  - adke_neel_083: the proxy predicts 0 in every cell for both arms. The oracle's i + d_R gain is 0 (cfg3 k0),
+    −1 (cfg3 k3, k6) and 0 (d). d's +3 at k0 / k3 comes entirely from m pairs, which the recall proxy does not cover.
+  - The proxy over-predicts on 023. For d it also counts the 8 handrail-shadow pairs, which no grouping fixed in B2.
+- **Precision, totals:** 358 cross-region m pairs, 164 of them lightness-like. Joined by the linking test
+  (lightness-like in brackets): ×1 12 (9), ×1.5 18 (14), ×2 24 (19), ×3 19 (14). The count is not monotone in k,
+  because the guard skips more unions as groups grow (as in B1).
+  - Per image, the joins concentrate in adke_neel_083 (6), acharya_mrudula_039 (3) and acharya_mrudula_079 (1–5).
+- **Outputs:** <Project>/report_assets/review/material_term/sizing/. pairs.csv, summary.json and summary.md are
+  also committed as copies in illumination_edge/report_assets/sizing/. SHA-256:
+  - pairs.csv a84ee3f798ca9c2cf9dcfdca257b7b689d1fa5d37dc1eaad89628ba2cbc49993
+  - summary.json 73525adcc3f4d2861bd66a629309ad3de492df19629d6f7363302d094fbd1c8e
+  - summary.md 17300b509f366011d2c3d5aee0f168fd69566e0e69b269fb4eeab0ec5e7f1148
+  - work/link.json 2a79fca30be56f6fc341dbb14199abaa440dbc6f11783e2310cc0b2b594abe49 (not committed; nor the link-group
+    npz files)
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Report assets, val comparison page with c_fuse_q02 added beside configuration 3, d and c (owner; information; val images only; branch report-assets)
+
+- **New page:** report_assets/val_page/val_comparison_stage6_cfuse.html, SHA-256
+  414b3d4987fd38138d0daea2067bb6504b76f64772cac752242e75b3493ab644 (21.8 MB). Built by
+  illumination_edge/report_assets/val_page_cfuse.py, a copy of val_page.py with a fourth arm.
+  - val_page.py and val_comparison_stage6.html are unchanged (the file is still the one of 2026-12-13 18:38).
+- **Fourth arm: c_fuse_q02.g_none.r_frozen** (pipeline-study build 4b091f2, result 471aaf2), on all 20 val images.
+  taiwei_cui_084 is included and marked as outside the decision scope, as before.
+  - **Solves:** the ones eval/cfuse_val scored. The 40k continuation (c_fuse_q02.g_none.r_frozen.cap40k) is used on its 4
+    continued val images: acharya_mrudula_094, adke_neel_026, baskar_akilan_004 and baskar_akilan_005. Each row is
+    labelled.
+    - The other two of the six images continued past the convergence bar (amir_adnan_096, visaria_keval_018) are
+      train images, not on this page.
+  - **Columns as for the other arms:** R, L, relaxation 1 − w, per-image S, shadow and material failure rates. Added:
+    the change against configuration 3 and against c (ΔS, ΔER), and the calls changed against both.
+  - **Summary:** c_fuse_q02 per scope from eval/cfuse_val (S with CI, Δ against configuration 3), and c_fuse_q02 − c
+    paired from eval/cfuse.
+    - Val without 084: S 33.38, −0.96 [−3.05, +0.80] against configuration 3, −0.80 [−1.91, +0.14] against c.
+    - Val 20: −0.96 and −0.67.
+- **Checks:**
+  - configuration 3's and c's rows in eval/cfuse_val equal Stage 6's on every image; their scope S values are equal;
+  - per-image S counted from the rows equals the stored per-image S for all four arms;
+  - eligibility is identical across arms; 0 mismatches.
+  - **The original rows are unchanged:** R / L display divisors are computed from configuration 3, d and c only, as on
+    the original page. All 200 original images, 60 overlays and 60 per-arm table rows appear byte-identical in the new
+    page.
+- **Sources:** report_assets/sources/part_val_page_cfuse.json, SHA-256
+  309d10454438c004f4a0753f1782c63c94dc9fc3b0ad8381a4f9d10e47cb1531 (not committed).
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Metric geometry of the annotated val pairs, results (owner; INFORMATION ONLY; val; arm-blind; branch report-assets)
+
+- **Purpose:** a read-only description of the i (shadow) and m (material) pairs, to inform a possible metric revision.
+  Nothing is adopted: no method, METRICS.md or registered number changes.
+- **Inputs:** only the input image (the evaluator's log I and valid mask, through core.api.Grader, split "val") and the
+  annotations of the 20 Stage 6 val images, taiwei_cui_084 included. No solve, prediction or arm output was read. No
+  pass/fail, residual in R or L, or per-arm quantity was computed. No test-split image or result was read.
+- **Scripts** (metrics env, run from codebase-pipeline/training, CPU):
+  - illumination_edge/report_assets/metric_geometry.py, SHA-256 fe2b02f01d122668170e40a33f8cd5a7c35428c91e5720abc2be9d36fe932a21
+    (1.5 min).
+  - illumination_edge/report_assets/metric_geometry_followup.py, SHA-256
+    5da3c7fe6f7480bb6c8a71a138b921b5c2871ab4455384d8de99a6f63957027f (owner's optional extras: g 80 / 160 and the
+    small-step m pairs).
+- **Definitions** (details in the script headers and the README):
+  - s = RMS over channels of the patch-median log I difference, the evaluator's nI. Gate: independent square-patch
+    medians equal the evaluator's (max difference 0).
+  - Crossing point = the argmax along A→B (0.25 px steps) of the channel-RMS Gaussian gradient of log I (σ_g 1 px).
+    The normal is the principal direction of the channel-mean gradient tensor, signed towards B.
+  - Profile = log luminance (the mean of the log channels) over ±h along the normal, averaged over ±k px along the
+    edge; grid h 8 / 16, k 2 / 5.
+  - σ_b (a) = sqrt((d/2)² − σ_f²), floored at 0, where d is the spacing of the global extrema of the Gaussian
+    second-derivative response at σ_f 1 / 2.
+  - σ_b (b) = least squares a + s·Φ((x − x0)/σ_b), best of three starts.
+  - Failure (a): extrema in the wrong order, an extremum within 0.5 px of the window end, an invalid profile, or no
+    step.
+  - Failure (b): σ_b > h/2, |x0| > h/2, |s_fit| < 2 × residual RMS, or no fit.
+  - Failed pairs are flagged, not dropped.
+  - Edges: Canny (own implementation) on log luminance at σ 1 / 2, thresholds 0.0075 / 0.015 log units per px.
+    Crossing points snap to an edge pixel within 3 px. Two points join when they are on the same 8-connected edge
+    within along-edge distance g; joins chain (single linkage).
+- **Results** (1191 pairs: 564 i, 627 m; all sure; none used_in_loss):
+  - **Step:**
+    - i: s ≤ 0.30 for 1 pair (0.2 %); median s 1.65; median 0.30/s 0.18.
+    - m: s ≤ 0.30 for 99 pairs (15.8 %); median s 0.73; median 0.30/s 0.41; 0.30/s ≥ 3 for 17.
+    - Without 084, the s ≤ 0.30 shares are 0.2 % (i) and 16.1 % (m).
+  - **Blur:** median σ_b over both types (non-failed pairs) is 0.80–1.14 px across the 12 estimator × cell
+    combinations.
+    - (b) at h 8, k 2: i 0.92 [0.64–1.82], m 0.69 [0.47–1.16].
+    - Within a type, s and σ_b are essentially uncorrelated (Spearman −0.07 to 0.22).
+  - **Agreement (a) vs (b):**
+    - At h 8: median ratio 1.02–1.13; 67–73 % of pairs within 0.5 px.
+    - At h 16: 55–61 % within 0.5 px.
+    - (a) at σ_f 2 floors to 0 on 8–15 % of m pairs.
+  - **Fitted vs patch step:** the median of |s_fit| / s is 0.90–0.99 and Spearman is 0.71–0.84.
+  - **Failures:** at least one estimate fails on 28–33 % of pairs at h 8 and on 47–53 % at h 16.
+    - The commonest flag is (a) order: 228 at h 8, k 2, σ_f 1, 162 of them m pairs.
+    - On the profiles inspected, these are thin lines (seams, grout) at the crossing point, not steps.
+  - **Annotation density:** only 2.7 % of crossing points have another within 10 px.
+    - Share of pairs on the 10 % of edges with most pairs, both types, σ 2:
+      - Val 20, g 10 / 20 / 40 / 80 / 160: 10.1 / 17.0 / 28.4 / 34.3 / 35.9 %.
+      - Without 084: 10.2 / 13.8 / 22.5 / 28.5 / 30.3 %. σ 1 is within 1 point.
+    - The share flattens between g 80 and 160: +1–2 points, against +6 from 40 to 80.
+    - The densest edges are shadow edges in taiwei_cui_084 (20–23 pairs each at g 40).
+  - **Small-step m pairs** (s ≤ 0.30; 99 pairs):
+    - 69 are thin lines on the h 8, k 2 profile, 55 of them dark. Thin line means the profile within |x| ≤ 3 goes
+      beyond both plateaus (medians over 4 ≤ |x| ≤ 8) by more than max(0.5 |plateau step|, 0.05).
+    - For comparison, the same call gives 37.9 % of m pairs with s > 0.30 and 22.5 % of i pairs. It describes the
+      profile's shape, not the material.
+    - 12 have the crossing inside a patch; 15 are lum_weak.
+- **Outputs:** <Project>/report_assets/review/metric_geometry/ (not committed). SHA-256:
+  - pairs.csv 79606cd72e3e7c5d875b076bd94840f2a381a19527be3bd3f46c8625394ef846
+  - summary.json b4768529fa13edae19a3bc8f790cff947dbe829a0b4b8c312515a67779bb863c
+  - README.md 2d6452bc9488a988d5ce594ac3661f42a25113e4a0d3971c97d54602fd9bde8e
+  - per_image.md 3aab5ccac70f43944768dbfce88847d2d9a0d7695f6985b50c0d93ee03296c59
+  - profiles.npz 12ff6ba6702fa1b9e076b02c836b23c9b40f6f2120628e17c0efe0c2b10435f3
+  - followup/followup.json 545d36c2309b0012bd616a03b77ec60be6065d97cb1b695357c0db4b38c0c921
+  - followup/README.md d7e0882d359b1e8da8ce0f85877ea80384f7f6d450432cc3a4e817cd699501c8
+  - followup/material_s_le_030.csv 0094781a53da3c97f1459a4dbd3ac51aef69005fab7ded8a7c619dd756bd85d7
+  - followup/edges_g80_g160.csv d0a535e1a30144ebe639308bdcdce597af867b2c71bc03f06886d3935333f71a
+  - Follow-up gate: the g 10 / 20 / 40 edge ids (14292) and all 1191 crossing points equal pairs.csv.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Metric geometry, follow-up 2: blur agreement by σ_b and crossing points inside a patch (owner; INFORMATION ONLY; val; arm-blind; branch report-assets)
+
+- **Scope:** reads only review/metric_geometry/pairs.csv (SHA-256 79606cd72e3e7c5d875b076bd94840f2a381a19527be3bd3f46c8625394ef846,
+  from the entry above). No image, annotation file, prediction or arm output was read. No pass/fail or residual was
+  computed. Nothing is adopted.
+- **Script:** illumination_edge/report_assets/metric_geometry_followup2.py, SHA-256
+  8a18c4e8287e1b910cd68a83e1701aa0f29641fe30f3e81b94cab004456e4038.
+  - Check: the per-estimate failure counts and the number of pairs where neither estimate fails equal summary.json for
+    every type.
+- **Definitions** (cell h 8, k 2):
+  - Bins by estimate (b) σ_b, failure sets as in the entry above.
+  - 'clean' = neither estimate failed; 'finite' = both values exist, flags ignored.
+  - (b) fails by definition above h/2 = 4 px, so the > 4 bin has no clean pairs.
+- **Agreement by bin** (clean; median |(a) − (b)| at σ_f 1 / σ_f 2, px):
+  - Shadow (i), 0–0.5 / 0.5–1 / 1–1.5 / 1.5–2 / 2–3 / 3–4: 0.41 / 0.39, 0.10 / 0.16, 0.24 / 0.15, 0.35 / 0.20,
+    0.30 / 0.27, 1.63 / 0.66.
+  - Material (m), same bins: 0.30 / 0.34, 0.13 / 0.22, 0.47 / 0.42, 1.19 / 0.82, 1.47 / 1.06, 2.69 / 1.00.
+  - Failure rates are highest at both ends:
+    - 0–0.5 px: (a) 32 / 32 % and (b) 33 % for i; 37–42 % for m.
+    - > 4 px: (a) 79 / 81 % for i and 55 / 65 % for m.
+    - 0.5–1 px: 2–12 %.
+- **Threshold:** none. No σ_b exists above which the median |(a) − (b)| stays ≤ 0.5 px at both σ_f, for i, m or both,
+  clean or finite: the 3–4 px bin exceeds 0.5 at σ_f 1 everywhere.
+  - Agreement holds below a level instead: every bin under 3 px for i, and under 1.5 px for m.
+  - The cause of the breakdown above 3 px was not checked. It is consistent with the ±8 px window truncating the
+    transition.
+- **Crossing point inside a patch:** 42 of 564 i pairs and 96 of 627 m pairs.
+  - Concentrated in taiwei_cui_084 (11 i, 7 m), acharya_mrudula_079 (14 m) and visaria_keval_069 (11 m).
+  - i: median s 1.39 in the patch against 1.69 for the others (Mann-Whitney p 1.1e-05; P(s_in > s_other) 0.30).
+  - m: 0.65 against 0.75 (p 0.23). s ≤ 0.30: 12 % against 16 %.
+- **Outputs:** <Project>/report_assets/review/metric_geometry/followup2/ (not committed). SHA-256:
+  - followup2.json 1ca77aec0873839d56e6ded8d3bb343e2ce0b9bb2dd178b6b0cdff85de5fb80b
+  - README.md 8e30ddcb423e6298f82f1ef9660b1b67d57a82706369dc45c328529baecb8fea
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Metric geometry, follow-up 3: blur agreement at the 16 px half-length; in-patch crossings on 079 and 069 (owner; INFORMATION ONLY; val; arm-blind; branch report-assets)
+
+- **Scope:** reads only review/metric_geometry/pairs.csv (SHA-256 79606cd72e3e7c5d875b076bd94840f2a381a19527be3bd3f46c8625394ef846).
+  No image, annotation file, prediction or arm output was read. No pass/fail or residual was computed. Nothing is
+  adopted.
+- **Script:** illumination_edge/report_assets/metric_geometry_followup3.py, SHA-256
+  1ec7ce64709dcd64dbff398548917ca1410607af51dda32b5890a577e9512d8a.
+- **Bins and limit:**
+  - Bins by estimate (b) σ_b, extended to 4–6 / 6–8 / 8–12 / 12–16 / > 16 px. Failure sets as in the first entry.
+  - Agreement limit = the upper edge of the highest bin whose clean median |(a) − (b)| is ≤ 0.5 px at both σ_f.
+    'Clean' = neither estimate failed.
+- **Agreement limits, clean:**
+  - Shadow (i): h 8, k 2: 3 px; h 16, k 2: 2 px; h 16, k 5: 3 px.
+    - At h 16 the 0–0.5 bin also exceeds at σ_f 2 (19–21 clean pairs; (b) fails on 73–74 % there).
+  - Material (m): 1.5 px in all three cells.
+- **The limit does not move up with the window.** Doubling the half-length from 8 to 16 px leaves the shadow limit at
+  2–3 px and the material limit at 1.5 px.
+  - Above the limit at h 16 the disagreement grows. Shadow 4–6 px: median 3.5 / 2.4 px (k 2) and 2.4 / 1.8 (k 5).
+    Material 2–3 px: 1.9–2.0 / 1.3–1.8.
+  - Step 2 of the brief (an adaptive window, conditional on proportional movement) was therefore not run.
+- **In-patch crossings** (29 rows: 079 has 1 i and 14 m, all r 2; 069 has 3 i and 11 m):
+  - 079: 11 crossing points lie within 0.51 px of the patch edge, so the edge runs along the patch border. 4 m pairs
+    lie 2.16–2.45 px inside, at or next to the B patch centre (crossing t ≈ segment length).
+  - 069: 2 lie near the edge (0.49 and 0.66 px). The other 12 lie 2.3–7.4 px inside, i.e. the strongest gradient on
+    the path is at or near the patch centre.
+    - 4 of these are exactly at an endpoint (t = 0): two i pairs (r 6, 6.5 px) and two m pairs (r 5 and r 2).
+- **Outputs:** <Project>/report_assets/review/metric_geometry/followup3/ (not committed). SHA-256:
+  - followup3.json 30254dab079eaccb1f483d174647d1c1123f8008cb804dabd145c2fbd8d2ef0a
+  - README.md d571c5f4063bc5056dad26ffd5149ead209e914fffd7e766f46f51793515eb47
+  - in_patch_079_069.csv f1cde45c768f2b49f5d03b8a33c97c697a79b5b557bf62c30b19b3edcf3e274b
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Bright objects in R, read-only diagnosis (owner; INFORMATION ONLY; val; no solves; branch report-assets)
+
+- **Question:** why do the blue car (amir_adnan_037), the hydrant and the red car (acharya_mrudula_079) look bright in R?
+  - Controls: the silver car (amir_adnan_037) and the dark grey car (gade_surabhi_008).
+  - The objects are the A4 polygons.
+  - Arms: the stored configuration 3, d and c solves, i.e. the files the val comparison page shows.
+  - Nothing adopted: no method, METRICS.md or registered number changes.
+- **Run:** illumination_edge/report_assets/mt_bright.py. Regions, groups, masks and the detected illumination edges
+  (bundle graph nodes with src_step) are identical across the three arms; the script checks this.
+  - **Faithfulness:** rings 3–10 / 10–20 px, excluding pixels within 2 px of an illumination edge, other polygons, and
+    sky or saturated pixels. Lit level = median log L over the brighter Otsu class of valid pixels.
+  - **Display:** the val page's mapping and the A1 / A3 / A4 crop-sheet mapping.
+  - **Regions:** reflection-like = less saturated and brighter than the object's main region.
+  - **Per-channel anchors:** the per-channel q-quantile of log R against the colour at the q-th luminance rank.
+  - **Two-colour unmixing:** NNLS in linear RGB, grid of body top 5 / 10 / 20 % and reflection top 1 / 2 / 5 %.
+    A cell is ill-posed when the two colours are less than 10° apart.
+- **Results** (configuration 3, ring 3–10 px; d and c agree):
+  - **Blue car:** R keeps 33–49 % of the input contrast (ΔI −2.10 / −1.63 / −1.04, ΔR −1.02 / −0.73 / −0.34), with
+    ΔL ≈ −0.65. Displayed object / ring luminance is 0.24 / 0.51 in the input and 0.40 / 0.56 in R. Darkness is partly
+    in L, consistent with A4's L share of 0.41.
+  - **Hydrant:** R is faithful (ΔR ≈ ΔI, ΔL ≈ 0). It stands in shade with its ring (L 1.3–1.8 below the lit level) and
+    is drawn dimmer in R than in the input. Its two-colour unmixing is ill-posed in every cell (colour angle ≤ 3°).
+  - **Red car:** R is faithful within 0.2–0.3 (ΔL ≈ 0, at the lit level) and is drawn dimmer in R than in the input.
+    The input panel clips 14.7 % of its pixels. The hood reflection is a region of its own, anchored at 10.5 in every
+    channel.
+  - **Controls:** R flattens the silver car (ΔI +0.74 / +0.47 / +0.35, ΔR ≈ 0) and inverts the 008 car's contrast
+    (ΔI −2.15, ΔR +0.60).
+  - Per-channel anchors are within 0.11 of the pixel colour everywhere, so they are not a cause.
+  - Reflection share of linear R is 0.42–0.78 in the well-posed cells for every object, controls included, so it does
+    not separate the objects.
+- **Outputs** (<Project>/report_assets/review/material_term/bright_objects/, not committed; 5 crops), SHA-256:
+  - bright.json 50ed346ff66b1bb14605a4a89b018bb323a5aaf1d44135579fb32281f9be60a0
+  - bright.md 01e27f8699e38e687af194c71091461e0d3fc38040d893b81dd816ce04988f22
+  - SUMMARY.md 3d0b828acfc27cc0419924924805a34a61715e496a3d090c206ae8c1476650f5
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Metric geometry, follow-up 4 (closing): sharp / soft κ for shadow pairs; straddle test for in-patch crossings (owner; INFORMATION ONLY; val; arm-blind; branch report-assets)
+
+- **Scope:** reads review/metric_geometry/pairs.csv (SHA-256 79606cd72e3e7c5d875b076bd94840f2a381a19527be3bd3f46c8625394ef846)
+  and the val input images (the evaluator's log I and valid mask through core.api.Grader, split "val"). No prediction,
+  arm output, pass/fail or residual. Nothing is adopted. Closes the metric-geometry line.
+- **Script:** illumination_edge/report_assets/metric_geometry_followup4.py, SHA-256
+  adb68ad7ba7f4484798e14cde3315c751cc7e77bdf71c15f8d6c5078da7e07ac.
+- **Sharp / soft κ, shadow pairs (564), h 8, k 2:**
+  - Three classes per estimate: failed, sharp (σ_b ≤ T), soft (σ_b > T). Unweighted Cohen's κ between (a) and (b).
+  - (a) at σ_f 1, T 1.5 / 2 / 3 px: κ 0.51 / 0.47 / 0.47 (agreement 71 / 73 / 79 %).
+  - (a) at σ_f 2: κ 0.61 / 0.63 / 0.65 (77 / 82 / 87 %).
+  - Two-class κ over the pairs where neither estimate failed: σ_f 1 0.59 / 0.52 / 0.45 (418 pairs); σ_f 2
+    0.65 / 0.66 / 0.70 (438 pairs).
+  - Failures overlap only partly. At σ_f 1, 58 pairs fail in both estimates; 53 fail in (a) only and 35 in (b) only.
+- **Straddle test, 138 pairs whose crossing point lies inside a patch** (each in exactly one patch):
+  - The patch splits along the edge through the recomputed crossing point. d = RMS over channels of the difference
+    of the halves' median log I. Straddle when d > f × s.
+  - Undetermined when a half has fewer than 3 valid pixels. This happens when the crossing sits on the patch border.
+  - Gate: the crossing t equals pairs.csv for every pair.
+  - d / s quartiles: 0.33 / 0.61 / 1.02.
+  - Straddle yes / no / undetermined at f 0.3 / 0.5 / 0.7:
+    - i (42): 14 / 13 / 15, 10 / 17 / 15, 7 / 20 / 15.
+    - m (96): 66 / 11 / 19, 57 / 20 / 19, 45 / 32 / 19.
+  - Undetermined rows concentrate in taiwei_cui_084 (10 of its 11 i) and acharya_mrudula_079 (9 of 14 m, plus its one i).
+  - Material straddles are spread across images: amir_adnan_037 8 / 9, acharya_mrudula_039 8 / 9 and amir_adnan_023
+    7 / 7 at f 0.3. Per-image counts are in the README.
+- **Outputs:** <Project>/report_assets/review/metric_geometry/followup4/ (not committed). SHA-256:
+  - followup4.json 228025175b96dc1d3f4c014914f232294d48a64060d3b2531404bfe5deb05731
+  - README.md 5c6ab79eb8077e35c80c27dc59bdcd097318b4f47dcb75c0dbbfd7a619803688
+  - straddle.csv 8b9d0cedde39296dcec37812af1618f9b7cf8ed41e95b2c9bf8a64c976fdfe16
+- **First-pass files of follow-up 3 not kept:** bins.json and README_bins.md were deleted before commit 047be38.
+  - Their break rule was the lower edge of the first bin whose clean median exceeds 0.5 px at either σ_f. It gave
+    0 px for shadow at h 16, because of the small 0–0.5 bin.
+  - It was replaced by the agreement limit in that entry. Superseded outputs will be kept from now on (owner).
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Straddle sensitivity of the registered val comparison (owner; INFORMATION ONLY; val; no change to METRICS.md or any registered number; branch report-assets)
+
+- **Scope:** val, 20 images and 19 without taiwei_cui_084. Read only; no solve and no re-grade.
+  - Arms: configuration 3 = cfg3.batch20k, d = final.d_long, c = info.c_long.
+- **Inputs** (SHA-256):
+  - review/metric_geometry/followup4/straddle.csv 8b9d0cedde39296dcec37812af1618f9b7cf8ed41e95b2c9bf8a64c976fdfe16
+  - review/val_pairs/pairs_full.json 6b9f597bce3c80c618a419d1e846260103b9b76bb325c440e2cdec48f0def153 (per-pair evaluator
+    records; its own gate equals Stage 6's rows.json)
+  - pipeline_study/eval/stage6/results.json 0cbee1117ae97fe52dc580f03c756e9a204b07e588ca66cc9525e36bef55a41e
+- **Script:** illumination_edge/report_assets/metric_geometry_straddle.py, SHA-256
+  590f19ae3726d899c53191a98d47a56fe170b380aa26468535b0e8bac953c4c3.
+  - It uses pipeline_eval's own per_image, stats and ci.
+  - Bootstrap: 2000 resamples, default_rng(0), over the scope's image list in results.json order. Differences are
+    paired on the same resampled images, as in scope_block.
+  - Gate: 34 registered values were reproduced exactly before any exclusion. Per arm and scope: S, ER_i, ER_m with
+    CIs and n. Plus d − cfg3 and c − cfg3 on S with CIs.
+- **Rule:** pairs whose crossing-point patch straddles the edge at f (d > f × s, follow-up 4) are removed from every
+  arm. Undetermined pairs stay in. Rates are at τ 0.30.
+- **Eligible pairs removed:**
+  - Val 20 at f 0.3 / 0.5 / 0.7: i 14 / 10 / 7 of 563; m 57 / 48 / 37 of 528.
+  - Without 084: i 13 / 9 / 6 of 466; m 55 / 47 / 36 of 442.
+- **(1) Failing pairs with a straddling patch** (val 20, f 0.3 / 0.5 / 0.7):
+  - Shadow: configuration 3 2 / 2 / 2 of 121; d 8 / 6 / 6 of 159; c 6 / 4 / 4 of 137.
+  - Material: configuration 3 32 / 29 / 27 of 259; d 30 / 27 / 24 of 234; c 32 / 29 / 26 of 241.
+  - Without 084, shadow: configuration 3 1 / 1 / 1 of 66; d 7 / 5 / 5 of 92; c 5 / 3 / 3 of 74.
+  - Without 084, material: configuration 3 31 / 28 / 26 of 241; d 29 / 26 / 23 of 229; c 31 / 28 / 25 of 232.
+- **(2) S, registered → straddling excluded at f 0.3 / 0.5 / 0.7:**
+  - Val 20: configuration 3 35.27 → 34.94 / 34.72 / 34.33; d 36.28 → 35.41 / 35.40 / 35.14; c 34.99 → 34.12 / 34.11 /
+    33.85.
+  - Without 084: configuration 3 34.34 → 34.31 / 34.07 / 33.54; d 35.78 → 35.22 / 35.21 / 34.83; c 34.18 → 33.58 /
+    33.59 / 33.21.
+  - ER_i moves by at most 0.9 points and ER_m by at most 1.8 (README for all values and CIs).
+- **(3) Paired S differences** (registered; f 0.3 / 0.5 / 0.7):
+  - Val 20, d − cfg3: 1.01 [−0.82, 2.86]; 0.47 [−1.50, 2.63] / 0.68 [−1.06, 2.67] / 0.82 [−0.95, 2.81].
+  - Val 20, c − cfg3: −0.28 [−1.35, 0.74]; −0.82 [−2.30, 0.73] / −0.61 [−1.86, 0.80] / −0.47 [−1.74, 0.95].
+  - Without 084, d − cfg3: 1.43 [−0.55, 3.34]; 0.92 [−1.35, 3.24] / 1.14 [−0.83, 3.27] / 1.28 [−0.71, 3.46].
+  - Without 084, c − cfg3: −0.16 [−1.42, 1.02]; −0.72 [−2.34, 1.12] / −0.48 [−1.92, 1.21] / −0.33 [−1.79, 1.32].
+  - Every CI includes 0, as registered. The exclusion shifts both differences in favour of d and c (lower S is
+    better) by 0.15–0.56 points, most at f 0.3.
+  - Mainly because the straddling shadow pairs fail more often for d and c than for configuration 3: at f 0.3,
+    d 8, c 6, configuration 3 2. The material counts are similar across arms.
+- **Outputs:** <Project>/report_assets/review/metric_geometry/straddle_sensitivity/ (not committed). SHA-256:
+  - straddle_sensitivity.json a3084a6224cb24dbd6f2351562766b8155bd065df3e3b047e5701fbadf81d28b
+  - README.md 4b8eadf36754f6e0da8af3291e484a7e6b3267a62fa6128dab3c79560d944135
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Straddle sensitivity, d − c on S (owner; INFORMATION ONLY; val; no change to METRICS.md or any registered number; closes the straddle / metric-geometry line; branch report-assets)
+
+- **Script:** illumination_edge/report_assets/metric_geometry_straddle_dc.py, SHA-256
+  894ef1820ee94cb837c410542b14557cae24402df963620cb21be9bbbd607481.
+  - An add-on to the entry above: same inputs, exclusion rule and arms. Undetermined pairs stay in.
+  - d − c comes from pipeline_eval.paired, the function behind Stage 6's compare block: 2000 resamples,
+    default_rng(0), in scope image order.
+  - The files of commit df8e584 are unchanged (SHA-256 as above).
+- **Gate** (14 values):
+  - Registered compare["final.d_long - info.c_long"] split (value and CI), reproduced in val and in val without 084.
+  - The d − cfg3 and c − cfg3 values of straddle_sensitivity.json at each f, reproduced.
+- **d − c on S, registered → straddling excluded at f 0.3 / 0.5 / 0.7:**
+  - Val 20: 1.29 [0.27, 2.64] → 1.29 [0.21, 2.73] / 1.29 [0.22, 2.72] / 1.29 [0.22, 2.69].
+  - Without 084: 1.59 [0.47, 2.94] → 1.64 [0.42, 3.02] / 1.62 [0.41, 3.01] / 1.62 [0.41, 3.01].
+  - The exclusion leaves d − c essentially unchanged; the CI stays above 0 in both scopes. In val 20, d and c each
+    lose the same amount of S at each f: 0.87 / 0.88 / 1.14 for d and 0.87 / 0.88 / 1.14 for c.
+- **Outputs:** <Project>/report_assets/review/metric_geometry/straddle_sensitivity/ (not committed). SHA-256:
+  - d_minus_c.json cc812f8647188d04cc342a7890411e9f1cdb454a4945834ffee23cfc22eed6f0
+  - d_minus_c.md 4d5a707e84fda0ca3cd9e76d7bc541cfce653efd11b31f6724ce009d05bd83c1
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Material anchor counterfactuals, variant 1: pinball quantile q (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Question:** how do the material term's pinball quantile and its jointly solved anchor shape R on the 19
+  decision-scope val images (stage6 scope val_without_084), configuration 3 only?
+  - Variant 1 (q ∈ {0.50, 0.75, 0.90, 0.95}) was run; the stored model uses q 0.95.
+  - Variant 3 (shift-invariant anchor) was dropped (owner): the jointly solved anchor zeroes each region's mean
+    pinball gradient, so it reproduces the stored model up to O(1/N_r).
+  - Variant 2 is deferred (owner).
+  - Nothing adopted.
+- **Run:** 76 solves through mt_solve.py (e2e_solve.solve_stem, tolerance 1e-3, cap 20,000), all other settings the
+  stored configuration 3. Jobs come from mt_anchor_jobs.py; solves are in
+  <Project>/report_assets/review/material_term/anchor/q*/.
+  - The solves yielded the GPU to the pipeline-study session: mt_common.yield_gpu now also waits on any other CUDA
+    process.
+  - Grading: mt_grade.py anchor (registered evaluator, τ 0.30, one grader per image).
+  - A4 measures: mt_a4.py <anchor> <anchor>/a4.
+  - Report: mt_anchor_report.py.
+- **Parity:** the q 0.95 re-solve reproduces the stored solve on all 19 images: max |Δ log R| ≤ 2.5e-4, P/N equal,
+  0 pass/fail calls changed.
+- **Eligible passes, pooled (i / m / d_R; all three):**
+  - Stored: 400/466, 201/442, 148/209; 749/1117.
+  - q 0.50: 438, 139, 151; 728.
+  - q 0.75: 441, 144, 157; 742.
+  - q 0.90: 423, 166, 153; 742.
+  - Lower q trades material passes for shadow passes. The m losses concentrate on gade_surabhi_008 (10 → 1 at
+    q 0.50), visaria_keval_069 (24 → 13), baskar_akilan_005 (36 → 28) and amir_adnan_023 (6 → 1).
+- **Share of valid pixels with mean-channel log L > 0** (L lit-normalised / raw; lit level = median mean-channel
+  log L over the brighter Otsu class of valid pixels):
+  - Inside the bright-objects reflection-flagged regions (5,776 px, polygon pixels only): stored 0.466 / 0.498;
+    q 0.50 / 0.75 / 0.90: 0.447 / 0.523, 0.464 / 0.518, 0.501 / 0.516.
+  - Elsewhere (15.1 M px): stored 0.279 / 0.366; q 0.50 / 0.75 / 0.90: 0.274 / 0.456, 0.278 / 0.388, 0.275 / 0.365.
+  - The raw rise at q 0.50 follows the global offset: the image-wide median log R shifts by up to −1.48.
+- **A4 objects** (L share of the inside − ring step; object log R offset against the ring, grey):
+  - Blue car (amir_adnan_037): stored 0.41; −0.77. q 0.50 / 0.75 / 0.90: 0.22 / 0.20 / 0.23; −1.20 / −1.23 / −1.22.
+  - Blue car hood (gade_surabhi_013): stored 0.66; −0.49. Lower q: 0.47–0.53; −0.69 to −0.76.
+  - Hydrant: stored 0.35; −1.43. Lower q: 0.36–0.41; −1.52 to −1.59.
+  - Red car, dark grey car, bin and white rear wheel move by ≤ 0.16 in R offset. baskar_akilan_004's orange object
+    and 013's white door have no usable ring, as in A4.
+- **Convergence** (final relative primal-dual gap; G = 0.0375, the pipeline-study stability threshold):
+  - Stored: median 0.022, max 0.191, 6 above G, 1 met tolerance.
+  - q 0.50: median 0.035, max 0.273, 9 above G, 1 met tolerance.
+  - q 0.75: median 0.051, max 0.229, 11 above G, 1 met tolerance.
+  - q 0.90: median 0.032, max 0.130, 7 above G, 0 met tolerance.
+  - Almost every solve stops at the cap, so one- or two-pair differences on images with large gaps may be solver
+    noise.
+- **Outputs** (<Project>/report_assets/review/material_term/, not committed; 76 solves, 10 ring PNGs), SHA-256:
+  - anchor/anchor.md 05227c89d5c8b2f0a41f5440f80e8f32fd970899fce551619dbe485378c5cd32
+  - anchor/anchor.json 6d81bcd27be7c008fe27d078baef13e54782fb936301562f4267f1b93c8be0f3
+  - anchor/per_image.csv 6c082fa27bbd00cdc044681a24f7d0a7daaaa347195e699a36376f086af2ca40
+  - anchor/a4/part1.csv 382d1fb4fc63a967df01dfbe1a6030cfbae60940e43e7a5dbf72402b71866236
+  - anchor/a4/part1.md 43ad503167cc56e1eb7d91011f79196c811bb2e3e5eaa5bb68c01c87b8200d98
+  - work/grades_anchor.json e53a0890e570c4eea2fc881cf9235571a6057d3ebd888f1281d9468d960e0cbf
+  - anchor/work/jobs.json 400deb6cb292c00e9ca2e9f863c9484b9d5fbdee592297402d7e50d112b77d20
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Material anchor, variant 1 follow-up: stored convergence, shared regions on the A4 objects, pairs lost at q 0.50 (owner; INFORMATION ONLY; val; read-only on stored results; no solves; branch report-assets)
+
+- **Run:** illumination_edge/report_assets/mt_anchor_followup.py. It reads OUT/work/stored_convergence.json, the stored
+  configuration 3 bundles and solves, OUT/work/grades_anchor.json and the Study 1 angle classes in
+  OUT/sizing/work/link.json. Nothing adopted.
+  - **Gap:** the solver's relative primal-dual gap (pd_solver gap()["rel"]: the duality-gap bound over |primal
+    objective|), checked every 1,000 iterations; converged when ≤ 1e-3.
+  - **G:** 0.0374725623221707, the largest Stage 1 configuration 3 gap at stop (pipeline study, amendment 5).
+- **1. Stored convergence** (20 val images, tolerance 1e-3, cap 20,000; medians over all 20 solves):
+  - Configuration 3: 1 met tolerance (visaria_keval_036 at 20,000), 19 stopped at the cap without meeting it.
+    Median 0.0180, max 0.1905, 6 above G.
+  - d: 2 met (acharya_mrudula_079 at 17,000, visaria_keval_036 at 19,000), 18 at the cap. Median 0.0087, max
+    0.1890, 3 above G.
+  - c: 2 met (acharya_mrudula_079 at 18,000, visaria_keval_036 at 20,000), 18 at the cap. Median 0.0102, max
+    0.1870, 4 above G.
+  - Stage 6 scored 40k continuations of d's 3 and c's 4 solves above G. None met tolerance; only
+    acharya_mrudula_094 stays above G (d 0.052, c 0.054).
+  - Without taiwei_cui_084, the medians are 0.0215 / 0.0090 / 0.0120.
+  - An earlier answer (0.0215 / 0.0124 / 0.0148) gave medians over the at-cap solves only.
+- **2. A4 objects at the stored q 0.95** (object = valid polygon pixels; a region extends outside when ≥ 50 of its
+  valid pixels lie outside the polygon; anchor offset = mean-channel c minus the object's median mean-channel log R,
+  pixel-weighted):
+  - Share of the object in such regions, then anchor offset:
+    - Blue car 0.62, +0.49.
+    - Silver car 1.00, +0.14.
+    - Red car 0.27, +0.61.
+    - Hydrant 0.31, +1.18.
+    - Orange object 0.82, +0.08.
+    - Dark grey car 0.42, −0.08.
+    - Dark bin 0.72, +0.08.
+    - Blue car hood 0.73, +0.18.
+    - White car door 1.00, +0.02.
+    - White rear wheel 0.86, +0.12.
+- **3. Material pairs lost at q 0.50** (eligible, passed stored, failed q 0.50; same region = patch-centre group,
+  identical with the patch-majority group):
+  - gade_surabhi_008: 9 lost, 5 same region (all region 117), 6 lightness-like.
+  - visaria_keval_069: 14 lost, 2 same region, 7 lightness-like.
+  - baskar_akilan_005: 9 lost, 5 same region, 0 lightness-like (folded 29–35°).
+  - amir_adnan_023: 5 lost, 0 same region, 2 lightness-like.
+- **Outputs:** <Project>/report_assets/review/material_term/anchor/followup/, copied to
+  illumination_edge/report_assets/anchor_followup/. SHA-256:
+  - followup.md 2d35e18e95a79e62254f8910c4e0cc3882f106b9ef846a5e5309ad758af6cde4
+  - followup.json c47fdf3657d24f6282ca997beb11f0d278166dff29ea12c3feadf02c6492e70e
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Shared-region offsets in the input; configuration 3 continued to 40,000 on its val solves above G (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **1. Input offsets (read-only):** illumination_edge/report_assets/mt_anchor_inputq.py.
+  - Shared region: as in the follow-up entry (≥ 50 valid pixels outside the A4 polygon).
+  - Input offset = 0.95 quantile of mean-channel log I over the region's anchor pixels (eligible: not band, sky,
+    saturated or small) minus the object's median log I. log I = log R + log L of the stored configuration 3 solve.
+  - Pixel-weighted input offset, then the stored anchor offset:
+    - Blue car +1.61, +0.49.
+    - Silver car +1.58, +0.14.
+    - Red car +0.70, +0.61.
+    - Hydrant +2.37, +1.18.
+    - Orange object +0.29, +0.08.
+    - Dark grey car +2.12, −0.08.
+    - Dark bin +3.45, +0.08.
+    - Blue car hood +1.02, +0.18.
+    - White car door +0.15, +0.02.
+    - White rear wheel +3.53, +0.12.
+  - Every stored anchor equals its region's 0.95 quantile of log R within 0.03.
+- **2. Continuation (6 solves):** the stored configuration 3 val solves above G (baskar_akilan_005, adke_neel_026,
+  acharya_mrudula_094, baskar_akilan_004, visaria_keval_017, amir_adnan_037), solved to 40,000 iterations exactly as
+  Stage 6 did for d and c.
+  - **How:** pipeline_study.py worker on the d / c cap40k arm with bundle a_cfg3.g_none.r_frozen (variant first,
+    snapshot at 20,000, from scratch). The code is the training checkout at 0bba2b3 (pipeline_study.py unmodified).
+  - **Launch:** continuation/work/launch.sh started the run once the GPU was free.
+  - **Script:** illumination_edge/report_assets/mt_continuation.py, modes prep, report and manifest.
+  - **20k snapshot vs the stored solve:** max |Δx| ≤ 4.6e-4, max |Δc| ≤ 1.6e-4.
+  - **40k gaps:** 0.0143, 0.0123, 0.0542, 0.0137, 0.0157, 0.0189. None met tolerance; 094 stays above G.
+  - **Re-scoring:** pipeline_eval.py (codebase-pipeline 701aa7e, grade.sh; --stage-kind confirm, --allow-mixed-cap,
+    --run-dir).
+    - The same bootstrap as Stage 6: 2000 image resamples, default_rng(0), per scope.
+    - Re-scoring Stage 6's own runs reproduces every registered value below exactly.
+  - **S, registered → with configuration 3 continued:**
+    - Val: d − configuration 3 +1.01 [−0.82, 2.86] → +0.92 [−1.07, 2.83]; c − configuration 3 −0.28 [−1.35, 0.74]
+      → −0.37 [−1.60, 0.72]; d − c +1.29 [0.27, 2.64], unchanged.
+    - Without 084: d − configuration 3 +1.43 [−0.55, 3.34] → +1.32 [−0.84, 3.33]; c − configuration 3 −0.16
+      [−1.42, 1.02] → −0.27 [−1.68, 0.99]; d − c +1.59 [0.47, 2.94], unchanged.
+    - Configuration 3's own S: 35.27 → 35.36 (val), 34.34 → 34.45 (without 084). One call changes: an i pair on
+      visaria_keval_017, pass → fail.
+- **Run files read** (the link folders under continuation/composite/ are not committed). Per-file SHA-256 of every
+  <stem>_optimum.npz is in report_assets/continuation/runs_manifest.csv. Combined SHA-256 per composite, over the sorted
+  "stem sha" lines:
+  - Configuration 3, 20k: <Project>/codebase/training/outputs/phase7m/M/batch_cfg3 (20 images), combined
+    137ceff76ca8e7c5681189f2e07300ea7472db8447900002b8a44359cd0006cd.
+  - Configuration 3, continued: the same folder with the 6 images from
+    <Project>/report_assets/review/material_term/continuation/runs/a_cfg3.g_none.r_frozen.cap40k, combined
+    a708131bb1c1998fc747786bb0958470d8c2a7ee896c6ee2504b5e77ef13e14a.
+  - Stage 6 final.d_long: <Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen (17 images) and
+    d_soft_conf.g_none.r_frozen.cap40k (094, 026, 005), combined
+    beeaea72c736dff553225d4520b3cb7ce2ce864f1291bb9a260119f0a77aed4f.
+  - Stage 6 info.c_long: <Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen (16 images) and
+    c_disc_conf.g_none.r_frozen.cap40k (094, 026, 004, 005), combined
+    4916fd8363bc9427b8bf216eac64d5ceafe876c4381549abc69a674c2476a243.
+  - Stage 6's results.json records these runs through symlink folders s6_d_long / s6_c_long in another session's
+    scratchpad (/tmp/claude-1000/s/242262392770/scratchpad). Every link resolves to the pipeline_study/runs folders
+    above.
+  - The 6 continued solves' <stem>_optimum.npz:
+    - 094 7f4c4ff199fb4b79bdf09955ce52b82853578eeb7cd971cfcedad502e0a80235
+    - 026 8a823af99cc65f4c3c3e2ca7d88830ef37d86800f2bb0359ca16ffb7d6258d5e
+    - 037 7af7d5b0fa1af3d0a007e7f4c2f3b125fe93b122b264a2e2f9851f200d9b8a96
+    - 004 010b17533c5a879f38acf0031393d1403a4004e0cedea3df3ddb1a0b9aae00bf
+    - 005 bdbf8d58ff4dc51ea353a6849b2bdd7e528e71ac27488b5d4720a7d394bf2e9a
+    - 017 5d5babf18a3ab027cf3901681d292f4e8eb9d6f1801a9db88255a57301b8f514
+- **Outputs** (copies in illumination_edge/report_assets/anchor_followup/ and report_assets/continuation/; rows.json
+  not copied), SHA-256:
+  - inputq.md d6ec377c5dca8d4e547e5d6449b9602b3683f289d020d07743c7c9a20545419f
+  - inputq.json 8e74b77bef0e5a2158c4ab2acbe95757a1488364d154eb2f843022be5c090022
+  - continuation.md 05367e361ee8192cd8b4cc0f6e69025567038551efb6308de4d863e77779d9ad
+  - continuation.json 9c638a66630801f1b3aea631391d88e56b1706e37d0f0e65732e3a5d27f11f51
+  - runs_manifest.csv 5d3f641d94d4c7b4dc9873c1b75ff28642e1c0034ae99eeda78eb86df3371556
+  - eval/results.json 6585c243767b1e2036bed68c67f57f82706491f1e54e0e16b5c7196097748f36
+  - eval/tables.md 4e451ec71e75efc667afe62dfcf89c467548274f015367420257ee894c42403c
+  - eval_repro/results.json cb0ef9f834b5cf84be47c7795f5959a19b5d7e692d53c2a609fab66b1d163338
+  - eval_repro/tables.md 9b498391d5c2522fefa47aa2a0d665751211648c212a1568d944d6f447ae8982
+  - work/prep.json 5b25dc8df35a2ca1ca83abf93d5190bea275ba57d21188c94be655523420abcc
+  - work/a_cfg3.g_none.r_frozen.cap40k.json 811355fe3b4c382f51f004034f09545305d2b259d869cfd38a857881e09f279a
+  - work/launch.sh e64d99d99139b4f2320e004e750eee8a3f4a773e9c6e934a9aa42aaef969de13
+  - work/worker.log 124e44c4211e0116c1b113c9fe65902a68e41511c0ad3e7801db1a05e7432906 (not committed: *.log is ignored)
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Boundary angle to the ISD between each A4 object and the rest of its shared regions (owner; INFORMATION ONLY; val; read-only on stored results; no solves; branch report-assets)
+
+- **Run:** illumination_edge/report_assets/mt_anchor_boundary.py (edge_pipeline env). Nothing adopted.
+  - **Shared regions:** as in the follow-up entry (configuration 3 regions with ≥ 50 valid pixels outside the A4
+    polygon).
+  - **Angle:** computed as labels.angle_classes computes a pair's QC angle, with the two patches replaced by the two
+    sides of the polygon boundary inside the region:
+    - each side is the 5 px band (Euclidean distance) inside / outside the polygon, ≥ 20 pixels;
+    - dp is the difference of the sides' median log-RGB (common.log_rgb), and n is the unit ISD at the boundary
+      pixels' centroid;
+    - folded = min(a, 180 − a); lightness-like when ≤ 15°;
+    - also with the sides' whole extents.
+  - **Image and ISD:** the draw54 set paths for amir_adnan_037, baskar_akilan_004 and gade_surabhi_008. For the e2e
+    images (acharya_mrudula_079, gade_surabhi_013) set_config has no entry, so the stored workdir's images/ and isd/
+    are used, as e2e_optimum.redirect does.
+- **Results** (5 px bands): shared regions with an angle, lightness-like, object pixels in lightness-like regions:
+  - Blue car: 6, 5, 4,318 / 6,809.
+  - Silver car: 3, 3, all.
+  - Red car: 1, 0, 0 / 1,265.
+  - Hydrant: 5, 3, 282 / 618.
+  - Orange object: 8, 2, 353 / 2,206.
+  - Dark grey car: 5, 3, 8,792 / 9,126.
+  - Dark bin: 3, 2, 8,081 / 8,101.
+  - Blue car hood: 12, 6, 8,575 / 10,874.
+  - White car door: 1, 1, all.
+  - White rear wheel: 5, 4, 21,660 / 21,951.
+  - Total: 29 of 49 lightness-like.
+  - Steps below 0.1 in log-RGB have unreliable angles. The whole-extent variant changes 9 of the 49 calls.
+- **Outputs** (<Project>/report_assets/review/material_term/anchor/followup/, copied to
+  illumination_edge/report_assets/anchor_followup/), SHA-256:
+  - boundary.md b5bcb4f6ea57e3148caf3f176d9bf74431b7b1b3ac090f90a85eeb56a05f1deb
+  - boundary.json f808c1fc1006bc1e124657d43ece6d182110e105d85048a861ec9f0e95c9bfb3
+- Val images only; no test-split image or result was read.
+
+## 2026-12-14: Sidecar manifests for the pipeline-study evaluations that record run paths through scratchpad link folders (owner; INFORMATION ONLY; read-only on pipeline_study/; no results.json edited; branch report-assets)
+
+- **Why:** 13 evaluations under <Project>/pipeline_study/eval/ record run files in results.json through symlink
+  folders in session scratchpads under /tmp. If a scratchpad is cleared, those recorded paths stop resolving. The
+  stored values are unaffected.
+- **Run:** illumination_edge/report_assets/eval_manifests.py.
+  - **Scope:** every results.json whose checks name at least one /tmp file.
+  - **Per row:** each recorded checks[run][stem]["file"], scratchpad or not, is mapped to the file it resolves to now
+    (os.path.realpath), with size and SHA-256. Each unique file is hashed once.
+  - **Split check:** every stem is checked against the split table first. 0 network-test rows.
+  - **Not touched:** nothing in pipeline_study/ was written or edited. The manifests live in
+    <Project>/report_assets/review/eval_manifests/, copied to illumination_edge/report_assets/eval_manifests/
+    (<eval>.csv, summary.json).
+- **Result:**
+  - 2,928 recorded rows (1,692 distinct recorded paths; 1,459 distinct real files, 31.8 GB).
+  - All exist; none resolves inside /tmp.
+  - The 1,512 rows recorded through a scratchpad all resolve into <Project>/pipeline_study/runs.
+  - Of the other rows, 844 point into pipeline_study/runs directly, and 572 into the stored configuration 3 references
+    (<Project>/codebase/training/outputs/phase7m/M/batch_cfg3 for val, iters_cfg3 for train).
+  - Stage 6's final.d_long hashes equal those in report_assets/continuation/runs_manifest.csv (20 / 20).
+  - The registered evaluations recorded no file hashes. These manifests record the files as they are on 2026-12-14;
+    only Stage 6 has been shown to re-score to its registered values from them (entry "configuration 3 continued").
+- **Per evaluation** (results.json SHA-256; manifest SHA-256; rows, of them through a scratchpad):
+  - cceil_train 6f29572565849eaf0ae59665f4e4942e3bf881778ab05936de447b08ef9421a0;
+    4140c305c774e8dcdfc4fbb520c957295b8005bb19d3eaf0fa6c7de96353376b; 240, 120.
+  - cceil_val aadf9e8096f5e0a0a4c98b4baf60bfc2c89159d2ef21a8ec0332c495e1e13961;
+    6d87731b9d6ca4eb06cf59d41a194a0bab7132e2910e537a09718c244b25b50a; 80, 60.
+  - cfuse_train 7060b784d337a84ad9efed0589dffb0269ac7b4528ec263fe58794caaf41468a;
+    04569c2c07af5fba17ec3719c6c6a5e0793f7bc3258a06b44dbe71331487bdbd; 300, 180.
+  - cfuse_val 69c91ab7ccd08f6ec1f197b756470dfd0199256e459b8115f0208517cbf31807;
+    de72110474cc9e8e4d029df15ad82f2b586c4c1ae2e353ece637440f1a6d6b1e; 100, 80.
+  - cue60 ffb729273a9900714a74926839cd62cf68c400862ce2bed521d370caff00ee68;
+    365cb613c666bbfda61568a78479a76461b6440d13744f82d6932a9761862201; 420, 360.
+  - cue60_gh 47990d0a1b53a9c025fa943a4ed01d1ad3123410b35868bff2b730ee8c064629;
+    2bafe211ca7fee4949d1dd9f82eb2de8b3b5ca302f713e2557402cc657134fc2; 240, 180.
+  - e2_train 43f19c76103096c61f2ce956da123c46db276a3a80c34f9bd50c676b21cf76c5;
+    5e3499f2afc23001b118536962da45857d252367c0f02dc0704c7ab5d7d013b6; 300, 120.
+  - e2_val 4d75c140c7df5168e29caa78780f0dafb55d4a6b315ea9913fd5795cef575112;
+    5935872093e9c65c1508017884f2ff26d19ef658ac15455d34f479f91c286add; 100, 80.
+  - liftfc12 f7a45ad52d2703b6f3517b74b036df5a0b80464987c0feee502681dc8c7a4ff8;
+    8f07e53e6ddd2f0910c313bc2d99f1a83fe73cdc29f575c92ecec24527170243; 108, 72.
+  - losscheck60 9988809fe6590035cc6122a45adeb3f0d68cb5cf7250a795c1eb28b0ab798593;
+    0c69ed9716f9447126d8e9c69978dadc7abcf4fc7b7bde9af2024ecafbe3a415; 300, 60.
+  - losscheck60_superseded_overlap bcda16cd0362ed5d40dd66d594ef16c4e4895a1eec284e0eeac4a8dded8325ef;
+    a2b18f5879a58710e86ea2a11a94fc477df6d672c7937eb4250344d4f2dbc87b; 300, 60.
+  - regions60_A c47bc1fbcc79b55fc59c59c6f4e6a5cf0788374527d9221c901f5da7fc15cf3a;
+    9fa0378571c1502b2ef3ef8d7396c3720f45718b84e33098d205e2979acc459b; 240, 60.
+  - stage6 0cbee1117ae97fe52dc580f03c756e9a204b07e588ca66cc9525e36bef55a41e;
+    222dab33780fb1b7ec7cc134d7361c29a05c19477ccacd9a28b91c256ce7487b; 200, 80.
+  - summary.json 778003fdc2b002413a0b499046750a39858d62feeb5445c0ee2b28460354d4db.
+- Train and val run files were hashed; no test-split image or result was read.
+
+## 2026-12-15: Depth-edge region bounds in configuration 3; A4 outlines and shared-region crossings against geom_v1_1 depth edges (owner; INFORMATION ONLY; val; read-only on stored results; no solves; branch report-assets)
+
+- **Configuration 3's region builder does not use depth-edge region bounds.**
+  - edge_pipeline/configs/phase8f/C/illum_only_regions_v3_soft_b4_g0.5.yaml sets
+    policy.regions.depth_edges_bound_regions: false. The stored bundles of the 5 A4 images record the same in their
+    provenance.
+  - pipeline.region_inputs still passes geom_v1_1's geom.depth_edge_mask to the builder: the accepted depth-channel
+    (occlusion) candidates on DA3METRIC-LARGE depth, half resolution, nearest-upsampled. regions.covered_mask and
+    covered_v2 use it only when depth_on, so it has no effect.
+  - The acceptance rule, read from the resolved geom_v1_1 config and docs/depth_channel.md, not traced through the
+    code: significance z 3.29 against the additive null, relative jump with hysteresis τ_low 0.02 / τ_high 0.04,
+    components ≥ 5 px.
+  - Even with the flag on, the bound would be soft. Configuration 3 merges by gaec, which has no cannot-links. Depth
+    pixels within r_b = 2 px would only add to an edge's covered count R in the cost A − 4·R − 0.5·T.
+- **Run:** illumination_edge/report_assets/mt_anchor_depth.py (edge_pipeline env), on each workdir's
+  geom/stage_b/geom_v1_1/<stem>.npz depth_edge_mask, upsampled as the pipeline does.
+  - **Outline:** the polygon rasterised in order.
+  - **On:** within 2 px of the mask (also reported at 4 px).
+  - **Gap:** not on, with on pixels within 10 outline steps on both sides.
+  - **Crossing:** a run (≥ 3 px) of outline pixels where a shared region (≥ 50 valid pixels outside the polygon)
+    lies within 3 px on both sides. Its class is the majority class of its pixels.
+  - **Angle:** as mt_anchor_boundary.py, with the 5 px sides restricted to within 5 px of the crossing.
+- **Results** (outline share on a depth edge at 2 / 4 px; crossings on / gap / away):
+  - Blue car 0.38 / 0.55; 5 / 0 / 9.
+  - Silver car 0.16 / 0.32; 0 / 0 / 7.
+  - Red car 0.13 / 0.30; 0 / 1 / 2.
+  - Hydrant 0.31 / 0.62; 2 / 0 / 5.
+  - Orange object 0.00 / 0.00; 0 / 0 / 9.
+  - Dark grey car 0.48 / 0.63; 6 / 0 / 3.
+  - Dark bin 0.57 / 0.96; 6 / 0 / 3.
+  - Blue car hood 0.16 / 0.19; 2 / 0 / 14.
+  - White car door 0.09 / 0.11; 1 / 0 / 1.
+  - White rear wheel 0.23 / 0.36; 1 / 0 / 5.
+  - Pooled: 82 crossings, 58 away, 23 on, 1 gap. 60 have an angle and 36 of them are lightness-like (8 of 13 on,
+    28 of 47 away).
+  - The polygons are hand-drawn: a few pixels of misplacement can turn on into away (see the 4 px column).
+- **Outputs** (<Project>/report_assets/review/material_term/anchor/followup/, copied to
+  illumination_edge/report_assets/anchor_followup/), SHA-256:
+  - depth.md 5ef4e450b1b83c09f60e4ebbec1befe8c120bdca36fc33a2703c4aace0c596c0
+  - depth.json dda7d9ddc1305ddc6ce7d0e129ac80a6390df62e5cfc9636a0e857ddecf52a58
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks as region bounds, steps 1–2: SAM 3 masks, Grounding DINO + SAM 2.1 fallback, mask check, one manual exclusion (owner; INFORMATION ONLY; val; read-only on stored results; no solves in this entry; branch report-assets)
+
+- **Environment:** a separate uv venv, ~/.venvs/objmask (Python 3.12, torch 2.14.1+cu130, torchvision 0.29.1,
+  transformers 5.5.4, numpy, scipy, pillow, opencv-python-headless, tifffile). No pipeline environment was changed.
+- **SAM 3 (used for step 3):**
+  - **Model:** facebook/sam3, revision 3c879f39826c281e95690f02c7821c4de09afae7.
+  - **Licence:** the custom SAM License (Hugging Face tag license:other), accepted by the owner in the access
+    application.
+  - **Access timeline:** the repo is gated with manual approval. At first this token was refused (403 GatedRepoError)
+    and the fallback below was run. The owner applied; a poll (HfApi.auth_check every 10 min) saw the access granted at
+    2026-12-15 00:31, and SAM 3 was then run.
+  - **How it ran:** transformers Sam3Model / Sam3Processor, one text prompt at a time; instances with score ≥ 0.25 are
+    kept, so the {0.3, 0.5} grid can be applied afterwards; mask threshold 0.5.
+  - **Instances:** 163 at ≥ 0.25, 136 at ≥ 0.3, 81 at ≥ 0.5.
+- **Fallback (run first, kept for comparison):** Grounding DINO boxes (IDEA-Research/grounding-dino-base, revision
+  12bdfa3120f3e7ec7b434d90674b3396eccf88eb, Apache-2.0) plus SAM 2.1 masks (facebook/sam2.1-hiera-large, revision
+  665f8e2ad61cf5f53d65644ff27c8ee525124610, Apache-2.0).
+  - Settings: box and text thresholds 0.25; per-label NMS at IoU 0.5; one box prompt per instance.
+  - Instances: 78 at ≥ 0.25, 70 at ≥ 0.3, 22 at ≥ 0.5.
+  - The first run stopped on adke_neel_026, where transformers returns [''] labels for zero detections; it was fixed
+    and resumed.
+- **Common settings:**
+  - Script: illumination_edge/report_assets/objmask_masks.py.
+  - Images: the 19 decision-scope val images (stage6 val_without_084), at full resolution.
+  - Input: linear / p99.5, clipped, gamma 1/2.2, uint8.
+  - Prompts: car, truck, van, trash can, fire hydrant, person, bicycle, motorcycle, bench.
+  - Images with no instance at all: SAM 3 7 (026, 074, 083, 023, 005, 056, 072); fallback 7 (026, 074, 083, 023, 004,
+    056, 072).
+- **Mask check:** illumination_edge/report_assets/objmask_check.py. Per threshold: (a) IoU of each A4 polygon with its
+  best instance; (b) the 82 shared-region crossings, recomputed with mt_anchor_depth.py's code (count asserted), cut
+  when ≥ half of their outline pixels lie within 2 px of a mask boundary; (c) mask area outside the polygon, and a crop
+  sheet.
+  - **SAM 3 at ≥ 0.3** (best IoU; area outside):
+    - Red car 0.82; 0.03.
+    - Hydrant 0.76; 0.04.
+    - Blue car 0.83; 0.01.
+    - Silver car 0.69; 0.10.
+    - Orange object 0.65; 0.15 (trash can 0.44, none at 0.5).
+    - Dark grey car 0.95; 0.02.
+    - Dark bin 0.91; 0.03.
+    - The gade_surabhi_013 parts 0.31 / 0.26 / 0.08: the polygons are car parts; the masks cover 90–100 % of them.
+  - **Crossings cut, ≥ half / any pixel (best-matching mask):** SAM 3 34 / 62 (≥ 0.3), 32 / 53 (≥ 0.5); fallback
+    31 / 55 and 25 / 47.
+- **Manual exclusion (owner, 2026-12-15, after visual inspection of the crop sheet):** SAM 3 instance 2 on
+  acharya_mrudula_094 is excluded from the step 3 region splits.
+  - The instance: label "person", score 0.6503, 125,819 px, box (279, 284, 569, 1015), mask SHA-256
+    23445d2dc8d03069346999c29b28836c6e89eb54b0c126ccaac943a7b3d4f9ee.
+  - Why: it is the photographer's cast shadow on the wall and pavement, not an object.
+  - Sensitivity: acharya_mrudula_094 is also solved with it kept, in every cell.
+  - The other 094 "person" instances (0: hand, 1: sleeve and leg, 3: sleeve) are the photographer, and are kept.
+  - The fallback's two shadow masks (094 "person" 0.38, baskar_akilan_005 "person" 0.42) are not used.
+- **Other observations** (no action):
+  - The 037 silver car mask reaches a bollard (both backends).
+  - The 013 white car mask (SAM 3 #1) takes in a thin strip of shaded ground under the sill.
+  - SAM 3 finds 16 "car" instances through a window screen on gade_surabhi_046 (up to 0.79).
+  - Low-score false positives on visaria_keval_017 (0.39) and baskar_akilan_004 (0.34–0.44).
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/; masks and checks copied to
+  illumination_edge/report_assets/objmask/; crop sheets and logs not committed), SHA-256:
+  - masks/sam3/record.json 8090b4c7d0cf46227f001052a3c337c54ea83d3ba80c0561a6565c395d87c92f
+  - masks/sam3/*.npz, concatenated in name order: ef30bc636ac07bd9488b8bb86f3f1c6c28fee2bc2df41161a46fb25d93300e75
+  - masks/gdino_sam2/record.json 05be8c8917ab7a3dcfe4a47dc1b2d67f2dd79bc6913efef77ccd16a3858be479 (its seconds field
+    counts the resumed run only)
+  - masks/gdino_sam2/*.npz, concatenated in name order:
+    af3b18e757553d50cb23591f9591c1a6f64953ae6fd317e04bfe18d8e6a9c4a3
+  - check/sam3/check.md cf5b7ccc9e0e3984e2aad2b64fc342ee9eb7325c7c1231a54de5f9dd82a8ed73
+  - check/sam3/check.json c3b45bfcff24ed1fc0688a9a749e475e16ed3fe67eb95b48b5b7e37c2c280398
+  - check/sam3/sheet.png 0f43900b92acaa23c0ba9595995390e94d11f54e6fc6e08e0b55e4cfb2aeae6b
+  - check/gdino_sam2/check.md 4104aee5571c233f20207298834123b8056e95b393f4859095796357722dd2d9
+  - check/gdino_sam2/check.json bec949dca7797fa23bfc2c5a1fe491c1a549de630c82ce8d5ad2d7fceb1dea5a
+  - check/gdino_sam2/sheet.png ff7bdcfe2ee232d2c68cb2c00264d251b419fca4ce447bf567360966d833e388
+  - masks_sam3.log 9d3dc93a0de18f574a9cdc407ea02978663d52b346fc1e01afe001ae0dc86427
+  - masks_gdino_sam2.log d721ad7edb6345901ae0ea387e4f8c84c1fbbba899794cff22939e4f86ef0b6b
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks as region bounds, steps 3–4: configuration 3 re-solved with SAM 3 mask splits; the success criterion failed in all six cells (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Success criterion** (owner's brief, fixed before any solve; not changed): L's share of the darkening falls by at least
+  half (cell ≤ 0.5 × stored) on the dark grey car and the bin (gade_surabhi_008) and on the silver and blue cars
+  (amir_adnan_037), and total passes (shadow + material + distant same-material) on the 19 images fall by no more
+  than 2.
+- **Splits:** illumination_edge/report_assets/objmask_jobs.py. Owner's choices:
+  - SAM 3 masks (entry above).
+  - Score threshold {0.3, 0.5} × boundary shift {−2, 0, +2} px. The shift is per instance, by Euclidean distance,
+    before assignment.
+  - Overlaps: the highest score wins each pixel.
+  - SAM 3 instance 2 on acharya_mrudula_094 is excluded (the manual exclusion). 094 is also solved with it kept in
+    every cell (cells *_keep094i2).
+- **How regions are split:** each stored configuration 3 region (groups = regions, r_frozen) is split by instance.
+  - A piece under 50 px stays with its parent.
+  - Every other pixel keeps its stored region.
+  - The eligible mask is unchanged, as in B2.
+- **Reuse:** a cell whose split map equals the stored one reuses the stored solve.
+  - Every cell: adke_neel_026, adke_neel_074, adke_neel_083, amir_adnan_023, baskar_akilan_005, baskar_akilan_056,
+    baskar_akilan_072.
+  - t 0.5 also acharya_mrudula_039 and baskar_akilan_004.
+- **Solves:** 72 (66 grid + 6 sensitivity) through mt_solve.py (e2e_solve, q 0.95, cap 20,000), 2026-12-15
+  01:12–01:58.
+  - Grading: mt_grade.py objmask (registered evaluator, τ 0.30, one grader per image; gate differences 0).
+  - A4: mt_a4.py on the solves.
+  - Report: illumination_edge/report_assets/objmask_report.py.
+- **Result: FAIL in all six cells.** Only the blue car's L share halves (0.41 → −0.12 to −0.02). Stored → cell:
+  - Dark grey car 1.21 → 0.88–1.16.
+  - Bin 0.99 → 0.86–0.97.
+  - Silver car 1.05 → 0.69–0.83.
+  - Total passes 749 → 753–756 (+4 to +7), so the pass condition holds.
+  - Thresholds 0.3 and 0.5 differ only off the four objects. Their masks all score ≥ 0.5.
+- **Passes, stored 400 / 201 / 148** (shadow / material / distant):
+  - Cells: shadow 402–403, material 205–207, distant 146–147.
+  - Changes: visaria_keval_069 material 24 → 29–30; gade_surabhi_008 material 10 → 8; gade_surabhi_013 distant 7 → 5.
+- **Convergence:** gaps are close to the stored ones; acharya_mrudula_094 improves from 0.075 to 0.038–0.040.
+- **094 sensitivity:** keeping instance 2 changes no 094 pass in any cell. Gap 0.040–0.042 kept vs 0.038–0.040
+  excluded.
+- **Outputs:** <Project>/report_assets/review/material_term/objmask/. Copies of the tables in
+  illumination_edge/report_assets/objmask/step34/. Solves, region maps, grades and log are not committed. SHA-256:
+  - report.md 37c920eca6ee891c6233db901042205c73e3da566fffc21edbb82c79ffca34d2
+  - report.json e3253b9b06d8263f98d51a9f913ecb369b396fcc01e7f6cdf4cd53b2c832ec2f
+  - per_image.csv 60c427781ea95e21a880e0cb20a97e0669b3ec50790877d7ece5270d36001e12
+  - work/plan.json 98a5e0e7def3a36d631ee5ee0ec3735dddbef720f6590d6db3c4326449c455ff (map SHA-256 per cell and image)
+  - work/jobs.json ddd7695dd8dd5bc275e9908079f21183728e8028294b5b9558ec29ff4184120b
+  - a4/part1.csv a3ae223769f843a4e94131df053a296afb004b0cbc03292a62146ad17ffc74b5
+  - a4/part1.md 62da513d456a4f94b444c7148cb398de8acedf675a7815b4ba83d7bab3e7ea20
+  - <Project>/report_assets/review/material_term/work/grades_objmask.json
+    501f5cd0a517cde488c6a8548c8af57b4865b78d114b63da54fc66c3aa167b49
+  - work/solve.log d2b4301e4158260b5da133d15b2385e1aec2c1469ef08a6f42aa9239e3cc538b
+  - the 72 solves' *_optimum.npz, concatenated in path order:
+    c8a26543f5fb046be78b5440ab1567487efa83eb4febb42bef7d8a8e47100736
+  - the region maps work/*/*_regions.npz, concatenated in path order:
+    afe486731e2f0fd3920d389da90b89c3410fde846c636562959ce571025501cc
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks, outline follow-up: smoothness weight along the SAM 3 outlines; rigid-object outlines as material edges; every variant failed the criterion (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **1. Read-only:** illumination_edge/report_assets/objmask_outline_check.py, on the stored configuration 3 bundles,
+  for the four criterion objects.
+  - **Mask:** the object's best SAM 3 instance at ≥ 0.5.
+  - **Band:** within 2 px of its crack.
+  - **Composition of w:** in configuration 3 w = w_illum_term exactly (geometry_term false). w_geom_term is never ≤ 0.1
+    in these images, so all relaxation is from illumination edges.
+  - **Per object** (median w in the band; outline with w ≤ 0.1; outline within 2 px of an illumination-edge node, and
+    of those not near a material node):
+    - Dark grey car 0.08; 0.75; 0.77 (0.45).
+    - Bin 0.05; 0.85; 0.72 (0.56).
+    - Silver car 0.05; 0.91; 0.86 (0.54).
+    - Blue car 0.33; 0.68; 0.77 (0.40).
+  - **Share of the object's pixels in regions shared with pixels outside the mask, stored → t 0.5, shift 0:**
+    - Dark grey car 0.42 → 0.03.
+    - Bin 0.81 → 0.06.
+    - Silver car 1.00 → 0.25.
+    - Blue car 0.64 → 0.17.
+- **2. Counterfactual** (owner's replacement brief; the first version, pinned only and on all instances, was stopped
+  before any solve; its job folder is kept as work_superseded_all_instances_pinned_only).
+  - **Inputs:** gade_surabhi_008 and amir_adnan_037, the t 0.5, shift 0 split.
+  - **Band:** within 2 px of the outlines of rigid SAM 3 instances (car, truck, van, trash can, fire hydrant, bench; not
+    person, bicycle, motorcycle).
+    - 008: 10 rigid and 2 person instances, 10,939 band px.
+    - 037: 13 rigid and 5 person instances, 9,972 band px.
+  - **Variants** (illumination_edge/report_assets/objmask_outline_jobs.py):
+    - a. Material edge: w = clip(w_geom_term, 0.05, 1) in the band.
+    - b. Pinned: max(w, w0) in the band, for w0 0.25, 0.5 and 1.0.
+  - **Duplicate:** w_geom_term is 1.0 everywhere in both bands, so a equals pin 1.0, byte for byte. The owner said skip
+    the duplicate. The 008 pair was solved as a check (max |Δ log R| 1.5e-5); 037's pin 1.0 was not solved. 7 solves.
+  - **Report:** illumination_edge/report_assets/objmask_outline_report.py.
+- **Success criterion** (owner, fixed before the solves): L share ≤ 0.5 × stored on the dark grey car, the bin and the
+  silver car, and ≤ 0.2 on the blue car.
+- **Result: every variant FAILED.** L share per variant (stored 1.21 / 0.99 / 1.05 / 0.41):
+  - Material edge (= pin 1.0) 1.16 / 0.68 / 0.66 / −0.12.
+  - Pin 0.25 0.94 / 0.73 / 0.89 / −0.06.
+  - Pin 0.5 0.99 / 0.72 / 0.73 / −0.05.
+  - Only the blue car meets its target. No 19-image count was reported.
+  - dR / dI against the ring, stored → material edge: bin 0.03 → 0.34, silver car 0.15 → 0.70, blue car 0.47 → 1.03,
+    dark grey car −0.28 → −0.12.
+  - Gaps slightly below stored: 008 0.012–0.013 vs 0.0136; 037 0.047–0.049 vs 0.050.
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/outline/; tables copied to
+  illumination_edge/report_assets/objmask/outline/; solves and weight maps not committed), SHA-256:
+  - check1.md d33b78e9619d1228fc493388cee265cfaf28e4c7c568c51e6f9584f5fe076a2b
+  - check1.json 5587583db13ba8027fffcc732753f7b43a6e4e702f69cfcc343d1daab41e812c
+  - report.md d1f5b074a6ae0c81a6c8963fc39e1f3673cc3bbaa307da1d97f7a21e5a44ce67
+  - report.json 272695de91e0046c04a1e7154655f3bbb599dfc7d9a663bcd30a2e38f71637f8
+  - a4/part1.csv e6be8d7fc09f1fb28b2f2f6fc353b5e2a6982de11d7ddd875b6e9a41e497f109
+  - a4/part1.md ccad5763cb2e91c34d08b5d3b4399654a11bf2c65fb6722db1b6695851bebe12
+  - work/plan.json 6eb11e3a3e83df75cc8e9796d0ce537a87b740f8d2d562ed30bb463ef2543e45
+  - work/jobs.json 9c8b91b8e1e74b1a02875a31e80fc77a6200356426c90ffd44f96eb3a0fbadbe
+  - work/solve.log 73779be40c57ba5b70e72409cfbfad7d7d69e0462674b76b36853e7407c66072
+  - work/*.npz (regions, w), concatenated in name order: 391bd55ca8b974beda29c72a97ea3970cee48066e303bcb035b75b68d909e565
+  - the 7 solves' *_optimum.npz, concatenated in path order:
+    6ce5f3db751bb9d9019c1eade21aff85b54bb85f93819f10fcb975bef0fdc6b7
+  - work_superseded_all_instances_pinned_only/plan.json
+    e73085745332c4089cd706c569d92ed42798335e75ead93c093cba48f6929288
+  - work_superseded_all_instances_pinned_only/jobs.json
+    b692ef1952988f97da66413d401d32ad3a0a4df37bab641ef2636ce7cfab3784
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks, lit-side follow-up: shadow-side / lit-side outline segments, log L profiles, illumination-edge term off on lit-side segments; both variants failed the criterion (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Segments:** illumination_edge/report_assets/objmask_segments.py.
+  - **Outline:** the mask's inner 4-neighbour crack; each pixel goes to its nearest outline pixel.
+  - **Shadow-side:** the band 3–8 px outside nearest to the outline pixel lies, by majority, on the dark side of a
+    detected illumination edge, or (by median) in the darker Otsu class of the ring.
+    - Dark side of an edge: within 8 px of a src_step node and darker, 3×3-smoothed, than the 17×17 mean around that
+      node.
+    - Ring: the whole 3–8 px band, mean-channel log I.
+  - **Smoothing:** labels smoothed along the outline by a 4 px majority.
+  - **Shadow-side share:** dark grey car 0.70, bin 0.32, silver car 0.70, blue car 0.53.
+- **Profiles:** illumination_edge/report_assets/objmask_profiles.py (read-only, existing solves).
+  - **Measure:** mean log L per signed-distance bin, −12 to +12 px, lit and shadow segments.
+  - **On lit-side segments,** stored L steps at the outline (dark grey car +1.24, bin +1.92 outside minus inside).
+  - **With the outline weight raised** (material edge, pins, lit-side off), the step shrinks and moves 3–7 px inside the
+    mask instead of vanishing (silver car ~11 px).
+- **Counterfactual:** illumination_edge/report_assets/objmask_lit_jobs.py; 4 solves on gade_surabhi_008 and
+  amir_adnan_037.
+  - The t 0.5, shift 0 split, plus w = clip(w_geom_term, 0.05, 1) (illumination term off) on pixels within 2 or 6 px
+    of a lit-side outline pixel of every rigid SAM 3 instance.
+  - Shadow-side segments as stored.
+  - Band: 4,822 / 12,120 px on 008, 4,191 / 10,157 px on 037.
+  - The solves waited about 4 h for other sessions' GPU jobs (the semantic batch and pipeline-study workers).
+  - Report: illumination_edge/report_assets/objmask_lit_report.py.
+- **Success criterion** (unchanged): L share ≤ 0.5 × stored on the dark grey car, the bin and the silver car; ≤ 0.2 on
+  the blue car.
+- **Result: both lit-side variants FAILED.** Stored 1.21 / 0.99 / 1.05 / 0.41:
+  - ±2 px: 0.92 / 0.65 / 0.49 / −0.10.
+  - ±6 px: 0.89 / 0.58 / 0.25 / −0.12.
+  - The silver and blue cars met their targets (at ±6 px; the silver car also at ±2 px); the dark grey car and the
+    bin did not.
+  - dR / dI at ±6 px: silver car 0.98 (stored 0.15), bin 0.43 (0.03), dark grey car 0.09 (−0.28).
+  - Gaps as stored (008 0.012–0.013, 037 0.049–0.050).
+- **Figures:** illumination_edge/report_assets/objmask_figs.py, one crop sheet and one profile plot per object.
+  - Sheet rows: stored, split, material edge, pin 0.5, lit ±2, lit ±6. Columns: input, R, L, w.
+  - R: one divisor per image (p99.5 of R pooled over the rows).
+  - L: divided by the stored solve's lit level, one per image. Both clipped to [0, 1], gamma 1/2.2.
+  - w: grey, fixed 0–1.
+  - Overlays: outline lit-side green, shadow-side red; shared-region boundaries yellow.
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/; copies in
+  illumination_edge/report_assets/objmask/outline_lit/ and objmask/outline/, figures included; solves and weight maps
+  not committed), SHA-256:
+  - outline_lit/report.md 30aec7af2da76d5af7ba941aacb897aa0dc6c469a1c035e3fffc6fac4f125a79
+  - outline_lit/report.json a58765c654834816823e2785d0f0d3d72221b5fc0ac77b57e5e9797ccb335152
+  - outline_lit/a4/part1.csv 4cf0ab8ea03a9dc9aa38396f468b6b6896179d3c4b9af98ca1e3f5c4204f9780
+  - outline_lit/a4/part1.md 6956f43226d52884796b4249393278d5561fd7d863add88da8a4bb941e6a253d
+  - outline_lit/work/plan.json 8110e4edfc8abd27822d76a0b6abad87a8205f37829dd949b8967fe84cbdfa52
+  - outline_lit/work/jobs.json 27ba0fe3ddfa9e76a426a23ae8eee0dee070dfd71a53f43cd54c675dbb1e204b
+  - outline_lit/work/solve.log 33e8c667f72c551ea694b3003b895637ffe26d6110c0f0cb383bc69725d5fbfe
+  - outline_lit/work/*.npz, concatenated in name order: 7e4a54d44d8bf14a6990d2efda86cb372b3a1381ff789334ee00ed0084072af9
+  - the 4 solves' *_optimum.npz, concatenated in path order:
+    b6a21664e8d5129b2137a9f68a81694c210013057967f25c0921eb3d55e3b1cb
+  - outline/profiles.json d3ae3998998eb7f610ea5bc2b9f56ef875841bd15b7d14a7cd8615a6dbd41f27
+  - outline/profiles.md 6c79582842ef346e23388c88ae4167993900786e21e85d1cf440a0ad8dfd727e
+  - figs/gade_surabhi_008_dark_grey_car_sheet.png 3a8f9737b01812cd5b2544bef022c9b4b0ac1d17b25fc23f24a1469363e37ab8
+  - figs/gade_surabhi_008_dark_grey_car_profile.png 62298a3bf4f30e1aa8840e3964d122ba281af26c935aeacaad06f3738398bfd5
+  - figs/gade_surabhi_008_dark_bin_sheet.png 764fd6a2c800f372a02aaa9abf589131a9487d308ef07fde7011b62ddefe35e7
+  - figs/gade_surabhi_008_dark_bin_profile.png 7b1b4b3cc7e5410d598052c683a08e280834a82eaf9c1e5269feb1cd85aa3b8d
+  - figs/amir_adnan_037_silver_car_sheet.png 752bde9ec66094699cdc24c678dcea839f1126de22ca6290cca0af382d7a9b9d
+  - figs/amir_adnan_037_silver_car_profile.png 7a25dde3ca688e1265a47530bf286cfe10d0c1560ae30b9e5c7b138f1322bf5b
+  - figs/amir_adnan_037_blue_car_sheet.png cc3101d12873cf5e1ba4c32d8034cea1d44d03b3ba2f858d4b2a6b1858d8f35a
+  - figs/amir_adnan_037_blue_car_profile.png c398ab027bf2b6a07c2448d88650a474c8c853a21cc2e47507c650cdd9d6a5bd
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: SAM 3 outline follow-up: definitions registered before computing; decisions from the lit-side run (owner; INFORMATION ONLY; val; branch report-assets)
+
+- **Registered first:** edge_pipeline/docs/METRICS.md, Diagnostics, "SAM 3 outline follow-up: weight attribution,
+  dark_grey_car anchor diagnosis, highlight-trimmed anchor". It holds every definition the follow-up uses:
+  - the instances and the split-alone base;
+  - the outline and the lit-side / shadow-side rule;
+  - the Step 1 attribution;
+  - the Step 1b exceedance, composition, iteration log, drift rule and normalisation;
+  - the Step 3 highlight-trimmed anchor;
+  - the readouts (outline step, band ridge, interior − exterior level, figure, pair metric).
+- **Owner decisions from the lit-side run:**
+  - "Split alone" (t 0.5, shift 0) is the base for every arm of this follow-up.
+  - The fixed-width arms (pin 0.5, pin 1.0, lit-side off ±2 / ±6) are dropped. They move the log L step to the band
+    edge, and on shadow-side segments they add a bright L ridge over the band.
+- **Owner order:** run Steps 1, 1b and 3, then stop and report before Step 2 (the lit-side edge veto).
+- **Replaced and stopped:** the gated interior counterfactual (lit ±6 px + illumination term off inside rigid masks)
+  was stopped before it ran. Its job files are kept in OUT/objmask/interior/work/.
+  - In its place, by the owner's later instruction, run now under the new GPU rule: the combo arms on the lit ±6 px
+    variant (material term off inside rigid masks, λ rescaled; q = 0.5 inside rigid masks).
+  - They are recorded in their own results entry.
+
+## 2026-12-15: Object masks, combo arms on the lit-side ±6 px variant: material term off inside rigid masks PASSES the criterion on 008 and 037; q 0.5 inside them fails (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Inputs:** gade_surabhi_008 and amir_adnan_037; base = the lit-side ±6 px variant (t 0.5, shift 0 split + its w).
+  - Rigid-object mask: the pixels of rigid SAM 3 instances (car, truck, van, trash can, fire hydrant, bench) in the
+    t 0.5, shift 0 instance label map.
+  - Script: illumination_edge/report_assets/objmask_combo_jobs.py.
+- **a. matoff:** the material term off inside every rigid-object mask.
+  - Those pixels leave the eligible set: 36,749 of 526,854 on 008, 16,740 of 494,717 on 037.
+  - λ = N_new / N_stored (0.930 / 0.966), as in A3, so every other pixel keeps its weight. mt_solve.py.
+- **b. q050:** anchor quantile 0.5 on eligible pixels inside rigid-object masks, 0.95 elsewhere.
+  - Solved by illumination_edge/report_assets/objmask_qmap_solve.py, a counterfactual copy of configuration 3's solve
+    loop. Its pinball dual box takes per-pixel bounds [−λ q_p, λ (1 − q_p)]; the float64 problem carries q as an (N, 1)
+    tensor; per-region majority q for the warm start. The training code is unchanged.
+  - **Parity check:** the same driver with q = 0.95 everywhere reproduces the scalar-q lit6 solves. Max |Δ log R| is
+    1.6e-5 (008) and 1.7e-5 (037); P/N is identical (0.050263, 0.037922).
+- **Run:** 6 solves (4 arms + 2 parity) under the new GPU rule, alongside the semantic batch; no GPU process was
+  preempted.
+  - Measures: mt_a4.py; illumination_edge/report_assets/objmask_interior_grad.py (amir: all four objects, profiles to
+    −40 px, the 10 largest interior |∇ log L|); pair grading by objmask_combo_grade.py combo (gate 0); report by
+    objmask_combo_report.py.
+- **Criterion** (unchanged): L share ≤ 0.5 × stored on the dark grey car, the bin and the silver car; ≤ 0.2 on the blue
+  car.
+- **Result, L share (stored 1.21 / 0.99 / 1.05 / 0.41):**
+  - matoff **PASS:** 0.11 / 0.01 / 0.01 / −0.11.
+  - q050 FAIL: 0.70 / 0.52 / 0.00 / −0.23.
+- **matoff details:**
+  - dR / dI against the ring: car 0.83, bin 1.00, silver car 0.76, blue car 1.07 (stored −0.28 / 0.03 / 0.15 / 0.47).
+  - Passes (shadow / material / distant):
+    - 008: 25 / 12 / 12 vs stored 25 / 10 / 11.
+    - 037: 21 / 22 / 7 vs 21 / 17 / 7.
+    - Both images, all three: 99 vs stored 91.
+  - **Caution, recorded:** log R spread inside the mask (p90 − p10) exceeds log I's on the dark grey car (2.80 vs 2.57).
+  - **Caution, recorded:** inside the car, L sits above the adjacent exterior on both sides.
+    - Shadow side: about −0.45 inside vs −1.79 at +4 px.
+    - Lit side: −0.2 to −0.7 inside vs −0.69 to −0.87 outside.
+    - With no material term inside, L there is held only by smoothness, and R takes the rest.
+- **Full-scale count** (owner: report and wait for the go):
+  - Only 7 of the 19 decision-scope images have rigid instances at t 0.5. 008 and 037 are done, so **5 solves** remain
+    (acharya_mrudula_079, gade_surabhi_013, gade_surabhi_046, visaria_keval_036, visaria_keval_069), about 2–3 min of GPU.
+  - The other 12 reuse existing solves: split alone for 094, 017 and 074; stored for the 9 whose split equals the
+    stored map.
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/; copies in illumination_edge/report_assets/objmask/combo/
+  and objmask/interior_grad/, the 8 pick / profile pictures and the first-pass 008-only run included; solves and maps not
+  committed), SHA-256:
+  - combo/report.md abb1ee14a2b6ed6903f8f377e1f1e4285a312a88fa55deb1cd770f245d0e731d
+  - combo/report.json f4e8c2e6bcfa69a9f626458b9478490667cb5db9a7e93feb592e7ddc57bbdf27
+  - combo/a4/part1.csv c401468a7764c5e3f1408bf8d6b4df88afc81384c944c1d12b913eec1faf925c
+  - combo/work/plan.json 6be3b38e124958366d172dc2c9ff150c211c9c1746811abb02ecb6f0733210d0
+  - combo/work/jobs_matoff.json eff27cdfb761f06346a531d7446c0a1d91480269434e2e28f824d6352b4637f3
+  - combo/work/jobs_q.json 0d94cba55846e0ed2f4cea0119610a0c53418ea97f4b0c1c440995769dfc4034
+  - combo/work/solve_matoff.log 21ed2055a4e5f6d4dadfb39eab20220ad71dbedffcedd8e88262d50fb87db499
+  - combo/work/solve_q.log 079d4dc2a0f05e27462c3fe951160d868b42dc2750dfb5e1c2974fc0576f33d2
+  - combo/work/*.npz, concatenated in name order: 1f8ea16700bacec770edfac9110f28b0e5b27f1627a711163ec7862d91b0c818
+  - the 6 solves' *_optimum.npz, concatenated in path order:
+    c3b3e81bf6a089559e971e4557e2c05b813509424e95b50ce445cb74b7891c34
+  - interior_grad/grad.json 1715f52935033c82b86e7e36d7f3fd4af61f92901a5bed698fa777e59eb41f1d
+  - interior_grad/grad.md 7dcd2dbcea77383a58af5dfec325af0da770b079a4ce7b4c6ca64f92035be73e
+  - <Project>/report_assets/review/material_term/work/grades_objmask_combo.json
+    acb5618fc503fe6d70bee3dd938f00916e53d11985747275accfea035553c132
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks, combo arm a at full scale (owner's go): total passes 749 → 764, but shadow passes 400 → 394, all of the loss from shadows cast on cars in visaria_keval_069 (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Arm a:** the lit-side ±6 px variant (t 0.5, shift 0 split; illumination term off within 6 px of lit-side outline
+  pixels of rigid SAM 3 instances), plus the material term off inside every rigid-object mask, λ = N_new / N_stored.
+  - Jobs: illumination_edge/report_assets/objmask_combo_full_jobs.py.
+  - Grading and report: objmask_combo_full_report.py (gate 0).
+- **Solves:** 7 of the 19 decision-scope images have rigid instances at t 0.5.
+  - 5 new solves: acharya_mrudula_079, gade_surabhi_013, gade_surabhi_046, visaria_keval_036, visaria_keval_069.
+  - gade_surabhi_008 and amir_adnan_037 reuse the combo solves.
+  - The other 12 images reuse the split-alone solve (094, 017, 074: people only) or the stored solve (split equals
+    the stored map).
+  - On gade_surabhi_013 the white car fills much of the frame: 307,301 eligible pixels leave the material term
+    (λ 0.550).
+- **Pooled passes** (shadow / material / distant / all three):
+  - Stored: 400 / 201 / 148 / 749.
+  - Split alone: 402 / 205 / 146 / 753.
+  - **Arm a: 394 / 221 / 149 / 764.**
+- **Per image, where arm a differs from the split:**
+  - acharya_mrudula_079 material 21 → 25.
+  - amir_adnan_037 material 17 → 22.
+  - gade_surabhi_008 material 8 → 12, distant 11 → 12.
+  - gade_surabhi_013 material 5 → 7.
+  - visaria_keval_069 shadow 27 → 19, material 29 → 30, distant 2 → 4.
+- **Shadow loss on visaria_keval_069:** all 8 shadow pairs that newly fail have both patch centres inside car masks.
+  These are cast shadows on parked cars (E 0.06–0.28 → 0.65–1.99). With no material term inside the mask, nothing keeps
+  a shadow falling on the object out of R.
+- **Gaps:** close to stored (069 0.0066, 013 0.0375 vs 0.0332, 079 0.0036).
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/combo_full/; tables copied to
+  illumination_edge/report_assets/objmask/combo_full/; solves not committed), SHA-256:
+  - report.md b9b6d3c9a0d821d4f9ca47fa1d0ae5e3dfbc879f9f53810e41af356ccfdc12be
+  - report.json aea52c63070b9281638b6a5210b66aed8f8a6cf0e047999e0fa9910e3f6e509f
+  - work/solve.log 1ff74b9c7ccd59e6fb7c9167e8fac3f7b85100abe1b7d30fe2855c2c6229d9f4
+  - the 5 solves' *_optimum.npz, concatenated in path order:
+    6cb06f58b27c8cd65a4fb8853063f6ef6f1a20b60206bc4e48398bd6bf18fe95
+  - <Project>/report_assets/review/material_term/work/grades_objmask_combo_full.json
+    6fdb0fbe826133f1dfe3dabb249e20186bd239b2e0d74994ec647a08fc9d09bf
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: SAM 3 outline follow-up, Steps 1, 1b and 3 results (owner; INFORMATION ONLY; val; definitions as registered in METRICS.md before computing; stopped before Step 2; branch report-assets)
+
+- **Step 1, attribution:** illumination_edge/report_assets/objmask_attrib.py (no solve).
+  - **Reconstruction:** the relaxed node set and R_i rebuilt from the bundle graph with policy.py's functions reproduce
+    the stored w_illum_term exactly (max difference 0.0) on all four instances. w_geom_term ≡ 1 and w = T_i.
+  - **Sources:** every pixel with w < 1 within 10 px of the outlines is set by the illumination-edge detector. Geometric
+    channels contribute 0 px (geometry_term false). The floor (w 0.05) is the kernel's flat core (d ≤ 2 px).
+  - **Setting node on a separate parallel edge,** share of these pixels:
+    - Lit side 0.45–0.67: car 0.55, bin 0.45 (its on-outline share is the largest, 0.55), silver 0.63, blue 0.67.
+    - Shadow side 0.68–0.82.
+    - On the dark grey car: the cast-shadow line on the ground, the curb, and lines just inside the outline along the
+      roof, window frame and wheel arches.
+  - **Sides:** lit-side / shadow-side assignment as registered (objmask_segments.py).
+- **Step 1b, dark_grey_car anchor diagnosis** (blue_car control): objmask_anchor_diag.py (stored and split-alone solves)
+  and objmask_iterlog.py (4 re-runs logged every 500 iterations).
+  - **Exceedance:** 0.5–2.7 % of each instance region's eligible pixels reach its anchor. By eye they are scattered
+    specks (paint specks, window reflections, rim glints), not a coherent highlight patch.
+  - **Anchor vs median:** each region's median log R lies within about 0.05–0.4 of its anchor. R is pressed up to the
+    anchor.
+  - **Composition (by eye):** windows have their own regions (side windows; windscreen; rear quarter window). Each tyre
+    shares a region with body paint (front wheel with the sill; rear wheel with the rear quarter panel). The doors and
+    the mirror / A-pillar chrome are separate regions.
+  - **Normalisation:** the material loss is the pinball summed over all eligible pixels of the image and divided by
+    their count N (pd_param ParamProblem.objective: M = Σ / N). It is a per-pixel mean over the image, not per region.
+  - **Iteration log:** parity of the final iterate against the stored solves is 1.1e-5 to 5.7e-5.
+    - **dark_grey_car is at equilibrium:** 0 of 14 regions drift (|Δ 16k → 20k| median 0.007–0.009, max 0.015–0.018);
+      regions settle by about 13,000 iterations.
+    - **blue_car is still drifting:** 7 of 7 regions (median 0.05, max 0.07); regions settle only after about 18,500
+      iterations. Its solve stops at gap 0.050.
+- **Step 3, highlight-trimmed anchor on the split:** objmask_trim_jobs.py, mt_solve.py (8 solves), objmask_trim_report.py.
+  - **Dark grey car:** L share 0.90 (k 0) → 0.89 / 0.85 / 0.80 / 0.71 at k 2 / 5 / 10 / 20. Lit-side outline step +0.37 →
+    +0.31.
+  - **Bin:** 0.86 → 0.81 / 0.76 / 0.73 / 0.68. Lit-side outline step +1.41 → +1.10.
+  - **Silver car:** 0.83 → 0.85–1.01, not monotone.
+  - **Blue car:** −0.12 throughout (−0.06 at k 20).
+  - Band ridges and interior − exterior levels move little.
+  - **Crossing pairs:** 11 distinct annotated pairs cross these outlines (7 on 008, 4 on 037; 2 of them cross two
+    outlines). None changes call between k 0 and the trims, except two 008 material pairs on the dark grey car that pass
+    at some k (k 5, 10, 20 and k 10, 20).
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/followup/ and trim/; copies in
+  illumination_edge/report_assets/objmask/followup/ and trim/, pictures included; solves not committed), SHA-256:
+  - followup/attrib.md 6ceaa58e3718d7cc8367559009ff5b18b15e480b224f51d999be9375329624f8
+  - followup/attrib.json c5ad84c1dcf409ec3c6b6f447754883082fcae3a5610ff933a917040f3b59808
+  - followup/anchor_diag.md 795ca213ef99c4b1fa7f368a1307cf9ba7514b3c16a777fe4599d85cc05abfed
+  - followup/anchor_diag.json 78d75b480d90a66c5e848b98ec2efa41d2a82c14f0980411531d7faf35b3ab82
+  - followup/iterlog/gade_surabhi_008_stored.json d3f0a2b0b62cd114ae723e418431c57bccdd13fa8cb9d45a997c0924f48e2d4f
+  - followup/iterlog/gade_surabhi_008_split.json 38282e892e39cff09dc045b9c6d67e08f388f02a285db841631de55d9969a112
+  - followup/iterlog/amir_adnan_037_stored.json 45e6aa2107db4934436d01a3d9e836b666d558641efd3da573b28beefd43e731
+  - followup/iterlog/amir_adnan_037_split.json 98e4d6bd6c791f86ba27542f5dbb7e7f98aa5119d120f8d5f36257598c150b33
+  - followup/iterlog/run.log e8f7d2f6422c536182886595b12588541b4db65ff092b3e1b322699e09fc468d
+  - trim/report.md 2637373132f671feb3af462392fc076e9c2bf88d69d5105740ed6b243836ad36
+  - trim/report.json 8960a2e41a401fbec493ececf12d878fb483e0154957864882601a83c4585d37
+  - trim/a4/part1.csv a636d58e7ed34c30d6b373cea087310bbfc77cb36a3adc6e2b43af35f09dace8
+  - trim/work/plan.json 422c45e4f20a6db62d67861ebaac489e070650a7e1b1a77710cb3356dec68e91
+  - trim/work/solve.log ed1992141f669308fb273234ec9f9398dbd60e72086b16241e19eed511c9fef1
+  - the 8 trim solves' *_optimum.npz, concatenated in path order:
+    c6bd8a5f501d8b7b2971880f846a9a377c636da4809b8ca8af2e0d52f15f491c
+  - <Project>/report_assets/review/material_term/work/grades_objmask_trim.json
+    7783b999022407eb5be0f58b3d4a1f1d994626b5beeac86be304b1c0268872ff
+- **Next:** Step 2 (lit-side edge veto) awaits the owner. Its definitions get registered before it is computed.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: Semantic class boundaries as material edges: SAM 3 class label maps; the class-change rule passes the annotation check at both thresholds; at t 0.3 the region split meets the success criterion exactly at its bounds; the piece-like variant fails the check (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Scope (owner's brief, time-boxed to 15:00):** the 19 decision-scope val images (stage 6 val_without_084).
+  Read-only on stored results. New outputs and solves are in <Project>/report_assets/review/material_term/semantic/.
+  - Scripts are in illumination_edge/report_assets/: semantic_masks.py, semantic_common.py, semantic_check.py,
+    semantic_jobs.py, semantic_solve.py, semantic_solve_rpad.py, semantic_report.py, plus the `semantic` part of
+    mt_grade.py.
+- **1. Masks:** SAM 3 (facebook/sam3 3c879f39826c281e95690f02c7821c4de09afae7, transformers Sam3Model, ~/.venvs/objmask).
+  - Input mapping and model settings as objmask_masks.py.
+  - Prompts, fixed before the run:
+    - The 16 class prompts: car, truck, van, trash can, fire hydrant, bench, sign, railing, window, door, wall, road,
+      sidewalk, road marking, curb, grass. No "person".
+    - Amendment 1 adds tile, paving stone and brick.
+  - Instances kept: 2,534 at score ≥ 0.25, of which 2,126 have score ≥ 0.3 and 1,181 have ≥ 0.5. The run took 240 s.
+  - **094 #2:** the earlier exclusion (objmask SAM 3 "person", the cast shadow) is carried over by mask overlap: an
+    instance is excluded at IoU ≥ 0.5. No instance qualifies (best: "paving stone", score 0.30, IoU 0.27), so nothing
+    is excluded.
+- **2. Label map and boundaries** (semantic_common.py):
+  - Where masks overlap, the smaller mask wins; unmasked pixels get the background label.
+  - cls: the label is the class. Class boundaries are 4-neighbour label changes. Instance boundaries within a class do
+    not count; boundaries to background do.
+  - **Piece variant (amendment 1):**
+    - The instance map is built from all 19 prompts.
+    - Pair check: two different instances of one piece class are separated when their median log I differ by more
+      than d (RMS over channels), d ∈ {0.1, 0.2}.
+    - Split partition: union-find joins every same-class pair with difference ≤ d. Joins chain; check.md counts the
+      chained pairs.
+- **3. Annotation check, before any solve** (semantic_check.py; annotations, label maps and configuration 3's stored
+  bundle inputs only):
+  - **Definitions (mine; stated in the scripts before the check ran):**
+    - eligible = review CSV eligible_tau0.30;
+    - lightness-like = labels.angle_classes, folded angle ≤ 15° (sizing/work/link.json);
+    - missed by the material detector = review CSV cfg3_relaxation ≥ 0.5 (the stored 1 − w on the pair band);
+    - detected illumination edge = stored w_illum_term ≤ 0.5.
+  - **Results:** shadow separated / lightness-like missed m separated (n = 466 / 214):
+    - cls t 0.3: 4.7 % [0.9, 10.2] / 50.0 % [36.9, 64.0]: **go rule met**;
+    - cls t 0.5: 4.7 % / 46.3 %: **met**;
+    - piece d 0.1: t 0.3 17.0 % / 61.7 %, t 0.5 13.7 % / 56.1 %: not met;
+    - piece d 0.2: t 0.3 16.7 % / 61.7 %, t 0.5 13.7 % / 56.1 %: not met.
+    - Brackets are image-bootstrap 95 % intervals.
+  - **cls caveats:**
+    - 11 of the 22 shadow separations are on acharya_mrudula_094. The "wall" mask has a hole along the photographer's
+      cast shadow; the 094 #2 exclusion does not reach it, and no other exclusion was added.
+    - 20 of the 22 shadow separations at t 0.3, and 54 of the 107 lightness-like missed separations, have one patch
+      centre on background.
+  - **Piece-variant failure:** mainly adke_neel_026 (35 / 35 shadow pairs split across pavers) and visaria_keval_036.
+  - **adke_neel_083 named check:**
+    - cls labels every tile region "sidewalk": no separation.
+    - Piece variants separate the light tiles (56, 71) from the dark tiles: 22 / 22 region pairs by the pairwise rule,
+      and no shared majority label in the partition.
+    - But they also split 56 from 71 and 53–54 of the 55 dark–dark pairs.
+    - Why: SAM 3 alternates tile / paving stone / brick across these tiles, and sunlit dark tiles have higher log I than
+      shaded light tile 71 (9.1–9.6 vs 8.1). This is not a tone separation.
+  - **First pass, superseded and kept** (check/firstpass_*, hashed below): the first piece-variant rule joined only
+    touching instances and read the partition, so non-touching same-class tiles were always separated with no d test,
+    which contradicts the amendment. I corrected it before any solve. The cls cells are identical in both passes, and
+    the piece go/no-go is unchanged.
+- **4. Solves:** configuration 3 (mt_solve.py: e2e_solve, q 0.95, cap 20,000) on the cells that met the go rule,
+  cls_t0.3 and cls_t0.5.
+  - split: every stored region is split by class label. The largest piece keeps the id; other pieces ≥ 50 px become
+    new regions; pieces under 50 px stay with the parent. The eligible mask is unchanged.
+  - split_edge: split, plus w = w_geom_term in the ±2 px band along class boundaries, which is 1 because configuration
+    3's geometric term is 1 everywhere. The stored w equals w_illum_term × w_geom_term (asserted).
+  - Count: 74 solves, estimated at 26 min GPU. baskar_akilan_005 at t 0.5 reuses the stored solve (split unchanged).
+  - **Solver region padding:** the adke_neel_074 split has 385 regions ≥ pd_solver R_PAD 384 (a compile-time padding
+    constant). The remaining 57 solves ran with R_PAD 1024 set in-process; the solver code is unchanged.
+    - Parity: the stored adke_neel_026 inputs re-solved at R_PAD 1024 give max |Δ log R| 1.8e-5, the stored P/N and 0
+      pair calls changed.
+    - The first 17 solves ran at 384.
+  - **GPU:** semantic_solve.py yields only to pipeline-study workers, not to every CUDA process. The owner allowed
+    sharing the GPU with the pipeline-study runs at about 13:40 (SEMANTIC_SHARE_GPU=1).
+  - **Timing:** the solves ran 08:49–14:11 with long waits. The work finished after the 15:00 time box, because the
+    session was paused by usage limits (about 10:00–13:00 and 14:00–18:00).
+- **5. Result** (mt_grade.py semantic, gate differences 0; mt_a4.py; semantic_report.py).
+  - Stored passes: i / m / m lightness-like / d_R = 400 / 201 / 84 / 148, all three 749.
+  - **cls_t0.3_split: PASS, exactly at the bounds.** 398 / 214 / 94 / 147 = 759: lightness-like +10, shadow −2, total
+    +10.
+    - The gain is concentrated: acharya_mrudula_079 +5, visaria_keval_069 +3, amir_adnan_023 +2, baskar_akilan_072 +1,
+      visaria_keval_017 +1, gade_surabhi_008 −2.
+  - cls_t0.3_split_edge: FAIL. 379 / 218 / 95 / 145 = 742: +11 / −21 / −7.
+  - cls_t0.5_split: FAIL. 398 / 209 / 92 / 148 = 755: +8 / −2 / +6.
+  - cls_t0.5_split_edge: FAIL. 381 / 213 / 93 / 149 = 743: +9 / −19 / −6.
+  - The material-edge band costs shadow passes everywhere it crosses cast shadows: 094 23 → 15, visaria_keval_017
+    34 → 30–31, 079 40 → 37.
+  - **A4 (L share):**
+    - blue car 0.41 → −0.15 to −0.22;
+    - silver car 1.05 → 0.22–0.51;
+    - dark grey car 1.21 → 0.68–1.04;
+    - bin 0.99 → 0.79–0.97.
+  - **Gaps:** mostly at or below stored. 094 0.075 → 0.032–0.039; 005 0.19 → 0.08 at t 0.3.
+- **Outputs** (<Project>/report_assets/review/material_term/semantic/). Copies of the README, check, report tables,
+  mask record and plan are in illumination_edge/report_assets/semantic/. Masks, sheets, solves, region maps, logs and
+  grades are not committed. SHA-256:
+  - README.md 66e9467a1357fa65b4cc44d3d21f4c1088de3a700f1aa5e54fa76f67c825f47b
+  - report.md ae8c12ce8792872b5158337fe90760f61cbc0b5fcb0fc7816993d2b83313c4cc
+  - report.json 61304afa7def341dabaa63d09c69073ae9713353144ceb76d9faf59d6319f1a5
+  - per_image.csv 88fa357b0454c3b8d4d3d6948fcd2f815267a222956837c0adfba836f6d8e300
+  - masks/sam3/record.json 366e1c44535abf2a5dc80843307233b90d441af9fd23b2df77681ec4e4f2dca2
+  - masks/sam3/*.npz, concatenated in name order: d31bf02f95567832fc5f278c35448c0e46ac8532cd10ddb761548006f2e196f1
+  - check/check.md 397bde13cc6570240594780be32aed4f6172140ad62cb00a013282a1d950eab0
+  - check/check.json c6943f654952c4a47a4adc9c6c342a19b066fc231ab46f7a6d9fddd874e22643
+  - check/pairs.csv c9f657bd57e49cffb0abf0eda6865b4e42521a29f50f9989ed6ce39dc313094c
+  - check/sheet_*.png, concatenated in name order: 2a67343fa0296a6714d506061d33ed149f4e316599d61877766397e70bb4fced
+  - first pass (superseded): check/firstpass_check.md 20d0e1f37974fc36198caa12776964a9fe6f162a8e0d3b093270e7c07470ccbd,
+    check/firstpass_check.json 86f84fe5c66604f81410fab421e5a0597b9a09d0634a2ad18da657a903aa56b8,
+    check/firstpass_pairs.csv 1e83a868ca00dbfe2deafc9b16f2a863f87385aa797ecbdcb9f769fd27047615,
+    check/firstpass_sheet_*.png concatenated 807fe6fc76892f26f3fb2d6bbf188ad98dd31ed14b7dee22bb5ba017a996d82d
+  - work/plan.json b8d7fc809c3b6e5be93a5a3e488874b5f671742f8cec7ca70c2b97bf3f637e23
+  - work/jobs.json 2dc5c6cf59922c44e3f9223d77e1b6c72a81ff9c8f5c671af8a219482a6fd001
+  - work/skipped.json b0972ec30f2e572d509a61d850e3150484c7f50edb1262e0b30210cf11267660
+  - work/*/*.npz (37 region / w maps), concatenated in path order:
+    daa6a7eab73987bf24facfec89fc5a1cf4cae25e9dbc8327e19c0854cd50b887
+  - the 74 solves' *_optimum.npz, concatenated in path order:
+    ecb73c928238760e11e675568836baedde3d14b8027ccf9f5f13be71fb714faa
+  - parity_rpad1024/adke_neel_026/adke_neel_026_optimum.npz
+    93d2a255bbb7f21f1bf416facc516c0fd00cdeac7b9ba7de4c4f26d3555d5a38
+  - a4/part1.csv 2af89e0525ebea9074c3f92df1d588b0bac2244d39ee82d1592584c6e637df92
+  - a4/part1.md f39526aba0cbc39a78591c80d241ffee4824800da8a306d3a06a9e46e42305d9
+  - logs: masks_sam3.log acfad60d9969a55bca70c2ff01744a629888ab625c9deab678a3b407bd02a95e, solves.log
+    ae2c502fbbb3c594ceb5566d81953da7ee55f5a47ee97f2ecf971d901f5a231b, solves_rpad_t0.3.log
+    3ba197a8afe1dbe7c7602e3a3f4d40c2f728b27d12b8e58c1df08c54389ab2d1, solves_rpad_t0.5.log
+    b954168b5369437ea8cb16e5317498e7d5d9e73f9047bef7b64a103a4b9fd2d9, parity_rpad1024.log
+    34b13e15ae11b95b67e4daf667e3e5a4701271cbaf6df36705ea56230ae16dcc
+  - <Project>/report_assets/review/material_term/work/grades_semantic.json
+    27d4489ffc325cef5333a332ab5f53e49498ae686ac18af1b0261ef781feb40b
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks: Step 2 skipped; correction of the arm-a shadow-loss attribution on visaria_keval_069; λ_in sweep registered before solving (owner; INFORMATION ONLY; val; branch report-assets)
+
+- **Step 2 skipped (owner):** Step 1 showed that most relaxation near the outlines comes from separate parallel edges,
+  so a lit-side outline veto cannot remove it.
+- **Correction:** the full-scale arm-a entry above says the 8 shadow pairs lost on visaria_keval_069 are "cast shadows on
+  parked cars". That is wrong. The crops (OUT/objmask/combo_full/figs/visaria_keval_069_lost_shadow_pairs.png,
+  illumination_edge/report_assets/objmask_069_crops.py) show:
+  - All 8 lie on the foreground fire hydrant (SAM 3 "fire hydrant", score 0.98, a rigid instance).
+  - They are shading and shadow on the hydrant's own body and base.
+  - Under arm a, L inside the hydrant is nearly flat, and R takes the shadow (R looks like the input).
+  - The rest of that entry stands.
+- **Registered before solving:** edge_pipeline/docs/METRICS.md, Diagnostics, "Scaled material weight inside rigid-object
+  masks, λ_in": λ_in ∈ {0.1, 0.25, 0.5} on arm a's base and mask set.
+  - The material term's per-pixel weight is λ_in inside the mask and 1 outside, still normalised by the stored N.
+  - λ_in = 0 is arm a; λ_in = 1 is the lit-side ±6 px variant.
+  - The per-pixel-λ solver extension and its parity check (λ_in = 1 on 008 against the lit6 solve).
+  - Images: the 7 with rigid instances, 21 solves + 1 parity solve.
+  - Readouts: passes, shadow pairs lost with both ends inside a mask, A4 L shares, gaps.
+
+## 2026-12-15: Semantic class boundaries, follow-up: slim check.json in git; class-change t 0.3 region split, per-image changes and Stage 6 paired bootstrap; all three intervals include 0 (owner; INFORMATION ONLY; val; read-only; no solves; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Owner's acceptance:** 96207e6 accepted. No further solves until the owner says so.
+- **Script:** illumination_edge/report_assets/semantic_followup.py (metrics env; imports pipeline_eval read-only).
+- **1. check.json slimmed in git.**
+  - The committed illumination_edge/report_assets/semantic/check/check.json was 361k lines. It is now a summary of
+    about 6.4k lines (110 KB). The summary keeps:
+    - the settings;
+    - per cell: the go flag, pooled shares with intervals, per-image counts, and the per-image counts of boundary runs
+      along illumination edges;
+    - per-image piece-variant counts;
+    - the adke_neel_083 named check.
+  - It drops the run lists, the piece-instance lists and medians, and the chained-pair lists. The number of chained
+    pairs is kept.
+  - The full file, <Project>/report_assets/review/material_term/semantic/check/check.json, is unchanged. The summary
+    records it by path and SHA-256 c6943f654952c4a47a4adc9c6c342a19b066fc231ab46f7a6d9fddd874e22643, the hash in the
+    96207e6 entry; the script asserts it.
+  - The committed firstpass_check.json (75k lines) is left as committed in 96207e6.
+- **2. cls_t0.3_split vs the stored configuration 3 solve** (eligible passes at τ 0.30; all 19 images use the arm's own
+  solve):
+  - Inputs: OUT/semantic/report.json, cross-checked against grades_semantic.json.
+  - **Paired image bootstrap as Stage 6:**
+    - pipeline_eval's own B 2000, SEED 0 and ci() (2.5 / 97.5 percentiles);
+    - idx = default_rng(SEED).integers(0, 19, (B, 19)) over the stage 6 val_without_084 image order;
+    - the statistic is the resampled sum of per-image (arm − stored).
+  - **Results:**
+    - lightness-like m +10, 95 % CI [−2, +23] (5.9 % of draws ≤ 0);
+    - shadow −2 [−7, +3];
+    - total (i + m + d_R) +10 [−10, +35] (23.2 % of draws ≤ 0).
+    - All three intervals include 0. The criterion's pass in 96207e6 is a point estimate at its bounds.
+  - **Per image** (lightness-like / shadow / total):
+    - acharya_mrudula_079 +5 / 0 / +9;
+    - visaria_keval_069 +3 / −1 / +7;
+    - amir_adnan_023 +2 / 0 / 0;
+    - baskar_akilan_072 +1 / 0 / +1;
+    - visaria_keval_017 +1 / −1 / 0;
+    - gade_surabhi_008 −2 / +1 / −2;
+    - gade_surabhi_013 0 / +1 / −1;
+    - visaria_keval_036 0 / −1 / −2;
+    - baskar_akilan_005 0 / −1 / −1;
+    - acharya_mrudula_039 0 / 0 / −1;
+    - the other 9 images unchanged.
+- **Outputs:** <Project>/report_assets/review/material_term/semantic/followup/; copies in
+  illumination_edge/report_assets/semantic/followup/. SHA-256:
+  - followup/followup.md 4000b412438a3e4b09be131a1ba2e6f50db252b1e30eefc1acb9debd57cd909d
+  - followup/followup.json e06860c20a38437e59aac309516f0b26438f7a491de36d43a81f13e1f3beb0b6
+  - committed summary illumination_edge/report_assets/semantic/check/check.json
+    80f24da12aac099a944f586891cd1d6377d3c09c05ab6e40bb2813a58c675b79
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: Semantic class boundaries, first-pass check slimmed in git; line closed (owner; INFORMATION ONLY; val; read-only; no solves; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Owner's acceptance:** dfb102f accepted. The owner asked for firstpass_check.json to be slimmed like check.json, and
+  then closed the semantic-boundaries line: no further work.
+- **Script:** illumination_edge/report_assets/semantic_followup.py, run with the argument `firstpass`. It runs step 1
+  only, with the same summary rule as check.json. The summary's note marks it as the superseded first pass.
+- **Result:**
+  - The committed illumination_edge/report_assets/semantic/check/firstpass_check.json was 75k lines. It is now a
+    summary of about 5.8k lines (92 KB), SHA-256 7a0619143434422bc0ccd21416283e854ecd8468900d9f37244fdc4e670b303c.
+  - The full file, <Project>/report_assets/review/material_term/semantic/check/firstpass_check.json, is unchanged.
+    The summary records it by path and SHA-256 86f84fe5c66604f81410fab421e5a0597b9a09d0634a2ad18da657a903aa56b8,
+    the hash in the 96207e6 entry; the script asserts it.
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks, λ_in sweep results: scaling the material weight inside rigid masks trades the objects' L share against shadow pairs on the visaria_keval_069 hydrant (owner; INFORMATION ONLY; val; definitions as registered in METRICS.md before solving, 03deec0; branch report-assets)
+
+- **Run:**
+  - Jobs: illumination_edge/report_assets/objmask_lam_jobs.py. Solver: objmask_qmap_solve.py, extended to a per-pixel λ
+    as registered.
+  - 21 solves (λ_in 0.1 / 0.25 / 0.5 on the 7 images with rigid instances) + 1 parity solve.
+  - Grading: objmask_lam_report.py grade (gate 0). A4: mt_a4.py. Report: objmask_lam_report.py report.
+  - Images without rigid instances take arm a's source (split alone or stored).
+- **Parity:** λ_in = 1 on gade_surabhi_008 reproduces the lit-side ±6 px solve: max |Δ log R| 1.6e-5, P/N 0.050263 in
+  both.
+- **Pooled passes** (shadow / material / distant / all three; shadow pairs lost with both ends inside a mask):
+  - Stored: 400 / 201 / 148 / 749.
+  - Split alone: 402 / 205 / 146 / 753.
+  - Arm a (λ_in 0): 394 / 221 / 149 / 764; 8 lost inside.
+  - λ_in 0.1: 395 / 215 / 145 / 755; 7.
+  - λ_in 0.25: 396 / 213 / 146 / 755; 6.
+  - λ_in 0.5: 400 / 212 / 146 / 758; 2.
+  - Every shadow pair lost inside a mask is on visaria_keval_069 (the fire hydrant). Shadow passes there: 27 split
+    alone; 19 / 20 / 21 / 25 at λ_in 0 / 0.1 / 0.25 / 0.5.
+- **A4 L share** (dark grey car / bin / silver car / blue car):
+  - Stored 1.21 / 0.99 / 1.05 / 0.41; split alone 0.90 / 0.86 / 0.83 / −0.12; arm a 0.11 / 0.01 / 0.01 / −0.11.
+  - λ_in 0.1: 0.58 / 0.09 / 0.43 / −0.20.
+  - λ_in 0.25: 1.01 / 0.41 / 0.36 / −0.18.
+  - λ_in 0.5: 0.99 / 0.54 / 0.29 / −0.17.
+  - For information against the earlier, unchanged criterion (≤ 0.61 / 0.49 / 0.52, ≤ 0.2): λ_in 0.1 meets all four;
+    0.25 and 0.5 fail on the dark grey car. The dark grey car is not monotone in λ_in.
+- **Per image:**
+  - Material gains shrink as λ_in grows: 079 25 / 25 / 24 / 22, 037 22 / 20 / 19 / 19, 008 12 / 10 / 10 / 10, 013
+    7 / 5 / 5 / 5 at λ_in 0 / 0.1 / 0.25 / 0.5.
+  - 069 material stays 30–31.
+  - 046 and 036 are unchanged.
+- **Gaps:** close to stored (008 0.013, 037 0.049–0.052, 013 0.035–0.040, 069 0.007).
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/lam/ and combo_full/figs/; copies in
+  illumination_edge/report_assets/objmask/lam/ and objmask/combo_full/figs/; solves and maps not committed), SHA-256:
+  - lam/report.md 7040e23cf0cd6efa45a6291a7e6c29ebafa0d473cd9cf449ba170bb4d272d281
+  - lam/report.json 20536ad174e3fa2a2b54b6283d15c762ed8356853e15c53b8cd76dc1f7323d45
+  - lam/a4/part1.csv 21991bb5a493c9383e011e2edf7be7f58c432b2f8d45140194e18228eda03ff1
+  - lam/work/plan.json 788d86f70814bf877932fcd8aaea46ee1bec5cda6f3a752c9be278f6e2dd199e
+  - lam/work/jobs.json d55d237455c3b904e6602a8c937f6c3c2f90ac59ecf734e66d1d247e79d9072c
+  - lam/work/solve.log 3679c7937149f456591cae41937aff143b0d980190c1844473a0cb25174ceba7
+  - lam/work/*.npz, concatenated in name order: 2c04d25d1416b30fe25a8efcbc4da953372461d9e25f06f815e7bb877fe99303
+  - the 22 solves' *_optimum.npz, concatenated in path order:
+    6c05626a486c2dc9ae932f2a3a7f610f16b18c88f0be8a98d3ef7abc5859312f
+  - combo_full/figs/visaria_keval_069_lost_shadow_pairs.png
+    39b9a0f29f0e6abd6772cb8eeeea542be2b3fe0b4d7811be5071981892cb7b29
+  - <Project>/report_assets/review/material_term/work/grades_objmask_lam.json
+    757d0bff1090291234d64946c8cf25417f86ab11b8fae62e447d1ae62cb928a0
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks, closing check: paired image bootstrap of the pass changes against stored; the object-mask line is closed (owner; INFORMATION ONLY; val; read-only, no solves; branch report-assets)
+
+- **Run:** illumination_edge/report_assets/objmask_boot.py.
+  - Per-image eligible pass counts at τ 0.30 come from objmask/lam/report.json (registered evaluator; the λ_in entry
+    above).
+  - Bootstrap as Stage 6 (codebase-pipeline pipeline_eval.py: B 2000, numpy default_rng(0), resampled image indices
+    over the stage6 val_without_084 order, 2.5 / 97.5 percentiles).
+  - Statistic: the pooled change in pass counts, Σ over images of (arm − stored), paired on the same resampled images.
+- **Change against stored over the 19 decision-scope images** (Δ [95 % CI]):
+  - **Arm a (λ_in 0):** shadow −6 [−24, +4]; material +20 [+6, +36]; total +15 [+4, +29].
+  - **λ_in 0.1:** shadow −5 [−21, +4]; material +14 [+2, +29]; total +6 [−4, +17] (84 % of resamples above 0).
+  - **λ_in 0.5:** shadow +0 [−5, +4]; material +11 [+1, +26]; total +9 [−2, +23] (92 % above 0).
+  - Only 6 images change (3 in shadow passes, 4–6 in material), so the intervals are driven by a few images, mainly
+    visaria_keval_069, amir_adnan_037, gade_surabhi_008 and acharya_mrudula_079.
+- **Owner:** the object-mask line is closed. Nothing is adopted. No change to the method, METRICS.md's registered
+  metrics or any registered number.
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/lam/; copies in
+  illumination_edge/report_assets/objmask/lam/), SHA-256:
+  - bootstrap.md 9606cba621624034df2551d32baa619fa6ef43095367c685776227e353f19cdd
+  - bootstrap.json 9d7ee13bbf66aaad53d6ee75854b7c17ab05bc78f35ed2d89bf903fec7a43041
+- Val images only; no test-split image or result was read.

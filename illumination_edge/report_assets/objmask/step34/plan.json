@@ -1,0 +1,1797 @@
+{
+ "t0.3_s-2": {
+  "acharya_mrudula_039": {
+   "identical_to_stored": false,
+   "pieces": 3,
+   "px_moved": 705,
+   "n_regions_stored": 130,
+   "n_regions_new": 133,
+   "instances_used": [
+    0
+   ],
+   "map_sha256": "968da04707f733569b284a035bb51fe285959dd27273aab2278d51494de14d0b"
+  },
+  "acharya_mrudula_079": {
+   "identical_to_stored": false,
+   "pieces": 8,
+   "px_moved": 5121,
+   "n_regions_stored": 219,
+   "n_regions_new": 226,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "6fa7f2f78f24d7a01ed016c51f758e9f8e440e6297fb3736db9163accf77c3da"
+  },
+  "acharya_mrudula_094": {
+   "identical_to_stored": false,
+   "pieces": 3,
+   "px_moved": 116600,
+   "n_regions_stored": 12,
+   "n_regions_new": 15,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "55c5141078c8fac401cacca889693c810667fe91c7a04d0461beab926cde9a72"
+  },
+  "adke_neel_026": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 58,
+   "n_regions_new": 58,
+   "instances_used": [],
+   "map_sha256": "8ff9fdf597fb9b70cecb8a48f84bdab018449121c31492f45d7c5cbccc9dcc7e"
+  },
+  "adke_neel_074": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 648,
+   "n_regions_new": 648,
+   "instances_used": [],
+   "map_sha256": "546e0aa726819315829d454d1725489a5ada4a9d65d89a568338ae9bc376032e"
+  },
+  "adke_neel_083": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 160,
+   "n_regions_new": 160,
+   "instances_used": [],
+   "map_sha256": "47073a6b472b2e6c75b4f9c6aaff5397e7b56d07f16b1eb29a57db44d9fd5886"
+  },
+  "amir_adnan_023": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 352,
+   "n_regions_new": 352,
+   "instances_used": [],
+   "map_sha256": "97f3058d70788e3fba1a96e048593b706f867c4b2d10722dc1c6d64c1c51c04a"
+  },
+  "amir_adnan_037": {
+   "identical_to_stored": false,
+   "pieces": 34,
+   "px_moved": 20313,
+   "n_regions_stored": 212,
+   "n_regions_new": 244,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "map_sha256": "60e1e6e6df14037790ed957763394fd198b6b2cd3f20ae24b7e4f9c6d2665bcf"
+  },
+  "baskar_akilan_004": {
+   "identical_to_stored": false,
+   "pieces": 6,
+   "px_moved": 3290,
+   "n_regions_stored": 75,
+   "n_regions_new": 81,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "map_sha256": "089790b34d42126e4898aa3fac9bdc3c30d257e7eb10a703a8f7eb2195410c04"
+  },
+  "baskar_akilan_005": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 16,
+   "n_regions_new": 16,
+   "instances_used": [],
+   "map_sha256": "ec3374506ebd1d9424684af446c8402c296c0a69befa384ff333584cf9580ae5"
+  },
+  "baskar_akilan_056": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 222,
+   "n_regions_new": 222,
+   "instances_used": [],
+   "map_sha256": "43b66e82b99bd9934c816134ef24d566fb01adee53d5f05ff995afd87f3630ac"
+  },
+  "baskar_akilan_072": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 184,
+   "n_regions_new": 184,
+   "instances_used": [],
+   "map_sha256": "7b2c4483dfcbbf111bf7f56b6898f0b21da6df7be9ae73b3700da97372756c78"
+  },
+  "gade_surabhi_008": {
+   "identical_to_stored": false,
+   "pieces": 53,
+   "px_moved": 46110,
+   "n_regions_stored": 211,
+   "n_regions_new": 251,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    23,
+    24,
+    25,
+    26,
+    28,
+    29,
+    30,
+    32,
+    33,
+    34,
+    35,
+    36
+   ],
+   "map_sha256": "95641f68addfac2afa07de10f9069bce15422bf67fe72718be201eec59b028b4"
+  },
+  "gade_surabhi_013": {
+   "identical_to_stored": false,
+   "pieces": 90,
+   "px_moved": 334099,
+   "n_regions_stored": 267,
+   "n_regions_new": 308,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "map_sha256": "79102453855ee680892b91f29d458187fb831f41ba77ba1dfebf98d3c30932cd"
+  },
+  "gade_surabhi_046": {
+   "identical_to_stored": false,
+   "pieces": 16,
+   "px_moved": 3702,
+   "n_regions_stored": 130,
+   "n_regions_new": 146,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    15
+   ],
+   "map_sha256": "ae50b2ecb38c280c01a78132b95c9368cc922160ac7a712c1cfe23e89441d7fa"
+  },
+  "visaria_keval_017": {
+   "identical_to_stored": false,
+   "pieces": 7,
+   "px_moved": 10393,
+   "n_regions_stored": 448,
+   "n_regions_new": 455,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "f6693df4c3c4465040a3d1fd06c5c03d00cc9a95608440533cc14cc5e7fb7726"
+  },
+  "visaria_keval_036": {
+   "identical_to_stored": false,
+   "pieces": 13,
+   "px_moved": 4128,
+   "n_regions_stored": 350,
+   "n_regions_new": 363,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "map_sha256": "f2f62a76c3a16f45f5c0eb9fc1501aa2241f637025a9a88da3c768c4fbd0235a"
+  },
+  "visaria_keval_069": {
+   "identical_to_stored": false,
+   "pieces": 76,
+   "px_moved": 86106,
+   "n_regions_stored": 344,
+   "n_regions_new": 399,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "map_sha256": "71fc07a3d5933c0b3eeb3fe71dc61227e2a82ced5bac40b1140fe105636fcc63"
+  },
+  "visaria_keval_074": {
+   "identical_to_stored": false,
+   "pieces": 24,
+   "px_moved": 22508,
+   "n_regions_stored": 456,
+   "n_regions_new": 469,
+   "instances_used": [
+    0
+   ],
+   "map_sha256": "3de6bd1f1be9803712f9f858c4751ecd92a847824d81f1a15de760507f4713de"
+  }
+ },
+ "t0.3_s+0": {
+  "acharya_mrudula_039": {
+   "identical_to_stored": false,
+   "pieces": 6,
+   "px_moved": 1230,
+   "n_regions_stored": 130,
+   "n_regions_new": 136,
+   "instances_used": [
+    0
+   ],
+   "map_sha256": "aadc9fbac629cd0a11c73d5984befb37b44b445ca61073a9778acd50c8e85085"
+  },
+  "acharya_mrudula_079": {
+   "identical_to_stored": false,
+   "pieces": 9,
+   "px_moved": 5824,
+   "n_regions_stored": 219,
+   "n_regions_new": 224,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "a4799c527b14a60c838ab007271e37ac6719934a76e762b73549e21484100218"
+  },
+  "acharya_mrudula_094": {
+   "identical_to_stored": false,
+   "pieces": 4,
+   "px_moved": 118203,
+   "n_regions_stored": 12,
+   "n_regions_new": 16,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "c5e4a60e24f38878f514d4c2355de332a59856dcf17b1cd8c71c371831b0c132"
+  },
+  "adke_neel_026": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 58,
+   "n_regions_new": 58,
+   "instances_used": [],
+   "map_sha256": "8ff9fdf597fb9b70cecb8a48f84bdab018449121c31492f45d7c5cbccc9dcc7e"
+  },
+  "adke_neel_074": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 648,
+   "n_regions_new": 648,
+   "instances_used": [],
+   "map_sha256": "546e0aa726819315829d454d1725489a5ada4a9d65d89a568338ae9bc376032e"
+  },
+  "adke_neel_083": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 160,
+   "n_regions_new": 160,
+   "instances_used": [],
+   "map_sha256": "47073a6b472b2e6c75b4f9c6aaff5397e7b56d07f16b1eb29a57db44d9fd5886"
+  },
+  "amir_adnan_023": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 352,
+   "n_regions_new": 352,
+   "instances_used": [],
+   "map_sha256": "97f3058d70788e3fba1a96e048593b706f867c4b2d10722dc1c6d64c1c51c04a"
+  },
+  "amir_adnan_037": {
+   "identical_to_stored": false,
+   "pieces": 47,
+   "px_moved": 24888,
+   "n_regions_stored": 212,
+   "n_regions_new": 256,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "map_sha256": "7bc72c5e01be2fbd1f4f8943959cc7ab6cde0827fa977c2e3edb2ed443ec2b00"
+  },
+  "baskar_akilan_004": {
+   "identical_to_stored": false,
+   "pieces": 8,
+   "px_moved": 3949,
+   "n_regions_stored": 75,
+   "n_regions_new": 81,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "map_sha256": "0d0a0c79e350ea3b4ad18187c1a7026cefbef1d4a3ce567a80d174f7e7bf722a"
+  },
+  "baskar_akilan_005": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 16,
+   "n_regions_new": 16,
+   "instances_used": [],
+   "map_sha256": "ec3374506ebd1d9424684af446c8402c296c0a69befa384ff333584cf9580ae5"
+  },
+  "baskar_akilan_056": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 222,
+   "n_regions_new": 222,
+   "instances_used": [],
+   "map_sha256": "43b66e82b99bd9934c816134ef24d566fb01adee53d5f05ff995afd87f3630ac"
+  },
+  "baskar_akilan_072": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 184,
+   "n_regions_new": 184,
+   "instances_used": [],
+   "map_sha256": "7b2c4483dfcbbf111bf7f56b6898f0b21da6df7be9ae73b3700da97372756c78"
+  },
+  "gade_surabhi_008": {
+   "identical_to_stored": false,
+   "pieces": 64,
+   "px_moved": 51485,
+   "n_regions_stored": 211,
+   "n_regions_new": 258,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    23,
+    24,
+    25,
+    26,
+    28,
+    29,
+    30,
+    32,
+    33,
+    34,
+    35
+   ],
+   "map_sha256": "fab45349fbf6946f3d4e0118e992ab78568c5063d74f7bc4ac9b704259f653dc"
+  },
+  "gade_surabhi_013": {
+   "identical_to_stored": false,
+   "pieces": 98,
+   "px_moved": 340219,
+   "n_regions_stored": 267,
+   "n_regions_new": 314,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "map_sha256": "61a0d38d9fb51b801d06e14f89dd83ac89af49beb6ff620c4b4185119c71076c"
+  },
+  "gade_surabhi_046": {
+   "identical_to_stored": false,
+   "pieces": 18,
+   "px_moved": 5635,
+   "n_regions_stored": 130,
+   "n_regions_new": 148,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    15
+   ],
+   "map_sha256": "9884ae5d9eac166c9cf5a2d145ae5cb54169e65c69a4cf11a2513b8b72713f89"
+  },
+  "visaria_keval_017": {
+   "identical_to_stored": false,
+   "pieces": 8,
+   "px_moved": 11672,
+   "n_regions_stored": 448,
+   "n_regions_new": 456,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "3251de027a4599a11bd7942c2fd6bfcfc9ca18b979f1bd248bb28d61c86915cc"
+  },
+  "visaria_keval_036": {
+   "identical_to_stored": false,
+   "pieces": 16,
+   "px_moved": 5894,
+   "n_regions_stored": 350,
+   "n_regions_new": 366,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "map_sha256": "12dc0a9ee5a9def8a7bc5f6c3403d9d32da3792a5a4448004d6c3d3771fc408c"
+  },
+  "visaria_keval_069": {
+   "identical_to_stored": false,
+   "pieces": 84,
+   "px_moved": 92507,
+   "n_regions_stored": 344,
+   "n_regions_new": 404,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "map_sha256": "4d8d4f3c588d8f8dd82479c675fde37078876828ec0edd496823697475947e60"
+  },
+  "visaria_keval_074": {
+   "identical_to_stored": false,
+   "pieces": 24,
+   "px_moved": 23790,
+   "n_regions_stored": 456,
+   "n_regions_new": 468,
+   "instances_used": [
+    0
+   ],
+   "map_sha256": "dd8dc00ecf8c5b9dd47c3f510a24d1ce4e591e7c2d710c4298f5f17ab20e55ff"
+  }
+ },
+ "t0.3_s+2": {
+  "acharya_mrudula_039": {
+   "identical_to_stored": false,
+   "pieces": 8,
+   "px_moved": 1836,
+   "n_regions_stored": 130,
+   "n_regions_new": 137,
+   "instances_used": [
+    0
+   ],
+   "map_sha256": "cd5f4913566945668bc3db0ddbeb433a9a8307cca80e93ea8ea33b016d23db46"
+  },
+  "acharya_mrudula_079": {
+   "identical_to_stored": false,
+   "pieces": 12,
+   "px_moved": 6629,
+   "n_regions_stored": 219,
+   "n_regions_new": 226,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "a101fb42cfa065077e2a80fa7ef4ab150f42c41acd9b5a2c69e422e77387d1c9"
+  },
+  "acharya_mrudula_094": {
+   "identical_to_stored": false,
+   "pieces": 6,
+   "px_moved": 119919,
+   "n_regions_stored": 12,
+   "n_regions_new": 17,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "f443f623310937aca6562e4e484ed2df8aead8846e3a2ae22e4b10a36ce457ee"
+  },
+  "adke_neel_026": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 58,
+   "n_regions_new": 58,
+   "instances_used": [],
+   "map_sha256": "8ff9fdf597fb9b70cecb8a48f84bdab018449121c31492f45d7c5cbccc9dcc7e"
+  },
+  "adke_neel_074": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 648,
+   "n_regions_new": 648,
+   "instances_used": [],
+   "map_sha256": "546e0aa726819315829d454d1725489a5ada4a9d65d89a568338ae9bc376032e"
+  },
+  "adke_neel_083": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 160,
+   "n_regions_new": 160,
+   "instances_used": [],
+   "map_sha256": "47073a6b472b2e6c75b4f9c6aaff5397e7b56d07f16b1eb29a57db44d9fd5886"
+  },
+  "amir_adnan_023": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 352,
+   "n_regions_new": 352,
+   "instances_used": [],
+   "map_sha256": "97f3058d70788e3fba1a96e048593b706f867c4b2d10722dc1c6d64c1c51c04a"
+  },
+  "amir_adnan_037": {
+   "identical_to_stored": false,
+   "pieces": 57,
+   "px_moved": 28822,
+   "n_regions_stored": 212,
+   "n_regions_new": 265,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "map_sha256": "33626fc27d3a209c516ed53d6ecfc5748945c04fe31060222c0b113736550020"
+  },
+  "baskar_akilan_004": {
+   "identical_to_stored": false,
+   "pieces": 9,
+   "px_moved": 4576,
+   "n_regions_stored": 75,
+   "n_regions_new": 79,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "map_sha256": "f6c455b15259dcc11b66d80a1946ae2fa5b89924417ad8179b60aa775c5628f9"
+  },
+  "baskar_akilan_005": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 16,
+   "n_regions_new": 16,
+   "instances_used": [],
+   "map_sha256": "ec3374506ebd1d9424684af446c8402c296c0a69befa384ff333584cf9580ae5"
+  },
+  "baskar_akilan_056": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 222,
+   "n_regions_new": 222,
+   "instances_used": [],
+   "map_sha256": "43b66e82b99bd9934c816134ef24d566fb01adee53d5f05ff995afd87f3630ac"
+  },
+  "baskar_akilan_072": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 184,
+   "n_regions_new": 184,
+   "instances_used": [],
+   "map_sha256": "7b2c4483dfcbbf111bf7f56b6898f0b21da6df7be9ae73b3700da97372756c78"
+  },
+  "gade_surabhi_008": {
+   "identical_to_stored": false,
+   "pieces": 73,
+   "px_moved": 56389,
+   "n_regions_stored": 211,
+   "n_regions_new": 259,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    23,
+    24,
+    25,
+    26,
+    28,
+    29,
+    30,
+    32,
+    33,
+    34
+   ],
+   "map_sha256": "9ae2a2a0312c432764a7d609db44bc6e37923fb3a52744ab89935a62111ec028"
+  },
+  "gade_surabhi_013": {
+   "identical_to_stored": false,
+   "pieces": 107,
+   "px_moved": 345966,
+   "n_regions_stored": 267,
+   "n_regions_new": 315,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "map_sha256": "dca5ef8ae4533452a25496f1746e3f13f31d74c12b7cd86dbd51e66b13cbefd6"
+  },
+  "gade_surabhi_046": {
+   "identical_to_stored": false,
+   "pieces": 20,
+   "px_moved": 7603,
+   "n_regions_stored": 130,
+   "n_regions_new": 149,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    15
+   ],
+   "map_sha256": "cf42ed0a4f57f21685e7ade11de1eb68ee9239e8b4e1e0e99aa1491dcf460e6d"
+  },
+  "visaria_keval_017": {
+   "identical_to_stored": false,
+   "pieces": 9,
+   "px_moved": 12947,
+   "n_regions_stored": 448,
+   "n_regions_new": 456,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "f5194c466e5ea06391130bcbd7da1ffb241de88c0fbae8fcb84629cd865d96dc"
+  },
+  "visaria_keval_036": {
+   "identical_to_stored": false,
+   "pieces": 19,
+   "px_moved": 7238,
+   "n_regions_stored": 350,
+   "n_regions_new": 369,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "map_sha256": "6b83feac5acdd68d3c36afa1f1f89259812f2e3196691b53d2f31cede2c1ba69"
+  },
+  "visaria_keval_069": {
+   "identical_to_stored": false,
+   "pieces": 95,
+   "px_moved": 97946,
+   "n_regions_stored": 344,
+   "n_regions_new": 406,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "map_sha256": "8328b761669c0653d917f545b1b95460e1d2acc73dea2d058d81e0bc715d9573"
+  },
+  "visaria_keval_074": {
+   "identical_to_stored": false,
+   "pieces": 27,
+   "px_moved": 25172,
+   "n_regions_stored": 456,
+   "n_regions_new": 467,
+   "instances_used": [
+    0
+   ],
+   "map_sha256": "e6f99e5c24a1af9dc122c16f868db0b903048a9b41a5128d5ca61221ec23f817"
+  }
+ },
+ "t0.5_s-2": {
+  "acharya_mrudula_039": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 130,
+   "n_regions_new": 130,
+   "instances_used": [],
+   "map_sha256": "501ec21eb419cbd3e218a32be8bd705fc1d803be5c02d3a5cb5b7cdd4e244473"
+  },
+  "acharya_mrudula_079": {
+   "identical_to_stored": false,
+   "pieces": 8,
+   "px_moved": 5121,
+   "n_regions_stored": 219,
+   "n_regions_new": 226,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "6fa7f2f78f24d7a01ed016c51f758e9f8e440e6297fb3736db9163accf77c3da"
+  },
+  "acharya_mrudula_094": {
+   "identical_to_stored": false,
+   "pieces": 3,
+   "px_moved": 116600,
+   "n_regions_stored": 12,
+   "n_regions_new": 15,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "55c5141078c8fac401cacca889693c810667fe91c7a04d0461beab926cde9a72"
+  },
+  "adke_neel_026": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 58,
+   "n_regions_new": 58,
+   "instances_used": [],
+   "map_sha256": "8ff9fdf597fb9b70cecb8a48f84bdab018449121c31492f45d7c5cbccc9dcc7e"
+  },
+  "adke_neel_074": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 648,
+   "n_regions_new": 648,
+   "instances_used": [],
+   "map_sha256": "546e0aa726819315829d454d1725489a5ada4a9d65d89a568338ae9bc376032e"
+  },
+  "adke_neel_083": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 160,
+   "n_regions_new": 160,
+   "instances_used": [],
+   "map_sha256": "47073a6b472b2e6c75b4f9c6aaff5397e7b56d07f16b1eb29a57db44d9fd5886"
+  },
+  "amir_adnan_023": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 352,
+   "n_regions_new": 352,
+   "instances_used": [],
+   "map_sha256": "97f3058d70788e3fba1a96e048593b706f867c4b2d10722dc1c6d64c1c51c04a"
+  },
+  "amir_adnan_037": {
+   "identical_to_stored": false,
+   "pieces": 32,
+   "px_moved": 20199,
+   "n_regions_stored": 212,
+   "n_regions_new": 242,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "map_sha256": "a113bf50a1871829d6a898330aafeaa167e2c43d1f657e4c39a5f9335d9ee122"
+  },
+  "baskar_akilan_004": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 75,
+   "n_regions_new": 75,
+   "instances_used": [],
+   "map_sha256": "72a40fa11959123cab1e4118121b8702b264d597939306d193cacd8877675f04"
+  },
+  "baskar_akilan_005": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 16,
+   "n_regions_new": 16,
+   "instances_used": [],
+   "map_sha256": "ec3374506ebd1d9424684af446c8402c296c0a69befa384ff333584cf9580ae5"
+  },
+  "baskar_akilan_056": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 222,
+   "n_regions_new": 222,
+   "instances_used": [],
+   "map_sha256": "43b66e82b99bd9934c816134ef24d566fb01adee53d5f05ff995afd87f3630ac"
+  },
+  "baskar_akilan_072": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 184,
+   "n_regions_new": 184,
+   "instances_used": [],
+   "map_sha256": "7b2c4483dfcbbf111bf7f56b6898f0b21da6df7be9ae73b3700da97372756c78"
+  },
+  "gade_surabhi_008": {
+   "identical_to_stored": false,
+   "pieces": 42,
+   "px_moved": 44589,
+   "n_regions_stored": 211,
+   "n_regions_new": 240,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "map_sha256": "ff3fcd28b3634dfc22bf19ad77e252284d69365b81fc3da36917d346abbbb4e1"
+  },
+  "gade_surabhi_013": {
+   "identical_to_stored": false,
+   "pieces": 88,
+   "px_moved": 333073,
+   "n_regions_stored": 267,
+   "n_regions_new": 306,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "map_sha256": "6bbe9606a27fad708f3a75af1b8686de83df9fc082001fafb8665046e0ee6600"
+  },
+  "gade_surabhi_046": {
+   "identical_to_stored": false,
+   "pieces": 8,
+   "px_moved": 1861,
+   "n_regions_stored": 130,
+   "n_regions_new": 138,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "map_sha256": "eddb852b67ff1d439cc39c952e5d253780a618f09e957dd88d407e673410ecb7"
+  },
+  "visaria_keval_017": {
+   "identical_to_stored": false,
+   "pieces": 5,
+   "px_moved": 8198,
+   "n_regions_stored": 448,
+   "n_regions_new": 453,
+   "instances_used": [
+    0
+   ],
+   "map_sha256": "af6a49acc47606c1264bfb9e617a155eefc22aac85a8643e7b0cb15796f2b9d9"
+  },
+  "visaria_keval_036": {
+   "identical_to_stored": false,
+   "pieces": 10,
+   "px_moved": 3686,
+   "n_regions_stored": 350,
+   "n_regions_new": 360,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "map_sha256": "3005251cd279f7423e58934620775dd22b5506aafa8e9a1f3a921501e44e5be2"
+  },
+  "visaria_keval_069": {
+   "identical_to_stored": false,
+   "pieces": 73,
+   "px_moved": 85844,
+   "n_regions_stored": 344,
+   "n_regions_new": 396,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "map_sha256": "25fce612f5def0994d74959fe2fd85e12795256df2ce15ed801c633b17d7f61e"
+  },
+  "visaria_keval_074": {
+   "identical_to_stored": false,
+   "pieces": 24,
+   "px_moved": 22508,
+   "n_regions_stored": 456,
+   "n_regions_new": 469,
+   "instances_used": [
+    0
+   ],
+   "map_sha256": "3de6bd1f1be9803712f9f858c4751ecd92a847824d81f1a15de760507f4713de"
+  }
+ },
+ "t0.5_s+0": {
+  "acharya_mrudula_039": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 130,
+   "n_regions_new": 130,
+   "instances_used": [],
+   "map_sha256": "501ec21eb419cbd3e218a32be8bd705fc1d803be5c02d3a5cb5b7cdd4e244473"
+  },
+  "acharya_mrudula_079": {
+   "identical_to_stored": false,
+   "pieces": 9,
+   "px_moved": 5824,
+   "n_regions_stored": 219,
+   "n_regions_new": 224,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "a4799c527b14a60c838ab007271e37ac6719934a76e762b73549e21484100218"
+  },
+  "acharya_mrudula_094": {
+   "identical_to_stored": false,
+   "pieces": 4,
+   "px_moved": 118203,
+   "n_regions_stored": 12,
+   "n_regions_new": 16,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "c5e4a60e24f38878f514d4c2355de332a59856dcf17b1cd8c71c371831b0c132"
+  },
+  "adke_neel_026": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 58,
+   "n_regions_new": 58,
+   "instances_used": [],
+   "map_sha256": "8ff9fdf597fb9b70cecb8a48f84bdab018449121c31492f45d7c5cbccc9dcc7e"
+  },
+  "adke_neel_074": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 648,
+   "n_regions_new": 648,
+   "instances_used": [],
+   "map_sha256": "546e0aa726819315829d454d1725489a5ada4a9d65d89a568338ae9bc376032e"
+  },
+  "adke_neel_083": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 160,
+   "n_regions_new": 160,
+   "instances_used": [],
+   "map_sha256": "47073a6b472b2e6c75b4f9c6aaff5397e7b56d07f16b1eb29a57db44d9fd5886"
+  },
+  "amir_adnan_023": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 352,
+   "n_regions_new": 352,
+   "instances_used": [],
+   "map_sha256": "97f3058d70788e3fba1a96e048593b706f867c4b2d10722dc1c6d64c1c51c04a"
+  },
+  "amir_adnan_037": {
+   "identical_to_stored": false,
+   "pieces": 43,
+   "px_moved": 24487,
+   "n_regions_stored": 212,
+   "n_regions_new": 252,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "map_sha256": "cb359cb36895be88972b71382eb48c45988a922d4f5cdd4ba99bb1749d3bef63"
+  },
+  "baskar_akilan_004": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 75,
+   "n_regions_new": 75,
+   "instances_used": [],
+   "map_sha256": "72a40fa11959123cab1e4118121b8702b264d597939306d193cacd8877675f04"
+  },
+  "baskar_akilan_005": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 16,
+   "n_regions_new": 16,
+   "instances_used": [],
+   "map_sha256": "ec3374506ebd1d9424684af446c8402c296c0a69befa384ff333584cf9580ae5"
+  },
+  "baskar_akilan_056": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 222,
+   "n_regions_new": 222,
+   "instances_used": [],
+   "map_sha256": "43b66e82b99bd9934c816134ef24d566fb01adee53d5f05ff995afd87f3630ac"
+  },
+  "baskar_akilan_072": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 184,
+   "n_regions_new": 184,
+   "instances_used": [],
+   "map_sha256": "7b2c4483dfcbbf111bf7f56b6898f0b21da6df7be9ae73b3700da97372756c78"
+  },
+  "gade_surabhi_008": {
+   "identical_to_stored": false,
+   "pieces": 48,
+   "px_moved": 48577,
+   "n_regions_stored": 211,
+   "n_regions_new": 242,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "map_sha256": "ab642c1f2d9ff09699c6e586548eb69b2f028c6a206bae4ee7f4c8197d00e6fe"
+  },
+  "gade_surabhi_013": {
+   "identical_to_stored": false,
+   "pieces": 95,
+   "px_moved": 339515,
+   "n_regions_stored": 267,
+   "n_regions_new": 311,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "map_sha256": "cdccea4c1271b631b4978139fea597e62ed15bdd096abc9df7b60cc4b8fdbdf1"
+  },
+  "gade_surabhi_046": {
+   "identical_to_stored": false,
+   "pieces": 9,
+   "px_moved": 2869,
+   "n_regions_stored": 130,
+   "n_regions_new": 139,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "map_sha256": "2081e1fb74eaacf3d85a487b9902f899ef2855ba0f6ca93bd2294a44357f693d"
+  },
+  "visaria_keval_017": {
+   "identical_to_stored": false,
+   "pieces": 6,
+   "px_moved": 9121,
+   "n_regions_stored": 448,
+   "n_regions_new": 454,
+   "instances_used": [
+    0
+   ],
+   "map_sha256": "a3388772ad0f879e157f4b89a73663d719f7549b011ef1408f5790f2fc6ea007"
+  },
+  "visaria_keval_036": {
+   "identical_to_stored": false,
+   "pieces": 13,
+   "px_moved": 5331,
+   "n_regions_stored": 350,
+   "n_regions_new": 363,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "map_sha256": "a9152cc434ea5ad139ed5f511795a00f2c0dfcafd13170a9b87196fce8327947"
+  },
+  "visaria_keval_069": {
+   "identical_to_stored": false,
+   "pieces": 80,
+   "px_moved": 92117,
+   "n_regions_stored": 344,
+   "n_regions_new": 400,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "map_sha256": "22ba45fe5c31698aa89706bbc6b287cb723873586e97e2ecf2170abd273ea37f"
+  },
+  "visaria_keval_074": {
+   "identical_to_stored": false,
+   "pieces": 24,
+   "px_moved": 23790,
+   "n_regions_stored": 456,
+   "n_regions_new": 468,
+   "instances_used": [
+    0
+   ],
+   "map_sha256": "dd8dc00ecf8c5b9dd47c3f510a24d1ce4e591e7c2d710c4298f5f17ab20e55ff"
+  }
+ },
+ "t0.5_s+2": {
+  "acharya_mrudula_039": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 130,
+   "n_regions_new": 130,
+   "instances_used": [],
+   "map_sha256": "501ec21eb419cbd3e218a32be8bd705fc1d803be5c02d3a5cb5b7cdd4e244473"
+  },
+  "acharya_mrudula_079": {
+   "identical_to_stored": false,
+   "pieces": 12,
+   "px_moved": 6629,
+   "n_regions_stored": 219,
+   "n_regions_new": 226,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "a101fb42cfa065077e2a80fa7ef4ab150f42c41acd9b5a2c69e422e77387d1c9"
+  },
+  "acharya_mrudula_094": {
+   "identical_to_stored": false,
+   "pieces": 6,
+   "px_moved": 119919,
+   "n_regions_stored": 12,
+   "n_regions_new": 17,
+   "instances_used": [
+    0,
+    1
+   ],
+   "map_sha256": "f443f623310937aca6562e4e484ed2df8aead8846e3a2ae22e4b10a36ce457ee"
+  },
+  "adke_neel_026": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 58,
+   "n_regions_new": 58,
+   "instances_used": [],
+   "map_sha256": "8ff9fdf597fb9b70cecb8a48f84bdab018449121c31492f45d7c5cbccc9dcc7e"
+  },
+  "adke_neel_074": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 648,
+   "n_regions_new": 648,
+   "instances_used": [],
+   "map_sha256": "546e0aa726819315829d454d1725489a5ada4a9d65d89a568338ae9bc376032e"
+  },
+  "adke_neel_083": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 160,
+   "n_regions_new": 160,
+   "instances_used": [],
+   "map_sha256": "47073a6b472b2e6c75b4f9c6aaff5397e7b56d07f16b1eb29a57db44d9fd5886"
+  },
+  "amir_adnan_023": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 352,
+   "n_regions_new": 352,
+   "instances_used": [],
+   "map_sha256": "97f3058d70788e3fba1a96e048593b706f867c4b2d10722dc1c6d64c1c51c04a"
+  },
+  "amir_adnan_037": {
+   "identical_to_stored": false,
+   "pieces": 52,
+   "px_moved": 28086,
+   "n_regions_stored": 212,
+   "n_regions_new": 260,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "map_sha256": "0234638ee29402b83b1b4151744207ebb7db1e9f2bf32a9c2e2a47ce6d205e98"
+  },
+  "baskar_akilan_004": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 75,
+   "n_regions_new": 75,
+   "instances_used": [],
+   "map_sha256": "72a40fa11959123cab1e4118121b8702b264d597939306d193cacd8877675f04"
+  },
+  "baskar_akilan_005": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 16,
+   "n_regions_new": 16,
+   "instances_used": [],
+   "map_sha256": "ec3374506ebd1d9424684af446c8402c296c0a69befa384ff333584cf9580ae5"
+  },
+  "baskar_akilan_056": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 222,
+   "n_regions_new": 222,
+   "instances_used": [],
+   "map_sha256": "43b66e82b99bd9934c816134ef24d566fb01adee53d5f05ff995afd87f3630ac"
+  },
+  "baskar_akilan_072": {
+   "identical_to_stored": true,
+   "pieces": 0,
+   "px_moved": 0,
+   "n_regions_stored": 184,
+   "n_regions_new": 184,
+   "instances_used": [],
+   "map_sha256": "7b2c4483dfcbbf111bf7f56b6898f0b21da6df7be9ae73b3700da97372756c78"
+  },
+  "gade_surabhi_008": {
+   "identical_to_stored": false,
+   "pieces": 55,
+   "px_moved": 52411,
+   "n_regions_stored": 211,
+   "n_regions_new": 241,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "map_sha256": "449be8819a2409d6f725942e976599474d209a73a7a468e94f6e3ea10e8e6795"
+  },
+  "gade_surabhi_013": {
+   "identical_to_stored": false,
+   "pieces": 106,
+   "px_moved": 345708,
+   "n_regions_stored": 267,
+   "n_regions_new": 314,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "map_sha256": "0f701d527780cbee5464d2d946c4a4fb346f9b222416b8e0302a4f6c105eb068"
+  },
+  "gade_surabhi_046": {
+   "identical_to_stored": false,
+   "pieces": 11,
+   "px_moved": 4057,
+   "n_regions_stored": 130,
+   "n_regions_new": 141,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "map_sha256": "34cbe701010a48761c90d036f3029fbccf1aed091faf62af6c6c87247269dc0c"
+  },
+  "visaria_keval_017": {
+   "identical_to_stored": false,
+   "pieces": 6,
+   "px_moved": 10002,
+   "n_regions_stored": 448,
+   "n_regions_new": 453,
+   "instances_used": [
+    0
+   ],
+   "map_sha256": "c57793c4cf3e90ab27f74ed19cddd921f46f22e81ff6aa6ebac974d63ce8a679"
+  },
+  "visaria_keval_036": {
+   "identical_to_stored": false,
+   "pieces": 16,
+   "px_moved": 6654,
+   "n_regions_stored": 350,
+   "n_regions_new": 366,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "map_sha256": "13f984a6f265306ae72fc1db37517a8cf85a52938d8401cfcc316086458f655e"
+  },
+  "visaria_keval_069": {
+   "identical_to_stored": false,
+   "pieces": 92,
+   "px_moved": 97580,
+   "n_regions_stored": 344,
+   "n_regions_new": 403,
+   "instances_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "map_sha256": "ed20afb199027774d5ace0f5d702926643c64dfa39d8f0a5391e546dddd7aadc"
+  },
+  "visaria_keval_074": {
+   "identical_to_stored": false,
+   "pieces": 27,
+   "px_moved": 25172,
+   "n_regions_stored": 456,
+   "n_regions_new": 467,
+   "instances_used": [
+    0
+   ],
+   "map_sha256": "e6f99e5c24a1af9dc122c16f868db0b903048a9b41a5128d5ca61221ec23f817"
+  }
+ },
+ "t0.3_s-2_keep094i2": {
+  "acharya_mrudula_094": {
+   "identical_to_stored": false,
+   "pieces": 7,
+   "px_moved": 237584,
+   "n_regions_stored": 12,
+   "n_regions_new": 19,
+   "instances_used": [
+    0,
+    1,
+    2
+   ],
+   "map_sha256": "10d5237c80535c912470269cd132869dd0aca517e4564f7d442fa3898a609f24"
+  }
+ },
+ "t0.3_s+0_keep094i2": {
+  "acharya_mrudula_094": {
+   "identical_to_stored": false,
+   "pieces": 8,
+   "px_moved": 244015,
+   "n_regions_stored": 12,
+   "n_regions_new": 20,
+   "instances_used": [
+    0,
+    1,
+    2
+   ],
+   "map_sha256": "25d3e4f56f46aefb481d16503e9fb253104d6578a4a2fed9e92e30c62a923153"
+  }
+ },
+ "t0.3_s+2_keep094i2": {
+  "acharya_mrudula_094": {
+   "identical_to_stored": false,
+   "pieces": 11,
+   "px_moved": 250325,
+   "n_regions_stored": 12,
+   "n_regions_new": 22,
+   "instances_used": [
+    0,
+    1,
+    2
+   ],
+   "map_sha256": "49adcae0fae4d60591e87d05413c340428569f04bccb75f24dbf2d052b7fbb45"
+  }
+ },
+ "t0.5_s-2_keep094i2": {
+  "acharya_mrudula_094": {
+   "identical_to_stored": false,
+   "pieces": 7,
+   "px_moved": 237584,
+   "n_regions_stored": 12,
+   "n_regions_new": 19,
+   "instances_used": [
+    0,
+    1,
+    2
+   ],
+   "map_sha256": "10d5237c80535c912470269cd132869dd0aca517e4564f7d442fa3898a609f24"
+  }
+ },
+ "t0.5_s+0_keep094i2": {
+  "acharya_mrudula_094": {
+   "identical_to_stored": false,
+   "pieces": 8,
+   "px_moved": 244015,
+   "n_regions_stored": 12,
+   "n_regions_new": 20,
+   "instances_used": [
+    0,
+    1,
+    2
+   ],
+   "map_sha256": "25d3e4f56f46aefb481d16503e9fb253104d6578a4a2fed9e92e30c62a923153"
+  }
+ },
+ "t0.5_s+2_keep094i2": {
+  "acharya_mrudula_094": {
+   "identical_to_stored": false,
+   "pieces": 11,
+   "px_moved": 250325,
+   "n_regions_stored": 12,
+   "n_regions_new": 22,
+   "instances_used": [
+    0,
+    1,
+    2
+   ],
+   "map_sha256": "49adcae0fae4d60591e87d05413c340428569f04bccb75f24dbf2d052b7fbb45"
+  }
+ }
+}

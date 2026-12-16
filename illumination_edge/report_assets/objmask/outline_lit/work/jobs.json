@@ -1,0 +1,70 @@
+[
+ {
+  "name": "lit2/gade_surabhi_008",
+  "stem": "gade_surabhi_008",
+  "arm": "cfg3",
+  "q": 0.95,
+  "lam": 1.0,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/outline_lit/solves/lit2/gade_surabhi_008",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/outline_lit/work/gade_surabhi_008_lit2.npz",
+   "regions"
+  ],
+  "eligible": null,
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/outline_lit/work/gade_surabhi_008_lit2.npz",
+   "w"
+  ]
+ },
+ {
+  "name": "lit6/gade_surabhi_008",
+  "stem": "gade_surabhi_008",
+  "arm": "cfg3",
+  "q": 0.95,
+  "lam": 1.0,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/outline_lit/solves/lit6/gade_surabhi_008",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/outline_lit/work/gade_surabhi_008_lit6.npz",
+   "regions"
+  ],
+  "eligible": null,
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/outline_lit/work/gade_surabhi_008_lit6.npz",
+   "w"
+  ]
+ },
+ {
+  "name": "lit2/amir_adnan_037",
+  "stem": "amir_adnan_037",
+  "arm": "cfg3",
+  "q": 0.95,
+  "lam": 1.0,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/outline_lit/solves/lit2/amir_adnan_037",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/outline_lit/work/amir_adnan_037_lit2.npz",
+   "regions"
+  ],
+  "eligible": null,
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/outline_lit/work/amir_adnan_037_lit2.npz",
+   "w"
+  ]
+ },
+ {
+  "name": "lit6/amir_adnan_037",
+  "stem": "amir_adnan_037",
+  "arm": "cfg3",
+  "q": 0.95,
+  "lam": 1.0,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/outline_lit/solves/lit6/amir_adnan_037",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/outline_lit/work/amir_adnan_037_lit6.npz",
+   "regions"
+  ],
+  "eligible": null,
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/outline_lit/work/amir_adnan_037_lit6.npz",
+   "w"
+  ]
+ }
+]

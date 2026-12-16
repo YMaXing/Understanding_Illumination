@@ -1,0 +1,1386 @@
+{
+ "provenance": {
+  "amir_adnan_037": {
+   "depth_edges_bound_regions": false,
+   "geom_npz": "<Project>/codebase/training/outputs/phase7m/M/batch_cfg3/amir_adnan_037/geom/stage_b/geom_v1_1/amir_adnan_037.npz",
+   "geom_npz_sha256": "951a46f1b27dbcb6ceffc82bf5d42f2e8d51cb9af70645cc09b58baa0a6d14ba",
+   "mask_half_shape": [
+    504,
+    378
+   ],
+   "mask_px_full": 7289
+  },
+  "acharya_mrudula_079": {
+   "depth_edges_bound_regions": false,
+   "geom_npz": "<Project>/codebase/training/outputs/phase7m/M/batch_cfg3/acharya_mrudula_079/geom/stage_b/geom_v1_1/acharya_mrudula_079.npz",
+   "geom_npz_sha256": "eaf9ac7cce4a9641176eb8bd4815567af227608c0ed781d69f1e5251970de151",
+   "mask_half_shape": [
+    504,
+    378
+   ],
+   "mask_px_full": 8781
+  },
+  "baskar_akilan_004": {
+   "depth_edges_bound_regions": false,
+   "geom_npz": "<Project>/codebase/training/outputs/phase7m/M/batch_cfg3/baskar_akilan_004/geom/stage_b/geom_v1_1/baskar_akilan_004.npz",
+   "geom_npz_sha256": "ebfc0ae065bae436d565ddba4d83a41fa6b7f92e34dff08779d545f5dfbd53eb",
+   "mask_half_shape": [
+    504,
+    378
+   ],
+   "mask_px_full": 1888
+  },
+  "gade_surabhi_008": {
+   "depth_edges_bound_regions": false,
+   "geom_npz": "<Project>/codebase/training/outputs/phase7m/M/batch_cfg3/gade_surabhi_008/geom/stage_b/geom_v1_1/gade_surabhi_008.npz",
+   "geom_npz_sha256": "fb8322aca6bf02a461216e0fdbd657d8095df489483994d32af48b7be0455e4c",
+   "mask_half_shape": [
+    504,
+    378
+   ],
+   "mask_px_full": 11431
+  },
+  "gade_surabhi_013": {
+   "depth_edges_bound_regions": false,
+   "geom_npz": "<Project>/codebase/training/outputs/phase7m/M/batch_cfg3/gade_surabhi_013/geom/stage_b/geom_v1_1/gade_surabhi_013.npz",
+   "geom_npz_sha256": "b5331af31c95ca3e9428c4c6e6655b4d04051dd2b0ee87b8864fbecc0311000c",
+   "mask_half_shape": [
+    504,
+    378
+   ],
+   "mask_px_full": 5925
+  }
+ },
+ "objects": [
+  {
+   "stem": "amir_adnan_037",
+   "object": "blue_car",
+   "outline_px": 400,
+   "share_on": 0.3825,
+   "share_on4": 0.5525,
+   "share_gap": 0.0225,
+   "crossings": [
+    {
+     "region": 170,
+     "n_px": 124,
+     "start": [
+      567,
+      604
+     ],
+     "share_on": 0.33064516129032256,
+     "share_gap": 0.056451612903225805,
+     "share_away": 0.6129032258064516,
+     "class": "away",
+     "folded": 11.992787062911162,
+     "lightness": true,
+     "step": 0.8096949095127953
+    },
+    {
+     "region": 46,
+     "n_px": 79,
+     "start": [
+      495,
+      510
+     ],
+     "share_on": 0.5822784810126582,
+     "share_gap": 0.0,
+     "share_away": 0.4177215189873418,
+     "class": "on",
+     "folded": 10.869341268008286,
+     "lightness": true,
+     "step": 0.35987985729578864
+    },
+    {
+     "region": 172,
+     "n_px": 49,
+     "start": [
+      567,
+      470
+     ],
+     "share_on": 0.1836734693877551,
+     "share_gap": 0.0,
+     "share_away": 0.8163265306122449,
+     "class": "away",
+     "folded": 7.544444523595956,
+     "lightness": true,
+     "step": 0.5449057883942354
+    },
+    {
+     "region": 143,
+     "n_px": 37,
+     "start": [
+      538,
+      610
+     ],
+     "share_on": 0.8108108108108109,
+     "share_gap": 0.05405405405405406,
+     "share_away": 0.13513513513513514,
+     "class": "on",
+     "folded": 3.545366850764225,
+     "lightness": true,
+     "step": 0.4270430990576228
+    },
+    {
+     "region": 169,
+     "n_px": 31,
+     "start": [
+      510,
+      457
+     ],
+     "share_on": 0.1935483870967742,
+     "share_gap": 0.0,
+     "share_away": 0.8064516129032258,
+     "class": "away",
+     "folded": 5.979229797822169,
+     "lightness": true,
+     "step": 1.168230380061833
+    },
+    {
+     "region": 169,
+     "n_px": 29,
+     "start": [
+      505,
+      587
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 3.414956899088935,
+     "lightness": true,
+     "step": 0.21657326394181917
+    },
+    {
+     "region": 179,
+     "n_px": 16,
+     "start": [
+      526,
+      606
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 5.024312859692515,
+     "lightness": true,
+     "step": 0.045385605887605984
+    },
+    {
+     "region": 169,
+     "n_px": 14,
+     "start": [
+      496,
+      488
+     ],
+     "share_on": 1.0,
+     "share_gap": 0.0,
+     "share_away": 0.0,
+     "class": "on",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 182,
+     "n_px": 14,
+     "start": [
+      572,
+      483
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 169,
+     "n_px": 13,
+     "start": [
+      525,
+      457
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 169,
+     "n_px": 10,
+     "start": [
+      495,
+      504
+     ],
+     "share_on": 1.0,
+     "share_gap": 0.0,
+     "share_away": 0.0,
+     "class": "on",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 159,
+     "n_px": 8,
+     "start": [
+      513,
+      457
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 46,
+     "n_px": 7,
+     "start": [
+      497,
+      485
+     ],
+     "share_on": 1.0,
+     "share_gap": 0.0,
+     "share_away": 0.0,
+     "class": "on",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 159,
+     "n_px": 7,
+     "start": [
+      527,
+      457
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    }
+   ]
+  },
+  {
+   "stem": "amir_adnan_037",
+   "object": "silver_car",
+   "outline_px": 187,
+   "share_on": 0.16042780748663102,
+   "share_on4": 0.32085561497326204,
+   "share_gap": 0.0106951871657754,
+   "crossings": [
+    {
+     "region": 172,
+     "n_px": 97,
+     "start": [
+      522,
+      460
+     ],
+     "share_on": 0.28865979381443296,
+     "share_gap": 0.020618556701030927,
+     "share_away": 0.6907216494845361,
+     "class": "away",
+     "folded": 14.10584580317121,
+     "lightness": true,
+     "step": 0.1489471875507496
+    },
+    {
+     "region": 159,
+     "n_px": 58,
+     "start": [
+      522,
+      410
+     ],
+     "share_on": 0.034482758620689655,
+     "share_gap": 0.0,
+     "share_away": 0.9655172413793104,
+     "class": "away",
+     "folded": 6.321564240788485,
+     "lightness": true,
+     "step": 0.9828653196857855
+    },
+    {
+     "region": 169,
+     "n_px": 28,
+     "start": [
+      498,
+      460
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 3.5417190837396815,
+     "lightness": true,
+     "step": 0.9397413232311799
+    },
+    {
+     "region": 159,
+     "n_px": 11,
+     "start": [
+      488,
+      450
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 12.567962884388209,
+     "lightness": true,
+     "step": 2.0767213478955586
+    },
+    {
+     "region": 46,
+     "n_px": 9,
+     "start": [
+      488,
+      444
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 177,
+     "n_px": 8,
+     "start": [
+      548,
+      419
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 159,
+     "n_px": 7,
+     "start": [
+      506,
+      461
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    }
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_079",
+   "object": "red_car",
+   "outline_px": 334,
+   "share_on": 0.12574850299401197,
+   "share_on4": 0.2994011976047904,
+   "share_gap": 0.04790419161676647,
+   "crossings": [
+    {
+     "region": 184,
+     "n_px": 132,
+     "start": [
+      513,
+      723
+     ],
+     "share_on": 0.15151515151515152,
+     "share_gap": 0.015151515151515152,
+     "share_away": 0.8333333333333334,
+     "class": "away",
+     "folded": 36.896981321143215,
+     "lightness": false,
+     "step": 0.035485265009257534
+    },
+    {
+     "region": 184,
+     "n_px": 50,
+     "start": [
+      538,
+      767
+     ],
+     "share_on": 0.2,
+     "share_gap": 0.14,
+     "share_away": 0.66,
+     "class": "away",
+     "folded": 3.7963885533698942,
+     "lightness": true,
+     "step": 1.45999846731127
+    },
+    {
+     "region": 195,
+     "n_px": 8,
+     "start": [
+      396,
+      762
+     ],
+     "share_on": 0.125,
+     "share_gap": 0.625,
+     "share_away": 0.25,
+     "class": "gap",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    }
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_079",
+   "object": "hydrant",
+   "outline_px": 183,
+   "share_on": 0.30601092896174864,
+   "share_on4": 0.6174863387978142,
+   "share_gap": 0.1092896174863388,
+   "crossings": [
+    {
+     "region": 187,
+     "n_px": 50,
+     "start": [
+      367,
+      262
+     ],
+     "share_on": 0.68,
+     "share_gap": 0.2,
+     "share_away": 0.12,
+     "class": "on",
+     "folded": 29.567428178127436,
+     "lightness": false,
+     "step": 0.8917894688412887
+    },
+    {
+     "region": 207,
+     "n_px": 36,
+     "start": [
+      433,
+      263
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 49.33081184510985,
+     "lightness": false,
+     "step": 0.022062177649164107
+    },
+    {
+     "region": 143,
+     "n_px": 33,
+     "start": [
+      395,
+      257
+     ],
+     "share_on": 0.09090909090909091,
+     "share_gap": 0.12121212121212122,
+     "share_away": 0.7878787878787878,
+     "class": "away",
+     "folded": 7.515603516026374,
+     "lightness": true,
+     "step": 0.5185457579518242
+    },
+    {
+     "region": 205,
+     "n_px": 25,
+     "start": [
+      411,
+      287
+     ],
+     "share_on": 0.08,
+     "share_gap": 0.32,
+     "share_away": 0.6,
+     "class": "away",
+     "folded": 4.50006445233052,
+     "lightness": true,
+     "step": 0.09526542766650764
+    },
+    {
+     "region": 187,
+     "n_px": 17,
+     "start": [
+      399,
+      286
+     ],
+     "share_on": 0.8235294117647058,
+     "share_gap": 0.058823529411764705,
+     "share_away": 0.11764705882352941,
+     "class": "on",
+     "folded": 13.677467675708584,
+     "lightness": true,
+     "step": 0.41620248720514813
+    },
+    {
+     "region": 200,
+     "n_px": 16,
+     "start": [
+      407,
+      257
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 10.126149497316147,
+     "lightness": true,
+     "step": 0.18906493710464858
+    },
+    {
+     "region": 209,
+     "n_px": 11,
+     "start": [
+      431,
+      285
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    }
+   ]
+  },
+  {
+   "stem": "baskar_akilan_004",
+   "object": "orange_object",
+   "outline_px": 209,
+   "share_on": 0.0,
+   "share_on4": 0.0,
+   "share_gap": 0.0,
+   "crossings": [
+    {
+     "region": 8,
+     "n_px": 53,
+     "start": [
+      169,
+      331
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 21.95592519083317,
+     "lightness": false,
+     "step": 0.10668582922306862
+    },
+    {
+     "region": 9,
+     "n_px": 39,
+     "start": [
+      164,
+      288
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 5.003095654941859,
+     "lightness": true,
+     "step": 0.4643631388381514
+    },
+    {
+     "region": 16,
+     "n_px": 37,
+     "start": [
+      200,
+      290
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 81.6467379147064,
+     "lightness": false,
+     "step": 0.13475235492449184
+    },
+    {
+     "region": 7,
+     "n_px": 28,
+     "start": [
+      143,
+      304
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 53.63419581361886,
+     "lightness": false,
+     "step": 0.03835657368528187
+    },
+    {
+     "region": 15,
+     "n_px": 25,
+     "start": [
+      150,
+      330
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 57.61190860242178,
+     "lightness": false,
+     "step": 0.17761513035011725
+    },
+    {
+     "region": 17,
+     "n_px": 22,
+     "start": [
+      202,
+      316
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 36.46773988264573,
+     "lightness": false,
+     "step": 0.09038710424174545
+    },
+    {
+     "region": 18,
+     "n_px": 18,
+     "start": [
+      204,
+      298
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 60.04918518293925,
+     "lightness": false,
+     "step": 0.13148800334062005
+    },
+    {
+     "region": 11,
+     "n_px": 15,
+     "start": [
+      140,
+      329
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 10.784647563997396,
+     "lightness": true,
+     "step": 0.17255946055573823
+    },
+    {
+     "region": 8,
+     "n_px": 7,
+     "start": [
+      140,
+      326
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    }
+   ]
+  },
+  {
+   "stem": "gade_surabhi_008",
+   "object": "dark_grey_car",
+   "outline_px": 589,
+   "share_on": 0.48217317487266553,
+   "share_on4": 0.629881154499151,
+   "share_gap": 0.03735144312393888,
+   "crossings": [
+    {
+     "region": 156,
+     "n_px": 160,
+     "start": [
+      620,
+      551
+     ],
+     "share_on": 0.23125,
+     "share_gap": 0.0,
+     "share_away": 0.76875,
+     "class": "away",
+     "folded": 2.6924296148713758,
+     "lightness": true,
+     "step": 1.4941906793413509
+    },
+    {
+     "region": 139,
+     "n_px": 85,
+     "start": [
+      553,
+      581
+     ],
+     "share_on": 0.16470588235294117,
+     "share_gap": 0.0,
+     "share_away": 0.8352941176470589,
+     "class": "away",
+     "folded": 3.3832491018550286,
+     "lightness": true,
+     "step": 2.462617480304347
+    },
+    {
+     "region": 123,
+     "n_px": 70,
+     "start": [
+      516,
+      478
+     ],
+     "share_on": 0.4142857142857143,
+     "share_gap": 0.2,
+     "share_away": 0.38571428571428573,
+     "class": "on",
+     "folded": 18.72989217284957,
+     "lightness": false,
+     "step": 1.6557654151847863
+    },
+    {
+     "region": 113,
+     "n_px": 69,
+     "start": [
+      520,
+      414
+     ],
+     "share_on": 0.6666666666666666,
+     "share_gap": 0.07246376811594203,
+     "share_away": 0.2608695652173913,
+     "class": "on",
+     "folded": 43.80758938149552,
+     "lightness": false,
+     "step": 1.6050897292612887
+    },
+    {
+     "region": 117,
+     "n_px": 67,
+     "start": [
+      547,
+      355
+     ],
+     "share_on": 0.7313432835820896,
+     "share_gap": 0.04477611940298507,
+     "share_away": 0.22388059701492538,
+     "class": "on",
+     "folded": 5.745389084210416,
+     "lightness": true,
+     "step": 1.8972565433328081
+    },
+    {
+     "region": 117,
+     "n_px": 50,
+     "start": [
+      629,
+      396
+     ],
+     "share_on": 0.16,
+     "share_gap": 0.0,
+     "share_away": 0.84,
+     "class": "away",
+     "folded": 8.544677915543625,
+     "lightness": true,
+     "step": 1.281309441967079
+    },
+    {
+     "region": 139,
+     "n_px": 16,
+     "start": [
+      539,
+      551
+     ],
+     "share_on": 1.0,
+     "share_gap": 0.0,
+     "share_away": 0.0,
+     "class": "on",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 117,
+     "n_px": 9,
+     "start": [
+      588,
+      355
+     ],
+     "share_on": 1.0,
+     "share_gap": 0.0,
+     "share_away": 0.0,
+     "class": "on",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 142,
+     "n_px": 7,
+     "start": [
+      575,
+      355
+     ],
+     "share_on": 1.0,
+     "share_gap": 0.0,
+     "share_away": 0.0,
+     "class": "on",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    }
+   ]
+  },
+  {
+   "stem": "gade_surabhi_008",
+   "object": "dark_bin",
+   "outline_px": 428,
+   "share_on": 0.572429906542056,
+   "share_on4": 0.9602803738317757,
+   "share_gap": 0.04439252336448598,
+   "crossings": [
+    {
+     "region": 117,
+     "n_px": 150,
+     "start": [
+      617,
+      354
+     ],
+     "share_on": 0.76,
+     "share_gap": 0.04666666666666667,
+     "share_away": 0.19333333333333333,
+     "class": "on",
+     "folded": 2.0678460317145664,
+     "lightness": true,
+     "step": 2.6441338613793866
+    },
+    {
+     "region": 117,
+     "n_px": 86,
+     "start": [
+      575,
+      271
+     ],
+     "share_on": 0.3023255813953488,
+     "share_gap": 0.0,
+     "share_away": 0.6976744186046512,
+     "class": "away",
+     "folded": 2.1822814374229154,
+     "lightness": true,
+     "step": 0.3801906870407087
+    },
+    {
+     "region": 117,
+     "n_px": 43,
+     "start": [
+      505,
+      349
+     ],
+     "share_on": 0.7674418604651163,
+     "share_gap": 0.23255813953488372,
+     "share_away": 0.0,
+     "class": "on",
+     "folded": 2.05956291197964,
+     "lightness": true,
+     "step": 3.2491780095429226
+    },
+    {
+     "region": 138,
+     "n_px": 28,
+     "start": [
+      543,
+      354
+     ],
+     "share_on": 0.7857142857142857,
+     "share_gap": 0.21428571428571427,
+     "share_away": 0.0,
+     "class": "on",
+     "folded": 83.04540263580596,
+     "lightness": false,
+     "step": 0.22796847756678765
+    },
+    {
+     "region": 147,
+     "n_px": 26,
+     "start": [
+      597,
+      271
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 7.003758442747682,
+     "lightness": true,
+     "step": 0.20165885377995332
+    },
+    {
+     "region": 117,
+     "n_px": 23,
+     "start": [
+      505,
+      310
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 23.901851198197058,
+     "lightness": false,
+     "step": 0.9938127663721028
+    },
+    {
+     "region": 117,
+     "n_px": 11,
+     "start": [
+      579,
+      354
+     ],
+     "share_on": 1.0,
+     "share_gap": 0.0,
+     "share_away": 0.0,
+     "class": "on",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 118,
+     "n_px": 9,
+     "start": [
+      505,
+      344
+     ],
+     "share_on": 0.6666666666666666,
+     "share_gap": 0.2222222222222222,
+     "share_away": 0.1111111111111111,
+     "class": "on",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 165,
+     "n_px": 6,
+     "start": [
+      636,
+      354
+     ],
+     "share_on": 1.0,
+     "share_gap": 0.0,
+     "share_away": 0.0,
+     "class": "on",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    }
+   ]
+  },
+  {
+   "stem": "gade_surabhi_013",
+   "object": "blue_car_hood",
+   "outline_px": 519,
+   "share_on": 0.1579961464354528,
+   "share_on4": 0.19460500963391136,
+   "share_gap": 0.0019267822736030828,
+   "crossings": [
+    {
+     "region": 126,
+     "n_px": 118,
+     "start": [
+      253,
+      214
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 0.34152412425486894,
+     "lightness": true,
+     "step": 1.4288601688072327
+    },
+    {
+     "region": 105,
+     "n_px": 67,
+     "start": [
+      210,
+      63
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 33.3142718828218,
+     "lightness": false,
+     "step": 0.5404081742062331
+    },
+    {
+     "region": 94,
+     "n_px": 58,
+     "start": [
+      289,
+      93
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 29.483490541383702,
+     "lightness": false,
+     "step": 0.09138299836821326
+    },
+    {
+     "region": 101,
+     "n_px": 40,
+     "start": [
+      199,
+      147
+     ],
+     "share_on": 0.775,
+     "share_gap": 0.025,
+     "share_away": 0.2,
+     "class": "on",
+     "folded": 5.572088487721629,
+     "lightness": true,
+     "step": 0.38231135239568487
+    },
+    {
+     "region": 94,
+     "n_px": 37,
+     "start": [
+      292,
+      18
+     ],
+     "share_on": 0.43243243243243246,
+     "share_gap": 0.0,
+     "share_away": 0.5675675675675675,
+     "class": "away",
+     "folded": 0.9664730749469186,
+     "lightness": true,
+     "step": 3.418279191136538
+    },
+    {
+     "region": 103,
+     "n_px": 37,
+     "start": [
+      212,
+      184
+     ],
+     "share_on": 1.0,
+     "share_gap": 0.0,
+     "share_away": 0.0,
+     "class": "on",
+     "folded": 20.1309003914956,
+     "lightness": false,
+     "step": 0.5764646595543208
+    },
+    {
+     "region": 101,
+     "n_px": 33,
+     "start": [
+      255,
+      12
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 35.38426050030873,
+     "lightness": false,
+     "step": 0.05888158761931782
+    },
+    {
+     "region": 109,
+     "n_px": 29,
+     "start": [
+      213,
+      20
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 104,
+     "n_px": 26,
+     "start": [
+      204,
+      125
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 12.734769537198522,
+     "lightness": true,
+     "step": 0.6606517409828803
+    },
+    {
+     "region": 115,
+     "n_px": 21,
+     "start": [
+      228,
+      216
+     ],
+     "share_on": 0.2857142857142857,
+     "share_gap": 0.0,
+     "share_away": 0.7142857142857143,
+     "class": "away",
+     "folded": 69.69375456547246,
+     "lightness": false,
+     "step": 0.026244717919130463
+    },
+    {
+     "region": 135,
+     "n_px": 19,
+     "start": [
+      286,
+      109
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 4.94918825278045,
+     "lightness": true,
+     "step": 1.1863900511012624
+    },
+    {
+     "region": 141,
+     "n_px": 19,
+     "start": [
+      293,
+      32
+     ],
+     "share_on": 0.05263157894736842,
+     "share_gap": 0.0,
+     "share_away": 0.9473684210526315,
+     "class": "away",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    },
+    {
+     "region": 111,
+     "n_px": 16,
+     "start": [
+      218,
+      12
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 8.240308345317676,
+     "lightness": true,
+     "step": 1.191572609492804
+    },
+    {
+     "region": 128,
+     "n_px": 14,
+     "start": [
+      265,
+      12
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 45.0527469455717,
+     "lightness": false,
+     "step": 0.1512926473987721
+    },
+    {
+     "region": 121,
+     "n_px": 13,
+     "start": [
+      244,
+      215
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 24.032381210927355,
+     "lightness": false,
+     "step": 0.07429610441987392
+    },
+    {
+     "region": 114,
+     "n_px": 10,
+     "start": [
+      224,
+      12
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 62.25832933404724,
+     "lightness": false,
+     "step": 0.0996259685777245
+    }
+   ]
+  },
+  {
+   "stem": "gade_surabhi_013",
+   "object": "white_car_door",
+   "outline_px": 1064,
+   "share_on": 0.09116541353383459,
+   "share_on4": 0.11466165413533834,
+   "share_gap": 0.008458646616541353,
+   "crossings": [
+    {
+     "region": 94,
+     "n_px": 1064,
+     "start": [
+      340,
+      386
+     ],
+     "share_on": 0.09116541353383459,
+     "share_gap": 0.008458646616541353,
+     "share_away": 0.900375939849624,
+     "class": "away",
+     "folded": 6.291801023211631,
+     "lightness": true,
+     "step": 0.4190928205171816
+    },
+    {
+     "region": 172,
+     "n_px": 8,
+     "start": [
+      585,
+      454
+     ],
+     "share_on": 1.0,
+     "share_gap": 0.0,
+     "share_away": 0.0,
+     "class": "on",
+     "folded": null,
+     "lightness": null,
+     "step": null
+    }
+   ]
+  },
+  {
+   "stem": "gade_surabhi_013",
+   "object": "white_car_rear_wheel",
+   "outline_px": 533,
+   "share_on": 0.2270168855534709,
+   "share_on4": 0.36397748592870544,
+   "share_gap": 0.016885553470919325,
+   "crossings": [
+    {
+     "region": 94,
+     "n_px": 204,
+     "start": [
+      473,
+      303
+     ],
+     "share_on": 0.28431372549019607,
+     "share_gap": 0.04411764705882353,
+     "share_away": 0.6715686274509803,
+     "class": "away",
+     "folded": 2.0980490138063033,
+     "lightness": true,
+     "step": 2.2388585228887794
+    },
+    {
+     "region": 154,
+     "n_px": 180,
+     "start": [
+      643,
+      423
+     ],
+     "share_on": 0.21666666666666667,
+     "share_gap": 0.0,
+     "share_away": 0.7833333333333333,
+     "class": "away",
+     "folded": 63.24270584297687,
+     "lightness": false,
+     "step": 0.026498754461351283
+    },
+    {
+     "region": 150,
+     "n_px": 83,
+     "start": [
+      547,
+      270
+     ],
+     "share_on": 0.04819277108433735,
+     "share_gap": 0.0,
+     "share_away": 0.9518072289156626,
+     "class": "away",
+     "folded": 12.337682315891499,
+     "lightness": true,
+     "step": 0.286288895272911
+    },
+    {
+     "region": 172,
+     "n_px": 35,
+     "start": [
+      580,
+      450
+     ],
+     "share_on": 0.6571428571428571,
+     "share_gap": 0.0,
+     "share_away": 0.34285714285714286,
+     "class": "on",
+     "folded": 6.026430052042514,
+     "lightness": true,
+     "step": 0.2901369226809321
+    },
+    {
+     "region": 180,
+     "n_px": 33,
+     "start": [
+      622,
+      447
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 19.61728796961043,
+     "lightness": false,
+     "step": 0.22689489030480087
+    },
+    {
+     "region": 154,
+     "n_px": 17,
+     "start": [
+      610,
+      451
+     ],
+     "share_on": 0.0,
+     "share_gap": 0.0,
+     "share_away": 1.0,
+     "class": "away",
+     "folded": 36.75561964193997,
+     "lightness": false,
+     "step": 0.10202372305938365
+    }
+   ]
+  }
+ ]
+}

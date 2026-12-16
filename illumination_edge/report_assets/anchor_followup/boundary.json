@@ -1,0 +1,1089 @@
+[
+ {
+  "stem": "amir_adnan_037",
+  "object": "blue_car",
+  "regions": [
+   {
+    "region": 169,
+    "n_in": 2491,
+    "n_out": 1176,
+    "band": {
+     "folded": 32.381191062961506,
+     "lightness": false,
+     "step": 1.0138032369179975,
+     "n_a": 613,
+     "n_b": 317
+    },
+    "whole": {
+     "folded": 42.24315057581508,
+     "lightness": false,
+     "step": 0.5063481560421794,
+     "n_a": 2491,
+     "n_b": 1176
+    }
+   },
+   {
+    "region": 170,
+    "n_in": 2305,
+    "n_out": 1451,
+    "band": {
+     "folded": 11.781371563203777,
+     "lightness": true,
+     "step": 0.8217586586626375,
+     "n_a": 533,
+     "n_b": 386
+    },
+    "whole": {
+     "folded": 12.296590577113115,
+     "lightness": true,
+     "step": 0.36927340750290777,
+     "n_a": 2305,
+     "n_b": 1451
+    }
+   },
+   {
+    "region": 172,
+    "n_in": 1230,
+    "n_out": 2268,
+    "band": {
+     "folded": 2.6336236111320375,
+     "lightness": true,
+     "step": 0.26504502841060723,
+     "n_a": 301,
+     "n_b": 209
+    },
+    "whole": {
+     "folded": 4.078190390623291,
+     "lightness": true,
+     "step": 1.7061570931456895,
+     "n_a": 1230,
+     "n_b": 2268
+    }
+   },
+   {
+    "region": 46,
+    "n_in": 356,
+    "n_out": 23412,
+    "band": {
+     "folded": 4.8845036832173605,
+     "lightness": true,
+     "step": 1.318893978257516,
+     "n_a": 224,
+     "n_b": 562
+    },
+    "whole": {
+     "folded": 54.79165736453339,
+     "lightness": false,
+     "step": 0.25321056157029465,
+     "n_a": 356,
+     "n_b": 23423
+    }
+   },
+   {
+    "region": 179,
+    "n_in": 356,
+    "n_out": 1953,
+    "band": {
+     "folded": 5.448820349221592,
+     "lightness": true,
+     "step": 0.04638990567613946,
+     "n_a": 79,
+     "n_b": 58
+    },
+    "whole": {
+     "folded": 6.991430025005229,
+     "lightness": true,
+     "step": 2.9214952462422676,
+     "n_a": 356,
+     "n_b": 1953
+    }
+   },
+   {
+    "region": 143,
+    "n_in": 71,
+    "n_out": 129286,
+    "band": {
+     "folded": 1.088844819381933,
+     "lightness": true,
+     "step": 0.37226707853089885,
+     "n_a": 71,
+     "n_b": 320
+    },
+    "whole": {
+     "folded": 4.555474476430874,
+     "lightness": true,
+     "step": 0.26504387825201203,
+     "n_a": 71,
+     "n_b": 129348
+    }
+   },
+   {
+    "region": 159,
+    "n_in": 20,
+    "n_out": 2983,
+    "band": null,
+    "whole": {
+     "folded": 4.419531747094556,
+     "lightness": true,
+     "step": 3.8099341859809757,
+     "n_a": 20,
+     "n_b": 2983
+    }
+   },
+   {
+    "region": 182,
+    "n_in": 5,
+    "n_out": 258,
+    "band": null,
+    "whole": null
+   }
+  ]
+ },
+ {
+  "stem": "amir_adnan_037",
+  "object": "silver_car",
+  "regions": [
+   {
+    "region": 159,
+    "n_in": 1425,
+    "n_out": 1578,
+    "band": {
+     "folded": 4.70967037019722,
+     "lightness": true,
+     "step": 0.8041295288854886,
+     "n_a": 364,
+     "n_b": 332
+    },
+    "whole": {
+     "folded": 0.24030020725126539,
+     "lightness": true,
+     "step": 1.4717980878611907,
+     "n_a": 1425,
+     "n_b": 1578
+    }
+   },
+   {
+    "region": 172,
+    "n_in": 1184,
+    "n_out": 2314,
+    "band": {
+     "folded": 13.192671595398428,
+     "lightness": true,
+     "step": 0.18131061000554766,
+     "n_a": 428,
+     "n_b": 438
+    },
+    "whole": {
+     "folded": 3.9640433240441,
+     "lightness": true,
+     "step": 1.1339568803383975,
+     "n_a": 1184,
+     "n_b": 2314
+    }
+   },
+   {
+    "region": 169,
+    "n_in": 153,
+    "n_out": 3514,
+    "band": {
+     "folded": 6.43478126604768,
+     "lightness": true,
+     "step": 0.9944030204313797,
+     "n_a": 102,
+     "n_b": 165
+    },
+    "whole": {
+     "folded": 9.7474976340079,
+     "lightness": true,
+     "step": 0.36789582518346503,
+     "n_a": 153,
+     "n_b": 3514
+    }
+   },
+   {
+    "region": 46,
+    "n_in": 5,
+    "n_out": 23763,
+    "band": null,
+    "whole": null
+   },
+   {
+    "region": 177,
+    "n_in": 3,
+    "n_out": 72,
+    "band": null,
+    "whole": null
+   }
+  ]
+ },
+ {
+  "stem": "acharya_mrudula_079",
+  "object": "red_car",
+  "regions": [
+   {
+    "region": 184,
+    "n_in": 1265,
+    "n_out": 444799,
+    "band": {
+     "folded": 41.22523815219185,
+     "lightness": false,
+     "step": 0.08639786642652171,
+     "n_a": 792,
+     "n_b": 961
+    },
+    "whole": {
+     "folded": 49.00330640382727,
+     "lightness": false,
+     "step": 0.12923566648896836,
+     "n_a": 1265,
+     "n_b": 444799
+    }
+   },
+   {
+    "region": 195,
+    "n_in": 27,
+    "n_out": 156,
+    "band": null,
+    "whole": {
+     "folded": 70.27918767331911,
+     "lightness": false,
+     "step": 1.1019801774152507,
+     "n_a": 27,
+     "n_b": 156
+    }
+   }
+  ]
+ },
+ {
+  "stem": "acharya_mrudula_079",
+  "object": "hydrant",
+  "regions": [
+   {
+    "region": 187,
+    "n_in": 275,
+    "n_out": 16773,
+    "band": {
+     "folded": 29.473180691498,
+     "lightness": false,
+     "step": 0.7650173788633372,
+     "n_a": 216,
+     "n_b": 340
+    },
+    "whole": {
+     "folded": 47.65655481494204,
+     "lightness": false,
+     "step": 0.8360485479852723,
+     "n_a": 275,
+     "n_b": 16773
+    }
+   },
+   {
+    "region": 143,
+    "n_in": 146,
+    "n_out": 8727,
+    "band": {
+     "folded": 7.515603516026374,
+     "lightness": true,
+     "step": 0.5185457579518242,
+     "n_a": 121,
+     "n_b": 159
+    },
+    "whole": {
+     "folded": 23.58912648422081,
+     "lightness": false,
+     "step": 0.28301838558751946,
+     "n_a": 146,
+     "n_b": 8727
+    }
+   },
+   {
+    "region": 205,
+    "n_in": 89,
+    "n_out": 1552,
+    "band": {
+     "folded": 4.50006445233052,
+     "lightness": true,
+     "step": 0.09526542766650764,
+     "n_a": 80,
+     "n_b": 117
+    },
+    "whole": {
+     "folded": 6.366588350383921,
+     "lightness": true,
+     "step": 0.24950294667719286,
+     "n_a": 89,
+     "n_b": 1552
+    }
+   },
+   {
+    "region": 207,
+    "n_in": 61,
+    "n_out": 2604,
+    "band": {
+     "folded": 41.70820183010164,
+     "lightness": false,
+     "step": 0.026656091752069143,
+     "n_a": 59,
+     "n_b": 208
+    },
+    "whole": {
+     "folded": 15.666931631926085,
+     "lightness": false,
+     "step": 0.039258091300728125,
+     "n_a": 61,
+     "n_b": 2604
+    }
+   },
+   {
+    "region": 200,
+    "n_in": 47,
+    "n_out": 661,
+    "band": {
+     "folded": 10.126149497316147,
+     "lightness": true,
+     "step": 0.18906493710464858,
+     "n_a": 47,
+     "n_b": 60
+    },
+    "whole": {
+     "folded": 21.21155706728422,
+     "lightness": false,
+     "step": 0.07505139846545714,
+     "n_a": 47,
+     "n_b": 661
+    }
+   },
+   {
+    "region": 209,
+    "n_in": 9,
+    "n_out": 1191,
+    "band": null,
+    "whole": null
+   }
+  ]
+ },
+ {
+  "stem": "baskar_akilan_004",
+  "object": "orange_object",
+  "regions": [
+   {
+    "region": 17,
+    "n_in": 561,
+    "n_out": 87,
+    "band": {
+     "folded": 36.46773988264573,
+     "lightness": false,
+     "step": 0.09038710424174545,
+     "n_a": 96,
+     "n_b": 82
+    },
+    "whole": {
+     "folded": 45.490300583110724,
+     "lightness": false,
+     "step": 0.04699629005488094,
+     "n_a": 561,
+     "n_b": 87
+    }
+   },
+   {
+    "region": 15,
+    "n_in": 557,
+    "n_out": 56,
+    "band": {
+     "folded": 57.61190860242178,
+     "lightness": false,
+     "step": 0.17761513035011725,
+     "n_a": 97,
+     "n_b": 56
+    },
+    "whole": {
+     "folded": 79.17433571196003,
+     "lightness": false,
+     "step": 0.3027284598883013,
+     "n_a": 557,
+     "n_b": 56
+    }
+   },
+   {
+    "region": 8,
+    "n_in": 404,
+    "n_out": 3362,
+    "band": {
+     "folded": 82.84591068246297,
+     "lightness": false,
+     "step": 0.07049927186996742,
+     "n_a": 205,
+     "n_b": 332
+    },
+    "whole": {
+     "folded": 21.654484278633674,
+     "lightness": false,
+     "step": 0.1746570916438212,
+     "n_a": 404,
+     "n_b": 3362
+    }
+   },
+   {
+    "region": 9,
+    "n_in": 251,
+    "n_out": 824,
+    "band": {
+     "folded": 9.199635235313167,
+     "lightness": true,
+     "step": 0.36385714289665516,
+     "n_a": 158,
+     "n_b": 187
+    },
+    "whole": {
+     "folded": 2.8761918238952107,
+     "lightness": true,
+     "step": 0.10515788284232848,
+     "n_a": 251,
+     "n_b": 824
+    }
+   },
+   {
+    "region": 16,
+    "n_in": 216,
+    "n_out": 81,
+    "band": {
+     "folded": 81.6467379147064,
+     "lightness": false,
+     "step": 0.13475235492449184,
+     "n_a": 149,
+     "n_b": 81
+    },
+    "whole": {
+     "folded": 89.85283730916821,
+     "lightness": false,
+     "step": 0.16981135681361287,
+     "n_a": 216,
+     "n_b": 81
+    }
+   },
+   {
+    "region": 11,
+    "n_in": 102,
+    "n_out": 75,
+    "band": {
+     "folded": 14.875160239291318,
+     "lightness": true,
+     "step": 0.24337418318449994,
+     "n_a": 73,
+     "n_b": 58
+    },
+    "whole": {
+     "folded": 9.912709017758147,
+     "lightness": true,
+     "step": 0.33700503870251,
+     "n_a": 102,
+     "n_b": 75
+    }
+   },
+   {
+    "region": 7,
+    "n_in": 74,
+    "n_out": 1497,
+    "band": {
+     "folded": 51.814397696253934,
+     "lightness": false,
+     "step": 0.03881757775545995,
+     "n_a": 72,
+     "n_b": 129
+    },
+    "whole": {
+     "folded": 4.846499445368039,
+     "lightness": true,
+     "step": 0.4009338431071592,
+     "n_a": 74,
+     "n_b": 1497
+    }
+   },
+   {
+    "region": 18,
+    "n_in": 41,
+    "n_out": 2935,
+    "band": {
+     "folded": 89.5172255803899,
+     "lightness": false,
+     "step": 0.12543922380176503,
+     "n_a": 41,
+     "n_b": 151
+    },
+    "whole": {
+     "folded": 12.537769086349869,
+     "lightness": true,
+     "step": 0.7660557818368702,
+     "n_a": 41,
+     "n_b": 2935
+    }
+   }
+  ]
+ },
+ {
+  "stem": "gade_surabhi_008",
+  "object": "dark_grey_car",
+  "regions": [
+   {
+    "region": 156,
+    "n_in": 3256,
+    "n_out": 1524,
+    "band": {
+     "folded": 2.6924296148713758,
+     "lightness": true,
+     "step": 1.4941906793413509,
+     "n_a": 777,
+     "n_b": 690
+    },
+    "whole": {
+     "folded": 4.319638871521366,
+     "lightness": true,
+     "step": 0.6421857874662481,
+     "n_a": 3256,
+     "n_b": 1524
+    }
+   },
+   {
+    "region": 139,
+    "n_in": 2832,
+    "n_out": 3345,
+    "band": {
+     "folded": 3.24681301368409,
+     "lightness": true,
+     "step": 2.4278287715977926,
+     "n_a": 395,
+     "n_b": 595
+    },
+    "whole": {
+     "folded": 2.160139706513604,
+     "lightness": true,
+     "step": 3.7650186256157365,
+     "n_a": 2832,
+     "n_b": 3345
+    }
+   },
+   {
+    "region": 117,
+    "n_in": 2704,
+    "n_out": 63591,
+    "band": {
+     "folded": 7.651265547538088,
+     "lightness": true,
+     "step": 2.179499774625248,
+     "n_a": 578,
+     "n_b": 657
+    },
+    "whole": {
+     "folded": 10.879862363365902,
+     "lightness": true,
+     "step": 1.994173836907109,
+     "n_a": 2704,
+     "n_b": 63591
+    }
+   },
+   {
+    "region": 113,
+    "n_in": 176,
+    "n_out": 9905,
+    "band": {
+     "folded": 43.80958755475026,
+     "lightness": false,
+     "step": 1.5796145792003493,
+     "n_a": 176,
+     "n_b": 342
+    },
+    "whole": {
+     "folded": 65.01019603926427,
+     "lightness": false,
+     "step": 0.8458900838961932,
+     "n_a": 176,
+     "n_b": 10017
+    }
+   },
+   {
+    "region": 123,
+    "n_in": 158,
+    "n_out": 2557,
+    "band": {
+     "folded": 20.404138560925468,
+     "lightness": false,
+     "step": 1.55308817470358,
+     "n_a": 158,
+     "n_b": 404
+    },
+    "whole": {
+     "folded": 21.310406420366203,
+     "lightness": false,
+     "step": 1.5171811932733172,
+     "n_a": 158,
+     "n_b": 2557
+    }
+   },
+   {
+    "region": 142,
+    "n_in": 1,
+    "n_out": 1028,
+    "band": null,
+    "whole": null
+   }
+  ]
+ },
+ {
+  "stem": "gade_surabhi_008",
+  "object": "dark_bin",
+  "regions": [
+   {
+    "region": 117,
+    "n_in": 8040,
+    "n_out": 58255,
+    "band": {
+     "folded": 11.074050366144178,
+     "lightness": true,
+     "step": 1.0938010639872506,
+     "n_a": 1559,
+     "n_b": 1742
+    },
+    "whole": {
+     "folded": 2.0358063952259045,
+     "lightness": true,
+     "step": 3.4739460983955244,
+     "n_a": 8040,
+     "n_b": 58255
+    }
+   },
+   {
+    "region": 147,
+    "n_in": 41,
+    "n_out": 1154,
+    "band": {
+     "folded": 7.003758442747682,
+     "lightness": true,
+     "step": 0.20165885377995332,
+     "n_a": 41,
+     "n_b": 113
+    },
+    "whole": {
+     "folded": 4.916108236954443,
+     "lightness": true,
+     "step": 0.653798486607237,
+     "n_a": 41,
+     "n_b": 1154
+    }
+   },
+   {
+    "region": 138,
+    "n_in": 20,
+    "n_out": 713,
+    "band": {
+     "folded": 83.04540263580596,
+     "lightness": false,
+     "step": 0.22796847756678765,
+     "n_a": 20,
+     "n_b": 115
+    },
+    "whole": {
+     "folded": 79.5540241825538,
+     "lightness": false,
+     "step": 0.24956729474271733,
+     "n_a": 20,
+     "n_b": 713
+    }
+   },
+   {
+    "region": 118,
+    "n_in": 4,
+    "n_out": 1057,
+    "band": null,
+    "whole": null
+   },
+   {
+    "region": 165,
+    "n_in": 1,
+    "n_out": 540,
+    "band": null,
+    "whole": null
+   }
+  ]
+ },
+ {
+  "stem": "gade_surabhi_013",
+  "object": "blue_car_hood",
+  "regions": [
+   {
+    "region": 101,
+    "n_in": 6277,
+    "n_out": 1146,
+    "band": {
+     "folded": 10.739471560330864,
+     "lightness": true,
+     "step": 0.6727712433839521,
+     "n_a": 502,
+     "n_b": 256
+    },
+    "whole": {
+     "folded": 54.45145329438734,
+     "lightness": false,
+     "step": 0.7778508499562242,
+     "n_a": 6277,
+     "n_b": 1146
+    }
+   },
+   {
+    "region": 94,
+    "n_in": 1402,
+    "n_out": 255351,
+    "band": {
+     "folded": 6.906314276382716,
+     "lightness": true,
+     "step": 1.771889277735235,
+     "n_a": 488,
+     "n_b": 398
+    },
+    "whole": {
+     "folded": 0.952616648028112,
+     "lightness": true,
+     "step": 4.1065790620726075,
+     "n_a": 1402,
+     "n_b": 255351
+    }
+   },
+   {
+    "region": 115,
+    "n_in": 917,
+    "n_out": 168,
+    "band": {
+     "folded": 57.84829290368559,
+     "lightness": false,
+     "step": 0.05413001448401558,
+     "n_a": 149,
+     "n_b": 75
+    },
+    "whole": {
+     "folded": 68.95795676168167,
+     "lightness": false,
+     "step": 0.0912593578738415,
+     "n_a": 917,
+     "n_b": 168
+    }
+   },
+   {
+    "region": 128,
+    "n_in": 858,
+    "n_out": 51,
+    "band": {
+     "folded": 45.0527469455717,
+     "lightness": false,
+     "step": 0.1512926473987721,
+     "n_a": 40,
+     "n_b": 41
+    },
+    "whole": {
+     "folded": 8.5977208776728,
+     "lightness": true,
+     "step": 0.7617885537088659,
+     "n_a": 858,
+     "n_b": 51
+    }
+   },
+   {
+    "region": 126,
+    "n_in": 666,
+    "n_out": 802,
+    "band": {
+     "folded": 0.336476723602518,
+     "lightness": true,
+     "step": 1.430244825755961,
+     "n_a": 475,
+     "n_b": 545
+    },
+    "whole": {
+     "folded": 1.6928263123366596,
+     "lightness": true,
+     "step": 1.3168450228732305,
+     "n_a": 666,
+     "n_b": 802
+    }
+   },
+   {
+    "region": 105,
+    "n_in": 258,
+    "n_out": 1102,
+    "band": {
+     "folded": 33.514792137141,
+     "lightness": false,
+     "step": 0.5402383993293096,
+     "n_a": 244,
+     "n_b": 256
+    },
+    "whole": {
+     "folded": 68.24483552940528,
+     "lightness": false,
+     "step": 0.42660696431077827,
+     "n_a": 258,
+     "n_b": 1102
+    }
+   },
+   {
+    "region": 121,
+    "n_in": 205,
+    "n_out": 92,
+    "band": {
+     "folded": 25.602926025275337,
+     "lightness": false,
+     "step": 0.0846277932995992,
+     "n_a": 40,
+     "n_b": 45
+    },
+    "whole": {
+     "folded": 21.724127377698295,
+     "lightness": false,
+     "step": 0.14309513772483934,
+     "n_a": 205,
+     "n_b": 92
+    }
+   },
+   {
+    "region": 135,
+    "n_in": 150,
+    "n_out": 79,
+    "band": {
+     "folded": 4.94918825278045,
+     "lightness": true,
+     "step": 1.1863900511012624,
+     "n_a": 79,
+     "n_b": 66
+    },
+    "whole": {
+     "folded": 7.1898996958607375,
+     "lightness": true,
+     "step": 1.3320332733997295,
+     "n_a": 150,
+     "n_b": 79
+    }
+   },
+   {
+    "region": 104,
+    "n_in": 56,
+    "n_out": 1263,
+    "band": {
+     "folded": 14.068133911184962,
+     "lightness": true,
+     "step": 0.6845430315585778,
+     "n_a": 56,
+     "n_b": 124
+    },
+    "whole": {
+     "folded": 24.48360962993405,
+     "lightness": false,
+     "step": 0.3424265733613804,
+     "n_a": 56,
+     "n_b": 1263
+    }
+   },
+   {
+    "region": 103,
+    "n_in": 38,
+    "n_out": 3239,
+    "band": {
+     "folded": 19.483038814866404,
+     "lightness": false,
+     "step": 0.5733050853952162,
+     "n_a": 38,
+     "n_b": 287
+    },
+    "whole": {
+     "folded": 61.90066268453146,
+     "lightness": false,
+     "step": 0.2990167945947516,
+     "n_a": 38,
+     "n_b": 3239
+    }
+   },
+   {
+    "region": 111,
+    "n_in": 24,
+    "n_out": 221,
+    "band": {
+     "folded": 8.240308345317676,
+     "lightness": true,
+     "step": 1.191572609492804,
+     "n_a": 24,
+     "n_b": 71
+    },
+    "whole": {
+     "folded": 8.698811311693504,
+     "lightness": true,
+     "step": 1.0892458027299736,
+     "n_a": 24,
+     "n_b": 221
+    }
+   },
+   {
+    "region": 114,
+    "n_in": 23,
+    "n_out": 80,
+    "band": {
+     "folded": 62.25832933404724,
+     "lightness": false,
+     "step": 0.0996259685777245,
+     "n_a": 23,
+     "n_b": 32
+    },
+    "whole": {
+     "folded": 42.04513351897871,
+     "lightness": false,
+     "step": 0.20853695068145178,
+     "n_a": 23,
+     "n_b": 80
+    }
+   },
+   {
+    "region": 109,
+    "n_in": 19,
+    "n_out": 935,
+    "band": null,
+    "whole": null
+   },
+   {
+    "region": 141,
+    "n_in": 9,
+    "n_out": 1964,
+    "band": null,
+    "whole": null
+   }
+  ]
+ },
+ {
+  "stem": "gade_surabhi_013",
+  "object": "white_car_door",
+  "regions": [
+   {
+    "region": 94,
+    "n_in": 74370,
+    "n_out": 182383,
+    "band": {
+     "folded": 6.318954608247596,
+     "lightness": true,
+     "step": 0.4268511847513542,
+     "n_a": 5382,
+     "n_b": 5508
+    },
+    "whole": {
+     "folded": 2.484462435122423,
+     "lightness": true,
+     "step": 3.175939586896615,
+     "n_a": 74370,
+     "n_b": 182383
+    }
+   },
+   {
+    "region": 172,
+    "n_in": 6,
+    "n_out": 240,
+    "band": null,
+    "whole": null
+   }
+  ]
+ },
+ {
+  "stem": "gade_surabhi_013",
+  "object": "white_car_rear_wheel",
+  "regions": [
+   {
+    "region": 154,
+    "n_in": 12569,
+    "n_out": 181049,
+    "band": {
+     "folded": 13.434949174121243,
+     "lightness": true,
+     "step": 0.07125520598597446,
+     "n_a": 957,
+     "n_b": 1073
+    },
+    "whole": {
+     "folded": 1.7896870869613224,
+     "lightness": true,
+     "step": 2.6073758108872527,
+     "n_a": 12569,
+     "n_b": 181049
+    }
+   },
+   {
+    "region": 94,
+    "n_in": 6383,
+    "n_out": 250370,
+    "band": {
+     "folded": 2.0586627488639238,
+     "lightness": true,
+     "step": 2.395768354963528,
+     "n_a": 1062,
+     "n_b": 1210
+    },
+    "whole": {
+     "folded": 2.629741295150353,
+     "lightness": true,
+     "step": 5.201525896131815,
+     "n_a": 6383,
+     "n_b": 250370
+    }
+   },
+   {
+    "region": 150,
+    "n_in": 2522,
+    "n_out": 657,
+    "band": {
+     "folded": 12.401659338601121,
+     "lightness": true,
+     "step": 0.3102139591884384,
+     "n_a": 498,
+     "n_b": 399
+    },
+    "whole": {
+     "folded": 13.152703004595026,
+     "lightness": true,
+     "step": 0.2871236819505138,
+     "n_a": 2522,
+     "n_b": 657
+    }
+   },
+   {
+    "region": 180,
+    "n_in": 291,
+    "n_out": 391,
+    "band": {
+     "folded": 18.095324725563927,
+     "lightness": false,
+     "step": 0.24513177692224974,
+     "n_a": 144,
+     "n_b": 203
+    },
+    "whole": {
+     "folded": 13.799858053943467,
+     "lightness": true,
+     "step": 0.46105572128574035,
+     "n_a": 291,
+     "n_b": 391
+    }
+   },
+   {
+    "region": 172,
+    "n_in": 186,
+    "n_out": 60,
+    "band": {
+     "folded": 6.026430052042514,
+     "lightness": true,
+     "step": 0.2901369226809321,
+     "n_a": 135,
+     "n_b": 59
+    },
+    "whole": {
+     "folded": 5.490076058014381,
+     "lightness": true,
+     "step": 0.3103122876627079,
+     "n_a": 186,
+     "n_b": 60
+    }
+   }
+  ]
+ }
+]

@@ -1,0 +1,78 @@
+[
+ {
+  "name": "q050/gade_surabhi_008",
+  "stem": "gade_surabhi_008",
+  "arm": "cfg3",
+  "lam": 1.0,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/solves/q050/gade_surabhi_008",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/work/gade_surabhi_008_q050.npz",
+   "regions"
+  ],
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/work/gade_surabhi_008_q050.npz",
+   "w"
+  ],
+  "qmap": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/work/gade_surabhi_008_q050.npz",
+   "qmap"
+  ]
+ },
+ {
+  "name": "q095/gade_surabhi_008",
+  "stem": "gade_surabhi_008",
+  "arm": "cfg3",
+  "lam": 1.0,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/solves/q095/gade_surabhi_008",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/work/gade_surabhi_008_q095.npz",
+   "regions"
+  ],
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/work/gade_surabhi_008_q095.npz",
+   "w"
+  ],
+  "qmap": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/work/gade_surabhi_008_q095.npz",
+   "qmap"
+  ]
+ },
+ {
+  "name": "q050/amir_adnan_037",
+  "stem": "amir_adnan_037",
+  "arm": "cfg3",
+  "lam": 1.0,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/solves/q050/amir_adnan_037",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/work/amir_adnan_037_q050.npz",
+   "regions"
+  ],
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/work/amir_adnan_037_q050.npz",
+   "w"
+  ],
+  "qmap": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/work/amir_adnan_037_q050.npz",
+   "qmap"
+  ]
+ },
+ {
+  "name": "q095/amir_adnan_037",
+  "stem": "amir_adnan_037",
+  "arm": "cfg3",
+  "lam": 1.0,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/solves/q095/amir_adnan_037",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/work/amir_adnan_037_q095.npz",
+   "regions"
+  ],
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/work/amir_adnan_037_q095.npz",
+   "w"
+  ],
+  "qmap": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo/work/amir_adnan_037_q095.npz",
+   "qmap"
+  ]
+ }
+]

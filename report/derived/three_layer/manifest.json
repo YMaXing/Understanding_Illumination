@@ -1,0 +1,207 @@
+{
+ "script": "scripts/report_figures/fig11_three_layer_run.py",
+ "script_sha256": "e2ea398757c94dfb4488f1edb6f88dfb224dde7c63e3a2f2b497dfa08e0249a4",
+ "exported_commit": {
+  "short": "7fc055c",
+  "full": "7fc055c6faf2ddfd0b90b8151adcea105b9b9955",
+  "branch": "three-layer",
+  "export": "git -C <Project>/codebase archive 7fc055c training | tar -x -C <export>",
+  "export_dir": "/tmp/claude-1000/s/718583608679/scratchpad/three_layer_run/export_7fc055c",
+  "file_sha256": {
+   "training/tests/test_three_layer.py": "39c32621a321879e1ba0ae9d6e658e0b78fd6f1250163786068879692d6043d5",
+   "training/training/three_layer.py": "dd1d439ddc34fc931d7502ee57e5c2373ebb0972f57ed1e0f5f49c818e59e829",
+   "training/training/pd_fast.py": "b857e553b71b6aa4eec6aa64b33ff7a193c9bc8d6e743d9dc9e4b96a82c16bfb",
+   "training/training/pd_param.py": "0c646ebbd4b75e99335bf159c9a1b5152a2d9aca6b196590a3d3f5c10aa7123a",
+   "training/training/common.py": "ba4f528c3c8c261b3996ad76371afbb2162477fb01ef5b7e7402f3ee6878a05a",
+   "training/tests/conftest.py": "8659c4f6af34a32f61ecc29774fd873cf628e7e0828ce9ff04773418357a6cc6"
+  },
+  "inputs_symlinked": "metrics, image_data, training/outputs/phase7m and <export>/../pipeline_study/bundles (read only; used by the pytest parity / warm-restart tests on the real crop, not by this script)"
+ },
+ "env": {
+  "python": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/geometry/dedicated/.venv/bin/python",
+  "python_version": "3.12.11",
+  "torch": "2.14.1+cu130",
+  "numpy": "1.26.4",
+  "device": "cpu",
+  "CUDA_VISIBLE_DEVICES": "",
+  "torch_threads": 2,
+  "OMP_NUM_THREADS": "2",
+  "host": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+ },
+ "seed": {
+  "scene": 0,
+  "note": "scene(seed=0) as the test's fixture; the solver uses no random numbers"
+ },
+ "call": "T.run(sc, sc['comp'], round1=option) with sc = T.scene(): the synth fixture of the test, unchanged (lam_S 15, cap 20000, tol 1e-4, q 0.95, lam 1, delta 1e-4, eta 1e-6, s 0.25, device cpu, compile_step False)",
+ "committed": {
+  "source": "illumination_edge/DECISIONS.md @ 7fc055c (entries 045c12e, ae757cb, 7fc055c; the numbers from 7fc055c 'amendment 2 tests')",
+  "decisions_sha256": "e8505a037ce7449dc9a1069ebf2da2da0ce862205b7596378f407058ca82c3e9",
+  "rows": {
+   "A": "| A | 77,591 (93.6 %) | 76,691 (92.5 %) | 76,432 (92.2 %) | – | S change 0.35 % | 0.079 / 0.089 / **0.153** | 1475 / 1183 / 573 |",
+   "B": "| B | 12,380 (14.9 %) | 38,916 (46.9 %) | 63,221 (76.3 %) | 72,698 (87.7 %) | K (change 15 %) | **0.236 / 0.245 / 0.342** | 1405 / 1126 / 533 |"
+  },
+  "other": {
+   "true": "true 82,896",
+   "false_shadow": "S is non-zero at 2 of the 160 M ∩ shadow pixels (1.25 % against ≤ 1 %)",
+   "false_max": "The values there are at most 0.2 (A) and 1.1 (B) raw.",
+   "false_far": "at 4.3 % (A) and 4.5 % (B) of the masked pixels more than 4 blob σ from the blob"
+  }
+ },
+ "tolerance": {
+  "share_pct_points": 0.05,
+  "rel_l1": 0.0005,
+  "rule": "half a unit in the last stored digit (shares stored to 0.1 %, errors to 0.001)"
+ },
+ "true_sum_S": 82895.51138646207,
+ "options": {
+  "A": {
+   "file": "report/derived/three_layer/A.npz",
+   "sha256": "d260e2c5a3156822dbbe75381d6c01f3f202869f1060bc18c31e079baa8fbb2a",
+   "seconds": 109.2,
+   "arrays": "log_R, log_L, H (= res['S'], S of the last solve), H_next (= res['S_next']), M; float64, (40, 56, 3)",
+   "rounds": 3,
+   "stopped": "S change",
+   "last_rel_change": 0.003500574002365705,
+   "round_iterations": [
+    20000,
+    20000,
+    20000
+   ],
+   "round_converged": [
+    false,
+    false,
+    false
+   ],
+   "sum_H_per_round": [
+    77591.15279419086,
+    76690.57420442608,
+    76432.3591244104
+   ],
+   "share_pct_per_round": [
+    93.6011510110094,
+    92.51474889501758,
+    92.20325424868881
+   ],
+   "committed_share_pct": [
+    93.6,
+    92.5,
+    92.2
+   ],
+   "committed_sum": [
+    77591,
+    76691,
+    76432
+   ],
+   "rel_l1_RGB": [
+    0.07880980758627333,
+    0.08862547445701716,
+    0.15302525266899517
+   ],
+   "committed_rel_l1": [
+    0.079,
+    0.089,
+    0.153
+   ],
+   "peak_RGB": [
+    1474.9456815826306,
+    1183.0304417440516,
+    572.5363995271796
+   ],
+   "committed_peak": [
+    1475,
+    1183,
+    573
+   ],
+   "false_H": {
+    "M_and_shadow_px": 160,
+    "nonzero_on_M_and_shadow": 2,
+    "max_on_M_and_shadow": 0.16814556577969597,
+    "share_of_true_sum_on_M_and_shadow_pct": 0.0002990628096781857,
+    "nonzero_far_masked_pct": 4.267161410018553
+   },
+   "gate": {
+    "shares": true,
+    "rel_l1": true,
+    "passed": true
+   }
+  },
+  "B": {
+   "file": "report/derived/three_layer/B.npz",
+   "sha256": "80a1ce053b56a446681e98fe22473ee1ab4563deff5edb2ae4a1466f0a6df333",
+   "seconds": 221.9,
+   "arrays": "log_R, log_L, H (= res['S'], S of the last solve), H_next (= res['S_next']), M; float64, (40, 56, 3)",
+   "rounds": 4,
+   "stopped": "K",
+   "last_rel_change": 0.15035710454226028,
+   "round_iterations": [
+    20000,
+    20000,
+    20000,
+    20000
+   ],
+   "round_converged": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "sum_H_per_round": [
+    12380.28131827525,
+    38915.75935745722,
+    63220.7756138157,
+    72697.63437576462
+   ],
+   "share_pct_per_round": [
+    14.934802996217615,
+    46.945556769691,
+    76.26561988269547,
+    87.69791410881761
+   ],
+   "committed_share_pct": [
+    14.9,
+    46.9,
+    76.3,
+    87.7
+   ],
+   "committed_sum": [
+    12380,
+    38916,
+    63221,
+    72698
+   ],
+   "rel_l1_RGB": [
+    0.23572283908370983,
+    0.24486160248004563,
+    0.34207462368392827
+   ],
+   "committed_rel_l1": [
+    0.236,
+    0.245,
+    0.342
+   ],
+   "peak_RGB": [
+    1405.0487272191363,
+    1126.0921941722395,
+    532.5250277822156
+   ],
+   "committed_peak": [
+    1405,
+    1126,
+    533
+   ],
+   "false_H": {
+    "M_and_shadow_px": 160,
+    "nonzero_on_M_and_shadow": 2,
+    "max_on_M_and_shadow": 1.0897384777563275,
+    "share_of_true_sum_on_M_and_shadow_pct": 0.0019724317116711575,
+    "nonzero_far_masked_pct": 4.452690166975881
+   },
+   "gate": {
+    "shares": true,
+    "rel_l1": null,
+    "passed": true
+   }
+  }
+ },
+ "gate_passed": true
+}

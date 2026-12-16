@@ -1,0 +1,102 @@
+[
+ {
+  "name": "matoff/acharya_mrudula_079",
+  "stem": "acharya_mrudula_079",
+  "arm": "cfg3",
+  "q": 0.95,
+  "lam": 0.9944478076623714,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/solves/matoff/acharya_mrudula_079",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/acharya_mrudula_079_matoff.npz",
+   "regions"
+  ],
+  "eligible": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/acharya_mrudula_079_matoff.npz",
+   "eligible"
+  ],
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/acharya_mrudula_079_matoff.npz",
+   "w"
+  ]
+ },
+ {
+  "name": "matoff/gade_surabhi_013",
+  "stem": "gade_surabhi_013",
+  "arm": "cfg3",
+  "q": 0.95,
+  "lam": 0.5498318283829157,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/solves/matoff/gade_surabhi_013",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/gade_surabhi_013_matoff.npz",
+   "regions"
+  ],
+  "eligible": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/gade_surabhi_013_matoff.npz",
+   "eligible"
+  ],
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/gade_surabhi_013_matoff.npz",
+   "w"
+  ]
+ },
+ {
+  "name": "matoff/gade_surabhi_046",
+  "stem": "gade_surabhi_046",
+  "arm": "cfg3",
+  "q": 0.95,
+  "lam": 0.9967024750785339,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/solves/matoff/gade_surabhi_046",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/gade_surabhi_046_matoff.npz",
+   "regions"
+  ],
+  "eligible": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/gade_surabhi_046_matoff.npz",
+   "eligible"
+  ],
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/gade_surabhi_046_matoff.npz",
+   "w"
+  ]
+ },
+ {
+  "name": "matoff/visaria_keval_036",
+  "stem": "visaria_keval_036",
+  "arm": "cfg3",
+  "q": 0.95,
+  "lam": 0.9997279026872955,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/solves/matoff/visaria_keval_036",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/visaria_keval_036_matoff.npz",
+   "regions"
+  ],
+  "eligible": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/visaria_keval_036_matoff.npz",
+   "eligible"
+  ],
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/visaria_keval_036_matoff.npz",
+   "w"
+  ]
+ },
+ {
+  "name": "matoff/visaria_keval_069",
+  "stem": "visaria_keval_069",
+  "arm": "cfg3",
+  "q": 0.95,
+  "lam": 0.9012285166324224,
+  "out": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/solves/matoff/visaria_keval_069",
+  "regions": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/visaria_keval_069_matoff.npz",
+   "regions"
+  ],
+  "eligible": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/visaria_keval_069_matoff.npz",
+   "eligible"
+  ],
+  "w": [
+   "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/report_assets/review/material_term/objmask/combo_full/work/visaria_keval_069_matoff.npz",
+   "w"
+  ]
+ }
+]

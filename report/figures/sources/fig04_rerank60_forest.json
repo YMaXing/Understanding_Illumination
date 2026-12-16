@@ -1,0 +1,143 @@
+{
+ "figure": "fig04_rerank60_forest",
+ "script": "scripts/report_figures/fig04_rerank60_forest.py",
+ "inputs": [
+  {
+   "path": "pipeline_study/eval/stage1_rerank60/results.json",
+   "sha256": "64087bd3e99c3f5aa01f6dd9f6f316fe5fec1a85d49d7e31588945090df999cc",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry febbf31 (Stage 1 re-rank on all 60 train images)",
+   "recorded_prefix": "64087bd3e99c3f5aa01f"
+  },
+  {
+   "path": "pipeline_study/eval/stage1_rerank60/tables.md",
+   "sha256": "777ae415476ad9bd099401101bb329ca654d5a6ca5e3a1753cb8a5b458964cae",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry febbf31 (Stage 1 re-rank on all 60 train images)",
+   "recorded_prefix": "777ae415476ad9bd0994"
+  }
+ ],
+ "split_check": "train scope images all 'train' in metrics/splits/split100.json @ annotations-v1.1",
+ "reference": "a_cfg3.snapshot20k (configuration 3, 20k snapshot), S 36.839652746760656",
+ "guard_rule": "results.json stage_rule.blocked_train (tolerance rule, margin 0.5; registered 7ba22fc)",
+ "plotted": [
+  {
+   "arm": "soft step + confidence",
+   "measure": "ΔS (split error)",
+   "value": -4.59607343468862,
+   "ci": [
+    -6.885547076941621,
+    -2.334306776448528
+   ],
+   "blocked": false
+  },
+  {
+   "arm": "Sobel continuous",
+   "measure": "ΔS (split error)",
+   "value": -3.6635689941912872,
+   "ci": [
+    -5.982341267477286,
+    -1.5001537835897494
+   ],
+   "blocked": true
+  },
+  {
+   "arm": "discrete + confidence",
+   "measure": "ΔS (split error)",
+   "value": -2.8996389895863217,
+   "ci": [
+    -4.611090392334812,
+    -1.306414473895251
+   ],
+   "blocked": false
+  },
+  {
+   "arm": "discrete candidate + ceiling contour",
+   "measure": "ΔS (split error)",
+   "value": -2.2812297667397203,
+   "ci": [
+    -3.62671488262352,
+    -1.023768462170937
+   ],
+   "blocked": true
+  },
+  {
+   "arm": "soft step + confidence",
+   "measure": "Δ shadow failure rate",
+   "value": -0.35523978685612634,
+   "ci": [
+    -4.305717054263565,
+    3.3664291652911724
+   ],
+   "blocked": false
+  },
+  {
+   "arm": "Sobel continuous",
+   "measure": "Δ shadow failure rate",
+   "value": 1.509769094138544,
+   "ci": [
+    -1.6545585708236805,
+    4.404069477671448
+   ],
+   "blocked": true
+  },
+  {
+   "arm": "discrete + confidence",
+   "measure": "Δ shadow failure rate",
+   "value": -0.6660746003552376,
+   "ci": [
+    -2.5690339873274275,
+    1.158960222188891
+   ],
+   "blocked": false
+  },
+  {
+   "arm": "discrete candidate + ceiling contour",
+   "measure": "Δ shadow failure rate",
+   "value": 0.310834813499114,
+   "ci": [
+    -1.3059235172049264,
+    1.9633210724653356
+   ],
+   "blocked": true
+  },
+  {
+   "arm": "soft step + confidence",
+   "measure": "Δ material failure rate",
+   "value": -8.836907082521122,
+   "ci": [
+    -11.709904267808005,
+    -6.325661736919855
+   ],
+   "blocked": false
+  },
+  {
+   "arm": "Sobel continuous",
+   "measure": "Δ material failure rate",
+   "value": -8.836907082521122,
+   "ci": [
+    -12.02396616541353,
+    -5.987218420723971
+   ],
+   "blocked": true
+  },
+  {
+   "arm": "discrete + confidence",
+   "measure": "Δ material failure rate",
+   "value": -5.133203378817419,
+   "ci": [
+    -7.622080405126086,
+    -2.9809494469370694
+   ],
+   "blocked": false
+  },
+  {
+   "arm": "discrete candidate + ceiling contour",
+   "measure": "Δ material failure rate",
+   "value": -4.873294346978563,
+   "ci": [
+    -7.247525571393123,
+    -2.654825328853576
+   ],
+   "blocked": true
+  }
+ ]
+}

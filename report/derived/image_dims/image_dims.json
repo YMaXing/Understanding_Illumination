@@ -1,0 +1,1342 @@
+{
+ "source": "split100.json @ tag annotations-v1.1; TIFF headers in codebase/image_data/val_set (no pixel data decoded)",
+ "counts_all": {
+  "768x1019": 3,
+  "768x1020": 18,
+  "768x1023": 50,
+  "768x1362": 1,
+  "768x1365": 13,
+  "1020x768": 3,
+  "1023x768": 12
+ },
+ "counts_by_split": {
+  "test": {
+   "768x1020": 6,
+   "768x1023": 9,
+   "768x1362": 1,
+   "768x1365": 1,
+   "1020x768": 1,
+   "1023x768": 2
+  },
+  "val": {
+   "768x1020": 5,
+   "768x1023": 9,
+   "768x1365": 4,
+   "1020x768": 1,
+   "1023x768": 1
+  },
+  "train": {
+   "768x1019": 3,
+   "768x1020": 7,
+   "768x1023": 32,
+   "768x1365": 8,
+   "1020x768": 1,
+   "1023x768": 9
+  }
+ },
+ "bits_bands": {
+  "[16, 16, 16] bits, 3 bands": 100
+ },
+ "images": [
+  {
+   "stem": "acharya_mrudula_016",
+   "split": "test",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_034",
+   "split": "test",
+   "width": 1023,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_039",
+   "split": "val",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_048",
+   "split": "train",
+   "width": 1023,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_063",
+   "split": "test",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_072",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_073",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_075",
+   "split": "test",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_076",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_079",
+   "split": "val",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_094",
+   "split": "val",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_101",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_103",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_112",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "acharya_mrudula_113",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_006",
+   "split": "test",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_007",
+   "split": "test",
+   "width": 1020,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_008",
+   "split": "train",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_026",
+   "split": "val",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_028",
+   "split": "train",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_037",
+   "split": "train",
+   "width": 768,
+   "height": 1019,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_042",
+   "split": "train",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_052",
+   "split": "test",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_054",
+   "split": "train",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_074",
+   "split": "val",
+   "width": 1020,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_083",
+   "split": "val",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_085",
+   "split": "train",
+   "width": 1020,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_094",
+   "split": "train",
+   "width": 768,
+   "height": 1019,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_096",
+   "split": "train",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_097",
+   "split": "train",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "adke_neel_099",
+   "split": "train",
+   "width": 768,
+   "height": 1019,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_000",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_005",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_006",
+   "split": "test",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_016",
+   "split": "test",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_023",
+   "split": "val",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_026",
+   "split": "test",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_027",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_037",
+   "split": "val",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_044",
+   "split": "test",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_045",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_066",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_069",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_071",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_080",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "amir_adnan_096",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_004",
+   "split": "val",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_005",
+   "split": "val",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_013",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_030",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_047",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_051",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_052",
+   "split": "test",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_054",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_056",
+   "split": "val",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_058",
+   "split": "test",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_068",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_072",
+   "split": "val",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_076",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "baskar_akilan_099",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "gade_surabhi_003",
+   "split": "train",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "gade_surabhi_008",
+   "split": "val",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "gade_surabhi_013",
+   "split": "val",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "gade_surabhi_018",
+   "split": "test",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "gade_surabhi_022",
+   "split": "test",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "gade_surabhi_026",
+   "split": "test",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "gade_surabhi_035",
+   "split": "test",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "gade_surabhi_046",
+   "split": "val",
+   "width": 768,
+   "height": 1020,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_070",
+   "split": "train",
+   "width": 1023,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_071",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_075",
+   "split": "train",
+   "width": 1023,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_076",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_079",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_080",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_082",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_083",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_084",
+   "split": "val",
+   "width": 1023,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_088",
+   "split": "train",
+   "width": 1023,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_089",
+   "split": "train",
+   "width": 1023,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_090",
+   "split": "train",
+   "width": 1023,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_092",
+   "split": "test",
+   "width": 1023,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_097",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_100",
+   "split": "train",
+   "width": 1023,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_102",
+   "split": "train",
+   "width": 1023,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "taiwei_cui_105",
+   "split": "train",
+   "width": 1023,
+   "height": 768,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_003",
+   "split": "train",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_017",
+   "split": "val",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_018",
+   "split": "train",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_020",
+   "split": "test",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_025",
+   "split": "train",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_036",
+   "split": "val",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_037",
+   "split": "train",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_042",
+   "split": "test",
+   "width": 768,
+   "height": 1362,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_054",
+   "split": "train",
+   "width": 768,
+   "height": 1023,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_069",
+   "split": "val",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_074",
+   "split": "val",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_076",
+   "split": "train",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_090",
+   "split": "train",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_093",
+   "split": "train",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  },
+  {
+   "stem": "visaria_keval_094",
+   "split": "train",
+   "width": 768,
+   "height": 1365,
+   "mode": "RGB",
+   "bands": 3,
+   "bits_per_sample": [
+    16,
+    16,
+    16
+   ]
+  }
+ ]
+}

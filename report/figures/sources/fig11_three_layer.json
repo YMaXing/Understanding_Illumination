@@ -1,0 +1,282 @@
+{
+ "figure": "fig11_three_layer",
+ "script": "scripts/report_figures/fig11_three_layer.py",
+ "inputs": [
+  {
+   "path": "training/tests/test_three_layer.py @ 7fc055c",
+   "git_blob": "bedcc1bc35b8626f0915fa42201a209f0b3fa846",
+   "sha256": "39c32621a321879e1ba0ae9d6e658e0b78fd6f1250163786068879692d6043d5",
+   "record": "git object at 7fc055c (branch three-layer head)",
+   "ok": true
+  },
+  {
+   "path": "training/training/three_layer.py @ 7fc055c",
+   "git_blob": "b61959a83d0ee745062b7efe0168dbf50dbc91c6",
+   "sha256": "dd1d439ddc34fc931d7502ee57e5c2373ebb0972f57ed1e0f5f49c818e59e829",
+   "record": "git object at 7fc055c (branch three-layer head)",
+   "ok": true
+  },
+  {
+   "path": "illumination_edge/DECISIONS.md @ 7fc055c",
+   "git_blob": "3998d440ec381fe2d0a2bd4e74014903e0df1c10",
+   "sha256": "e8505a037ce7449dc9a1069ebf2da2da0ce862205b7596378f407058ca82c3e9",
+   "record": "git object at 7fc055c (branch three-layer head)",
+   "ok": true
+  },
+  {
+   "path": "report/derived/three_layer/manifest.json",
+   "sha256": "328b2ab976954cb594935ecb95f5b92687051365b8f5a6a31bc03edb4514a188",
+   "record": "written by scripts/report_figures/fig11_three_layer_run.py (re-run of the committed CPU tests @ 7fc055c); its SHA-256 is recorded here and committed with this sources file",
+   "ok": true
+  },
+  {
+   "path": "report/derived/three_layer/A.npz",
+   "sha256": "d260e2c5a3156822dbbe75381d6c01f3f202869f1060bc18c31e079baa8fbb2a",
+   "record": "report/derived/three_layer/manifest.json (sha256 d260e2c5a3156822dbbe75381d6c01f3f202869f1060bc18c31e079baa8fbb2a)",
+   "ok": true
+  },
+  {
+   "path": "report/derived/three_layer/B.npz",
+   "sha256": "80a1ce053b56a446681e98fe22473ee1ab4563deff5edb2ae4a1466f0a6df333",
+   "record": "report/derived/three_layer/manifest.json (sha256 80a1ce053b56a446681e98fe22473ee1ab4563deff5edb2ae4a1466f0a6df333)",
+   "ok": true
+  }
+ ],
+ "panels": [
+  "input I",
+  "true R",
+  "true L",
+  "true H",
+  "scene structure",
+  "recovered R (A)",
+  "recovered L (A)",
+  "recovered H (A)",
+  "false H (A)",
+  "recovered R (B)",
+  "recovered L (B)",
+  "recovered H (B)",
+  "false H (B)"
+ ],
+ "skipped_panels": [],
+ "naming": "highlight layer H; S in the code (training/training/three_layer.py, the tests and DECISIONS.md)",
+ "committed_numbers": {
+  "source": "illumination_edge/DECISIONS.md @ 7fc055c, entries 045c12e (first CPU tests), ae757cb (amendment 2 registration) and 7fc055c (amendment 2 tests: the table and the shadow check)",
+  "quoted_verbatim": [
+   "| A | 77,591 (93.6 %) | 76,691 (92.5 %) | 76,432 (92.2 %) |",
+   "| B | 12,380 (14.9 %) | 38,916 (46.9 %) | 63,221 (76.3 %) | 72,698 (87.7 %) |",
+   "0.079 / 0.089 / **0.153**",
+   "**0.236 / 0.245 / 0.342**",
+   "true 82,896",
+   "S is non-zero at 2 of the 160 M ∩ shadow pixels (1.25 % against ≤ 1 %)",
+   "The values there are at most 0.2 (A) and 1.1 (B) raw.",
+   "at 4.3 % (A) and 4.5 % (B) of the masked pixels more than 4 blob σ from the blob",
+   "for both options, the R and L rule, and rounds and identity",
+   "The recovered L step across the shadow inside M is within 0.0004 of the truth in every channel.",
+   "(S as Σ_ch S / Σ_ch I, fixed scale 0 to 0.5)"
+  ],
+  "shares_pct": {
+   "A": [
+    93.6,
+    92.5,
+    92.2
+   ],
+   "B": [
+    14.9,
+    46.9,
+    76.3,
+    87.7
+   ]
+  },
+  "sum_per_round": {
+   "A": [
+    77591,
+    76691,
+    76432
+   ],
+   "B": [
+    12380,
+    38916,
+    63221,
+    72698
+   ],
+   "true": 82896
+  },
+  "rel_l1_RGB": {
+   "A": [
+    0.079,
+    0.089,
+    0.153
+   ],
+   "B": [
+    0.236,
+    0.245,
+    0.342
+   ]
+  },
+  "false_H": {
+   "M_and_shadow": "2 of 160 px non-zero under both options; max 0.2 (A), 1.1 (B) raw",
+   "far_masked": "4.3 % (A), 4.5 % (B) of masked px > 4 blob σ from the blob"
+  }
+ },
+ "rerun": {
+  "gate_passed": true,
+  "tolerance": {
+   "share_pct_points": 0.05,
+   "rel_l1": 0.0005,
+   "rule": "half a unit in the last stored digit (shares stored to 0.1 %, errors to 0.001)"
+  },
+  "env": {
+   "python": "/mnt/f/NEU_Seattle/CS_7980 Research Capstone/Project/codebase/geometry/dedicated/.venv/bin/python",
+   "python_version": "3.12.11",
+   "torch": "2.14.1+cu130",
+   "numpy": "1.26.4",
+   "device": "cpu",
+   "CUDA_VISIBLE_DEVICES": "",
+   "torch_threads": 2,
+   "OMP_NUM_THREADS": "2",
+   "host": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+  },
+  "exported_commit": "7fc055c6faf2ddfd0b90b8151adcea105b9b9955",
+  "reproduced": {
+   "A": {
+    "share_pct_per_round": [
+     93.6011510110094,
+     92.51474889501758,
+     92.20325424868881
+    ],
+    "sum_H_per_round": [
+     77591.15279419086,
+     76690.57420442608,
+     76432.3591244104
+    ],
+    "rel_l1_RGB": [
+     0.07880980758627333,
+     0.08862547445701716,
+     0.15302525266899517
+    ],
+    "peak_RGB": [
+     1474.9456815826306,
+     1183.0304417440516,
+     572.5363995271796
+    ],
+    "false_H": {
+     "M_and_shadow_px": 160,
+     "nonzero_on_M_and_shadow": 2,
+     "max_on_M_and_shadow": 0.16814556577969597,
+     "share_of_true_sum_on_M_and_shadow_pct": 0.0002990628096781857,
+     "nonzero_far_masked_pct": 4.267161410018553
+    },
+    "rounds": 3,
+    "stopped": "S change"
+   },
+   "B": {
+    "share_pct_per_round": [
+     14.934802996217615,
+     46.945556769691,
+     76.26561988269547,
+     87.69791410881761
+    ],
+    "sum_H_per_round": [
+     12380.28131827525,
+     38915.75935745722,
+     63220.7756138157,
+     72697.63437576462
+    ],
+    "rel_l1_RGB": [
+     0.23572283908370983,
+     0.24486160248004563,
+     0.34207462368392827
+    ],
+    "peak_RGB": [
+     1405.0487272191363,
+     1126.0921941722395,
+     532.5250277822156
+    ],
+    "false_H": {
+     "M_and_shadow_px": 160,
+     "nonzero_on_M_and_shadow": 2,
+     "max_on_M_and_shadow": 1.0897384777563275,
+     "share_of_true_sum_on_M_and_shadow_pct": 0.0019724317116711575,
+     "nonzero_far_masked_pct": 4.452690166975881
+    },
+    "rounds": 4,
+    "stopped": "K"
+   }
+  }
+ },
+ "plotted_values": {
+  "A": {
+   "share_pct_per_round": [
+    93.6,
+    92.5,
+    92.2
+   ],
+   "rel_l1_RGB": [
+    0.079,
+    0.089,
+    0.153
+   ],
+   "false_H": {
+    "nonzero_on_M_and_shadow": 2,
+    "max_on_M_and_shadow": 0.2,
+    "nonzero_far_masked_pct": 4.3
+   }
+  },
+  "B": {
+   "share_pct_per_round": [
+    14.9,
+    46.9,
+    76.3,
+    87.7
+   ],
+   "rel_l1_RGB": [
+    0.236,
+    0.245,
+    0.342
+   ],
+   "false_H": {
+    "nonzero_on_M_and_shadow": 2,
+    "max_on_M_and_shadow": 1.1,
+    "nonzero_far_masked_pct": 4.5
+   }
+  }
+ },
+ "notes": [
+  "truth generated by the committed scene() of training/tests/test_three_layer.py @ 7fc055c, executed unchanged (default seed 0, with H); the recovered layers come from the re-run's arrays (manifest above)",
+  "recovered log R and log L: one global per-channel offset removed (median log error, as the tests' gauge_err) before display; H is shown as stored",
+  "H drawn is res['S'] of the last solve (the layer the tests score; with R and L it satisfies the identity)"
+ ],
+ "scene": {
+  "H": 40,
+  "W": 56,
+  "true_sum_H": 82895.51138646207,
+  "M_and_shadow_px": 160,
+  "region2_masked_share": 0.3,
+  "constants": {
+   "SIG": 5.0,
+   "LAM_S": 15.0,
+   "BLOB_SIG": 2.0,
+   "BLOB_PEAK": [
+    1500.0,
+    1200.0,
+    600.0
+   ],
+   "SH_COLS": [
+    15,
+    23
+   ],
+   "SH_DROP": -0.7,
+   "W_EDGE": 0.05,
+   "N0": [
+    0.61947367097452,
+    0.5795076276858412,
+    0.529550073574993
+   ]
+  }
+ },
+ "display": {
+  "I": "/ its own 99.5th percentile, clipped, gamma 1/2.2 (val page mapping)",
+  "R_L": "val_page.py mapping: one divisor per layer = 99.5th percentile pooled over truth + A + B (p_R 0.71328, p_L 1.07518), clipped, gamma 1/2.2",
+  "H": "sum_ch H / sum_ch I, magma, fixed [0, 0.5] (registration d4bcb51 panels)"
+ }
+}

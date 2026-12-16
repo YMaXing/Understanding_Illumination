@@ -1,0 +1,607 @@
+{
+ "figure": "fig09_gloss",
+ "script": "scripts/report_figures/fig09_gloss.py",
+ "inputs": [
+  {
+   "path": "codebase-reflection/training/outputs/reflection_sizing/followups/followups.json",
+   "sha256": "843822e20f2dceefbea3c352830e49dfcb90e855658ad02f0d7efa7c5681bf56",
+   "record": "illumination_edge/DECISIONS.md @ a99ebab, entry bf3f69f (reflection / gloss follow-ups 1-3)",
+   "recorded_prefix": "843822e20f2dceefbea3"
+  },
+  {
+   "path": "codebase-reflection/training/outputs/reflection_sizing/followups/longrange_d_pairs.csv",
+   "sha256": "f23284051a3efbc6f15de9ef7786911379ced90f9ee897ae72434394f5d3bc4f",
+   "record": "illumination_edge/DECISIONS.md @ a99ebab, entry bf3f69f (reflection / gloss follow-ups 1-3)",
+   "recorded_prefix": "f23284051a3efbc6f15d"
+  },
+  {
+   "path": "pipeline_study/eval/stage1_rerank60/rows.json",
+   "sha256": "b8c726ef5bd7e31b46d8d90b836bb041eb25b917d4e8aaab69e3b27586935275",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry febbf31 (Stage 1 re-rank, 60 train)",
+   "recorded_prefix": "b8c726ef5bd7e31b46d8"
+  },
+  {
+   "path": "pipeline_study/eval/stage1_rerank60/results.json",
+   "sha256": "64087bd3e99c3f5aa01f6dd9f6f316fe5fec1a85d49d7e31588945090df999cc",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry febbf31 (Stage 1 re-rank, 60 train)",
+   "recorded_prefix": "64087bd3e99c3f5aa01f"
+  },
+  {
+   "path": "pipeline_study/eval/losscheck60/rows.json",
+   "sha256": "23ee889e5be2e4b5441c1e727eb36f02d89de72557366f32fc42a46650740837",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 6c0b387 (loss-term re-rank, 60 train)",
+   "recorded_prefix": "23ee889e5be2e4b5441c"
+  },
+  {
+   "path": "pipeline_study/eval/stage6/rows.json",
+   "sha256": "ad5f1244ab888099d93d7eb7f3ba170129a832a141b0cc9e2131855fe211a448",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (Stage 6, val confirmation)",
+   "recorded_prefix": "ad5f1244ab888099d93d"
+  },
+  {
+   "path": "pipeline_study/eval/stage6/results.json",
+   "sha256": "0cbee1117ae97fe52dc580f03c756e9a204b07e588ca66cc9525e36bef55a41e",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (Stage 6, val confirmation)",
+   "recorded_prefix": "0cbee1117ae97fe52dc5"
+  }
+ ],
+ "derived_by": [
+  "scripts/report_tables/R_gloss_by_arm.py (panel b)",
+  "scripts/report_tables/R_region_groups_by_arm.py (panel c, all but configuration 3 40k)"
+ ],
+ "split_check": "train images all 'train', val images all 'val' (split100.json @ annotations-v1.1)",
+ "plotted": [
+  {
+   "panel": "a",
+   "arm": "configuration 3 (40k)",
+   "scope": "val without 084",
+   "measure": "ΔS (split error) glossy − non-glossy",
+   "value": -11.253511826700901,
+   "ci": [
+    -31.704240081244166,
+    4.7201968488155694
+   ],
+   "source": "stored"
+  },
+  {
+   "panel": "a",
+   "arm": "configuration 3 (40k)",
+   "scope": "val with 084",
+   "measure": "ΔS (split error) glossy − non-glossy",
+   "value": -9.594847636387094,
+   "ci": [
+    -30.46269438754222,
+    5.453243086802659
+   ],
+   "source": "stored"
+  },
+  {
+   "panel": "a",
+   "arm": "configuration 3 (40k)",
+   "scope": "train + val, all 42 (descriptive)",
+   "measure": "ΔS (split error) glossy − non-glossy",
+   "value": -1.2103927691748737,
+   "ci": [
+    -10.404414712541213,
+    7.589857825567376
+   ],
+   "source": "stored"
+  },
+  {
+   "panel": "a",
+   "arm": "configuration 3 (40k)",
+   "scope": "val without 084",
+   "measure": "Δ long-range failure rate glossy − non-glossy",
+   "value": 3.7822552138564802,
+   "ci": [
+    -29.406101336555164,
+    38.10564435564436
+   ],
+   "source": "stored"
+  },
+  {
+   "panel": "a",
+   "arm": "configuration 3 (40k)",
+   "scope": "val with 084",
+   "measure": "Δ long-range failure rate glossy − non-glossy",
+   "value": 2.1777003484320545,
+   "ci": [
+    -31.63890432410588,
+    35.681645087585686
+   ],
+   "source": "stored"
+  },
+  {
+   "panel": "a",
+   "arm": "configuration 3 (40k)",
+   "scope": "train + val, all 42 (descriptive)",
+   "measure": "Δ long-range failure rate glossy − non-glossy",
+   "value": 15.425967507594766,
+   "ci": [
+    3.4141053727637716,
+    27.931838369006307
+   ],
+   "source": "stored"
+  },
+  {
+   "panel": "b",
+   "arm": "discrete + confidence",
+   "images": "non-glossy of the 42",
+   "scope": "val without 084",
+   "n": 5,
+   "measure": "ΔS (split error) vs configuration 3 (20k)",
+   "value": -0.5932539682539613,
+   "ci": [
+    -3.752300331247696,
+    1.9083969465648778
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "discrete + confidence",
+   "images": "non-glossy of the 42",
+   "scope": "train",
+   "n": 19,
+   "measure": "ΔS (split error) vs configuration 3 (20k)",
+   "value": -2.1686391502475146,
+   "ci": [
+    -4.405320738168921,
+    -0.10027768411741567
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "discrete + confidence",
+   "images": "non-glossy of the 42",
+   "scope": "pooled 79",
+   "n": 24,
+   "measure": "ΔS (split error) vs configuration 3 (20k)",
+   "value": -1.8287421235844405,
+   "ci": [
+    -3.6495723494341754,
+    -0.023838597289650067
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "discrete + confidence",
+   "images": "glossy",
+   "scope": "val without 084",
+   "n": 4,
+   "measure": "ΔS (split error) vs configuration 3 (20k)",
+   "value": 0.046285582041186046,
+   "ci": [
+    -1.9779742066367199,
+    1.774622892635314
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "discrete + confidence",
+   "images": "glossy",
+   "scope": "train",
+   "n": 13,
+   "measure": "ΔS (split error) vs configuration 3 (20k)",
+   "value": -2.9424656390561594,
+   "ci": [
+    -6.546788862305507,
+    0.27800781762992566
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "discrete + confidence",
+   "images": "glossy",
+   "scope": "pooled 79",
+   "n": 17,
+   "measure": "ΔS (split error) vs configuration 3 (20k)",
+   "value": -2.559073643950711,
+   "ci": [
+    -5.6746613904308285,
+    0.05292303537469145
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "soft step + confidence",
+   "images": "non-glossy of the 42",
+   "scope": "val without 084",
+   "n": 5,
+   "measure": "ΔS (split error) vs configuration 3 (20k)",
+   "value": 1.1607142857142918,
+   "ci": [
+    -4.1304819800260475,
+    5.126015166529867
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "soft step + confidence",
+   "images": "non-glossy of the 42",
+   "scope": "train",
+   "n": 19,
+   "measure": "ΔS (split error) vs configuration 3 (20k)",
+   "value": -3.2177162902009613,
+   "ci": [
+    -6.232079601965714,
+    -0.438282158417021
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "soft step + confidence",
+   "images": "non-glossy of the 42",
+   "scope": "pooled 79",
+   "n": 24,
+   "measure": "ΔS (split error) vs configuration 3 (20k)",
+   "value": -2.2784689276324457,
+   "ci": [
+    -4.954355267993789,
+    0.1672801156784304
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "soft step + confidence",
+   "images": "glossy",
+   "scope": "val without 084",
+   "n": 4,
+   "measure": "ΔS (split error) vs configuration 3 (20k)",
+   "value": 1.0992825734783587,
+   "ci": [
+    -0.2702702702702702,
+    1.914996767937943
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "soft step + confidence",
+   "images": "glossy",
+   "scope": "train",
+   "n": 13,
+   "measure": "ΔS (split error) vs configuration 3 (20k)",
+   "value": -3.334516094245167,
+   "ci": [
+    -7.913850650312311,
+    0.8962204932838964
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "soft step + confidence",
+   "images": "glossy",
+   "scope": "pooled 79",
+   "n": 17,
+   "measure": "ΔS (split error) vs configuration 3 (20k)",
+   "value": -2.695723207462642,
+   "ci": [
+    -6.756800547550983,
+    1.1217072925395686
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "discrete + confidence",
+   "images": "non-glossy of the 42",
+   "scope": "val without 084",
+   "n": 5,
+   "measure": "Δ long-range failure rate vs configuration 3 (20k)",
+   "value": 1.4492753623188364,
+   "ci": [
+    0.0,
+    4.225352112676056
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "discrete + confidence",
+   "images": "non-glossy of the 42",
+   "scope": "train",
+   "n": 19,
+   "measure": "Δ long-range failure rate vs configuration 3 (20k)",
+   "value": -1.5936254980079667,
+   "ci": [
+    -4.347826086956523,
+    1.4197434292866022
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "discrete + confidence",
+   "images": "non-glossy of the 42",
+   "scope": "pooled 79",
+   "n": 24,
+   "measure": "Δ long-range failure rate vs configuration 3 (20k)",
+   "value": -0.9375,
+   "ci": [
+    -3.3112582781456936,
+    1.2821543408360079
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "discrete + confidence",
+   "images": "glossy",
+   "scope": "val without 084",
+   "n": 4,
+   "measure": "Δ long-range failure rate vs configuration 3 (20k)",
+   "value": 4.878048780487809,
+   "ci": [
+    0.0,
+    10.810810810810807
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "discrete + confidence",
+   "images": "glossy",
+   "scope": "train",
+   "n": 13,
+   "measure": "Δ long-range failure rate vs configuration 3 (20k)",
+   "value": -2.702702702702709,
+   "ci": [
+    -7.692307692307686,
+    1.546998974469691
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "discrete + confidence",
+   "images": "glossy",
+   "scope": "pooled 79",
+   "n": 17,
+   "measure": "Δ long-range failure rate vs configuration 3 (20k)",
+   "value": -1.3274336283185804,
+   "ci": [
+    -5.79710144927536,
+    2.420095457537852
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "soft step + confidence",
+   "images": "non-glossy of the 42",
+   "scope": "val without 084",
+   "n": 5,
+   "measure": "Δ long-range failure rate vs configuration 3 (20k)",
+   "value": 2.89855072463768,
+   "ci": [
+    -1.5879416282642034,
+    7.246376811594196
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "soft step + confidence",
+   "images": "non-glossy of the 42",
+   "scope": "train",
+   "n": 19,
+   "measure": "Δ long-range failure rate vs configuration 3 (20k)",
+   "value": -1.9920318725099584,
+   "ci": [
+    -5.166051660516601,
+    1.310924863414723
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "soft step + confidence",
+   "images": "non-glossy of the 42",
+   "scope": "pooled 79",
+   "n": 24,
+   "measure": "Δ long-range failure rate vs configuration 3 (20k)",
+   "value": -0.9375,
+   "ci": [
+    -3.7689422832443418,
+    1.8634991582980185
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "soft step + confidence",
+   "images": "glossy",
+   "scope": "val without 084",
+   "n": 4,
+   "measure": "Δ long-range failure rate vs configuration 3 (20k)",
+   "value": 4.878048780487809,
+   "ci": [
+    0.0,
+    10.810810810810807
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "soft step + confidence",
+   "images": "glossy",
+   "scope": "train",
+   "n": 13,
+   "measure": "Δ long-range failure rate vs configuration 3 (20k)",
+   "value": -3.7837837837837895,
+   "ci": [
+    -8.025223499361429,
+    0.0
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "b",
+   "arm": "soft step + confidence",
+   "images": "glossy",
+   "scope": "pooled 79",
+   "n": 17,
+   "measure": "Δ long-range failure rate vs configuration 3 (20k)",
+   "value": -2.212389380530965,
+   "ci": [
+    -6.220843301435406,
+    1.3336322869955164
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "c",
+   "arm": "configuration 3, 40k (stored)",
+   "images": "glossy",
+   "same_group": [
+    0,
+    49
+   ],
+   "different_groups": [
+    98,
+    172
+   ],
+   "share_of_failures_across": [
+    98,
+    103
+   ],
+   "source": "stored"
+  },
+  {
+   "panel": "c",
+   "arm": "configuration 3, 20k (derived)",
+   "images": "glossy",
+   "same_group": [
+    0,
+    49
+   ],
+   "different_groups": [
+    97,
+    172
+   ],
+   "share_of_failures_across": [
+    97,
+    102
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "c",
+   "arm": "soft step + confidence (derived)",
+   "images": "glossy",
+   "same_group": [
+    0,
+    49
+   ],
+   "different_groups": [
+    92,
+    172
+   ],
+   "share_of_failures_across": [
+    92,
+    97
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "c",
+   "arm": "discrete + confidence (derived)",
+   "images": "glossy",
+   "same_group": [
+    0,
+    49
+   ],
+   "different_groups": [
+    94,
+    172
+   ],
+   "share_of_failures_across": [
+    94,
+    99
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "c",
+   "arm": "configuration 3, 40k (stored)",
+   "images": "non-glossy of the 42",
+   "same_group": [
+    2,
+    127
+   ],
+   "different_groups": [
+    93,
+    200
+   ],
+   "share_of_failures_across": [
+    93,
+    101
+   ],
+   "source": "stored"
+  },
+  {
+   "panel": "c",
+   "arm": "configuration 3, 20k (derived)",
+   "images": "non-glossy of the 42",
+   "same_group": [
+    2,
+    127
+   ],
+   "different_groups": [
+    93,
+    200
+   ],
+   "share_of_failures_across": [
+    93,
+    101
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "c",
+   "arm": "soft step + confidence (derived)",
+   "images": "non-glossy of the 42",
+   "same_group": [
+    3,
+    127
+   ],
+   "different_groups": [
+    88,
+    200
+   ],
+   "share_of_failures_across": [
+    88,
+    98
+   ],
+   "source": "derived"
+  },
+  {
+   "panel": "c",
+   "arm": "discrete + confidence (derived)",
+   "images": "non-glossy of the 42",
+   "same_group": [
+    3,
+    127
+   ],
+   "different_groups": [
+    89,
+    200
+   ],
+   "share_of_failures_across": [
+    89,
+    99
+   ],
+   "source": "derived"
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+**Figure 4. Weight re-rank (60 train images): each smoothness-weight arm against configuration 3.**
+
+Paired differences against configuration 3 (20k snapshot, S 36.84) on the 60 train images at τ* 0.30, in points (lower is better). Left: ΔS, the change in split error. Middle and right: the changes in the shadow and material failure rates (ΔS = ½ Δshadow + ½ Δmaterial). Arms are ordered by S, best at the top. The dashed line at 0 is configuration 3. Lines are paired 95% image-bootstrap CIs (2,000 resamples, numpy default_rng(0), percentile, ratio of per-image sums). An open marker means the arm was blocked by a guard under the tolerance rule (margin 0.5 points): Sobel continuous (shadow mean E worsened by +2.76 [+0.78, +4.56]) and discrete candidate + ceiling contour (+2.22 [+0.92, +3.49]). Soft step + confidence (+2.28 [+0.16, +4.55]) and discrete + confidence (+1.30 [−0.25, +2.79]) passed. The comparison was registered (7c7e506, 2026-12-12 20:58; split added 339a8a6, 22:46) before its result (febbf31, 23:26).
+
+Data: <Project>/pipeline_study/eval/stage1_rerank60/results.json (SHA-256 64087bd3e99c… matches illumination_edge/DECISIONS.md @ d05f4ac, entry febbf31, 2026-12-12); tables.md (777ae415476a…, same entry; plotted values checked against its "ΔS split" rows).
+Script: scripts/report_figures/fig04_rerank60_forest.py

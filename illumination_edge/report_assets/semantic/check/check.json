@@ -1,0 +1,6414 @@
+{
+ "note": "summary of the full step 3 check; run lists, piece-instance lists and chained-pair lists dropped",
+ "full_file": {
+  "path": "<Project>/report_assets/review/material_term/semantic/check/check.json",
+  "sha256": "c6943f654952c4a47a4adc9c6c342a19b066fc231ab46f7a6d9fddd874e22643",
+  "bytes": 6362097,
+  "recorded_in": "DECISIONS.md entry of commit 96207e6"
+ },
+ "settings": {
+  "relax_missed": 0.5,
+  "w_illum_edge": 0.5,
+  "along_px": 2.0,
+  "run_min_px": 20,
+  "go_rule": "shadow <= 5% AND m_light_missed separated >= 20%"
+ },
+ "adke_neel_083": {
+  "cls_t0.3": {
+   "per_region": {
+    "56": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9925426774483378,
+     "labels": {
+      "background": 166,
+      "sidewalk": 22094
+     }
+    },
+    "71": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 1.0,
+     "labels": {
+      "sidewalk": 48843
+     }
+    },
+    "19": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9958592132505176,
+     "labels": {
+      "background": 32,
+      "sidewalk": 7696
+     }
+    },
+    "33": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9982018431108114,
+     "labels": {
+      "background": 32,
+      "sidewalk": 17764
+     }
+    },
+    "49": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 1.0,
+     "labels": {
+      "sidewalk": 18790
+     }
+    },
+    "72": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 1.0,
+     "labels": {
+      "sidewalk": 22734
+     }
+    },
+    "90": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9867791842475386,
+     "labels": {
+      "background": 235,
+      "sidewalk": 17540
+     }
+    },
+    "92": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 1.0,
+     "labels": {
+      "sidewalk": 27295
+     }
+    },
+    "119": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9700938185852447,
+     "labels": {
+      "background": 1240,
+      "sidewalk": 40223
+     }
+    },
+    "126": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9967554015190621,
+     "labels": {
+      "background": 88,
+      "sidewalk": 27034
+     }
+    },
+    "129": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.990169247389269,
+     "labels": {
+      "background": 273,
+      "sidewalk": 27497
+     }
+    },
+    "138": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.98589001447178,
+     "labels": {
+      "background": 39,
+      "sidewalk": 2725
+     }
+    },
+    "152": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9615674453654861,
+     "labels": {
+      "background": 255,
+      "sidewalk": 6380
+     }
+    }
+   },
+   "pairwise": {},
+   "light_majority": [
+    "sidewalk"
+   ],
+   "dark_majority": [
+    "sidewalk"
+   ],
+   "light_separated_from_dark": false,
+   "light_split_from_each_other": false,
+   "dark_distinct_labels": 1
+  },
+  "cls_t0.5": {
+   "per_region": {
+    "56": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9925426774483378,
+     "labels": {
+      "background": 166,
+      "sidewalk": 22094
+     }
+    },
+    "71": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 1.0,
+     "labels": {
+      "sidewalk": 48843
+     }
+    },
+    "19": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9958592132505176,
+     "labels": {
+      "background": 32,
+      "sidewalk": 7696
+     }
+    },
+    "33": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9982018431108114,
+     "labels": {
+      "background": 32,
+      "sidewalk": 17764
+     }
+    },
+    "49": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 1.0,
+     "labels": {
+      "sidewalk": 18790
+     }
+    },
+    "72": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 1.0,
+     "labels": {
+      "sidewalk": 22734
+     }
+    },
+    "90": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9867791842475386,
+     "labels": {
+      "background": 235,
+      "sidewalk": 17540
+     }
+    },
+    "92": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 1.0,
+     "labels": {
+      "sidewalk": 27295
+     }
+    },
+    "119": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9700938185852447,
+     "labels": {
+      "background": 1240,
+      "sidewalk": 40223
+     }
+    },
+    "126": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9967554015190621,
+     "labels": {
+      "background": 88,
+      "sidewalk": 27034
+     }
+    },
+    "129": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.990169247389269,
+     "labels": {
+      "background": 273,
+      "sidewalk": 27497
+     }
+    },
+    "138": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.98589001447178,
+     "labels": {
+      "background": 39,
+      "sidewalk": 2725
+     }
+    },
+    "152": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9615674453654861,
+     "labels": {
+      "background": 255,
+      "sidewalk": 6380
+     }
+    }
+   },
+   "pairwise": {},
+   "light_majority": [
+    "sidewalk"
+   ],
+   "dark_majority": [
+    "sidewalk"
+   ],
+   "light_separated_from_dark": false,
+   "light_split_from_each_other": false,
+   "dark_distinct_labels": 1
+  },
+  "piece_d0.1_t0.3": {
+   "per_region": {
+    "56": {
+     "majority": "piece#17",
+     "majority_value": 1017,
+     "share": 0.9307277628032345,
+     "labels": {
+      "background": 74,
+      "sidewalk": 1236,
+      "piece#3": 159,
+      "piece#6": 21,
+      "piece#7": 5,
+      "piece#12": 3,
+      "piece#17": 20718,
+      "piece#26": 3,
+      "piece#27": 41
+     },
+     "majority_instance": 22,
+     "instance_share": 0.9307277628032345,
+     "instance_class": "tile",
+     "instance_median_logI": [
+      9.604542287805636,
+      9.601436066117046,
+      9.619797501353885
+     ]
+    },
+    "71": {
+     "majority": "piece#2",
+     "majority_value": 1002,
+     "share": 0.9880023749564932,
+     "labels": {
+      "sidewalk": 505,
+      "piece#2": 48257,
+      "piece#9": 26,
+      "piece#23": 55
+     },
+     "majority_instance": 3,
+     "instance_share": 0.9880023749564932,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      7.982074875081202,
+      8.059276223305648,
+      8.327967858305488
+     ]
+    },
+    "19": {
+     "majority": "piece#14",
+     "majority_value": 1014,
+     "share": 0.902044513457557,
+     "labels": {
+      "background": 30,
+      "sidewalk": 688,
+      "piece#6": 11,
+      "piece#14": 6971,
+      "piece#20": 11,
+      "piece#26": 1,
+      "piece#29": 16
+     },
+     "majority_instance": 18,
+     "instance_share": 0.902044513457557,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      9.040974526342444,
+      9.08839870117094,
+      9.203215047033595
+     ]
+    },
+    "33": {
+     "majority": "piece#6",
+     "majority_value": 1006,
+     "share": 0.9683074848280513,
+     "labels": {
+      "background": 32,
+      "sidewalk": 484,
+      "piece#6": 17232,
+      "piece#14": 6,
+      "piece#15": 16,
+      "piece#26": 25,
+      "piece#29": 1
+     },
+     "majority_instance": 7,
+     "instance_share": 0.9683074848280513,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      9.3019619379827,
+      9.357380114625498,
+      9.473166068429098
+     ]
+    },
+    "49": {
+     "majority": "piece#3",
+     "majority_value": 1003,
+     "share": 0.9856306546035125,
+     "labels": {
+      "sidewalk": 228,
+      "piece#3": 18520,
+      "piece#12": 21,
+      "piece#27": 21
+     },
+     "majority_instance": 4,
+     "instance_share": 0.9856306546035125,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      9.555701556014641,
+      9.590077331511615,
+      9.717157974344635
+     ]
+    },
+    "72": {
+     "majority": "piece#5",
+     "majority_value": 1005,
+     "share": 0.9595759655142078,
+     "labels": {
+      "sidewalk": 842,
+      "piece#0": 7,
+      "piece#5": 21815,
+      "piece#8": 1,
+      "piece#11": 48,
+      "piece#25": 21
+     },
+     "majority_instance": 6,
+     "instance_share": 0.9595759655142078,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      7.454719949364001,
+      7.592870287844818,
+      8.028781162487148
+     ]
+    },
+    "90": {
+     "majority": "piece#25",
+     "majority_value": 1025,
+     "share": 0.9168495077355837,
+     "labels": {
+      "background": 12,
+      "sidewalk": 1397,
+      "piece#0": 58,
+      "piece#8": 10,
+      "piece#25": 16297,
+      "piece#28": 1
+     },
+     "majority_instance": 40,
+     "instance_share": 0.9168495077355837,
+     "instance_class": "brick",
+     "instance_median_logI": [
+      7.329749689041512,
+      7.4377951216719325,
+      7.774015077250727
+     ]
+    },
+    "92": {
+     "majority": "piece#0",
+     "majority_value": 1000,
+     "share": 0.9756732002198205,
+     "labels": {
+      "sidewalk": 591,
+      "piece#0": 26631,
+      "piece#8": 47,
+      "piece#23": 26
+     },
+     "majority_instance": 0,
+     "instance_share": 0.9756732002198205,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      7.115582126184454,
+      7.272398392570047,
+      7.706162970199576
+     ]
+    },
+    "119": {
+     "majority": "piece#11",
+     "majority_value": 1011,
+     "share": 0.9675373224320478,
+     "labels": {
+      "background": 504,
+      "sidewalk": 669,
+      "piece#4": 78,
+      "piece#11": 40117,
+      "piece#28": 95
+     },
+     "majority_instance": 17,
+     "instance_share": 0.9675373224320478,
+     "instance_class": "tile",
+     "instance_median_logI": [
+      7.142827401161621,
+      7.262628600974241,
+      7.598399329323964
+     ]
+    },
+    "126": {
+     "majority": "piece#11",
+     "majority_value": 1011,
+     "share": 0.9684757761227049,
+     "labels": {
+      "background": 8,
+      "sidewalk": 755,
+      "piece#0": 56,
+      "piece#8": 5,
+      "piece#11": 26267,
+      "piece#23": 8,
+      "piece#25": 23
+     },
+     "majority_instance": 13,
+     "instance_share": 0.9684757761227049,
+     "instance_class": "tile",
+     "instance_median_logI": [
+      7.288927694521257,
+      7.418780882750794,
+      7.77863014732581
+     ]
+    },
+    "129": {
+     "majority": "piece#23",
+     "majority_value": 1023,
+     "share": 0.9838674828952106,
+     "labels": {
+      "background": 36,
+      "sidewalk": 373,
+      "piece#1": 7,
+      "piece#13": 32,
+      "piece#23": 27322
+     },
+     "majority_instance": 35,
+     "instance_share": 0.9838674828952106,
+     "instance_class": "brick",
+     "instance_median_logI": [
+      6.733401891837359,
+      6.887552571664617,
+      7.3031700512368
+     ]
+    },
+    "138": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9055716353111433,
+     "labels": {
+      "background": 39,
+      "sidewalk": 2503,
+      "piece#0": 1,
+      "piece#2": 173,
+      "piece#9": 1,
+      "piece#11": 16,
+      "piece#23": 29,
+      "piece#25": 2
+     },
+     "majority_instance": 28,
+     "instance_share": 0.9055716353111433,
+     "instance_class": "sidewalk",
+     "instance_median_logI": null
+    },
+    "152": {
+     "majority": "piece#25",
+     "majority_value": 1025,
+     "share": 0.9517709118311982,
+     "labels": {
+      "background": 22,
+      "sidewalk": 285,
+      "piece#8": 8,
+      "piece#16": 5,
+      "piece#25": 6315
+     },
+     "majority_instance": 43,
+     "instance_share": 0.9517709118311982,
+     "instance_class": "brick",
+     "instance_median_logI": [
+      7.242797922793756,
+      7.3453648404168685,
+      7.656337166430183
+     ]
+    }
+   },
+   "pairwise": {
+    "light_dark_pairs_separated": [
+     22,
+     22
+    ],
+    "light_light_separated": true,
+    "dark_dark_pairs_separated": [
+     54,
+     55
+    ]
+   },
+   "light_majority": [
+    "piece#17",
+    "piece#2"
+   ],
+   "dark_majority": [
+    "piece#0",
+    "piece#11",
+    "piece#14",
+    "piece#23",
+    "piece#25",
+    "piece#3",
+    "piece#5",
+    "piece#6",
+    "sidewalk"
+   ],
+   "light_separated_from_dark": true,
+   "light_split_from_each_other": true,
+   "dark_distinct_labels": 9
+  },
+  "piece_d0.1_t0.5": {
+   "per_region": {
+    "56": {
+     "majority": "piece#17",
+     "majority_value": 1017,
+     "share": 0.9307277628032345,
+     "labels": {
+      "background": 74,
+      "sidewalk": 1236,
+      "piece#3": 159,
+      "piece#6": 21,
+      "piece#7": 5,
+      "piece#12": 3,
+      "piece#17": 20718,
+      "piece#26": 3,
+      "piece#27": 41
+     },
+     "majority_instance": 22,
+     "instance_share": 0.9307277628032345,
+     "instance_class": "tile",
+     "instance_median_logI": [
+      9.604542287805636,
+      9.601436066117046,
+      9.619797501353885
+     ]
+    },
+    "71": {
+     "majority": "piece#2",
+     "majority_value": 1002,
+     "share": 0.9880023749564932,
+     "labels": {
+      "sidewalk": 505,
+      "piece#2": 48257,
+      "piece#9": 26,
+      "piece#23": 55
+     },
+     "majority_instance": 3,
+     "instance_share": 0.9880023749564932,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      7.982074875081202,
+      8.059276223305648,
+      8.327967858305488
+     ]
+    },
+    "19": {
+     "majority": "piece#14",
+     "majority_value": 1014,
+     "share": 0.902044513457557,
+     "labels": {
+      "background": 30,
+      "sidewalk": 688,
+      "piece#6": 11,
+      "piece#14": 6971,
+      "piece#20": 11,
+      "piece#26": 1,
+      "piece#29": 16
+     },
+     "majority_instance": 18,
+     "instance_share": 0.902044513457557,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      9.040974526342444,
+      9.08839870117094,
+      9.203215047033595
+     ]
+    },
+    "33": {
+     "majority": "piece#6",
+     "majority_value": 1006,
+     "share": 0.9683074848280513,
+     "labels": {
+      "background": 32,
+      "sidewalk": 484,
+      "piece#6": 17232,
+      "piece#14": 6,
+      "piece#15": 16,
+      "piece#26": 25,
+      "piece#29": 1
+     },
+     "majority_instance": 7,
+     "instance_share": 0.9683074848280513,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      9.3019619379827,
+      9.357380114625498,
+      9.473166068429098
+     ]
+    },
+    "49": {
+     "majority": "piece#3",
+     "majority_value": 1003,
+     "share": 0.9856306546035125,
+     "labels": {
+      "sidewalk": 228,
+      "piece#3": 18520,
+      "piece#12": 21,
+      "piece#27": 21
+     },
+     "majority_instance": 4,
+     "instance_share": 0.9856306546035125,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      9.555701556014641,
+      9.590077331511615,
+      9.717157974344635
+     ]
+    },
+    "72": {
+     "majority": "piece#5",
+     "majority_value": 1005,
+     "share": 0.9595759655142078,
+     "labels": {
+      "sidewalk": 842,
+      "piece#0": 7,
+      "piece#5": 21815,
+      "piece#8": 1,
+      "piece#11": 48,
+      "piece#25": 21
+     },
+     "majority_instance": 6,
+     "instance_share": 0.9595759655142078,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      7.454719949364001,
+      7.592870287844818,
+      8.028781162487148
+     ]
+    },
+    "90": {
+     "majority": "piece#25",
+     "majority_value": 1025,
+     "share": 0.9168495077355837,
+     "labels": {
+      "background": 12,
+      "sidewalk": 1397,
+      "piece#0": 58,
+      "piece#8": 10,
+      "piece#25": 16297,
+      "piece#28": 1
+     },
+     "majority_instance": 40,
+     "instance_share": 0.9168495077355837,
+     "instance_class": "brick",
+     "instance_median_logI": [
+      7.329749689041512,
+      7.4377951216719325,
+      7.774015077250727
+     ]
+    },
+    "92": {
+     "majority": "piece#0",
+     "majority_value": 1000,
+     "share": 0.9756732002198205,
+     "labels": {
+      "sidewalk": 591,
+      "piece#0": 26631,
+      "piece#8": 47,
+      "piece#23": 26
+     },
+     "majority_instance": 0,
+     "instance_share": 0.9756732002198205,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      7.115582126184454,
+      7.272398392570047,
+      7.706162970199576
+     ]
+    },
+    "119": {
+     "majority": "piece#11",
+     "majority_value": 1011,
+     "share": 0.9675373224320478,
+     "labels": {
+      "background": 504,
+      "sidewalk": 669,
+      "piece#4": 78,
+      "piece#11": 40117,
+      "piece#28": 95
+     },
+     "majority_instance": 17,
+     "instance_share": 0.9675373224320478,
+     "instance_class": "tile",
+     "instance_median_logI": [
+      7.142827401161621,
+      7.262628600974241,
+      7.598399329323964
+     ]
+    },
+    "126": {
+     "majority": "piece#11",
+     "majority_value": 1011,
+     "share": 0.9684757761227049,
+     "labels": {
+      "background": 8,
+      "sidewalk": 755,
+      "piece#0": 56,
+      "piece#8": 5,
+      "piece#11": 26267,
+      "piece#23": 8,
+      "piece#25": 23
+     },
+     "majority_instance": 13,
+     "instance_share": 0.9684757761227049,
+     "instance_class": "tile",
+     "instance_median_logI": [
+      7.288927694521257,
+      7.418780882750794,
+      7.77863014732581
+     ]
+    },
+    "129": {
+     "majority": "piece#23",
+     "majority_value": 1023,
+     "share": 0.9838674828952106,
+     "labels": {
+      "background": 36,
+      "sidewalk": 373,
+      "piece#1": 7,
+      "piece#13": 32,
+      "piece#23": 27322
+     },
+     "majority_instance": 35,
+     "instance_share": 0.9838674828952106,
+     "instance_class": "brick",
+     "instance_median_logI": [
+      6.733401891837359,
+      6.887552571664617,
+      7.3031700512368
+     ]
+    },
+    "138": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9055716353111433,
+     "labels": {
+      "background": 39,
+      "sidewalk": 2503,
+      "piece#0": 1,
+      "piece#2": 173,
+      "piece#9": 1,
+      "piece#11": 16,
+      "piece#23": 29,
+      "piece#25": 2
+     },
+     "majority_instance": 28,
+     "instance_share": 0.9055716353111433,
+     "instance_class": "sidewalk",
+     "instance_median_logI": null
+    },
+    "152": {
+     "majority": "piece#25",
+     "majority_value": 1025,
+     "share": 0.9517709118311982,
+     "labels": {
+      "background": 22,
+      "sidewalk": 285,
+      "piece#8": 8,
+      "piece#16": 5,
+      "piece#25": 6315
+     },
+     "majority_instance": 43,
+     "instance_share": 0.9517709118311982,
+     "instance_class": "brick",
+     "instance_median_logI": [
+      7.242797922793756,
+      7.3453648404168685,
+      7.656337166430183
+     ]
+    }
+   },
+   "pairwise": {
+    "light_dark_pairs_separated": [
+     22,
+     22
+    ],
+    "light_light_separated": true,
+    "dark_dark_pairs_separated": [
+     54,
+     55
+    ]
+   },
+   "light_majority": [
+    "piece#17",
+    "piece#2"
+   ],
+   "dark_majority": [
+    "piece#0",
+    "piece#11",
+    "piece#14",
+    "piece#23",
+    "piece#25",
+    "piece#3",
+    "piece#5",
+    "piece#6",
+    "sidewalk"
+   ],
+   "light_separated_from_dark": true,
+   "light_split_from_each_other": true,
+   "dark_distinct_labels": 9
+  },
+  "piece_d0.2_t0.3": {
+   "per_region": {
+    "56": {
+     "majority": "piece#13",
+     "majority_value": 1013,
+     "share": 0.9307277628032345,
+     "labels": {
+      "background": 74,
+      "sidewalk": 1236,
+      "piece#3": 159,
+      "piece#5": 21,
+      "piece#6": 5,
+      "piece#10": 3,
+      "piece#13": 20718,
+      "piece#18": 3,
+      "piece#19": 41
+     },
+     "majority_instance": 22,
+     "instance_share": 0.9307277628032345,
+     "instance_class": "tile",
+     "instance_median_logI": [
+      9.604542287805636,
+      9.601436066117046,
+      9.619797501353885
+     ]
+    },
+    "71": {
+     "majority": "piece#2",
+     "majority_value": 1002,
+     "share": 0.9880023749564932,
+     "labels": {
+      "sidewalk": 505,
+      "piece#2": 48257,
+      "piece#8": 26,
+      "piece#16": 55
+     },
+     "majority_instance": 3,
+     "instance_share": 0.9880023749564932,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      7.982074875081202,
+      8.059276223305648,
+      8.327967858305488
+     ]
+    },
+    "19": {
+     "majority": "piece#6",
+     "majority_value": 1006,
+     "share": 0.902044513457557,
+     "labels": {
+      "background": 30,
+      "sidewalk": 688,
+      "piece#5": 11,
+      "piece#6": 6971,
+      "piece#12": 11,
+      "piece#17": 16,
+      "piece#18": 1
+     },
+     "majority_instance": 18,
+     "instance_share": 0.902044513457557,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      9.040974526342444,
+      9.08839870117094,
+      9.203215047033595
+     ]
+    },
+    "33": {
+     "majority": "piece#5",
+     "majority_value": 1005,
+     "share": 0.9683074848280513,
+     "labels": {
+      "background": 32,
+      "sidewalk": 484,
+      "piece#5": 17232,
+      "piece#6": 6,
+      "piece#12": 16,
+      "piece#17": 1,
+      "piece#18": 25
+     },
+     "majority_instance": 7,
+     "instance_share": 0.9683074848280513,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      9.3019619379827,
+      9.357380114625498,
+      9.473166068429098
+     ]
+    },
+    "49": {
+     "majority": "piece#3",
+     "majority_value": 1003,
+     "share": 0.9856306546035125,
+     "labels": {
+      "sidewalk": 228,
+      "piece#3": 18520,
+      "piece#10": 21,
+      "piece#19": 21
+     },
+     "majority_instance": 4,
+     "instance_share": 0.9856306546035125,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      9.555701556014641,
+      9.590077331511615,
+      9.717157974344635
+     ]
+    },
+    "72": {
+     "majority": "piece#4",
+     "majority_value": 1004,
+     "share": 0.9595759655142078,
+     "labels": {
+      "sidewalk": 842,
+      "piece#0": 7,
+      "piece#4": 21815,
+      "piece#7": 1,
+      "piece#8": 48,
+      "piece#16": 21
+     },
+     "majority_instance": 6,
+     "instance_share": 0.9595759655142078,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      7.454719949364001,
+      7.592870287844818,
+      8.028781162487148
+     ]
+    },
+    "90": {
+     "majority": "piece#16",
+     "majority_value": 1016,
+     "share": 0.9169057665260197,
+     "labels": {
+      "background": 12,
+      "sidewalk": 1397,
+      "piece#0": 58,
+      "piece#7": 10,
+      "piece#16": 16298
+     },
+     "majority_instance": 40,
+     "instance_share": 0.9168495077355837,
+     "instance_class": "brick",
+     "instance_median_logI": [
+      7.329749689041512,
+      7.4377951216719325,
+      7.774015077250727
+     ]
+    },
+    "92": {
+     "majority": "piece#0",
+     "majority_value": 1000,
+     "share": 0.9756732002198205,
+     "labels": {
+      "sidewalk": 591,
+      "piece#0": 26631,
+      "piece#7": 47,
+      "piece#16": 26
+     },
+     "majority_instance": 0,
+     "instance_share": 0.9756732002198205,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      7.115582126184454,
+      7.272398392570047,
+      7.706162970199576
+     ]
+    },
+    "119": {
+     "majority": "piece#8",
+     "majority_value": 1008,
+     "share": 0.9675373224320478,
+     "labels": {
+      "background": 504,
+      "sidewalk": 669,
+      "piece#0": 78,
+      "piece#8": 40117,
+      "piece#16": 95
+     },
+     "majority_instance": 17,
+     "instance_share": 0.9675373224320478,
+     "instance_class": "tile",
+     "instance_median_logI": [
+      7.142827401161621,
+      7.262628600974241,
+      7.598399329323964
+     ]
+    },
+    "126": {
+     "majority": "piece#8",
+     "majority_value": 1008,
+     "share": 0.9684757761227049,
+     "labels": {
+      "background": 8,
+      "sidewalk": 755,
+      "piece#0": 56,
+      "piece#7": 5,
+      "piece#8": 26267,
+      "piece#16": 31
+     },
+     "majority_instance": 13,
+     "instance_share": 0.9684757761227049,
+     "instance_class": "tile",
+     "instance_median_logI": [
+      7.288927694521257,
+      7.418780882750794,
+      7.77863014732581
+     ]
+    },
+    "129": {
+     "majority": "piece#16",
+     "majority_value": 1016,
+     "share": 0.9838674828952106,
+     "labels": {
+      "background": 36,
+      "sidewalk": 373,
+      "piece#1": 7,
+      "piece#11": 32,
+      "piece#16": 27322
+     },
+     "majority_instance": 35,
+     "instance_share": 0.9838674828952106,
+     "instance_class": "brick",
+     "instance_median_logI": [
+      6.733401891837359,
+      6.887552571664617,
+      7.3031700512368
+     ]
+    },
+    "138": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9055716353111433,
+     "labels": {
+      "background": 39,
+      "sidewalk": 2503,
+      "piece#0": 1,
+      "piece#2": 173,
+      "piece#8": 17,
+      "piece#16": 31
+     },
+     "majority_instance": 28,
+     "instance_share": 0.9055716353111433,
+     "instance_class": "sidewalk",
+     "instance_median_logI": null
+    },
+    "152": {
+     "majority": "piece#16",
+     "majority_value": 1016,
+     "share": 0.9517709118311982,
+     "labels": {
+      "background": 22,
+      "sidewalk": 285,
+      "piece#0": 5,
+      "piece#7": 8,
+      "piece#16": 6315
+     },
+     "majority_instance": 43,
+     "instance_share": 0.9517709118311982,
+     "instance_class": "brick",
+     "instance_median_logI": [
+      7.242797922793756,
+      7.3453648404168685,
+      7.656337166430183
+     ]
+    }
+   },
+   "pairwise": {
+    "light_dark_pairs_separated": [
+     22,
+     22
+    ],
+    "light_light_separated": true,
+    "dark_dark_pairs_separated": [
+     53,
+     55
+    ]
+   },
+   "light_majority": [
+    "piece#13",
+    "piece#2"
+   ],
+   "dark_majority": [
+    "piece#0",
+    "piece#16",
+    "piece#3",
+    "piece#4",
+    "piece#5",
+    "piece#6",
+    "piece#8",
+    "sidewalk"
+   ],
+   "light_separated_from_dark": true,
+   "light_split_from_each_other": true,
+   "dark_distinct_labels": 8
+  },
+  "piece_d0.2_t0.5": {
+   "per_region": {
+    "56": {
+     "majority": "piece#13",
+     "majority_value": 1013,
+     "share": 0.9307277628032345,
+     "labels": {
+      "background": 74,
+      "sidewalk": 1236,
+      "piece#3": 159,
+      "piece#5": 21,
+      "piece#6": 5,
+      "piece#10": 3,
+      "piece#13": 20718,
+      "piece#18": 3,
+      "piece#19": 41
+     },
+     "majority_instance": 22,
+     "instance_share": 0.9307277628032345,
+     "instance_class": "tile",
+     "instance_median_logI": [
+      9.604542287805636,
+      9.601436066117046,
+      9.619797501353885
+     ]
+    },
+    "71": {
+     "majority": "piece#2",
+     "majority_value": 1002,
+     "share": 0.9880023749564932,
+     "labels": {
+      "sidewalk": 505,
+      "piece#2": 48257,
+      "piece#8": 26,
+      "piece#16": 55
+     },
+     "majority_instance": 3,
+     "instance_share": 0.9880023749564932,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      7.982074875081202,
+      8.059276223305648,
+      8.327967858305488
+     ]
+    },
+    "19": {
+     "majority": "piece#6",
+     "majority_value": 1006,
+     "share": 0.902044513457557,
+     "labels": {
+      "background": 30,
+      "sidewalk": 688,
+      "piece#5": 11,
+      "piece#6": 6971,
+      "piece#12": 11,
+      "piece#17": 16,
+      "piece#18": 1
+     },
+     "majority_instance": 18,
+     "instance_share": 0.902044513457557,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      9.040974526342444,
+      9.08839870117094,
+      9.203215047033595
+     ]
+    },
+    "33": {
+     "majority": "piece#5",
+     "majority_value": 1005,
+     "share": 0.9683074848280513,
+     "labels": {
+      "background": 32,
+      "sidewalk": 484,
+      "piece#5": 17232,
+      "piece#6": 6,
+      "piece#12": 16,
+      "piece#17": 1,
+      "piece#18": 25
+     },
+     "majority_instance": 7,
+     "instance_share": 0.9683074848280513,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      9.3019619379827,
+      9.357380114625498,
+      9.473166068429098
+     ]
+    },
+    "49": {
+     "majority": "piece#3",
+     "majority_value": 1003,
+     "share": 0.9856306546035125,
+     "labels": {
+      "sidewalk": 228,
+      "piece#3": 18520,
+      "piece#10": 21,
+      "piece#19": 21
+     },
+     "majority_instance": 4,
+     "instance_share": 0.9856306546035125,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      9.555701556014641,
+      9.590077331511615,
+      9.717157974344635
+     ]
+    },
+    "72": {
+     "majority": "piece#4",
+     "majority_value": 1004,
+     "share": 0.9595759655142078,
+     "labels": {
+      "sidewalk": 842,
+      "piece#0": 7,
+      "piece#4": 21815,
+      "piece#7": 1,
+      "piece#8": 48,
+      "piece#16": 21
+     },
+     "majority_instance": 6,
+     "instance_share": 0.9595759655142078,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      7.454719949364001,
+      7.592870287844818,
+      8.028781162487148
+     ]
+    },
+    "90": {
+     "majority": "piece#16",
+     "majority_value": 1016,
+     "share": 0.9169057665260197,
+     "labels": {
+      "background": 12,
+      "sidewalk": 1397,
+      "piece#0": 58,
+      "piece#7": 10,
+      "piece#16": 16298
+     },
+     "majority_instance": 40,
+     "instance_share": 0.9168495077355837,
+     "instance_class": "brick",
+     "instance_median_logI": [
+      7.329749689041512,
+      7.4377951216719325,
+      7.774015077250727
+     ]
+    },
+    "92": {
+     "majority": "piece#0",
+     "majority_value": 1000,
+     "share": 0.9756732002198205,
+     "labels": {
+      "sidewalk": 591,
+      "piece#0": 26631,
+      "piece#7": 47,
+      "piece#16": 26
+     },
+     "majority_instance": 0,
+     "instance_share": 0.9756732002198205,
+     "instance_class": "paving stone",
+     "instance_median_logI": [
+      7.115582126184454,
+      7.272398392570047,
+      7.706162970199576
+     ]
+    },
+    "119": {
+     "majority": "piece#8",
+     "majority_value": 1008,
+     "share": 0.9675373224320478,
+     "labels": {
+      "background": 504,
+      "sidewalk": 669,
+      "piece#0": 78,
+      "piece#8": 40117,
+      "piece#16": 95
+     },
+     "majority_instance": 17,
+     "instance_share": 0.9675373224320478,
+     "instance_class": "tile",
+     "instance_median_logI": [
+      7.142827401161621,
+      7.262628600974241,
+      7.598399329323964
+     ]
+    },
+    "126": {
+     "majority": "piece#8",
+     "majority_value": 1008,
+     "share": 0.9684757761227049,
+     "labels": {
+      "background": 8,
+      "sidewalk": 755,
+      "piece#0": 56,
+      "piece#7": 5,
+      "piece#8": 26267,
+      "piece#16": 31
+     },
+     "majority_instance": 13,
+     "instance_share": 0.9684757761227049,
+     "instance_class": "tile",
+     "instance_median_logI": [
+      7.288927694521257,
+      7.418780882750794,
+      7.77863014732581
+     ]
+    },
+    "129": {
+     "majority": "piece#16",
+     "majority_value": 1016,
+     "share": 0.9838674828952106,
+     "labels": {
+      "background": 36,
+      "sidewalk": 373,
+      "piece#1": 7,
+      "piece#11": 32,
+      "piece#16": 27322
+     },
+     "majority_instance": 35,
+     "instance_share": 0.9838674828952106,
+     "instance_class": "brick",
+     "instance_median_logI": [
+      6.733401891837359,
+      6.887552571664617,
+      7.3031700512368
+     ]
+    },
+    "138": {
+     "majority": "sidewalk",
+     "majority_value": 13,
+     "share": 0.9055716353111433,
+     "labels": {
+      "background": 39,
+      "sidewalk": 2503,
+      "piece#0": 1,
+      "piece#2": 173,
+      "piece#8": 17,
+      "piece#16": 31
+     },
+     "majority_instance": 28,
+     "instance_share": 0.9055716353111433,
+     "instance_class": "sidewalk",
+     "instance_median_logI": null
+    },
+    "152": {
+     "majority": "piece#16",
+     "majority_value": 1016,
+     "share": 0.9517709118311982,
+     "labels": {
+      "background": 22,
+      "sidewalk": 285,
+      "piece#0": 5,
+      "piece#7": 8,
+      "piece#16": 6315
+     },
+     "majority_instance": 43,
+     "instance_share": 0.9517709118311982,
+     "instance_class": "brick",
+     "instance_median_logI": [
+      7.242797922793756,
+      7.3453648404168685,
+      7.656337166430183
+     ]
+    }
+   },
+   "pairwise": {
+    "light_dark_pairs_separated": [
+     22,
+     22
+    ],
+    "light_light_separated": true,
+    "dark_dark_pairs_separated": [
+     53,
+     55
+    ]
+   },
+   "light_majority": [
+    "piece#13",
+    "piece#2"
+   ],
+   "dark_majority": [
+    "piece#0",
+    "piece#16",
+    "piece#3",
+    "piece#4",
+    "piece#5",
+    "piece#6",
+    "piece#8",
+    "sidewalk"
+   ],
+   "light_separated_from_dark": true,
+   "light_split_from_each_other": true,
+   "dark_distinct_labels": 8
+  }
+ },
+ "cells": {
+  "cls_t0.3": {
+   "GO": true,
+   "pooled": {
+    "shadow": {
+     "sep": 22,
+     "n": 466,
+     "share": 0.04721030042918455,
+     "ci": [
+      0.00873080108417407,
+      0.10176824154319257
+     ]
+    },
+    "m_all": {
+     "sep": 199,
+     "n": 442,
+     "share": 0.4502262443438914,
+     "ci": [
+      0.3303597500302233,
+      0.5579328756674292
+     ]
+    },
+    "m_light": {
+     "sep": 140,
+     "n": 267,
+     "share": 0.5243445692883895,
+     "ci": [
+      0.4122114272495952,
+      0.6400087719298245
+     ]
+    },
+    "m_light_missed": {
+     "sep": 107,
+     "n": 214,
+     "share": 0.5,
+     "ci": [
+      0.36881863755124583,
+      0.6402704135737008
+     ]
+    },
+    "m_missed": {
+     "sep": 146,
+     "n": 296,
+     "share": 0.49324324324324326,
+     "ci": [
+      0.3975373124365889,
+      0.5993321917808218
+     ]
+    },
+    "d_R": {
+     "sep": 22,
+     "n": 209,
+     "share": 0.10526315789473684,
+     "ci": [
+      0.04639175257731959,
+      0.17561766034327003
+     ]
+    }
+   },
+   "per_image": {
+    "acharya_mrudula_039": {
+     "shadow": [
+      0,
+      33
+     ],
+     "m_all": [
+      20,
+      30
+     ],
+     "m_light": [
+      20,
+      29
+     ],
+     "m_light_missed": [
+      20,
+      29
+     ],
+     "m_missed": [
+      20,
+      29
+     ],
+     "d_R": [
+      3,
+      15
+     ]
+    },
+    "acharya_mrudula_079": {
+     "shadow": [
+      3,
+      49
+     ],
+     "m_all": [
+      26,
+      43
+     ],
+     "m_light": [
+      19,
+      31
+     ],
+     "m_light_missed": [
+      13,
+      22
+     ],
+     "m_missed": [
+      19,
+      31
+     ],
+     "d_R": [
+      3,
+      13
+     ]
+    },
+    "acharya_mrudula_094": {
+     "shadow": [
+      11,
+      24
+     ],
+     "d_R": [
+      4,
+      10
+     ],
+     "m_all": [
+      13,
+      13
+     ],
+     "m_missed": [
+      11,
+      11
+     ],
+     "m_light": [
+      7,
+      7
+     ],
+     "m_light_missed": [
+      5,
+      5
+     ]
+    },
+    "adke_neel_026": {
+     "shadow": [
+      0,
+      35
+     ],
+     "m_all": [
+      0,
+      6
+     ],
+     "d_R": [
+      0,
+      12
+     ],
+     "m_missed": [
+      0,
+      1
+     ],
+     "m_light": [
+      0,
+      2
+     ]
+    },
+    "adke_neel_074": {
+     "m_all": [
+      4,
+      7
+     ],
+     "m_light": [
+      3,
+      3
+     ],
+     "m_light_missed": [
+      3,
+      3
+     ],
+     "m_missed": [
+      4,
+      4
+     ],
+     "shadow": [
+      0,
+      9
+     ],
+     "d_R": [
+      0,
+      11
+     ]
+    },
+    "adke_neel_083": {
+     "shadow": [
+      0,
+      20
+     ],
+     "m_all": [
+      0,
+      10
+     ],
+     "m_light": [
+      0,
+      10
+     ],
+     "m_light_missed": [
+      0,
+      8
+     ],
+     "m_missed": [
+      0,
+      8
+     ],
+     "d_R": [
+      1,
+      6
+     ]
+    },
+    "amir_adnan_023": {
+     "shadow": [
+      0,
+      34
+     ],
+     "m_all": [
+      15,
+      29
+     ],
+     "m_missed": [
+      7,
+      17
+     ],
+     "m_light": [
+      9,
+      21
+     ],
+     "m_light_missed": [
+      4,
+      13
+     ],
+     "d_R": [
+      1,
+      14
+     ]
+    },
+    "amir_adnan_037": {
+     "shadow": [
+      2,
+      22
+     ],
+     "m_all": [
+      13,
+      26
+     ],
+     "m_light": [
+      8,
+      11
+     ],
+     "m_light_missed": [
+      4,
+      7
+     ],
+     "m_missed": [
+      6,
+      12
+     ],
+     "d_R": [
+      1,
+      9
+     ]
+    },
+    "baskar_akilan_004": {
+     "shadow": [
+      0,
+      8
+     ],
+     "m_all": [
+      12,
+      14
+     ],
+     "m_light": [
+      11,
+      13
+     ],
+     "m_light_missed": [
+      8,
+      10
+     ],
+     "m_missed": [
+      8,
+      10
+     ],
+     "d_R": [
+      0,
+      11
+     ]
+    },
+    "baskar_akilan_005": {
+     "shadow": [
+      0,
+      28
+     ],
+     "m_all": [
+      0,
+      41
+     ],
+     "m_missed": [
+      0,
+      8
+     ],
+     "m_light": [
+      0,
+      4
+     ],
+     "m_light_missed": [
+      0,
+      4
+     ],
+     "d_R": [
+      1,
+      6
+     ]
+    },
+    "baskar_akilan_056": {
+     "m_all": [
+      7,
+      9
+     ],
+     "m_light": [
+      6,
+      8
+     ],
+     "m_light_missed": [
+      6,
+      7
+     ],
+     "m_missed": [
+      6,
+      7
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "baskar_akilan_072": {
+     "shadow": [
+      0,
+      22
+     ],
+     "m_all": [
+      8,
+      14
+     ],
+     "m_light": [
+      8,
+      12
+     ],
+     "m_light_missed": [
+      3,
+      6
+     ],
+     "m_missed": [
+      3,
+      8
+     ],
+     "d_R": [
+      0,
+      9
+     ]
+    },
+    "gade_surabhi_008": {
+     "shadow": [
+      0,
+      29
+     ],
+     "m_all": [
+      17,
+      27
+     ],
+     "m_missed": [
+      16,
+      22
+     ],
+     "m_light": [
+      12,
+      19
+     ],
+     "m_light_missed": [
+      12,
+      15
+     ],
+     "d_R": [
+      0,
+      15
+     ]
+    },
+    "gade_surabhi_013": {
+     "shadow": [
+      0,
+      14
+     ],
+     "m_all": [
+      6,
+      17
+     ],
+     "m_light": [
+      5,
+      9
+     ],
+     "m_light_missed": [
+      4,
+      6
+     ],
+     "m_missed": [
+      4,
+      11
+     ],
+     "d_R": [
+      6,
+      12
+     ]
+    },
+    "gade_surabhi_046": {
+     "shadow": [
+      0,
+      15
+     ],
+     "m_all": [
+      0,
+      14
+     ],
+     "m_light": [
+      0,
+      7
+     ],
+     "m_light_missed": [
+      0,
+      7
+     ],
+     "m_missed": [
+      0,
+      9
+     ],
+     "d_R": [
+      0,
+      12
+     ]
+    },
+    "visaria_keval_017": {
+     "shadow": [
+      5,
+      44
+     ],
+     "m_all": [
+      9,
+      28
+     ],
+     "m_light": [
+      9,
+      13
+     ],
+     "m_light_missed": [
+      9,
+      13
+     ],
+     "m_missed": [
+      9,
+      23
+     ],
+     "d_R": [
+      1,
+      15
+     ]
+    },
+    "visaria_keval_036": {
+     "m_all": [
+      11,
+      29
+     ],
+     "m_light": [
+      8,
+      23
+     ],
+     "m_missed": [
+      5,
+      20
+     ],
+     "m_light_missed": [
+      3,
+      17
+     ],
+     "shadow": [
+      1,
+      35
+     ],
+     "d_R": [
+      1,
+      16
+     ]
+    },
+    "visaria_keval_069": {
+     "shadow": [
+      0,
+      39
+     ],
+     "m_all": [
+      27,
+      62
+     ],
+     "m_missed": [
+      21,
+      50
+     ],
+     "m_light": [
+      7,
+      32
+     ],
+     "m_light_missed": [
+      6,
+      30
+     ],
+     "d_R": [
+      0,
+      7
+     ]
+    },
+    "visaria_keval_074": {
+     "shadow": [
+      0,
+      6
+     ],
+     "m_all": [
+      11,
+      23
+     ],
+     "m_light": [
+      8,
+      13
+     ],
+     "m_light_missed": [
+      7,
+      12
+     ],
+     "m_missed": [
+      7,
+      15
+     ],
+     "d_R": [
+      0,
+      10
+     ]
+    }
+   },
+   "runs_total": 1242,
+   "runs_along": {
+    "acharya_mrudula_039": {
+     "n": 76,
+     "px": 11978,
+     "boundary_px": 15518
+    },
+    "acharya_mrudula_079": {
+     "n": 128,
+     "px": 10307,
+     "boundary_px": 21306
+    },
+    "acharya_mrudula_094": {
+     "n": 27,
+     "px": 3195,
+     "boundary_px": 8130
+    },
+    "adke_neel_026": {
+     "n": 5,
+     "px": 239,
+     "boundary_px": 3066
+    },
+    "adke_neel_074": {
+     "n": 13,
+     "px": 1390,
+     "boundary_px": 2145
+    },
+    "adke_neel_083": {
+     "n": 10,
+     "px": 316,
+     "boundary_px": 11432
+    },
+    "amir_adnan_023": {
+     "n": 94,
+     "px": 9393,
+     "boundary_px": 18182
+    },
+    "amir_adnan_037": {
+     "n": 118,
+     "px": 8390,
+     "boundary_px": 19458
+    },
+    "baskar_akilan_004": {
+     "n": 39,
+     "px": 5026,
+     "boundary_px": 8567
+    },
+    "baskar_akilan_005": {
+     "n": 4,
+     "px": 750,
+     "boundary_px": 4269
+    },
+    "baskar_akilan_056": {
+     "n": 59,
+     "px": 9168,
+     "boundary_px": 13600
+    },
+    "baskar_akilan_072": {
+     "n": 39,
+     "px": 2632,
+     "boundary_px": 9338
+    },
+    "gade_surabhi_008": {
+     "n": 158,
+     "px": 16613,
+     "boundary_px": 24500
+    },
+    "gade_surabhi_013": {
+     "n": 118,
+     "px": 11929,
+     "boundary_px": 22751
+    },
+    "gade_surabhi_046": {
+     "n": 68,
+     "px": 4640,
+     "boundary_px": 15635
+    },
+    "visaria_keval_017": {
+     "n": 81,
+     "px": 7400,
+     "boundary_px": 13114
+    },
+    "visaria_keval_036": {
+     "n": 42,
+     "px": 1639,
+     "boundary_px": 12197
+    },
+    "visaria_keval_069": {
+     "n": 140,
+     "px": 9570,
+     "boundary_px": 19478
+    },
+    "visaria_keval_074": {
+     "n": 23,
+     "px": 6341,
+     "boundary_px": 11080
+    }
+   },
+   "label_info": {
+    "acharya_mrudula_039": {
+     "instances": 25,
+     "visible": 25
+    },
+    "acharya_mrudula_079": {
+     "instances": 121,
+     "visible": 121
+    },
+    "acharya_mrudula_094": {
+     "instances": 2,
+     "visible": 2
+    },
+    "adke_neel_026": {
+     "instances": 1,
+     "visible": 1
+    },
+    "adke_neel_074": {
+     "instances": 2,
+     "visible": 2
+    },
+    "adke_neel_083": {
+     "instances": 1,
+     "visible": 1
+    },
+    "amir_adnan_023": {
+     "instances": 37,
+     "visible": 37
+    },
+    "amir_adnan_037": {
+     "instances": 178,
+     "visible": 177
+    },
+    "baskar_akilan_004": {
+     "instances": 18,
+     "visible": 18
+    },
+    "baskar_akilan_005": {
+     "instances": 3,
+     "visible": 3
+    },
+    "baskar_akilan_056": {
+     "instances": 13,
+     "visible": 13
+    },
+    "baskar_akilan_072": {
+     "instances": 80,
+     "visible": 79
+    },
+    "gade_surabhi_008": {
+     "instances": 205,
+     "visible": 202
+    },
+    "gade_surabhi_013": {
+     "instances": 89,
+     "visible": 89
+    },
+    "gade_surabhi_046": {
+     "instances": 35,
+     "visible": 35
+    },
+    "visaria_keval_017": {
+     "instances": 33,
+     "visible": 33
+    },
+    "visaria_keval_036": {
+     "instances": 12,
+     "visible": 12
+    },
+    "visaria_keval_069": {
+     "instances": 117,
+     "visible": 117
+    },
+    "visaria_keval_074": {
+     "instances": 7,
+     "visible": 7
+    }
+   }
+  },
+  "cls_t0.5": {
+   "GO": true,
+   "pooled": {
+    "shadow": {
+     "sep": 22,
+     "n": 466,
+     "share": 0.04721030042918455,
+     "ci": [
+      0.00873080108417407,
+      0.10176824154319257
+     ]
+    },
+    "m_all": {
+     "sep": 178,
+     "n": 442,
+     "share": 0.40271493212669685,
+     "ci": [
+      0.2895772525380711,
+      0.5222372060857537
+     ]
+    },
+    "m_light": {
+     "sep": 122,
+     "n": 267,
+     "share": 0.45692883895131087,
+     "ci": [
+      0.34019776295397886,
+      0.5962454355764214
+     ]
+    },
+    "m_light_missed": {
+     "sep": 99,
+     "n": 214,
+     "share": 0.46261682242990654,
+     "ci": [
+      0.33702614379084966,
+      0.6167627623736718
+     ]
+    },
+    "m_missed": {
+     "sep": 137,
+     "n": 296,
+     "share": 0.46283783783783783,
+     "ci": [
+      0.3656655475909627,
+      0.5839430656934306
+     ]
+    },
+    "d_R": {
+     "sep": 19,
+     "n": 209,
+     "share": 0.09090909090909091,
+     "ci": [
+      0.035169844857475145,
+      0.15384615384615385
+     ]
+    }
+   },
+   "per_image": {
+    "acharya_mrudula_039": {
+     "shadow": [
+      0,
+      33
+     ],
+     "m_all": [
+      20,
+      30
+     ],
+     "m_light": [
+      20,
+      29
+     ],
+     "m_light_missed": [
+      20,
+      29
+     ],
+     "m_missed": [
+      20,
+      29
+     ],
+     "d_R": [
+      1,
+      15
+     ]
+    },
+    "acharya_mrudula_079": {
+     "shadow": [
+      3,
+      49
+     ],
+     "m_all": [
+      14,
+      43
+     ],
+     "m_light": [
+      10,
+      31
+     ],
+     "m_light_missed": [
+      8,
+      22
+     ],
+     "m_missed": [
+      11,
+      31
+     ],
+     "d_R": [
+      4,
+      13
+     ]
+    },
+    "acharya_mrudula_094": {
+     "shadow": [
+      11,
+      24
+     ],
+     "d_R": [
+      4,
+      10
+     ],
+     "m_all": [
+      13,
+      13
+     ],
+     "m_missed": [
+      11,
+      11
+     ],
+     "m_light": [
+      7,
+      7
+     ],
+     "m_light_missed": [
+      5,
+      5
+     ]
+    },
+    "adke_neel_026": {
+     "shadow": [
+      0,
+      35
+     ],
+     "m_all": [
+      0,
+      6
+     ],
+     "d_R": [
+      0,
+      12
+     ],
+     "m_missed": [
+      0,
+      1
+     ],
+     "m_light": [
+      0,
+      2
+     ]
+    },
+    "adke_neel_074": {
+     "m_all": [
+      4,
+      7
+     ],
+     "m_light": [
+      3,
+      3
+     ],
+     "m_light_missed": [
+      3,
+      3
+     ],
+     "m_missed": [
+      4,
+      4
+     ],
+     "shadow": [
+      0,
+      9
+     ],
+     "d_R": [
+      0,
+      11
+     ]
+    },
+    "adke_neel_083": {
+     "shadow": [
+      0,
+      20
+     ],
+     "m_all": [
+      0,
+      10
+     ],
+     "m_light": [
+      0,
+      10
+     ],
+     "m_light_missed": [
+      0,
+      8
+     ],
+     "m_missed": [
+      0,
+      8
+     ],
+     "d_R": [
+      1,
+      6
+     ]
+    },
+    "amir_adnan_023": {
+     "shadow": [
+      0,
+      34
+     ],
+     "m_all": [
+      15,
+      29
+     ],
+     "m_missed": [
+      7,
+      17
+     ],
+     "m_light": [
+      9,
+      21
+     ],
+     "m_light_missed": [
+      4,
+      13
+     ],
+     "d_R": [
+      1,
+      14
+     ]
+    },
+    "amir_adnan_037": {
+     "shadow": [
+      2,
+      22
+     ],
+     "m_all": [
+      16,
+      26
+     ],
+     "m_light": [
+      9,
+      11
+     ],
+     "m_light_missed": [
+      5,
+      7
+     ],
+     "m_missed": [
+      8,
+      12
+     ],
+     "d_R": [
+      1,
+      9
+     ]
+    },
+    "baskar_akilan_004": {
+     "shadow": [
+      0,
+      8
+     ],
+     "m_all": [
+      12,
+      14
+     ],
+     "m_light": [
+      11,
+      13
+     ],
+     "m_light_missed": [
+      8,
+      10
+     ],
+     "m_missed": [
+      8,
+      10
+     ],
+     "d_R": [
+      0,
+      11
+     ]
+    },
+    "baskar_akilan_005": {
+     "shadow": [
+      0,
+      28
+     ],
+     "m_all": [
+      0,
+      41
+     ],
+     "m_missed": [
+      0,
+      8
+     ],
+     "m_light": [
+      0,
+      4
+     ],
+     "m_light_missed": [
+      0,
+      4
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "baskar_akilan_056": {
+     "m_all": [
+      5,
+      9
+     ],
+     "m_light": [
+      5,
+      8
+     ],
+     "m_light_missed": [
+      5,
+      7
+     ],
+     "m_missed": [
+      5,
+      7
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "baskar_akilan_072": {
+     "shadow": [
+      0,
+      22
+     ],
+     "m_all": [
+      5,
+      14
+     ],
+     "m_light": [
+      5,
+      12
+     ],
+     "m_light_missed": [
+      2,
+      6
+     ],
+     "m_missed": [
+      2,
+      8
+     ],
+     "d_R": [
+      0,
+      9
+     ]
+    },
+    "gade_surabhi_008": {
+     "shadow": [
+      0,
+      29
+     ],
+     "m_all": [
+      15,
+      27
+     ],
+     "m_missed": [
+      15,
+      22
+     ],
+     "m_light": [
+      11,
+      19
+     ],
+     "m_light_missed": [
+      11,
+      15
+     ],
+     "d_R": [
+      0,
+      15
+     ]
+    },
+    "gade_surabhi_013": {
+     "shadow": [
+      0,
+      14
+     ],
+     "m_all": [
+      6,
+      17
+     ],
+     "m_light": [
+      5,
+      9
+     ],
+     "m_light_missed": [
+      4,
+      6
+     ],
+     "m_missed": [
+      4,
+      11
+     ],
+     "d_R": [
+      3,
+      12
+     ]
+    },
+    "gade_surabhi_046": {
+     "shadow": [
+      0,
+      15
+     ],
+     "m_all": [
+      0,
+      14
+     ],
+     "m_light": [
+      0,
+      7
+     ],
+     "m_light_missed": [
+      0,
+      7
+     ],
+     "m_missed": [
+      0,
+      9
+     ],
+     "d_R": [
+      0,
+      12
+     ]
+    },
+    "visaria_keval_017": {
+     "shadow": [
+      5,
+      44
+     ],
+     "m_all": [
+      7,
+      28
+     ],
+     "m_light": [
+      7,
+      13
+     ],
+     "m_light_missed": [
+      7,
+      13
+     ],
+     "m_missed": [
+      7,
+      23
+     ],
+     "d_R": [
+      4,
+      15
+     ]
+    },
+    "visaria_keval_036": {
+     "m_all": [
+      5,
+      29
+     ],
+     "m_light": [
+      3,
+      23
+     ],
+     "m_missed": [
+      4,
+      20
+     ],
+     "m_light_missed": [
+      2,
+      17
+     ],
+     "shadow": [
+      1,
+      35
+     ],
+     "d_R": [
+      0,
+      16
+     ]
+    },
+    "visaria_keval_069": {
+     "shadow": [
+      0,
+      39
+     ],
+     "m_all": [
+      27,
+      62
+     ],
+     "m_missed": [
+      21,
+      50
+     ],
+     "m_light": [
+      7,
+      32
+     ],
+     "m_light_missed": [
+      6,
+      30
+     ],
+     "d_R": [
+      0,
+      7
+     ]
+    },
+    "visaria_keval_074": {
+     "shadow": [
+      0,
+      6
+     ],
+     "m_all": [
+      14,
+      23
+     ],
+     "m_light": [
+      10,
+      13
+     ],
+     "m_light_missed": [
+      9,
+      12
+     ],
+     "m_missed": [
+      10,
+      15
+     ],
+     "d_R": [
+      0,
+      10
+     ]
+    }
+   },
+   "runs_total": 1014,
+   "runs_along": {
+    "acharya_mrudula_039": {
+     "n": 38,
+     "px": 4518,
+     "boundary_px": 5807
+    },
+    "acharya_mrudula_079": {
+     "n": 94,
+     "px": 7096,
+     "boundary_px": 14988
+    },
+    "acharya_mrudula_094": {
+     "n": 27,
+     "px": 3195,
+     "boundary_px": 8130
+    },
+    "adke_neel_026": {
+     "n": 5,
+     "px": 239,
+     "boundary_px": 3066
+    },
+    "adke_neel_074": {
+     "n": 13,
+     "px": 1390,
+     "boundary_px": 2145
+    },
+    "adke_neel_083": {
+     "n": 10,
+     "px": 316,
+     "boundary_px": 11432
+    },
+    "amir_adnan_023": {
+     "n": 87,
+     "px": 8757,
+     "boundary_px": 17080
+    },
+    "amir_adnan_037": {
+     "n": 94,
+     "px": 6815,
+     "boundary_px": 17321
+    },
+    "baskar_akilan_004": {
+     "n": 36,
+     "px": 3941,
+     "boundary_px": 7850
+    },
+    "baskar_akilan_005": {
+     "n": 0,
+     "px": 0,
+     "boundary_px": 0
+    },
+    "baskar_akilan_056": {
+     "n": 19,
+     "px": 4206,
+     "boundary_px": 6774
+    },
+    "baskar_akilan_072": {
+     "n": 29,
+     "px": 1759,
+     "boundary_px": 6604
+    },
+    "gade_surabhi_008": {
+     "n": 144,
+     "px": 12222,
+     "boundary_px": 17859
+    },
+    "gade_surabhi_013": {
+     "n": 111,
+     "px": 10602,
+     "boundary_px": 20361
+    },
+    "gade_surabhi_046": {
+     "n": 68,
+     "px": 4381,
+     "boundary_px": 13882
+    },
+    "visaria_keval_017": {
+     "n": 60,
+     "px": 5538,
+     "boundary_px": 9533
+    },
+    "visaria_keval_036": {
+     "n": 32,
+     "px": 1198,
+     "boundary_px": 10523
+    },
+    "visaria_keval_069": {
+     "n": 130,
+     "px": 8355,
+     "boundary_px": 17210
+    },
+    "visaria_keval_074": {
+     "n": 17,
+     "px": 3971,
+     "boundary_px": 7598
+    }
+   },
+   "label_info": {
+    "acharya_mrudula_039": {
+     "instances": 12,
+     "visible": 12
+    },
+    "acharya_mrudula_079": {
+     "instances": 55,
+     "visible": 55
+    },
+    "acharya_mrudula_094": {
+     "instances": 2,
+     "visible": 2
+    },
+    "adke_neel_026": {
+     "instances": 1,
+     "visible": 1
+    },
+    "adke_neel_074": {
+     "instances": 2,
+     "visible": 2
+    },
+    "adke_neel_083": {
+     "instances": 1,
+     "visible": 1
+    },
+    "amir_adnan_023": {
+     "instances": 21,
+     "visible": 21
+    },
+    "amir_adnan_037": {
+     "instances": 118,
+     "visible": 118
+    },
+    "baskar_akilan_004": {
+     "instances": 9,
+     "visible": 9
+    },
+    "baskar_akilan_005": {
+     "instances": 0,
+     "visible": 0
+    },
+    "baskar_akilan_056": {
+     "instances": 5,
+     "visible": 5
+    },
+    "baskar_akilan_072": {
+     "instances": 27,
+     "visible": 27
+    },
+    "gade_surabhi_008": {
+     "instances": 88,
+     "visible": 88
+    },
+    "gade_surabhi_013": {
+     "instances": 57,
+     "visible": 57
+    },
+    "gade_surabhi_046": {
+     "instances": 17,
+     "visible": 17
+    },
+    "visaria_keval_017": {
+     "instances": 15,
+     "visible": 15
+    },
+    "visaria_keval_036": {
+     "instances": 7,
+     "visible": 7
+    },
+    "visaria_keval_069": {
+     "instances": 93,
+     "visible": 93
+    },
+    "visaria_keval_074": {
+     "instances": 4,
+     "visible": 4
+    }
+   }
+  },
+  "piece_d0.1_t0.3": {
+   "GO": false,
+   "pooled": {
+    "shadow": {
+     "sep": 79,
+     "n": 466,
+     "share": 0.16952789699570817,
+     "ci": [
+      0.05033968827254096,
+      0.32759967672413787
+     ]
+    },
+    "m_all": {
+     "sep": 253,
+     "n": 442,
+     "share": 0.5723981900452488,
+     "ci": [
+      0.4344520793231568,
+      0.7047984071859796
+     ]
+    },
+    "m_light": {
+     "sep": 169,
+     "n": 267,
+     "share": 0.6329588014981273,
+     "ci": [
+      0.5084008691566831,
+      0.7570879358891055
+     ]
+    },
+    "m_light_missed": {
+     "sep": 132,
+     "n": 214,
+     "share": 0.616822429906542,
+     "ci": [
+      0.47801091837633175,
+      0.7600045248868779
+     ]
+    },
+    "m_missed": {
+     "sep": 183,
+     "n": 296,
+     "share": 0.6182432432432432,
+     "ci": [
+      0.517918676172503,
+      0.7269492337164749
+     ]
+    },
+    "d_R": {
+     "sep": 71,
+     "n": 209,
+     "share": 0.3397129186602871,
+     "ci": [
+      0.23584171907756812,
+      0.4626983503534956
+     ]
+    }
+   },
+   "per_image": {
+    "acharya_mrudula_039": {
+     "shadow": [
+      0,
+      33
+     ],
+     "m_all": [
+      20,
+      30
+     ],
+     "m_light": [
+      20,
+      29
+     ],
+     "m_light_missed": [
+      20,
+      29
+     ],
+     "m_missed": [
+      20,
+      29
+     ],
+     "d_R": [
+      3,
+      15
+     ]
+    },
+    "acharya_mrudula_079": {
+     "shadow": [
+      3,
+      49
+     ],
+     "m_all": [
+      26,
+      43
+     ],
+     "m_light": [
+      19,
+      31
+     ],
+     "m_light_missed": [
+      13,
+      22
+     ],
+     "m_missed": [
+      19,
+      31
+     ],
+     "d_R": [
+      5,
+      13
+     ]
+    },
+    "acharya_mrudula_094": {
+     "shadow": [
+      11,
+      24
+     ],
+     "d_R": [
+      5,
+      10
+     ],
+     "m_all": [
+      13,
+      13
+     ],
+     "m_missed": [
+      11,
+      11
+     ],
+     "m_light": [
+      7,
+      7
+     ],
+     "m_light_missed": [
+      5,
+      5
+     ]
+    },
+    "adke_neel_026": {
+     "shadow": [
+      35,
+      35
+     ],
+     "m_all": [
+      3,
+      6
+     ],
+     "d_R": [
+      9,
+      12
+     ],
+     "m_missed": [
+      0,
+      1
+     ],
+     "m_light": [
+      0,
+      2
+     ]
+    },
+    "adke_neel_074": {
+     "m_all": [
+      6,
+      7
+     ],
+     "m_light": [
+      3,
+      3
+     ],
+     "m_light_missed": [
+      3,
+      3
+     ],
+     "m_missed": [
+      4,
+      4
+     ],
+     "shadow": [
+      1,
+      9
+     ],
+     "d_R": [
+      8,
+      11
+     ]
+    },
+    "adke_neel_083": {
+     "shadow": [
+      0,
+      20
+     ],
+     "m_all": [
+      10,
+      10
+     ],
+     "m_light": [
+      10,
+      10
+     ],
+     "m_light_missed": [
+      8,
+      8
+     ],
+     "m_missed": [
+      8,
+      8
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "amir_adnan_023": {
+     "shadow": [
+      0,
+      34
+     ],
+     "m_all": [
+      15,
+      29
+     ],
+     "m_missed": [
+      7,
+      17
+     ],
+     "m_light": [
+      9,
+      21
+     ],
+     "m_light_missed": [
+      4,
+      13
+     ],
+     "d_R": [
+      3,
+      14
+     ]
+    },
+    "amir_adnan_037": {
+     "shadow": [
+      2,
+      22
+     ],
+     "m_all": [
+      17,
+      26
+     ],
+     "m_light": [
+      8,
+      11
+     ],
+     "m_light_missed": [
+      4,
+      7
+     ],
+     "m_missed": [
+      7,
+      12
+     ],
+     "d_R": [
+      1,
+      9
+     ]
+    },
+    "baskar_akilan_004": {
+     "shadow": [
+      3,
+      8
+     ],
+     "m_all": [
+      12,
+      14
+     ],
+     "m_light": [
+      11,
+      13
+     ],
+     "m_light_missed": [
+      8,
+      10
+     ],
+     "m_missed": [
+      8,
+      10
+     ],
+     "d_R": [
+      5,
+      11
+     ]
+    },
+    "baskar_akilan_005": {
+     "shadow": [
+      0,
+      28
+     ],
+     "m_all": [
+      0,
+      41
+     ],
+     "m_missed": [
+      0,
+      8
+     ],
+     "m_light": [
+      0,
+      4
+     ],
+     "m_light_missed": [
+      0,
+      4
+     ],
+     "d_R": [
+      1,
+      6
+     ]
+    },
+    "baskar_akilan_056": {
+     "m_all": [
+      7,
+      9
+     ],
+     "m_light": [
+      6,
+      8
+     ],
+     "m_light_missed": [
+      6,
+      7
+     ],
+     "m_missed": [
+      6,
+      7
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "baskar_akilan_072": {
+     "shadow": [
+      0,
+      22
+     ],
+     "m_all": [
+      13,
+      14
+     ],
+     "m_light": [
+      12,
+      12
+     ],
+     "m_light_missed": [
+      6,
+      6
+     ],
+     "m_missed": [
+      7,
+      8
+     ],
+     "d_R": [
+      2,
+      9
+     ]
+    },
+    "gade_surabhi_008": {
+     "shadow": [
+      0,
+      29
+     ],
+     "m_all": [
+      18,
+      27
+     ],
+     "m_missed": [
+      17,
+      22
+     ],
+     "m_light": [
+      12,
+      19
+     ],
+     "m_light_missed": [
+      12,
+      15
+     ],
+     "d_R": [
+      5,
+      15
+     ]
+    },
+    "gade_surabhi_013": {
+     "shadow": [
+      0,
+      14
+     ],
+     "m_all": [
+      6,
+      17
+     ],
+     "m_light": [
+      5,
+      9
+     ],
+     "m_light_missed": [
+      4,
+      6
+     ],
+     "m_missed": [
+      4,
+      11
+     ],
+     "d_R": [
+      7,
+      12
+     ]
+    },
+    "gade_surabhi_046": {
+     "shadow": [
+      0,
+      15
+     ],
+     "m_all": [
+      0,
+      14
+     ],
+     "m_light": [
+      0,
+      7
+     ],
+     "m_light_missed": [
+      0,
+      7
+     ],
+     "m_missed": [
+      0,
+      9
+     ],
+     "d_R": [
+      1,
+      12
+     ]
+    },
+    "visaria_keval_017": {
+     "shadow": [
+      6,
+      44
+     ],
+     "m_all": [
+      20,
+      28
+     ],
+     "m_light": [
+      10,
+      13
+     ],
+     "m_light_missed": [
+      10,
+      13
+     ],
+     "m_missed": [
+      16,
+      23
+     ],
+     "d_R": [
+      1,
+      15
+     ]
+    },
+    "visaria_keval_036": {
+     "m_all": [
+      22,
+      29
+     ],
+     "m_light": [
+      18,
+      23
+     ],
+     "m_missed": [
+      15,
+      20
+     ],
+     "m_light_missed": [
+      12,
+      17
+     ],
+     "shadow": [
+      16,
+      35
+     ],
+     "d_R": [
+      5,
+      16
+     ]
+    },
+    "visaria_keval_069": {
+     "shadow": [
+      0,
+      39
+     ],
+     "m_all": [
+      27,
+      62
+     ],
+     "m_missed": [
+      21,
+      50
+     ],
+     "m_light": [
+      7,
+      32
+     ],
+     "m_light_missed": [
+      6,
+      30
+     ],
+     "d_R": [
+      0,
+      7
+     ]
+    },
+    "visaria_keval_074": {
+     "shadow": [
+      2,
+      6
+     ],
+     "m_all": [
+      18,
+      23
+     ],
+     "m_light": [
+      12,
+      13
+     ],
+     "m_light_missed": [
+      11,
+      12
+     ],
+     "m_missed": [
+      13,
+      15
+     ],
+     "d_R": [
+      10,
+      10
+     ]
+    }
+   },
+   "runs_total": 1852,
+   "runs_along": {
+    "acharya_mrudula_039": {
+     "n": 76,
+     "px": 11978,
+     "boundary_px": 15518
+    },
+    "acharya_mrudula_079": {
+     "n": 131,
+     "px": 10469,
+     "boundary_px": 21649
+    },
+    "acharya_mrudula_094": {
+     "n": 31,
+     "px": 4076,
+     "boundary_px": 28253
+    },
+    "adke_neel_026": {
+     "n": 25,
+     "px": 3192,
+     "boundary_px": 11443
+    },
+    "adke_neel_074": {
+     "n": 132,
+     "px": 6608,
+     "boundary_px": 30039
+    },
+    "adke_neel_083": {
+     "n": 101,
+     "px": 5039,
+     "boundary_px": 21045
+    },
+    "amir_adnan_023": {
+     "n": 136,
+     "px": 14136,
+     "boundary_px": 32206
+    },
+    "amir_adnan_037": {
+     "n": 134,
+     "px": 8897,
+     "boundary_px": 21122
+    },
+    "baskar_akilan_004": {
+     "n": 130,
+     "px": 14471,
+     "boundary_px": 33620
+    },
+    "baskar_akilan_005": {
+     "n": 4,
+     "px": 750,
+     "boundary_px": 4269
+    },
+    "baskar_akilan_056": {
+     "n": 59,
+     "px": 9168,
+     "boundary_px": 13600
+    },
+    "baskar_akilan_072": {
+     "n": 79,
+     "px": 5474,
+     "boundary_px": 21697
+    },
+    "gade_surabhi_008": {
+     "n": 164,
+     "px": 18671,
+     "boundary_px": 27039
+    },
+    "gade_surabhi_013": {
+     "n": 118,
+     "px": 12232,
+     "boundary_px": 23106
+    },
+    "gade_surabhi_046": {
+     "n": 69,
+     "px": 4792,
+     "boundary_px": 17206
+    },
+    "visaria_keval_017": {
+     "n": 173,
+     "px": 13555,
+     "boundary_px": 34026
+    },
+    "visaria_keval_036": {
+     "n": 60,
+     "px": 3803,
+     "boundary_px": 26257
+    },
+    "visaria_keval_069": {
+     "n": 140,
+     "px": 9570,
+     "boundary_px": 19478
+    },
+    "visaria_keval_074": {
+     "n": 90,
+     "px": 11972,
+     "boundary_px": 38600
+    }
+   },
+   "label_info": {
+    "acharya_mrudula_039": {
+     "instances": 25,
+     "visible": 25,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "acharya_mrudula_079": {
+     "instances": 123,
+     "visible": 123,
+     "piece_instances": 2,
+     "piece_components": 2,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "acharya_mrudula_094": {
+     "instances": 103,
+     "visible": 103,
+     "piece_instances": 101,
+     "piece_components": 5,
+     "same_class_pairs": 4852,
+     "pairs_over_d": 2723,
+     "touching_same_class_pairs": 88,
+     "touching_pairs_over_d": 5,
+     "chained_touching_over_d": 1,
+     "chained_over_d_n": 2432
+    },
+    "adke_neel_026": {
+     "instances": 17,
+     "visible": 17,
+     "piece_instances": 16,
+     "piece_components": 11,
+     "same_class_pairs": 120,
+     "pairs_over_d": 114,
+     "touching_same_class_pairs": 7,
+     "touching_pairs_over_d": 7,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "adke_neel_074": {
+     "instances": 113,
+     "visible": 113,
+     "piece_instances": 111,
+     "piece_components": 18,
+     "same_class_pairs": 6105,
+     "pairs_over_d": 5696,
+     "touching_same_class_pairs": 216,
+     "touching_pairs_over_d": 180,
+     "chained_touching_over_d": 46,
+     "chained_over_d_n": 2360
+    },
+    "adke_neel_083": {
+     "instances": 48,
+     "visible": 48,
+     "piece_instances": 47,
+     "piece_components": 34,
+     "same_class_pairs": 345,
+     "pairs_over_d": 329,
+     "touching_same_class_pairs": 1,
+     "touching_pairs_over_d": 1,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 4
+    },
+    "amir_adnan_023": {
+     "instances": 65,
+     "visible": 65,
+     "piece_instances": 28,
+     "piece_components": 9,
+     "same_class_pairs": 378,
+     "pairs_over_d": 319,
+     "touching_same_class_pairs": 68,
+     "touching_pairs_over_d": 50,
+     "chained_touching_over_d": 1,
+     "chained_over_d_n": 17
+    },
+    "amir_adnan_037": {
+     "instances": 193,
+     "visible": 192,
+     "piece_instances": 15,
+     "piece_components": 2,
+     "same_class_pairs": 105,
+     "pairs_over_d": 78,
+     "touching_same_class_pairs": 2,
+     "touching_pairs_over_d": 1,
+     "chained_touching_over_d": 1,
+     "chained_over_d_n": 64
+    },
+    "baskar_akilan_004": {
+     "instances": 319,
+     "visible": 316,
+     "piece_instances": 298,
+     "piece_components": 15,
+     "same_class_pairs": 14814,
+     "pairs_over_d": 13186,
+     "touching_same_class_pairs": 307,
+     "touching_pairs_over_d": 218,
+     "chained_touching_over_d": 190,
+     "chained_over_d_n": 8820
+    },
+    "baskar_akilan_005": {
+     "instances": 3,
+     "visible": 3,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "baskar_akilan_056": {
+     "instances": 13,
+     "visible": 13,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "baskar_akilan_072": {
+     "instances": 114,
+     "visible": 113,
+     "piece_instances": 34,
+     "piece_components": 13,
+     "same_class_pairs": 308,
+     "pairs_over_d": 276,
+     "touching_same_class_pairs": 27,
+     "touching_pairs_over_d": 18,
+     "chained_touching_over_d": 12,
+     "chained_over_d_n": 58
+    },
+    "gade_surabhi_008": {
+     "instances": 221,
+     "visible": 218,
+     "piece_instances": 16,
+     "piece_components": 12,
+     "same_class_pairs": 49,
+     "pairs_over_d": 45,
+     "touching_same_class_pairs": 3,
+     "touching_pairs_over_d": 3,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 1
+    },
+    "gade_surabhi_013": {
+     "instances": 90,
+     "visible": 90,
+     "piece_instances": 1,
+     "piece_components": 1,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "gade_surabhi_046": {
+     "instances": 40,
+     "visible": 40,
+     "piece_instances": 5,
+     "piece_components": 5,
+     "same_class_pairs": 10,
+     "pairs_over_d": 10,
+     "touching_same_class_pairs": 2,
+     "touching_pairs_over_d": 2,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "visaria_keval_017": {
+     "instances": 120,
+     "visible": 120,
+     "piece_instances": 87,
+     "piece_components": 20,
+     "same_class_pairs": 1870,
+     "pairs_over_d": 1665,
+     "touching_same_class_pairs": 144,
+     "touching_pairs_over_d": 122,
+     "chained_touching_over_d": 54,
+     "chained_over_d_n": 640
+    },
+    "visaria_keval_036": {
+     "instances": 209,
+     "visible": 207,
+     "piece_instances": 195,
+     "piece_components": 35,
+     "same_class_pairs": 6243,
+     "pairs_over_d": 5674,
+     "touching_same_class_pairs": 204,
+     "touching_pairs_over_d": 138,
+     "chained_touching_over_d": 77,
+     "chained_over_d_n": 1794
+    },
+    "visaria_keval_069": {
+     "instances": 117,
+     "visible": 117,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "visaria_keval_074": {
+     "instances": 193,
+     "visible": 193,
+     "piece_instances": 186,
+     "piece_components": 44,
+     "same_class_pairs": 6229,
+     "pairs_over_d": 5879,
+     "touching_same_class_pairs": 119,
+     "touching_pairs_over_d": 80,
+     "chained_touching_over_d": 22,
+     "chained_over_d_n": 968
+    }
+   }
+  },
+  "piece_d0.1_t0.5": {
+   "GO": false,
+   "pooled": {
+    "shadow": {
+     "sep": 64,
+     "n": 466,
+     "share": 0.13733905579399142,
+     "ci": [
+      0.03163568037974684,
+      0.293540981359649
+     ]
+    },
+    "m_all": {
+     "sep": 219,
+     "n": 442,
+     "share": 0.49547511312217196,
+     "ci": [
+      0.3710666463785757,
+      0.6198051410990172
+     ]
+    },
+    "m_light": {
+     "sep": 150,
+     "n": 267,
+     "share": 0.5617977528089888,
+     "ci": [
+      0.4334468348144,
+      0.7003610887757229
+     ]
+    },
+    "m_light_missed": {
+     "sep": 120,
+     "n": 214,
+     "share": 0.5607476635514018,
+     "ci": [
+      0.4265813926135027,
+      0.7050739752607323
+     ]
+    },
+    "m_missed": {
+     "sep": 165,
+     "n": 296,
+     "share": 0.5574324324324325,
+     "ci": [
+      0.45743150160722484,
+      0.6738635619041375
+     ]
+    },
+    "d_R": {
+     "sep": 57,
+     "n": 209,
+     "share": 0.2727272727272727,
+     "ci": [
+      0.1658950117886367,
+      0.38726740696278505
+     ]
+    }
+   },
+   "per_image": {
+    "acharya_mrudula_039": {
+     "shadow": [
+      0,
+      33
+     ],
+     "m_all": [
+      20,
+      30
+     ],
+     "m_light": [
+      20,
+      29
+     ],
+     "m_light_missed": [
+      20,
+      29
+     ],
+     "m_missed": [
+      20,
+      29
+     ],
+     "d_R": [
+      1,
+      15
+     ]
+    },
+    "acharya_mrudula_079": {
+     "shadow": [
+      3,
+      49
+     ],
+     "m_all": [
+      14,
+      43
+     ],
+     "m_light": [
+      10,
+      31
+     ],
+     "m_light_missed": [
+      8,
+      22
+     ],
+     "m_missed": [
+      11,
+      31
+     ],
+     "d_R": [
+      4,
+      13
+     ]
+    },
+    "acharya_mrudula_094": {
+     "shadow": [
+      11,
+      24
+     ],
+     "d_R": [
+      4,
+      10
+     ],
+     "m_all": [
+      13,
+      13
+     ],
+     "m_missed": [
+      11,
+      11
+     ],
+     "m_light": [
+      7,
+      7
+     ],
+     "m_light_missed": [
+      5,
+      5
+     ]
+    },
+    "adke_neel_026": {
+     "shadow": [
+      35,
+      35
+     ],
+     "m_all": [
+      3,
+      6
+     ],
+     "d_R": [
+      9,
+      12
+     ],
+     "m_missed": [
+      0,
+      1
+     ],
+     "m_light": [
+      0,
+      2
+     ]
+    },
+    "adke_neel_074": {
+     "m_all": [
+      4,
+      7
+     ],
+     "m_light": [
+      3,
+      3
+     ],
+     "m_light_missed": [
+      3,
+      3
+     ],
+     "m_missed": [
+      4,
+      4
+     ],
+     "shadow": [
+      0,
+      9
+     ],
+     "d_R": [
+      8,
+      11
+     ]
+    },
+    "adke_neel_083": {
+     "shadow": [
+      0,
+      20
+     ],
+     "m_all": [
+      10,
+      10
+     ],
+     "m_light": [
+      10,
+      10
+     ],
+     "m_light_missed": [
+      8,
+      8
+     ],
+     "m_missed": [
+      8,
+      8
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "amir_adnan_023": {
+     "shadow": [
+      0,
+      34
+     ],
+     "m_all": [
+      15,
+      29
+     ],
+     "m_missed": [
+      7,
+      17
+     ],
+     "m_light": [
+      9,
+      21
+     ],
+     "m_light_missed": [
+      4,
+      13
+     ],
+     "d_R": [
+      1,
+      14
+     ]
+    },
+    "amir_adnan_037": {
+     "shadow": [
+      2,
+      22
+     ],
+     "m_all": [
+      16,
+      26
+     ],
+     "m_light": [
+      9,
+      11
+     ],
+     "m_light_missed": [
+      5,
+      7
+     ],
+     "m_missed": [
+      8,
+      12
+     ],
+     "d_R": [
+      1,
+      9
+     ]
+    },
+    "baskar_akilan_004": {
+     "shadow": [
+      1,
+      8
+     ],
+     "m_all": [
+      12,
+      14
+     ],
+     "m_light": [
+      11,
+      13
+     ],
+     "m_light_missed": [
+      8,
+      10
+     ],
+     "m_missed": [
+      8,
+      10
+     ],
+     "d_R": [
+      3,
+      11
+     ]
+    },
+    "baskar_akilan_005": {
+     "shadow": [
+      0,
+      28
+     ],
+     "m_all": [
+      0,
+      41
+     ],
+     "m_missed": [
+      0,
+      8
+     ],
+     "m_light": [
+      0,
+      4
+     ],
+     "m_light_missed": [
+      0,
+      4
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "baskar_akilan_056": {
+     "m_all": [
+      5,
+      9
+     ],
+     "m_light": [
+      5,
+      8
+     ],
+     "m_light_missed": [
+      5,
+      7
+     ],
+     "m_missed": [
+      5,
+      7
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "baskar_akilan_072": {
+     "shadow": [
+      0,
+      22
+     ],
+     "m_all": [
+      6,
+      14
+     ],
+     "m_light": [
+      6,
+      12
+     ],
+     "m_light_missed": [
+      3,
+      6
+     ],
+     "m_missed": [
+      3,
+      8
+     ],
+     "d_R": [
+      0,
+      9
+     ]
+    },
+    "gade_surabhi_008": {
+     "shadow": [
+      0,
+      29
+     ],
+     "m_all": [
+      15,
+      27
+     ],
+     "m_missed": [
+      15,
+      22
+     ],
+     "m_light": [
+      11,
+      19
+     ],
+     "m_light_missed": [
+      11,
+      15
+     ],
+     "d_R": [
+      6,
+      15
+     ]
+    },
+    "gade_surabhi_013": {
+     "shadow": [
+      0,
+      14
+     ],
+     "m_all": [
+      6,
+      17
+     ],
+     "m_light": [
+      5,
+      9
+     ],
+     "m_light_missed": [
+      4,
+      6
+     ],
+     "m_missed": [
+      4,
+      11
+     ],
+     "d_R": [
+      3,
+      12
+     ]
+    },
+    "gade_surabhi_046": {
+     "shadow": [
+      0,
+      15
+     ],
+     "m_all": [
+      0,
+      14
+     ],
+     "m_light": [
+      0,
+      7
+     ],
+     "m_light_missed": [
+      0,
+      7
+     ],
+     "m_missed": [
+      0,
+      9
+     ],
+     "d_R": [
+      0,
+      12
+     ]
+    },
+    "visaria_keval_017": {
+     "shadow": [
+      6,
+      44
+     ],
+     "m_all": [
+      14,
+      28
+     ],
+     "m_light": [
+      7,
+      13
+     ],
+     "m_light_missed": [
+      7,
+      13
+     ],
+     "m_missed": [
+      12,
+      23
+     ],
+     "d_R": [
+      4,
+      15
+     ]
+    },
+    "visaria_keval_036": {
+     "m_all": [
+      21,
+      29
+     ],
+     "m_light": [
+      18,
+      23
+     ],
+     "m_missed": [
+      15,
+      20
+     ],
+     "m_light_missed": [
+      12,
+      17
+     ],
+     "shadow": [
+      4,
+      35
+     ],
+     "d_R": [
+      5,
+      16
+     ]
+    },
+    "visaria_keval_069": {
+     "shadow": [
+      0,
+      39
+     ],
+     "m_all": [
+      27,
+      62
+     ],
+     "m_missed": [
+      21,
+      50
+     ],
+     "m_light": [
+      7,
+      32
+     ],
+     "m_light_missed": [
+      6,
+      30
+     ],
+     "d_R": [
+      0,
+      7
+     ]
+    },
+    "visaria_keval_074": {
+     "shadow": [
+      2,
+      6
+     ],
+     "m_all": [
+      18,
+      23
+     ],
+     "m_light": [
+      12,
+      13
+     ],
+     "m_light_missed": [
+      11,
+      12
+     ],
+     "m_missed": [
+      13,
+      15
+     ],
+     "d_R": [
+      8,
+      10
+     ]
+    }
+   },
+   "runs_total": 1400,
+   "runs_along": {
+    "acharya_mrudula_039": {
+     "n": 38,
+     "px": 4518,
+     "boundary_px": 5807
+    },
+    "acharya_mrudula_079": {
+     "n": 94,
+     "px": 7096,
+     "boundary_px": 14988
+    },
+    "acharya_mrudula_094": {
+     "n": 30,
+     "px": 3589,
+     "boundary_px": 24238
+    },
+    "adke_neel_026": {
+     "n": 25,
+     "px": 2965,
+     "boundary_px": 11229
+    },
+    "adke_neel_074": {
+     "n": 120,
+     "px": 5867,
+     "boundary_px": 28890
+    },
+    "adke_neel_083": {
+     "n": 93,
+     "px": 4314,
+     "boundary_px": 16827
+    },
+    "amir_adnan_023": {
+     "n": 87,
+     "px": 8757,
+     "boundary_px": 17080
+    },
+    "amir_adnan_037": {
+     "n": 94,
+     "px": 6815,
+     "boundary_px": 17321
+    },
+    "baskar_akilan_004": {
+     "n": 104,
+     "px": 9991,
+     "boundary_px": 21163
+    },
+    "baskar_akilan_005": {
+     "n": 0,
+     "px": 0,
+     "boundary_px": 0
+    },
+    "baskar_akilan_056": {
+     "n": 19,
+     "px": 4206,
+     "boundary_px": 6774
+    },
+    "baskar_akilan_072": {
+     "n": 31,
+     "px": 1859,
+     "boundary_px": 6898
+    },
+    "gade_surabhi_008": {
+     "n": 151,
+     "px": 13819,
+     "boundary_px": 19856
+    },
+    "gade_surabhi_013": {
+     "n": 111,
+     "px": 10602,
+     "boundary_px": 20361
+    },
+    "gade_surabhi_046": {
+     "n": 68,
+     "px": 4381,
+     "boundary_px": 13882
+    },
+    "visaria_keval_017": {
+     "n": 105,
+     "px": 7603,
+     "boundary_px": 19665
+    },
+    "visaria_keval_036": {
+     "n": 47,
+     "px": 2672,
+     "boundary_px": 22343
+    },
+    "visaria_keval_069": {
+     "n": 130,
+     "px": 8355,
+     "boundary_px": 17210
+    },
+    "visaria_keval_074": {
+     "n": 53,
+     "px": 7821,
+     "boundary_px": 30812
+    }
+   },
+   "label_info": {
+    "acharya_mrudula_039": {
+     "instances": 12,
+     "visible": 12,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "acharya_mrudula_079": {
+     "instances": 55,
+     "visible": 55,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "acharya_mrudula_094": {
+     "instances": 72,
+     "visible": 72,
+     "piece_instances": 70,
+     "piece_components": 1,
+     "same_class_pairs": 2415,
+     "pairs_over_d": 1125,
+     "touching_same_class_pairs": 29,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 1125
+    },
+    "adke_neel_026": {
+     "instances": 14,
+     "visible": 14,
+     "piece_instances": 13,
+     "piece_components": 9,
+     "same_class_pairs": 78,
+     "pairs_over_d": 73,
+     "touching_same_class_pairs": 4,
+     "touching_pairs_over_d": 4,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "adke_neel_074": {
+     "instances": 83,
+     "visible": 83,
+     "piece_instances": 81,
+     "piece_components": 10,
+     "same_class_pairs": 3240,
+     "pairs_over_d": 2983,
+     "touching_same_class_pairs": 138,
+     "touching_pairs_over_d": 115,
+     "chained_touching_over_d": 26,
+     "chained_over_d_n": 1312
+    },
+    "adke_neel_083": {
+     "instances": 46,
+     "visible": 46,
+     "piece_instances": 45,
+     "piece_components": 32,
+     "same_class_pairs": 318,
+     "pairs_over_d": 302,
+     "touching_same_class_pairs": 2,
+     "touching_pairs_over_d": 2,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 4
+    },
+    "amir_adnan_023": {
+     "instances": 21,
+     "visible": 21,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "amir_adnan_037": {
+     "instances": 118,
+     "visible": 118,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "baskar_akilan_004": {
+     "instances": 180,
+     "visible": 180,
+     "piece_instances": 171,
+     "piece_components": 21,
+     "same_class_pairs": 4984,
+     "pairs_over_d": 4456,
+     "touching_same_class_pairs": 93,
+     "touching_pairs_over_d": 66,
+     "chained_touching_over_d": 41,
+     "chained_over_d_n": 1948
+    },
+    "baskar_akilan_005": {
+     "instances": 0,
+     "visible": 0,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "baskar_akilan_056": {
+     "instances": 5,
+     "visible": 5,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "baskar_akilan_072": {
+     "instances": 28,
+     "visible": 28,
+     "piece_instances": 1,
+     "piece_components": 1,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "gade_surabhi_008": {
+     "instances": 97,
+     "visible": 97,
+     "piece_instances": 9,
+     "piece_components": 8,
+     "same_class_pairs": 22,
+     "pairs_over_d": 21,
+     "touching_same_class_pairs": 3,
+     "touching_pairs_over_d": 3,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "gade_surabhi_013": {
+     "instances": 57,
+     "visible": 57,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "gade_surabhi_046": {
+     "instances": 17,
+     "visible": 17,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "visaria_keval_017": {
+     "instances": 32,
+     "visible": 32,
+     "piece_instances": 17,
+     "piece_components": 10,
+     "same_class_pairs": 76,
+     "pairs_over_d": 67,
+     "touching_same_class_pairs": 13,
+     "touching_pairs_over_d": 13,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 5
+    },
+    "visaria_keval_036": {
+     "instances": 139,
+     "visible": 138,
+     "piece_instances": 131,
+     "piece_components": 34,
+     "same_class_pairs": 2797,
+     "pairs_over_d": 2556,
+     "touching_same_class_pairs": 87,
+     "touching_pairs_over_d": 65,
+     "chained_touching_over_d": 31,
+     "chained_over_d_n": 427
+    },
+    "visaria_keval_069": {
+     "instances": 93,
+     "visible": 93,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "visaria_keval_074": {
+     "instances": 112,
+     "visible": 112,
+     "piece_instances": 108,
+     "piece_components": 39,
+     "same_class_pairs": 2233,
+     "pairs_over_d": 2101,
+     "touching_same_class_pairs": 38,
+     "touching_pairs_over_d": 29,
+     "chained_touching_over_d": 2,
+     "chained_over_d_n": 181
+    }
+   }
+  },
+  "piece_d0.2_t0.3": {
+   "GO": false,
+   "pooled": {
+    "shadow": {
+     "sep": 78,
+     "n": 466,
+     "share": 0.16738197424892703,
+     "ci": [
+      0.04760882893930104,
+      0.3270055845122859
+     ]
+    },
+    "m_all": {
+     "sep": 251,
+     "n": 442,
+     "share": 0.5678733031674208,
+     "ci": [
+      0.42998027613412226,
+      0.6995351365322628
+     ]
+    },
+    "m_light": {
+     "sep": 169,
+     "n": 267,
+     "share": 0.6329588014981273,
+     "ci": [
+      0.5084008691566831,
+      0.7570879358891055
+     ]
+    },
+    "m_light_missed": {
+     "sep": 132,
+     "n": 214,
+     "share": 0.616822429906542,
+     "ci": [
+      0.47801091837633175,
+      0.7600045248868779
+     ]
+    },
+    "m_missed": {
+     "sep": 183,
+     "n": 296,
+     "share": 0.6182432432432432,
+     "ci": [
+      0.517918676172503,
+      0.7269492337164749
+     ]
+    },
+    "d_R": {
+     "sep": 69,
+     "n": 209,
+     "share": 0.33014354066985646,
+     "ci": [
+      0.22679439797704726,
+      0.45136711774276733
+     ]
+    }
+   },
+   "per_image": {
+    "acharya_mrudula_039": {
+     "shadow": [
+      0,
+      33
+     ],
+     "m_all": [
+      20,
+      30
+     ],
+     "m_light": [
+      20,
+      29
+     ],
+     "m_light_missed": [
+      20,
+      29
+     ],
+     "m_missed": [
+      20,
+      29
+     ],
+     "d_R": [
+      3,
+      15
+     ]
+    },
+    "acharya_mrudula_079": {
+     "shadow": [
+      3,
+      49
+     ],
+     "m_all": [
+      26,
+      43
+     ],
+     "m_light": [
+      19,
+      31
+     ],
+     "m_light_missed": [
+      13,
+      22
+     ],
+     "m_missed": [
+      19,
+      31
+     ],
+     "d_R": [
+      5,
+      13
+     ]
+    },
+    "acharya_mrudula_094": {
+     "shadow": [
+      11,
+      24
+     ],
+     "d_R": [
+      5,
+      10
+     ],
+     "m_all": [
+      13,
+      13
+     ],
+     "m_missed": [
+      11,
+      11
+     ],
+     "m_light": [
+      7,
+      7
+     ],
+     "m_light_missed": [
+      5,
+      5
+     ]
+    },
+    "adke_neel_026": {
+     "shadow": [
+      35,
+      35
+     ],
+     "m_all": [
+      3,
+      6
+     ],
+     "d_R": [
+      8,
+      12
+     ],
+     "m_missed": [
+      0,
+      1
+     ],
+     "m_light": [
+      0,
+      2
+     ]
+    },
+    "adke_neel_074": {
+     "m_all": [
+      4,
+      7
+     ],
+     "m_light": [
+      3,
+      3
+     ],
+     "m_light_missed": [
+      3,
+      3
+     ],
+     "m_missed": [
+      4,
+      4
+     ],
+     "shadow": [
+      0,
+      9
+     ],
+     "d_R": [
+      8,
+      11
+     ]
+    },
+    "adke_neel_083": {
+     "shadow": [
+      0,
+      20
+     ],
+     "m_all": [
+      10,
+      10
+     ],
+     "m_light": [
+      10,
+      10
+     ],
+     "m_light_missed": [
+      8,
+      8
+     ],
+     "m_missed": [
+      8,
+      8
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "amir_adnan_023": {
+     "shadow": [
+      0,
+      34
+     ],
+     "m_all": [
+      15,
+      29
+     ],
+     "m_missed": [
+      7,
+      17
+     ],
+     "m_light": [
+      9,
+      21
+     ],
+     "m_light_missed": [
+      4,
+      13
+     ],
+     "d_R": [
+      3,
+      14
+     ]
+    },
+    "amir_adnan_037": {
+     "shadow": [
+      2,
+      22
+     ],
+     "m_all": [
+      17,
+      26
+     ],
+     "m_light": [
+      8,
+      11
+     ],
+     "m_light_missed": [
+      4,
+      7
+     ],
+     "m_missed": [
+      7,
+      12
+     ],
+     "d_R": [
+      1,
+      9
+     ]
+    },
+    "baskar_akilan_004": {
+     "shadow": [
+      3,
+      8
+     ],
+     "m_all": [
+      12,
+      14
+     ],
+     "m_light": [
+      11,
+      13
+     ],
+     "m_light_missed": [
+      8,
+      10
+     ],
+     "m_missed": [
+      8,
+      10
+     ],
+     "d_R": [
+      5,
+      11
+     ]
+    },
+    "baskar_akilan_005": {
+     "shadow": [
+      0,
+      28
+     ],
+     "m_all": [
+      0,
+      41
+     ],
+     "m_missed": [
+      0,
+      8
+     ],
+     "m_light": [
+      0,
+      4
+     ],
+     "m_light_missed": [
+      0,
+      4
+     ],
+     "d_R": [
+      1,
+      6
+     ]
+    },
+    "baskar_akilan_056": {
+     "m_all": [
+      7,
+      9
+     ],
+     "m_light": [
+      6,
+      8
+     ],
+     "m_light_missed": [
+      6,
+      7
+     ],
+     "m_missed": [
+      6,
+      7
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "baskar_akilan_072": {
+     "shadow": [
+      0,
+      22
+     ],
+     "m_all": [
+      13,
+      14
+     ],
+     "m_light": [
+      12,
+      12
+     ],
+     "m_light_missed": [
+      6,
+      6
+     ],
+     "m_missed": [
+      7,
+      8
+     ],
+     "d_R": [
+      2,
+      9
+     ]
+    },
+    "gade_surabhi_008": {
+     "shadow": [
+      0,
+      29
+     ],
+     "m_all": [
+      18,
+      27
+     ],
+     "m_missed": [
+      17,
+      22
+     ],
+     "m_light": [
+      12,
+      19
+     ],
+     "m_light_missed": [
+      12,
+      15
+     ],
+     "d_R": [
+      4,
+      15
+     ]
+    },
+    "gade_surabhi_013": {
+     "shadow": [
+      0,
+      14
+     ],
+     "m_all": [
+      6,
+      17
+     ],
+     "m_light": [
+      5,
+      9
+     ],
+     "m_light_missed": [
+      4,
+      6
+     ],
+     "m_missed": [
+      4,
+      11
+     ],
+     "d_R": [
+      7,
+      12
+     ]
+    },
+    "gade_surabhi_046": {
+     "shadow": [
+      0,
+      15
+     ],
+     "m_all": [
+      0,
+      14
+     ],
+     "m_light": [
+      0,
+      7
+     ],
+     "m_light_missed": [
+      0,
+      7
+     ],
+     "m_missed": [
+      0,
+      9
+     ],
+     "d_R": [
+      1,
+      12
+     ]
+    },
+    "visaria_keval_017": {
+     "shadow": [
+      6,
+      44
+     ],
+     "m_all": [
+      20,
+      28
+     ],
+     "m_light": [
+      10,
+      13
+     ],
+     "m_light_missed": [
+      10,
+      13
+     ],
+     "m_missed": [
+      16,
+      23
+     ],
+     "d_R": [
+      1,
+      15
+     ]
+    },
+    "visaria_keval_036": {
+     "m_all": [
+      22,
+      29
+     ],
+     "m_light": [
+      18,
+      23
+     ],
+     "m_missed": [
+      15,
+      20
+     ],
+     "m_light_missed": [
+      12,
+      17
+     ],
+     "shadow": [
+      16,
+      35
+     ],
+     "d_R": [
+      5,
+      16
+     ]
+    },
+    "visaria_keval_069": {
+     "shadow": [
+      0,
+      39
+     ],
+     "m_all": [
+      27,
+      62
+     ],
+     "m_missed": [
+      21,
+      50
+     ],
+     "m_light": [
+      7,
+      32
+     ],
+     "m_light_missed": [
+      6,
+      30
+     ],
+     "d_R": [
+      0,
+      7
+     ]
+    },
+    "visaria_keval_074": {
+     "shadow": [
+      2,
+      6
+     ],
+     "m_all": [
+      18,
+      23
+     ],
+     "m_light": [
+      12,
+      13
+     ],
+     "m_light_missed": [
+      11,
+      12
+     ],
+     "m_missed": [
+      13,
+      15
+     ],
+     "d_R": [
+      10,
+      10
+     ]
+    }
+   },
+   "runs_total": 1759,
+   "runs_along": {
+    "acharya_mrudula_039": {
+     "n": 76,
+     "px": 11978,
+     "boundary_px": 15518
+    },
+    "acharya_mrudula_079": {
+     "n": 131,
+     "px": 10469,
+     "boundary_px": 21649
+    },
+    "acharya_mrudula_094": {
+     "n": 31,
+     "px": 4076,
+     "boundary_px": 28253
+    },
+    "adke_neel_026": {
+     "n": 25,
+     "px": 3192,
+     "boundary_px": 11443
+    },
+    "adke_neel_074": {
+     "n": 59,
+     "px": 3255,
+     "boundary_px": 8773
+    },
+    "adke_neel_083": {
+     "n": 101,
+     "px": 5039,
+     "boundary_px": 21045
+    },
+    "amir_adnan_023": {
+     "n": 130,
+     "px": 12884,
+     "boundary_px": 28975
+    },
+    "amir_adnan_037": {
+     "n": 134,
+     "px": 8897,
+     "boundary_px": 21122
+    },
+    "baskar_akilan_004": {
+     "n": 130,
+     "px": 14458,
+     "boundary_px": 33599
+    },
+    "baskar_akilan_005": {
+     "n": 4,
+     "px": 750,
+     "boundary_px": 4269
+    },
+    "baskar_akilan_056": {
+     "n": 59,
+     "px": 9168,
+     "boundary_px": 13600
+    },
+    "baskar_akilan_072": {
+     "n": 78,
+     "px": 5413,
+     "boundary_px": 21455
+    },
+    "gade_surabhi_008": {
+     "n": 164,
+     "px": 18671,
+     "boundary_px": 27039
+    },
+    "gade_surabhi_013": {
+     "n": 118,
+     "px": 12232,
+     "boundary_px": 23106
+    },
+    "gade_surabhi_046": {
+     "n": 69,
+     "px": 4792,
+     "boundary_px": 17206
+    },
+    "visaria_keval_017": {
+     "n": 159,
+     "px": 12856,
+     "boundary_px": 32511
+    },
+    "visaria_keval_036": {
+     "n": 60,
+     "px": 3798,
+     "boundary_px": 26195
+    },
+    "visaria_keval_069": {
+     "n": 140,
+     "px": 9570,
+     "boundary_px": 19478
+    },
+    "visaria_keval_074": {
+     "n": 91,
+     "px": 11844,
+     "boundary_px": 38354
+    }
+   },
+   "label_info": {
+    "acharya_mrudula_039": {
+     "instances": 25,
+     "visible": 25,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "acharya_mrudula_079": {
+     "instances": 123,
+     "visible": 123,
+     "piece_instances": 2,
+     "piece_components": 2,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "acharya_mrudula_094": {
+     "instances": 103,
+     "visible": 103,
+     "piece_instances": 101,
+     "piece_components": 5,
+     "same_class_pairs": 4852,
+     "pairs_over_d": 1228,
+     "touching_same_class_pairs": 88,
+     "touching_pairs_over_d": 4,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 937
+    },
+    "adke_neel_026": {
+     "instances": 17,
+     "visible": 17,
+     "piece_instances": 16,
+     "piece_components": 7,
+     "same_class_pairs": 120,
+     "pairs_over_d": 104,
+     "touching_same_class_pairs": 7,
+     "touching_pairs_over_d": 7,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 1
+    },
+    "adke_neel_074": {
+     "instances": 113,
+     "visible": 113,
+     "piece_instances": 111,
+     "piece_components": 4,
+     "same_class_pairs": 6105,
+     "pairs_over_d": 5086,
+     "touching_same_class_pairs": 216,
+     "touching_pairs_over_d": 129,
+     "chained_touching_over_d": 128,
+     "chained_over_d_n": 4653
+    },
+    "adke_neel_083": {
+     "instances": 48,
+     "visible": 48,
+     "piece_instances": 47,
+     "piece_components": 24,
+     "same_class_pairs": 345,
+     "pairs_over_d": 312,
+     "touching_same_class_pairs": 1,
+     "touching_pairs_over_d": 1,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 22
+    },
+    "amir_adnan_023": {
+     "instances": 65,
+     "visible": 65,
+     "piece_instances": 28,
+     "piece_components": 3,
+     "same_class_pairs": 378,
+     "pairs_over_d": 271,
+     "touching_same_class_pairs": 68,
+     "touching_pairs_over_d": 41,
+     "chained_touching_over_d": 14,
+     "chained_over_d_n": 54
+    },
+    "amir_adnan_037": {
+     "instances": 193,
+     "visible": 192,
+     "piece_instances": 15,
+     "piece_components": 2,
+     "same_class_pairs": 105,
+     "pairs_over_d": 57,
+     "touching_same_class_pairs": 2,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 43
+    },
+    "baskar_akilan_004": {
+     "instances": 319,
+     "visible": 316,
+     "piece_instances": 298,
+     "piece_components": 9,
+     "same_class_pairs": 14814,
+     "pairs_over_d": 11365,
+     "touching_same_class_pairs": 307,
+     "touching_pairs_over_d": 146,
+     "chained_touching_over_d": 131,
+     "chained_over_d_n": 8136
+    },
+    "baskar_akilan_005": {
+     "instances": 3,
+     "visible": 3,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "baskar_akilan_056": {
+     "instances": 13,
+     "visible": 13,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "baskar_akilan_072": {
+     "instances": 114,
+     "visible": 113,
+     "piece_instances": 34,
+     "piece_components": 9,
+     "same_class_pairs": 308,
+     "pairs_over_d": 229,
+     "touching_same_class_pairs": 27,
+     "touching_pairs_over_d": 9,
+     "chained_touching_over_d": 8,
+     "chained_over_d_n": 49
+    },
+    "gade_surabhi_008": {
+     "instances": 221,
+     "visible": 218,
+     "piece_instances": 16,
+     "piece_components": 10,
+     "same_class_pairs": 49,
+     "pairs_over_d": 42,
+     "touching_same_class_pairs": 3,
+     "touching_pairs_over_d": 3,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "gade_surabhi_013": {
+     "instances": 90,
+     "visible": 90,
+     "piece_instances": 1,
+     "piece_components": 1,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "gade_surabhi_046": {
+     "instances": 40,
+     "visible": 40,
+     "piece_instances": 5,
+     "piece_components": 3,
+     "same_class_pairs": 10,
+     "pairs_over_d": 8,
+     "touching_same_class_pairs": 2,
+     "touching_pairs_over_d": 2,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "visaria_keval_017": {
+     "instances": 120,
+     "visible": 120,
+     "piece_instances": 87,
+     "piece_components": 8,
+     "same_class_pairs": 1870,
+     "pairs_over_d": 1281,
+     "touching_same_class_pairs": 144,
+     "touching_pairs_over_d": 93,
+     "chained_touching_over_d": 63,
+     "chained_over_d_n": 903
+    },
+    "visaria_keval_036": {
+     "instances": 209,
+     "visible": 207,
+     "piece_instances": 195,
+     "piece_components": 14,
+     "same_class_pairs": 6243,
+     "pairs_over_d": 5010,
+     "touching_same_class_pairs": 204,
+     "touching_pairs_over_d": 92,
+     "chained_touching_over_d": 46,
+     "chained_over_d_n": 1650
+    },
+    "visaria_keval_069": {
+     "instances": 117,
+     "visible": 117,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "visaria_keval_074": {
+     "instances": 193,
+     "visible": 193,
+     "piece_instances": 186,
+     "piece_components": 15,
+     "same_class_pairs": 6229,
+     "pairs_over_d": 5376,
+     "touching_same_class_pairs": 119,
+     "touching_pairs_over_d": 57,
+     "chained_touching_over_d": 20,
+     "chained_over_d_n": 2930
+    }
+   }
+  },
+  "piece_d0.2_t0.5": {
+   "GO": false,
+   "pooled": {
+    "shadow": {
+     "sep": 64,
+     "n": 466,
+     "share": 0.13733905579399142,
+     "ci": [
+      0.03163568037974684,
+      0.293540981359649
+     ]
+    },
+    "m_all": {
+     "sep": 217,
+     "n": 442,
+     "share": 0.49095022624434387,
+     "ci": [
+      0.36737721821931413,
+      0.6170987524345949
+     ]
+    },
+    "m_light": {
+     "sep": 150,
+     "n": 267,
+     "share": 0.5617977528089888,
+     "ci": [
+      0.4334468348144,
+      0.7003610887757229
+     ]
+    },
+    "m_light_missed": {
+     "sep": 120,
+     "n": 214,
+     "share": 0.5607476635514018,
+     "ci": [
+      0.4265813926135027,
+      0.7050739752607323
+     ]
+    },
+    "m_missed": {
+     "sep": 163,
+     "n": 296,
+     "share": 0.5506756756756757,
+     "ci": [
+      0.4495698443311751,
+      0.6691288363171355
+     ]
+    },
+    "d_R": {
+     "sep": 55,
+     "n": 209,
+     "share": 0.2631578947368421,
+     "ci": [
+      0.16110385010016123,
+      0.37340362007837274
+     ]
+    }
+   },
+   "per_image": {
+    "acharya_mrudula_039": {
+     "shadow": [
+      0,
+      33
+     ],
+     "m_all": [
+      20,
+      30
+     ],
+     "m_light": [
+      20,
+      29
+     ],
+     "m_light_missed": [
+      20,
+      29
+     ],
+     "m_missed": [
+      20,
+      29
+     ],
+     "d_R": [
+      1,
+      15
+     ]
+    },
+    "acharya_mrudula_079": {
+     "shadow": [
+      3,
+      49
+     ],
+     "m_all": [
+      14,
+      43
+     ],
+     "m_light": [
+      10,
+      31
+     ],
+     "m_light_missed": [
+      8,
+      22
+     ],
+     "m_missed": [
+      11,
+      31
+     ],
+     "d_R": [
+      4,
+      13
+     ]
+    },
+    "acharya_mrudula_094": {
+     "shadow": [
+      11,
+      24
+     ],
+     "d_R": [
+      4,
+      10
+     ],
+     "m_all": [
+      13,
+      13
+     ],
+     "m_missed": [
+      11,
+      11
+     ],
+     "m_light": [
+      7,
+      7
+     ],
+     "m_light_missed": [
+      5,
+      5
+     ]
+    },
+    "adke_neel_026": {
+     "shadow": [
+      35,
+      35
+     ],
+     "m_all": [
+      3,
+      6
+     ],
+     "d_R": [
+      8,
+      12
+     ],
+     "m_missed": [
+      0,
+      1
+     ],
+     "m_light": [
+      0,
+      2
+     ]
+    },
+    "adke_neel_074": {
+     "m_all": [
+      4,
+      7
+     ],
+     "m_light": [
+      3,
+      3
+     ],
+     "m_light_missed": [
+      3,
+      3
+     ],
+     "m_missed": [
+      4,
+      4
+     ],
+     "shadow": [
+      0,
+      9
+     ],
+     "d_R": [
+      8,
+      11
+     ]
+    },
+    "adke_neel_083": {
+     "shadow": [
+      0,
+      20
+     ],
+     "m_all": [
+      10,
+      10
+     ],
+     "m_light": [
+      10,
+      10
+     ],
+     "m_light_missed": [
+      8,
+      8
+     ],
+     "m_missed": [
+      8,
+      8
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "amir_adnan_023": {
+     "shadow": [
+      0,
+      34
+     ],
+     "m_all": [
+      15,
+      29
+     ],
+     "m_missed": [
+      7,
+      17
+     ],
+     "m_light": [
+      9,
+      21
+     ],
+     "m_light_missed": [
+      4,
+      13
+     ],
+     "d_R": [
+      1,
+      14
+     ]
+    },
+    "amir_adnan_037": {
+     "shadow": [
+      2,
+      22
+     ],
+     "m_all": [
+      16,
+      26
+     ],
+     "m_light": [
+      9,
+      11
+     ],
+     "m_light_missed": [
+      5,
+      7
+     ],
+     "m_missed": [
+      8,
+      12
+     ],
+     "d_R": [
+      1,
+      9
+     ]
+    },
+    "baskar_akilan_004": {
+     "shadow": [
+      1,
+      8
+     ],
+     "m_all": [
+      12,
+      14
+     ],
+     "m_light": [
+      11,
+      13
+     ],
+     "m_light_missed": [
+      8,
+      10
+     ],
+     "m_missed": [
+      8,
+      10
+     ],
+     "d_R": [
+      3,
+      11
+     ]
+    },
+    "baskar_akilan_005": {
+     "shadow": [
+      0,
+      28
+     ],
+     "m_all": [
+      0,
+      41
+     ],
+     "m_missed": [
+      0,
+      8
+     ],
+     "m_light": [
+      0,
+      4
+     ],
+     "m_light_missed": [
+      0,
+      4
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "baskar_akilan_056": {
+     "m_all": [
+      5,
+      9
+     ],
+     "m_light": [
+      5,
+      8
+     ],
+     "m_light_missed": [
+      5,
+      7
+     ],
+     "m_missed": [
+      5,
+      7
+     ],
+     "d_R": [
+      0,
+      6
+     ]
+    },
+    "baskar_akilan_072": {
+     "shadow": [
+      0,
+      22
+     ],
+     "m_all": [
+      6,
+      14
+     ],
+     "m_light": [
+      6,
+      12
+     ],
+     "m_light_missed": [
+      3,
+      6
+     ],
+     "m_missed": [
+      3,
+      8
+     ],
+     "d_R": [
+      0,
+      9
+     ]
+    },
+    "gade_surabhi_008": {
+     "shadow": [
+      0,
+      29
+     ],
+     "m_all": [
+      15,
+      27
+     ],
+     "m_missed": [
+      15,
+      22
+     ],
+     "m_light": [
+      11,
+      19
+     ],
+     "m_light_missed": [
+      11,
+      15
+     ],
+     "d_R": [
+      5,
+      15
+     ]
+    },
+    "gade_surabhi_013": {
+     "shadow": [
+      0,
+      14
+     ],
+     "m_all": [
+      6,
+      17
+     ],
+     "m_light": [
+      5,
+      9
+     ],
+     "m_light_missed": [
+      4,
+      6
+     ],
+     "m_missed": [
+      4,
+      11
+     ],
+     "d_R": [
+      3,
+      12
+     ]
+    },
+    "gade_surabhi_046": {
+     "shadow": [
+      0,
+      15
+     ],
+     "m_all": [
+      0,
+      14
+     ],
+     "m_light": [
+      0,
+      7
+     ],
+     "m_light_missed": [
+      0,
+      7
+     ],
+     "m_missed": [
+      0,
+      9
+     ],
+     "d_R": [
+      0,
+      12
+     ]
+    },
+    "visaria_keval_017": {
+     "shadow": [
+      6,
+      44
+     ],
+     "m_all": [
+      12,
+      28
+     ],
+     "m_light": [
+      7,
+      13
+     ],
+     "m_light_missed": [
+      7,
+      13
+     ],
+     "m_missed": [
+      10,
+      23
+     ],
+     "d_R": [
+      4,
+      15
+     ]
+    },
+    "visaria_keval_036": {
+     "m_all": [
+      21,
+      29
+     ],
+     "m_light": [
+      18,
+      23
+     ],
+     "m_missed": [
+      15,
+      20
+     ],
+     "m_light_missed": [
+      12,
+      17
+     ],
+     "shadow": [
+      4,
+      35
+     ],
+     "d_R": [
+      5,
+      16
+     ]
+    },
+    "visaria_keval_069": {
+     "shadow": [
+      0,
+      39
+     ],
+     "m_all": [
+      27,
+      62
+     ],
+     "m_missed": [
+      21,
+      50
+     ],
+     "m_light": [
+      7,
+      32
+     ],
+     "m_light_missed": [
+      6,
+      30
+     ],
+     "d_R": [
+      0,
+      7
+     ]
+    },
+    "visaria_keval_074": {
+     "shadow": [
+      2,
+      6
+     ],
+     "m_all": [
+      18,
+      23
+     ],
+     "m_light": [
+      12,
+      13
+     ],
+     "m_light_missed": [
+      11,
+      12
+     ],
+     "m_missed": [
+      13,
+      15
+     ],
+     "d_R": [
+      8,
+      10
+     ]
+    }
+   },
+   "runs_total": 1332,
+   "runs_along": {
+    "acharya_mrudula_039": {
+     "n": 38,
+     "px": 4518,
+     "boundary_px": 5807
+    },
+    "acharya_mrudula_079": {
+     "n": 94,
+     "px": 7096,
+     "boundary_px": 14988
+    },
+    "acharya_mrudula_094": {
+     "n": 30,
+     "px": 3589,
+     "boundary_px": 24238
+    },
+    "adke_neel_026": {
+     "n": 25,
+     "px": 2965,
+     "boundary_px": 11229
+    },
+    "adke_neel_074": {
+     "n": 58,
+     "px": 3142,
+     "boundary_px": 12296
+    },
+    "adke_neel_083": {
+     "n": 93,
+     "px": 4314,
+     "boundary_px": 16827
+    },
+    "amir_adnan_023": {
+     "n": 87,
+     "px": 8757,
+     "boundary_px": 17080
+    },
+    "amir_adnan_037": {
+     "n": 94,
+     "px": 6815,
+     "boundary_px": 17321
+    },
+    "baskar_akilan_004": {
+     "n": 104,
+     "px": 9983,
+     "boundary_px": 21117
+    },
+    "baskar_akilan_005": {
+     "n": 0,
+     "px": 0,
+     "boundary_px": 0
+    },
+    "baskar_akilan_056": {
+     "n": 19,
+     "px": 4206,
+     "boundary_px": 6774
+    },
+    "baskar_akilan_072": {
+     "n": 31,
+     "px": 1859,
+     "boundary_px": 6898
+    },
+    "gade_surabhi_008": {
+     "n": 151,
+     "px": 13819,
+     "boundary_px": 19856
+    },
+    "gade_surabhi_013": {
+     "n": 111,
+     "px": 10602,
+     "boundary_px": 20361
+    },
+    "gade_surabhi_046": {
+     "n": 68,
+     "px": 4381,
+     "boundary_px": 13882
+    },
+    "visaria_keval_017": {
+     "n": 99,
+     "px": 7226,
+     "boundary_px": 18317
+    },
+    "visaria_keval_036": {
+     "n": 47,
+     "px": 2668,
+     "boundary_px": 22290
+    },
+    "visaria_keval_069": {
+     "n": 130,
+     "px": 8355,
+     "boundary_px": 17210
+    },
+    "visaria_keval_074": {
+     "n": 53,
+     "px": 7805,
+     "boundary_px": 30614
+    }
+   },
+   "label_info": {
+    "acharya_mrudula_039": {
+     "instances": 12,
+     "visible": 12,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "acharya_mrudula_079": {
+     "instances": 55,
+     "visible": 55,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "acharya_mrudula_094": {
+     "instances": 72,
+     "visible": 72,
+     "piece_instances": 70,
+     "piece_components": 1,
+     "same_class_pairs": 2415,
+     "pairs_over_d": 343,
+     "touching_same_class_pairs": 29,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 343
+    },
+    "adke_neel_026": {
+     "instances": 14,
+     "visible": 14,
+     "piece_instances": 13,
+     "piece_components": 5,
+     "same_class_pairs": 78,
+     "pairs_over_d": 63,
+     "touching_same_class_pairs": 4,
+     "touching_pairs_over_d": 4,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 1
+    },
+    "adke_neel_074": {
+     "instances": 83,
+     "visible": 83,
+     "piece_instances": 81,
+     "piece_components": 3,
+     "same_class_pairs": 3240,
+     "pairs_over_d": 2632,
+     "touching_same_class_pairs": 138,
+     "touching_pairs_over_d": 89,
+     "chained_touching_over_d": 70,
+     "chained_over_d_n": 1577
+    },
+    "adke_neel_083": {
+     "instances": 46,
+     "visible": 46,
+     "piece_instances": 45,
+     "piece_components": 22,
+     "same_class_pairs": 318,
+     "pairs_over_d": 285,
+     "touching_same_class_pairs": 2,
+     "touching_pairs_over_d": 2,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 22
+    },
+    "amir_adnan_023": {
+     "instances": 21,
+     "visible": 21,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "amir_adnan_037": {
+     "instances": 118,
+     "visible": 118,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "baskar_akilan_004": {
+     "instances": 180,
+     "visible": 180,
+     "piece_instances": 171,
+     "piece_components": 9,
+     "same_class_pairs": 4984,
+     "pairs_over_d": 3839,
+     "touching_same_class_pairs": 93,
+     "touching_pairs_over_d": 45,
+     "chained_touching_over_d": 36,
+     "chained_over_d_n": 2485
+    },
+    "baskar_akilan_005": {
+     "instances": 0,
+     "visible": 0,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "baskar_akilan_056": {
+     "instances": 5,
+     "visible": 5,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "baskar_akilan_072": {
+     "instances": 28,
+     "visible": 28,
+     "piece_instances": 1,
+     "piece_components": 1,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "gade_surabhi_008": {
+     "instances": 97,
+     "visible": 97,
+     "piece_instances": 9,
+     "piece_components": 6,
+     "same_class_pairs": 22,
+     "pairs_over_d": 18,
+     "touching_same_class_pairs": 3,
+     "touching_pairs_over_d": 3,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "gade_surabhi_013": {
+     "instances": 57,
+     "visible": 57,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "gade_surabhi_046": {
+     "instances": 17,
+     "visible": 17,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "visaria_keval_017": {
+     "instances": 32,
+     "visible": 32,
+     "piece_instances": 17,
+     "piece_components": 4,
+     "same_class_pairs": 76,
+     "pairs_over_d": 49,
+     "touching_same_class_pairs": 13,
+     "touching_pairs_over_d": 7,
+     "chained_touching_over_d": 7,
+     "chained_over_d_n": 41
+    },
+    "visaria_keval_036": {
+     "instances": 139,
+     "visible": 138,
+     "piece_instances": 131,
+     "piece_components": 13,
+     "same_class_pairs": 2797,
+     "pairs_over_d": 2272,
+     "touching_same_class_pairs": 87,
+     "touching_pairs_over_d": 45,
+     "chained_touching_over_d": 27,
+     "chained_over_d_n": 650
+    },
+    "visaria_keval_069": {
+     "instances": 93,
+     "visible": 93,
+     "piece_instances": 0,
+     "piece_components": 0,
+     "same_class_pairs": 0,
+     "pairs_over_d": 0,
+     "touching_same_class_pairs": 0,
+     "touching_pairs_over_d": 0,
+     "chained_touching_over_d": 0,
+     "chained_over_d_n": 0
+    },
+    "visaria_keval_074": {
+     "instances": 112,
+     "visible": 112,
+     "piece_instances": 108,
+     "piece_components": 15,
+     "same_class_pairs": 2233,
+     "pairs_over_d": 1919,
+     "touching_same_class_pairs": 38,
+     "touching_pairs_over_d": 21,
+     "chained_touching_over_d": 4,
+     "chained_over_d_n": 1173
+    }
+   }
+  }
+ }
+}

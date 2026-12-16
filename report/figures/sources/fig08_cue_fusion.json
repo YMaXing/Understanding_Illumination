@@ -1,0 +1,144 @@
+{
+ "figure": "fig08_cue_fusion",
+ "script": "scripts/report_figures/fig08_cue_fusion.py",
+ "inputs": [
+  {
+   "path": "pipeline_study/eval/cfuse/results.json",
+   "sha256": "08cfe69f6dc24a44180cd3b92b0b6bf16edf16721fa794c6c96d1860d5449396",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 471aaf2 (cue fusion solved results)",
+   "recorded_prefix": "08cfe69f6dc24a44180cd3b92b0b6bf16edf16721fa794c6c96d1860d5449396"
+  },
+  {
+   "path": "pipeline_study/eval/cfuse/tables.md",
+   "sha256": "b58ec043238dd93a32d046340f210160c812a353b9877b2498cc47ecc7dda2ea",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 471aaf2 (cue fusion solved results)",
+   "recorded_prefix": "b58ec043238dd93a32d046340f210160c812a353b9877b2498cc47ecc7dda2ea"
+  }
+ ],
+ "split_check": "pooled79 images in train/val, train60 all 'train', val_without_084 all 'val' (split100.json @ annotations-v1.1)",
+ "guard_status": {
+  "cue fusion q02": [],
+  "cue fusion q05": [
+   {
+    "guard": "shadow mean E",
+    "worsening": 1.830889686144452,
+    "ci": [
+     0.5058137377175985,
+     3.2569311690442944
+    ]
+   }
+  ],
+  "cue fusion q10": [
+   {
+    "guard": "shadow mean E",
+    "worsening": 2.406932324502173,
+    "ci": [
+     0.9496606494094095,
+     3.8735576600450385
+    ]
+   }
+  ]
+ },
+ "guard_rule": "blocks/pooled79/runs/<arm>/blocked_by (tolerance rule, margin 0.5, vs configuration 3; pooled rule 196a811)",
+ "plotted": [
+  {
+   "arm": "cue fusion q10",
+   "scope": "val without 084 (19, decision scope)",
+   "measure": "ΔS vs discrete + confidence",
+   "value": -0.5107490338492582,
+   "ci": [
+    -2.5529224518901192,
+    1.615265728125576
+   ],
+   "pooled_rule_blocked": false
+  },
+  {
+   "arm": "cue fusion q10",
+   "scope": "train (60)",
+   "measure": "ΔS vs discrete + confidence",
+   "value": -0.9562217167153193,
+   "ci": [
+    -1.8905384953962059,
+    -0.025061895932039963
+   ],
+   "pooled_rule_blocked": false
+  },
+  {
+   "arm": "cue fusion q10",
+   "scope": "pooled train + val without 084 (79)",
+   "measure": "ΔS vs discrete + confidence",
+   "value": -0.8962071244148362,
+   "ci": [
+    -1.721717531722053,
+    -0.04741937731892941
+   ],
+   "pooled_rule_blocked": true
+  },
+  {
+   "arm": "cue fusion q05",
+   "scope": "val without 084 (19, decision scope)",
+   "measure": "ΔS vs discrete + confidence",
+   "value": -1.1428737886703075,
+   "ci": [
+    -2.5721347331793427,
+    0.23750070007960183
+   ],
+   "pooled_rule_blocked": false
+  },
+  {
+   "arm": "cue fusion q05",
+   "scope": "train (60)",
+   "measure": "ΔS vs discrete + confidence",
+   "value": -0.8398137472488614,
+   "ci": [
+    -1.631273129200276,
+    -0.05696493157455164
+   ],
+   "pooled_rule_blocked": false
+  },
+  {
+   "arm": "cue fusion q05",
+   "scope": "pooled train + val without 084 (79)",
+   "measure": "ΔS vs discrete + confidence",
+   "value": -0.908195554604653,
+   "ci": [
+    -1.5832122994457263,
+    -0.22517572484267784
+   ],
+   "pooled_rule_blocked": true
+  },
+  {
+   "arm": "cue fusion q02",
+   "scope": "val without 084 (19, decision scope)",
+   "measure": "ΔS vs discrete + confidence",
+   "value": -0.8035072728332011,
+   "ci": [
+    -1.9078044349736274,
+    0.13517997187154507
+   ],
+   "pooled_rule_blocked": false
+  },
+  {
+   "arm": "cue fusion q02",
+   "scope": "train (60)",
+   "measure": "ΔS vs discrete + confidence",
+   "value": -0.3183654814953343,
+   "ci": [
+    -0.9378675905628918,
+    0.3011792198316167
+   ],
+   "pooled_rule_blocked": false
+  },
+  {
+   "arm": "cue fusion q02",
+   "scope": "pooled train + val without 084 (79)",
+   "measure": "ΔS vs discrete + confidence",
+   "value": -0.42393169250633633,
+   "ci": [
+    -0.9548812037266725,
+    0.16921781921703635
+   ],
+   "pooled_rule_blocked": false
+  }
+ ]
+}

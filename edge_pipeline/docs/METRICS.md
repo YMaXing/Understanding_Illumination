@@ -7629,3 +7629,377 @@ harness), `training/tests/test_pd_terms.py`, `training/tests/test_pipeline_study
 - **Run:** at the safe concurrency.
 - **Report:** per arm, completed, failed and time. No labelled metric is read.
 - **Waiting:** if the flags are not there after items 1–4, the report says "waiting for bundles".
+
+## Calibration prep: weight-shaping exponent p matching the discrete candidate's train i recall (owner; pair level; registered 2026-12-12, before computing)
+
+- **Where:** branch report-assets (worktree ../codebase-report, cut from sobel-base 1f7c5c2).
+  - Script: illumination_edge/report_assets/part_i_calibration.py (metrics env, numpy only).
+  - Output: <Project>/pipeline_study/manifests/calibration.json, and the readout tables in <Project>/report_assets/.
+- **Scope:** stored per-pair values only. No image, cache, loss, weight file, bundle or optimum is read or changed; no
+  test image. **Nothing is adopted;** the p values are prepared for the pipeline study's Stage 5.
+- **Arms and their stored per-pair max relaxation r** (the columns the pipeline study's consistency gate names,
+  METRICS "Pipeline study, Stage 0" §2):
+  - discrete + confidence: confidence_sub disc_capveto_D4_s1.0_coarse_sd3 (confidence-sub 919a1d3);
+  - soft step + confidence: soft_step_conf c_w0.1_capveto_D3_sd3 (8c426ab);
+  - Sobel continuous: continuous_screen k9_s0.1_cos460_cand_soft3 (sobel-base 78806a2).
+  - Reference: the discrete candidate, continuous_screen discrete_cand (78806a2).
+- **Shaping:** the arm's illumination weight as its pair run read it is w = 1 − r per pixel. The shaped weight is
+  w' = w^p, so the shaped relaxation is r' = 1 − (1 − r)^p.
+  - r' is monotone increasing in r for every p > 0. So the per-pair max of r' over the pixels within 1 px of the A–B
+    segment equals 1 − (1 − max r)^p, and it can be read from the stored per-pair max r without any map.
+  - No clip is applied to w^p. A clip at 0.05 would only cap r' at 0.95, which does not change any count at ρ = 0.5.
+  - Sobel continuous: its pair run read w = max(1 − R, 0.05). Its bundle weight 1 − 0.95·R differs by at most 0.05·R
+    (Stage 0 §1). p is fitted on the pair-run weight; Stage 5 should note the difference.
+- **Target:** the discrete candidate's **train** i recall at ρ = 0.5, read from the stored values (pooled share of train
+  i pairs with max relaxation ≥ 0.5, as continuous_screen.py computes it).
+  - **Mismatch, recorded before computing:** the run brief quotes this as 96.6 %. The stored train value is 92.79 %
+    (continuous_screen results.json, discrete_cand, train, ρ 0.5). 96.6 % is the candidate's val-without-084 i recall at
+    ρ 0.5 (96.57 %).
+  - The brief's definition ("train i recall") is kept as the **primary** target (92.79 %). The quoted 96.6 % is
+    computed as a **secondary** target and reported beside it, so neither is picked silently. Both go in
+    calibration.json, labelled.
+- **Search, per arm and target:**
+  - i recall(p) = share of train i pairs with 1 − (1 − r)^p ≥ 0.5. It is non-decreasing in p.
+  - Log grid: 25 points, log-spaced from 0.25 to 4 (ends included).
+  - The first grid interval [p_k, p_k+1] with recall(p_k) < target ≤ recall(p_k+1) is bisected on log p until the
+    interval is below 1e-9 in log p. p* is its upper end: the smallest p whose train i recall reaches the target.
+  - If recall(0.25) ≥ target, p* = 0.25 and that is flagged; if recall(4) < target, p* = 4 and that is flagged.
+  - Check: p* equals the analytic value. Pair j qualifies once p ≥ ln 0.5 / ln(1 − r_j); p* is the ⌈target · n_i⌉-th
+    smallest of these.
+- **Readouts at p*** (ρ = 0.5; image bootstrap, 2000, default_rng(0), stems in the 42 + 38 job order, p held fixed):
+  - p* per arm and target;
+  - i recall and m false relaxation on train, **val without 084** (the decision scope) and val with 084;
+  - the 42 and the 38 as information;
+  - the discrete candidate's own values beside them;
+  - the arm's unshaped values (p = 1).
+- **Decision rule:** none. **Stop and report.**
+
+### Amendment 1 (owner, 2026-12-12; registered before the readouts and the refit below are computed)
+
+- **Target ruling:** the train value is the calibration target; the brief's 96.6 % was an error.
+  - **Primary target:** train 92.79 %, under the registered rule (choose on train, confirm on val). Stage 5 uses the
+    primary p.
+  - The 96.6 % fits stay in calibration.json, labelled secondary and unused.
+- **Added readouts per arm, at its primary p** (ρ 0.5; image bootstrap 2000, default_rng(0), stems in the 42 + 38 job
+  order; p held fixed):
+  - i recall on val without 084 and on val: does the train-fitted p transfer?
+  - Δ m false relaxation = arm − discrete candidate, with paired 95 % CIs (the same resampled images for both, ratio of
+    per-image sums), on train and val without 084, with val as information.
+- **Sobel continuous refit on its bundle weight** (the weight the GPU study uses):
+  - **Input:** <Project>/pipeline_study/bundles/e_sobel_cont.g_none.r_frozen/<stem>.npz, key `w`, read-only. Geometry
+    is none, so w = T_illum = 1 − 0.95·R. Every file is checked against manifests/e_sobel_cont.g_none.r_frozen__all80.json.
+  - **Per pair:** w_min = the minimum of w over the pixels within 1 px of the A–B segment (m_confusion.seg_hits on an
+    all-true mask). The pairs and segments come from annotations-v1.1, through material_trace.qd, as in the pair runs.
+  - **Shaping:** w' = w^p, so the shaped pair relaxation is 1 − w_min^p.
+  - **Fit and readouts:** the same search, target and readouts as above.
+  - **Gate:** for every pair whose stored pair-run relaxation r is below 0.95, 1 − w_min = 0.95·r within 1e-6.
+  - **Rule:** if |p_bundle − p_pair-run| > 0.01, the bundle fit replaces the pair-run fit as Sobel continuous's primary
+    p in calibration.json. The pair-run fit is kept there as information. Both are reported.
+- **Environment:** log_chromaticity env (numpy + OpenCV) for the per-pair bundle minima; metrics env (numpy) for the
+  readouts.
+
+## Retinex baseline row: classic and colour Retinex rebuilt with saved maps, scored by the pipeline-study evaluation tool (owner; baseline row only, never an arm of the study; registered 2026-12-12, before computing)
+
+- **Where:** branch report-assets. Script illumination_edge/report_assets/retinex_rebuild.py.
+  - Maps go to <Project>/report_assets/retinex/runs/<row>/<stem>/<stem>_optimum.npz, with log_R and log_L as float32;
+    log_L = ℓI − log_R, within the grader's log_L_tol of 1e-5.
+  - Evaluation goes to <Project>/report_assets/retinex/eval/.
+- **Scope:** a baseline row only. It never enters the study: no bundle, no weight, nothing to the GPU. The 80 train + val
+  images only; no test image.
+- **Code:** the Phase 7 Part D code (registration 25130fe, results 450678f), unchanged except for two things.
+  - **Classic:** metrics/core/retinex.classic_retinex, mode channel_norm.
+  - **Colour:** training/training/retinex.colour_retinex (MIT form).
+  - **Change 1, maps saved:** the full reflectance and illumination maps are written.
+  - **Change 2, OpenCV + numpy only on image data:** the Poisson solve's scipy.fft.dctn / idctn (orthonormal DCT-II
+    and its inverse) is replaced by a numpy-only FFT implementation of the same transforms. cv2.dct cannot be used:
+    it refuses odd sizes, and the images are 1023 px wide.
+    - It is checked against scipy on synthetic random arrays only (sizes 768 × 1023, 7 × 5, 1 × 9): max |Δ| ≤ 1e-10.
+      No scipy call touches image data.
+- **Input ℓI:** the grader's own log I (metrics Grader with keep_log_I, per split, as tools/grade_refs.py used it).
+  Phase 7 graded the same input.
+- **Grids** (multiples of the Phase 7 values):
+  - classic threshold {0.0025, 0.005, 0.01, 0.02, 0.04, 0.08, 0.16} (× 0.5 … 32 of 0.005);
+  - colour T_Y {0.025, 0.05, 0.1, 0.2} × T_ρ {0.0025, 0.005, 0.01, 0.02} (× 0.5, 1, 2, 4 of 0.05 and of 0.005).
+  - The Phase 7 settings (classic 0.005; colour T_Y 0.05 / T_ρ 0.005) are grid points.
+  - That is 23 rows: retinex_classic_t<thr>, retinex_colour_y<T_Y>_r<T_ρ>.
+- **Scoring:** training/tools/pipeline_eval.py from ../codebase-pipeline, read-only, run by its training/grade.sh (the
+  metrics env).
+  - Command: `--stage-kind weights --no-panels --ref a_cfg3.g_none.r_frozen --runs-root <Project>/report_assets/retinex/runs
+    --out <Project>/report_assets/retinex/eval/<name>`.
+  - In that root, a_cfg3.g_none.r_frozen/<stem> links to the canonical configuration-3 optimum,
+    codebase/training/outputs/phase7m/M/e2e_cfg3/<stem>/ (20,000 cap). The tool checks its content hash against the
+    a_cfg3.g_none.r_frozen manifest.
+  - The tool is not modified. **If it cannot score these maps, stop and report.**
+  - The screen12 configuration-3 row is compared with Stage 1's stored table, as a parity note.
+- **Selection:** each family separately, by the lowest train S (100 × Split at τ* 0.30; the tool's train scope over
+  the 60 train images of the all80 run).
+  - Ties go to the larger threshold; for colour, the larger T_Y, then the larger T_ρ (Phase 7's rule).
+  - Val without 084 and val are reported, not used.
+- **Readouts** (the tool's own), for the two selected rows and the two Phase 7 rows:
+  - on all80 and screen12: split (S), leak (ER_s_random at τ*) and long-range (ER_d_R at τ*);
+  - per scope: train, val without 084, val, the 42, the 38, glossy, non-glossy;
+  - paired 95 % image-bootstrap CIs against configuration 3;
+  - Split at τ 0.10 beside the old Phase 7 grades (training/outputs/phase7/refs.json) to connect them. The pair
+    population differs: the tool excludes used_in_loss pairs and uses the widened rule. So the old and new numbers are
+    shown side by side, not equated.
+- **Detector variant (pair level only; colour Retinex at its selected T_Y, T_ρ):**
+  - **Edge map:** its 4-neighbour link map. A link goes to R iff |ΔℓY| > T_Y or ‖Δρ‖₂ > T_ρ, else to L.
+  - **Per pair:** the edge link is the link with the largest |ΔℓY| whose two pixels both lie within 1 px of the A–B
+    segment (seg_hits). ℓY and ρ come from the grader's ℓI, as in the decomposition.
+  - **Binary readout:** the pair is relaxed iff its edge link goes to L. Report i recall and m false relaxation.
+  - **Continuous score for AUC and the matched point:** s = −max(|ΔℓY| / T_Y, ‖Δρ‖₂ / T_ρ) at the edge link. The link
+    goes to L iff s ≥ −1.
+    - The i-vs-m AUC (ties ½) with an image-bootstrap CI.
+    - The paired AUC difference against the discrete candidate (continuous_screen discrete_cand).
+  - **Matched readout:** the threshold on s is set on train so that train i recall equals the discrete candidate's train
+    i recall (92.79 %), as the (1 − r0) linear quantile (continuous_screen.matched_fr). It is applied unchanged to val
+    without 084 and val.
+    - m false relaxation at that threshold, and Δ against the candidate's at ρ 0.5, with paired CIs on train, val without
+      084 and val.
+  - **"Beats the discrete candidate"** = the AUC difference on val without 084 is > 0 with its CI excluding 0, and the
+    matched Δ m false relaxation on val without 084 is < 0 with its CI excluding 0. Both are reported.
+  - Nothing goes to the GPU study.
+- **Bootstrap:** 2000, default_rng(0), stems in the 42 + 38 job order.
+- **Decision rule:** none beyond the selection. **Stop and report.**
+
+### Amendment 1 (owner, 2026-12-12; registered before the rows below are computed)
+
+- **"The two cheats"** (owner): the two trivial decompositions, scored by the same tool on the same images and shown
+  beside configuration 3 and the Retinex rows:
+  - **all-R:** log_R = ℓI and log_L = 0. Phase 7's "trivial" row; metrics baseline all_R.
+  - **all-L:** log_R = 0 and log_L = ℓI. Metrics baseline all_L.
+  - ℓI is the grader's own, as for the Retinex rows. Run names: trivial_all_R, trivial_all_L.
+- **Configuration-3 reference** (correction of the registration's source, made before any grade was read):
+  - The registered folders, codebase/training/outputs/phase7m/M/e2e_cfg3, hold 40,000-cap solves.
+  - No 20,000-cap solve on all 80 carries the pipeline-study a_cfg3 bundle hash: the study's bundles add a meta block,
+    which changes the hash.
+  - The reference is therefore Part M's 20,000-cap batch solve, phase7m/M/batch_cfg3/<stem>/<stem>_optimum.npz, linked
+    as npz only, so the tool skips the bundle-hash check.
+  - It matches Stage 1's a_cfg3.g_none.r_frozen runs within Part M's parity tolerance: max |Δ log R| ≤ 8e-4 < 1e-3 on
+    the 15 images where both exist.
+
+## Evaluator rule: three clauses not stated above (documentation of existing behaviour; owner, 2026-12-13; no code or number changes)
+
+- **Scope:** this adds to "How the grader measures a pair, and what τ means" (the Phase 7 section above). It documents
+  what the evaluator already does. The evaluator (metrics/, untracked in this repository, the copy every pipeline-study
+  grade used through codebase-pipeline/metrics) is not changed. SHA-256 of the quoted files: core/pair_metrics.py
+  `4c113577b2e2a8b5`, core/patches.py `2dcba5dc8572c397`, core/profiles.py `cc485946fe86a2b4`, config.yaml
+  `120ab67000b8d3e1` (full hashes in DECISIONS.md).
+- **1. Eligibility guards.** A pair counts at τ only if it has no exclusion at τ (training/tools/pipeline_eval.py:167
+  `el = not j["exclusions"]`; pairs used in a loss are dropped first, :162). The exclusions (core/pair_metrics.py
+  judge):
+  - **low_snr:** :162 `low_snr = not (rec["se_noise"] <= tau / T["snr_divisor"])`, snr_divisor 3 (config.yaml:51).
+    se_noise is the sensor-noise standard error of the two log-I patch medians: per patch and channel
+    1.2533 · √(mean_i (g·I_i + r²) / I_i² / n), I in DN floored at 1 (patches.py:67–73); combined as the RMS over
+    channels of √(se_A² + se_B²) (patches.py:79–81; pair_metrics.py:97). A missing value counts as low_snr (`not (NaN
+    <= x)` is True): no noise model, or an empty patch.
+  - **invalid:** :131 `invalid=not (sIA["ok"] and sIB["ok"])`, with a patch ok when its valid share is at least
+    min_valid_frac 0.70 (patches.py:66; config.yaml:43). Valid = the evaluator's validity mask (saturation and the
+    other masks of config validity).
+  - **unsure:** :195 `if rec["confidence"] == "unsure"`.
+  - **low_contrast:** :167 `low_contrast=bool(k in ("i", "m") and rec["nI"] <= tau)`, for shadow and material pairs only:
+    ‖Δ log I‖ (the RMS channel norm of the log-I patch-median difference) ≤ τ.
+  - **Types not in the headline:** :199–201, b pairs (b_pair), targeted s pairs (targeted_s), same-light d pairs
+    (d_same_illumination) and other d label combinations (d_labels_unscored). The headline types are shadow, material,
+    random s and same-material d (:33 `HEADLINE`).
+  - The guards move with τ (low_snr and low_contrast are judged at each τ). On the 20 val images at τ 0.30 (Stage 6
+    solves): low_contrast 100 pairs; b 147, d other labels 8, d same light 7; no low_snr, invalid or unsure pair. The
+    same in all three Stage 6 arms (the guards depend on the image only).
+- **2. Non-finite values.** The comparisons are `_le(x, tol) = bool(np.isfinite(x) and x <= tol)` (:155–156), so a NaN
+  E or H fails its test. A NaN H arises when no profile sample is finite (profiles.py:148 `float(np.nanmax(dist)) if
+  np.isfinite(dist).any() else float("nan")`); a NaN patch median when a patch has no valid pixel (patches.py:48),
+  which also makes the pair invalid. The widened tolerances fall back to τ when their reference is not finite: :175
+  `tolE_w = max(tau, cfg["texture"]["k_tex"] * st) if np.isfinite(st) else tau` and :178 `tolH_w = max(tau, ref) if
+  np.isfinite(ref) else tau` (then + tie_slack, :180). On the 20 val images at τ 0.30 no eligible pair has a
+  non-finite E, H, se_tex or H_I in any of the three arms.
+- **3. No profile test for distant pairs.** :32 `PROFILE_KINDS = {"i": "H_R", "s_random": "H_R", "s_targeted": "H_R",
+  "m": "H_L"}`; :119–120 H is NaN for other kinds and H_kind None; :181 `has_H = rec["H_kind"] is not None`; :183 `ok =
+  _le(rec["E"], tE) and (not has_H or _le(rec["H"], tH))`. So a same-material distant pair (d_R, long-range) passes on
+  E = ‖Δ log R‖ ≤ max(τ, 2.5 · se_tex) alone, and a same-light distant pair (d_L, not scored) on E = ‖Δ log L‖ ≤ τ
+  alone. The evaluator's design notes call d "endpoint-only" (metrics/core/pair_metrics.py docstring; metrics/DESIGN.md).
+
+## Diagnostics (not part of S)
+
+Diagnostics here sit beside the registered metric. No pass rule, S, ranking, stage decision or adoption uses them, and
+they change no registered number. The evaluator, its config and every cache, bundle and solve stay unchanged.
+
+### Texture share β of log L (owner, 2026-12-13; registered before computing; val only)
+
+- **Question:** how much of the image's fine texture an arm puts into L instead of R. β = 0 means all fine texture is
+  in R; β = 1 means all of it is in L.
+- **Maps** (float64, full resolution, per channel):
+  - ℓI = the evaluator's log image, log(max(I, 1)) on the canonical image (metrics/config.yaml loader.log_i =
+    illumination_edge/common.py:log_rgb). The image path is the one in the solve's `<stem>_optimum.json` inputs.image.
+  - ℓL = log_L from the arm's solve (`<stem>_optimum.npz`). The arms and solves are those of the Stage 6 val page
+    (report_assets/val_page.py): configuration 3 (its stored 20k val solves, phase7m/M/batch_cfg3), d (final.d_long)
+    and c (info.c_long). For d and c this is the 20k solve, or the 40k continuation where Stage 6 scored that.
+- **High pass:** HP(x) = x − G_σ ∗ x per channel. G_σ is a Gaussian with standard deviation σ px
+  (scipy.ndimage.gaussian_filter, mode "reflect", truncate 4.0) applied to the whole map. Masked pixels go into the
+  blur and are left out of the sums below.
+- **Mask M.** It depends on the image only and is the same for all three arms. A pixel is in M when all three hold:
+  - **Edge distance > k px** from an edge set E. The distance is Euclidean (scipy.ndimage.distance_transform_edt,
+    exact) to the nearest pixel of E. Two variants of E, both image-only and arm-independent:
+    - **Primary, "coarse" (E_c).** Blur ℓI per channel with G_sc (scipy.ndimage.gaussian_filter, mode "reflect",
+      truncate 4.0), take np.gradient along rows and columns, the per-channel magnitude √(g_y² + g_x²), then the RMS
+      over the three channels: q = √(mean_c |∇(G_sc ∗ ℓI_c)|²). E_c = pixels with q ≥ the image's t-th percentile of
+      q (np.percentile, linear, over the evaluator-valid pixels). Grid sc ∈ {4, 8} px, t ∈ {90, 95}.
+      Rationale: fine texture does not register at these scales, so textured areas stay in M.
+    - **Secondary, "raw step."** E = the step detector's raw illumination mask: training/outputs/phase7m/M/e2e_cfg3/
+      <stem>/det/step_raw/<stem>.npz, key "illum" (before material subtraction; arm-independent). Kept for
+      comparison only.
+  - **Valid pixel.** The pixel is valid by the evaluator's validity mask (metrics/core/io.py validity_mask;
+    config.yaml validity): no channel ≤ eps_dn 0 and no channel ≥ sat_dn 65000. This removes saturated pixels.
+  - **Valid fraction ≥ 0.70.** The valid share of the default patch centred on the pixel (square 9 × 9, r =
+    patch.default_r 4) is at least patch.min_valid_frac 0.70. Out-of-image pixels count as invalid, as in
+    core/patches.py.
+- **β**, per image, arm and setting:
+  - β = Σ_{p∈M} Σ_c HP(ℓL)_{p,c} · HP(ℓI)_{p,c} / Σ_{p∈M} Σ_c HP(ℓI)_{p,c}².
+  - This is the least-squares slope of HP(ℓL) on HP(ℓI) over M, pooled over the channels.
+  - If log R + log L = ℓI exactly, 1 − β is the same slope for log R. The run reports each arm's largest
+    |log R + log L − ℓI| over M.
+- **Grid:** σ ∈ {1, 2, 4} px × k ∈ {5, 10, 20} px × mask {coarse sc4 t90, coarse sc4 t95, coarse sc8 t90, coarse
+  sc8 t95, raw step} (45 settings).
+- **Primary readout for the summary:** coarse sc4 t90, σ 2 px, k 10 px. All other settings are given in the tables.
+  This choice is fixed here, before computing.
+- **Mask readouts:**
+  - The share of valid pixels in M (|M| / number of evaluator-valid pixels), per image and per mask setting (mask
+    variant × k).
+  - Pictures of M at k = 5 for the coarse sc4 t90 and raw-step variants on adke_neel_083, baskar_akilan_004 and
+    amir_adnan_023. On amir_adnan_023 the report says whether the handrail shadow falls inside M.
+- **Scopes and pooling.**
+  - Scopes: val (20 images), val without taiwei_cui_084 (19), and within val the 42 (10, including 084; also shown
+    without 084, 9) and the 38 (10). The scope lists come from pipeline_study/eval/stage6/results.json.
+  - Pooled mean: the unweighted mean of the per-image β over the scope.
+  - Paired differences: d − configuration 3, c − configuration 3 and d − c, each the mean over images of the
+    per-image difference.
+  - 95 % CI: percentile bootstrap over images, resampling images with replacement within the scope, 10,000
+    resamples. numpy default_rng(20261213) draws the index sets once per scope; every arm, contrast and setting in
+    that scope uses the same sets.
+- **Sanity checks:**
+  - The trivial decompositions ℓL = 0 and ℓL = ℓI must give β = 0 and β = 1 (|error| ≤ 1e-12), on every val image at
+    every setting.
+  - On adke_neel_083 and baskar_akilan_004, where by eye d < c < configuration 3, the per-setting values are reported
+    and compared with that order. The comparison is information only.
+- **Scope of use:** val images only; no test-split image or result is read.
+
+### SAM 3 outline follow-up: weight attribution, dark_grey_car anchor diagnosis, highlight-trimmed anchor (owner, 2026-12-15; registered before computing; val only)
+
+- **Instances:** amir_adnan_037 blue_car and silver_car; gade_surabhi_008 dark_bin and dark_grey_car.
+  - Each is the object's best-matching SAM 3 instance at score ≥ 0.5 (largest IoU with the A4 polygon;
+    report_assets/objmask_check.py, OUT/objmask/check/sam3/check.json).
+  - The instance mask is that instance's own SAM 3 mask.
+- **Base arm, "split alone":** score threshold 0.5, boundary shift 0 (OUT/objmask/work/t0.5_s+0).
+  - Each stored configuration 3 region (groups = regions, r_frozen) is split by the SAM 3 instance label map.
+    Instances: score ≥ 0.5, highest score wins each pixel, pieces under 50 px stay with their parent
+    (report_assets/objmask_jobs.py).
+  - w, the eligible mask, q 0.95 and the 20,000 cap are as stored.
+- **Outline and sides** (report_assets/objmask_segments.py):
+  - **Outline:** the mask's inner 4-neighbour crack.
+  - **Signed distance:** Euclidean, + outside and − inside. Each pixel belongs to its nearest outline pixel.
+  - **Shadow-side outline pixel:** the band 3–8 px outside that is nearest to it (valid pixels: not sky, not
+    saturated) either:
+    - lies, by majority, on the dark side of a detected illumination edge: within 8 px of a src_step node and darker
+      (mean-channel log I, 3 × 3 box-smoothed) than the 17 × 17 box mean of mean-channel log I around the nearest such
+      node; or
+    - has a median mean-channel log I below the Otsu threshold of mean-channel log I over the whole 3–8 px band.
+  - **Lit-side:** otherwise.
+  - Outline pixels with no band pixel take the nearest classified outline pixel's side. Sides are smoothed by a majority
+    over the outline pixels within 4 px.
+  - log I = log R + log L of the stored solve.
+- **Step 1, weight attribution** (no solve):
+  - **Pixel set:** pixels with w < 1 within 10 px of the outline (|signed distance| ≤ 10), per instance and side.
+  - **Weight in configuration 3** (edge_pipeline/policy.py evaluate, geometry_term false):
+    - w = clip(min(T_i, T_g), 0.05, 1), with T_g ≡ 1.
+    - T_i = 1 − 0.95 R_i.
+    - R_i = k(d), where d is the Euclidean distance to the relaxed node set. The relaxed node set is the step nodes
+      with p_illum ≥ 0.5 that have no p_mat ≥ 0.5 node within r_sub = 2 px.
+    - k(d) = 1 for d ≤ 2, exp(−(d − 2)² / 2) for 2 < d ≤ 5, and 0 beyond.
+  - **Sources, per pixel:**
+    - Illumination-edge detector: T_i < 1.
+    - Each geometric channel (geom_v1_1 depth, fold, Laplacian): contributes only through T_g. T_g is checked to be ≡ 1
+      (stored w_geom_term); a non-zero contribution would be reported per channel from the geom_v1_1 channel weights.
+    - Remap floor: w = 0.05. These are the pixels with d ≤ 2, the kernel's flat core; the clip at w_min never binds
+      outside it.
+  - **Reconstruction check:** R_i recomputed from the bundle graph reproduces the stored w_illum_term within 1e-6.
+  - **Footprint:** each pixel's setting node is its nearest relaxed node.
+    - The node is **on the outline** when it lies within 2 px (r0) of the outline, else it is a **separate parallel
+      edge**.
+    - Also by step contour (graph step_contour_id): the share of each contour's relaxed nodes within 2 px of the outline.
+  - **Readout:** counts and shares of the pixel set by floor (d ≤ 2) / ramp (2 < d ≤ 5), crossed with on-outline /
+    parallel.
+- **Step 1b, dark_grey_car anchor diagnosis** (stored and split-alone solves; blue_car as the control):
+  - **Regions inside the instance:** the regions of the stored map and of the split map with ≥ 50 eligible pixels inside
+    the instance mask.
+  - **Anchor exceedance:**
+    - The anchor c_r is the solve's c (mean over channels; per channel in the tables).
+    - Exceedance pixels: the region's eligible pixels with mean-channel log R ≥ mean-channel c_r. Share = their count
+      over the region's eligible pixels.
+    - A picture marks them on the input crop with the region boundaries and ids. What they are (window, chrome, paint
+      highlight, body, other) is read by eye and reported as such.
+  - **Composition:** by eye from the region overlay, which region ids cover windows, tyres and body paint, and whether
+    any region holds two of them.
+  - **Iteration log:**
+    - Re-runs of the stored configuration 3 and split-alone solves of gade_surabhi_008 and amir_adnan_037: 4 runs, with
+      e2e_solve.solve_stem's inputs and pd_fast.solve.
+    - The snapshot list is set to every 500 iterations in the driver process only; no training code changes.
+    - At each snapshot: log L = x0 n + x1 g, log R = ℓI − log L. Per region inside the instance, mean log R per channel
+      over its eligible pixels, plus c_r.
+    - **Drift rule:** a region is drifting if |mean log R(20,000) − mean log R(16,000)| > 0.02 in any channel (above
+      0.005 per 1,000 iterations); otherwise it has flattened.
+    - **Parity:** the 20,000 snapshot equals the stored solve within 1e-3 in log R.
+  - **Material-loss normalisation:** documented from training/pd_param.py, ParamProblem.objective (pinball summed over
+    all eligible pixels of the image, divided by their count N).
+- **Step 3, highlight-trimmed anchor** (solves on top of the split, no w change):
+  - **Which regions:** each split region that lies inside a SAM 3 instance, i.e. the new region ids the split created.
+    Regions outside the instances are unchanged.
+  - **Trim:** the top k % of the region's eligible pixels by input luminance (Rec. 709 luma of the linear input; ⌊k ·
+    N_r / 100⌋ pixels, ties by flat index) leave the eligible set.
+    - Excluded pixels carry no material term. The anchor is the 0.95-quantile of the remaining pixels.
+    - λ = N_new / N_stored, so every remaining pixel keeps its stored pinball weight.
+  - **Grid:** k ∈ {2, 5, 10, 20}; k = 0 is the split-alone solve itself.
+  - **Images:** gade_surabhi_008 and amir_adnan_037, 8 solves.
+- **Readouts per arm, instance and side:**
+  - **Profiles:** mean mean-channel log L per signed-distance bin, −12 … +12 px, extended to −40 px.
+  - **Outline step:** mean over bins +3 … +5 minus mean over −5 … −3.
+  - **Band ridge:** max over bins −3 … +3 minus the mean of the flanks (bins −8 … −6 and +6 … +8 pooled).
+  - **Interior − exterior level:** mean over −12 … −8 minus mean over +8 … +12.
+  - **The 4-column figure:** input, R, L, w, with report_assets/objmask_figs.py's display rule.
+  - **Pair metric:** the annotated val pairs (review CSVs) on the two images whose A and B patch centres lie on opposite
+    sides of an instance mask, graded per arm with the registered evaluator (τ 0.30).
+- **Scope of use:** information only. No pass rule, S, ranking or adoption uses these numbers. Val images only; no
+  test-split image or result is read.
+
+### Scaled material weight inside rigid-object masks, λ_in (owner, 2026-12-15; registered before solving; val only)
+
+- **Base:** combo arm a without its material cut (report_assets/objmask_combo_full_jobs.py; objmask_combo_jobs.py on
+  008 and 037).
+  - Regions: the t 0.5, shift 0 split.
+  - w: the lit-side ±6 px variant.
+  - Eligible mask: as stored (no pixel removed).
+  - q 0.95 everywhere; the 20,000 cap.
+- **Rigid-object mask:** the pixels of rigid SAM 3 instances (car, truck, van, trash can, fire hydrant, bench) in the
+  t 0.5, shift 0 instance label map. This is arm a's mask set; SAM 3 instance 2 on acharya_mrudula_094 stays excluded.
+- **Arm λ_in:** the material term's per-pixel weight is λ_p = λ_in on eligible pixels inside the mask and λ_p = 1
+  outside, for λ_in ∈ {0.1, 0.25, 0.5}.
+  - The material term becomes Σ_p λ_p ρ_0.95(log R_p − c_r(p)). It stays normalised by the stored eligible count N, so
+    pixels outside keep their stored weight exactly.
+  - λ_in = 0 is arm a, mathematically: there arm a removed the pixels and rescaled λ by N_new / N.
+  - λ_in = 1 is the lit-side ±6 px variant.
+- **Solver:** report_assets/objmask_qmap_solve.py, extended to a per-pixel λ.
+  - λ and q enter the Condat–Vũ iteration only through the pinball dual box [−λ_p q, λ_p (1 − q)], which takes
+    per-pixel bounds.
+  - In the float64 problem (gap certificate, objective) the pinball sum is weighted by λ_p and the dual repair uses
+    the per-pixel box. The training code is not modified.
+  - **Parity check:** λ_in = 1 on gade_surabhi_008 must reproduce the lit-side ±6 px solve (max |Δ log R| ≤ 1e-3, P/N
+    equal to 6 decimals).
+- **Images:** the 7 of the 19 decision-scope images with rigid instances at t 0.5. The other 12 reuse the split-alone
+  solve (094, 017, 074) or the stored solve, as for arm a. That is 21 solves plus 1 parity solve.
+- **Readouts per λ_in:**
+  - Eligible passes of shadow (i), material (m) and distant (d_R) pairs at τ 0.30, pooled over the 19 and per image,
+    beside the stored, split-alone and arm-a values.
+  - **Shadow pairs lost with both ends inside a mask:** shadow pairs that pass in the split alone and fail in the arm,
+    with both patch centres inside the rigid-object mask.
+  - The A4 L share for the four objects (amir_adnan_037 blue and silver cars; gade_surabhi_008 dark grey car and bin;
+    mt_a4.py).
+  - The final relative gap per solve.
+- **Scope of use:** information only. Val images only; no test-split image or result is read.

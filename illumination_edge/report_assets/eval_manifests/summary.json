@@ -1,0 +1,274 @@
+{
+ "cceil_train": {
+  "results_json": "<Project>/pipeline_study/eval/cceil_train/results.json",
+  "results_json_sha256": "6f29572565849eaf0ae59665f4e4942e3bf881778ab05936de447b08ef9421a0",
+  "recorded": 240,
+  "via_scratchpad": 120,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 240,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/iters_cfg3",
+   "<Project>/pipeline_study/runs/c_ceil.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_ceil.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_lvl.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_lvl.g_none.r_frozen.cap40k"
+  ],
+  "manifest_sha256": "4140c305c774e8dcdfc4fbb520c957295b8005bb19d3eaf0fa6c7de96353376b"
+ },
+ "cceil_val": {
+  "results_json": "<Project>/pipeline_study/eval/cceil_val/results.json",
+  "results_json_sha256": "aadf9e8096f5e0a0a4c98b4baf60bfc2c89159d2ef21a8ec0332c495e1e13961",
+  "recorded": 80,
+  "via_scratchpad": 60,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 80,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/batch_cfg3",
+   "<Project>/pipeline_study/runs/c_ceil.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_ceil.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/c_lvl.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_lvl.g_none.r_frozen.cap40k"
+  ],
+  "manifest_sha256": "6d87731b9d6ca4eb06cf59d41a194a0bab7132e2910e537a09718c244b25b50a"
+ },
+ "cfuse_train": {
+  "results_json": "<Project>/pipeline_study/eval/cfuse_train/results.json",
+  "results_json_sha256": "7060b784d337a84ad9efed0589dffb0269ac7b4528ec263fe58794caaf41468a",
+  "recorded": 300,
+  "via_scratchpad": 180,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 300,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/iters_cfg3",
+   "<Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_fuse_q02.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_fuse_q02.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/c_fuse_q05.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_fuse_q05.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/c_fuse_q10.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_fuse_q10.g_none.r_frozen.cap40k"
+  ],
+  "manifest_sha256": "04569c2c07af5fba17ec3719c6c6a5e0793f7bc3258a06b44dbe71331487bdbd"
+ },
+ "cfuse_val": {
+  "results_json": "<Project>/pipeline_study/eval/cfuse_val/results.json",
+  "results_json_sha256": "69c91ab7ccd08f6ec1f197b756470dfd0199256e459b8115f0208517cbf31807",
+  "recorded": 100,
+  "via_scratchpad": 80,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 100,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/batch_cfg3",
+   "<Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/c_fuse_q02.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_fuse_q02.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/c_fuse_q05.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_fuse_q05.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/c_fuse_q10.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_fuse_q10.g_none.r_frozen.cap40k"
+  ],
+  "manifest_sha256": "de72110474cc9e8e4d029df15ad82f2b586c4c1ae2e353ece637440f1a6d6b1e"
+ },
+ "cue60": {
+  "results_json": "<Project>/pipeline_study/eval/cue60/results.json",
+  "results_json_sha256": "ffb729273a9900714a74926839cd62cf68c400862ce2bed521d370caff00ee68",
+  "recorded": 420,
+  "via_scratchpad": 360,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 334,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/iters_cfg3",
+   "<Project>/pipeline_study/runs/d_ceil_a470.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_ceil_a470.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/d_cont_L20.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_cont_L20.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/d_lvl_g.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_lvl_g.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/d_lvl_h.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_lvl_h.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/d_ratio_lo08.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_ratio_lo08.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.cap40k"
+  ],
+  "manifest_sha256": "365cb613c666bbfda61568a78479a76461b6440d13744f82d6932a9761862201"
+ },
+ "cue60_gh": {
+  "results_json": "<Project>/pipeline_study/eval/cue60_gh/results.json",
+  "results_json_sha256": "47990d0a1b53a9c025fa943a4ed01d1ad3123410b35868bff2b730ee8c064629",
+  "recorded": 240,
+  "via_scratchpad": 180,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 197,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/iters_cfg3",
+   "<Project>/pipeline_study/runs/d_ceil_a470.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_ceil_a470.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/d_cont_L20.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_cont_L20.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.cap40k"
+  ],
+  "manifest_sha256": "2bafe211ca7fee4949d1dd9f82eb2de8b3b5ca302f713e2557402cc657134fc2"
+ },
+ "e2_train": {
+  "results_json": "<Project>/pipeline_study/eval/e2_train/results.json",
+  "results_json_sha256": "43f19c76103096c61f2ce956da123c46db276a3a80c34f9bd50c676b21cf76c5",
+  "recorded": 300,
+  "via_scratchpad": 120,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 300,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/iters_cfg3",
+   "<Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/e_cand.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/e_cand.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/e_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/e_conf.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/e_sobel_cont.g_none.r_frozen"
+  ],
+  "manifest_sha256": "5e3499f2afc23001b118536962da45857d252367c0f02dc0704c7ab5d7d013b6"
+ },
+ "e2_val": {
+  "results_json": "<Project>/pipeline_study/eval/e2_val/results.json",
+  "results_json_sha256": "4d75c140c7df5168e29caa78780f0dafb55d4a6b315ea9913fd5795cef575112",
+  "recorded": 100,
+  "via_scratchpad": 80,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 100,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/batch_cfg3",
+   "<Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/e_cand.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/e_cand.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/e_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/e_conf.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/e_sobel_cont.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/e_sobel_cont.g_none.r_frozen.cap40k"
+  ],
+  "manifest_sha256": "5935872093e9c65c1508017884f2ff26d19ef658ac15455d34f479f91c286add"
+ },
+ "liftfc12": {
+  "results_json": "<Project>/pipeline_study/eval/liftfc12/results.json",
+  "results_json_sha256": "f7a45ad52d2703b6f3517b74b036df5a0b80464987c0feee502681dc8c7a4ff8",
+  "recorded": 108,
+  "via_scratchpad": 72,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 108,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/iters_cfg3",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_cand",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_cand.sl_v2b_liftfc_l1e-2",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_cand.sl_v2b_liftfc_l1e-2.cap40k",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_cand.sl_v2b_liftfc_l1e-3",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_cand.sl_v2b_liftfc_l3e-4",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.sl_v2f_liftfc_l1e-2",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.sl_v2f_liftfc_l1e-2.cap40k",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.sl_v2f_liftfc_l1e-3",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.sl_v2f_liftfc_l1e-3.cap40k",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.sl_v2f_liftfc_l3e-4"
+  ],
+  "manifest_sha256": "8f07e53e6ddd2f0910c313bc2d99f1a83fe73cdc29f575c92ecec24527170243"
+ },
+ "losscheck60": {
+  "results_json": "<Project>/pipeline_study/eval/losscheck60/results.json",
+  "results_json_sha256": "9988809fe6590035cc6122a45adeb3f0d68cb5cf7250a795c1eb28b0ab798593",
+  "recorded": 300,
+  "via_scratchpad": 60,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 241,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/iters_cfg3",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.l_mix",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.l_mix.stopG"
+  ],
+  "manifest_sha256": "0c69ed9716f9447126d8e9c69978dadc7abcf4fc7b7bde9af2024ecafbe3a415"
+ },
+ "losscheck60_superseded_overlap": {
+  "results_json": "<Project>/pipeline_study/eval/losscheck60_superseded_overlap/results.json",
+  "results_json_sha256": "bcda16cd0362ed5d40dd66d594ef16c4e4895a1eec284e0eeac4a8dded8325ef",
+  "recorded": 300,
+  "via_scratchpad": 60,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 241,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/iters_cfg3",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.l_mix",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.l_mix.stopG"
+  ],
+  "manifest_sha256": "a2b18f5879a58710e86ea2a11a94fc477df6d672c7937eb4250344d4f2dbc87b"
+ },
+ "regions60_A": {
+  "results_json": "<Project>/pipeline_study/eval/regions60_A/results.json",
+  "results_json_sha256": "c47bc1fbcc79b55fc59c59c6f4e6a5cf0788374527d9221c901f5da7fc15cf3a",
+  "recorded": 240,
+  "via_scratchpad": 60,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 240,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/iters_cfg3",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_cand",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_candlink",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.cap40k"
+  ],
+  "manifest_sha256": "9fa0378571c1502b2ef3ef8d7396c3720f45718b84e33098d205e2979acc459b"
+ },
+ "stage6": {
+  "results_json": "<Project>/pipeline_study/eval/stage6/results.json",
+  "results_json_sha256": "0cbee1117ae97fe52dc580f03c756e9a204b07e588ca66cc9525e36bef55a41e",
+  "recorded": 200,
+  "via_scratchpad": 80,
+  "real_in_tmp": 0,
+  "missing": 0,
+  "test_rows": 0,
+  "unique_real": 132,
+  "real_folders": [
+   "<Project>/codebase/training/outputs/phase7m/M/batch_cfg3",
+   "<Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/c_disc_conf.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_cand",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_cand.cap40k",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.cap40k",
+   "<Project>/pipeline_study/runs/d_soft_conf.g_none.r_frozen.l_mix",
+   "<Project>/pipeline_study/runs/e_sobel_cont.g_none.r_frozen",
+   "<Project>/pipeline_study/runs/e_sobel_cont.g_none.r_frozen.cap40k"
+  ],
+  "manifest_sha256": "222dab33780fb1b7ec7cc134d7361c29a05c19477ccacd9a28b91c256ce7487b"
+ }
+}

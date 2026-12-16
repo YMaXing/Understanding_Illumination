@@ -1,0 +1,722 @@
+{
+ "mat/gade_surabhi_008": {
+  "rigid_instances": [
+   [
+    0,
+    "car",
+    0.958
+   ],
+   [
+    1,
+    "car",
+    0.937
+   ],
+   [
+    2,
+    "trash can",
+    0.909
+   ],
+   [
+    4,
+    "car",
+    0.843
+   ],
+   [
+    6,
+    "car",
+    0.669
+   ],
+   [
+    7,
+    "car",
+    0.605
+   ],
+   [
+    8,
+    "car",
+    0.561
+   ],
+   [
+    9,
+    "car",
+    0.535
+   ],
+   [
+    10,
+    "car",
+    0.522
+   ],
+   [
+    11,
+    "car",
+    0.504
+   ]
+  ],
+  "non_rigid_instances": [
+   [
+    3,
+    "person",
+    0.871
+   ],
+   [
+    5,
+    "person",
+    0.812
+   ]
+  ],
+  "band_px": 10939,
+  "raised_px": 9356,
+  "lowered_px": 0,
+  "w_median_band_before": 0.07610547542572021,
+  "w_median_band_after": 1.0,
+  "w_geom_term_band_min": 1.0,
+  "w_geom_term_band_median": 1.0,
+  "w_sha256": "0ff25ee11b5cb3a780d383e02513adffe9e3c3b39e24916b0016aa5c12cefcdb",
+  "regions_sha256": "ab642c1f2d9ff09699c6e586548eb69b2f028c6a206bae4ee7f4c8197d00e6fe"
+ },
+ "pin0.25/gade_surabhi_008": {
+  "rigid_instances": [
+   [
+    0,
+    "car",
+    0.958
+   ],
+   [
+    1,
+    "car",
+    0.937
+   ],
+   [
+    2,
+    "trash can",
+    0.909
+   ],
+   [
+    4,
+    "car",
+    0.843
+   ],
+   [
+    6,
+    "car",
+    0.669
+   ],
+   [
+    7,
+    "car",
+    0.605
+   ],
+   [
+    8,
+    "car",
+    0.561
+   ],
+   [
+    9,
+    "car",
+    0.535
+   ],
+   [
+    10,
+    "car",
+    0.522
+   ],
+   [
+    11,
+    "car",
+    0.504
+   ]
+  ],
+  "non_rigid_instances": [
+   [
+    3,
+    "person",
+    0.871
+   ],
+   [
+    5,
+    "person",
+    0.812
+   ]
+  ],
+  "band_px": 10939,
+  "raised_px": 6050,
+  "lowered_px": 0,
+  "w_median_band_before": 0.07610547542572021,
+  "w_median_band_after": 0.25,
+  "w_geom_term_band_min": 1.0,
+  "w_geom_term_band_median": 1.0,
+  "w_sha256": "7d0511efcba1d4f431d6c6e9b9edfea2d6c813bce18c10ac9a36514aefea2436",
+  "regions_sha256": "ab642c1f2d9ff09699c6e586548eb69b2f028c6a206bae4ee7f4c8197d00e6fe"
+ },
+ "pin0.5/gade_surabhi_008": {
+  "rigid_instances": [
+   [
+    0,
+    "car",
+    0.958
+   ],
+   [
+    1,
+    "car",
+    0.937
+   ],
+   [
+    2,
+    "trash can",
+    0.909
+   ],
+   [
+    4,
+    "car",
+    0.843
+   ],
+   [
+    6,
+    "car",
+    0.669
+   ],
+   [
+    7,
+    "car",
+    0.605
+   ],
+   [
+    8,
+    "car",
+    0.561
+   ],
+   [
+    9,
+    "car",
+    0.535
+   ],
+   [
+    10,
+    "car",
+    0.522
+   ],
+   [
+    11,
+    "car",
+    0.504
+   ]
+  ],
+  "non_rigid_instances": [
+   [
+    3,
+    "person",
+    0.871
+   ],
+   [
+    5,
+    "person",
+    0.812
+   ]
+  ],
+  "band_px": 10939,
+  "raised_px": 7272,
+  "lowered_px": 0,
+  "w_median_band_before": 0.07610547542572021,
+  "w_median_band_after": 0.5,
+  "w_geom_term_band_min": 1.0,
+  "w_geom_term_band_median": 1.0,
+  "w_sha256": "2816c22df852e49be1690feba7a716f296b9747c5af4cb1cb945c1b8484daf9c",
+  "regions_sha256": "ab642c1f2d9ff09699c6e586548eb69b2f028c6a206bae4ee7f4c8197d00e6fe"
+ },
+ "pin1.0/gade_surabhi_008": {
+  "rigid_instances": [
+   [
+    0,
+    "car",
+    0.958
+   ],
+   [
+    1,
+    "car",
+    0.937
+   ],
+   [
+    2,
+    "trash can",
+    0.909
+   ],
+   [
+    4,
+    "car",
+    0.843
+   ],
+   [
+    6,
+    "car",
+    0.669
+   ],
+   [
+    7,
+    "car",
+    0.605
+   ],
+   [
+    8,
+    "car",
+    0.561
+   ],
+   [
+    9,
+    "car",
+    0.535
+   ],
+   [
+    10,
+    "car",
+    0.522
+   ],
+   [
+    11,
+    "car",
+    0.504
+   ]
+  ],
+  "non_rigid_instances": [
+   [
+    3,
+    "person",
+    0.871
+   ],
+   [
+    5,
+    "person",
+    0.812
+   ]
+  ],
+  "band_px": 10939,
+  "raised_px": 9356,
+  "lowered_px": 0,
+  "w_median_band_before": 0.07610547542572021,
+  "w_median_band_after": 1.0,
+  "w_geom_term_band_min": 1.0,
+  "w_geom_term_band_median": 1.0,
+  "w_sha256": "0ff25ee11b5cb3a780d383e02513adffe9e3c3b39e24916b0016aa5c12cefcdb",
+  "regions_sha256": "ab642c1f2d9ff09699c6e586548eb69b2f028c6a206bae4ee7f4c8197d00e6fe"
+ },
+ "mat/amir_adnan_037": {
+  "rigid_instances": [
+   [
+    0,
+    "car",
+    0.952
+   ],
+   [
+    1,
+    "car",
+    0.932
+   ],
+   [
+    2,
+    "car",
+    0.922
+   ],
+   [
+    3,
+    "car",
+    0.92
+   ],
+   [
+    4,
+    "car",
+    0.885
+   ],
+   [
+    6,
+    "car",
+    0.859
+   ],
+   [
+    7,
+    "car",
+    0.851
+   ],
+   [
+    8,
+    "car",
+    0.835
+   ],
+   [
+    10,
+    "car",
+    0.824
+   ],
+   [
+    12,
+    "car",
+    0.805
+   ],
+   [
+    13,
+    "car",
+    0.723
+   ],
+   [
+    14,
+    "car",
+    0.618
+   ],
+   [
+    17,
+    "fire hydrant",
+    0.507
+   ]
+  ],
+  "non_rigid_instances": [
+   [
+    5,
+    "person",
+    0.865
+   ],
+   [
+    9,
+    "person",
+    0.824
+   ],
+   [
+    11,
+    "person",
+    0.817
+   ],
+   [
+    15,
+    "person",
+    0.596
+   ],
+   [
+    16,
+    "person",
+    0.563
+   ]
+  ],
+  "band_px": 9972,
+  "raised_px": 8625,
+  "lowered_px": 0,
+  "w_median_band_before": 0.050000011920928955,
+  "w_median_band_after": 1.0,
+  "w_geom_term_band_min": 1.0,
+  "w_geom_term_band_median": 1.0,
+  "w_sha256": "ad9e72d5a6cd5874671d2416b5ba3873dc3a867da84047ba47a48c8ff4a0e54a",
+  "regions_sha256": "cb359cb36895be88972b71382eb48c45988a922d4f5cdd4ba99bb1749d3bef63"
+ },
+ "pin0.25/amir_adnan_037": {
+  "rigid_instances": [
+   [
+    0,
+    "car",
+    0.952
+   ],
+   [
+    1,
+    "car",
+    0.932
+   ],
+   [
+    2,
+    "car",
+    0.922
+   ],
+   [
+    3,
+    "car",
+    0.92
+   ],
+   [
+    4,
+    "car",
+    0.885
+   ],
+   [
+    6,
+    "car",
+    0.859
+   ],
+   [
+    7,
+    "car",
+    0.851
+   ],
+   [
+    8,
+    "car",
+    0.835
+   ],
+   [
+    10,
+    "car",
+    0.824
+   ],
+   [
+    12,
+    "car",
+    0.805
+   ],
+   [
+    13,
+    "car",
+    0.723
+   ],
+   [
+    14,
+    "car",
+    0.618
+   ],
+   [
+    17,
+    "fire hydrant",
+    0.507
+   ]
+  ],
+  "non_rigid_instances": [
+   [
+    5,
+    "person",
+    0.865
+   ],
+   [
+    9,
+    "person",
+    0.824
+   ],
+   [
+    11,
+    "person",
+    0.817
+   ],
+   [
+    15,
+    "person",
+    0.596
+   ],
+   [
+    16,
+    "person",
+    0.563
+   ]
+  ],
+  "band_px": 9972,
+  "raised_px": 5959,
+  "lowered_px": 0,
+  "w_median_band_before": 0.050000011920928955,
+  "w_median_band_after": 0.25,
+  "w_geom_term_band_min": 1.0,
+  "w_geom_term_band_median": 1.0,
+  "w_sha256": "0b64472a7bb009a7c11ce174a0a362efdc9efa6eadb524788a40081920388e1a",
+  "regions_sha256": "cb359cb36895be88972b71382eb48c45988a922d4f5cdd4ba99bb1749d3bef63"
+ },
+ "pin0.5/amir_adnan_037": {
+  "rigid_instances": [
+   [
+    0,
+    "car",
+    0.952
+   ],
+   [
+    1,
+    "car",
+    0.932
+   ],
+   [
+    2,
+    "car",
+    0.922
+   ],
+   [
+    3,
+    "car",
+    0.92
+   ],
+   [
+    4,
+    "car",
+    0.885
+   ],
+   [
+    6,
+    "car",
+    0.859
+   ],
+   [
+    7,
+    "car",
+    0.851
+   ],
+   [
+    8,
+    "car",
+    0.835
+   ],
+   [
+    10,
+    "car",
+    0.824
+   ],
+   [
+    12,
+    "car",
+    0.805
+   ],
+   [
+    13,
+    "car",
+    0.723
+   ],
+   [
+    14,
+    "car",
+    0.618
+   ],
+   [
+    17,
+    "fire hydrant",
+    0.507
+   ]
+  ],
+  "non_rigid_instances": [
+   [
+    5,
+    "person",
+    0.865
+   ],
+   [
+    9,
+    "person",
+    0.824
+   ],
+   [
+    11,
+    "person",
+    0.817
+   ],
+   [
+    15,
+    "person",
+    0.596
+   ],
+   [
+    16,
+    "person",
+    0.563
+   ]
+  ],
+  "band_px": 9972,
+  "raised_px": 6922,
+  "lowered_px": 0,
+  "w_median_band_before": 0.050000011920928955,
+  "w_median_band_after": 0.5,
+  "w_geom_term_band_min": 1.0,
+  "w_geom_term_band_median": 1.0,
+  "w_sha256": "2791736a31b8a519f70ae28876cbe484b5bfa275addb980b68b0e93bf4481006",
+  "regions_sha256": "cb359cb36895be88972b71382eb48c45988a922d4f5cdd4ba99bb1749d3bef63"
+ },
+ "pin1.0/amir_adnan_037": {
+  "rigid_instances": [
+   [
+    0,
+    "car",
+    0.952
+   ],
+   [
+    1,
+    "car",
+    0.932
+   ],
+   [
+    2,
+    "car",
+    0.922
+   ],
+   [
+    3,
+    "car",
+    0.92
+   ],
+   [
+    4,
+    "car",
+    0.885
+   ],
+   [
+    6,
+    "car",
+    0.859
+   ],
+   [
+    7,
+    "car",
+    0.851
+   ],
+   [
+    8,
+    "car",
+    0.835
+   ],
+   [
+    10,
+    "car",
+    0.824
+   ],
+   [
+    12,
+    "car",
+    0.805
+   ],
+   [
+    13,
+    "car",
+    0.723
+   ],
+   [
+    14,
+    "car",
+    0.618
+   ],
+   [
+    17,
+    "fire hydrant",
+    0.507
+   ]
+  ],
+  "non_rigid_instances": [
+   [
+    5,
+    "person",
+    0.865
+   ],
+   [
+    9,
+    "person",
+    0.824
+   ],
+   [
+    11,
+    "person",
+    0.817
+   ],
+   [
+    15,
+    "person",
+    0.596
+   ],
+   [
+    16,
+    "person",
+    0.563
+   ]
+  ],
+  "band_px": 9972,
+  "raised_px": 8625,
+  "lowered_px": 0,
+  "w_median_band_before": 0.050000011920928955,
+  "w_median_band_after": 1.0,
+  "w_geom_term_band_min": 1.0,
+  "w_geom_term_band_median": 1.0,
+  "w_sha256": "ad9e72d5a6cd5874671d2416b5ba3873dc3a867da84047ba47a48c8ff4a0e54a",
+  "regions_sha256": "cb359cb36895be88972b71382eb48c45988a922d4f5cdd4ba99bb1749d3bef63"
+ }
+}

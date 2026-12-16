@@ -1,0 +1,59 @@
+{
+ "figure": "fig10_taiwei_cui_084",
+ "script": "scripts/report_figures/fig10_taiwei_cui_084.py",
+ "inputs": [
+  {
+   "path": "codebase/image_data/depth_and_surface_normal_edges/taiwei_cui_084.tif",
+   "sha256": "02d7bf3ad19ccb2d0e700042d1f4b55efb945ab730ffbca7a2bb3a3c2cb00edb",
+   "record": "metrics/annotations/taiwei_cui_084.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/training/outputs/phase7m/M/batch_cfg3/taiwei_cui_084/taiwei_cui_084_optimum.npz",
+   "sha256": "89fb425d9f26aafc5dd86445f15530492fde264591438d68582a5c964437a720",
+   "record": "illumination_edge/report_assets/eval_manifests/stage6.csv @ 7efc2a0 (eval stage6, run cfg3.batch20k)",
+   "ok": true
+  },
+  {
+   "path": "codebase-pipeline/edge_pipeline/outputs/pipeline_study/ready_index.json",
+   "sha256": "ba30019cdb4491197da5cddd2dc579db646dac56d79be3fc1d4d7a5bf576c025",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 64170c9 (Stage 0 outputs, full SHA-256)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/manifests/a_cfg3.g_none.r_frozen__panel4.json",
+   "sha256": "f4987ba0e9ca44520cae89126423a4427c77ea38d1316414ce1791acfe04724c",
+   "record": "ready_index.json entry a_cfg3.g_none.r_frozen__panel4.json",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/bundles/a_cfg3.g_none.r_frozen/taiwei_cui_084.npz",
+   "sha256": "5c5de6c79774738d230ced32120922e60665e08e2371a0b129eb4a5b3274bb73",
+   "record": "manifests/a_cfg3.g_none.r_frozen__panel4.json files[bundles/a_cfg3.g_none.r_frozen/taiwei_cui_084.npz]",
+   "ok": true
+  },
+  {
+   "path": "codebase/training/outputs/phase7m/M/batch_cfg3/taiwei_cui_084/bundle/taiwei_cui_084.npz",
+   "sha256": "5c5de6c79774738d230ced32120922e60665e08e2371a0b129eb4a5b3274bb73",
+   "record": "manifests/a_cfg3.g_none.r_frozen__panel4.json files[bundles/a_cfg3.g_none.r_frozen/taiwei_cui_084.npz] (byte-identical)",
+   "ok": true
+  }
+ ],
+ "skipped_panels": [],
+ "notes": [
+  "group rule: group_of() copied verbatim from illumination_edge/report_assets/isd084_diag.py @ b1e375d, applied to the midpoint of each annotated shadow pair; counts {'upper rail line': 51, 'lower rail band': 33, 'wall cast shadow': 6, 'steps': 7} = OWNER_COUNTS"
+ ],
+ "split_check": "taiwei_cui_084: val in split100.json @ annotations-v1.1",
+ "group_counts": {
+  "upper rail line": 51,
+  "lower rail band": 33,
+  "wall cast shadow": 6,
+  "steps": 7
+ },
+ "group_rule": "illumination_edge/report_assets/isd084_diag.py @ b1e375d",
+ "display": {
+  "p_R": 30515.231334752847,
+  "p_L": 5.884843992577494,
+  "note": "R, L divisors from configuration 3 alone (val_page.py mapping, one arm shown)"
+ }
+}

@@ -1,0 +1,374 @@
+{
+ "figure": "fig12_qualitative",
+ "script": "scripts/report_figures/fig12_qualitative.py",
+ "inputs": [
+  {
+   "path": "pipeline_study/eval/stage6/results.json",
+   "sha256": "0cbee1117ae97fe52dc580f03c756e9a204b07e588ca66cc9525e36bef55a41e",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (validation, val look 1) (prefix 0cbee1117ae97fe52dc5)",
+   "ok": true,
+   "recorded_prefix": "0cbee1117ae97fe52dc5"
+  },
+  {
+   "path": "pipeline_study/eval/stage6/rows.json",
+   "sha256": "ad5f1244ab888099d93d7eb7f3ba170129a832a141b0cc9e2131855fe211a448",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 87f7ae3 (validation, val look 1) (prefix ad5f1244ab888099d93d)",
+   "ok": true,
+   "recorded_prefix": "ad5f1244ab888099d93d"
+  },
+  {
+   "path": "pipeline_study/eval/cfuse_val/results.json",
+   "sha256": "69c91ab7ccd08f6ec1f197b756470dfd0199256e459b8115f0208517cbf31807",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 471aaf2 (cue fusion at the optimum; val scoring) (prefix 69c91ab7)",
+   "ok": true,
+   "recorded_prefix": "69c91ab7"
+  },
+  {
+   "path": "pipeline_study/eval/cfuse_val/rows.json",
+   "sha256": "ec6becd868328e252ff80433644eaf7a4335c4670130ed8ce7e67c81c66d501d",
+   "record": "illumination_edge/DECISIONS.md @ d05f4ac, entry 471aaf2 (cue fusion at the optimum; val scoring) (prefix ec6becd8)",
+   "ok": true,
+   "recorded_prefix": "ec6becd8"
+  },
+  {
+   "path": "pipeline_study/eval/step4_val/results.json",
+   "sha256": "4c8d5408fe5f28d9ed9a408d65067e156992668f0ac54725075a7ea7db762267",
+   "record": "illumination_edge/DECISIONS.md @ c0580c0, entry c0580c0 (the four step arms at the optimum; val scoring) (prefix 4c8d5408)",
+   "ok": true,
+   "recorded_prefix": "4c8d5408"
+  },
+  {
+   "path": "pipeline_study/eval/step4_val/rows.json",
+   "sha256": "d5dcf48ccc6252f2f40829602a3d205d00ee1e38819852a2fe5b45b6016d6783",
+   "record": "illumination_edge/DECISIONS.md @ c0580c0, entry c0580c0 (the four step arms at the optimum; val scoring) (prefix d5dcf48c)",
+   "ok": true,
+   "recorded_prefix": "d5dcf48c"
+  },
+  {
+   "path": "pipeline_study/eval/step4/results.json",
+   "sha256": "85cca65a083ca223b3c1a209bc9bfe1c35b8efc332f40d8affdf23243f14056e",
+   "record": "illumination_edge/DECISIONS.md @ c0580c0, entry c0580c0 (the four step arms at the optimum; val scoring) (full SHA-256)",
+   "ok": true
+  },
+  {
+   "path": "codebase/image_data/val_set/visaria_keval_017.tif",
+   "sha256": "25e41133f02f1805f8154a6bfdc21e6cf1af306a80ef95589a5b8f865c828f3c",
+   "record": "metrics/annotations/visaria_keval_017.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/training/outputs/phase7m/M/batch_cfg3/visaria_keval_017/visaria_keval_017_optimum.npz",
+   "sha256": "7390c3502dba5dee2035f566d55cba616967bf21de74d55874631c4d8d06888b",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run cfg3.batch20k)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/c_disc_conf.g_none.r_frozen/visaria_keval_017/visaria_keval_017_optimum.npz",
+   "sha256": "daa13ac4668584c2b50d921e80e008d5a5f97461a8aaaec7490180e121b64fb7",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run c_long)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/c_fuse_q02_step.g_none.r_frozen/visaria_keval_017/visaria_keval_017_optimum.npz",
+   "sha256": "30f5003b1cd5de69914c39936919c9fbe9cc067432717707a99d11921a5b8f58",
+   "record": "no committed file hash; verified by reproducing every pair's stored E in eval/step4_val/rows.json (prefix d5dcf48c, illumination_edge/DECISIONS.md @ c0580c0): 150 rows, 107 eligible at τ* 0.30, 121 finite E (121 bit-equal), max |dE| 0; iterations 20000 = evaluation's 20000",
+   "ok": true,
+   "route": "reproduce"
+  },
+  {
+   "path": "codebase/image_data/glossy/baskar_akilan_005.tif",
+   "sha256": "15a27e6978ad66a2337351a800d3d21002a1d3c29767265eee7ec005566d391f",
+   "record": "metrics/annotations/baskar_akilan_005.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/training/outputs/phase7m/M/batch_cfg3/baskar_akilan_005/baskar_akilan_005_optimum.npz",
+   "sha256": "a0a3ecce691e344483bfcd8d5259444e9f46924bed74364bfc6d1a15ce0ef36d",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run cfg3.batch20k)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/c_disc_conf.g_none.r_frozen.cap40k/baskar_akilan_005/baskar_akilan_005_optimum.npz",
+   "sha256": "a1cbdc51997641592c9abdf49637ab851b33a8cb8a049ea230ebb76e1eb23595",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run c_long)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/c_fuse_q02_step.g_none.r_frozen.cap40k/baskar_akilan_005/baskar_akilan_005_optimum.npz",
+   "sha256": "feacb72d810e5f5b7f2492b21ef9b5d60d24a0aa4399a38e3a93847a85127f04",
+   "record": "no committed file hash; verified by reproducing every pair's stored E in eval/step4_val/rows.json (prefix d5dcf48c, illumination_edge/DECISIONS.md @ c0580c0): 90 rows, 90 eligible at τ* 0.30, 90 finite E (90 bit-equal), max |dE| 0; iterations 40000 = evaluation's 40000",
+   "ok": true,
+   "route": "reproduce"
+  },
+  {
+   "path": "codebase/image_data/val_set/baskar_akilan_004.tif",
+   "sha256": "3864a0e932fed8b6896e25a2a9b532ed55cdf790f8acd3e15213665f8a3d5ea7",
+   "record": "metrics/annotations/baskar_akilan_004.json @ annotations-v1.1 image_sha256",
+   "ok": true
+  },
+  {
+   "path": "codebase/training/outputs/phase7m/M/batch_cfg3/baskar_akilan_004/baskar_akilan_004_optimum.npz",
+   "sha256": "6167faba80b4c018c9eb44010031e39438e719c2006a8dee0866dda813537eef",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run cfg3.batch20k)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/c_disc_conf.g_none.r_frozen.cap40k/baskar_akilan_004/baskar_akilan_004_optimum.npz",
+   "sha256": "97d63f171bb0e76cb08950ec07097e499f6a32aa6d9b4e713c5e30f8e83d9d95",
+   "record": "illumination_edge/report_assets/eval_manifests/cfuse_val.csv @ 7efc2a0 (eval cfuse_val, run c_long)",
+   "ok": true
+  },
+  {
+   "path": "pipeline_study/runs/c_fuse_q02_step.g_none.r_frozen/baskar_akilan_004/baskar_akilan_004_optimum.npz",
+   "sha256": "6ec3035a0efaac3821638e872fefa66ce6b0f8b4ceb8cd8c071db7b4ff5eb098",
+   "record": "no committed file hash; verified by reproducing every pair's stored E in eval/step4_val/rows.json (prefix d5dcf48c, illumination_edge/DECISIONS.md @ c0580c0): 64 rows, 46 eligible at τ* 0.30, 49 finite E (49 bit-equal), max |dE| 0; iterations 20000 = evaluation's 20000",
+   "ok": true,
+   "route": "reproduce"
+  }
+ ],
+ "skipped_panels": [],
+ "notes": [],
+ "arms": [
+  "configuration 3",
+  "discrete + confidence",
+  "cue fusion q02 + soft step"
+ ],
+ "sources_per_arm": {
+  "configuration 3": "eval/cfuse_val:cfg3.batch20k",
+  "discrete + confidence": "eval/cfuse_val:c_long",
+  "cue fusion q02 + soft step": "eval/step4_val:c_fuse_q02_step"
+ },
+ "selecting_arm": "cue fusion q02 + soft step",
+ "rule": "ΔS = per-image S (selecting arm) − per-image S (configuration 3), val without 084, images with defined S; sort (ΔS, stem) ascending; gain = first, loss = last, median = index floor((n-1)/2)",
+ "n_ranked": 18,
+ "undefined": [
+  "baskar_akilan_056"
+ ],
+ "ranking": [
+  {
+   "stem": "visaria_keval_017",
+   "dS": -13.798701298701303
+  },
+  {
+   "stem": "adke_neel_074",
+   "dS": -5.555555555555557
+  },
+  {
+   "stem": "amir_adnan_023",
+   "dS": -5.172413793103445
+  },
+  {
+   "stem": "adke_neel_083",
+   "dS": -5.0
+  },
+  {
+   "stem": "visaria_keval_036",
+   "dS": -3.7438423645320213
+  },
+  {
+   "stem": "baskar_akilan_072",
+   "dS": -3.5714285714285694
+  },
+  {
+   "stem": "acharya_mrudula_079",
+   "dS": -2.4679639297579428
+  },
+  {
+   "stem": "amir_adnan_037",
+   "dS": -1.9230769230769198
+  },
+  {
+   "stem": "baskar_akilan_005",
+   "dS": -1.7857142857142847
+  },
+  {
+   "stem": "acharya_mrudula_094",
+   "dS": 0.0
+  },
+  {
+   "stem": "adke_neel_026",
+   "dS": 0.0
+  },
+  {
+   "stem": "gade_surabhi_013",
+   "dS": 0.6302521008403374
+  },
+  {
+   "stem": "visaria_keval_069",
+   "dS": 0.9511993382961137
+  },
+  {
+   "stem": "gade_surabhi_008",
+   "dS": 2.107279693486589
+  },
+  {
+   "stem": "visaria_keval_074",
+   "dS": 2.173913043478265
+  },
+  {
+   "stem": "acharya_mrudula_039",
+   "dS": 3.181818181818187
+  },
+  {
+   "stem": "gade_surabhi_046",
+   "dS": 3.8095238095238138
+  },
+  {
+   "stem": "baskar_akilan_004",
+   "dS": 6.25
+  }
+ ],
+ "picks": [
+  {
+   "kind": "largest gain",
+   "stem": "visaria_keval_017",
+   "dS": -13.798701298701303
+  },
+  {
+   "kind": "median",
+   "stem": "baskar_akilan_005",
+   "dS": -1.7857142857142847
+  },
+  {
+   "kind": "largest loss",
+   "stem": "baskar_akilan_004",
+   "dS": 6.25
+  }
+ ],
+ "per_image_S": {
+  "visaria_keval_017": {
+   "configuration 3": 36.36363636363637,
+   "discrete + confidence": 29.707792207792206,
+   "cue fusion q02 + soft step": 22.564935064935064
+  },
+  "baskar_akilan_005": {
+   "configuration 3": 7.883275261324041,
+   "discrete + confidence": 6.097560975609756,
+   "cue fusion q02 + soft step": 6.097560975609756
+  },
+  "baskar_akilan_004": {
+   "configuration 3": 42.857142857142854,
+   "discrete + confidence": 42.857142857142854,
+   "cue fusion q02 + soft step": 49.107142857142854
+  }
+ },
+ "display": {
+  "visaria_keval_017": {
+   "p_R": 17123.663718139895,
+   "p_L": 4.396655017871028
+  },
+  "baskar_akilan_005": {
+   "p_R": 49390.11626766946,
+   "p_L": 1.4490371710780927
+  },
+  "baskar_akilan_004": {
+   "p_R": 14714.649830344899,
+   "p_L": 8.164046242863108
+  }
+ },
+ "split_check": "all 19 scope images val in split100.json @ annotations-v1.1",
+ "solve_routes": {
+  "configuration 3": "sidecar manifest @ 7efc2a0",
+  "discrete + confidence": "sidecar manifest @ 7efc2a0",
+  "cue fusion q02 + soft step": "reproduced (no committed file hash): every pair's stored E in the evaluation's rows.json recomputed from the solve's log R, |dE| <= 1e-9, and the iteration count equal to the evaluation's record"
+ },
+ "reproduction_route": {
+  "rule": "E recomputed as the grader (metrics/core @ annotations-v1.1): lI = log(max(I, 1)); valid = every channel > 0 and < 65000 DN; square (2r+1)^2 patch, per-channel median over valid in-bounds pixels; E = RMS over channels of dR (kinds i, s_random, s_targeted, d_R) or dL = dI - dR (kinds m, d_L); NaN otherwise. Every row of rows[run][stem] checked (|dE| <= 1e-9; NaN -> NaN; kind equal; eligible rows have both patches >= 70 % valid); optimum.json it == results.json checks[run][stem].it; the file the evaluation recorded (checks.file, a symlink farm) resolves to the run folder used.",
+  "cross_checks": {
+   "step4_val": {
+    "file": "pipeline_study/eval/step4/results.json",
+    "sha256": "85cca65a083ca223b3c1a209bc9bfe1c35b8efc332f40d8affdf23243f14056e",
+    "counts": {
+     "per_image_S": 200,
+     "block_S": 20
+    },
+    "passed": true,
+    "failures": []
+   }
+  },
+  "solves": [
+   {
+    "eval": "step4_val",
+    "run": "c_fuse_q02_step",
+    "stem": "visaria_keval_017",
+    "file": "pipeline_study/runs/c_fuse_q02_step.g_none.r_frozen/visaria_keval_017/visaria_keval_017_optimum.npz",
+    "sha256_observed": "30f5003b1cd5de69914c39936919c9fbe9cc067432717707a99d11921a5b8f58",
+    "iterations": 20000,
+    "cap": 20000,
+    "iterations_recorded": 20000,
+    "evaluation_file": "/tmp/claude-1000/s/242262392770/scratchpad/c_fuse_q02_step_long/visaria_keval_017/visaria_keval_017_optimum.npz",
+    "evaluation_file_link": "exists",
+    "counts": {
+     "rows": 150,
+     "eligible_030": 107,
+     "eligible_010": 120,
+     "finite_E": 121,
+     "nan_E": 29,
+     "exact": 121
+    },
+    "max_abs_dE": 0.0,
+    "tolerance": 1e-09,
+    "passed": true,
+    "failures": []
+   },
+   {
+    "eval": "step4_val",
+    "run": "c_fuse_q02_step",
+    "stem": "baskar_akilan_005",
+    "file": "pipeline_study/runs/c_fuse_q02_step.g_none.r_frozen.cap40k/baskar_akilan_005/baskar_akilan_005_optimum.npz",
+    "sha256_observed": "feacb72d810e5f5b7f2492b21ef9b5d60d24a0aa4399a38e3a93847a85127f04",
+    "iterations": 40000,
+    "cap": 40000,
+    "iterations_recorded": 40000,
+    "evaluation_file": "/tmp/claude-1000/s/242262392770/scratchpad/c_fuse_q02_step_long/baskar_akilan_005/baskar_akilan_005_optimum.npz",
+    "evaluation_file_link": "exists",
+    "counts": {
+     "rows": 90,
+     "eligible_030": 90,
+     "eligible_010": 90,
+     "finite_E": 90,
+     "nan_E": 0,
+     "exact": 90
+    },
+    "max_abs_dE": 0.0,
+    "tolerance": 1e-09,
+    "passed": true,
+    "failures": []
+   },
+   {
+    "eval": "step4_val",
+    "run": "c_fuse_q02_step",
+    "stem": "baskar_akilan_004",
+    "file": "pipeline_study/runs/c_fuse_q02_step.g_none.r_frozen/baskar_akilan_004/baskar_akilan_004_optimum.npz",
+    "sha256_observed": "6ec3035a0efaac3821638e872fefa66ce6b0f8b4ceb8cd8c071db7b4ff5eb098",
+    "iterations": 20000,
+    "cap": 20000,
+    "iterations_recorded": 20000,
+    "evaluation_file": "/tmp/claude-1000/s/242262392770/scratchpad/c_fuse_q02_step_long/baskar_akilan_004/baskar_akilan_004_optimum.npz",
+    "evaluation_file_link": "exists",
+    "counts": {
+     "rows": 64,
+     "eligible_030": 46,
+     "eligible_010": 47,
+     "finite_E": 49,
+     "nan_E": 15,
+     "exact": 49
+    },
+    "max_abs_dE": 0.0,
+    "tolerance": 1e-09,
+    "passed": true,
+    "failures": []
+   }
+  ],
+  "totals": {
+   "images": 3,
+   "solves": 3,
+   "rows": 304,
+   "eligible_030": 243,
+   "finite_E": 260,
+   "bit_equal": 260,
+   "max_abs_dE": 0.0,
+   "all_passed": true
+  }
+ }
+}

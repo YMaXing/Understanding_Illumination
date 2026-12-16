@@ -1,0 +1,1348 @@
+{
+ "acharya_mrudula_079/red_car": {
+  "crossings": 3,
+  "t0.3": {
+   "n_instances": 2,
+   "best_iou": 0.822351797862002,
+   "best": 1,
+   "label": "car",
+   "score": 0.7126381397247314,
+   "share_mask_outside": 0.036438168982008655,
+   "share_polygon_covered": 0.8487462387161484,
+   "cut": {
+    "best_major": 1,
+    "best_anypx": 3,
+    "any_major": 1,
+    "any_anypx": 3
+   },
+   "per_crossing": [
+    {
+     "region": 184,
+     "n_px": 50,
+     "share_cut_best": 0.32,
+     "share_cut_any": 0.32
+    },
+    {
+     "region": 184,
+     "n_px": 132,
+     "share_cut_best": 0.26515151515151514,
+     "share_cut_any": 0.26515151515151514
+    },
+    {
+     "region": 195,
+     "n_px": 8,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    }
+   ]
+  },
+  "t0.5": {
+   "n_instances": 2,
+   "best_iou": 0.822351797862002,
+   "best": 1,
+   "label": "car",
+   "score": 0.7126381397247314,
+   "share_mask_outside": 0.036438168982008655,
+   "share_polygon_covered": 0.8487462387161484,
+   "cut": {
+    "best_major": 1,
+    "best_anypx": 3,
+    "any_major": 1,
+    "any_anypx": 3
+   },
+   "per_crossing": [
+    {
+     "region": 184,
+     "n_px": 50,
+     "share_cut_best": 0.32,
+     "share_cut_any": 0.32
+    },
+    {
+     "region": 184,
+     "n_px": 132,
+     "share_cut_best": 0.26515151515151514,
+     "share_cut_any": 0.26515151515151514
+    },
+    {
+     "region": 195,
+     "n_px": 8,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    }
+   ]
+  }
+ },
+ "acharya_mrudula_079/hydrant": {
+  "crossings": 7,
+  "t0.3": {
+   "n_instances": 2,
+   "best_iou": 0.7538083538083538,
+   "best": 0,
+   "label": "fire hydrant",
+   "score": 0.8326197862625122,
+   "share_mask_outside": 0.027266962587190868,
+   "share_polygon_covered": 0.7700803212851406,
+   "cut": {
+    "best_major": 1,
+    "best_anypx": 7,
+    "any_major": 1,
+    "any_anypx": 7
+   },
+   "per_crossing": [
+    {
+     "region": 143,
+     "n_px": 33,
+     "share_cut_best": 0.45454545454545453,
+     "share_cut_any": 0.45454545454545453
+    },
+    {
+     "region": 187,
+     "n_px": 17,
+     "share_cut_best": 0.4117647058823529,
+     "share_cut_any": 0.4117647058823529
+    },
+    {
+     "region": 187,
+     "n_px": 50,
+     "share_cut_best": 0.4,
+     "share_cut_any": 0.4
+    },
+    {
+     "region": 200,
+     "n_px": 16,
+     "share_cut_best": 0.375,
+     "share_cut_any": 0.375
+    },
+    {
+     "region": 205,
+     "n_px": 25,
+     "share_cut_best": 0.28,
+     "share_cut_any": 0.28
+    },
+    {
+     "region": 207,
+     "n_px": 36,
+     "share_cut_best": 0.4444444444444444,
+     "share_cut_any": 0.4444444444444444
+    },
+    {
+     "region": 209,
+     "n_px": 11,
+     "share_cut_best": 0.9090909090909091,
+     "share_cut_any": 0.9090909090909091
+    }
+   ]
+  },
+  "t0.5": {
+   "n_instances": 2,
+   "best_iou": 0.7538083538083538,
+   "best": 0,
+   "label": "fire hydrant",
+   "score": 0.8326197862625122,
+   "share_mask_outside": 0.027266962587190868,
+   "share_polygon_covered": 0.7700803212851406,
+   "cut": {
+    "best_major": 1,
+    "best_anypx": 7,
+    "any_major": 1,
+    "any_anypx": 7
+   },
+   "per_crossing": [
+    {
+     "region": 143,
+     "n_px": 33,
+     "share_cut_best": 0.45454545454545453,
+     "share_cut_any": 0.45454545454545453
+    },
+    {
+     "region": 187,
+     "n_px": 17,
+     "share_cut_best": 0.4117647058823529,
+     "share_cut_any": 0.4117647058823529
+    },
+    {
+     "region": 187,
+     "n_px": 50,
+     "share_cut_best": 0.4,
+     "share_cut_any": 0.4
+    },
+    {
+     "region": 200,
+     "n_px": 16,
+     "share_cut_best": 0.375,
+     "share_cut_any": 0.375
+    },
+    {
+     "region": 205,
+     "n_px": 25,
+     "share_cut_best": 0.28,
+     "share_cut_any": 0.28
+    },
+    {
+     "region": 207,
+     "n_px": 36,
+     "share_cut_best": 0.4444444444444444,
+     "share_cut_any": 0.4444444444444444
+    },
+    {
+     "region": 209,
+     "n_px": 11,
+     "share_cut_best": 0.9090909090909091,
+     "share_cut_any": 0.9090909090909091
+    }
+   ]
+  }
+ },
+ "amir_adnan_037/blue_car": {
+  "crossings": 14,
+  "t0.3": {
+   "n_instances": 18,
+   "best_iou": 0.8027879546063801,
+   "best": 1,
+   "label": "car",
+   "score": 0.6085636615753174,
+   "share_mask_outside": 0.011769882301176988,
+   "share_polygon_covered": 0.8105377120173223,
+   "cut": {
+    "best_major": 8,
+    "best_anypx": 12,
+    "any_major": 9,
+    "any_anypx": 13
+   },
+   "per_crossing": [
+    {
+     "region": 46,
+     "n_px": 7,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 46,
+     "n_px": 79,
+     "share_cut_best": 0.5443037974683544,
+     "share_cut_any": 0.5949367088607594
+    },
+    {
+     "region": 143,
+     "n_px": 37,
+     "share_cut_best": 0.6756756756756757,
+     "share_cut_any": 0.6756756756756757
+    },
+    {
+     "region": 159,
+     "n_px": 7,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 159,
+     "n_px": 8,
+     "share_cut_best": 0.25,
+     "share_cut_any": 0.625
+    },
+    {
+     "region": 169,
+     "n_px": 14,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 169,
+     "n_px": 10,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 169,
+     "n_px": 29,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.3448275862068966
+    },
+    {
+     "region": 169,
+     "n_px": 13,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 169,
+     "n_px": 31,
+     "share_cut_best": 0.5161290322580645,
+     "share_cut_any": 0.7096774193548387
+    },
+    {
+     "region": 170,
+     "n_px": 124,
+     "share_cut_best": 0.20967741935483872,
+     "share_cut_any": 0.20967741935483872
+    },
+    {
+     "region": 172,
+     "n_px": 49,
+     "share_cut_best": 0.32653061224489793,
+     "share_cut_any": 0.32653061224489793
+    },
+    {
+     "region": 179,
+     "n_px": 16,
+     "share_cut_best": 0.0625,
+     "share_cut_any": 0.1875
+    },
+    {
+     "region": 182,
+     "n_px": 14,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    }
+   ]
+  },
+  "t0.5": {
+   "n_instances": 7,
+   "best_iou": 0.8027879546063801,
+   "best": 1,
+   "label": "car",
+   "score": 0.6085636615753174,
+   "share_mask_outside": 0.011769882301176988,
+   "share_polygon_covered": 0.8105377120173223,
+   "cut": {
+    "best_major": 8,
+    "best_anypx": 12,
+    "any_major": 9,
+    "any_anypx": 12
+   },
+   "per_crossing": [
+    {
+     "region": 46,
+     "n_px": 7,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 46,
+     "n_px": 79,
+     "share_cut_best": 0.5443037974683544,
+     "share_cut_any": 0.5443037974683544
+    },
+    {
+     "region": 143,
+     "n_px": 37,
+     "share_cut_best": 0.6756756756756757,
+     "share_cut_any": 0.6756756756756757
+    },
+    {
+     "region": 159,
+     "n_px": 7,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 159,
+     "n_px": 8,
+     "share_cut_best": 0.25,
+     "share_cut_any": 0.625
+    },
+    {
+     "region": 169,
+     "n_px": 14,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 169,
+     "n_px": 10,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 169,
+     "n_px": 29,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 169,
+     "n_px": 13,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 169,
+     "n_px": 31,
+     "share_cut_best": 0.5161290322580645,
+     "share_cut_any": 0.7096774193548387
+    },
+    {
+     "region": 170,
+     "n_px": 124,
+     "share_cut_best": 0.20967741935483872,
+     "share_cut_any": 0.20967741935483872
+    },
+    {
+     "region": 172,
+     "n_px": 49,
+     "share_cut_best": 0.32653061224489793,
+     "share_cut_any": 0.32653061224489793
+    },
+    {
+     "region": 179,
+     "n_px": 16,
+     "share_cut_best": 0.0625,
+     "share_cut_any": 0.0625
+    },
+    {
+     "region": 182,
+     "n_px": 14,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    }
+   ]
+  }
+ },
+ "amir_adnan_037/silver_car": {
+  "crossings": 7,
+  "t0.3": {
+   "n_instances": 18,
+   "best_iou": 0.6896323285856244,
+   "best": 6,
+   "label": "car",
+   "score": 0.5378463268280029,
+   "share_mask_outside": 0.10682110682110682,
+   "share_polygon_covered": 0.7516245487364621,
+   "cut": {
+    "best_major": 2,
+    "best_anypx": 7,
+    "any_major": 3,
+    "any_anypx": 7
+   },
+   "per_crossing": [
+    {
+     "region": 46,
+     "n_px": 9,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 159,
+     "n_px": 11,
+     "share_cut_best": 0.45454545454545453,
+     "share_cut_any": 0.45454545454545453
+    },
+    {
+     "region": 159,
+     "n_px": 7,
+     "share_cut_best": 0.7142857142857143,
+     "share_cut_any": 0.8571428571428571
+    },
+    {
+     "region": 159,
+     "n_px": 58,
+     "share_cut_best": 0.43103448275862066,
+     "share_cut_any": 0.5862068965517241
+    },
+    {
+     "region": 169,
+     "n_px": 28,
+     "share_cut_best": 0.17857142857142858,
+     "share_cut_any": 0.25
+    },
+    {
+     "region": 172,
+     "n_px": 97,
+     "share_cut_best": 0.44329896907216493,
+     "share_cut_any": 0.4948453608247423
+    },
+    {
+     "region": 177,
+     "n_px": 8,
+     "share_cut_best": 0.125,
+     "share_cut_any": 0.125
+    }
+   ]
+  },
+  "t0.5": {
+   "n_instances": 7,
+   "best_iou": 0.6896323285856244,
+   "best": 6,
+   "label": "car",
+   "score": 0.5378463268280029,
+   "share_mask_outside": 0.10682110682110682,
+   "share_polygon_covered": 0.7516245487364621,
+   "cut": {
+    "best_major": 2,
+    "best_anypx": 7,
+    "any_major": 2,
+    "any_anypx": 7
+   },
+   "per_crossing": [
+    {
+     "region": 46,
+     "n_px": 9,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 159,
+     "n_px": 11,
+     "share_cut_best": 0.45454545454545453,
+     "share_cut_any": 0.45454545454545453
+    },
+    {
+     "region": 159,
+     "n_px": 7,
+     "share_cut_best": 0.7142857142857143,
+     "share_cut_any": 0.8571428571428571
+    },
+    {
+     "region": 159,
+     "n_px": 58,
+     "share_cut_best": 0.43103448275862066,
+     "share_cut_any": 0.43103448275862066
+    },
+    {
+     "region": 169,
+     "n_px": 28,
+     "share_cut_best": 0.17857142857142858,
+     "share_cut_any": 0.25
+    },
+    {
+     "region": 172,
+     "n_px": 97,
+     "share_cut_best": 0.44329896907216493,
+     "share_cut_any": 0.4948453608247423
+    },
+    {
+     "region": 177,
+     "n_px": 8,
+     "share_cut_best": 0.125,
+     "share_cut_any": 0.125
+    }
+   ]
+  }
+ },
+ "baskar_akilan_004/orange_object": {
+  "crossings": 9,
+  "t0.3": {
+   "n_instances": 0,
+   "best_iou": 0.0,
+   "best": null,
+   "cut": {
+    "best_major": 0,
+    "best_anypx": 0,
+    "any_major": 0,
+    "any_anypx": 0
+   },
+   "per_crossing": [
+    {
+     "region": 7,
+     "n_px": 28,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 8,
+     "n_px": 7,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 8,
+     "n_px": 53,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 9,
+     "n_px": 39,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 11,
+     "n_px": 15,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 15,
+     "n_px": 25,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 16,
+     "n_px": 37,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 17,
+     "n_px": 22,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 18,
+     "n_px": 18,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    }
+   ]
+  },
+  "t0.5": {
+   "n_instances": 0,
+   "best_iou": 0.0,
+   "best": null,
+   "cut": {
+    "best_major": 0,
+    "best_anypx": 0,
+    "any_major": 0,
+    "any_anypx": 0
+   },
+   "per_crossing": [
+    {
+     "region": 7,
+     "n_px": 28,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 8,
+     "n_px": 7,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 8,
+     "n_px": 53,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 9,
+     "n_px": 39,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 11,
+     "n_px": 15,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 15,
+     "n_px": 25,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 16,
+     "n_px": 37,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 17,
+     "n_px": 22,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 18,
+     "n_px": 18,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    }
+   ]
+  }
+ },
+ "gade_surabhi_008/dark_grey_car": {
+  "crossings": 9,
+  "t0.3": {
+   "n_instances": 8,
+   "best_iou": 0.9526803890522506,
+   "best": 0,
+   "label": "car",
+   "score": 0.6934272050857544,
+   "share_mask_outside": 0.019051611701136575,
+   "share_polygon_covered": 0.9706397492625368,
+   "cut": {
+    "best_major": 9,
+    "best_anypx": 9,
+    "any_major": 9,
+    "any_anypx": 9
+   },
+   "per_crossing": [
+    {
+     "region": 113,
+     "n_px": 69,
+     "share_cut_best": 0.782608695652174,
+     "share_cut_any": 0.782608695652174
+    },
+    {
+     "region": 117,
+     "n_px": 50,
+     "share_cut_best": 0.86,
+     "share_cut_any": 0.86
+    },
+    {
+     "region": 117,
+     "n_px": 9,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 117,
+     "n_px": 67,
+     "share_cut_best": 0.9850746268656716,
+     "share_cut_any": 0.9850746268656716
+    },
+    {
+     "region": 123,
+     "n_px": 70,
+     "share_cut_best": 0.5285714285714286,
+     "share_cut_any": 0.5285714285714286
+    },
+    {
+     "region": 139,
+     "n_px": 16,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 139,
+     "n_px": 85,
+     "share_cut_best": 0.6588235294117647,
+     "share_cut_any": 0.6588235294117647
+    },
+    {
+     "region": 142,
+     "n_px": 7,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 156,
+     "n_px": 160,
+     "share_cut_best": 0.66875,
+     "share_cut_any": 0.66875
+    }
+   ]
+  },
+  "t0.5": {
+   "n_instances": 3,
+   "best_iou": 0.9526803890522506,
+   "best": 0,
+   "label": "car",
+   "score": 0.6934272050857544,
+   "share_mask_outside": 0.019051611701136575,
+   "share_polygon_covered": 0.9706397492625368,
+   "cut": {
+    "best_major": 9,
+    "best_anypx": 9,
+    "any_major": 9,
+    "any_anypx": 9
+   },
+   "per_crossing": [
+    {
+     "region": 113,
+     "n_px": 69,
+     "share_cut_best": 0.782608695652174,
+     "share_cut_any": 0.782608695652174
+    },
+    {
+     "region": 117,
+     "n_px": 50,
+     "share_cut_best": 0.86,
+     "share_cut_any": 0.86
+    },
+    {
+     "region": 117,
+     "n_px": 9,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 117,
+     "n_px": 67,
+     "share_cut_best": 0.9850746268656716,
+     "share_cut_any": 0.9850746268656716
+    },
+    {
+     "region": 123,
+     "n_px": 70,
+     "share_cut_best": 0.5285714285714286,
+     "share_cut_any": 0.5285714285714286
+    },
+    {
+     "region": 139,
+     "n_px": 16,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 139,
+     "n_px": 85,
+     "share_cut_best": 0.6588235294117647,
+     "share_cut_any": 0.6588235294117647
+    },
+    {
+     "region": 142,
+     "n_px": 7,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 156,
+     "n_px": 160,
+     "share_cut_best": 0.66875,
+     "share_cut_any": 0.66875
+    }
+   ]
+  }
+ },
+ "gade_surabhi_008/dark_bin": {
+  "crossings": 9,
+  "t0.3": {
+   "n_instances": 8,
+   "best_iou": 0.9044924554183813,
+   "best": 4,
+   "label": "trash",
+   "score": 0.4209851920604706,
+   "share_mask_outside": 0.03175477239353891,
+   "share_polygon_covered": 0.9321434882488072,
+   "cut": {
+    "best_major": 8,
+    "best_anypx": 9,
+    "any_major": 8,
+    "any_anypx": 9
+   },
+   "per_crossing": [
+    {
+     "region": 117,
+     "n_px": 23,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 117,
+     "n_px": 43,
+     "share_cut_best": 0.9767441860465116,
+     "share_cut_any": 0.9767441860465116
+    },
+    {
+     "region": 117,
+     "n_px": 11,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 117,
+     "n_px": 150,
+     "share_cut_best": 0.62,
+     "share_cut_any": 0.62
+    },
+    {
+     "region": 117,
+     "n_px": 86,
+     "share_cut_best": 0.27906976744186046,
+     "share_cut_any": 0.36046511627906974
+    },
+    {
+     "region": 118,
+     "n_px": 9,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 138,
+     "n_px": 28,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 147,
+     "n_px": 26,
+     "share_cut_best": 0.5384615384615384,
+     "share_cut_any": 0.5384615384615384
+    },
+    {
+     "region": 165,
+     "n_px": 6,
+     "share_cut_best": 0.5,
+     "share_cut_any": 0.5
+    }
+   ]
+  },
+  "t0.5": {
+   "n_instances": 3,
+   "best_iou": 0.002537993456257836,
+   "best": 0,
+   "label": "car",
+   "score": 0.6934272050857544,
+   "share_mask_outside": 0.9961337805105273,
+   "share_polygon_covered": 0.0073334511397773455,
+   "cut": {
+    "best_major": 2,
+    "best_anypx": 4,
+    "any_major": 2,
+    "any_anypx": 4
+   },
+   "per_crossing": [
+    {
+     "region": 117,
+     "n_px": 23,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 117,
+     "n_px": 43,
+     "share_cut_best": 0.06976744186046512,
+     "share_cut_any": 0.06976744186046512
+    },
+    {
+     "region": 117,
+     "n_px": 11,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 117,
+     "n_px": 150,
+     "share_cut_best": 0.05333333333333334,
+     "share_cut_any": 0.05333333333333334
+    },
+    {
+     "region": 117,
+     "n_px": 86,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 118,
+     "n_px": 9,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 138,
+     "n_px": 28,
+     "share_cut_best": 0.9642857142857143,
+     "share_cut_any": 0.9642857142857143
+    },
+    {
+     "region": 147,
+     "n_px": 26,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 165,
+     "n_px": 6,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    }
+   ]
+  }
+ },
+ "gade_surabhi_013/blue_car_hood": {
+  "crossings": 16,
+  "t0.3": {
+   "n_instances": 11,
+   "best_iou": 0.31486406619385343,
+   "best": 0,
+   "label": "car",
+   "score": 0.500778079032898,
+   "share_mask_outside": 0.6849098052469266,
+   "share_polygon_covered": 0.9977259046217645,
+   "cut": {
+    "best_major": 2,
+    "best_anypx": 5,
+    "any_major": 2,
+    "any_anypx": 5
+   },
+   "per_crossing": [
+    {
+     "region": 94,
+     "n_px": 58,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 94,
+     "n_px": 37,
+     "share_cut_best": 0.5945945945945946,
+     "share_cut_any": 0.5945945945945946
+    },
+    {
+     "region": 101,
+     "n_px": 40,
+     "share_cut_best": 0.4,
+     "share_cut_any": 0.4
+    },
+    {
+     "region": 101,
+     "n_px": 33,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 103,
+     "n_px": 37,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 104,
+     "n_px": 26,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 105,
+     "n_px": 67,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 109,
+     "n_px": 29,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 111,
+     "n_px": 16,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 114,
+     "n_px": 10,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 115,
+     "n_px": 21,
+     "share_cut_best": 0.23809523809523808,
+     "share_cut_any": 0.23809523809523808
+    },
+    {
+     "region": 121,
+     "n_px": 13,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 126,
+     "n_px": 118,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 128,
+     "n_px": 14,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 135,
+     "n_px": 19,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 141,
+     "n_px": 19,
+     "share_cut_best": 0.15789473684210525,
+     "share_cut_any": 0.15789473684210525
+    }
+   ]
+  },
+  "t0.5": {
+   "n_instances": 1,
+   "best_iou": 0.31486406619385343,
+   "best": 0,
+   "label": "car",
+   "score": 0.500778079032898,
+   "share_mask_outside": 0.6849098052469266,
+   "share_polygon_covered": 0.9977259046217645,
+   "cut": {
+    "best_major": 2,
+    "best_anypx": 5,
+    "any_major": 2,
+    "any_anypx": 5
+   },
+   "per_crossing": [
+    {
+     "region": 94,
+     "n_px": 58,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 94,
+     "n_px": 37,
+     "share_cut_best": 0.5945945945945946,
+     "share_cut_any": 0.5945945945945946
+    },
+    {
+     "region": 101,
+     "n_px": 40,
+     "share_cut_best": 0.4,
+     "share_cut_any": 0.4
+    },
+    {
+     "region": 101,
+     "n_px": 33,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 103,
+     "n_px": 37,
+     "share_cut_best": 1.0,
+     "share_cut_any": 1.0
+    },
+    {
+     "region": 104,
+     "n_px": 26,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 105,
+     "n_px": 67,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 109,
+     "n_px": 29,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 111,
+     "n_px": 16,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 114,
+     "n_px": 10,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 115,
+     "n_px": 21,
+     "share_cut_best": 0.23809523809523808,
+     "share_cut_any": 0.23809523809523808
+    },
+    {
+     "region": 121,
+     "n_px": 13,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 126,
+     "n_px": 118,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 128,
+     "n_px": 14,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 135,
+     "n_px": 19,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 141,
+     "n_px": 19,
+     "share_cut_best": 0.15789473684210525,
+     "share_cut_any": 0.15789473684210525
+    }
+   ]
+  }
+ },
+ "gade_surabhi_013/white_car_door": {
+  "crossings": 2,
+  "t0.3": {
+   "n_instances": 11,
+   "best_iou": 0.2598832943149656,
+   "best": 10,
+   "label": "truck",
+   "score": 0.3087235391139984,
+   "share_mask_outside": 0.7401167056850344,
+   "share_polygon_covered": 1.0,
+   "cut": {
+    "best_major": 0,
+    "best_anypx": 0,
+    "any_major": 0,
+    "any_anypx": 0
+   },
+   "per_crossing": [
+    {
+     "region": 94,
+     "n_px": 1064,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 172,
+     "n_px": 8,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    }
+   ]
+  },
+  "t0.5": {
+   "n_instances": 1,
+   "best_iou": 0.0,
+   "best": 0,
+   "label": "car",
+   "score": 0.500778079032898,
+   "share_mask_outside": 1.0,
+   "share_polygon_covered": 0.0,
+   "cut": {
+    "best_major": 0,
+    "best_anypx": 0,
+    "any_major": 0,
+    "any_anypx": 0
+   },
+   "per_crossing": [
+    {
+     "region": 94,
+     "n_px": 1064,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 172,
+     "n_px": 8,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    }
+   ]
+  }
+ },
+ "gade_surabhi_013/white_car_rear_wheel": {
+  "crossings": 6,
+  "t0.3": {
+   "n_instances": 11,
+   "best_iou": 0.08004682964676868,
+   "best": 1,
+   "label": "car van",
+   "score": 0.43617379665374756,
+   "share_mask_outside": 0.9192801930848519,
+   "share_polygon_covered": 0.9056707293177098,
+   "cut": {
+    "best_major": 0,
+    "best_anypx": 3,
+    "any_major": 0,
+    "any_anypx": 3
+   },
+   "per_crossing": [
+    {
+     "region": 94,
+     "n_px": 204,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 150,
+     "n_px": 83,
+     "share_cut_best": 0.08433734939759036,
+     "share_cut_any": 0.0963855421686747
+    },
+    {
+     "region": 154,
+     "n_px": 17,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 154,
+     "n_px": 180,
+     "share_cut_best": 0.2388888888888889,
+     "share_cut_any": 0.2388888888888889
+    },
+    {
+     "region": 172,
+     "n_px": 35,
+     "share_cut_best": 0.4857142857142857,
+     "share_cut_any": 0.4857142857142857
+    },
+    {
+     "region": 180,
+     "n_px": 33,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    }
+   ]
+  },
+  "t0.5": {
+   "n_instances": 1,
+   "best_iou": 0.0,
+   "best": 0,
+   "label": "car",
+   "score": 0.500778079032898,
+   "share_mask_outside": 1.0,
+   "share_polygon_covered": 0.0,
+   "cut": {
+    "best_major": 0,
+    "best_anypx": 0,
+    "any_major": 0,
+    "any_anypx": 0
+   },
+   "per_crossing": [
+    {
+     "region": 94,
+     "n_px": 204,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 150,
+     "n_px": 83,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 154,
+     "n_px": 17,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 154,
+     "n_px": 180,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 172,
+     "n_px": 35,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    },
+    {
+     "region": 180,
+     "n_px": 33,
+     "share_cut_best": 0.0,
+     "share_cut_any": 0.0
+    }
+   ]
+  }
+ }
+}
