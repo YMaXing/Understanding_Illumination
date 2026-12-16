@@ -10492,3 +10492,35 @@ confirmation.
   - **Every output's SHA-256** (577 files: the three arms, their continuations, the front-end and cue60 driver logs):
     `training/pipeline_study_sha/cue60_round3.sha256`, whose own SHA-256 is
     `62f821dd155d5b30265fd6b10ae6b5cc6d66730979efc65ac25dd04f51fa0d15`.
+
+## 2026-12-13: methods_facts.md split correction (owner request; DOCUMENTATION ONLY; no method, METRICS.md, split or registered number changed; branch training)
+
+- **Authority:** `metrics/splits/split100.json`, assigned 2026-11-23T23:29:44+00:00 (`no_test_groups` dev and
+  glossy_dev; glossy pool 13 / 4 / 4). It was not changed (SHA-256
+  `30730ae0bafc1f00e1d256bafbbbf1f9d0f88fb8ba43515f6bfa295f72f13cfe`).
+- **Why:** `methods_facts.md` (untracked; compiled 2026-11-20) still gave the first assignment of 2026-11-18, which
+  `split100.json` keeps only in `history`. The amir_adnan_023 stairs diagnostic found it listing that val image as test.
+- **Every image compared:** the only per-image split claims in `methods_facts.md` are the 25 dev images in section 1.
+  9 of them were wrong; all 9 are corrected:
+
+  | image | methods_facts.md (old) | split100.json |
+  |---|---|---|
+  | taiwei_cui_070 | val | train |
+  | taiwei_cui_084 | test | val |
+  | taiwei_cui_090 | val | train |
+  | acharya_mrudula_039 | test | val |
+  | acharya_mrudula_079 | test | val |
+  | acharya_mrudula_101 | val | train |
+  | acharya_mrudula_103 | val | train |
+  | amir_adnan_023 | test | val |
+  | visaria_keval_017 | test | val |
+
+- **Also corrected in section 1** (derived from the same assignment):
+  - the assignment date and the no-test groups / pool totals;
+  - the generator summary (now with the test policy, as `split100.json` `method` records it) and its line numbers;
+  - the strata table (four strata: A glossy no test 9 / 3 / 0, A glossy test allowed 4 / 1 / 4, A non-glossy no test
+    19 / 6 / 0, B non-glossy test allowed 28 / 10 / 16);
+  - the per-provenance counts (dev 19 / 6 / 0, glossy_dev 9 / 3 / 0, glossy_confirm 4 / 1 / 4, draw54 28 / 10 / 16);
+  - the dev totals (train 19, val 6, test 0).
+- **Check:** re-parsed after the edit, 25 / 25 cells equal `split100.json`. `methods_facts.md` SHA-256 after the
+  correction: `7237e83a27cfd9088768749045a507444e28b1f99af733a1ed4a3462f2521f84`.
