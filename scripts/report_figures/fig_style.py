@@ -11,6 +11,16 @@ sets of arms that share a figure:
 - cue fusion {q02, q05, q10, discrete + confidence, configuration 3}: worst 6.7 (tritan, q02 / q10), normal vision ≥ 11.9;
 - {configuration 3, discrete + confidence, cue fusion q02, soft step + confidence}: worst 11.2.
 Arms that are never plotted together may sit closer (e.g. cue fusion q05 and Sobel continuous).
+
+Added 2026-12-15 (so that figure 12 can be re-run with any arm of the pooled final-candidate rule): the four soft-step
+arms of the deviation (Sobel soft step r0 0.5, k 8; cue fusion q02 / combined refit q02 / combined refit q05 + soft step)
+and the rule's other arms that had no colour (combined refit q02 / q05; discrete + confidence + level control / + ceiling
+contour; soft step + confidence, candidate regions / mixed loss). Names are always printed beside or above every arm in
+every figure, so colour is secondary. With 19 arms the map cannot keep every pair apart: same check as above, each added
+colour against the arms that always share figure 12 and the final-selection figure {configuration 3, discrete +
+confidence, cue fusion q02}: normal vision ≥ 11.8, worst simulated CVD 6.6 (discrete + confidence + ceiling contour);
+any pair of the 19 in normal vision ≥ 6.9 (the existing soft step + confidence / cue fusion q10), added pairs ≥ 8.2;
+under CVD some added pairs fall to 1.1 (Sobel soft step / cue fusion q02 + soft step, tritan), so they rely on the names.
 """
 from pathlib import Path
 
@@ -36,6 +46,17 @@ ARMS = {
     "cue fusion q02": dict(color="#56B4E9", marker="o", ls="-"),
     "cue fusion q05": dict(color="#332288", marker="h", ls="-"),
     "cue fusion q10": dict(color="#44AA99", marker="X", ls="-"),
+    # added 2026-12-15: the four soft-step arms of the deviation and the pooled rule's other arms (see the docstring)
+    "Sobel soft step r0 0.5, k 8": dict(color="#AA4499", marker="<", ls="-"),
+    "cue fusion q02 + soft step": dict(color="#008695", marker=">", ls="-"),
+    "combined refit q02": dict(color="#5E8C31", marker="p", ls="-"),
+    "combined refit q05": dict(color="#997700", marker="H", ls="-"),
+    "combined refit q02 + soft step": dict(color="#EE6677", marker="*", ls="-"),
+    "combined refit q05 + soft step": dict(color="#CC3311", marker="d", ls="-"),
+    "discrete + confidence + level control": dict(color="#7F3C8D", marker="8", ls=(0, (4, 2))),
+    "discrete + confidence + ceiling contour": dict(color="#8C564B", marker="P", ls=(0, (4, 2))),
+    "soft step + confidence, candidate regions": dict(color="#117733", marker="D", ls=(0, (4, 2))),
+    "soft step + confidence, mixed loss": dict(color="#E7298A", marker="o", ls=(0, (4, 2))),
 }
 # scopes (not arms): ink + fill, as the report's earlier figures
 SCOPES = {
