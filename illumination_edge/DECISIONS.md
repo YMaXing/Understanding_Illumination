@@ -17366,3 +17366,44 @@ Paired differences [95 % image-bootstrap CI]:
   - **How the rows are graded (not fixed yet):** the single look's marker refuses a second --test-look, and grading
     these runs after the look needs a test grader. The way they are graded after the look, without reopening the look,
     is registered before it is used.
+
+## 2026-12-15: Pipeline study, c_fuse_q02_step_objmask: the bundle builder; the port reproduces the committed add-on exactly; the port check passes on two val images (taiwei_cui_070 waits for its masks) (CHECK under c00e37b; no solve, no score; branch pipeline-study)
+
+- **Builder:** training/tools/objmask_bundles.py, SHA-256 8aea12b81f0fad0866939cd2e682fc54d03655ccbec362a698bf1ec1a957e88a
+  (grade env). Commands: build, check, cfg3cmp.
+  - It imports the committed functions from codebase-report, with each file's SHA-256 checked against 2b49f74:
+    objmask_jobs.instance_map / split, objmask_segments.classify / step_map, mt_common.
+  - Base bundle: c_fuse_q02_step.g_none.r_frozen, with its content hash checked.
+  - Val masks are checked against objmask_val19.sha256.
+  - **mI:** the channel mean of training.common.log_I (the grader's image loader; image only).
+    - METRICS.md's "through training.common.loss_inputs" should read log_I. loss_inputs carries no log I. The value is
+      the canonical ℓI either way.
+  - The bundle is the base's with group_ids and w replaced and a float32 key lam added. meta.pipeline_study.objmask
+    records the add-on; the content hash is recomputed (bundle_reader.content_hash), and the bundle is read back.
+  - Images without a rigid instance get no bundle and reuse c_fuse_q02_step's solves.
+- **Information check, cfg3cmp:** the port applied to configuration 3's canonical bundle, with 2b49f74's own instance
+  choice (nine-prompt split, 094 instance 2 excluded), against the committed matoff work files. Compared on the five
+  combo_full jobs: 079, 013, 046, 036, 069. 008 and 037 were solved in the earlier combo step and have no matoff file.
+  - Split regions and w are bit-identical on all five (0 pixels differ; band 675–15,835 px).
+  - **So the port reproduces the committed add-on exactly.** The mI source (log I against the stored log R + log L)
+    changes no pixel.
+- **Port check (owner), val images with rigid instances:**
+  - **gade_surabhi_008** (10 rigid instances): w changed on 12,120 px, regions on 48,114 px, λ on 48,364 px. **0 of each
+    outside the rigid masks dilated by 6 px.** No other array changed; the only extra key is lam.
+  - **amir_adnan_037** (13 rigid instances): w 10,157, regions 23,484, λ 23,817 px. 0 outside; no other array changed.
+  - **Add-on disabled:** the path returns c_fuse_q02_step's bundle bit for bit (every array and the content hash), on
+    both.
+  - Results in pipeline_study/objmask/port_check.json.
+  - **taiwei_cui_070** follows once the train masks exist (ready/objmask_masks.json).
+- **GPU session status (19:05):**
+  - **Winner test solves:** 20 / 20 at 20k (18:50–18:59). adke_neel_006 stopped above G (0.0507). Its 40k continuation
+    was refused at 19:00 by the harness's dirty-code check (an uncommitted λ edit); nothing ran. It is rerunning on
+    training 1510c5e, whose non-λ path is unchanged.
+  - **objmask_masks.json:** run_sam3 at 2b49f74, unchanged except two substitutions, because its helpers are val-only:
+    split_guard becomes train-only for the 60 listed stems; image_path becomes e2e_cfg3/<stem>/images/<stem>.tif
+    (byte-identical to batch_cfg3's copy on 3 val images checked). HF offline, cache at 3c879f39.
+  - **λ harness:** training 1510c5e (pipeline_study.py 0528ef2d…). Arm option "lam_map": "bundle" reads the bundle key
+    lam. solve_lam is pd_fast.solve's an_bg loop with per-pixel dual-box bounds, plus the λ-weighted pinball sum and the
+    per-pixel repair in the float64 gap (objmask_qmap_solve.py 2b49f74). N is the stored eligible count.
+    - Parity check (registered): λ ≡ 1 ("lam_map": "ones") against c_fuse_q02_step on taiwei_cui_070, bit for bit
+      (arrays, iterations, x hash). It runs after the masks.
