@@ -6210,3 +6210,38 @@ they change no registered number. The evaluator, its config and every cache, bun
     sides of an instance mask, graded per arm with the registered evaluator (τ 0.30).
 - **Scope of use:** information only. No pass rule, S, ranking or adoption uses these numbers. Val images only; no
   test-split image or result is read.
+
+### Scaled material weight inside rigid-object masks, λ_in (owner, 2026-12-15; registered before solving; val only)
+
+- **Base:** combo arm a without its material cut (report_assets/objmask_combo_full_jobs.py; objmask_combo_jobs.py on
+  008 and 037).
+  - Regions: the t 0.5, shift 0 split.
+  - w: the lit-side ±6 px variant.
+  - Eligible mask: as stored (no pixel removed).
+  - q 0.95 everywhere; the 20,000 cap.
+- **Rigid-object mask:** the pixels of rigid SAM 3 instances (car, truck, van, trash can, fire hydrant, bench) in the
+  t 0.5, shift 0 instance label map. This is arm a's mask set; SAM 3 instance 2 on acharya_mrudula_094 stays excluded.
+- **Arm λ_in:** the material term's per-pixel weight is λ_p = λ_in on eligible pixels inside the mask and λ_p = 1
+  outside, for λ_in ∈ {0.1, 0.25, 0.5}.
+  - The material term becomes Σ_p λ_p ρ_0.95(log R_p − c_r(p)). It stays normalised by the stored eligible count N, so
+    pixels outside keep their stored weight exactly.
+  - λ_in = 0 is arm a, mathematically: there arm a removed the pixels and rescaled λ by N_new / N.
+  - λ_in = 1 is the lit-side ±6 px variant.
+- **Solver:** report_assets/objmask_qmap_solve.py, extended to a per-pixel λ.
+  - λ and q enter the Condat–Vũ iteration only through the pinball dual box [−λ_p q, λ_p (1 − q)], which takes
+    per-pixel bounds.
+  - In the float64 problem (gap certificate, objective) the pinball sum is weighted by λ_p and the dual repair uses
+    the per-pixel box. The training code is not modified.
+  - **Parity check:** λ_in = 1 on gade_surabhi_008 must reproduce the lit-side ±6 px solve (max |Δ log R| ≤ 1e-3, P/N
+    equal to 6 decimals).
+- **Images:** the 7 of the 19 decision-scope images with rigid instances at t 0.5. The other 12 reuse the split-alone
+  solve (094, 017, 074) or the stored solve, as for arm a. That is 21 solves plus 1 parity solve.
+- **Readouts per λ_in:**
+  - Eligible passes of shadow (i), material (m) and distant (d_R) pairs at τ 0.30, pooled over the 19 and per image,
+    beside the stored, split-alone and arm-a values.
+  - **Shadow pairs lost with both ends inside a mask:** shadow pairs that pass in the split alone and fail in the arm,
+    with both patch centres inside the rigid-object mask.
+  - The A4 L share for the four objects (amir_adnan_037 blue and silver cars; gade_surabhi_008 dark grey car and bin;
+    mt_a4.py).
+  - The final relative gap per solve.
+- **Scope of use:** information only. Val images only; no test-split image or result is read.

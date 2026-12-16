@@ -13666,3 +13666,22 @@ confirmation.
   - <Project>/report_assets/review/material_term/work/grades_semantic.json
     27d4489ffc325cef5333a332ab5f53e49498ae686ac18af1b0261ef781feb40b
 - Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks: Step 2 skipped; correction of the arm-a shadow-loss attribution on visaria_keval_069; λ_in sweep registered before solving (owner; INFORMATION ONLY; val; branch report-assets)
+
+- **Step 2 skipped (owner):** Step 1 showed that most relaxation near the outlines comes from separate parallel edges,
+  so a lit-side outline veto cannot remove it.
+- **Correction:** the full-scale arm-a entry above says the 8 shadow pairs lost on visaria_keval_069 are "cast shadows on
+  parked cars". That is wrong. The crops (OUT/objmask/combo_full/figs/visaria_keval_069_lost_shadow_pairs.png,
+  illumination_edge/report_assets/objmask_069_crops.py) show:
+  - All 8 lie on the foreground fire hydrant (SAM 3 "fire hydrant", score 0.98, a rigid instance).
+  - They are shading and shadow on the hydrant's own body and base.
+  - Under arm a, L inside the hydrant is nearly flat, and R takes the shadow (R looks like the input).
+  - The rest of that entry stands.
+- **Registered before solving:** edge_pipeline/docs/METRICS.md, Diagnostics, "Scaled material weight inside rigid-object
+  masks, λ_in": λ_in ∈ {0.1, 0.25, 0.5} on arm a's base and mask set.
+  - The material term's per-pixel weight is λ_in inside the mask and 1 outside, still normalised by the stored N.
+  - λ_in = 0 is arm a; λ_in = 1 is the lit-side ±6 px variant.
+  - The per-pixel-λ solver extension and its parity check (λ_in = 1 on 008 against the lit6 solve).
+  - Images: the 7 with rigid instances, 21 solves + 1 parity solve.
+  - Readouts: passes, shadow pairs lost with both ends inside a mask, A4 L shares, gaps.
