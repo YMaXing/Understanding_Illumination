@@ -17622,3 +17622,10 @@ Paired differences [95 % image-bootstrap CI]:
 - **Labels:** results.json carries label = "exploratory, post-look; not part of the registered test result; cannot
   change the final candidate", and tables.md starts with the same line.
 - **Nothing here changes the registered test result** (ba0d300), the final candidate, or the look's marker and outputs.
+- **Appended: the code**, training/tools/pipeline_eval.py, now SHA-256
+  f6403db08408a19cc8b251b5b4bc2c6a8a2b12deac32b69126dbce5399b8598b. It implements the route as registered above,
+  with the marker and look-results hashes, the five runs and the label as constants.
+  - **Checks before use, no test row graded:** wrong runs are refused, and a wrong --out is refused, both before any
+    grader exists; nothing was written.
+  - The cfcomb_val stage rerun with the changed tool is byte-identical to the stored eval/cfcomb_val (results, rows,
+    tables).

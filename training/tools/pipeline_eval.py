@@ -44,6 +44,11 @@ KINDS = ("i", "m", "s_random", "d_R")
 X084 = "taiwei_cui_084"
 B, SEED = 2000, 0
 REF = "a_cfg3.g_none.r_frozen"
+EXPL_MARKER = "20a8691eac4b07f0c340ceb70b64e369ca4b7ea8e6c9aab3dbbc2bac431ee001"   # DECISIONS ba0d300 / 8a8a0eb
+EXPL_LOOK = "ee8b665ca4bb3d8532ba4bd5efc4ba5d38034d46de931c2a524ba5ceaacd3dcd"
+EXPL_RUNS = ("a_cfg3.g_none.r_frozen", "c_fuse_q02_step.g_none.r_frozen", "c_fcomb_q02_step.g_none.r_frozen",
+             "c_fcomb_q05_step.g_none.r_frozen", "e_step_r05_k08.g_none.r_frozen")
+EXPL_LABEL = "exploratory, post-look; not part of the registered test result; cannot change the final candidate"
 RUN_DIRS = {}
 GUARD = ("meanE_i", "meanE_m", "meanE_s_random", "meanE_d_R", "leakfrac_i", "leakfrac_m")
 # The three headline errors in points (100 x rate; S is already in points). Split ranks.
@@ -502,6 +507,8 @@ def main():
                     help="weights: stages 1-3; regions: stage 4; cross: stage 5; confirm: stage 6")
     ap.add_argument("--test-look", action="store_true",
                     help="the single test look (end-of-study protocol): exactly the 20 test stems, --out required, once")
+    ap.add_argument("--test-exploratory", action="store_true",
+                    help="post-look exploratory step arms only (DECISIONS 8a8a0eb): needs the committed look, once")
     a = ap.parse_args()
     RUN_DIRS.update({k: Path(v) for k, v in (x.split("=", 1) for x in a.run_dir)})
     bad = [r for r in a.runs if r in EXCLUDED]
@@ -509,7 +516,22 @@ def main():
         raise SystemExit(f"{bad}: excluded from every stage (region bundles that failed their gate)")
     sets = json.loads(SETS.read_text())["sets"]
     stems = a.stems or sets[a.set]
-    if a.test_look:
+    if a.test_exploratory:
+        # DECISIONS 8a8a0eb: the look must be done; exact test stems; fixed --out, once; five runs only.
+        import hashlib
+        h = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+        EV = SHARED / "eval"
+        if not (EV / "TEST_LOOK_STARTED").exists() or h(EV / "TEST_LOOK_STARTED") != EXPL_MARKER or h(EV / "test_look" / "results.json") != EXPL_LOOK:
+            raise SystemExit("--test-exploratory: the single look's marker / results are not the committed ones: refused")
+        test_set = sorted(s for s, r in CM.split_table().items() if r["split"] == "test")
+        if sorted(set(stems)) != test_set or len(stems) != len(test_set):
+            raise SystemExit("--test-exploratory: the stems must be exactly the test split's images: refused")
+        if a.out is None or a.out.resolve() != (EV / "test_steparms_exploratory").resolve() or a.out.exists() or not a.no_panels:
+            raise SystemExit("--test-exploratory: --out must be eval/test_steparms_exploratory, new, with --no-panels: refused")
+        if sorted(a.runs) != sorted(EXPL_RUNS):
+            raise SystemExit(f"--test-exploratory: runs must be {EXPL_RUNS}: refused")
+        a.out.mkdir(parents=True)
+    elif a.test_look:
         # Gate, checked before any grader exists: the exact test set, an explicit --out, and no earlier look there.
         test_set = sorted(s for s, r in CM.split_table().items() if r["split"] == "test")
         if sorted(set(stems)) != test_set or len(stems) != len(test_set):
@@ -527,7 +549,13 @@ def main():
         for s in stems:
             CM.assert_allowed(s)
     out = a.out or SHARED / "eval" / a.stage
-    rows, checks = grade(a.runs, stems, a.runs_root, a.set, test_look=a.test_look)
+    rows, checks = grade(a.runs, stems, a.runs_root, a.set, test_look=a.test_look or a.test_exploratory)
+    if a.test_exploratory:
+        look = json.loads((SHARED / "eval" / "test_look" / "rows.json").read_text())
+        same = {r: json.dumps(rows[r], sort_keys=True) == json.dumps(look[r], sort_keys=True) for r in ("a_cfg3.g_none.r_frozen", "c_fuse_q02_step.g_none.r_frozen")}
+        if not all(same.values()):
+            (a.out / "WITHHELD.json").write_text(json.dumps(dict(consistency=same), indent=1))
+            raise SystemExit(f"--test-exploratory: re-graded reference rows differ from the look's {same}; scores withheld")
     caps = {r: sorted({str(v.get("cap")) for k, v in checks[r].items() if not k.startswith("_")}) for r in a.runs}
     known = {c for v in caps.values() for c in v if c != "None"}
     if len(known) > 1 and not a.allow_mixed_cap:
@@ -559,9 +587,12 @@ def main():
     if not a.no_panels:
         pan = [s for s in sets["panel4"] if s in stems]
         res["panels"] = panels(a.runs, pan, a.runs_root, out / "panels", dict(x.split("=", 1) for x in a.bundle))
+    if a.test_exploratory:
+        res["label"] = EXPL_LABEL
+        res["consistency_with_look"] = "configuration 3 and c_fuse_q02_step rows equal the look's rows.json exactly"
     (out / "results.json").write_text(json.dumps(res, indent=1, default=float))
     (out / "rows.json").write_text(json.dumps(rows))
-    (out / "tables.md").write_text(tables(res))
+    (out / "tables.md").write_text((f"**{EXPL_LABEL}**\n\n" if a.test_exploratory else "") + tables(res))
     print(tables(res))
 
 
