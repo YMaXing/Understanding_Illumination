@@ -13735,3 +13735,17 @@ confirmation.
   - committed summary illumination_edge/report_assets/semantic/check/check.json
     80f24da12aac099a944f586891cd1d6377d3c09c05ab6e40bb2813a58c675b79
 - Val images only; no test-split image or result was read.
+
+## 2026-12-15: Semantic class boundaries, first-pass check slimmed in git; line closed (owner; INFORMATION ONLY; val; read-only; no solves; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Owner's acceptance:** dfb102f accepted. The owner asked for firstpass_check.json to be slimmed like check.json, and
+  then closed the semantic-boundaries line: no further work.
+- **Script:** illumination_edge/report_assets/semantic_followup.py, run with the argument `firstpass`. It runs step 1
+  only, with the same summary rule as check.json. The summary's note marks it as the superseded first pass.
+- **Result:**
+  - The committed illumination_edge/report_assets/semantic/check/firstpass_check.json was 75k lines. It is now a
+    summary of about 5.8k lines (92 KB), SHA-256 7a0619143434422bc0ccd21416283e854ecd8468900d9f37244fdc4e670b303c.
+  - The full file, <Project>/report_assets/review/material_term/semantic/check/firstpass_check.json, is unchanged.
+    The summary records it by path and SHA-256 86f84fe5c66604f81410fab421e5a0597b9a09d0634a2ad18da657a903aa56b8,
+    the hash in the 96207e6 entry; the script asserts it.
+- Val images only; no test-split image or result was read.

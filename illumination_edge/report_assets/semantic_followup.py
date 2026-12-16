@@ -17,6 +17,8 @@
    image order (val_without_084), the change = sum over the resampled images of (arm - stored), and pipeline_eval.ci
    (2.5 / 97.5 percentiles).
 Writes OUT/semantic/followup/followup.md, followup.json and the slim check.json in the repository copy.
+With the argument `firstpass`, only step 1 runs, for check/firstpass_check.json (the superseded first pass; full file
+asserted against the 96207e6 hash 86f84fe5...).
 """
 import hashlib
 import json
@@ -36,17 +38,18 @@ import pipeline_eval as PE  # noqa: E402
 SEM = MT.OUT / "semantic"
 REPO_CHECK = Path(__file__).resolve().parent / "semantic" / "check" / "check.json"
 FULL_SHA_96207E6 = "c6943f654952c4a47a4adc9c6c342a19b066fc231ab46f7a6d9fddd874e22643"
+FIRSTPASS_SHA_96207E6 = "86f84fe5c66604f81410fab421e5a0597b9a09d0634a2ad18da657a903aa56b8"
 ARM = "cls_t0.3_split"
 KEYS = ("m_light", "i", "all")
 
 
-def slim():
-    full = SEM / "check" / "check.json"
+def slim(name="check.json", expect=FULL_SHA_96207E6):
+    full = SEM / "check" / name
     sha = hashlib.sha256(full.read_bytes()).hexdigest()
-    assert sha == FULL_SHA_96207E6, f"full check.json changed: {sha}"
+    assert sha == expect, f"full {name} changed: {sha}"
     c = json.loads(full.read_text())
     out = dict(note="summary of the full step 3 check; run lists, piece-instance lists and chained-pair lists dropped",
-               full_file=dict(path="<Project>/report_assets/review/material_term/semantic/check/check.json", sha256=sha,
+               full_file=dict(path=f"<Project>/report_assets/review/material_term/semantic/check/{name}", sha256=sha,
                               bytes=full.stat().st_size, recorded_in="DECISIONS.md entry of commit 96207e6"),
                settings=c["settings"], adke_neel_083=c["adke_neel_083"], cells={})
     drop = {"chained_over_d", "piece_medians", "piece_component_of", "piece_class_of"}
@@ -55,11 +58,16 @@ def slim():
                                runs_along={s: {q: v for q, v in r.items() if q != "runs"} for s, r in e["runs_along"].items()},
                                label_info={s: {q: v for q, v in li.items() if q not in drop} | ({"chained_over_d_n": len(li["chained_over_d"])} if "chained_over_d" in li else {})
                                            for s, li in e["label_info"].items()})
-    REPO_CHECK.write_text(json.dumps(out, indent=1, default=float) + "\n")
+    if name.startswith("firstpass_"):
+        out["note"] = "FIRST PASS (superseded before any solve; see semantic_common) - " + out["note"]
+    (REPO_CHECK.parent / name).write_text(json.dumps(out, indent=1, default=float) + "\n")
     return sha
 
 
 def main():
+    if sys.argv[1:] == ["firstpass"]:      # owner 2026-12-15 (after dfb102f): slim the committed first-pass check the same way
+        print("firstpass_check.json slimmed; full file", slim("firstpass_check.json", FIRSTPASS_SHA_96207E6))
+        return
     sha = slim()
     rep = json.loads((SEM / "report.json").read_text())
     grades = json.loads((MT.OUT / "work" / "grades_semantic.json").read_text())["grades"]
