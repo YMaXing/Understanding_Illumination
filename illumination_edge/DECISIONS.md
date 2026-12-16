@@ -17262,3 +17262,83 @@ Paired differences [95 % image-bootstrap CI]:
   b803a191d871737fb6631bf14e94ff50b9b87743880b8ba801fa1d3615251d14.
 - **Reports** (SHA-256 prefixes): veto_estep f0ea0ce4, export 757a2803, verify c29c14e8, bundles ea95f783. Test config
   dcdf345d….
+
+## 2026-12-15: Amendment (owner's decision 3): one secondary arm, c_fuse_q02_step_objmask, the rigid-object add-on on the final candidate, against c_fuse_q02_step only; train / val gate fixed now; test only after the owner's go; 9:30 PM fallback (owner; REGISTRATION, before any mask, bundle, solve or score of this arm; METRICS.md section of the same name; branch pipeline-study)
+
+- **Owner (summary of the pasted instruction):**
+  - c_fuse_q02_step_objmask = c_fuse_q02_step + the rigid-object add-on, compared against c_fuse_q02_step only. It does
+    not enter the selection rule and cannot change the winner.
+  - Its parameters are taken from the material-term session's code at 2b49f74 / 03deec0, and quoted.
+  - **Steps:** a mask inventory, then a port check, then a train / val gate on the 79, then a report; then wait for
+    the owner's go.
+  - **If the gate passes:** after the go, ready/objmask_test.json (SAM 3 masks for the 20 test images, arm-blind,
+    then the arm's 20 test solves), and the single-look script amended to require those solves too. One look reports
+    all seven arms, with this one marked secondary.
+  - **If it fails:** record it and run the single look with the six registered arms.
+  - **Fallback:** with no go by 9:30 PM Pacific, run the single look with the six registered arms.
+- **The add-on, quoted from 2b49f74 / 03deec0** (full definition in METRICS.md):
+  - SAM 3 revision 3c879f39826c281e95690f02c7821c4de09afae7 (objmask_masks.py; processor threshold 0.25, mask
+    threshold 0.5, one pass per prompt);
+  - prompts car, truck, van, trash can, fire hydrant, bench;
+  - score ≥ 0.5; overlapping masks to the highest score; boundary shift 0 (objmask_jobs.instance_map with t 0.5, s 0);
+  - regions split by mask instance, pieces under 50 px staying with the parent (objmask_jobs.split, MIN_PIECE 50);
+  - the illumination term off on lit-side outline segments within ±6 px: w = clip(w_geom_term, 0.05, 1) on the band
+    (objmask_combo_full_jobs.py:54-67; objmask_segments.classify, the registered lit / shadow rule);
+  - material weight × 0.5 inside rigid masks: λ_p 0.5 inside, 1 outside, normalised by the stored eligible count N
+    (objmask_lam_jobs.py, objmask_qmap_solve.py; 03deec0's λ_in 0.5);
+  - no manual mask exclusions.
+- **Where the committed code differs from the owner's list. I follow the owner's list and flag each point:**
+  1. **Prompts:** 2b49f74's masks carry nine prompts: the six above plus person, bicycle and motorcycle. Its region
+     split (objmask_jobs.split) used every instance with score ≥ 0.5, persons included.
+     - **Here** the instances, their overlap resolution and the region split use the six rigid prompts only. The masks
+       themselves are made with all nine prompts, exactly as committed. Each prompt is its own Sam3Model pass
+       (objmask_masks.py:126), so the six-prompt instances are those of a six-prompt run.
+  2. **Exclusion:** 2b49f74 excludes SAM 3 instance 2 on acharya_mrudula_094 by hand (a person, the photographer's
+     shadow; objmask_jobs.py:30, objmask_lam_jobs.py:227). Here there is no exclusion. That instance is a person, so the
+     six-prompt rule leaves it out anyway.
+  3. **Base:** 2b49f74 applied the add-on to configuration 3's bundle (q 0.95, its stored solve's log I).
+     - **Here** it applies to c_fuse_q02_step's bundle (its w, w_geom_term, frozen group_ids, region masks and graph).
+     - mI is the canonical log I's channel mean (training.common.loss_inputs), equal to log R + log L up to float32
+       rounding. The port is checked against the committed matoff w6 on the val images (below).
+  4. **Solver:** 2b49f74 used its own report-side solver (objmask_qmap_solve.py, ParamProblem an_bg, gap tolerance
+     1e-3, cap 20k).
+     - **Here** the arm uses c_fuse_q02_step's solver (the pipeline-study harness; Stage 1 first derivative; G 0.03747;
+       40k continuation) with the same per-pixel λ extension. So the comparison with c_fuse_q02_step differs only by
+       the add-on.
+- **SAM 3 masks: inventory of the 79** (60 train + 19 val without taiwei_cui_084):
+  - **Have masks, at that revision and procedure: the 19 val images** (report_assets/review/material_term/objmask/
+    masks/sam3; record.json lists the same 19 stems).
+    - SHA-256 of the 19 files and record.json: training/pipeline_study_sha/objmask_val19.sha256 (this commit; list
+      SHA-256 eb6290c78e191df56121609f3576fdd09a8d4216a9244af82a41abab53814072).
+    - With score ≥ 0.5, 2b49f74 found rigid instances on 7 of them: 008, 037, 079, 013, 046, 036, 069.
+  - **No masks: the 60 train images.** None were ever made.
+  - **ready/objmask_masks.json**, SHA-256 99c90f39edcf55a13ababdc7220140d4b5d8b92401fc2f4b4de614b659d2a209:
+    - the 60 train stems; objmask_masks.py run_sam3 at 2b49f74 (SHA-256 prefix 30493159), env ~/.venvs/objmask;
+    - all nine prompts as committed, so the procedure is identical to the val masks';
+    - output pipeline_study/objmask/masks/sam3/<stem>.npz (masks, scores, sam_iou, labels, boxes) and record.json;
+    - a SHA-256 list returned on completion.
+- **The port and its checks (before any gate solve):**
+  - **Builder** (this session; new code, registered with its hash before use): for each image, the rigid instance map
+    from the masks; the region split of c_fuse_q02_step's group_ids; the lit-side band and the w change; the λ map.
+    The bundle is c_fuse_q02_step's with only group_ids and w replaced and a λ map added; its content hash is
+    recomputed.
+  - **Port check (owner):**
+    - on train taiwei_cui_070 and on one val image with rigid instances: the add-on changes only pixels inside or within
+      6 px of rigid masks (w, group_ids, λ);
+    - with the add-on disabled, the path reproduces c_fuse_q02_step's bundle bit for bit;
+    - and, on the GPU, the extended solver with λ ≡ 1 and the add-on off reproduces c_fuse_q02_step's solve bit for bit.
+    - **Also (information):** on the 7 val images with rigid instances, the port applied to configuration 3's bundle is
+      compared with the committed matoff w6 and split regions (2b49f74, nine-prompt split). The differences expected
+      from points 1 and 3 above are counted.
+- **Gate (fixed now):**
+  - The 79. Images without a rigid instance (six-prompt, score ≥ 0.5) have identical inputs and reuse c_fuse_q02_step's
+    stored solves (20k, or 40k where continued).
+  - ready/objmask79.json lists the images that need solving: Stage 1 at cap 20k, 40k continuation above G.
+  - Readout: pooled ΔS (objmask − c_fuse_q02_step) with the paired image bootstrap (2000 resamples, rng 0); every
+    registered guard against configuration 3 (weights kind, margin 0.5); per split beside.
+  - **Pass iff all guards pass and the pooled ΔS ≤ 0** (point estimate).
+  - **Bias, stated now:** the add-on was designed on the 19 val images, so the gate is biased in its favour.
+- **Then:** report the gate result and wait for the owner's go before solving this arm on test.
+  - If it fails: record it and run the single look with the six registered arms.
+  - Fallback at 9:30 PM Pacific as above.
+  - The registered look, its primary (c_fuse_q02_step against configuration 3) and the Holm secondaries are unchanged.

@@ -7432,3 +7432,53 @@ No new solve and no rebuild. Code: `edge_pipeline/tools/severe_lg.py` (classific
   - The exporter refuses model files whose SHA-256 differs.
 - **Verified (local folder):** the exports' pair relaxations equal round 9's rows exactly on the 60 train images (fold
   models) and on 039 (all60).
+
+## Pipeline study, secondary arm c_fuse_q02_step_objmask: the rigid-object add-on on the final candidate (owner; registered 2026-12-15, before any mask, bundle or solve of this arm)
+
+- **Role:** a secondary arm, compared against c_fuse_q02_step only. It is not in the selection rule and cannot change
+  the final candidate.
+- **The add-on** (parameters from the material-term session's committed code, codebase-report 2b49f74 / 03deec0; file
+  SHA-256 prefixes: objmask_masks.py 30493159, objmask_jobs.py 725a9b14, objmask_segments.py 7d933c8c,
+  objmask_combo_full_jobs.py d8d72baf, objmask_lam_jobs.py 7735c3a1, objmask_qmap_solve.py 8cfb9035):
+  - **Masks:** SAM 3, facebook/sam3 revision 3c879f39826c281e95690f02c7821c4de09afae7, with objmask_masks.py's procedure.
+    - One Sam3Model pass per prompt; processor threshold 0.25 and mask_threshold 0.5.
+    - Input: the full-resolution image divided by its own 99.5th percentile, clipped, gamma 1/2.2, uint8.
+    - Stored per image: masks (K, H, W) bool, scores, labels, boxes.
+  - **Prompts (owner):** car, truck, van, trash can, fire hydrant, bench. These are the "rigid" labels. Instances of
+    any other label are not used.
+  - **Instances:** score ≥ 0.5. Overlapping masks go to the highest score (objmask_jobs.instance_map with t 0.5 and
+    boundary shift 0, over the rigid instances only). No manual mask exclusion.
+  - **Regions:** the arm's frozen regions (group_ids), split by mask instance (objmask_jobs.split). Each piece (region,
+    instance) becomes a new region id. Pieces under 50 px stay with the parent.
+  - **Illumination term off on lit-side outline segments, ±6 px:**
+    - An outline pixel is the inner 4-neighbour crack of a rigid instance. Shadow-side or lit-side follows
+      objmask_segments.classify (the registered lit / shadow rule: the 3–8 px outer band; an illumination-edge node
+      within 8 px and darker than its 17 × 17 mean, or the band median below the ring's Otsu threshold; majority
+      smoothing within 4 px).
+    - Its inputs: valid = not sky and not saturated (the bundle's region masks); step nodes = the bundle's graph nodes
+      with src_step (objmask_segments.step_map); mI = mean-channel log I.
+    - The band is the pixels whose nearest rigid outline pixel is lit-side and within 6 px.
+    - On the band, w = clip(w_geom_term, 0.05, 1). With geometry none that is 1, so the illumination term is off. No
+      other array changes.
+  - **Material weight inside rigid masks × 0.5:** the material term's per-pixel weight is λ_p = 0.5 on pixels inside a
+    rigid instance and 1 elsewhere. The term is Σ_p λ_p ρ_q(log R_p − c_r(p)) over the stored eligible pixels,
+    normalised by the stored eligible count N, so pixels outside keep their weight exactly. This is the λ_in 0.5 arm of
+    03deec0.
+- **Ported to c_fuse_q02_step** (its bundle c_fuse_q02_step.g_none.r_frozen, from which w, w_geom_term, group_ids, the
+  region masks and the graph come). mI is the channel mean of the canonical log I through training.common.loss_inputs.
+  That is arm-blind and label-free; 2b49f74 summed the stored solve's log R + log L, which equals it up to float32
+  rounding.
+- **Solver:** c_fuse_q02_step's (pipeline-study harness, Stage 1 first derivative, cap 20k, 40k continuation above G
+  0.03747), extended to the per-pixel λ.
+  - λ_p enters only through the pinball dual box [−λ_p q, λ_p (1 − q)], and the float64 gap / objective weight the
+    pinball sum by λ_p. This is objmask_qmap_solve.py's extension.
+  - **Check:** with λ ≡ 1 and the add-on off, the extended path reproduces c_fuse_q02_step's solve bit for bit.
+- **Train / val gate (the 79: 60 train + 19 val without taiwei_cui_084):**
+  - Images without a rigid instance have identical inputs, so they reuse c_fuse_q02_step's stored solves.
+  - ΔS = S(objmask) − S(c_fuse_q02_step), pooled, with the paired image bootstrap (2000, rng 0), plus every registered
+    guard against configuration 3 (weights kind, tolerance margin 0.5).
+  - **Pass iff all guards pass and the pooled ΔS ≤ 0** (point estimate).
+  - **Bias:** the add-on was designed on the 19 val images, so the gate is biased in its favour.
+- **Test:** only after the gate passes and the owner's go. Masks on the 20 test images, computed arm-blind, then the
+  arm's 20 test solves. One look reports seven arms, with this one marked secondary. Otherwise the look reports the six
+  registered arms.
