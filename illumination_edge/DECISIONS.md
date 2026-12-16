@@ -17451,3 +17451,35 @@ Paired differences [95 % image-bootstrap CI]:
   c, c_fuse_q02_step and the objmask arm. The objmask run links the 32 new solves (40k where continued) and
   c_fuse_q02_step's solves for the other 47. Pooled with cceil_pool --prefix objmask --vs c_fuse_q02_step
   --no-partial.
+
+## 2026-12-15: Pipeline study, c_fuse_q02_step_objmask: the solver-level parity check fails as written, because the GPU solve is not bit-reproducible on any path; objmask79 held for the owner; all six registered arms' test solves exist (RESULT of the c00e37b check; owner decides; branch pipeline-study)
+
+- **What was registered (c00e37b, my addition beyond the owner's port check):** "on the GPU, the extended solver with λ
+  ≡ 1 and the add-on off reproduces c_fuse_q02_step's solve bit for bit."
+- **GPU session's runs (taiwei_cui_070, c_fuse_q02_step bundle, cap 20k):**
+
+  | run | iterations | gap_rel | P/N | x SHA-256 | harness |
+  |---|---|---|---|---|---|
+  | stored c_fuse_q02_step | 20,000 | 0.0331910 | 0.034445171 | ec92826b… | 35c2973 |
+  | plain rerun (same path, no λ) | 20,000 | 0.0331917 | 0.034445168 | a29afc75… | aab63b8 |
+  | λ ≡ 1 (lam_map ones) | 20,000 | 0.0331854 | 0.034445167 | 443060e9… | 1510c5e |
+
+  - stored against plain rerun: max |Δx| 1.08e-4, max |Δ log R| 1.34e-5, relative ΔP/N 8.6e-8;
+  - stored against λ ≡ 1: max |Δx| 9.75e-5, max |Δ log R| 1.00e-5, relative ΔP/N 1.3e-7;
+  - plain rerun against λ ≡ 1: max |Δx| 5.87e-5, max |Δ log R| 1.14e-5, relative ΔP/N 4.5e-8.
+- **Reading:**
+  - The CUDA float32 iteration (index_add_ scatter) is not deterministic from run to run. A plain rerun of the
+    unchanged path is not bit-identical to the stored solve.
+  - So the check as written cannot be met by any path. The λ ≡ 1 path differs from the stored solve by less than a
+    plain rerun does (max |Δ log R| 1.00e-5 against 1.34e-5).
+  - The owner's own port check (the add-on-off path reproduces c_fuse_q02_step bit for bit) passes at the bundle level
+    on 070, 008 and 037. Bundles are the solver's whole input.
+  - **The registered check fails as written.** Restating it after this result is the owner's decision. The GPU session
+    has asked the owner in its chat; it is put to the owner here too. ready/objmask79.json (fb9ae87b) is held.
+  - Run folders kept: runs/c_fuse_q02_step.g_none.r_frozen.detcheck and .lamcheck (070 only), with their arm files.
+- **Test solves:** all six registered arms' test solves exist.
+  - The winner c_fuse_q02_step is 20 / 20 at 20k (f5f5563). adke_neel_006 was continued to 40k at 19:03–19:06
+    (harness 1510c5e, clean; the non-λ path is unchanged; gap 0.0128).
+  - The look's preflight passes for all six: 20 / 20 each, content hashes equal to the test20 manifests, 006 at 40k
+    for c_fuse_q02_step, d, c and the region candidate.
+  - The marker does not exist. The look is not run; it waits for the objmask gate and the owner's go, or 9:30 PM.
