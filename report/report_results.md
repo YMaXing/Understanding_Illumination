@@ -7,9 +7,9 @@
 **Conventions.**
 - S and long-range error are in points, and lower is better.
 - Differences are arm minus reference, so a negative ΔS is an improvement.
-- Intervals are paired 95% image-bootstrap intervals.
+- Intervals are 95% image-bootstrap intervals, paired for differences between arms; glossy − non-glossy differences (Section 4.7) compare different images and are unpaired.
 - "Val" means the 19 validation images without taiwei_cui_084 (the decision scope) unless stated; validation with 084 is reported beside it.
-- In training results, "the 42" and "the 38" mean their training members (32 and 28 images). In pooled results they mean their members among the 79 (41 and 38).
+- In training results, "the 42" and "the 38" mean their training members (32 and 28 images; 6 and 6 on the 12 screening images). In pooled results they mean their members among the 79 (41 and 38).
 
 ## 4.1 Baselines
 
@@ -31,7 +31,7 @@ Configuration 3 beats every baseline by 15.7–16.1 points on val and by 12.4–
 
 Most of configuration 3's error is on material pairs: 55.3% of them fail on train, against 18.4% of shadow pairs. A material pair fails when the material edge's change went into L, which usually means the edge was relaxed as if it were a shadow. This is the error the rest of the study targets.
 
-Across train and val, the two annotator groups differ:
+Across train and val (084 included), the two annotator groups differ:
 - the 38 fail more material pairs than the 42 (61.6% against 51.3%);
 - the 38 fail far fewer long-range pairs (13.1% against 36.2%).
 
@@ -94,7 +94,7 @@ The pair-level pre-screen on the 60 had predicted this. At relaxation 0.5 the th
 On the 12 screening images, the region variants looked like this:
 - The twelve hard-link group maps lowered long-range error by 3.38–7.43 points and raised S by 2.31–5.62.
 - A lift-only merge guard, designed on the same 12 images, still raised S by 2.04–4.95.
-- Soft links raised S against frozen regions (symmetric +3.63; lift-only +0.67 to +6.64).
+- Soft links raised S against frozen regions (symmetric +2.41 to +3.63; lift-only +0.67 to +6.64).
 - A penalty on L brighter than the lit level raised S by 0.84–1.81.
 
 None of these variants was eligible.
@@ -140,7 +140,7 @@ By group, validation images with 084 (10 + 10):
 
 ## 4.4 Why the training gain did not transfer (post hoc)
 
-On val, soft step + confidence newly fails 42 shadow pairs that pass under configuration 3, and newly passes 16. The net 26 of the 466 eligible pairs is the +5.58-point rise in shadow failure. Configuration 3 relaxes these edges fully (median relaxation 0.95). Under soft step + confidence most of them are only partly relaxed (Table 4.6).
+On val, soft step + confidence newly fails 42 shadow pairs that pass under configuration 3, and newly passes 16. The net 26 of the 466 eligible pairs is the +5.58-point rise in shadow failure. Configuration 3 relaxes these edges fully (median relaxation 0.95 over the 36 relaxed newly failing pairs on validation with 084). Under soft step + confidence most of them are only partly relaxed (Table 4.6).
 
 *Table 4.6. Newly failing shadow pairs under soft step + confidence, by relaxation at the crossing.*
 
