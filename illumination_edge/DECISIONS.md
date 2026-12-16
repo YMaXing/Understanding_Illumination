@@ -13539,3 +13539,130 @@ confirmation.
     7783b999022407eb5be0f58b3d4a1f1d994626b5beeac86be304b1c0268872ff
 - **Next:** Step 2 (lit-side edge veto) awaits the owner. Its definitions get registered before it is computed.
 - Val images only; no test-split image or result was read.
+
+## 2026-12-15: Semantic class boundaries as material edges: SAM 3 class label maps; the class-change rule passes the annotation check at both thresholds; at t 0.3 the region split meets the success criterion exactly at its bounds; the piece-like variant fails the check (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Scope (owner's brief, time-boxed to 15:00):** the 19 decision-scope val images (stage 6 val_without_084).
+  Read-only on stored results. New outputs and solves are in <Project>/report_assets/review/material_term/semantic/.
+  - Scripts are in illumination_edge/report_assets/: semantic_masks.py, semantic_common.py, semantic_check.py,
+    semantic_jobs.py, semantic_solve.py, semantic_solve_rpad.py, semantic_report.py, plus the `semantic` part of
+    mt_grade.py.
+- **1. Masks:** SAM 3 (facebook/sam3 3c879f39826c281e95690f02c7821c4de09afae7, transformers Sam3Model, ~/.venvs/objmask).
+  - Input mapping and model settings as objmask_masks.py.
+  - Prompts, fixed before the run:
+    - The 16 class prompts: car, truck, van, trash can, fire hydrant, bench, sign, railing, window, door, wall, road,
+      sidewalk, road marking, curb, grass. No "person".
+    - Amendment 1 adds tile, paving stone and brick.
+  - Instances kept: 2,534 at score ≥ 0.25, of which 2,126 have score ≥ 0.3 and 1,181 have ≥ 0.5. The run took 240 s.
+  - **094 #2:** the earlier exclusion (objmask SAM 3 "person", the cast shadow) is carried over by mask overlap: an
+    instance is excluded at IoU ≥ 0.5. No instance qualifies (best: "paving stone", score 0.30, IoU 0.27), so nothing
+    is excluded.
+- **2. Label map and boundaries** (semantic_common.py):
+  - Where masks overlap, the smaller mask wins; unmasked pixels get the background label.
+  - cls: the label is the class. Class boundaries are 4-neighbour label changes. Instance boundaries within a class do
+    not count; boundaries to background do.
+  - **Piece variant (amendment 1):**
+    - The instance map is built from all 19 prompts.
+    - Pair check: two different instances of one piece class are separated when their median log I differ by more
+      than d (RMS over channels), d ∈ {0.1, 0.2}.
+    - Split partition: union-find joins every same-class pair with difference ≤ d. Joins chain; check.md counts the
+      chained pairs.
+- **3. Annotation check, before any solve** (semantic_check.py; annotations, label maps and configuration 3's stored
+  bundle inputs only):
+  - **Definitions (mine; stated in the scripts before the check ran):**
+    - eligible = review CSV eligible_tau0.30;
+    - lightness-like = labels.angle_classes, folded angle ≤ 15° (sizing/work/link.json);
+    - missed by the material detector = review CSV cfg3_relaxation ≥ 0.5 (the stored 1 − w on the pair band);
+    - detected illumination edge = stored w_illum_term ≤ 0.5.
+  - **Results:** shadow separated / lightness-like missed m separated (n = 466 / 214):
+    - cls t 0.3: 4.7 % [0.9, 10.2] / 50.0 % [36.9, 64.0]: **go rule met**;
+    - cls t 0.5: 4.7 % / 46.3 %: **met**;
+    - piece d 0.1: t 0.3 17.0 % / 61.7 %, t 0.5 13.7 % / 56.1 %: not met;
+    - piece d 0.2: t 0.3 16.7 % / 61.7 %, t 0.5 13.7 % / 56.1 %: not met.
+    - Brackets are image-bootstrap 95 % intervals.
+  - **cls caveats:**
+    - 11 of the 22 shadow separations are on acharya_mrudula_094. The "wall" mask has a hole along the photographer's
+      cast shadow; the 094 #2 exclusion does not reach it, and no other exclusion was added.
+    - 20 of the 22 shadow separations at t 0.3, and 54 of the 107 lightness-like missed separations, have one patch
+      centre on background.
+  - **Piece-variant failure:** mainly adke_neel_026 (35 / 35 shadow pairs split across pavers) and visaria_keval_036.
+  - **adke_neel_083 named check:**
+    - cls labels every tile region "sidewalk": no separation.
+    - Piece variants separate the light tiles (56, 71) from the dark tiles: 22 / 22 region pairs by the pairwise rule,
+      and no shared majority label in the partition.
+    - But they also split 56 from 71 and 53–54 of the 55 dark–dark pairs.
+    - Why: SAM 3 alternates tile / paving stone / brick across these tiles, and sunlit dark tiles have higher log I than
+      shaded light tile 71 (9.1–9.6 vs 8.1). This is not a tone separation.
+  - **First pass, superseded and kept** (check/firstpass_*, hashed below): the first piece-variant rule joined only
+    touching instances and read the partition, so non-touching same-class tiles were always separated with no d test,
+    which contradicts the amendment. I corrected it before any solve. The cls cells are identical in both passes, and
+    the piece go/no-go is unchanged.
+- **4. Solves:** configuration 3 (mt_solve.py: e2e_solve, q 0.95, cap 20,000) on the cells that met the go rule,
+  cls_t0.3 and cls_t0.5.
+  - split: every stored region is split by class label. The largest piece keeps the id; other pieces ≥ 50 px become
+    new regions; pieces under 50 px stay with the parent. The eligible mask is unchanged.
+  - split_edge: split, plus w = w_geom_term in the ±2 px band along class boundaries, which is 1 because configuration
+    3's geometric term is 1 everywhere. The stored w equals w_illum_term × w_geom_term (asserted).
+  - Count: 74 solves, estimated at 26 min GPU. baskar_akilan_005 at t 0.5 reuses the stored solve (split unchanged).
+  - **Solver region padding:** the adke_neel_074 split has 385 regions ≥ pd_solver R_PAD 384 (a compile-time padding
+    constant). The remaining 57 solves ran with R_PAD 1024 set in-process; the solver code is unchanged.
+    - Parity: the stored adke_neel_026 inputs re-solved at R_PAD 1024 give max |Δ log R| 1.8e-5, the stored P/N and 0
+      pair calls changed.
+    - The first 17 solves ran at 384.
+  - **GPU:** semantic_solve.py yields only to pipeline-study workers, not to every CUDA process. The owner allowed
+    sharing the GPU with the pipeline-study runs at about 13:40 (SEMANTIC_SHARE_GPU=1).
+  - **Timing:** the solves ran 08:49–14:11 with long waits. The work finished after the 15:00 time box, because the
+    session was paused by usage limits (about 10:00–13:00 and 14:00–18:00).
+- **5. Result** (mt_grade.py semantic, gate differences 0; mt_a4.py; semantic_report.py).
+  - Stored passes: i / m / m lightness-like / d_R = 400 / 201 / 84 / 148, all three 749.
+  - **cls_t0.3_split: PASS, exactly at the bounds.** 398 / 214 / 94 / 147 = 759: lightness-like +10, shadow −2, total
+    +10.
+    - The gain is concentrated: acharya_mrudula_079 +5, visaria_keval_069 +3, amir_adnan_023 +2, baskar_akilan_072 +1,
+      visaria_keval_017 +1, gade_surabhi_008 −2.
+  - cls_t0.3_split_edge: FAIL. 379 / 218 / 95 / 145 = 742: +11 / −21 / −7.
+  - cls_t0.5_split: FAIL. 398 / 209 / 92 / 148 = 755: +8 / −2 / +6.
+  - cls_t0.5_split_edge: FAIL. 381 / 213 / 93 / 149 = 743: +9 / −19 / −6.
+  - The material-edge band costs shadow passes everywhere it crosses cast shadows: 094 23 → 15, visaria_keval_017
+    34 → 30–31, 079 40 → 37.
+  - **A4 (L share):**
+    - blue car 0.41 → −0.15 to −0.22;
+    - silver car 1.05 → 0.22–0.51;
+    - dark grey car 1.21 → 0.68–1.04;
+    - bin 0.99 → 0.79–0.97.
+  - **Gaps:** mostly at or below stored. 094 0.075 → 0.032–0.039; 005 0.19 → 0.08 at t 0.3.
+- **Outputs** (<Project>/report_assets/review/material_term/semantic/). Copies of the README, check, report tables,
+  mask record and plan are in illumination_edge/report_assets/semantic/. Masks, sheets, solves, region maps, logs and
+  grades are not committed. SHA-256:
+  - README.md 66e9467a1357fa65b4cc44d3d21f4c1088de3a700f1aa5e54fa76f67c825f47b
+  - report.md ae8c12ce8792872b5158337fe90760f61cbc0b5fcb0fc7816993d2b83313c4cc
+  - report.json 61304afa7def341dabaa63d09c69073ae9713353144ceb76d9faf59d6319f1a5
+  - per_image.csv 88fa357b0454c3b8d4d3d6948fcd2f815267a222956837c0adfba836f6d8e300
+  - masks/sam3/record.json 366e1c44535abf2a5dc80843307233b90d441af9fd23b2df77681ec4e4f2dca2
+  - masks/sam3/*.npz, concatenated in name order: d31bf02f95567832fc5f278c35448c0e46ac8532cd10ddb761548006f2e196f1
+  - check/check.md 397bde13cc6570240594780be32aed4f6172140ad62cb00a013282a1d950eab0
+  - check/check.json c6943f654952c4a47a4adc9c6c342a19b066fc231ab46f7a6d9fddd874e22643
+  - check/pairs.csv c9f657bd57e49cffb0abf0eda6865b4e42521a29f50f9989ed6ce39dc313094c
+  - check/sheet_*.png, concatenated in name order: 2a67343fa0296a6714d506061d33ed149f4e316599d61877766397e70bb4fced
+  - first pass (superseded): check/firstpass_check.md 20d0e1f37974fc36198caa12776964a9fe6f162a8e0d3b093270e7c07470ccbd,
+    check/firstpass_check.json 86f84fe5c66604f81410fab421e5a0597b9a09d0634a2ad18da657a903aa56b8,
+    check/firstpass_pairs.csv 1e83a868ca00dbfe2deafc9b16f2a863f87385aa797ecbdcb9f769fd27047615,
+    check/firstpass_sheet_*.png concatenated 807fe6fc76892f26f3fb2d6bbf188ad98dd31ed14b7dee22bb5ba017a996d82d
+  - work/plan.json b8d7fc809c3b6e5be93a5a3e488874b5f671742f8cec7ca70c2b97bf3f637e23
+  - work/jobs.json 2dc5c6cf59922c44e3f9223d77e1b6c72a81ff9c8f5c671af8a219482a6fd001
+  - work/skipped.json b0972ec30f2e572d509a61d850e3150484c7f50edb1262e0b30210cf11267660
+  - work/*/*.npz (37 region / w maps), concatenated in path order:
+    daa6a7eab73987bf24facfec89fc5a1cf4cae25e9dbc8327e19c0854cd50b887
+  - the 74 solves' *_optimum.npz, concatenated in path order:
+    ecb73c928238760e11e675568836baedde3d14b8027ccf9f5f13be71fb714faa
+  - parity_rpad1024/adke_neel_026/adke_neel_026_optimum.npz
+    93d2a255bbb7f21f1bf416facc516c0fd00cdeac7b9ba7de4c4f26d3555d5a38
+  - a4/part1.csv 2af89e0525ebea9074c3f92df1d588b0bac2244d39ee82d1592584c6e637df92
+  - a4/part1.md f39526aba0cbc39a78591c80d241ffee4824800da8a306d3a06a9e46e42305d9
+  - logs: masks_sam3.log acfad60d9969a55bca70c2ff01744a629888ab625c9deab678a3b407bd02a95e, solves.log
+    ae2c502fbbb3c594ceb5566d81953da7ee55f5a47ee97f2ecf971d901f5a231b, solves_rpad_t0.3.log
+    3ba197a8afe1dbe7c7602e3a3f4d40c2f728b27d12b8e58c1df08c54389ab2d1, solves_rpad_t0.5.log
+    b954168b5369437ea8cb16e5317498e7d5d9e73f9047bef7b64a103a4b9fd2d9, parity_rpad1024.log
+    34b13e15ae11b95b67e4daf667e3e5a4701271cbaf6df36705ea56230ae16dcc
+  - <Project>/report_assets/review/material_term/work/grades_semantic.json
+    27d4489ffc325cef5333a332ab5f53e49498ae686ac18af1b0261ef781feb40b
+- Val images only; no test-split image or result was read.

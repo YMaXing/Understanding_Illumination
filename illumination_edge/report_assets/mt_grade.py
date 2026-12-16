@@ -1,7 +1,7 @@
 """Material term, grading (metrics env, the evaluator read-only, as stairs023_grade.py / val_pairs_measure.py):
 
     cd <Project>/codebase-pipeline/training && env -u PYTHONPATH -u VIRTUAL_ENV PYTHONDONTWRITEBYTECODE=1 \
-        uv run --offline --frozen --project ../metrics python <abs path of this file> A|B|A4|anchor|objmask
+        uv run --offline --frozen --project ../metrics python <abs path of this file> A|B|A4|anchor|objmask|semantic
 
 Part A: the stored configuration-3 solve and every solve under OUT/solves/A/<variant>/<stem>/ on the 5 part-A images.
 Part B: the stored configuration-3 and d solves and every solve under OUT/solves/B/<arm>/<variant>/<stem>/ on the 2
@@ -26,7 +26,7 @@ TAU = 0.30
 
 def solves(part):
     out = []
-    if part in ("anchor", "objmask"):                      # anchor variant 1 / object masks: the 19 decision-scope val images
+    if part in ("anchor", "objmask", "semantic"):          # anchor variant 1 / object masks / semantic boundaries: the 19 decision-scope val images
         r = json.loads((MT.PS / "eval" / "stage6" / "results.json").read_text())
         stems = r["scopes"]["val_without_084"]["images"]
     else:
@@ -36,9 +36,13 @@ def solves(part):
         out.append(("stored_cfg3", stem, MT.stored_run("cfg3", stem), "cfg3"))
         if part in ("B", "A4"):
             out.append(("stored_d", stem, MT.stored_run("d", stem), "d"))
-        root = {"anchor": MT.OUT / "anchor", "objmask": MT.OUT / "objmask" / "solves"}.get(part, MT.OUT / "solves" / part)
+        root = {"anchor": MT.OUT / "anchor", "objmask": MT.OUT / "objmask" / "solves",
+                "semantic": MT.OUT / "semantic" / "solves"}.get(part, MT.OUT / "solves" / part)
         for f in sorted(root.glob(f"**/{stem}/{stem}_optimum.json")):
             out.append((str(f.parent.parent.relative_to(root)), stem, f.parent, None))
+        if part == "semantic":                             # the R_PAD 1024 parity re-solve of a stored image
+            for f in sorted((MT.OUT / "semantic" / "parity_rpad1024").glob(f"{stem}/{stem}_optimum.json")):
+                out.append(("parity_rpad1024", stem, f.parent, None))
     return out
 
 

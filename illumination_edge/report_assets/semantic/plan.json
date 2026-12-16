@@ -1,0 +1,621 @@
+{
+ "cells": [
+  "cls_t0.3",
+  "cls_t0.5"
+ ],
+ "sec_per_solve": 21.1,
+ "plan": {
+  "cls_t0.3": {
+   "acharya_mrudula_039": {
+    "a": {
+     "reuse": null,
+     "new_regions": 51,
+     "px_moved": 204963,
+     "n_regions_stored": 130,
+     "n_regions_new": 181,
+     "map_sha256": "231cb780a359caa0e190d5d9d0ee17e5b7ee271ca4589e1bef168ee8ad8e72e6"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 65597,
+     "w_changed_px": 54827,
+     "w_sha256": "7ba156ad431f1c32c22821bc51633df1733837b665e6e59240c8fb18009db479"
+    }
+   },
+   "acharya_mrudula_079": {
+    "a": {
+     "reuse": null,
+     "new_regions": 168,
+     "px_moved": 82609,
+     "n_regions_stored": 219,
+     "n_regions_new": 387,
+     "map_sha256": "fe110b9033705fcfa5a264a9dce9e6ce06a5c64b2b19f78a29dc46b3f5b5d92d"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 86473,
+     "w_changed_px": 50459,
+     "w_sha256": "889a5c72fea12b4ad2760b143178a54034598201ba38bf63f5839f82e17b68a0"
+    }
+   },
+   "acharya_mrudula_094": {
+    "a": {
+     "reuse": null,
+     "new_regions": 9,
+     "px_moved": 374377,
+     "n_regions_stored": 12,
+     "n_regions_new": 21,
+     "map_sha256": "d3b7da5d4549d05147ea9444a71c2ff6e56a8d4d697f1e0e913661558580a30c"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 32446,
+     "w_changed_px": 14259,
+     "w_sha256": "91a288f464c11f997941ebc17098417974c6706a33ae038fc5a9ef5a2f5c4271"
+    }
+   },
+   "adke_neel_026": {
+    "a": {
+     "reuse": null,
+     "new_regions": 11,
+     "px_moved": 8295,
+     "n_regions_stored": 58,
+     "n_regions_new": 69,
+     "map_sha256": "e787f637a67b4f5de5dd3af33b2d410a9e4e01f3f69841709ea1d79a2043619c"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 13615,
+     "w_changed_px": 1430,
+     "w_sha256": "811be8d9a70795ef86f83476ee571e60075b2d0aee3f8ec74bdfd178f7e9fae3"
+    }
+   },
+   "adke_neel_074": {
+    "a": {
+     "reuse": null,
+     "new_regions": 18,
+     "px_moved": 28815,
+     "n_regions_stored": 648,
+     "n_regions_new": 666,
+     "map_sha256": "0a6643acffad79ecf3da1dafedcc1519583d1315708441ce38f41fce0df6584d"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 8133,
+     "w_changed_px": 5974,
+     "w_sha256": "9bec79ff88c0e0d4392d2899eb44bf20a014500f475d189397761fc10e9550f2"
+    }
+   },
+   "adke_neel_083": {
+    "a": {
+     "reuse": null,
+     "new_regions": 20,
+     "px_moved": 31137,
+     "n_regions_stored": 160,
+     "n_regions_new": 180,
+     "map_sha256": "302537c98ee59f14bc04e1647461d3bacf78efe3dbd73b9eb3fdf14253d80d23"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 46299,
+     "w_changed_px": 3704,
+     "w_sha256": "0e27e8e17af08833394f5347d23ed06081c9ab82c9676514faf834138c2c9bea"
+    }
+   },
+   "amir_adnan_023": {
+    "a": {
+     "reuse": null,
+     "new_regions": 119,
+     "px_moved": 89281,
+     "n_regions_stored": 352,
+     "n_regions_new": 471,
+     "map_sha256": "da7fc179e13c29ee1a91474a0c77e1f1a101aff2a1fcdddd94a6c9e8836bd0d4"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 76095,
+     "w_changed_px": 43825,
+     "w_sha256": "6ae8f98eac2b2f8b91ea2ad97eb7fd48eb60a9834c8d1b4fd42414119e0508f2"
+    }
+   },
+   "amir_adnan_037": {
+    "a": {
+     "reuse": null,
+     "new_regions": 135,
+     "px_moved": 69202,
+     "n_regions_stored": 212,
+     "n_regions_new": 347,
+     "map_sha256": "8b897ad7489c24784a3478b83a2a6c32d225c1ff20e9b162de1aaa03606dd1bc"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 76965,
+     "w_changed_px": 40203,
+     "w_sha256": "31c571de2cc3421ca5e8526cbdfd9c1086930aca5d1aa581be1e97e8c2009922"
+    }
+   },
+   "baskar_akilan_004": {
+    "a": {
+     "reuse": null,
+     "new_regions": 30,
+     "px_moved": 156001,
+     "n_regions_stored": 75,
+     "n_regions_new": 105,
+     "map_sha256": "a81fa7439d8e382579b071e76b04792a2d7a49b23323fa396606225d8e976f48"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 31310,
+     "w_changed_px": 19249,
+     "w_sha256": "ce44b2a49254f805d3c2134dc364630d22fbaa12ba208fea437985cc3eb21a59"
+    }
+   },
+   "baskar_akilan_005": {
+    "a": {
+     "reuse": null,
+     "new_regions": 7,
+     "px_moved": 124013,
+     "n_regions_stored": 16,
+     "n_regions_new": 23,
+     "map_sha256": "0d063bad5682ee2687b7f4101fc6eed5fef68ce297b5bb4ff23b9fe79f09bb20"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 19110,
+     "w_changed_px": 4469,
+     "w_sha256": "01b54fbfd751c705f184a892d79f2e2ce24508809c9bd8016028248e5e59854f"
+    }
+   },
+   "baskar_akilan_056": {
+    "a": {
+     "reuse": null,
+     "new_regions": 43,
+     "px_moved": 191540,
+     "n_regions_stored": 222,
+     "n_regions_new": 265,
+     "map_sha256": "28925280afd9e55f3f539fb557c64676bf7ed82a21c1ab3bd9276a6fda57461f"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 59593,
+     "w_changed_px": 43057,
+     "w_sha256": "847cdaf96a2fdd79da786999aeea742c3cdee6186acc7cbc60a3896b191d0ef0"
+    }
+   },
+   "baskar_akilan_072": {
+    "a": {
+     "reuse": null,
+     "new_regions": 45,
+     "px_moved": 52412,
+     "n_regions_stored": 184,
+     "n_regions_new": 229,
+     "map_sha256": "ce46e7b5e4c0fe40def342c9b63eaa628a49662f3f85dc121cb68930c7de3e84"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 38101,
+     "w_changed_px": 14105,
+     "w_sha256": "08df0eb7667e9c08c571160d16db55de8cb21876577f8641341b570bca82bd0b"
+    }
+   },
+   "gade_surabhi_008": {
+    "a": {
+     "reuse": null,
+     "new_regions": 146,
+     "px_moved": 178355,
+     "n_regions_stored": 211,
+     "n_regions_new": 357,
+     "map_sha256": "a1e58d4f452f68d314dc40c20f1ddc76d52854e0dcfd69b088a9c20d423d7e51"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 93495,
+     "w_changed_px": 70311,
+     "w_sha256": "a146dc0c654af000ac3af0bbdf68546eb068f43122d86ead5e4f2c5a1c2dfbe2"
+    }
+   },
+   "gade_surabhi_013": {
+    "a": {
+     "reuse": null,
+     "new_regions": 141,
+     "px_moved": 243331,
+     "n_regions_stored": 267,
+     "n_regions_new": 408,
+     "map_sha256": "806763f22cf502895e42b561c31e4b8a82ceaa766a55797eec4dc9a2bf6e6807"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 86696,
+     "w_changed_px": 53033,
+     "w_sha256": "1bcf5bff2e08a217ff072b8627eec1198de9c6ba0a1f658975ab4e88f596b7a0"
+    }
+   },
+   "gade_surabhi_046": {
+    "a": {
+     "reuse": null,
+     "new_regions": 36,
+     "px_moved": 147551,
+     "n_regions_stored": 130,
+     "n_regions_new": 166,
+     "map_sha256": "322670366a6873ef0643965e4975caf2e5a88c61d75823193d8a5ab97d001c0b"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 65252,
+     "w_changed_px": 23237,
+     "w_sha256": "9e22b85b792cc5f2d96dee39e88c0f0fba90e4ba15440e44ff0c10574012e241"
+    }
+   },
+   "visaria_keval_017": {
+    "a": {
+     "reuse": null,
+     "new_regions": 61,
+     "px_moved": 227825,
+     "n_regions_stored": 448,
+     "n_regions_new": 509,
+     "map_sha256": "ef694b5023cba4b79594a4b41229784f0abd3507574d9bc59859cdf912f3b665"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 54378,
+     "w_changed_px": 34927,
+     "w_sha256": "67436299c9033213271b67acf3eda188862414e00ee89adcbe2668c36ff6061e"
+    }
+   },
+   "visaria_keval_036": {
+    "a": {
+     "reuse": null,
+     "new_regions": 97,
+     "px_moved": 35876,
+     "n_regions_stored": 350,
+     "n_regions_new": 447,
+     "map_sha256": "010c79918d63945ff545eb9789d1a1b98f80a25a6ae25e7376905b2f78f7aa9c"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 46881,
+     "w_changed_px": 11840,
+     "w_sha256": "6fcdd6ac190a3a95226e7b568a9f7081da59f15f22bccdedc3c83615d0cd7bee"
+    }
+   },
+   "visaria_keval_069": {
+    "a": {
+     "reuse": null,
+     "new_regions": 160,
+     "px_moved": 121008,
+     "n_regions_stored": 344,
+     "n_regions_new": 504,
+     "map_sha256": "cd59b85f1a04573b47934d86f1f4f3eaadcc58ad2d5fc1121dc6a58975c6aab6"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 78923,
+     "w_changed_px": 47806,
+     "w_sha256": "d62ba475a7fa222c2c84a5a158be0a29708b952d35fca950bda86d0eeae8b087"
+    }
+   },
+   "visaria_keval_074": {
+    "a": {
+     "reuse": null,
+     "new_regions": 45,
+     "px_moved": 164849,
+     "n_regions_stored": 456,
+     "n_regions_new": 501,
+     "map_sha256": "33a27b54fb58d85cb0b0dcf51b7791fa5abdd14717c6a522aa43ab3f84ab97c0"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 42266,
+     "w_changed_px": 24689,
+     "w_sha256": "bb2f45d3245d33b9ab9460002a79e7e590b8ed1239b8e25c35bc03024fd3b040"
+    }
+   }
+  },
+  "cls_t0.5": {
+   "acharya_mrudula_039": {
+    "a": {
+     "reuse": null,
+     "new_regions": 23,
+     "px_moved": 105622,
+     "n_regions_stored": 130,
+     "n_regions_new": 153,
+     "map_sha256": "8a70ee93e4b9cc3e801563c6755dbf6ba3fca1f51bfbcb2f0cca90ed70980b7a"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 26668,
+     "w_changed_px": 22762,
+     "w_sha256": "c6c7684b58228ecd983874148fdde32143fae887bc4688524cbd077a7a0c6bd1"
+    }
+   },
+   "acharya_mrudula_079": {
+    "a": {
+     "reuse": null,
+     "new_regions": 111,
+     "px_moved": 66554,
+     "n_regions_stored": 219,
+     "n_regions_new": 330,
+     "map_sha256": "d4c67c6d2a033ef4c9333193c6c96c4e24e95ed153cef159c57cfab737139351"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 63042,
+     "w_changed_px": 35733,
+     "w_sha256": "8675c45a9aebd405da0e5ebbbb0902261b28fbc72f6a43e6f2e8c34be02498bc"
+    }
+   },
+   "acharya_mrudula_094": {
+    "a": {
+     "reuse": null,
+     "new_regions": 9,
+     "px_moved": 374377,
+     "n_regions_stored": 12,
+     "n_regions_new": 21,
+     "map_sha256": "d3b7da5d4549d05147ea9444a71c2ff6e56a8d4d697f1e0e913661558580a30c"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 32446,
+     "w_changed_px": 14259,
+     "w_sha256": "91a288f464c11f997941ebc17098417974c6706a33ae038fc5a9ef5a2f5c4271"
+    }
+   },
+   "adke_neel_026": {
+    "a": {
+     "reuse": null,
+     "new_regions": 11,
+     "px_moved": 8295,
+     "n_regions_stored": 58,
+     "n_regions_new": 69,
+     "map_sha256": "e787f637a67b4f5de5dd3af33b2d410a9e4e01f3f69841709ea1d79a2043619c"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 13615,
+     "w_changed_px": 1430,
+     "w_sha256": "811be8d9a70795ef86f83476ee571e60075b2d0aee3f8ec74bdfd178f7e9fae3"
+    }
+   },
+   "adke_neel_074": {
+    "a": {
+     "reuse": null,
+     "new_regions": 18,
+     "px_moved": 28815,
+     "n_regions_stored": 648,
+     "n_regions_new": 666,
+     "map_sha256": "0a6643acffad79ecf3da1dafedcc1519583d1315708441ce38f41fce0df6584d"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 8133,
+     "w_changed_px": 5974,
+     "w_sha256": "9bec79ff88c0e0d4392d2899eb44bf20a014500f475d189397761fc10e9550f2"
+    }
+   },
+   "adke_neel_083": {
+    "a": {
+     "reuse": null,
+     "new_regions": 20,
+     "px_moved": 31137,
+     "n_regions_stored": 160,
+     "n_regions_new": 180,
+     "map_sha256": "302537c98ee59f14bc04e1647461d3bacf78efe3dbd73b9eb3fdf14253d80d23"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 46299,
+     "w_changed_px": 3704,
+     "w_sha256": "0e27e8e17af08833394f5347d23ed06081c9ab82c9676514faf834138c2c9bea"
+    }
+   },
+   "amir_adnan_023": {
+    "a": {
+     "reuse": null,
+     "new_regions": 110,
+     "px_moved": 87483,
+     "n_regions_stored": 352,
+     "n_regions_new": 462,
+     "map_sha256": "9fc5710a05bcc8c382a4caf81407c9d4462a0cec4ebcc86f9549200d58bf06e5"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 72640,
+     "w_changed_px": 41557,
+     "w_sha256": "e7573bd5f1360f6d144eb88282b78046f6e4a4a6419c11515add8af03927f237"
+    }
+   },
+   "amir_adnan_037": {
+    "a": {
+     "reuse": null,
+     "new_regions": 120,
+     "px_moved": 65550,
+     "n_regions_stored": 212,
+     "n_regions_new": 332,
+     "map_sha256": "e9345fa8cb2e8628d72e40da6d9652fdce4e12d1acf48096eee3097760c9eee6"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 70359,
+     "w_changed_px": 34683,
+     "w_sha256": "f02adae0fc8357c462360059c237915fa890e80e5d2b02b672d4a6c971d575b6"
+    }
+   },
+   "baskar_akilan_004": {
+    "a": {
+     "reuse": null,
+     "new_regions": 24,
+     "px_moved": 156193,
+     "n_regions_stored": 75,
+     "n_regions_new": 99,
+     "map_sha256": "b6eb0d2be436bea65c4bd88bfeb36f81ec1dc022bf85fb51f721387a8bf0488e"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 32387,
+     "w_changed_px": 18180,
+     "w_sha256": "88c2d322c3a63738388aaa58b0bd8625d59c05f165bb2fa909c663d78a32375e"
+    }
+   },
+   "baskar_akilan_005": {
+    "a": {
+     "reuse": "stored",
+     "new_regions": 0,
+     "px_moved": 0,
+     "n_regions_stored": 16,
+     "n_regions_new": 16,
+     "map_sha256": "ec3374506ebd1d9424684af446c8402c296c0a69befa384ff333584cf9580ae5"
+    },
+    "b": {
+     "reuse": "stored",
+     "band_px": 0,
+     "w_changed_px": 0,
+     "w_sha256": "8961bf8b55f3c9ccdba1a32e640c13616b0f207a1a9284908580e82dd6a76614"
+    }
+   },
+   "baskar_akilan_056": {
+    "a": {
+     "reuse": null,
+     "new_regions": 9,
+     "px_moved": 184513,
+     "n_regions_stored": 222,
+     "n_regions_new": 231,
+     "map_sha256": "9164ac4223e637dd338c2abaf4979c3c906d5b0f959d80b04e4d5e5765f9ac72"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 30709,
+     "w_changed_px": 20254,
+     "w_sha256": "95310883fd02c8fc1d4f5ce4a3a1d4cada26565feb300ddfce9694d1b60a1a40"
+    }
+   },
+   "baskar_akilan_072": {
+    "a": {
+     "reuse": null,
+     "new_regions": 35,
+     "px_moved": 43631,
+     "n_regions_stored": 184,
+     "n_regions_new": 219,
+     "map_sha256": "295bbf04d83220823b4a017c2419dbbed64ffafd35d607877a8ee247b0d4a9e4"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 27602,
+     "w_changed_px": 10438,
+     "w_sha256": "064851e8ead9f562ef7ec426cd712c10e875679dedb2b0d1c5ed51658873b97c"
+    }
+   },
+   "gade_surabhi_008": {
+    "a": {
+     "reuse": null,
+     "new_regions": 107,
+     "px_moved": 155709,
+     "n_regions_stored": 211,
+     "n_regions_new": 318,
+     "map_sha256": "dc92e65f63519335e47188f8d8ab3f92df724c1316fdb0aa8a4b33e261aa60e7"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 71136,
+     "w_changed_px": 54560,
+     "w_sha256": "1227bfcf466ceb650fb07142245f31d697f9d720e40adeac72b2b99b655fea39"
+    }
+   },
+   "gade_surabhi_013": {
+    "a": {
+     "reuse": null,
+     "new_regions": 117,
+     "px_moved": 239967,
+     "n_regions_stored": 267,
+     "n_regions_new": 384,
+     "map_sha256": "bff6e22839f595e8e309a8a7c45e99f58e368693f852a1eca6a4b3fb0e644ae0"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 79985,
+     "w_changed_px": 48821,
+     "w_sha256": "b32684bd3b08a8e5fcbb87f352ab71f05f9ffa4e86066c04082805d2c1f3421d"
+    }
+   },
+   "gade_surabhi_046": {
+    "a": {
+     "reuse": null,
+     "new_regions": 33,
+     "px_moved": 143397,
+     "n_regions_stored": 130,
+     "n_regions_new": 163,
+     "map_sha256": "f69b4dd3c7977ceeaef070502d5a6e98531c5e4486ec100838bcedb6db0d37ab"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 58915,
+     "w_changed_px": 22487,
+     "w_sha256": "4ea8b299c083b282f7805cc957c80af7929cb849ece9c586452e0141f1bbc135"
+    }
+   },
+   "visaria_keval_017": {
+    "a": {
+     "reuse": null,
+     "new_regions": 51,
+     "px_moved": 145928,
+     "n_regions_stored": 448,
+     "n_regions_new": 499,
+     "map_sha256": "aa25fd52ef279a5ec15929f3c197ec1b60772b849a2eb5e50e15d9875e564d0d"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 40068,
+     "w_changed_px": 26407,
+     "w_sha256": "7aed5d968c0f692500106296e5573d74ba16012e97ae4bb59ebf1d42d592abbb"
+    }
+   },
+   "visaria_keval_036": {
+    "a": {
+     "reuse": null,
+     "new_regions": 78,
+     "px_moved": 32565,
+     "n_regions_stored": 350,
+     "n_regions_new": 428,
+     "map_sha256": "f9802ea942353eca0703dccf4568a850be0509561675fe9a5d6cb5a40de4206e"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 41859,
+     "w_changed_px": 10807,
+     "w_sha256": "85e37b47cd2f5584c00000515abd43334c46af5e80caee45d56b96aadb926325"
+    }
+   },
+   "visaria_keval_069": {
+    "a": {
+     "reuse": null,
+     "new_regions": 140,
+     "px_moved": 109637,
+     "n_regions_stored": 344,
+     "n_regions_new": 484,
+     "map_sha256": "1a4f919246c43c34dac706faba33280b0387fcc3fecfbbedae65c6b432134af2"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 70332,
+     "w_changed_px": 42955,
+     "w_sha256": "57c56cbf1654a726471481f187340434f30e6b28b0835dff9ee1d20ed749e226"
+    }
+   },
+   "visaria_keval_074": {
+    "a": {
+     "reuse": null,
+     "new_regions": 34,
+     "px_moved": 170887,
+     "n_regions_stored": 456,
+     "n_regions_new": 490,
+     "map_sha256": "6aff72461316f0c95ccade60c8be29d51a765e002ed10ee28bcb8474217155d0"
+    },
+    "b": {
+     "reuse": null,
+     "band_px": 30375,
+     "w_changed_px": 17227,
+     "w_sha256": "6eafeeeaae891d2d200ae5f26cd12bbad1b3f6cb3f128624ac0b0ecc42b07277"
+    }
+   }
+  }
+ }
+}
