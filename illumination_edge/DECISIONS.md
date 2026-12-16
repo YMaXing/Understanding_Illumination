@@ -17494,3 +17494,47 @@ Paired differences [95 % image-bootstrap CI]:
 - **Unchanged:** the owner's port check (bundle level, bit for bit), the gate and its pass rule, the bias note, the
   owner's go before any test work on this arm, and the 9:30 PM fallback.
 - ready/objmask79.json (fb9ae87b) is released to the GPU session.
+
+## 2026-12-15: Pipeline study, c_fuse_q02_step_objmask train / val gate: FAILS (blocked by the shadow mean E guard against configuration 3), although S falls against c_fuse_q02_step; so the single look runs with the six registered arms (RESULT of the c00e37b gate; development; branch pipeline-study)
+
+- **Solves (GPU session, ready/objmask79.json fb9ae87b; harness 1510c5e, lam_map bundle; 19:27–19:36):**
+  - 32 / 32; content hashes equal to the objmask32 manifest.
+  - None stopped above G, so there are no continuations.
+  - The other 47 images reuse c_fuse_q02_step's solves, including its 40k continuations on 094, 026, 096, 005 and 018.
+- **Eval:** pipeline_eval stages objmask_train / objmask_val (configuration 3 references as registered, c,
+  c_fuse_q02_step, objmask; weights kind), pooled with cceil_pool --prefix objmask --vs c_fuse_q02_step --no-partial.
+- **S:**
+
+  | scope | configuration 3 | c | c_fuse_q02_step | c_fuse_q02_step_objmask |
+  |---|---|---|---|---|
+  | pooled 79 | 36.39 | 34.04 | 33.24 | **32.20** (blocked: mean E i) |
+  | train 60 | 36.84 | 33.94 | 33.27 | 32.26 |
+  | val without 084 | 34.34 | 34.18 | 32.85 | 31.70 |
+  | val 20 (084 beside) | 35.27 | 34.99 | 33.87 | 32.91 |
+
+- **Paired ΔS, objmask − c_fuse_q02_step** (points, 95% CI; ΔER_i / ΔER_m):
+  - pooled 79: **−1.04 [−1.64, −0.51]** (+0.44 / −2.52);
+  - train 60: −1.00 [−1.74, −0.32];
+  - val without 084: −1.15 [−2.14, −0.31] (+0.64 / −2.94);
+  - the 42 / the 38: −1.18 / −0.46.
+  - Beside it, against c_fuse_q02_step on the pooled 79: Δleak +0.66 [+0.14, +1.41], Δlong-range +1.57 [+0.23, +3.31],
+    Δ mean E i +0.43 [+0.10, +0.80].
+  - The gain is material pairs (ER_m −2.52). Shadow pairs, leak and long-range all worsen.
+- **Guards against configuration 3 (pooled 79; margin 0.5 on the lower CI bound):**
+  - **mean E i +1.81, lower bound +0.59: blocked.**
+  - leakfrac_i +1.04, lower bound +0.34: flagged, under the margin.
+  - Every other guard passes. For comparison, c_fuse_q02_step's mean E i is +1.38, lower bound +0.18.
+  - Per split (information): train 60 is not blocked (mean E i lower +0.26); on val without 084, the long-range mean E
+    (meanE_d_R) lower bound is +1.77, blocked there.
+- **Pass rule (c00e37b):** all guards pass and the pooled ΔS ≤ 0. ΔS ≤ 0 holds; **all guards pass does not (mean E
+  i). The gate fails.**
+- **Bias, as stated before:** the add-on was designed on the 19 val images. The gate was biased in its favour and
+  still fails on a guard.
+- **Consequence (owner's instruction):** "If the gate fails: record it and run the single look with the six
+  registered arms." No objmask test masks or test solves. ready/objmask_test.json is not written. The look script is
+  not amended. The exploratory step-arm test solves (decision 4) continue as queued and are not part of the look.
+- **Outputs (SHA-256):**
+  - eval/objmask/: results.json 65cef860267e30aa24e2a76b1345a9176a2edc5417b0baec7e90e6d793f41454, tables.md
+    5754f841c32f2b484e8a9c8a5526cb89b492f2022a05637a71bc2933cfc59788;
+  - eval/objmask_train/: results 9c49f7d6…, rows 8e447c46…, tables 153d316f…;
+  - eval/objmask_val/: results ba16c2ee…, rows 15a3a66b…, tables 9d5de872….
