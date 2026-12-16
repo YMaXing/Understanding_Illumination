@@ -22090,3 +22090,131 @@ Paired differences [95 % image-bootstrap CI]:
   - Analysis only.
 - **Outputs** (training/outputs/lit_check/; SHA-256 prefixes): labelfree.md `6f113dea59567839f349`, labelfree.json
   `6315bf21c063bce83501`. Code: training/tools/lit_check2.py.
+
+## 2026-12-14: Thin-bright-band cue on arm c: report-only pair-level screen (REPORT ONLY; not registered, not pooled; branch contour-on-d)
+
+- **Report:** illumination_edge/docs/thinband_screen_2026-12-14.md. Code: illumination_edge/thinband_run.py.
+  - Train 60 for the screen; 039 (val) as a diagnostic. No test image or annotation; no solves.
+- **The cue:** stored bright-band profile class with width ≤ W, linked along the band to ≥ L centres; c-relaxed band
+  centres un-relaxed within 5 px.
+- **Against c:**
+  - small and positive at L 20 with W ≥ 12: W 16 / L 20 caught 41 m and lost 16 i, net +1.37 [+0.36, +2.34];
+  - against a random control (the same count of c-relaxed centres un-relaxed at random), arm − control is +0.97 to +1.14
+    with CIs above 0 for W 12–16 / L 20 only.
+- **Incremental to c_fuse_q02:** every CI spans 0 (at most 22 m and 15 i new).
+- **Lost shadow pairs:** 16 on 8 images, all sunlit slits or lips beside shadows (railing / fence slits, a sill, rails,
+  a post, a bollard rim, a column edge).
+- **039:** 0 of its 25 failing m caught, 0 of its 33 c-relaxed i lost.
+- **Outputs** (illumination_edge/outputs/contour_on_d/thinband/, git-ignored): results.json
+  `acf86d6efe77384fe7f7d11f0cb668ac8b2a5e9556aec9ec86212b8ef1a44692`, rows.json
+  `0bc739ac7b19db36e8a4029db7757eb2bb20f5e0e507f468699f2741e3f325fd`, info.json
+  `c0bfb8a28497b88ad819da65952a185f26ffd0b9bc15b36e701ea29fac7800ae`.
+- **Nothing adopted.**
+
+## 2026-12-14: Geometry audit and iteration screens on first-round outputs (REPORT ONLY; not registered, no solves; branch contour-on-d)
+
+- **Report:** illumination_edge/docs/iteration_screens_2026-12-14.md. Code: illumination_edge/iter_common.py,
+  iter_geo.py, iter_sam_prep.py, iter_pairs.py, iter_report.py.
+  - Train 60 for the screens; 039 (val) as a diagnostic; val pairs read for 2d only, as the brief asks. No test image
+    or annotation; no solves. First-round outputs: configuration 3 (train 20k snapshot; val e2e optimum) and arm c.
+- **1. Geometry audit:** depth occlusion edges are S1 watershed ridges in the frozen regions; r_cand also counts them
+  as S2 coverage; fold edges bound no region map; linking uses no geometry.
+  - Depth-only group boundaries: 26 strict / 41 lenient of 35,920 (98% of depth boundaries carry an H29 edge
+    within 4 px).
+  - Depth-only split repair fixes 0 / 1 of 180 (configuration 3) and 167 (c) failing long-range pairs, and wrongly
+    joins 0 / 1 material pairs. Not proposed.
+- **2a. SAM 2.1 base-plus on tone-mapped solved R** (CPU, 4 threads): worse than SAM on the image on both counts.
+  - Shadow pairs split 38.9% (configuration 3) and 36.3% (c) vs 26.7% on the image.
+  - Material pairs separated 62.6% / 65.2% vs 68.8%; c's failing lightness-like 58.4% vs 70.0%; 039's failing 8/25
+    and 10/26 vs 23/25 and 23/26. Not proposed.
+- **2b. L checks on relaxed edges:** bright side above the lit level never beats the level control. An L step below
+  the image's confident-shadow P25 does, on failing m: configuration 3 +142 m over the control, arm − control net
+  +7.19 [+4.92, +9.42]; c +75 m, +3.80 [+1.13, +6.57]. In-sample choice of direction and percentile.
+  - **Proposed, not run:** a two-round solve on the 12 screening images, both arms, after a CPU check of the
+    pixel-level rule on train 60. Details in the report.
+- **2c. Shadows left in R:** same-group ISD-aligned R steps catch 12–25% of failing shadow pairs, net about 0 (every
+  CI spans 0). Not proposed.
+- **2d. Local ISD from confident L steps:** val shadow pairs gain 0.3–0.45° over the stored ISD (1.5–1.8°); 084's
+  blue paint gets worse (stored 7.3°, local 14.3° / 75.3°). Not proposed.
+- **Outputs** (illumination_edge/outputs/contour_on_d/iter/, git-ignored; 536 files listed with SHA-256 in
+  SHA256SUMS `30c6badbc50f8c34585a2c07f37b30b305569b9b051554929ed7664a2e40e580`):
+  - report_geo.json `555a7dbae0b892f3b1ca12418738dc26af72c8b5e7c053f07f63fd2dc9080627`;
+  - report_sam.json `8fd2c237ec5a069c2844d357adac9fa15fb5a1a3a3549c0547efe930c5746b76`;
+  - report_lchk.json `0066005b95cc063b2eaac7b66dd0a558b8c3c05c8491511d83903651aac0c4a9`;
+  - report_rshadow.json `0665ce955c8114445d4225e5635bb927d3b48bb433521d4ca28e85fe92ccadaf`;
+  - report_isd.json `a0aec3c5cb910602ef4f73ce70510065dc180d699c36c735a0f0830b6453c18e`;
+  - geo/pairs.json `58729322c0bb7d40c608d2d518c6396991c5471e7a76cd2f94ae8a7d5088e453`, geo/images.json
+    `c0530bc952b5700944018b0b1581b6e99aa8c3412336a0d77eed4df9ec943d0d`, geo/boundaries.json
+    `2b11e5b3f91584ac30a733c708496847dafeea255ec4f1bbbbb33880e39e8d64`;
+  - pairs/ (160 files) and sam_r/ (368 files: PNGs, masks, jobs) are in SHA256SUMS.
+- **Nothing adopted.**
+
+## 2026-12-14: REGISTRATION: L-step flag on relaxed edges (lstep_p25), pixel-level check and conditional two-round solve (branch contour-on-d)
+
+Written before any computation for this check. Owner go for item 2b of the iteration screens (report
+illumination_edge/docs/iteration_screens_2026-12-14.md). Report only; no test image or test annotation.
+
+- **Post hoc, stated plainly:** the direction ("below") and the percentile (P25) were chosen after seeing 15 pair-level
+  variants on train 60. Train 60 is therefore in-sample. Val is the clean check.
+- **Arms:** configuration 3 (relaxation map R = the registered a_cfg3 R; round 1 = the train 20k snapshot, the val
+  e2e_cfg3 optimum) and c (R = the registered c_disc_conf R; round 1 = runs/c_disc_conf.g_none.r_frozen). w =
+  configuration 3's shaping of R (weight_export.shape), as every arm. ℓ = mean over channels of the round-1 log L.
+- **The flag, per image and arm:**
+  1. **Reference steps:** the image's confident-shadow L steps, exactly as iter_pairs.py stores them: bundle graph
+     nodes with src_step, p_illum ≥ 0.9 and w ≤ 0.1; normal = gradient direction of the Gaussian-smoothed (σ 1.5) mean
+     log I; |Δℓ| between 3×3 valid medians at ±6 px along the normal; kept when both sides are valid and |Δℓ| ≥ 0.2.
+     Threshold t = the 25th percentile of these |Δℓ|. Fewer than 20 reference steps: no flag in that image.
+  2. **Candidates:** the k = 7 edge centres of ceiling_contour dense/ (as c_fuse) with arm relaxation 1 − w ≥ 0.5.
+  3. **Flag:** a candidate's |Δℓ|, measured the same way as in 1, is below t. A candidate with an invalid side is not
+     flagged.
+  4. **Removal (as c_fuse):** R′ = 0 at pixels within 5 px of a flagged candidate and strictly nearer it than any
+     unflagged candidate (floor_run.unrelax_exact, exact distances); R elsewhere. w′ = shape(R′).
+- **Pair readout:** a pair's relaxation is max(1 − w) over pixels within 1 px of its A–B segment (m_confusion.seg_hits),
+  relaxed iff ≥ 0.5, for w (round 1) and w′.
+  - Caught m: relaxed m with w′ relaxation < 0.5; reported for all m and for failing m (eligible and failing at τ*
+    0.30 in the arm's round-1 grading: eval/stage1_rerank60 rows for train, eval/stage6 rows for val).
+  - Lost i: relaxed i with w′ relaxation < 0.5, failing or not.
+  - **Net (decision quantity):** caught failing m / all m − lost i / all i, over the set's pairs.
+  - **Level control:** w^p at pair level (relaxation 1 − (1 − r)^p), p matched so its expected lost i equals the
+    flag's lost i in that set; ties at a level are broken at random, in expectation (iter_report.level_control).
+  - **Decision statistic:** flag − control net, with the image bootstrap (2,000 resamples, rng 0).
+- **Sets:** train 60 (in-sample); val 19 = the 20 val images without acharya_mrudula_084 (039 included); 084
+  reported beside, not pooled. The rule is frozen before val is read.
+  - **Correction (2026-12-14, before any result was computed):** 084 is taiwei_cui_084 (the blue-paint image). The
+    name above was a slip; the run stopped at its split check on it, before computing any image.
+- **Also reported, not used for the decision:** the 10th and 40th percentiles in place of the 25th, on both sets; the
+  all-m net; weak-band shadow pairs lost (round-1 relaxation 0.5–0.8), listed one by one.
+- **Gate for the solve:** for each arm separately, the val 19 flag − control net is above 0 with its CI lower bound
+  above 0. Only an arm that passes is solved.
+- **Two-round solve, only if an arm passes:** the 12 screening images (acharya_mrudula_073, 101, 103, 113;
+  adke_neel_028; amir_adnan_005, 027, 071; baskar_akilan_051; taiwei_cui_075, 083, 100). Round 2 uses w′ from that
+  arm's round-1 solution, with the same solver settings and convergence rule as round 1. GPU priority below any rule
+  arm's solves. Readouts:
+  - change in S from round 1 to round 2, with ER_i and ER_m (τ* 0.30), paired image-bootstrap CI;
+  - how many flagged edges moved their step from L into R (|Δℓ| falls and the R step rises across the flagged
+    centre, at the same ±6 px sides);
+  - shadow pairs that newly fail.
+- **Nothing adopted** whatever the outcome.
+
+## 2026-12-14: RESULTS: L-step flag on relaxed edges (lstep_p25): gate fails for both arms; no solve (REPORT ONLY; branch contour-on-d)
+
+- **Report:** illumination_edge/docs/lstep_check_2026-12-14.md. Code: illumination_edge/lstep_run.py. Registered rule
+  as above (with the 084 name correction), run unchanged.
+- **Checks:** w from the registered R equals the bundle w exactly on all 80 images. The round-1 pair relaxations equal
+  iter_pairs.py's exactly. No image has fewer than 20 reference steps; no pair lacks a grade.
+- **Gate (val 19, P25, flag − control, failing-m net):**
+  - configuration 3: +0.59 [−4.41, +4.44] (22 failing m caught against 18.9 for the control; 28 i lost). **Fails.**
+  - c: −0.76 [−8.03, +6.68] (47 against 51.0; 41 i lost). **Fails.**
+- **Train 60 (in-sample):** configuration 3 +3.08 [+0.89, +5.27]; c +1.21 [−1.79, +4.08]. Both are weaker than the
+  pair-level screen (+7.19, +3.80).
+- **P10 / P40 on val 19 (not for the decision):** configuration 3 +0.05 / +1.77; c −0.57 / −2.28. Every CI spans 0.
+- **Breadth:** at P25 the flag marks about half of all relaxed centres (configuration 3 49% on val 19, c 53%).
+- **Weak band:** c loses 34 weak-band shadow pairs on train (8 passing) and 11 on val 19 (4 passing).
+  Configuration 3 loses 1 and 1. The pairs are listed in the report.
+- **039:** configuration 3 catches 2 of 25 failing m and loses 1 i; c catches 0 of 26 and loses 0.
+- **Step 3 not run:** no weights exported, no bundle, no GPU time.
+- **Outputs** (illumination_edge/outputs/contour_on_d/lstep/, git-ignored; 162 files in SHA256SUMS
+  `c288206d155608e18f3e1ee62dd28b910ffeb4491f6fbc89fca7b4b65514b183`): results.json
+  `da7ae0a0d1a29e1280495624af50ebf6088fb4df3f94f44917f28d3be09953ba`, tables.md
+  `8c8d0f9f8193931fea6f7ec8b5b24cc9baeeb686602cc2d850e705e643acb4dd`.
+- **Nothing adopted.**
