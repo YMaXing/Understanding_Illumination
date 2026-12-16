@@ -369,11 +369,10 @@ The rule was registered before any pooled number. However, the training and vali
 | soft step + confidence, mixed loss | 34.16 | −2.24 [−4.31, −0.37] | – | −1.71 [−4.39, +0.71] / −2.75 [−5.38, −0.11] |
 <!-- U1; group columns from I.1, I.2, M2, O2, Q1; candidate regions, + level control, + ceiling contour and mixed loss from U1b (report/derived/rule_guards, pooled-79 members of the 42 (41) and the 38 (38)) -->
 
-Reopening selection added four soft-step arms (Section 3.7). Re-applied at 13:59 on 15 Dec, with all 16 arms complete on the 79 images, the pooled rule picked cue fusion q02 + soft step (Table 4.14). Its ΔS against configuration 3 was −3.15 [−4.61, −1.78]. Its ΔS against discrete + confidence was −0.80 [−1.50, −0.09]. Against their base arms, pooled over the 79 images:
-- Sobel soft step r0 0.5, k 8 had ΔS −0.43 [−0.91, +0.07] against Sobel continuous.
-- Cue fusion q02 + soft step had ΔS −0.38 [−0.79, +0.05] against cue fusion q02.
-- Combined refit q02 + soft step had ΔS −0.21 [−0.64, +0.23] against combined refit q02.
-- Combined refit q05 + soft step had ΔS −0.19 [−0.66, +0.26] against combined refit q05.
+Re-applied at 13:59 on 15 Dec over the 16 candidate arms (all 16 with complete solves on the 79), the rule picked cue fusion q02 + soft step (Table 4.14). On the 79 development images its ΔS against configuration 3 was −3.15 [−4.61, −1.78], and against discrete + confidence −0.80 [−1.50, −0.09]. It beat the runner-up, combined refit q02 + soft step, by 0.009 points, so the two are tied at this precision. Against its base arm, pooled, the soft step changed S by −0.43 [−0.91, +0.07] for Sobel continuous, −0.38 [−0.79, +0.05] for cue fusion q02, −0.21 [−0.64, +0.23] for combined refit q02 and −0.19 [−0.66, +0.26] for combined refit q05; every interval includes 0.
+
+One further arm was screened outside the selection rule (post hoc): cue fusion q02 + soft step with rigid-object masks (Section 3.6). Its gate was designed on the validation images, which favours it, and it still failed. Pooled ΔS against cue fusion q02 + soft step was −1.04 [−1.64, −0.51], all from material pairs, but the shadow-pair mean error blocked it against configuration 3 (+1.81, lower bound +0.59). It was never run on test.
+<!-- object-mask gate 359c646 (2026-12-15 19:40): pooled ΔS −1.04 [−1.64, −0.51] (ΔER_i +0.44, ΔER_m −2.52); mean E i +1.81, lower bound +0.59, blocked; registration c00e37b -->
 <!-- U3 (tables_for_report item U3; re-application 943b9d6, step-arm scoring c0580c0, pipeline-study @ c82f9ee; eval/pooled_rule/results.json 802164a87f21… and eval/step4/results.json 85cca65a083c… match their entries' full SHA-256). Against discrete + confidence and the step-vs-base differences: derived, report/derived/final_rule/U_final_rule.json (scripts/report_tables/U_final_rule.py; paired image bootstrap, B 2000, rng 0), each equal to eval/step4/results.json exactly. -->
 
 *Table 4.14. The 13:59 re-application, against configuration 3 (pooled S 36.39).*
@@ -398,39 +397,33 @@ Reopening selection added four soft-step arms (Section 3.7). Re-applied at 13:59
 | soft step + confidence, mixed loss | 34.16 | −2.24 [−4.31, −0.37] | – | −1.71 [−4.39, +0.71] / −2.75 [−5.38, −0.11] | yes |
 <!-- U3; pooled S, ΔS and blocked by stored in eval/pooled_rule/results.json (943b9d6); the 42 (41) / the 38 (38) columns and complete on 79 from report/derived/final_rule/U_final_rule.json (pooled-79 members; the 12 earlier arms equal U1b exactly) -->
 
-Figure 12 shows R and L for configuration 3, discrete + confidence and the final candidate on three validation images, chosen by ΔS against configuration 3: largest gain, median and largest loss.
+Figure 12 shows R and L for configuration 3, discrete + confidence and the final candidate, cue fusion q02 + soft step, on three validation images, chosen by ΔS against configuration 3: largest gain, median and largest loss.
 
 ## 4.11 Test
 
-One look at the 20 test images, no exclusions, on 15 Dec at 19:41.
-<!-- pipeline-study ba0d300; eval/test_look/results.json ee8b665ca4bb…, rows.json 585f47f085f5…, protocol/test_look.json b7a78c19fd87…, all equal to the SHA-256 recorded in ba0d300; tables_for_report item V -->
+The test split was scored once, at 19:41 on 15 Dec, after a pre-check passed for all six arms. All 20 test images were used, with no exclusions.
+<!-- test look ba0d300 (2026-12-15 19:43); eval/test_look/results.json ee8b665ca4bb…, rows.json 585f47f085f5…, protocol/test_look.json b7a78c19fd87…, all equal to the SHA-256 recorded in ba0d300; tables_for_report item V -->
 
-**Primary.** Cue fusion q02 + soft step − configuration 3: S 39.86 against 41.08; ΔS −1.22 [−2.48, +0.29] (p 0.105); not confirmed.
+**Primary.** Cue fusion q02 + soft step against configuration 3: S 39.86 against 41.08, ΔS −1.22 [−2.48, +0.29]. The interval includes 0, so the primary comparison is **not confirmed**.
 
-*Table 4.15. Secondary hypotheses, Holm-corrected (family-wise 0.05).*
+The direction matches development: material failure fell (−2.32 [−4.85, −0.19]) and shadow failure was flat (−0.13 [−2.43, +3.02]). The size shrank, from −3.15 on the development images. Some shrinkage is expected, because the candidate had the lowest pooled score of 16 arms after one reopening, and that selection favours arms whose development score is optimistic. With 20 images the interval's half-width is about 1.4 points. Configuration 3 remains the default.
+<!-- V1, V3 second table (ba0d300) -->
 
-| hypothesis | metric | Δ [95% CI] | p | Holm threshold | rejected |
+*Table 4.15. Secondary hypotheses, Holm-corrected at family-wise 0.05. Holm tests the smallest p first and stops at the first non-rejection.*
+
+| hypothesis | metric | Δ [95% CI] | p | Holm rank / threshold | rejected |
 |---|---|---|---|---|---|
-| soft step + confidence − discrete + confidence | S | +0.35 [−1.44, +2.37] | 0.863 | 0.05 (rank 4) | no |
-| mixed − first-derivative loss (soft step + confidence) | S | −1.29 [−4.41, +1.13] | 0.477 | 0.0167 (rank 2) | no |
-| candidate − frozen regions (soft step + confidence) | long-range error | +7.08 [+0.49, +14.60] | 0.041 | 0.0125 (rank 1) | no |
-| candidate − frozen regions (soft step + confidence) | S | −0.56 [−3.09, +2.03] | 0.603 | 0.025 (rank 3) | no |
-<!-- V2; Holm rank 1 threshold 0.0125 stated in ba0d300; ranks 2–4 thresholds from the registered Holm rule (0.05/3, 0.05/2, 0.05/1); none rejected (holm_reject false for all four) -->
+| soft step + confidence − discrete + confidence | S | +0.35 [−1.44, +2.37] | 0.863 | 4 / 0.05 | no |
+| mixed − first-derivative loss (soft step + confidence) | S | −1.29 [−4.41, +1.13] | 0.477 | 2 / 0.0167 | no |
+| candidate − frozen regions (soft step + confidence) | long-range error | +7.08 [+0.49, +14.60] | 0.041 | 1 / 0.0125 | no |
+| candidate − frozen regions (soft step + confidence) | S | −0.56 [−3.09, +2.03] | 0.603 | 3 / 0.025 | no |
+<!-- V2; rank 1 threshold stated in ba0d300; ranks 2–4 from the registered Holm rule; holm_reject false for all four in protocol/test_look.json -->
 
-**Guards.** No arm is blocked against configuration 3 (margin 0.5; weights kind, regions kind for candidate regions). Closest guard of the final candidate: leak-pair mean error +0.23 [−0.45, +1.03].
-<!-- V3; protocol/test_look.json "guards" -->
+No secondary hypothesis was rejected. The smallest p, 0.041, is for long-range error under candidate regions. That error rose by 7.08 points, in the same direction as on the 60 training images (+3.52 [+0.60, +6.73]), but it does not pass the Holm threshold of 0.0125. Soft step + confidence against discrete + confidence (+0.35) lies between its training value (−1.70) and its validation value (+1.59).
 
-**Descriptive, by annotator group (post hoc; not registered; no intervals).** Group A (4 images, all glossy): configuration 3 S 44.57, cue fusion q02 + soft step 42.99. Group B (16 images): 36.97 and 36.40.
-<!-- V4; eval/test_look/results.json scopes the42 (4) / the38 (16) -->
+**Guards.** No arm is blocked by a guard on test.
 
-*Test, each arm against configuration 3 (descriptive beside the registered comparisons).*
+**Descriptive only (not registered).** Every arm's S is below configuration 3's in point estimate. Only soft step + confidence with the mixed loss has an interval that excludes 0 (−2.00 [−3.77, −0.16]). It was not the selected arm and the comparison was not registered, so we draw no conclusion from it.
 
-| arm | S | ΔS | Δshadow | Δmaterial |
-|---|---|---|---|---|
-| cue fusion q02 + soft step (final) | 39.86 | −1.22 [−2.48, +0.29] | −0.13 [−2.43, +3.02] | −2.32 [−4.85, −0.19] |
-| soft step + confidence | 40.37 | −0.71 [−2.61, +1.18] | +2.17 [−0.59, +4.89] | −3.59 [−6.92, −1.28] |
-| discrete + confidence | 40.02 | −1.06 [−2.02, +0.15] | −0.64 [−2.53, +1.95] | −1.48 [−3.37, +0.27] |
-| soft step + confidence, mixed loss | 39.09 | −2.00 [−3.77, −0.16] | −2.94 [−6.23, +0.49] | −1.05 [−4.15, +1.73] |
-| soft step + confidence, candidate regions | 39.82 | −1.27 [−5.18, +1.85] | +4.85 [+1.51, +8.96] | −7.38 [−14.45, −2.58] |
-<!-- V3 second table; ba0d300 as stored -->
-<!-- V1–V4; groups from C1 -->
+**Exploratory, after the look (no intervals).** S of the final candidate and of configuration 3 on the 4 group-A test images (all glossy): 42.99 and 44.57; on the 16 group-B images: 36.40 and 36.97.
+<!-- V4; eval/test_look/results.json scopes the42 (4 images) / the38 (16 images) -->

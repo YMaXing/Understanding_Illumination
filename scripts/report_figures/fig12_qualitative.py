@@ -1,7 +1,7 @@
 """Figure 12: qualitative R and L on three val images chosen by a stated rule.
 
     env -u PYTHONPATH ~/miniconda3/envs/da3/bin/python scripts/report_figures/fig12_qualitative.py \
-        [--arms "configuration 3,discrete + confidence,cue fusion q02"] [--dry-run]
+        [--arms "configuration 3,discrete + confidence,cue fusion q02 + soft step"] [--dry-run]
 
 Arms: plain names, comma-separated; the first must be "configuration 3" (the reference); the LAST arm is the selecting
 arm. "--arms all" means every arm in RUNS. Every arm that can be the final candidate of the pooled rule (the 16 arms of
@@ -20,6 +20,16 @@ None in EVALS: once its results.json / rows.json SHA-256 prefixes are recorded i
 results / rows / entry / pin; once its scored solve files are listed with SHA-256 in a committed sidecar manifest
 (illumination_edge/report_assets/eval_manifests/<folder>.csv, the format of eval_manifests.py @ 7efc2a0), set solves to
 that commit.
+
+Second verification route (solves = "reproduce" in EVALS; used for eval/step4_val, whose scored solve files no committed
+record lists with a SHA-256): no hash record is invented. The evaluation's results.json / rows.json are verified by their
+recorded prefixes (c0580c0), and every value used from them is reproduced against the full-SHA-256 pooled results of the
+same scoring (eval/step4/results.json, 85cca65a…, c0580c0): per-image S from rows.json equals results.json's per_image_S
+and the val / val-without-084 block S equals the pooled file's. Each solve file (the run folder the evaluation's own record
+names; the .cap40k continuation where cap = 40000) is accepted only if its iteration count equals the evaluation's record
+and every pair's E recomputed from its log R exactly as the grader does equals the stored E (|dE| <= 1e-9) on every row of
+rows.json for that image (see reproduce_solve). The SHA-256 of each such file is recorded as observed, with the check
+counts, in report/figures/sources/fig12_qualitative.json; any failure stops the script as before.
 
 Selection rule (stated before the images were looked at): per-image S of the selecting arm minus configuration 3's per-image
 S, both from the selecting arm's evaluation results.json (per_image_S), on val without taiwei_cui_084 (the decision scope,
@@ -50,6 +60,8 @@ FIGSTEM = "fig12_qualitative"
 BAD = "taiwei_cui_084"
 REF_RUN = "cfg3.batch20k"
 SIDECAR = "illumination_edge/report_assets/eval_manifests/{}.csv"
+REPRODUCE = "reproduce"   # EVALS[...]["solves"]: verify each solve by reproducing every stored pair error (reproduce_solve)
+E_TOL = 1e-9              # |recomputed E - stored E| allowed on every pair (stored E is the grader's float64, JSON round-trip)
 # evaluation folder -> SHA-256 prefixes of results.json and rows.json, the DECISIONS.md entry and the pipeline-study commit
 # that record them, and the report-assets commit of the sidecar manifest that lists each scored solve with its SHA-256.
 # None = no committed record yet (the script stops with a message naming what is missing).
@@ -66,8 +78,12 @@ EVALS = {
     # the four soft-step arms of the deviation (9a6d23a); pooled_rule.py @ d05f4ac reads eval/step4_val. results / rows
     # recorded by 8-hex prefixes in c0580c0 (rule re-applied from them at 943b9d6); no committed record lists their val
     # solve files with SHA-256 (no sidecar manifest after 7efc2a0; none on pipeline-study up to c82f9ee)
+    # solves="reproduce": the second verification route (no committed file hash; see reproduce_solve)
     "step4_val": dict(results="4c8d5408", rows="d5dcf48c",
-                      entry="c0580c0 (the four step arms at the optimum; val scoring)", pin="c0580c0", solves=None),
+                      entry="c0580c0 (the four step arms at the optimum; val scoring)", pin="c0580c0", solves=REPRODUCE,
+                      cross=dict(path="step4/results.json",
+                                 sha256="85cca65a083ca223b3c1a209bc9bfe1c35b8efc332f40d8affdf23243f14056e",
+                                 runs={"cfg3.batch20k": "cfg3", "c_long": "c"})),
 }
 RUNS = {  # plain name -> list of (evaluation folder, run id); the first that verifies is used
     "configuration 3": [("cfuse_val", "cfg3.batch20k"), ("stage6", "cfg3.batch20k")],
@@ -115,11 +131,166 @@ def sidecar_rows(commit, e):
     return list(csv.DictReader(io.StringIO(C.git_show(f"{commit}:{SIDECAR.format(e)}"))))
 
 
-def verify_solve(S, e, run, stem):
-    """(path or None, reason). Through Sources.verify_solve for the 7efc2a0 sidecars; the same check for a later sidecar commit."""
+# ---------------------------------------------------------------------------------------------------------------
+# Second verification route (EVALS[e]["solves"] == REPRODUCE), for scored solves that no committed record lists with a
+# SHA-256. No hash record is invented: the solve file is accepted only if every pair error E stored in the evaluation's
+# rows.json (itself hash-verified) is reproduced from the file's log R, and its iteration count equals the evaluation's.
+# E is recomputed exactly as the grader (metrics/core @ annotations-v1.1: io.load_image / validity_mask,
+# patches.patch_index / patch_median, pair_metrics.measure_pred / kind_of, profiles.channel_norm; loader hooks
+# illumination_edge/common.py load_rgb / log_rgb per metrics/config.yaml):
+#   I = the canonical uint16 RGB image; lI = log(max(I, 1)) (float64); valid = every channel > 0 and < 65000 DN;
+#   patch = the square (2r + 1)^2 around (x, y), in-bounds pixels; P = per-channel np.median over its valid pixels;
+#   dI = P_B(lI) - P_A(lI), dR = P_B(lR) - P_A(lR), dL = dI - dR; E = RMS over channels of dR for the R-flat kinds
+#   (i, s_random, s_targeted, d_R), of dL for the L-flat kinds (m, d_L), NaN otherwise.
+#   (A patch with fewer than 70 % valid pixels makes the pair ineligible; its E is still stored and checked.)
+R_FLAT, L_FLAT = {"i", "s_random", "s_targeted", "d_R"}, {"m", "d_L"}
+_IMG = {}
+REPRO = {}   # (eval, run, stem) -> check record (written to the sources file)
+
+
+def kind_of(p):
+    t = p["type"]
+    if t == "s":
+        return f"s_{p['pool']}"
+    if t == "d":
+        lab = {"same", "different"}
+        if p["material"] in lab and p["illumination"] in lab:
+            if p["material"] == "same":
+                return "d_R"
+            if p["illumination"] == "same":
+                return "d_L"
+        return "d_unscored"
+    return t
+
+
+def grader_image(S, stem):
+    if stem not in _IMG:
+        import cv2
+        p = S.verify_image(stem, C.image_candidates(stem))
+        I = cv2.imread(str(p), cv2.IMREAD_UNCHANGED)
+        assert I is not None and I.ndim == 3 and I.shape[2] == 3 and I.dtype == np.uint16, p
+        I = np.ascontiguousarray(I[..., ::-1])
+        lI = np.log(np.maximum(I.astype(np.float64), 1.0))
+        valid = np.all(I > 0, axis=-1) & np.all(I < 65000, axis=-1)
+        _IMG[stem] = (lI, valid)
+    return _IMG[stem]
+
+
+def _patch_idx(valid, e):
+    r = int(e["r"])
+    d = np.arange(-r, r + 1)
+    dy, dx = np.meshgrid(d, d, indexing="ij")
+    rr, cc = int(e["y"]) + dy.ravel(), int(e["x"]) + dx.ravel()
+    H, W = valid.shape
+    inb = (rr >= 0) & (rr < H) & (cc >= 0) & (cc < W)
+    rr, cc = rr[inb], cc[inb]
+    v = valid[rr, cc]
+    return rr[v], cc[v], len(d) ** 2
+
+
+def _pmed(X, idx):
+    return np.median(X[idx[0], idx[1]], axis=0) if len(idx[0]) else np.full(X.shape[-1], np.nan)
+
+
+def pair_E(lI, valid, lR, pair):
+    iA, iB = _patch_idx(valid, pair["A"]), _patch_idx(valid, pair["B"])
+    dI = _pmed(lI, iB) - _pmed(lI, iA)
+    dR = _pmed(lR, iB) - _pmed(lR, iA)
+    dL = dI - dR
+    cn = lambda v: float(np.sqrt(np.mean(np.square(np.asarray(v, float)))))
+    k = kind_of(pair)
+    E = cn(dR) if k in R_FLAT else (cn(dL) if k in L_FLAT else float("nan"))
+    ok = len(iA[0]) / iA[2] >= 0.70 and len(iB[0]) / iB[2] >= 0.70
+    return k, E, ok
+
+
+def arm_of_run(e, run):
+    hit = [n for n, lst in RUNS.items() if (e, run) in lst]
+    assert len(hit) == 1, (e, run, hit)
+    return hit[0]
+
+
+def reproduce_solve(S, e, run, stem, ev):
+    """(path or None, reason). The second route: the evaluation's own record names the file (checks[run][stem]: file,
+    it, cap); it must resolve to this arm's run folder (the .cap40k continuation when cap = 40000), its optimum.json
+    iteration count must equal checks' it, and every row of rows[run][stem] must be reproduced (|dE| <= E_TOL; NaN
+    stored -> NaN recomputed; kind equal; patch validity consistent with eligibility)."""
+    if ev is None or e not in ev:
+        return None, f"eval/{e}: evaluation not verified (route {REPRODUCE} needs its rows.json)"
+    res, rows = ev[e]
+    nme = arm_of_run(e, run)
+    if nme not in RUN_FOLDERS:
+        return None, f"{nme}: no run folder in RUN_FOLDERS (route {REPRODUCE})"
+    chk = res["checks"][run].get(stem)
+    if chk is None or stem not in rows[run]:
+        return None, f"eval/{e} {run} {stem}: not in the evaluation's checks / rows"
+    folder = RUN_FOLDERS[nme] + (".cap40k" if chk["cap"] == 40000 else "")
+    p = C.PS / "runs" / folder / stem / f"{stem}_optimum.npz"
+    if not p.exists():
+        return None, f"eval/{e} {run} {stem}: {C.rel(p)} missing"
+    rec_file = Path(chk["file"])
+    link = "exists" if rec_file.exists() else "absent"
+    if rec_file.exists() and rec_file.resolve() != p.resolve():
+        return None, f"eval/{e} {run} {stem}: the evaluation's file {chk['file']} resolves to {rec_file.resolve()}, not {p}"
+    oj = json.loads((p.parent / f"{stem}_optimum.json").read_text())
+    if oj["it"] != chk["it"] or oj.get("cap", chk["cap"]) != chk["cap"]:
+        return None, f"eval/{e} {run} {stem}: iterations {oj['it']} (cap {oj.get('cap')}) != evaluation's {chk['it']} (cap {chk['cap']})"
+    h = C.sha256(p)
+    with np.load(p) as z:
+        lR = z["log_R"].astype(np.float64)
+    lI, valid = grader_image(S, stem)
+    if lR.shape != lI.shape:
+        return None, f"eval/{e} {run} {stem}: log R shape {lR.shape} != image {lI.shape}"
+    pairs = {q["id"]: q for q in C.annotation(stem)["pairs"]}
+    n = dict(rows=0, eligible_030=0, eligible_010=0, finite_E=0, nan_E=0, exact=0)
+    worst, bad = 0.0, []
+    for row in rows[run][stem]:
+        q = pairs.get(row["id"])
+        if q is None or q.get("used_in_loss"):
+            bad.append(f"{row['id']}: no such scored pair in the annotation")
+            continue
+        k, E, patch_ok = pair_E(lI, valid, lR, q)
+        Es = row["E"]
+        n["rows"] += 1
+        n["eligible_030"] += bool(row["el0.30"])
+        n["eligible_010"] += bool(row["el0.10"])
+        if k != row["kind"]:
+            bad.append(f"{row['id']}: kind {k} != stored {row['kind']}")
+        if (row["el0.30"] or row["el0.10"]) and not patch_ok:
+            bad.append(f"{row['id']}: eligible but a patch is under 70 % valid")
+        if Es is None or not np.isfinite(Es):
+            n["nan_E"] += 1
+            if np.isfinite(E):
+                bad.append(f"{row['id']}: stored E {Es}, recomputed {E!r}")
+            continue
+        n["finite_E"] += 1
+        d = abs(E - Es)
+        worst = max(worst, d)
+        n["exact"] += E == Es
+        if not d <= E_TOL:
+            bad.append(f"{row['id']} ({row['kind']}, eligible {row['el0.30']}): stored E {Es!r}, recomputed {E!r}, |dE| {d:.3g}")
+    ok = not bad
+    REPRO[(e, run, stem)] = dict(eval=e, run=run, stem=stem, file=C.rel(p), sha256_observed=h, iterations=oj["it"], cap=chk["cap"],
+                                 iterations_recorded=chk["it"], evaluation_file=chk["file"], evaluation_file_link=link,
+                                 counts=n, max_abs_dE=worst, tolerance=E_TOL, passed=ok, failures=bad[:20])
+    S._add(p, h, f"no committed file hash; verified by reproducing every pair's stored E in eval/{e}/rows.json "
+                 f"(prefix {EVALS[e]['rows']}, {C.DEC} @ {EVALS[e]['pin']}): {n['rows']} rows, {n['eligible_030']} eligible at τ* 0.30, "
+                 f"{n['finite_E']} finite E ({n['exact']} bit-equal), max |dE| {worst:.3g}; iterations {oj['it']} = evaluation's {chk['it']}", ok,
+           route=REPRODUCE)
+    print(f"  reproduce {run} {stem}: {n} max |dE| {worst:.3g} it {oj['it']}/{chk['it']} -> {'OK' if ok else 'FAIL'}")
+    if not ok:
+        return None, f"eval/{e} {run} {stem}: {len(bad)} pair(s) not reproduced; first: {bad[0]}"
+    return p, None
+
+
+def verify_solve(S, e, run, stem, ev=None):
+    """(path or None, reason). Through Sources.verify_solve for the 7efc2a0 sidecars; the same check for a later sidecar
+    commit; reproduce_solve for the second route."""
     commit = EVALS[e]["solves"]
     if commit is None:
         return None, f"no committed SHA-256 record of eval/{e}'s solve files (EVALS['{e}']['solves'] is None)"
+    if commit == REPRODUCE:
+        return reproduce_solve(S, e, run, stem, ev)
     if commit == C.SIDECAR_COMMIT:
         p = S.verify_solve(e, run, stem)
         return (p, None) if p is not None else (None, f"eval/{e} {run} {stem}: no sidecar row, file missing or SHA-256 mismatch ({SIDECAR.format(e)} @ {commit})")
@@ -163,8 +334,61 @@ def load_evals(S, names, missing):
                 missing.append(f"eval/{e}/{f.name}: SHA-256 {h[:12]}… does not match the recorded prefix {pre} ({C.DEC} @ {rec['pin']})")
             out.append(json.loads(f.read_text()) if ok else None)
         if all(o is not None for o in out):
+            if rec.get("cross") and not cross_check(S, e, rec, out, missing):
+                continue
             ev[e] = tuple(out)
     return ev
+
+
+CROSS = {}
+
+
+def cross_check(S, e, rec, out, missing):
+    """The 8-hex-prefix evaluation (route REPRODUCE) against the full-SHA-256 pooled results of the same scoring
+    (EVALS[e]['cross']): per run, the per-image S recomputed from rows.json (pipeline_eval's per_image / stats, copy in
+    scripts/report_tables/U_rule_guards_by_scope.py) must equal results.json's per_image_S on every val image, and the
+    block S on val without 084 and val 20 must equal the pooled file's blocks (exact float equality)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "report_tables"))
+    import U_rule_guards_by_scope as U  # noqa: E402  (pipeline_eval @ d05f4ac copy; main() not called)
+    cr = rec["cross"]
+    f = C.PS / "eval" / cr["path"]
+    h = C.sha256(f)
+    ok = h == cr["sha256"] and cr["sha256"] in C.git_show(f"{rec['pin']}:{C.DEC}")
+    S._add(f, h, f"{C.DEC} @ {rec['pin']}, entry {rec['entry']} (full SHA-256)", ok)
+    if not ok:
+        missing.append(f"eval/{cr['path']}: SHA-256 {h[:12]}… does not match its full record ({C.DEC} @ {rec['pin']})")
+        return False
+    pooled = json.loads(f.read_text())
+    res, rows = out
+    v20 = res["scopes"]["val"]["images"]
+    v19 = res["scopes"]["val_without_084"]["images"]
+    fails, n = [], dict(per_image_S=0, block_S=0)
+    for run in res["runs"]:
+        prun = cr["runs"].get(run, run)
+        for s_ in v20:
+            st = res["per_image_S"][s_]["S"][run]
+            S1 = U.stats(U.per_image(rows[run], [s_]).sum(0))["S"]
+            S1 = None if not np.isfinite(S1) else float(S1)
+            n["per_image_S"] += 1
+            if st != S1:
+                fails.append(f"{run} {s_}: per_image_S {st} != recomputed {S1}")
+        for sc, im in (("val_without_084", v19), ("val20", v20)):
+            if pooled["blocks"][sc]["images"] != im:
+                fails.append(f"{sc}: image lists differ")
+                continue
+            b = pooled["blocks"][sc]["runs"].get(prun)
+            if b is None:
+                fails.append(f"{prun} not in {cr['path']} blocks[{sc}]")
+                continue
+            n["block_S"] += 1
+            if float(U.stats(U.per_image(rows[run], im).sum(0))["S"]) != b["S"]["value"]:
+                fails.append(f"{run} {sc}: block S differs from {cr['path']}")
+    CROSS[e] = dict(file=C.rel(f), sha256=h, counts=n, passed=not fails, failures=fails[:20])
+    print(f"cross-check eval/{e} against eval/{cr['path']}: {n} -> {'OK' if not fails else 'FAIL'}")
+    if fails:
+        missing.append(f"eval/{e}: {len(fails)} value(s) do not reproduce against eval/{cr['path']}; first: {fails[0]}")
+        return False
+    return True
 
 
 def resolve(names, ev, missing):
@@ -210,7 +434,7 @@ def dry_run(arms):
             e, run = src[n]
             bad = []
             for s in scope:
-                p, why = verify_solve(S, e, run, s)
+                p, why = verify_solve(S, e, run, s, ev)
                 if p is None:
                     bad.append(why)
             line += f" -> using eval/{e} {run}; solves verified {19 - len(bad)}/19"
@@ -231,7 +455,7 @@ def dry_run(arms):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--arms", default="configuration 3,discrete + confidence,cue fusion q02")
+    ap.add_argument("--arms", default="configuration 3,discrete + confidence,cue fusion q02 + soft step")
     ap.add_argument("--dry-run", action="store_true", help="check evaluations, runs and solve records; render nothing")
     a = ap.parse_args()
     arms = list(RUNS) if a.arms.strip() == "all" else [ALIASES.get(s.strip(), s.strip()) for s in a.arms.split(",") if s.strip()]
@@ -282,6 +506,10 @@ def main():
     if "stage6" in ev and e_sel != "stage6":
         for d, s in dS:
             assert ev["stage6"][0]["per_image_S"][s]["S"][ref_run] == res["per_image_S"][s]["S"][ref_run], s
+    # ... and equals it in the evaluation configuration 3's panels are drawn from
+    e_ref, r_ref = src["configuration 3"]
+    for d, s in dS:
+        assert ev[e_ref][0]["per_image_S"][s]["S"][r_ref] == res["per_image_S"][s]["S"][ref_run], (s, e_ref)
 
     # ---------------- per image: solves (every one must verify; nothing is skipped)
     blocks = []
@@ -292,7 +520,7 @@ def main():
         sols, Sv = {}, {}
         for nme in arms:
             e, run = src[nme]
-            p, why = verify_solve(S, e, run, s)
+            p, why = verify_solve(S, e, run, s, ev)
             if p is None:
                 raise SystemExit(f"fig12: cannot draw {s} / {nme}: {why}")
             chk = ev[e][0]["checks"][run][s]
@@ -346,7 +574,27 @@ def main():
                  picks=[dict(kind=k, stem=s, dS=d) for k, (d, s) in picks],
                  per_image_S={b["stem"]: b["S"] for b in blocks},
                  display={b["stem"]: dict(p_R=b["pR"], p_L=b["pL"]) for b in blocks},
-                 split_check="all 19 scope images val in split100.json @ annotations-v1.1"))
+                 split_check="all 19 scope images val in split100.json @ annotations-v1.1",
+                 solve_routes={nm: ("sidecar manifest @ " + EVALS[src[nm][0]]["solves"]) if EVALS[src[nm][0]]["solves"] != REPRODUCE
+                               else "reproduced (no committed file hash): every pair's stored E in the evaluation's rows.json "
+                                    "recomputed from the solve's log R, |dE| <= 1e-9, and the iteration count equal to the "
+                                    "evaluation's record" for nm in arms},
+                 reproduction_route=dict(
+                     rule="E recomputed as the grader (metrics/core @ annotations-v1.1): lI = log(max(I, 1)); valid = every channel "
+                          "> 0 and < 65000 DN; square (2r+1)^2 patch, per-channel median over valid in-bounds pixels; E = RMS over "
+                          "channels of dR (kinds i, s_random, s_targeted, d_R) or dL = dI - dR (kinds m, d_L); NaN otherwise. "
+                          "Every row of rows[run][stem] checked (|dE| <= 1e-9; NaN -> NaN; kind equal; eligible rows have both "
+                          "patches >= 70 % valid); optimum.json it == results.json checks[run][stem].it; the file the evaluation "
+                          "recorded (checks.file, a symlink farm) resolves to the run folder used.",
+                     cross_checks=CROSS,
+                     solves=[v for v in REPRO.values()],
+                     totals=dict(images=len({k[2] for k in REPRO}), solves=len(REPRO),
+                                 rows=sum(v["counts"]["rows"] for v in REPRO.values()),
+                                 eligible_030=sum(v["counts"]["eligible_030"] for v in REPRO.values()),
+                                 finite_E=sum(v["counts"]["finite_E"] for v in REPRO.values()),
+                                 bit_equal=sum(v["counts"]["exact"] for v in REPRO.values()),
+                                 max_abs_dE=max([v["max_abs_dE"] for v in REPRO.values()], default=None),
+                                 all_passed=all(v["passed"] for v in REPRO.values())))))
     print(*out, sep="\n")
 
 

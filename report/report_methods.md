@@ -198,15 +198,18 @@ This diagnostic is report-only and unregistered. Its values were recomputed for 
 Two first-round options were compared: (A) masked pixels left out of the material term; (B) ten times the smoothness on unrelaxed links inside $M$.
 <!-- T -->
 
+**Rigid-object masks.** One further arm, screened outside the selection rule, adds rigid-object masks from SAM 3 [cite] to cue fusion q02 + soft step: each frozen region is split at the instance masks of six rigid classes (car, truck, van, trash can, fire hydrant, bench; score at least 0.5), the illumination-edge relaxation is switched off within 6 px of each mask's lit-side outline, and the material term's per-pixel weight is halved (× 0.5) inside the masks. Its gate was designed on the validation images.
+<!-- registration c00e37b (2026-12-15 18:57); gate result 359c646 (2026-12-15 19:40) -->
+
 ## 3.7 Final selection and test protocol
 
 **Pooled selection rule.** The candidate for the test is chosen on the 79 development images: 60 train plus the 19 validation images without 084. Among arms with complete solves on the 79, it is the arm with the lowest pooled S that passes every guard and the tolerance rule against configuration 3. Region arms must also improve long-range error. If no arm beats configuration 3 by point estimate, the candidate is discrete + confidence. The rule was registered on 13 Dec at 16:23, 79 minutes after the validation result, so it was fixed before any pooled number but not blind to the validation numbers that the pooled score contains.
 <!-- B: pooled selection rule; U1 registration note -->
 
-**Application and deviation.** The rule was applied at 01:10 on 15 Dec over twelve arms and picked cue fusion q02. At 08:08 we reopened selection to add four arms (a recorded deviation from the registered protocol, post hoc). At that point no test solve had run, no test row had been graded and no test annotation had been read. Each new arm applies the soft step with $r_0 = 0.5$, $k = 8$ (the setting chosen on the 12-image Sobel screen, which was in-sample for it) to one of four arms: Sobel continuous, cue fusion q02, combined refit q02 and combined refit q05. The 01:10 result is kept in the record. The rule itself was unchanged and was re-applied over 16 arms by 5:00 PM [PENDING].
+**Application and deviation.** The rule was applied at 01:10 on 15 Dec over twelve arms and picked cue fusion q02. At 08:08 we reopened selection to add four arms (a recorded deviation from the registered protocol, post hoc). At that point no test solve had run, no test row had been graded and no test annotation had been read. Each new arm applies the soft step with $r_0 = 0.5$, $k = 8$ (the setting chosen on the 12-image Sobel screen, which was in-sample for it) to one of four arms: Sobel continuous, cue fusion q02, combined refit q02 and combined refit q05. The 01:10 result is kept in the record. The rule itself was unchanged; it was re-applied at 13:59 on 15 Dec and picked cue fusion q02 + soft step. <!-- re-application 943b9d6 (2026-12-15 13:59); deviation 9a6d23a -->
 <!-- U1, U2 -->
 
-**Test look.** The test split gets one look: all 20 test images, no exclusions. Six arms are solved as in the validation check:
+**Test look.** The test split gets one look: all 20 test images, no exclusions. The look ran once, at 19:41 on 15 Dec, after a pre-check passed for all six arms. <!-- test look ba0d300 (2026-12-15 19:43) --> Six arms are solved as in the validation check:
 - configuration 3;
 - the final candidate;
 - soft step + confidence;
@@ -276,3 +279,16 @@ At each relaxed edge point of discrete + confidence:
 
 From the 42: acharya_mrudula_101, acharya_mrudula_113 (glossy), acharya_mrudula_103, taiwei_cui_075, taiwei_cui_083, taiwei_cui_100 (glossy). From the 38: adke_neel_028, baskar_akilan_051, acharya_mrudula_073, amir_adnan_005, amir_adnan_027, amir_adnan_071.
 <!-- E -->
+
+## Appendix D. Provenance
+
+Every number in Sections 3 and 4 is taken from committed files; the commits are listed below (branch, short hash, date and time, Pacific).
+
+- Source tables, report/tables_for_report.md: report-assets 2f32819, 15 Dec 2026 19:54 (items A–V and the Methods facts; earlier versions 5fcebf0, a656a9f, 41d6d5d, cbdf1ca).
+- Selection rule and test protocol, registered: pipeline-study 196a811, 13 Dec 2026 16:23; amended e3ff0f4 (14 Dec 17:09), e1748bd (14 Dec 17:11), 11b2899 (14 Dec 21:46), 027b12f (15 Dec 13:44) and c00e37b (15 Dec 18:57, the rigid-object arm).
+- First application of the rule (cue fusion q02): pipeline-study 459d005, 15 Dec 2026 01:12 (applied at 01:10).
+- Deviation, selection reopened: pipeline-study 9a6d23a, 15 Dec 2026 08:20 (owner's decision at 08:08).
+- Re-application of the rule (cue fusion q02 + soft step): pipeline-study 943b9d6, 15 Dec 2026 13:59; soft-step arms scored in c0580c0, 15 Dec 13:58.
+- Rigid-object gate (failed): pipeline-study 359c646, 15 Dec 2026 19:40.
+- Test look: pipeline-study ba0d300, 15 Dec 2026 19:43 (run once at 19:41).
+- Figures, report/figures/: report-assets FIGCOMMIT (figures 2–13; earlier versions 6384b94, 15 Dec 13:14, and c0953aa, 15 Dec 18:34).
