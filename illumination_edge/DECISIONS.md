@@ -13439,3 +13439,103 @@ confirmation.
   - <Project>/report_assets/review/material_term/work/grades_objmask_combo.json
     acb5618fc503fe6d70bee3dd938f00916e53d11985747275accfea035553c132
 - Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks, combo arm a at full scale (owner's go): total passes 749 → 764, but shadow passes 400 → 394, all of the loss from shadows cast on cars in visaria_keval_069 (owner; INFORMATION ONLY; val; no change to the method, METRICS.md or any registered number; branch report-assets)
+
+- **Arm a:** the lit-side ±6 px variant (t 0.5, shift 0 split; illumination term off within 6 px of lit-side outline
+  pixels of rigid SAM 3 instances), plus the material term off inside every rigid-object mask, λ = N_new / N_stored.
+  - Jobs: illumination_edge/report_assets/objmask_combo_full_jobs.py.
+  - Grading and report: objmask_combo_full_report.py (gate 0).
+- **Solves:** 7 of the 19 decision-scope images have rigid instances at t 0.5.
+  - 5 new solves: acharya_mrudula_079, gade_surabhi_013, gade_surabhi_046, visaria_keval_036, visaria_keval_069.
+  - gade_surabhi_008 and amir_adnan_037 reuse the combo solves.
+  - The other 12 images reuse the split-alone solve (094, 017, 074: people only) or the stored solve (split equals
+    the stored map).
+  - On gade_surabhi_013 the white car fills much of the frame: 307,301 eligible pixels leave the material term
+    (λ 0.550).
+- **Pooled passes** (shadow / material / distant / all three):
+  - Stored: 400 / 201 / 148 / 749.
+  - Split alone: 402 / 205 / 146 / 753.
+  - **Arm a: 394 / 221 / 149 / 764.**
+- **Per image, where arm a differs from the split:**
+  - acharya_mrudula_079 material 21 → 25.
+  - amir_adnan_037 material 17 → 22.
+  - gade_surabhi_008 material 8 → 12, distant 11 → 12.
+  - gade_surabhi_013 material 5 → 7.
+  - visaria_keval_069 shadow 27 → 19, material 29 → 30, distant 2 → 4.
+- **Shadow loss on visaria_keval_069:** all 8 shadow pairs that newly fail have both patch centres inside car masks.
+  These are cast shadows on parked cars (E 0.06–0.28 → 0.65–1.99). With no material term inside the mask, nothing keeps
+  a shadow falling on the object out of R.
+- **Gaps:** close to stored (069 0.0066, 013 0.0375 vs 0.0332, 079 0.0036).
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/combo_full/; tables copied to
+  illumination_edge/report_assets/objmask/combo_full/; solves not committed), SHA-256:
+  - report.md b9b6d3c9a0d821d4f9ca47fa1d0ae5e3dfbc879f9f53810e41af356ccfdc12be
+  - report.json aea52c63070b9281638b6a5210b66aed8f8a6cf0e047999e0fa9910e3f6e509f
+  - work/solve.log 1ff74b9c7ccd59e6fb7c9167e8fac3f7b85100abe1b7d30fe2855c2c6229d9f4
+  - the 5 solves' *_optimum.npz, concatenated in path order:
+    6cb06f58b27c8cd65a4fb8853063f6ef6f1a20b60206bc4e48398bd6bf18fe95
+  - <Project>/report_assets/review/material_term/work/grades_objmask_combo_full.json
+    6fdb0fbe826133f1dfe3dabb249e20186bd239b2e0d74994ec647a08fc9d09bf
+- Val images only; no test-split image or result was read.
+
+## 2026-12-15: SAM 3 outline follow-up, Steps 1, 1b and 3 results (owner; INFORMATION ONLY; val; definitions as registered in METRICS.md before computing; stopped before Step 2; branch report-assets)
+
+- **Step 1, attribution:** illumination_edge/report_assets/objmask_attrib.py (no solve).
+  - **Reconstruction:** the relaxed node set and R_i rebuilt from the bundle graph with policy.py's functions reproduce
+    the stored w_illum_term exactly (max difference 0.0) on all four instances. w_geom_term ≡ 1 and w = T_i.
+  - **Sources:** every pixel with w < 1 within 10 px of the outlines is set by the illumination-edge detector. Geometric
+    channels contribute 0 px (geometry_term false). The floor (w 0.05) is the kernel's flat core (d ≤ 2 px).
+  - **Setting node on a separate parallel edge,** share of these pixels:
+    - Lit side 0.45–0.67: car 0.55, bin 0.45 (its on-outline share is the largest, 0.55), silver 0.63, blue 0.67.
+    - Shadow side 0.68–0.82.
+    - On the dark grey car: the cast-shadow line on the ground, the curb, and lines just inside the outline along the
+      roof, window frame and wheel arches.
+  - **Sides:** lit-side / shadow-side assignment as registered (objmask_segments.py).
+- **Step 1b, dark_grey_car anchor diagnosis** (blue_car control): objmask_anchor_diag.py (stored and split-alone solves)
+  and objmask_iterlog.py (4 re-runs logged every 500 iterations).
+  - **Exceedance:** 0.5–2.7 % of each instance region's eligible pixels reach its anchor. By eye they are scattered
+    specks (paint specks, window reflections, rim glints), not a coherent highlight patch.
+  - **Anchor vs median:** each region's median log R lies within about 0.05–0.4 of its anchor. R is pressed up to the
+    anchor.
+  - **Composition (by eye):** windows have their own regions (side windows; windscreen; rear quarter window). Each tyre
+    shares a region with body paint (front wheel with the sill; rear wheel with the rear quarter panel). The doors and
+    the mirror / A-pillar chrome are separate regions.
+  - **Normalisation:** the material loss is the pinball summed over all eligible pixels of the image and divided by
+    their count N (pd_param ParamProblem.objective: M = Σ / N). It is a per-pixel mean over the image, not per region.
+  - **Iteration log:** parity of the final iterate against the stored solves is 1.1e-5 to 5.7e-5.
+    - **dark_grey_car is at equilibrium:** 0 of 14 regions drift (|Δ 16k → 20k| median 0.007–0.009, max 0.015–0.018);
+      regions settle by about 13,000 iterations.
+    - **blue_car is still drifting:** 7 of 7 regions (median 0.05, max 0.07); regions settle only after about 18,500
+      iterations. Its solve stops at gap 0.050.
+- **Step 3, highlight-trimmed anchor on the split:** objmask_trim_jobs.py, mt_solve.py (8 solves), objmask_trim_report.py.
+  - **Dark grey car:** L share 0.90 (k 0) → 0.89 / 0.85 / 0.80 / 0.71 at k 2 / 5 / 10 / 20. Lit-side outline step +0.37 →
+    +0.31.
+  - **Bin:** 0.86 → 0.81 / 0.76 / 0.73 / 0.68. Lit-side outline step +1.41 → +1.10.
+  - **Silver car:** 0.83 → 0.85–1.01, not monotone.
+  - **Blue car:** −0.12 throughout (−0.06 at k 20).
+  - Band ridges and interior − exterior levels move little.
+  - **Crossing pairs:** 11 distinct annotated pairs cross these outlines (7 on 008, 4 on 037; 2 of them cross two
+    outlines). None changes call between k 0 and the trims, except two 008 material pairs on the dark grey car that pass
+    at some k (k 5, 10, 20 and k 10, 20).
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/followup/ and trim/; copies in
+  illumination_edge/report_assets/objmask/followup/ and trim/, pictures included; solves not committed), SHA-256:
+  - followup/attrib.md 6ceaa58e3718d7cc8367559009ff5b18b15e480b224f51d999be9375329624f8
+  - followup/attrib.json c5ad84c1dcf409ec3c6b6f447754883082fcae3a5610ff933a917040f3b59808
+  - followup/anchor_diag.md 795ca213ef99c4b1fa7f368a1307cf9ba7514b3c16a777fe4599d85cc05abfed
+  - followup/anchor_diag.json 78d75b480d90a66c5e848b98ec2efa41d2a82c14f0980411531d7faf35b3ab82
+  - followup/iterlog/gade_surabhi_008_stored.json d3f0a2b0b62cd114ae723e418431c57bccdd13fa8cb9d45a997c0924f48e2d4f
+  - followup/iterlog/gade_surabhi_008_split.json 38282e892e39cff09dc045b9c6d67e08f388f02a285db841631de55d9969a112
+  - followup/iterlog/amir_adnan_037_stored.json 45e6aa2107db4934436d01a3d9e836b666d558641efd3da573b28beefd43e731
+  - followup/iterlog/amir_adnan_037_split.json 98e4d6bd6c791f86ba27542f5dbb7e7f98aa5119d120f8d5f36257598c150b33
+  - followup/iterlog/run.log e8f7d2f6422c536182886595b12588541b4db65ff092b3e1b322699e09fc468d
+  - trim/report.md 2637373132f671feb3af462392fc076e9c2bf88d69d5105740ed6b243836ad36
+  - trim/report.json 8960a2e41a401fbec493ececf12d878fb483e0154957864882601a83c4585d37
+  - trim/a4/part1.csv a636d58e7ed34c30d6b373cea087310bbfc77cb36a3adc6e2b43af35f09dace8
+  - trim/work/plan.json 422c45e4f20a6db62d67861ebaac489e070650a7e1b1a77710cb3356dec68e91
+  - trim/work/solve.log ed1992141f669308fb273234ec9f9398dbd60e72086b16241e19eed511c9fef1
+  - the 8 trim solves' *_optimum.npz, concatenated in path order:
+    c6bd8a5f501d8b7b2971880f846a9a377c636da4809b8ca8af2e0d52f15f491c
+  - <Project>/report_assets/review/material_term/work/grades_objmask_trim.json
+    7783b999022407eb5be0f58b3d4a1f1d994626b5beeac86be304b1c0268872ff
+- **Next:** Step 2 (lit-side edge veto) awaits the owner. Its definitions get registered before it is computed.
+- Val images only; no test-split image or result was read.

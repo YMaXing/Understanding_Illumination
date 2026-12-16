@@ -1,0 +1,108 @@
+{
+ "acharya_mrudula_039": {
+  "source": "stored",
+  "rigid_instances": 0
+ },
+ "acharya_mrudula_079": {
+  "source": "job",
+  "rigid_instances": 2,
+  "lit_band_px": 3013,
+  "inside_px": 5930,
+  "eligible_removed": 3852,
+  "lam": 0.9944478076623714,
+  "w_sha256": "8c530e12eda00cbb2f82c89c6860d6e881c5cc0f6b505b00f264aeb1c1bd39a8",
+  "eligible_sha256": "6664e60e046b888344e561a936762fafce9c5249318752be8efc64d726c640b5"
+ },
+ "acharya_mrudula_094": {
+  "source": "OUT/objmask/solves/t0.5_s+0",
+  "rigid_instances": 0
+ },
+ "adke_neel_026": {
+  "source": "stored",
+  "rigid_instances": 0
+ },
+ "adke_neel_074": {
+  "source": "stored",
+  "rigid_instances": 0
+ },
+ "adke_neel_083": {
+  "source": "stored",
+  "rigid_instances": 0
+ },
+ "amir_adnan_023": {
+  "source": "stored",
+  "rigid_instances": 0
+ },
+ "amir_adnan_037": {
+  "source": "OUT/objmask/combo/solves/matoff",
+  "rigid_instances": 13
+ },
+ "baskar_akilan_004": {
+  "source": "stored",
+  "rigid_instances": 0
+ },
+ "baskar_akilan_005": {
+  "source": "stored",
+  "rigid_instances": 0
+ },
+ "baskar_akilan_056": {
+  "source": "stored",
+  "rigid_instances": 0
+ },
+ "baskar_akilan_072": {
+  "source": "stored",
+  "rigid_instances": 0
+ },
+ "gade_surabhi_008": {
+  "source": "OUT/objmask/combo/solves/matoff",
+  "rigid_instances": 10
+ },
+ "gade_surabhi_013": {
+  "source": "job",
+  "rigid_instances": 10,
+  "lit_band_px": 15835,
+  "inside_px": 339904,
+  "eligible_removed": 307301,
+  "lam": 0.5498318283829157,
+  "w_sha256": "ffb7510bffe240eaba7fdc01e6c7438353986f9ceaf755c86e19ef58f892404c",
+  "eligible_sha256": "cd56ed3c868f4b248b2d7e9197d784812bd289fd7157370e720550c592bcce8e"
+ },
+ "gade_surabhi_046": {
+  "source": "job",
+  "rigid_instances": 7,
+  "lit_band_px": 2701,
+  "inside_px": 2971,
+  "eligible_removed": 2386,
+  "lam": 0.9967024750785339,
+  "w_sha256": "0798fb5d714a24f55801442238ac82e437440570c82529f009a886352aa07fab",
+  "eligible_sha256": "264c2cf65d76638b5fe8e030ba0fe75aa4b15a8731bd65164e3261beff36ebac"
+ },
+ "visaria_keval_017": {
+  "source": "OUT/objmask/solves/t0.5_s+0",
+  "rigid_instances": 0
+ },
+ "visaria_keval_036": {
+  "source": "job",
+  "rigid_instances": 1,
+  "lit_band_px": 675,
+  "inside_px": 439,
+  "eligible_removed": 244,
+  "lam": 0.9997279026872955,
+  "w_sha256": "0bba597ad8af01ba3a5d0db06088aed340e8259ae203a8bcb39f60939c11eec4",
+  "eligible_sha256": "dd8c93b24a5e30a9f23295292cf96a57241a2a8bd0662131754a6a00c5b0cf4e"
+ },
+ "visaria_keval_069": {
+  "source": "job",
+  "rigid_instances": 12,
+  "lit_band_px": 15059,
+  "inside_px": 91671,
+  "eligible_removed": 69320,
+  "lam": 0.9012285166324224,
+  "w_sha256": "65853a0bd45547d44595f5caa93b0d5ce694dcc513cde1210b211274dca100ce",
+  "eligible_sha256": "3c3978a64ea6e069f262656a7676115047258f0485ebc7ffd0fe2ffe668a6817"
+ },
+ "visaria_keval_074": {
+  "source": "OUT/objmask/solves/t0.5_s+0",
+  "rigid_instances": 0
+ }
+}
