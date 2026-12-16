@@ -255,9 +255,6 @@ DA3/
 /metrics/annotate/cache/
 /metrics/annotations/.backups/
 /metrics/runs/
-/cpu_solve/parity_set*/
-/cpu_solve/timing/
-/training/cpu_solve/
 /segmodel/
 **/cache/
 # reports/section4: scripts, notes and figures are tracked; the maps and bulky snapshots stay on disk

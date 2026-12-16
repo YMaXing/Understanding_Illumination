@@ -1,0 +1,37 @@
+{
+ "stem": "amir_adnan_005",
+ "variant": "first",
+ "threads": 8,
+ "torch_threads": 8,
+ "order": 0,
+ "cap": 2000,
+ "it": 2000,
+ "converged": false,
+ "gap_rel": 2.3062114420465236,
+ "solve_seconds": 498.7642240524292,
+ "compile_seconds": 144.65167117118835,
+ "read_seconds": 3.8681271076202393,
+ "wall_seconds": 686.7037343978882,
+ "it_per_s": 4.009910702395855,
+ "scale": null,
+ "gap_hist": [
+  {
+   "it": 1000,
+   "rel": 4.304898139743087,
+   "NP": 40030.761866200235
+  },
+  {
+   "it": 2000,
+   "rel": 2.3062114420465236,
+   "NP": 37728.39388225093
+  }
+ ],
+ "H": 1023,
+ "W": 768,
+ "content_hash": "a89b387f34d4adbf4f8b6638b169ec980ffce05a64b5d5c3624841f62531a28a",
+ "torch": "2.14.1+cu130",
+ "tag": "smoke",
+ "t_start": 1797138821.790818,
+ "t_end": 1797139508.494565,
+ "pid": 221323
+}

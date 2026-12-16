@@ -1,0 +1,16 @@
+{
+ "n_gpu": 262,
+ "n_cpu": 262,
+ "same_ids": true,
+ "tau_0.10": {
+  "n_pairs_changed": 0,
+  "changed": []
+ },
+ "tau_0.30": {
+  "n_pairs_changed": 0,
+  "changed": []
+ },
+ "nL_max_abs": 5.57013587481614e-05,
+ "nR_max_abs": 5.785370290567471e-05,
+ "pass": true
+}
