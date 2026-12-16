@@ -1,6 +1,9 @@
 # DATA_MANIFEST: SHA-256 of every raw .tif under image_data/ (not tracked; see .gitignore), 603 files, computed 2026-12-16.
 # Counts: val_set 503, glossy 40, material_segmentation/images 50, depth_and_surface_normal_edges 10.
 # Verify a copy from the repository root: sha256sum -c DATA_MANIFEST.txt  (comment lines are reported as improperly formatted; ignore those warnings)
+# Note: two pairs of val_set files are byte-identical under different names (same SHA-256 below):
+#   visaria_keval_011.tif = visaria_keval_022.tif; visaria_keval_000.tif = visaria_keval_085.tif. None of the four is in
+#   metrics/splits/split100.json or annotated. The files are left as they are (owner, 2026-12-16).
 c3ca6289430b86e2ebd3af73e8908e1d80605359e159276fd371dc6c2204cf9a  image_data/depth_and_surface_normal_edges/taiwei_cui_070.tif
 90b6b8a18ea17c94636e2161c01e53724252a0da8e218757ad29e20ae4ecf9a7  image_data/depth_and_surface_normal_edges/taiwei_cui_075.tif
 af79f216817385a41c1429237d7fafa824c192e8a55bf70be8fff409398a00d6  image_data/depth_and_surface_normal_edges/taiwei_cui_076.tif
