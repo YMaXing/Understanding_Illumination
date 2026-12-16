@@ -17416,3 +17416,38 @@ Paired differences [95 % image-bootstrap CI]:
   - **Accidental rerun:** while adding the flag, I unintentionally re-ran cceil_pool --prefix step4 at 19:03:36. The
     rewritten eval/step4/results.json and tables.md are byte-identical to their recorded SHA-256 (85cca65a…,
     a28e3144…), so no first-pass output was lost. It also shows the flag-off path is unchanged.
+
+## 2026-12-15: Pipeline study, c_fuse_q02_step_objmask: train masks in; port check passes on taiwei_cui_070; 32 of the 79 have rigid instances; ready/objmask79.json (BUILD / HAND-OFF under c00e37b; no solve, no score yet; branch pipeline-study)
+
+- **Train masks (GPU session, ready/objmask_masks.json 99c90f39):**
+  - 60 / 60 in pipeline_study/objmask/masks/sam3/, plus record.json: facebook/sam3 at 3c879f39…, the nine prompts,
+    threshold 0.25, mask_threshold 0.5; 280 s.
+  - SHA-256 of the 60 files and record.json: training/pipeline_study_sha/objmask_train60.sha256 (this commit; list
+    SHA-256 ffb31bbc78e1ec368f8a3a3e0cc43d026b16976c46d1703447ae365d8eb62a96).
+- **Port check, train taiwei_cui_070** (2 rigid instances, car and trash can): w changed on 1,077 px, regions on 4,141
+  px, λ on 4,144 px. 0 of each outside the rigid masks dilated by 6 px; no other array changed.
+  - With the add-on disabled, the bundle is c_fuse_q02_step's bit for bit (every array and the content hash).
+  - **The owner's port check is complete:** 070 (train) plus 008 and 037 (val).
+- **Bundles (objmask_bundles.py 8aea12b8):**
+  - **25 of the 60 train images** have rigid instances (six prompts, score ≥ 0.5): 048, 072, 073, 076, 103, 112, 113
+    (acharya_mrudula); amir_adnan_071; baskar_akilan_013, 068; taiwei_cui_070, 071, 075, 076, 079, 082, 088, 089, 090,
+    097, 102; visaria_keval_037, 090, 093, 094. Labels: car, trash can, bench, truck, van, fire hydrant.
+  - **7 of the 19 val images** (above).
+  - So 32 bundles. The other 47 reuse c_fuse_q02_step's solves (identical inputs).
+  - Plan with per-image counts and content hashes in pipeline_study/objmask/plan.json.
+  - **Note:** bundle_reader.read_bundle returns a structured dict without unknown keys, so lam is not in its output.
+    The content hash still covers lam (it hashes every npz array). The GPU harness reads lam from the npz and checks
+    the hash over all arrays (1510c5e).
+- **Manifest** manifests/c_fuse_q02_step_objmask.g_none.r_frozen__objmask32.json, SHA-256
+  c7edde8120c7377d97f668fc3e7d10a59537daf78b09e450d574c62f9aa5e8f7 (32 content hashes and file hashes; each bundle read
+  back, lam float32 in {0.5, 1}). Ready flag beside it.
+- **ready/objmask79.json**, SHA-256 fb9ae87b9a8837ccfcb075bb29aa5324cf74b9b00367e01ddbaddfc71cbf863c:
+  - 32 solves (25 train + 7 val), lam_map bundle, Stage 1 at 20k, 40k continuation above G, runs/<bundle id>(.cap40k);
+  - the 47 reused stems listed.
+  - **Precondition:** the registered parity check (λ ≡ 1 against c_fuse_q02_step on taiwei_cui_070, bit for bit)
+    passes first.
+  - Queue: before test_steparms.json.
+- **Gate scoring** (as c00e37b; script ready): pipeline_eval stages objmask_train / objmask_val with configuration 3,
+  c, c_fuse_q02_step and the objmask arm. The objmask run links the 32 new solves (40k where continued) and
+  c_fuse_q02_step's solves for the other 47. Pooled with cceil_pool --prefix objmask --vs c_fuse_q02_step
+  --no-partial.
