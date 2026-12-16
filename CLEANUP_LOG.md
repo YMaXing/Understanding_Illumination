@@ -290,3 +290,67 @@ Pre-cleanup branch tips are kept as local tags `archive/<branch>`; `archive/prep
 | 7 | codebase-prep-l2/edge_pipeline/outputs/phase7m_l2 (Part L2 bundles: 800 .npz; every .json/.log moved to codebase/edge_pipeline/outputs/phase7m_l2/) | 5.6GB | edge_pipeline/run.sh tools/phase7m_l2_bundles.py (branch archive/prep-7m-l2, in consolidated); CPU, ~1-2 h for 8 arms x 80 |
 | 7 | worktree codebase-prep-l2 (branch prep-7m-l2; checked-out code and symlinks) | 176MB | git worktree add ../codebase-prep-l2 archive/prep-7m-l2 |
 | 7 | branch prep-7m-l2 (tip d79961a) | ref only | git branch prep-7m-l2 archive/prep-7m-l2 (commits in consolidated) |
+| 7 | worktree codebase-cpusolve (branch cpu-solve; its results committed on consolidated c7d95b4, 4da4c10) | 224MB | git worktree add ../codebase-cpusolve archive/cpu-solve |
+| 7 | branch cpu-solve (tip b51721e) | ref only | git branch cpu-solve archive/cpu-solve (commits in consolidated) |
+| 7 | worktree codebase-prep-8r (branch prep-8s; its 2 uncommitted files committed as b774428; outputs phase8r/ and phase8s/ moved to codebase-prep-8a/edge_pipeline/outputs/) | 176MB | git worktree add ../codebase-prep-8r archive/prep-8s |
+| 7 | branch prep-8s (tip b774428) | ref only | git branch prep-8s archive/prep-8s (local tag; b774428 is not in consolidated) |
+
+## Space freed
+
+| batch | content | freed |
+|---|---|---|
+| 1 | stale items, git temp files, caches, the Miniconda installer copies | 2.31 GB |
+| 2 | Sobel bundles: deferred (see below) | 0 |
+| 3 | pipeline_study / report_assets arrays of uncited bundles and runs | 108.75 GB |
+| 4 | arrays of earlier training outputs (phase7c–7j, oracle_headroom, phase7m arms) | 24.97 GB |
+| 5 | geometry/baseline/.venv | 7.82 GB |
+| 6 | git: 24 branches, 2 agent-checkpoint refs, gc (.git 4.0 GB → 212 MB) | 3.98 GB |
+| 7 | worktrees codebase-softlink, codebase-prep-l2 (incl. its L2 bundles), codebase-cpusolve, codebase-prep-8r | 6.79 GB |
+| | **total** | **154.61 GB** |
+
+## Deferred: Sobel bundles (batch 2, not deleted)
+
+The owner accepted broken links in codebase-pipeline and codebase-reflection. All seven bundle folders are also linked
+from worktrees kept until Phase 2: codebase-confsub, codebase-contour, codebase-contour-d and codebase-linking (the two
+ceiling folders only from contour and contour-d). So nothing was deleted. Once those links are accepted or the four
+worktrees are removed, the bundles are the `.npz` files below; every .json/.yaml/.log/.md/.png stays. The cited files
+(sobel_base k9/taiwei_cui_070, 075, 084 .npz) stay too. Commands are from branch sobel-base (in consolidated):
+
+| folder (codebase-sobel/edge_pipeline/outputs/) | size | regenerate with | runtime (estimate) |
+|---|---|---|---|
+| region_sweep | 22.9 GB | edge_pipeline/run.sh tools/region_sweep.py (one φ setting per run; time1 for one image) | ~8 min per 80-image setting (run_phi1.5.log: export 297 s, S1 31 s, build 154 s); ~38 settings, ~5 CPU-h |
+| fold_regions | 12.2 GB | edge_pipeline/run.sh tools/fold_regions.py build [--workers 12] [--arms ...] | ~20 arms × ~8 min, ~2.5 CPU-h |
+| region_variants | 12.1 GB | edge_pipeline/run.sh tools/region_variants.py chain --cid <variant> / depth --det <det> [--workers 12] | ~20 variants × ~8 min, ~2.5 CPU-h |
+| sobel_base | 6.5 GB | illumination_edge/run.sh sobel_base_run.py build [--workers 16] | ~3 arms × 80, ~1 CPU-h |
+| ceiling2_regions | 3.7 GB | edge_pipeline/run.sh tools/ceiling2_regions.py build [--workers 8] | ~1 CPU-h |
+| ceiling_regions | 1.8 GB | edge_pipeline/run.sh tools/ceiling_regions.py build [--workers 12] | ~0.5 CPU-h |
+| isd_oracle | 1.3 GB | edge_pipeline/run.sh tools/isd_oracle_regions.py chain --v <variant> [--workers 12] | ~0.5 CPU-h |
+
+Links into these seven folders, all at folder level (no link targets a single .npz): codebase-pipeline 7 and
+codebase-reflection 7 (accepted); codebase-contour 7, codebase-contour-d 7, codebase-confsub 5, codebase-linking 5 (not
+accepted yet). Deleting only the .npz files would leave those links valid but pointing at folders with no bundles.
+Deleting the folders themselves would leave all 38 links dangling.
+
+The continuous Sobel arm's per-image optimum outputs (the owner asked to keep these for Prof. Maxwell) are not in
+codebase-sobel. They are the 8 runs `pipeline_study/runs/e_sobel_cont.g_none.r_frozen*` (base, .cap40k, .l_hessian,
+.l_laplacian, .l_mix and their .stopG variants; 155 solves). Each has its R map, L map, _optimum.json and _optimum.npz,
+and all 8 were kept whole in batch 3.
+
+## Not deleted: stale items blocked by the checks (batch 1)
+
+- Cited in DECISIONS.md: illumination_edge/outputs/{p4_v2, det_v2, stress_lightness, stress_neutral_shadow,
+  stress_partial}, training/outputs/phase7m/M/{e2e_cfg3_killed_visaria_keval_037, _keep_probe_timing},
+  geometry/dedicated/baseline_output_batch2.
+- Exposed by symlinks of kept worktrees (codebase-cbase, -confsub, -contour, -contour-d, -linking, -pipeline,
+  -prep-8a, -reflection, -sobel each mirror every folder of illumination_edge/outputs): illumination_edge/outputs/{p4,
+  stress_coincident, glossy_dev_annot_selftest, lightness_tag_selftest}; 7 __pycache__/.pytest_cache folders inside
+  linked log_chromaticity/, metrics/ and image_data/.
+
+## Moved, not deleted
+
+- sd_flash.sh → ~/sd_flash.sh (untracked on training and consolidated).
+- codebase-softlink/training/outputs/{lit_penalty, soft_link} → codebase/training/outputs/.
+- codebase-prep-l2/edge_pipeline/outputs/phase7m_l2 records (804 files) → codebase/edge_pipeline/outputs/phase7m_l2/.
+- codebase-prep-8r/edge_pipeline/outputs/{phase8r, phase8s} (53 files) → codebase-prep-8a/edge_pipeline/outputs/.
+- log_chromaticity.zip (the agent-checkpoint blob a37c532f, 960,027,358 bytes, SHA-256 48087f74…) extracted to
+  <Project>/cleanup_holding/ before the refs were deleted; waiting for an off-disk destination.
