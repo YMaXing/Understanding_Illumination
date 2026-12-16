@@ -22395,3 +22395,406 @@ illumination_edge/docs/iteration_screens_2026-12-14.md). Report only; no test im
     - bundles/info.json `09f7a2f67e4a60d032bc`.
 - **Stopped.** Nothing adopted. The frozen default, its caches, the loss, the weights and the optimum are untouched. No
   test image was read.
+
+## 2026-12-13: Soft linking in the solver: the term, two forms, the λ grid and the eight settings (owner; REGISTRATION, before any real-image soft-link solve; code and CPU tests only, nothing written to pipeline_study/; branch soft-link)
+
+- **Code** (branch soft-link, worktree ../codebase-softlink, cut from training at 833fcce):
+  - training/training/pd_link.py: the solver;
+  - training/tools/pipeline_study.py: arm blocks `soft_link` and `lit`, subcommands `softlink-arms`,
+    `softlink-parity` and `lit-arms`;
+  - training/tools/soft_link_scale.py: the λ scale;
+  - training/tests/test_pd_link.py.
+- **Model:** arm d's first-derivative model (pd_param an_bg; q 0.95, λ_m 1, δ 1e-4, η 1e-6, s 0.25), Stage 1 settings
+  (cap 20,000, stop at G = 1e-3), plus one link term on the material anchors c_g. The groups stay those of the base
+  region map. Original units, every term divided by N, the eligible pixel count. The solver works on N·P.
+  - **Symmetric:** λ_link · Σ_(g,h) w_gh · ρ_ε(c_g − c_h).
+  - **Lift-only:** λ_link · Σ_(g,h) [w_g · ρ⁺_ε(ĉ_h − m − c_g) + w_h · ρ⁺_ε(ĉ_g − m − c_h)], with m = 0.1.
+  - ρ_ε is the smoothness term's joint 3-channel Charbonnier (ε 1e-3). ρ⁺_ε(v) = ρ_ε(max(v, 0)), taken componentwise
+    (zero when no channel falls short of its target; convex).
+  - ĉ is fixed: each group's anchor from arm d's Stage 1 solve on the same base regions (runs/d_soft_conf.g_none.r_frozen
+    or r_cand, `c`; the run's content hash is checked).
+  - **Degree scaling:** deg_g = the kept pairs on g. Lift-only uses w_g = 1/deg_g; symmetric uses
+    w_gh = 1/max(deg_g, deg_h). Either way the link force on one group is at most λ_link.
+  - **Dropped pairs:** pairs naming a region with no eligible pixel have no anchor; they are dropped before degrees
+    are counted. On the 12, v2_frozen keeps 305 of 401 pairs (acharya_mrudula_073) up to 2,117 of 4,548
+    (amir_adnan_071); v2b_cand keeps 526 of 745 up to 2,305 of 4,785.
+- **Groups and endpoints (checked on the 12):**
+  - the base bundles' group_ids equal their region/s2 (frozen and cand);
+  - the variant bundles' s2 equal the base's, with lut[s2] = group_ids;
+  - so λ_link = 0 is the existing Stage 1 base solve (runs/d_soft_conf.g_none.r_frozen, r_cand), and symmetric λ → ∞
+    is the existing hard-merge solve (runs/d_soft_conf.g_none.r_<variant>).
+- **Link lists** (reflection-sizing f77184f; per image `<stem>.npz`, array `pairs`, a < b):
+  - training/outputs/region_failure/link_lists/v2_frozen_c0.10_a200_g0.7/manifest.json,
+    `1baeafc64b5fb6cb3ab04ba2fd41908b820b7595c6b49f4cb7140e1b8c8f0b52`;
+  - …/v2b_cand_c0.10_a200_g0.7/manifest.json, `bf09086240fd87acbee9fab18fe032a16ff1aafae010f5034449c633df5437c7`.
+  - Both equal the SHA-256 that reflection-sizing's DECISIONS.md records.
+  - **The harness checks, per image:**
+    - the manifest's SHA-256 (pinned in the arm);
+    - the file's SHA-256 (from the manifest);
+    - the hard-merge bundle file's SHA-256 (from its manifests);
+    - its s2 equals the solve's region map;
+    - the pairs equal every pair inside one hard-merge group.
+  - All 8 settings pass on all 12 images (CPU dry run).
+- **Solver:** Condat–Vũ as pd_fast, plus one dual block on the anchors.
+  - **Symmetric:** K₄ = the anchor differences; the conjugate prox is pd_solver's radial Charbonnier, written so that
+    it returns exactly 0 at α = 0.
+  - **Lift-only:** K₄ selects c_g; prox_{σh*}(v) = −σ·δ, where δ is the radial Charbonnier shrink of the positive part
+    of (t − v/σ).
+  - **Step bound:** ‖K₄‖² = λ_max(K₄ᵀK₄) on c̃, computed exactly (dense R × R). It is added to ParamProblem's bound when
+    λ_link > 0: up to 3.2 (frozen) and 11.2 (cand, amir_adnan_071) beside about 20.
+  - **Certificate:** pd_param's tight gap plus the block's Fenchel–Young term. The y₂ repair targets each region's
+    sum at −(the net link dual).
+  - **Lift-only gauge pin (added after a CPU experiment, before any real-image run):**
+    - **The problem:** the model has a near-free global offset. A uniform shift of b moves log L by a constant grey
+      vector and every anchor with it, and leaves S and M unchanged. A uniform shift of a does the same up to the
+      variation of n. Only η E pays for either.
+    - **What it did:** with fixed targets the solver met them by brightening every anchor. On the test crop, every
+      group rose by about 0.75 along n at λ 0.003, linked or not.
+    - **The pin:** with λ_link > 0 the image means of a and b are held at the target run's (the means of its stored
+      x). The projection is exact; the certificate's x-term is the minimum over {Σ d = 0} ∩ box, by bisection.
+    - **Consequence:** lifting groups is paid for elsewhere, and not uniformly. On the crop at λ 0.03, with the pin
+      alone, groups 82 and 113 rose by 0.70 and 0.51. Unlinked group 49 (degree 0, 9 % of the pixels) fell by 0.149
+      and group 89 (34.5 %) by 0.124, while unlinked group 87 rose by 0.07. That is the pull-down the owner's rule
+      forbids.
+  - **Lift-only anchor floor (added for that reason, before any real-image run; the owner may veto):**
+    - c_g ≥ ĉ_g per channel, every group. It is a box on c̃ (exact projection, separable from the x pin).
+    - The certificate's c-term is the minimum over box ∩ {c̃ ≥ floor}. The y₂ repair lets a group at its floor keep
+      a downward excess (the floor's multiplier).
+    - On the crop at λ 0.03 with the floor: the same lifts (0.70, 0.51), and no group falls (minimum change 0.000).
+    - So lift-only = the hinge term + the x pin + the floor. Symmetric has neither.
+- **λ grid** (training/tools/soft_link_scale.py; training/outputs/soft_link/scale/scale.json,
+  `a9c036888a5c4263e75b0be323d4562fa4d8a509ed0a4cd588605e774498de37`; from the existing Stage 1 solves on the 12; no
+  grade read):
+  - **The material term's scale:** with x held, the force on c_g is (N_g/N)(F_g(c) − q) per channel. Lifting above
+    the q-quantile is resisted by at most (1 − q)·√3·N_g/N (joint); pulling down by q·√3·N_g/N.
+  - **Lift-only:** one term g ← h (weight 1/deg_g) holds g at its target t = ĉ_h − m once λ/deg_g ≥ ‖f_g(max(ĉ_g, t))‖.
+    - Active terms: 5,680 of 12,882 directed terms (frozen) and 6,957 of 16,126 (cand). Median deficit 0.52.
+    - λ_full = deg·‖f‖: median 1.1e-3 / 1.2e-3; 90th percentile 7.7e-3 / 8.6e-3.
+    - The analytic scale deg·(1 − q)·√3·share at the median linked group (share 1.1e-3, degree 12 to 13) is 1.3e-3.
+  - **Chosen lift-only λ: 3e-4, 1e-3, 1e-2.** Fully lifted by a single term at these values: 13 / 11 % (weak), 48 /
+    45 % (the material scale) and 92 / 91 % (near-full), frozen / cand.
+  - **Symmetric at the middle λ only, 1e-3:** the sufficient merge threshold (m − 1)/m · max‖f_g − f_h‖ at the
+    hard-merge solve has median 2.1e-4 / 1.9e-4. At 1e-3, 83 / 84 % of linked components are merged (near-merge).
+    - Caveat: the members' forces at the hard-merge solves do not sum to 0 (median 1.5e-4). Those solves stop at G, so
+      these thresholds are approximate.
+- **The eight settings** (run folder = runs/<base bundle id>.<setting>/; the 12 screening images; arm d first
+  derivative, geometry none, Stage 1 settings):
+
+  | Setting | Base bundle (groups) | Link set | Form | λ_link |
+  |---|---|---|---|---|
+  | sl_v2f_lift_l3e-4 | d_soft_conf.g_none.r_frozen | v2_frozen_c0.10_a200_g0.7 | lift-only | 3e-4 |
+  | sl_v2f_lift_l1e-3 | d_soft_conf.g_none.r_frozen | v2_frozen_c0.10_a200_g0.7 | lift-only | 1e-3 |
+  | sl_v2f_lift_l1e-2 | d_soft_conf.g_none.r_frozen | v2_frozen_c0.10_a200_g0.7 | lift-only | 1e-2 |
+  | sl_v2f_sym_l1e-3 | d_soft_conf.g_none.r_frozen | v2_frozen_c0.10_a200_g0.7 | symmetric | 1e-3 |
+  | sl_v2b_lift_l3e-4 | d_soft_conf.g_none.r_cand | v2b_cand_c0.10_a200_g0.7 | lift-only | 3e-4 |
+  | sl_v2b_lift_l1e-3 | d_soft_conf.g_none.r_cand | v2b_cand_c0.10_a200_g0.7 | lift-only | 1e-3 |
+  | sl_v2b_lift_l1e-2 | d_soft_conf.g_none.r_cand | v2b_cand_c0.10_a200_g0.7 | lift-only | 1e-2 |
+  | sl_v2b_sym_l1e-3 | d_soft_conf.g_none.r_cand | v2b_cand_c0.10_a200_g0.7 | symmetric | 1e-3 |
+
+  - Lift targets, gauge pin and anchor floor: the base bundle's Stage 1 run (its `c` and the means of its `x`). The
+    arm files carry `floor: true` for the lift-only settings.
+  - The harness refuses any soft-link arm that is not exactly one of these.
+- **Hand-off (for the pipeline-study session, 86bb008 / 00f2a1b / b921992):**
+  - ready/softlink12.json with `settings`: a list of `{name, form, lam_link, links_manifest_sha256}` for the eight
+    names above.
+  - The GPU session writes the arm files with `pipeline_study.py softlink-arms --flag ready/softlink12.json`. That
+    command refuses any difference from this registration.
+- **Scoring:** the pipeline-study evaluation tool (training/tools/pipeline_eval.py on branch pipeline-study), by that
+  session. The GPU side reads no labelled metric.
+- **Tests:** results in the next entry, before any real-image soft-link solve.
+
+## 2026-12-13: "Never brighter than lit" as a soft penalty in the solver: the term and the six settings (owner; REGISTRATION, before any real-image penalised solve; replaces the owner's hard-cap instruction; branch soft-link)
+
+- **History:** the owner first asked for a hard per-pixel cap (log L_c ≤ ℓ_lit,c + m). It was implemented as an exact
+  projection and tested, then replaced before any real-image run. The owner's reason: a hard cap would also bind where
+  the first pass is right, since surfaces facing the light are legitimately brighter than the median lit level. That
+  code is removed. One finding carries over: an absolute level is escaped through the model's near-free global offset
+  (lowering L everywhere); the capped synthetic patch was not kept.
+- **Term** (training/training/pd_link.py; arm d first derivative, frozen regions, Stage 1 settings):
+  λ_lit · (1/N) · Σ_p Σ_c ρ⁺(log L_c(p) − u_c), with u = ℓ_lit + m and ρ⁺(v) = √(max(v, 0)² + ε²) − ε (scalar,
+  ε 1e-3; exactly 0 below).
+  - The sum is over every pixel of the image and each channel. In the solver's N·P units each pixel-channel carries
+    λ_lit, the material term's per-pixel pinball weight (λ_m = 1).
+- **Solver:**
+  - **How it maps onto log L = a·n + b·g:** the penalty acts on K₅x = log L, the per-pixel 3 × 2 basis map [n, g].
+    One dual block y₅ (3, H, W); its gradient LTᵀ(y₅) enters a and b.
+  - **Conjugate prox:** prox_{σ₅h₅*}(v) = σ₅·a⁺(1 − scale), with a = v/σ₅ − u. It is exactly 0 where the hinge is
+    inactive.
+  - **Dual step:** σ₅ = 0.005 · (L_f/2 + ‖K‖²σ)/‖B‖², a block-diagonal dual preconditioner inside Condat–Vũ's 1 %
+    safety margin. τ and σ are those of the unpenalised solve, so an inactive penalty leaves every iterate bit-equal.
+  - **Certificate:** pd_param's tight gap plus h₅'s Fenchel–Young term.
+  - **Gauge pin (required):** the image means of a and b are held at the first pass's (the run ℓ_lit comes from).
+- **ℓ_lit** (owner, from the reflection session's lit_check/labelfree.md): label-free, the per-image, per-channel 95th
+  percentile of first-pass log L over the eligible pixels.
+  - First pass: arm d first derivative on frozen regions, runs/d_soft_conf.g_none.r_frozen (Stage 1).
+  - Tool: training/tools/lit_levels.py. Output: training/outputs/lit_penalty/levels_p95_screen12.json,
+    `bd64eb7d5e83ddbfaf530ada5c1d53fd3ff7357e5bbf8248c6b70bd5fd2c3976`. Per image it holds the level, the pin and the
+    first pass's SHA-256.
+  - Above level + 0.1: 0.3–4.2 % of eligible pixels per image; above level + 0.2: 0.0–3.6 %.
+- **λ_lit grid: 0.3, 1, 3.** The yardstick is the material term's force against lowering L at a pixel whose residual
+  sits at or above its group's anchor: q = 0.95 per pixel-channel.
+  - **0.3 (below q):** cannot push a sub-group bright patch back into R. It acts only where the material term does
+    not resist: whole groups whose anchor can follow, against the smoothness at their boundary.
+  - **1 (at q):** the material scale.
+  - **3 (above q):** dominates the material term at every pixel; near a hard cap at level + m.
+- **Margins:** 0.1 and 0.2 (owner).
+- **The six settings** (runs/d_soft_conf.g_none.r_frozen.<setting>/; the 12 screening images):
+  lit_p95_m0.1_l0.3, lit_p95_m0.1_l1, lit_p95_m0.1_l3, lit_p95_m0.2_l0.3, lit_p95_m0.2_l1, lit_p95_m0.2_l3.
+  - Arm files come from `pipeline_study.py lit-arms --lit-levels <levels>:<sha256>`.
+  - The harness refuses any lit arm that is not exactly one of these, and any soft-link + lit combination (a later
+    batch, owner).
+- **Scoring:** as the soft-link settings, by the pipeline-study evaluation tool. Stage kind "weights" against arm d
+  (frozen) is the pipeline study's own registration (b921992).
+
+## 2026-12-13: Soft linking and the lit penalty, CPU tests: 22 / 22 pass on the final code, after amendments recorded in the test files (TESTS ONLY; no real-image solve; branch soft-link)
+
+- **Files:** training/tests/test_pd_link.py (14), training/tests/test_pd_lit.py (8).
+  - CPU, the torch env through run_cpu.sh, one torch thread.
+  - Real crop: acharya_mrudula_048 [128:176, 208:272] (train), arm d's bundle, 9 regions, 7 V2-frozen pairs.
+  - Tolerances are stated in each file's docstring; every amendment is written there with the result that prompted it.
+- **Exact (bit-equal):**
+  - λ_link = 0 with the crop's links reproduces pd_fast.solve's an_bg path (x, c, iterations, gap), both forms
+    (cap 3,000).
+  - A huge lit margin (u = 1e6, λ_lit 3) reproduces the λ_lit = 0 solve with the same pin.
+  - The padded steps equal the float64 reference steps to 1e-10: symmetric; lift-only with pin and floor; lit with
+    pin.
+  - The link and lit proxes return exactly 0 when inactive. The symmetric prox equals pd_solver's to 1e-12. The lift
+    and lit proxes pass a primal-optimality check.
+- **Symmetric at large λ ≈ hard merge:** at λ 0.03 against the hard-merge solve of the same variant, after removing
+  the best-fit global offset δ_a·n + δ_b·g, max |Δ log R| ≤ 1e-3 and anchors within 1e-3, at cap 90,000.
+  - Without the offset removal the solves differ by a uniform 0.05 in every anchor: the model's near-null offset,
+    which only η E pins.
+  - First run at cap 30,000: 1.46e-3, failed. Diagnostic at cap 90,000: 2.1e-4 (99th percentile 1.4e-4). The miss
+    was solve accuracy.
+- **Monotone in λ:**
+  - symmetric (0, 1e-3, 3e-3, 0.01, 0.03): the penalty does not increase, and no pair's anchor distance grows by
+    more than 1e-3;
+  - lift-only with pin and floor (0, 3e-3, 0.03, 0.3): the penalty does not increase, and no anchor falls by more than
+    1e-3 plus the pin's compensation between consecutive λ.
+- **Lift-only never lowers an anchor** (c(λ) ≥ c(0) − 1e-3 at every λ of the grid; the gap closes ≤ 1e-3): passes
+  with the anchor floor. It failed twice before:
+  - without a pin, every anchor rose by about 0.75;
+  - with the pin alone, an unlinked group fell by 0.149.
+- **Lit penalty, synthetic scene** (m 0.1, λ_lit 3, ℓ_lit = the 95th percentile of the unpenalised solve):
+  - **Power:** without the penalty the 0.5-brighter patch's R contrast is 0.012 (absorbed into L).
+  - **Penalised:** contrast 0.397 (required ≥ 0.35 = 0.5 − m − 0.05). Largest excess over u: 1.4e-3.
+  - **Shadow in L:** depth 0.999 (1.0 ± 0.1); R across it agrees to 3e-4.
+  - Both synthetic solves stop at the 20,000 cap with relative gaps 0.06 and 0.04. The outcome checks hold
+    regardless.
+- **Superseded:** the hard lit cap's tests (exact projection; certificate minimum against a grid; float32 feasibility)
+  were removed with the cap. Its first synthetic run failed (gauge escape; w = 1 across the shadow), which led to the
+  scene's low boundary weight and to the pin.
+- **Full-image CPU smokes** (20 iterations, no outputs) ran without error on the most-linked image (amir_adnan_071,
+  both forms) and with the lit penalty (acharya_mrudula_073, λ_lit 3). The harness input checks pass for all 8
+  soft-link and 6 lit settings on the 12 images.
+
+## 2026-12-13: Owner approval of the gauge pin and the anchor floor (owner; APPROVAL, before any real-image soft-link or lit solve; no change to code or settings; branch soft-link)
+
+- **Gauge pin: approved.** The image means of a and b are held at the first pass's values. It applies to lift-only
+  (λ_link > 0) and to the lit penalty (λ_lit > 0), as registered and implemented in 14781eb. Symmetric soft linking
+  carries no pin.
+- **Anchor floor: approved.** c_g ≥ ĉ_g for every group, per channel, for lift-only (λ_link > 0), as registered and
+  implemented in 14781eb (arm files `floor: true`).
+- **No further changes:** the eight soft-link settings, the six lit settings, the tests and the GPU prompt stand as
+  committed in 14781eb.
+
+## 2026-12-13: Soft-link + lit batch on screen12, GPU solves: 168 / 168 completed; the six lift-only soft-link arms do not converge (relative gap 5–41 at 20k; log L blows up in a few pixels); the symmetric and lit arms converge as in Stage 1 (SOLVES ONLY; no labelled metric read; branch soft-link)
+
+- **Run:** 16:41–18:54, from this worktree.
+  - **HEAD:** 96f9db8. It differs from 14781eb only in this file (10 lines), so the code is 14781eb's. Clean apart
+    from the untracked DA3 symlink.
+  - Concurrency 1, `run --imageset screen12 --conc 1 --train-only`.
+  - **Stop rule:** Stage 1's, relative gap 1e-3 or the 20k cap.
+- **Checks (step 0), all passed:**
+  - the worktree is clean;
+  - the two link-list manifests, levels_p95_screen12.json and the two ready flags match the prompt's SHA-256;
+  - runs/d_soft_conf.g_none.r_frozen and r_cand are completed on all 12.
+- **Preflight (λ = 0, each arm's pd_link code path; amir_adnan_005):** both reproduce the stored Stage 1 solve,
+  `passes: true`.
+  - sl_v2f_lift_l3e-4: max |Δ log R| 1.23e-5, 20,000 iterations, gap 0.00184 against 0.00184;
+  - sl_v2b_sym_l1e-3: 1.98e-5, gap 0.00307 against 0.00307.
+- **Arm files** (pipeline_study/arms/): 8 soft-link (softlink-arms; no softlink12.json flag existed) and 6 lit
+  (lit-arms). SHA-256:
+  - sl_v2f_lift_l1e-2 `bb7b15b5…`, sl_v2f_lift_l1e-3 `0ceebb49…`, sl_v2f_lift_l3e-4 `cc93391d…`, sl_v2f_sym_l1e-3
+    `55a10fe4…`;
+  - sl_v2b_lift_l1e-2 `ff76be19…`, sl_v2b_lift_l1e-3 `06460390…`, sl_v2b_lift_l3e-4 `1874b7c2…`, sl_v2b_sym_l1e-3
+    `9a57110e…`;
+  - lit_p95_m0.1_l0.3 `797300ef…`, m0.1_l1 `23d5e10a…`, m0.1_l3 `766c33e0…`, m0.2_l0.3 `a4715bf0…`, m0.2_l1
+    `265b6dd0…`, m0.2_l3 `f1ac3992…`.
+  - The full hashes are in runs/softlit12_gpu_summary.json's inputs and in the SHA-256 list below.
+- **Solves:** 168 / 168 completed, 0 failed, clean commit 96f9db8; 7.5–9.2 min per arm. Medians over the 12 images:
+
+  | Arm | gap stops | median gap | max gap | above G (0.0375) |
+  |---|---|---|---|---|
+  | sl_v2f_lift_l1e-2 | 0 | 5.29 | 41.5 | 10 / 12 |
+  | sl_v2f_lift_l1e-3 | 0 | 8.12 | 30.8 | 10 / 12 |
+  | sl_v2f_lift_l3e-4 | 0 | 8.01 | 25.9 | 10 / 12 |
+  | sl_v2f_sym_l1e-3 | 0 | 0.0077 | 0.029 | 0 |
+  | sl_v2b_lift_l1e-2 | 0 | 6.47 | 23.3 | 12 / 12 |
+  | sl_v2b_lift_l1e-3 | 0 | 10.3 | 25.4 | 12 / 12 |
+  | sl_v2b_lift_l3e-4 | 0 | 8.52 | 19.3 | 11 / 12 |
+  | sl_v2b_sym_l1e-3 | 0 | 0.0075 | 0.031 | 0 |
+  | lit_p95 (six arms) | 2 each | 0.0017–0.0034 | 0.021 | 0 |
+
+- **Soft-link blocks (per record):**
+  - **Lift-only:** n_lowered_1e3 = 0 on every image of every lift arm, as the floor requires. n_lifted_1e3 totals
+    1,057–1,391 per arm. Deficit median 0 on every arm; mean (median over images) 0.005–0.072; max 3.9–7.3.
+    v2f: 6,441 pairs kept and 6,604 dropped over the 12; v2b: 8,063 kept and 7,266 dropped.
+  - **Symmetric:** anchor distance median (over images) 6.7e-4 (v2f) and 6.3e-4 (v2b); mean 0.0019 and 0.0023;
+    max 0.121 and 0.063.
+  - **Lit:** max_excess 1.71 (m0.1 λ0.3), 0.075 (m0.1 λ1), 0.026 (m0.1 λ3), 1.62 (m0.2 λ0.3), 0.073 (m0.2 λ1),
+    0.031 (m0.2 λ3). share_above median 0.0041 / 0.0024 / 0.0019 / 0.0029 / 0.0016 / 0.0013; max ≤ 0.015.
+- **The lift-only arms are not converged** (label-free check on amir_adnan_005 and taiwei_cui_075, against the base
+  solve d_soft_conf.g_none.r_frozen):
+  - log L departs by max 2.6 to 128 (99th percentile 0.7–2.8), against at most 1.7–2.6 for the symmetric and lit
+    arms;
+  - the relative gap is 5–17;
+  - P/N is 9–157% above the base's.
+  - At λ = 0 the same code path reproduces Stage 1, so the failure comes with λ_link > 0 in the lift form with its
+    pin and floor. Whether the iteration diverges, or the certificate's floor / pin minimisation is wrong, is not
+    settled here.
+  - **These 72 solves should not be scored as optima.**
+- **The registered 40k continuation (owner correction 1) was not run.**
+  - This branch's harness refuses snap_at and any out_suffix other than `.<setting>` for soft-link and lit arms
+    (check_softlink_arm, check_lit_arm, solve_image), so it cannot write a separate continuation run without a
+    code change.
+  - Only the lift-only solves stop above G (65 of 72), and a continuation from gap 5–17 is unlikely to reach G.
+  - Stopped for the owner.
+- **Every output's SHA-256** (703 files: the 168 runs, status files, logs, both parity records):
+  `training/pipeline_study_sha/softlit12.sha256`, whose own SHA-256 is
+  `998a1d62b98117c6e936d9d994738ae8fe0d741bdd0f519abc421c4902bfc175`.
+  - The GPU summary is pipeline_study/runs/softlit12_gpu_summary.json
+    (`07ed4dfdbf125090a42e8a4a5e99cb79dc62b120c1d14afebc7b2ff044648ef6`).
+- **Hand-off:** scoring is the pipeline-study session's (pipeline_eval.py).
+  - softlink12 (`--stage-kind regions`): the 8 runs plus r_frozen and r_cand, each against its base;
+  - lit12 (`--stage-kind weights`): the 6 runs against r_frozen.
+  - The lift-only arms are flagged as unconverged.
+  - Nothing adopted.
+
+## 2026-12-13: Lift-only soft link, CPU diagnosis of softlit12's non-convergence, and the re-registration: floor + ceiling replaces pin + floor (owner; DIAGNOSIS, then REGISTRATION before any re-run; no labelled metric read; branch soft-link)
+
+- **1. Where the blow-up pixels sit** (training/tools/soft_link_diag.py; training/outputs/soft_link/diag/blowup.json,
+  `4a55d7517ec500c2fd8e9ddb90efd1a24b927642eeb02169d10e3862b74d4261`).
+  - The data: the 72 lift solves against their bases, Δ = max over channels of |Δ log L|.
+  - **Pixels with Δ > 1** (2.46 M over the 72), with all pixels' shares beside:
+
+    | Category | Δ > 1 | All pixels |
+    |---|---|---|
+    | eligible | 75 % | 86 % |
+    | ineligible | 25 % | 14 % |
+    | band | 17 % | 10 % |
+    | sky | 7 % | 3 % |
+    | in unanchored regions | 3 % | 2 % |
+    | in anchored linked groups | 92 % | 82 % |
+
+  - **The 100 largest per run:** 76 % ineligible (61 % band), 11 % unanchored.
+  - **The extremes:** the largest values sit on ineligible pixels (up to 432). Eligible pixels reach 246, and some
+    images shift whole regions (amir_adnan_071: 99th percentile 21.8 ≈ max).
+  - So the blow-up is not only outside the anchored groups. Its extremes are pixels the material term does not hold.
+- **2. Divergence or certificate:**
+  - **Crops** (tools/soft_link_crops.py: taiwei_cui_075 [96:192, 544:640] and acharya_mrudula_113 [80:176, 352:448],
+    96 × 96, the windows with the most blow-up pixels and ≥ 6 kept linked regions; float64; ĉ and pin from the crop's
+    own λ = 0 solve; λ 1e-3): pin + floor converges.
+    - The objective falls monotonically; the gap is below G by 7,000 iterations (final 3.1e-4 and 8.7e-6).
+    - The crops do not reproduce the failure.
+  - **Full image** (tools/soft_link_fullimage.py, amir_adnan_005, the harness's inputs, float32 iterates as on the GPU,
+    8,000 iterations): pin + floor's P/N falls (0.0719 → 0.0597) while its gap rises (8.3 → 11.2) and max |Δ log L|
+    grows steadily (4.1 → 27.4).
+    - The objective does not rise, so the iteration does not diverge.
+    - **Mechanism:** the pin's multiplier μ is a uniform force on every pixel, nonzero whenever lifts need a net change
+      of L. Pixels without a material term and with near-zero smoothness weight (band, sky) have only η E against it,
+      so they head for x ≈ −μ/ke. The pinned problem's own solution is extreme there, and the solve approaches it
+      slowly.
+    - This is the owner's hypothesis in mechanism: the compensation lands where nothing holds L.
+- **3. Floor + ceiling (owner's variant), implemented:** c_g ≤ max(ĉ_g, max over g's kept partners ĉ_h), per
+  channel, with the floor c_g ≥ ĉ_g; no pin.
+  - A box on c̃ with an exact projection. An unlinked group, and the brightest member of its clique, has floor =
+    ceiling, a fixed anchor, which fixes the gauge without forcing compensation.
+  - **Two certificate fixes found on the way** (no change to the iteration):
+    - a fixed anchor may keep a net force of either sign in the y₂ repair. Without this the crops' gap stuck at 2.27
+      while their objective had converged;
+    - floor / ceiling contact is detected at 1e-6 relative, not 1e-9. Float32 c̃ (≈ c·√N_g, up to ~1e3) rounds at
+      ~6e-5; at 1e-9 the float32 gap plateaued at 1.57 while the float64 gap of the same iterates fell to 0.46.
+  - **Crops, λ 1e-3, float64:** below G by 6,000 / 7,000 iterations (final 1.2e-4 / 4.1e-5). The objective equals or
+    beats pin + floor's (P/N 0.11643 vs 0.11608; 0.07331 vs 0.07336). Max |Δ log L| 0.43 / 0.17 (pin + floor: 2.12 /
+    1.66).
+  - **Full images, float32 (as the GPU), λ 1e-3, 20,000 iterations:** no blow-up.
+    - amir_adnan_005: below G at 12,000; gap 0.0077 at 20k; max |Δ log L| 1.97.
+    - taiwei_cui_075: below G at 11,000; gap 0.0068 at 20k; max |Δ log L| 3.47 (99th percentile 3.34: a whole region
+      lifted, not drift).
+    - For comparison, the λ = 0 base on amir_adnan_005 had gaps 0.62 / 0.15 at 4,000 / 7,000; floor + ceiling had
+      0.58 / 0.15.
+- **4. Tests** (training/tests/test_pd_link.py, amendment 3 in its docstring; test_pd_lit.py unchanged):
+  - the lift-only tests now run on floor + ceiling with unchanged tolerances;
+  - added: convergence on the two screening crops at λ 1e-3 (gap ≤ G within 20,000) passes;
+  - full suite on the ceiling code before the tolerance fix: 24 / 24 (16 + 8). After the fix, the lift, convergence,
+    padded-step and prox tests were re-run: 12 / 12 pass.
+- **Re-registration:**
+  - The six lift-only settings are renamed sl_<set>_liftfc_l<λ>: floor + ceiling, no pin. Same λ (3e-4, 1e-3, 1e-2),
+    links, targets, margin 0.1 and 1/degree weights.
+  - The six retired settings sl_<set>_lift_l<λ> (pin + floor; 14781eb, approved 96f9db8) keep their 72 solves in
+    their folders, flagged unconverged and not to be scored as optima. The harness refuses their arm files.
+  - **The approvals:** this replaces the approved gauge pin for lift-only. The lit penalty keeps its pin; it converged
+    as in Stage 1. The approved floor stays, now with the ceiling.
+  - Symmetric settings unchanged.
+  - **Continuation rule** (owner correction 1, now supported for soft-link arms): any liftfc solve stopping above G is
+    re-run cold to cap 40,000 into runs/<base>.<setting>.cap40k/.
+    - Arm file <setting>.cap40k with snap_at [20000]; the 20k iterate is saved as <stem>_it20000.npz.
+    - Written by `softlink-arms --cap40k --settings …`; run with `--cap 40000`.
+    - The 20k solutions are kept.
+- **Outputs** (training/outputs/soft_link/; SHA-256 prefixes; not in git):
+  - crops/acharya_mrudula_113_lam0.001.json `6f7cbfe37ddd82f2a029` and taiwei_cui_075_lam0.001.json
+    `a3bdac273988cb64281d`. These hold the floor + ceiling reruns. The pin + floor crop figures above are from the
+    first run's logs, before the certificate fix; that run's JSON was overwritten.
+  - fullimage/amir_adnan_005_pin_floor_float32 `f533af722305cc06983b`, amir_adnan_005_floor_ceiling_float32 (20k)
+    `0e2fcb25e6d3a6433` and taiwei_cui_075_floor_ceiling_float32 (20k) `6f975287480affee0b8c`.
+
+## 2026-12-14: Lift-only re-run on screen12 (floor + ceiling, no pin), GPU solves: 72 / 72 completed, all converge like Stage 1; 7 stop above G at 20k and are continued to 40k (6 then below G); n_lowered_1e3 = 0 everywhere; log L change against the base reproduces the CPU reference (SOLVES ONLY; no labelled metric read; branch soft-link)
+
+- **Run:** 00:52–02:05 from this worktree at ffabb70 (clean apart from the untracked DA3 symlink; re-checked at
+  launch), concurrency 1. Queued after the GPU session's c_ceil / c_lvl solves (owner).
+- **Checks (step 0), all passed:**
+  - link-list manifests v2f `1baeafc6…` and v2b `bf090862…`;
+  - flags d_soft_conf.g_none.r_frozen__screen12 `db60f7e0…` and d_soft_conf.g_none.r_cand__screen12 `a67dbf27…`;
+  - runs/d_soft_conf.g_none.r_frozen and r_cand completed on all 12.
+- **Preflight** (sl_v2f_liftfc_l1e-3, amir_adnan_005, λ = 0 through the compiled path): passes true. Max |Δ log R|
+  2.44e-5; 20,000 iterations and gap 0.00184, as the reference.
+- **Arm files** (softlink-arms `--settings` the six liftfc settings; pipeline_study/arms/):
+  - sl_v2f_liftfc_l3e-4 `da1c48444c04d5f2fcf90b968e57472e2c7a5f7a42ce5e31898ebb10220d5ba9`;
+  - sl_v2f_liftfc_l1e-3 `75b635d1c05cc8e64a872dd8b45d757bdada849ffc3253d8542bec1f3afb7658`;
+  - sl_v2f_liftfc_l1e-2 `f4ad2775f3a08cef808f9a5db23cac0d3ed37f88a177010978ccd2c5af0cb4be`;
+  - sl_v2b_liftfc_l3e-4 `dbe004d05b114309995e05299f79a00c1b32aaf97854294647407c62dc819671`;
+  - sl_v2b_liftfc_l1e-3 `8b1141a37f086031be8ef97e8f25e765b064909713cf257db255c5b8573be726`;
+  - sl_v2b_liftfc_l1e-2 `6d3e5d70be5b66f9f61526309c34f9569ddff5152ba3f197fafdc98dd82bee9b`.
+  - **Continuation arms** (`--cap40k`, written only for the settings with solves above G):
+    - sl_v2f_liftfc_l1e-3.cap40k `75e43f0d60719ffe553a10457249d26f10f34fd31b43d4cd9fe85facbadc42c2`;
+    - sl_v2f_liftfc_l1e-2.cap40k `99e4611ff98eb455f9ce23dc44fbe27e55ef7406dafe532686964491204a1f84`;
+    - sl_v2b_liftfc_l1e-2.cap40k `7f11c9a72f6a71d723d800c2f8ae26c531cd0c1a8dbbafd7d1e64df749f6370e`.
+- **Solves** (Stage 1: cap 20,000, relative gap 1e-3; `--train-only`). Every arm: 12 / 12 completed, 0 failed,
+  6.5–8.1 min. Each soft-link block: n_lowered_1e3 = 0 and deficit median 0 on all 12. Max |Δ log L| against the
+  base is on amir_adnan_005 and taiwei_cui_075.
+
+  | Arm | gap stops | median gap | max gap | above G | deficit mean (median over images) | deficit max | max \|Δ log L\| |
+  |---|---|---|---|---|---|---|---|
+  | sl_v2f_liftfc_l3e-4 | 2 | 0.0023 | 0.020 | none | 0.021 | 3.15 | 1.68, 3.16 |
+  | sl_v2f_liftfc_l1e-3 | 0 | 0.0050 | 0.052 | acharya_mrudula_073 | 0.0053 | 2.14 | **1.97, 3.47** |
+  | sl_v2f_liftfc_l1e-2 | 0 | 0.023 | 0.113 | acharya_mrudula_073, baskar_akilan_051, taiwei_cui_100 | 0.0007 | 0.32 | 1.99, 3.47 |
+  | sl_v2b_liftfc_l3e-4 | 2 | 0.0025 | 0.011 | none | 0.022 | 6.04 | 1.78, 2.33 |
+  | sl_v2b_liftfc_l1e-3 | 0 | 0.0050 | 0.013 | none | 0.0034 | 4.08 | 1.78, 3.10 |
+  | sl_v2b_liftfc_l1e-2 | 0 | 0.028 | 0.042 | amir_adnan_071, taiwei_cui_075, taiwei_cui_100 | 0.0007 | 1.58 | 1.78, 3.34 |
+
+  - At λ 1e-3, v2f reproduces the CPU reference (1.97 and 3.47).
+  - The earlier pin + floor arms gave gaps of 5–41 and log L changes up to 128; this form does not blow up.
+- **Continuations** (7; cold re-run to cap 40,000 into runs/<base>.<setting>.cap40k/, 20k solutions kept). Each
+  re-run's 20k iterate equals the stored 20k solution to max |Δ log L| ≤ 8.3e-5.
+  - sl_v2f_liftfc_l1e-3: acharya_mrudula_073, 0.052 → 0.025.
+  - sl_v2f_liftfc_l1e-2: acharya_mrudula_073 0.113 → **0.053** (still above G); baskar_akilan_051 0.039 → 0.018;
+    taiwei_cui_100 0.042 → 0.022.
+  - sl_v2b_liftfc_l1e-2: amir_adnan_071 0.040 → 0.009; taiwei_cui_075 0.041 → 0.015; taiwei_cui_100 0.042 → 0.019.
+- **Every output's SHA-256** (344 files: the 72 runs, the 7 continuations, status files, parity record, logs):
+  `training/pipeline_study_sha/liftfc12.sha256`, whose own SHA-256 is
+  `bf3f406681aff516877cf8abfb62464d6ea0abfcb880d7651c93d4d41e3c7698`.
+  - The GPU summary is pipeline_study/runs/liftfc12_gpu_summary.json
+    (`be86882d33958ce6d7489568fd9756df7659ff18cf53085a0f1a541ebb60a572`).
+- **Hand-off:** scoring is the pipeline-study session's (pipeline_eval.py, stage softlink12, stage kind regions,
+  each run against its base); its registration holds the carry rule. Nothing adopted.
