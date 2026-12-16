@@ -17666,3 +17666,32 @@ Paired differences [95 % image-bootstrap CI]:
   8282a027c018a5a4d54f8fab0913b533aa5a199a3b1f9fae14b0fc64c478c2a2 (label field), rows.json
   ed6f44e35cd3224518c7557669068da6a4335d9bea7a540fbc65945b641ea96b, tables.md
   d2b0e3b0fa64d94544d2e35a99e296770ea12e0220adda2e0a4a880a24dcaae9 (label as first line).
+
+## 2026-12-15: Report material written from committed files: the SAM 3 summary, and a draft of the Analysis and Open problems sections for report_results.md (REPORT; owner's request; nothing computed; branch pipeline-study)
+
+- **<Project>/report_assets/sam3_summary.md**, SHA-256 a30656650b234b8d5b1517556cc1ae91e71b8cac3c6b31b235b86cbdb4306e8f.
+  It covers:
+  - the material-term SAM 3 work (report-assets 5a49b05 … 2b49f74 / 03deec0, e265206): settings, every registered
+    step and result, the closing bootstrap;
+  - the SAM 3 class-map evidence for lightness-like edges (96207e6, dfb102f, 71fd06e);
+  - the train masks (training aab63b8; pipeline-study 73918dc);
+  - the objmask gate (359c646);
+  - the final-pipeline line.
+  - Every quote was re-read at its commit.
+  - **Correction to the brief:** SAM 2.1's role as a c_fuse input is stated in the c_fuse definition d33241c
+    (DECISIONS.md at d05f4ac, L15543–15545). 471aaf2 is c_fuse's result entry and does not name the inputs.
+- **<Project>/report_assets/report_analysis_draft.md**, SHA-256
+  9acf93a0965ebd0cab986421e2be0dee92aae2689eba5a9c4b0094ce5d43cefe:
+  - "Analysis: recurring problems and lessons" (seven problems, then lessons) and "Open problems and future work",
+    drafted for the report-assets session to paste into report/report_results.md after 4.11. That session asked not to
+    have its file edited directly.
+  - A committed source for every number is in an HTML comment.
+  - **Outline numbers changed after source checks** (listed at the end of the draft):
+    - "+21–24" → +20.7 to +24.1;
+    - w 0.27 → 0.28 at relaxation 0.72;
+    - "±1.4" → the registered ±2 with the observed widths;
+    - the 26 questionable material pairs: no committed source; replaced by 039's 30 pairs and the blind label review;
+    - 084's cause → more red than the ISD predicts (interreflection or pedestal); "penumbra" not found;
+    - "re-anchor whole regions": not sourced, rephrased;
+    - three-layer false S under both options;
+    - d + mix's pattern holds against configuration 3 only.
