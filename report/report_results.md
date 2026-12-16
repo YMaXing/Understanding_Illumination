@@ -402,20 +402,35 @@ Figure 12 shows R and L for configuration 3, discrete + confidence and the final
 
 ## 4.11 Test
 
-[TEST: one look at the 20 test images, no exclusions.]
+One look at the 20 test images, no exclusions, on 15 Dec at 19:41.
+<!-- pipeline-study ba0d300; eval/test_look/results.json ee8b665ca4bb…, rows.json 585f47f085f5…, protocol/test_look.json b7a78c19fd87…, all equal to the SHA-256 recorded in ba0d300; tables_for_report item V -->
 
-**Primary.** [TEST: final candidate − configuration 3: S of each, ΔS [95% CI], confirmed / not confirmed (criterion: ΔS < 0 with the interval excluding 0).]
+**Primary.** Cue fusion q02 + soft step − configuration 3: S 39.86 against 41.08; ΔS −1.22 [−2.48, +0.29] (p 0.105); not confirmed.
 
 *Table 4.15. Secondary hypotheses, Holm-corrected (family-wise 0.05).*
 
 | hypothesis | metric | Δ [95% CI] | p | Holm threshold | rejected |
 |---|---|---|---|---|---|
-| soft step + confidence − discrete + confidence | S | [TEST] | [TEST] | [TEST] | [TEST] |
-| mixed − first-derivative loss (soft step + confidence) | S | [TEST] | [TEST] | [TEST] | [TEST] |
-| candidate − frozen regions (soft step + confidence) | long-range error | [TEST] | [TEST] | [TEST] | [TEST] |
-| candidate − frozen regions (soft step + confidence) | S | [TEST] | [TEST] | [TEST] | [TEST] |
+| soft step + confidence − discrete + confidence | S | +0.35 [−1.44, +2.37] | 0.863 | 0.05 (rank 4) | no |
+| mixed − first-derivative loss (soft step + confidence) | S | −1.29 [−4.41, +1.13] | 0.477 | 0.0167 (rank 2) | no |
+| candidate − frozen regions (soft step + confidence) | long-range error | +7.08 [+0.49, +14.60] | 0.041 | 0.0125 (rank 1) | no |
+| candidate − frozen regions (soft step + confidence) | S | −0.56 [−3.09, +2.03] | 0.603 | 0.025 (rank 3) | no |
+<!-- V2; Holm rank 1 threshold 0.0125 stated in ba0d300; ranks 2–4 thresholds from the registered Holm rule (0.05/3, 0.05/2, 0.05/1); none rejected (holm_reject false for all four) -->
 
-**Guards.** [TEST: each arm against configuration 3; blocked by.]
+**Guards.** No arm is blocked against configuration 3 (margin 0.5; weights kind, regions kind for candidate regions). Closest guard of the final candidate: leak-pair mean error +0.23 [−0.45, +1.03].
+<!-- V3; protocol/test_look.json "guards" -->
 
-**Descriptive, by annotator group (post hoc; not registered; no intervals).** [TEST: final candidate and configuration 3 S on the 4 group-A test images (all glossy) and the 16 group-B images.]
+**Descriptive, by annotator group (post hoc; not registered; no intervals).** Group A (4 images, all glossy): configuration 3 S 44.57, cue fusion q02 + soft step 42.99. Group B (16 images): 36.97 and 36.40.
+<!-- V4; eval/test_look/results.json scopes the42 (4) / the38 (16) -->
+
+*Test, each arm against configuration 3 (descriptive beside the registered comparisons).*
+
+| arm | S | ΔS | Δshadow | Δmaterial |
+|---|---|---|---|---|
+| cue fusion q02 + soft step (final) | 39.86 | −1.22 [−2.48, +0.29] | −0.13 [−2.43, +3.02] | −2.32 [−4.85, −0.19] |
+| soft step + confidence | 40.37 | −0.71 [−2.61, +1.18] | +2.17 [−0.59, +4.89] | −3.59 [−6.92, −1.28] |
+| discrete + confidence | 40.02 | −1.06 [−2.02, +0.15] | −0.64 [−2.53, +1.95] | −1.48 [−3.37, +0.27] |
+| soft step + confidence, mixed loss | 39.09 | −2.00 [−3.77, −0.16] | −2.94 [−6.23, +0.49] | −1.05 [−4.15, +1.73] |
+| soft step + confidence, candidate regions | 39.82 | −1.27 [−5.18, +1.85] | +4.85 [+1.51, +8.96] | −7.38 [−14.45, −2.58] |
+<!-- V3 second table; ba0d300 as stored -->
 <!-- V1–V4; groups from C1 -->

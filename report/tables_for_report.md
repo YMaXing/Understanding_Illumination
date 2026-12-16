@@ -2475,72 +2475,83 @@ Notes:
   943b9d6 that path holds the re-applied output, so the U1b script now stops at its hash check (by design); the 01:10
   file is at eval/pooled_rule_0110/results.json. Its committed outputs are unchanged and were re-checked exactly above.
 
-## V. Test (placeholders only; no test output opened)
-The registered protocol: 196a811 (2026-12-13 16:23), amended e3ff0f4 / e1748bd / 11b2899, restated 9a6d23a. Script:
-training/tools/test_look.py @ d05f4ac (81660a2, 2026-12-14). Counts: 20 test images (the 20 stems listed in DEC@ps
-entry 9770ee4: acharya_mrudula 4, adke_neel 3, amir_adnan 4, baskar_akilan 2, gade_surabhi 4, taiwei_cui 1,
-visaria_keval 2). Test pair counts (counts only): see C2, derived from the annotations at tag annotations-v1.1 (90e30b7, 2026-11-23): shadow 787, material 656, long-range 213; 4 glossy test images, annotator group A 4 / group B 16 (C1). [Corrected at assembly: the section's first draft said these were in no committed file.]
-Final candidate: not fixed at d05f4ac (the 01:10 candidate's hand-off, ready/test.json 15ffaf8, was superseded by
-9a6d23a).
+## V. Test (the single registered look, 2026-12-15 19:41; filled from its committed outputs)
+The registered protocol: 196a811 (2026-12-13 16:23), amended e3ff0f4 / e1748bd / 11b2899, restated 9a6d23a; final
+candidate fixed by the 13:59 re-application (943b9d6): cue fusion q02 + soft step. The look: pipeline-study ba0d300
+(2026-12-15 19:43; run 19:41:04–19:42:15, once). Counts: 20 test images, no exclusions (acharya_mrudula 4, adke_neel 3,
+amir_adnan 4, baskar_akilan 2, gade_surabhi 4, taiwei_cui 1, visaria_keval 2); annotated pairs shadow 787, material 656,
+long-range 213 (C2); eligible at τ* 0.30: shadow 783, material 474 for every arm (derived count,
+scripts/report_tables/V_test_counts.py). 4 glossy test images, all annotator group A; group B 16 (C1).
+Outputs, each SHA-256 equal to the value recorded in ba0d300: eval/test_look/results.json ee8b665ca4bb…,
+rows.json 585f47f085f5…, tables.md 676a5dd40d66…, protocol/test_look.json b7a78c19fd87…, protocol/test_look.md
+c8393188052c…; marker TEST_LOOK_STARTED 20a8691eac4b….
 
 ### V1. Primary comparison (one look; 20 test images, no exclusions)
 Paired image bootstrap over the 20 test images, B 2000, rng 0, 95% percentile CI. Confirmed iff ΔS < 0 and the CI
 excludes 0.
 
-| comparison | n images | n eligible i / m pairs (τ*) | S final candidate | S configuration 3 | ΔS [95% CI] | confirmed | registration (commit, date) |
-|---|---|---|---|---|---|---|---|
-| final candidate ([FILL name]) − configuration 3 | 20 | [FILL] / [FILL] | [FILL] | [FILL] | [FILL] | [FILL] | 196a811, 2026-12-13 (primary unchanged in 9a6d23a, 2026-12-15) |
+| comparison | n images | n eligible i / m pairs (τ*) | S final candidate | S configuration 3 | ΔS [95% CI] | p | confirmed | registration (commit, date) |
+|---|---|---|---|---|---|---|---|---|
+| final candidate (cue fusion q02 + soft step) − configuration 3 | 20 | 783 / 474 (derived count) | 39.85846387635999 | 41.082658389511295 | −1.2241945131513035 [−2.4766012045021935, +0.2913671203845826] | 0.105 | no | 196a811, 2026-12-13 (primary unchanged in 9a6d23a, 2026-12-15); final candidate 943b9d6, 2026-12-15 13:59; result ba0d300, 2026-12-15 19:43 |
 
 ### V2. Secondary comparisons (Holm step-down, family-wise 0.05, four hypotheses)
 p two-sided from the paired bootstrap: 2 × min(share ≤ 0, share ≥ 0), floored at 1/2000. Holm thresholds by rank of p:
-0.05/4 = 0.0125, 0.05/3 ≈ 0.0167, 0.05/2 = 0.025, 0.05/1 = 0.05. Testing stops at the first non-rejection.
+0.05/4 = 0.0125, 0.05/3, 0.05/2 = 0.025, 0.05/1 = 0.05; testing stops at the first non-rejection. Ranks and thresholds
+other than rank 1 are derived from the registered rule (ba0d300 states only "Holm's first threshold 0.0125"); none is
+rejected (protocol/test_look.json holm_reject false for all four).
 
 | hypothesis | metric | Δ [95% CI] | p (raw) | Holm rank | Holm threshold | rejected | registration |
 |---|---|---|---|---|---|---|---|
-| H1 soft step + confidence − discrete + confidence | S | [FILL] | [FILL] | [FILL] | [FILL] | [FILL] | 196a811 |
-| H2 soft step + confidence, mixed loss − soft step + confidence | S | [FILL] | [FILL] | [FILL] | [FILL] | [FILL] | 196a811 |
-| H3 candidate regions − frozen regions (both soft step + confidence) | long-range error | [FILL] | [FILL] | [FILL] | [FILL] | [FILL] | 196a811 |
-| H4 candidate regions − frozen regions (both soft step + confidence) | S | [FILL] | [FILL] | [FILL] | [FILL] | [FILL] | 196a811 |
+| H1 soft step + confidence − discrete + confidence | S | +0.35000080831595426 [−1.4368277435665087, +2.365798117239421] | 0.863 | 4 | 0.05 | no | 196a811 |
+| H2 soft step + confidence, mixed loss − soft step + confidence | S | −1.2884556315372606 [−4.41402006036713, +1.1333525792718395] | 0.477 | 2 | 0.05/3 | no | 196a811 |
+| H3 candidate regions − frozen regions (both soft step + confidence) | long-range error | +7.075471698113206 [+0.4852626933618245, +14.60257932225339] | 0.041 | 1 | 0.0125 | no | 196a811 |
+| H4 candidate regions − frozen regions (both soft step + confidence) | S | −0.5577380086328176 [−3.0908870852470276, +2.0292330933969915] | 0.603 | 3 | 0.025 | no | 196a811 |
 
-### V3. Guards (every arm against configuration 3, tolerance margin 0.5; weights kind, regions kind for candidate regions and for a region final candidate)
+H3's direction is a worse long-range error for candidate regions (ba0d300).
+
+### V3. Guards (every arm against configuration 3, tolerance margin 0.5; weights kind, regions kind for candidate regions)
+Closest guard = the guarded metric with the highest CI lower bound (protocol/test_look.json "tolerance").
 
 | arm | role | S | kind | blocked by | closest guard (Δ [CI]) |
 |---|---|---|---|---|---|
-| configuration 3 | reference | [FILL] | — | — | — |
-| final candidate ([FILL]) | final | [FILL] | [FILL] | [FILL] | [FILL] |
-| soft step + confidence | secondary H1, H2, H3, H4 | [FILL] | weights | [FILL] | [FILL] |
-| discrete + confidence | secondary H1; fallback candidate | [FILL] | weights | [FILL] | [FILL] |
-| soft step + confidence, mixed loss | secondary H2 | [FILL] | weights | [FILL] | [FILL] |
-| soft step + confidence, candidate regions | secondary H3, H4 | [FILL] | regions | [FILL] | [FILL] |
+| configuration 3 | reference | 41.082658389511295 | — | — | — |
+| cue fusion q02 + soft step | final | 39.85846387635999 | weights | none | leak-pair mean E +0.23271315642074963 [−0.4475109541770837, +1.0306804862133538] |
+| soft step + confidence | secondary H1–H4 | 40.37497777131125 | weights | none | leak-pair mean E −0.046719542565605565 [−0.7090018280217711, +0.7049186556747931] |
+| discrete + confidence | secondary H1; fallback candidate | 40.0249769629953 | weights | none | leak-pair mean E −0.17726296074232067 [−0.9149322744135588, +0.5481442293595441] |
+| soft step + confidence, mixed loss | secondary H2 | 39.08652213977399 | weights | none | leak-pair mean E −0.6283924576589967 [−1.3769362212000125, +0.0023397682791283106] |
+| soft step + confidence, candidate regions | secondary H3, H4 | 39.81723976267843 | regions | none | long-range mean E +5.802110973344027 [+0.1057613648278389, +12.820236627580542] |
 
-(If the final candidate is one of the four fixed arms, its row repeats that arm. Configuration 3 cannot be the
-candidate; its fallback is discrete + confidence.)
+Each arm against configuration 3 (ba0d300, as stored: ΔS / Δshadow failure / Δmaterial failure, points, 95% CI):
 
-### V4. Descriptive per-group rows (information only; no test, CI or Holm)
-No per-group breakdown is registered for the test look. The 42 / the 38 are defined over train and val images; no
-committed source gives test-image membership. Rows by contributor, from the image counts, so a later pass can fill or
-drop them:
+| arm | S | ΔS | Δshadow | Δmaterial |
+|---|---|---|---|---|
+| cue fusion q02 + soft step (final) | 39.86 | −1.22 [−2.48, +0.29] | −0.13 [−2.43, +3.02] | −2.32 [−4.85, −0.19] |
+| soft step + confidence | 40.37 | −0.71 [−2.61, +1.18] | +2.17 [−0.59, +4.89] | −3.59 [−6.92, −1.28] |
+| discrete + confidence | 40.02 | −1.06 [−2.02, +0.15] | −0.64 [−2.53, +1.95] | −1.48 [−3.37, +0.27] |
+| soft step + confidence, mixed loss | 39.09 | −2.00 [−3.77, −0.16] | −2.94 [−6.23, +0.49] | −1.05 [−4.15, +1.73] |
+| soft step + confidence, candidate regions | 39.82 | −1.27 [−5.18, +1.85] | +4.85 [+1.51, +8.96] | −7.38 [−14.45, −2.58] |
 
-| group | n images | n eligible i / m pairs | S final candidate | S configuration 3 | ΔS (point) |
-|---|---|---|---|---|---|
-| all 20 | 20 | [FILL] | [FILL] | [FILL] | [FILL] |
-| acharya_mrudula | 4 | [FILL] | [FILL] | [FILL] | [FILL] |
-| adke_neel | 3 | [FILL] | [FILL] | [FILL] | [FILL] |
-| amir_adnan | 4 | [FILL] | [FILL] | [FILL] | [FILL] |
-| baskar_akilan | 2 | [FILL] | [FILL] | [FILL] | [FILL] |
-| gade_surabhi | 4 | [FILL] | [FILL] | [FILL] | [FILL] |
-| taiwei_cui | 1 | [FILL] | [FILL] | [FILL] | [FILL] |
-| visaria_keval | 2 | [FILL] | [FILL] | [FILL] | [FILL] |
-| glossy / non-glossy | MISSING / MISSING | [FILL] | [FILL] | [FILL] | [FILL] |
+Only the mixed loss's ΔS interval excludes 0; it is not the final candidate and not a registered comparison against
+configuration 3 (descriptive).
+
+### V4. Descriptive per-group rows (information only; not registered; no CI or Holm)
+Groups as stored in eval/test_look/results.json scopes (the42 = annotator group A's 4 test images, all glossy; the38 =
+group B's 16). Δ is the point difference of the stored S values.
+
+| group | n images | S final candidate | S configuration 3 | ΔS (point) |
+|---|---|---|---|---|
+| all 20 | 20 | 39.85846387635999 | 41.082658389511295 | −1.2241945131513035 |
+| group A (all glossy) | 4 | 42.992098935073855 | 44.56830413374556 | −1.576205198671705 |
+| group B | 16 | 36.395899458671025 | 36.97112569720502 | −0.575226238533995 |
 
 Sources:
-- illumination_edge/DECISIONS.md @ d05f4ac, 2026-12-15 (196a811 test protocol; 9770ee4 test stems; 11b2899; 81660a2 readiness; 9a6d23a restatement)
-- training/tools/test_look.py @ d05f4ac, 2026-12-14 (output columns: "| secondary (Holm, family-wise 0.05) | Δ [95% CI] | p | rejected |" and "| arm | role | S | kind | blocked by |")
+- illumination_edge/DECISIONS.md @ pipeline-study ba0d300, 2026-12-15 19:43 (the single test look; outputs and SHA-256)
+- <Project>/pipeline_study/eval/test_look/results.json, rows.json, protocol/test_look.json (SHA-256 equal to ba0d300's record)
+- illumination_edge/DECISIONS.md @ d05f4ac (196a811 test protocol; 9770ee4 test stems; 11b2899; 9a6d23a restatement); 943b9d6 (final candidate)
 Notes:
-- Test counts: split100.json and the annotations are not on the working branches, but are committed at tag
-  annotations-v1.1 (90e30b7, 2026-11-23); C1 / C2 give the test image, glossy, group and pair counts (derived,
-  scripts/report_tables/C_data_counts.py). "The 42" and "the 38" are train + val groups by definition.
-- No test output, test row or test annotation was opened.
+- Exploratory post-look test scores for combined refit q02 / q05 + soft step and Sobel soft step r0 0.5, k 8 (owner's
+  decision 4) are outside the registered result and are not included here.
+- The group-B ΔS and the all-20 values are points from stored S; the per-group rows are descriptive only.
 
 ---
 
