@@ -17246,3 +17246,19 @@ Paired differences [95 % image-bootstrap CI]:
   now). The GPU session solves it: 20k, 40k continuation above G, run --test on f5f5563, solves only.
 - **The single look waits** for decision 3's outcome: the objmask gate and, if it passes, the owner's go; or the 9:30
   PM fallback. The primary comparison (c_fuse_q02_step against configuration 3) and the Holm secondaries are unchanged.
+- **Appended: the winner's test solves started** at 18:50 (GPU session; ready/test_winner.json 62e0f4db verified;
+  harness f5f5563 run --test). The arm file is arms/c_fuse_q02_step.g_none.r_frozen.test20.json cdcc4cfa…; continuations
+  go to .test20.cap40k.
+
+## 2026-12-15: Pipeline study, decision 1 done: e_step_r05_k08's test bundles built (BUILD under 3d7b584; image-only, token; no grading, no annotation read; branch pipeline-study)
+
+- **Run:** test20_estep.py 726ef0e2…, 18:50–18:54, 6 workers.
+  - veto: thin_veto's gates (base, stage_cap_m1, stage_frozen_m1) pass on all 20 test images.
+  - export: e's relax self-check holds on all 20. Test weight manifest
+    ae99127bf819605086503bf978bc0aca2e8207fad6bd1d086340ad4a15eab4e5.
+  - verify: 20 / 20.
+  - bundles: 20.
+- **Ready flag** e_step_r05_k08.g_none.r_frozen__test20, manifest
+  b803a191d871737fb6631bf14e94ff50b9b87743880b8ba801fa1d3615251d14.
+- **Reports** (SHA-256 prefixes): veto_estep f0ea0ce4, export 757a2803, verify c29c14e8, bundles ea95f783. Test config
+  dcdf345d….
