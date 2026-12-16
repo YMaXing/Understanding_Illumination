@@ -13798,3 +13798,25 @@ confirmation.
   - <Project>/report_assets/review/material_term/work/grades_objmask_lam.json
     757d0bff1090291234d64946c8cf25417f86ab11b8fae62e447d1ae62cb928a0
 - Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks, closing check: paired image bootstrap of the pass changes against stored; the object-mask line is closed (owner; INFORMATION ONLY; val; read-only, no solves; branch report-assets)
+
+- **Run:** illumination_edge/report_assets/objmask_boot.py.
+  - Per-image eligible pass counts at τ 0.30 come from objmask/lam/report.json (registered evaluator; the λ_in entry
+    above).
+  - Bootstrap as Stage 6 (codebase-pipeline pipeline_eval.py: B 2000, numpy default_rng(0), resampled image indices
+    over the stage6 val_without_084 order, 2.5 / 97.5 percentiles).
+  - Statistic: the pooled change in pass counts, Σ over images of (arm − stored), paired on the same resampled images.
+- **Change against stored over the 19 decision-scope images** (Δ [95 % CI]):
+  - **Arm a (λ_in 0):** shadow −6 [−24, +4]; material +20 [+6, +36]; total +15 [+4, +29].
+  - **λ_in 0.1:** shadow −5 [−21, +4]; material +14 [+2, +29]; total +6 [−4, +17] (84 % of resamples above 0).
+  - **λ_in 0.5:** shadow +0 [−5, +4]; material +11 [+1, +26]; total +9 [−2, +23] (92 % above 0).
+  - Only 6 images change (3 in shadow passes, 4–6 in material), so the intervals are driven by a few images, mainly
+    visaria_keval_069, amir_adnan_037, gade_surabhi_008 and acharya_mrudula_079.
+- **Owner:** the object-mask line is closed. Nothing is adopted. No change to the method, METRICS.md's registered
+  metrics or any registered number.
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/lam/; copies in
+  illumination_edge/report_assets/objmask/lam/), SHA-256:
+  - bootstrap.md 9606cba621624034df2551d32baa619fa6ef43095367c685776227e353f19cdd
+  - bootstrap.json 9d7ee13bbf66aaad53d6ee75854b7c17ab05bc78f35ed2d89bf903fec7a43041
+- Val images only; no test-split image or result was read.
