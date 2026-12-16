@@ -1,0 +1,5514 @@
+{
+ "schema_version": "1.2",
+ "image": "adke_neel_037",
+ "set": "glossy_dev",
+ "split": "train",
+ "seen_in_training": "unknown",
+ "width": 768,
+ "height": 1019,
+ "image_sha256": "be2fbc3f69a0c1f4609cb446f75e6566b0c54179b70438fe66429bb15dd81147",
+ "image_pixel_sha256": "c8545e85e80165817990334d1eda51ec4aa631c7ba890ce83919ee053f86f990",
+ "assigned_to": "yueren",
+ "pairs": [
+  {
+   "id": "t=1794551741856",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 33,
+    "y": 518,
+    "r": 11
+   },
+   "B": {
+    "x": 51,
+    "y": 611,
+    "r": 11
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:35:41.856Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 518,
+     "a_col": 33,
+     "b_row": 611,
+     "b_col": 51,
+     "half": 11,
+     "t": 1794551741856,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T05:43:32.951Z",
+       "before": {
+        "a_row": 506
+       },
+       "after": {
+        "a_row": 503
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T05:43:34.139Z",
+       "before": {
+        "a_row": 503
+       },
+       "after": {
+        "a_row": 507
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T05:43:38.303Z",
+       "before": {
+        "a_row": 507,
+        "a_col": 32
+       },
+       "after": {
+        "a_row": 518,
+        "a_col": 33
+       }
+      }
+     ]
+    },
+    "v0_index": 132,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.351067,
+     "b_B": 9.487807,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551747075",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 109,
+    "y": 514,
+    "r": 11
+   },
+   "B": {
+    "x": 122,
+    "y": 604,
+    "r": 11
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:35:47.075Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 514,
+     "a_col": 109,
+     "b_row": 604,
+     "b_col": 122,
+     "half": 11,
+     "t": 1794551747075,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-13T06:40:24.049Z",
+       "before": {
+        "a_row": 510,
+        "a_col": 111
+       },
+       "after": {
+        "a_row": 498,
+        "a_col": 113
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T05:43:39.764Z",
+       "before": {
+        "a_row": 498,
+        "a_col": 113
+       },
+       "after": {
+        "a_row": 514,
+        "a_col": 109
+       }
+      }
+     ]
+    },
+    "v0_index": 133,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.228631,
+     "b_B": 9.473261,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551751664",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 228,
+    "y": 497,
+    "r": 13
+   },
+   "B": {
+    "x": 237,
+    "y": 586,
+    "r": 13
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:35:51.664Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 497,
+     "a_col": 228,
+     "b_row": 586,
+     "b_col": 237,
+     "half": 13,
+     "t": 1794551751664,
+     "major": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-13T06:40:26.135Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      }
+     ]
+    },
+    "v0_index": 134,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.955965,
+     "b_B": 8.382785,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551759698",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 444,
+    "y": 427,
+    "r": 13
+   },
+   "B": {
+    "x": 464,
+    "y": 520,
+    "r": 13
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:35:59.698Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 427,
+     "a_col": 444,
+     "b_row": 520,
+     "b_col": 464,
+     "half": 13,
+     "t": 1794551759698,
+     "major": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-13T06:40:28.134Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      }
+     ]
+    },
+    "v0_index": 135,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.107117,
+     "b_B": 8.397132,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551764567",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 614,
+    "y": 401,
+    "r": 13
+   },
+   "B": {
+    "x": 634,
+    "y": 485,
+    "r": 13
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:36:04.567Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 401,
+     "a_col": 614,
+     "b_row": 485,
+     "b_col": 634,
+     "half": 13,
+     "t": 1794551764567,
+     "major": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-13T06:40:30.622Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      }
+     ]
+    },
+    "v0_index": 136,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.957971,
+     "b_B": 8.358478,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551770568",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 703,
+    "y": 382,
+    "r": 13
+   },
+   "B": {
+    "x": 719,
+    "y": 450,
+    "r": 13
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:36:10.568Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 382,
+     "a_col": 703,
+     "b_row": 450,
+     "b_col": 719,
+     "half": 13,
+     "t": 1794551770568,
+     "major": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-13T06:40:31.389Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      }
+     ]
+    },
+    "v0_index": 137,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.9331,
+     "b_B": 8.326556,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551851770",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 333,
+    "y": 189,
+    "r": 6
+   },
+   "B": {
+    "x": 336,
+    "y": 224,
+    "r": 6
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:37:31.770Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 189,
+     "a_col": 333,
+     "b_row": 224,
+     "b_col": 336,
+     "half": 6,
+     "t": 1794551851770,
+     "major": true
+    },
+    "v0_index": 138,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.213355,
+     "b_B": 7.913906,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551858306",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 549,
+    "y": 183,
+    "r": 6
+   },
+   "B": {
+    "x": 552,
+    "y": 220,
+    "r": 6
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:37:38.306Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 183,
+     "a_col": 549,
+     "b_row": 220,
+     "b_col": 552,
+     "half": 6,
+     "t": 1794551858306,
+     "major": true,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T05:42:45.227Z",
+       "before": {
+        "a_row": 189,
+        "a_col": 550
+       },
+       "after": {
+        "a_row": 183,
+        "a_col": 549
+       }
+      }
+     ]
+    },
+    "v0_index": 139,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.087424,
+     "b_B": 7.856122,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551863890",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 757,
+    "y": 176,
+    "r": 6
+   },
+   "B": {
+    "x": 756,
+    "y": 206,
+    "r": 6
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:37:43.890Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 176,
+     "a_col": 757,
+     "b_row": 206,
+     "b_col": 756,
+     "half": 6,
+     "t": 1794551863890,
+     "major": true
+    },
+    "v0_index": 140,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.630311,
+     "b_B": 7.634708,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551876376",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 367,
+    "y": 350,
+    "r": 3
+   },
+   "B": {
+    "x": 330,
+    "y": 352,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:37:56.376Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 350,
+     "a_col": 367,
+     "b_row": 352,
+     "b_col": 330,
+     "half": 3,
+     "t": 1794551876376,
+     "major": true
+    },
+    "v0_index": 141,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.050543,
+     "b_B": 7.841692,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551884573",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 369,
+    "y": 349,
+    "r": 3
+   },
+   "B": {
+    "x": 350,
+    "y": 326,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:38:04.573Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 349,
+     "a_col": 369,
+     "b_row": 326,
+     "b_col": 350,
+     "half": 3,
+     "t": 1794551884573,
+     "major": true
+    },
+    "v0_index": 142,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.980959,
+     "b_B": 7.863687,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551910961",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 412,
+    "y": 455,
+    "r": 3
+   },
+   "B": {
+    "x": 433,
+    "y": 516,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:38:30.961Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 455,
+     "a_col": 412,
+     "b_row": 516,
+     "b_col": 433,
+     "half": 3,
+     "t": 1794551910961,
+     "major": true,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-13T06:39:30.177Z",
+       "before": {
+        "a_col": 414
+       },
+       "after": {
+        "a_col": 413
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-13T06:39:31.995Z",
+       "before": {
+        "a_row": 465,
+        "a_col": 413
+       },
+       "after": {
+        "a_row": 455,
+        "a_col": 412
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-13T06:40:29.033Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      }
+     ]
+    },
+    "v0_index": 143,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.940025,
+     "b_B": 8.388032,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551919609",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 746,
+    "y": 383,
+    "r": 4
+   },
+   "B": {
+    "x": 760,
+    "y": 423,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:38:39.609Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 383,
+     "a_col": 746,
+     "b_row": 423,
+     "b_col": 760,
+     "half": 4,
+     "t": 1794551919609,
+     "edits": [
+      {
+       "op": "half",
+       "at": "2026-11-13T06:38:45.240Z",
+       "before": {
+        "half": 3
+       },
+       "after": {
+        "half": 4
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-13T06:38:45.530Z",
+       "before": {
+        "half": 4
+       },
+       "after": {
+        "half": 5
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-13T06:38:46.956Z",
+       "before": {
+        "half": 5
+       },
+       "after": {
+        "half": 4
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-13T06:38:54.578Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "major",
+       "at": "2026-11-13T06:38:54.904Z",
+       "before": {
+        "major": null
+       },
+       "after": {
+        "major": true
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-13T06:39:37.000Z",
+       "before": {
+        "b_row": 416,
+        "b_col": 758
+       },
+       "after": {
+        "b_row": 423,
+        "b_col": 760
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-13T06:40:32.096Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:20:34.209Z",
+       "before": {
+        "a_row": 384,
+        "a_col": 748
+       },
+       "after": {
+        "a_row": 383,
+        "a_col": 746
+       }
+      }
+     ],
+     "major": true
+    },
+    "v0_index": 144,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.865227,
+     "b_B": 8.276602,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551950602",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 490,
+    "y": 437,
+    "r": 5
+   },
+   "B": {
+    "x": 487,
+    "y": 485,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:39:10.602Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 437,
+     "a_col": 490,
+     "b_row": 485,
+     "b_col": 487,
+     "half": 5,
+     "t": 1794551950602,
+     "major": true,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-13T06:39:33.498Z",
+       "before": {
+        "a_row": 454,
+        "a_col": 487
+       },
+       "after": {
+        "a_row": 437,
+        "a_col": 490
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-13T06:40:29.801Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      }
+     ]
+    },
+    "v0_index": 145,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.942435,
+     "b_B": 8.397045,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794551986817",
+   "image": "adke_neel_037",
+   "type": "i",
+   "A": {
+    "x": 261,
+    "y": 493,
+    "r": 7
+   },
+   "B": {
+    "x": 279,
+    "y": 554,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:39:46.817Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 493,
+     "a_col": 261,
+     "b_row": 554,
+     "b_col": 279,
+     "half": 7,
+     "t": 1794551986817,
+     "major": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-13T06:40:27.075Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      }
+     ]
+    },
+    "v0_index": 146,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.912571,
+     "b_B": 8.382287,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794552067467",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 172,
+    "y": 922,
+    "r": 5
+   },
+   "B": {
+    "x": 196,
+    "y": 921,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:07.467Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 922,
+     "a_col": 172,
+     "b_row": 921,
+     "b_col": 196,
+     "half": 5,
+     "t": 1794552067467,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:19:26.148Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:19:36.272Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:04.273Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 147
+   }
+  },
+  {
+   "id": "t=1794552070101",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 171,
+    "y": 871,
+    "r": 5
+   },
+   "B": {
+    "x": 194,
+    "y": 862,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:10.101Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 871,
+     "a_col": 171,
+     "b_row": 862,
+     "b_col": 194,
+     "half": 5,
+     "t": 1794552070101,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:19:24.351Z",
+       "before": {
+        "a_col": 170
+       },
+       "after": {
+        "a_col": 171
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:19:24.507Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:19:37.560Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:03.619Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 148
+   }
+  },
+  {
+   "id": "t=1794552071313",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 172,
+    "y": 812,
+    "r": 5
+   },
+   "B": {
+    "x": 200,
+    "y": 816,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:11.313Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 812,
+     "a_col": 172,
+     "b_row": 816,
+     "b_col": 200,
+     "half": 5,
+     "t": 1794552071313,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:19:23.676Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:19:38.637Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:02.514Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 149
+   }
+  },
+  {
+   "id": "t=1794552076002",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 185,
+    "y": 725,
+    "r": 7
+   },
+   "B": {
+    "x": 219,
+    "y": 722,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:16.002Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 725,
+     "a_col": 185,
+     "b_row": 722,
+     "b_col": 219,
+     "half": 7,
+     "t": 1794552076002,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:19:22.190Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:19:39.796Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:59.915Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 150
+   }
+  },
+  {
+   "id": "t=1794552080644",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 172,
+    "y": 629,
+    "r": 7
+   },
+   "B": {
+    "x": 212,
+    "y": 622,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:20.644Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 629,
+     "a_col": 172,
+     "b_row": 622,
+     "b_col": 212,
+     "half": 7,
+     "t": 1794552080644,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:19:19.549Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:19:40.860Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T05:49:55.510Z",
+       "before": {
+        "b_row": 623
+       },
+       "after": {
+        "b_row": 622
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:55.785Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 151
+   }
+  },
+  {
+   "id": "t=1794552088102",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 167,
+    "y": 517,
+    "r": 7
+   },
+   "B": {
+    "x": 194,
+    "y": 513,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:28.102Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 517,
+     "a_col": 167,
+     "b_row": 513,
+     "b_col": 194,
+     "half": 7,
+     "t": 1794552088102,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:56.736Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 152
+   }
+  },
+  {
+   "id": "t=1794552092358",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 164,
+    "y": 352,
+    "r": 7
+   },
+   "B": {
+    "x": 191,
+    "y": 369,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:32.358Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 352,
+     "a_col": 164,
+     "b_row": 369,
+     "b_col": 191,
+     "half": 7,
+     "t": 1794552092358,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:30.671Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 153
+   }
+  },
+  {
+   "id": "t=1794552096502",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 163,
+    "y": 182,
+    "r": 4
+   },
+   "B": {
+    "x": 198,
+    "y": 183,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:36.502Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 182,
+     "a_col": 163,
+     "b_row": 183,
+     "b_col": 198,
+     "half": 4,
+     "t": 1794552096502,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T05:43:53.800Z",
+       "before": {
+        "a_col": 161
+       },
+       "after": {
+        "a_col": 163
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T05:43:55.519Z",
+       "before": {
+        "half": 7
+       },
+       "after": {
+        "half": 6
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T05:43:55.710Z",
+       "before": {
+        "half": 6
+       },
+       "after": {
+        "half": 5
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T05:43:56.306Z",
+       "before": {
+        "half": 5
+       },
+       "after": {
+        "half": 4
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:34.231Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 154
+   }
+  },
+  {
+   "id": "t=1794552101007",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 161,
+    "y": 265,
+    "r": 7
+   },
+   "B": {
+    "x": 189,
+    "y": 265,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:41.007Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 265,
+     "a_col": 161,
+     "b_row": 265,
+     "b_col": 189,
+     "half": 7,
+     "t": 1794552101007,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:31.546Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 155
+   }
+  },
+  {
+   "id": "t=1794552107514",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 161,
+    "y": 40,
+    "r": 7
+   },
+   "B": {
+    "x": 199,
+    "y": 41,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:47.514Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 40,
+     "a_col": 161,
+     "b_row": 41,
+     "b_col": 199,
+     "half": 7,
+     "t": 1794552107514,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:35.499Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 156
+   }
+  },
+  {
+   "id": "t=1794552109674",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 271,
+    "y": 74,
+    "r": 7
+   },
+   "B": {
+    "x": 235,
+    "y": 81,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:49.674Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 74,
+     "a_col": 271,
+     "b_row": 81,
+     "b_col": 235,
+     "half": 7,
+     "t": 1794552109674,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:37.002Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 157
+   }
+  },
+  {
+   "id": "t=1794552110914",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 286,
+    "y": 56,
+    "r": 7
+   },
+   "B": {
+    "x": 265,
+    "y": 34,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:50.914Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 56,
+     "a_col": 286,
+     "b_row": 34,
+     "b_col": 265,
+     "half": 7,
+     "t": 1794552110914,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:36.168Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 158
+   }
+  },
+  {
+   "id": "t=1794552113060",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 298,
+    "y": 84,
+    "r": 7
+   },
+   "B": {
+    "x": 287,
+    "y": 114,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:53.060Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 84,
+     "a_col": 298,
+     "b_row": 114,
+     "b_col": 287,
+     "half": 7,
+     "t": 1794552113060,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:37.638Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 159
+   }
+  },
+  {
+   "id": "t=1794552115226",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 380,
+    "y": 48,
+    "r": 7
+   },
+   "B": {
+    "x": 408,
+    "y": 49,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:41:55.226Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 48,
+     "a_col": 380,
+     "b_row": 49,
+     "b_col": 408,
+     "half": 7,
+     "t": 1794552115226,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:38.427Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 160
+   }
+  },
+  {
+   "id": "t=1794552130031",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 521,
+    "y": 79,
+    "r": 4
+   },
+   "B": {
+    "x": 503,
+    "y": 95,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:42:10.031Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 79,
+     "a_col": 521,
+     "b_row": 95,
+     "b_col": 503,
+     "half": 4,
+     "t": 1794552130031,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:19:54.371Z",
+       "before": {
+        "a_row": 82,
+        "a_col": 520
+       },
+       "after": {
+        "a_row": 79,
+        "a_col": 521
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:26.471Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 161
+   }
+  },
+  {
+   "id": "t=1794552133637",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 512,
+    "y": 188,
+    "r": 4
+   },
+   "B": {
+    "x": 494,
+    "y": 183,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:42:13.637Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 188,
+     "a_col": 512,
+     "b_row": 183,
+     "b_col": 494,
+     "half": 4,
+     "t": 1794552133637,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:19:50.767Z",
+       "before": {
+        "a_col": 511
+       },
+       "after": {
+        "a_col": 512
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:40.864Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 162
+   }
+  },
+  {
+   "id": "t=1794552143611",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 528,
+    "y": 520,
+    "r": 7
+   },
+   "B": {
+    "x": 537,
+    "y": 543,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:42:23.611Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 520,
+     "a_col": 528,
+     "b_row": 543,
+     "b_col": 537,
+     "half": 7,
+     "t": 1794552143611,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:16.708Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 163
+   }
+  },
+  {
+   "id": "t=1794552158977",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 517,
+    "y": 504,
+    "r": 7
+   },
+   "B": {
+    "x": 492,
+    "y": 516,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:42:38.977Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 504,
+     "a_col": 517,
+     "b_row": 516,
+     "b_col": 492,
+     "half": 7,
+     "t": 1794552158977,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:17.222Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 164
+   }
+  },
+  {
+   "id": "t=1794552165755",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 570,
+    "y": 518,
+    "r": 3
+   },
+   "B": {
+    "x": 579,
+    "y": 527,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:42:45.755Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 518,
+     "a_col": 570,
+     "b_row": 527,
+     "b_col": 579,
+     "half": 3,
+     "t": 1794552165755,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:15.931Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 165
+   }
+  },
+  {
+   "id": "t=1794552173480",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 305,
+    "y": 779,
+    "r": 3
+   },
+   "B": {
+    "x": 286,
+    "y": 787,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:42:53.480Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 779,
+     "a_col": 305,
+     "b_row": 787,
+     "b_col": 286,
+     "half": 3,
+     "t": 1794552173480
+    },
+    "v0_index": 166
+   }
+  },
+  {
+   "id": "t=1794552184423",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 570,
+    "y": 781,
+    "r": 3
+   },
+   "B": {
+    "x": 579,
+    "y": 767,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:43:04.423Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 781,
+     "a_col": 570,
+     "b_row": 767,
+     "b_col": 579,
+     "half": 3,
+     "t": 1794552184423,
+     "edits": [
+      {
+       "op": "swap",
+       "at": "2026-11-15T05:41:55.333Z",
+       "before": {
+        "a_row": 767,
+        "a_col": 579,
+        "b_row": 781,
+        "b_col": 570
+       },
+       "after": {
+        "a_row": 781,
+        "a_col": 570,
+        "b_row": 767,
+        "b_col": 579
+       }
+      }
+     ]
+    },
+    "v0_index": 167
+   }
+  },
+  {
+   "id": "t=1794552186914",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 546,
+    "y": 774,
+    "r": 3
+   },
+   "B": {
+    "x": 555,
+    "y": 757,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:43:06.914Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 774,
+     "a_col": 546,
+     "b_row": 757,
+     "b_col": 555,
+     "half": 3,
+     "t": 1794552186914
+    },
+    "v0_index": 168
+   }
+  },
+  {
+   "id": "t=1794552189010",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 563,
+    "y": 919,
+    "r": 3
+   },
+   "B": {
+    "x": 555,
+    "y": 935,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:43:09.010Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 919,
+     "a_col": 563,
+     "b_row": 935,
+     "b_col": 555,
+     "half": 3,
+     "t": 1794552189010,
+     "edits": [
+      {
+       "op": "swap",
+       "at": "2026-11-15T05:42:04.227Z",
+       "before": {
+        "a_row": 935,
+        "a_col": 555,
+        "b_row": 919,
+        "b_col": 563
+       },
+       "after": {
+        "a_row": 919,
+        "a_col": 563,
+        "b_row": 935,
+        "b_col": 555
+       }
+      }
+     ]
+    },
+    "v0_index": 169
+   }
+  },
+  {
+   "id": "t=1794552196097",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 586,
+    "y": 809,
+    "r": 5
+   },
+   "B": {
+    "x": 604,
+    "y": 830,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:43:16.097Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 809,
+     "a_col": 586,
+     "b_row": 830,
+     "b_col": 604,
+     "half": 5,
+     "t": 1794552196097,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:13.660Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 170
+   }
+  },
+  {
+   "id": "t=1794552203986",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 342,
+    "y": 952,
+    "r": 4
+   },
+   "B": {
+    "x": 340,
+    "y": 975,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:43:23.986Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 952,
+     "a_col": 342,
+     "b_row": 975,
+     "b_col": 340,
+     "half": 4,
+     "t": 1794552203986,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:20:24.646Z",
+       "before": {
+        "a_row": 956,
+        "a_col": 341
+       },
+       "after": {
+        "a_row": 954,
+        "a_col": 342
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:20:26.677Z",
+       "before": {
+        "a_row": 954
+       },
+       "after": {
+        "a_row": 952
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:09.226Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 171
+   }
+  },
+  {
+   "id": "t=1794552212095",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 327,
+    "y": 948,
+    "r": 4
+   },
+   "B": {
+    "x": 311,
+    "y": 961,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:43:32.095Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 948,
+     "a_col": 327,
+     "b_row": 961,
+     "b_col": 311,
+     "half": 4,
+     "t": 1794552212095,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:20:25.808Z",
+       "before": {
+        "a_row": 950,
+        "a_col": 325
+       },
+       "after": {
+        "a_row": 948,
+        "a_col": 327
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:07.912Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 172
+   }
+  },
+  {
+   "id": "t=1794552221535",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 308,
+    "y": 915,
+    "r": 3
+   },
+   "B": {
+    "x": 291,
+    "y": 922,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:43:41.535Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 915,
+     "a_col": 308,
+     "b_row": 922,
+     "b_col": 291,
+     "half": 3,
+     "t": 1794552221535,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:08.602Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 173
+   }
+  },
+  {
+   "id": "t=1794552226208",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 523,
+    "y": 921,
+    "r": 3
+   },
+   "B": {
+    "x": 498,
+    "y": 921,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:43:46.208Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 921,
+     "a_col": 523,
+     "b_row": 921,
+     "b_col": 498,
+     "half": 3,
+     "t": 1794552226208,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:10.619Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 174
+   }
+  },
+  {
+   "id": "t=1794552227677",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 534,
+    "y": 941,
+    "r": 3
+   },
+   "B": {
+    "x": 523,
+    "y": 952,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:43:47.677Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 941,
+     "a_col": 534,
+     "b_row": 952,
+     "b_col": 523,
+     "half": 3,
+     "t": 1794552227677,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:11.162Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 175
+   }
+  },
+  {
+   "id": "t=1794552249579",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 544,
+    "y": 875,
+    "r": 3
+   },
+   "B": {
+    "x": 539,
+    "y": 859,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:44:09.579Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 875,
+     "a_col": 544,
+     "b_row": 859,
+     "b_col": 539,
+     "half": 3,
+     "t": 1794552249579,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:12.260Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 176
+   }
+  },
+  {
+   "id": "t=1794552269184",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 480,
+    "y": 567,
+    "r": 6
+   },
+   "B": {
+    "x": 450,
+    "y": 597,
+    "r": 6
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:44:29.184Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 567,
+     "a_col": 480,
+     "b_row": 597,
+     "b_col": 450,
+     "half": 6,
+     "t": 1794552269184,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T05:49:53.149Z",
+       "before": {
+        "b_row": 585
+       },
+       "after": {
+        "b_row": 584
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T05:49:54.491Z",
+       "before": {
+        "b_row": 584,
+        "b_col": 446
+       },
+       "after": {
+        "b_row": 597,
+        "b_col": 450
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:49:54.775Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 177
+   }
+  },
+  {
+   "id": "t=1794552283876",
+   "image": "adke_neel_037",
+   "type": "m",
+   "A": {
+    "x": 416,
+    "y": 524,
+    "r": 2
+   },
+   "B": {
+    "x": 405,
+    "y": 539,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-13T06:44:43.876Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 524,
+     "a_col": 416,
+     "b_row": 539,
+     "b_col": 405,
+     "half": 2,
+     "t": 1794552283876,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T05:50:18.862Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ]
+    },
+    "v0_index": 178
+   }
+  },
+  {
+   "id": "t=1795232139552",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 33,
+    "y": 298,
+    "r": 3
+   },
+   "B": {
+    "x": 98,
+    "y": 344,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:35:39.552Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232150901",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 231,
+    "y": 229,
+    "r": 3
+   },
+   "B": {
+    "x": 277,
+    "y": 188,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:35:50.901Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232171329",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 258,
+    "y": 35,
+    "r": 4
+   },
+   "B": {
+    "x": 217,
+    "y": 42,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:36:11.329Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:36:15.152Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:36:14.499Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 203,
+       "y": 23,
+       "r": 3
+      }
+     },
+     "after": {
+      "B": {
+       "x": 217,
+       "y": 42,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-21T03:36:15.152Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 258,
+       "y": 35,
+       "r": 3
+      },
+      "B": {
+       "x": 217,
+       "y": 42,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 258,
+       "y": 35,
+       "r": 4
+      },
+      "B": {
+       "x": 217,
+       "y": 42,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232181252",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 260,
+    "y": 642,
+    "r": 3
+   },
+   "B": {
+    "x": 265,
+    "y": 688,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:36:21.252Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232187661",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 616,
+    "y": 827,
+    "r": 3
+   },
+   "B": {
+    "x": 674,
+    "y": 851,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:36:27.661Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232215274",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 338,
+    "y": 381,
+    "r": 2
+   },
+   "B": {
+    "x": 315,
+    "y": 373,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:36:55.274Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:37:01.935Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:37:00.072Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 334,
+       "y": 381,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 338,
+       "y": 381,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-21T03:37:01.935Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 338,
+       "y": 381,
+       "r": 3
+      },
+      "B": {
+       "x": 315,
+       "y": 373,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 338,
+       "y": 381,
+       "r": 2
+      },
+      "B": {
+       "x": 315,
+       "y": 373,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232228427",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 167,
+    "y": 763,
+    "r": 3
+   },
+   "B": {
+    "x": 172,
+    "y": 718,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:37:08.427Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232249646",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 44,
+    "y": 155,
+    "r": 3
+   },
+   "B": {
+    "x": 55,
+    "y": 108,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:37:29.646Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232253426",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 525,
+    "y": 9,
+    "r": 3
+   },
+   "B": {
+    "x": 482,
+    "y": 18,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:37:33.426Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232256922",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 569,
+    "y": 690,
+    "r": 3
+   },
+   "B": {
+    "x": 617,
+    "y": 699,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:37:36.922Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232268399",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 600,
+    "y": 311,
+    "r": 3
+   },
+   "B": {
+    "x": 632,
+    "y": 335,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:37:48.399Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232284646",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 451,
+    "y": 50,
+    "r": 3
+   },
+   "B": {
+    "x": 483,
+    "y": 60,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:38:04.646Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232305817",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 415,
+    "y": 505,
+    "r": 3
+   },
+   "B": {
+    "x": 387,
+    "y": 519,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:38:25.817Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232312962",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 744,
+    "y": 95,
+    "r": 3
+   },
+   "B": {
+    "x": 703,
+    "y": 90,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:38:32.962Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232319152",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 350,
+    "y": 646,
+    "r": 3
+   },
+   "B": {
+    "x": 345,
+    "y": 620,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:38:39.152Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232327442",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 639,
+    "y": 390,
+    "r": 3
+   },
+   "B": {
+    "x": 662,
+    "y": 371,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:38:47.442Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232336581",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 101,
+    "y": 643,
+    "r": 4
+   },
+   "B": {
+    "x": 47,
+    "y": 649,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:38:56.581Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:38:59.620Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-21T03:38:59.620Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 101,
+       "y": 643,
+       "r": 3
+      },
+      "B": {
+       "x": 47,
+       "y": 649,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 101,
+       "y": 643,
+       "r": 4
+      },
+      "B": {
+       "x": 47,
+       "y": 649,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232344221",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 648,
+    "y": 102,
+    "r": 4
+   },
+   "B": {
+    "x": 594,
+    "y": 102,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:39:04.221Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:39:10.484Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:39:06.083Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 658,
+       "y": 95,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 648,
+       "y": 102,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:39:09.300Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 607,
+       "y": 102,
+       "r": 3
+      }
+     },
+     "after": {
+      "B": {
+       "x": 594,
+       "y": 102,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-21T03:39:10.484Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 648,
+       "y": 102,
+       "r": 3
+      },
+      "B": {
+       "x": 594,
+       "y": 102,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 648,
+       "y": 102,
+       "r": 4
+      },
+      "B": {
+       "x": 594,
+       "y": 102,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232355552",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 694,
+    "y": 810,
+    "r": 4
+   },
+   "B": {
+    "x": 706,
+    "y": 752,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:39:15.552Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:39:17.061Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-21T03:39:17.061Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 694,
+       "y": 810,
+       "r": 3
+      },
+      "B": {
+       "x": 706,
+       "y": 752,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 694,
+       "y": 810,
+       "r": 4
+      },
+      "B": {
+       "x": 706,
+       "y": 752,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232370032",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 136,
+    "y": 135,
+    "r": 3
+   },
+   "B": {
+    "x": 117,
+    "y": 102,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:39:30.032Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:39:33.208Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:39:32.282Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 140,
+       "y": 136,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 136,
+       "y": 135,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:39:33.208Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 118,
+       "y": 102,
+       "r": 3
+      }
+     },
+     "after": {
+      "B": {
+       "x": 117,
+       "y": 102,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232379132",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 355,
+    "y": 219,
+    "r": 3
+   },
+   "B": {
+    "x": 326,
+    "y": 219,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:39:39.132Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232399836",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 653,
+    "y": 257,
+    "r": 3
+   },
+   "B": {
+    "x": 701,
+    "y": 281,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:39:59.836Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232405112",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 390,
+    "y": 646,
+    "r": 3
+   },
+   "B": {
+    "x": 405,
+    "y": 681,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:40:05.112Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232411622",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 317,
+    "y": 422,
+    "r": 3
+   },
+   "B": {
+    "x": 280,
+    "y": 412,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:40:11.622Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232415605",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 693,
+    "y": 9,
+    "r": 3
+   },
+   "B": {
+    "x": 720,
+    "y": 42,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:40:15.605Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:40:23.191Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:40:17.905Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 692,
+       "y": 15,
+       "r": 3
+      }
+     },
+     "after": {
+      "B": {
+       "x": 720,
+       "y": 42,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:40:21.219Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 646,
+       "y": 29,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 693,
+       "y": 9,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:40:23.191Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 718,
+       "y": 32,
+       "r": 3
+      }
+     },
+     "after": {
+      "B": {
+       "x": 720,
+       "y": 42,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232426730",
+   "image": "adke_neel_037",
+   "type": "s",
+   "A": {
+    "x": 585,
+    "y": 551,
+    "r": 3
+   },
+   "B": {
+    "x": 563,
+    "y": 576,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:40:26.730Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232439648",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 304,
+    "y": 90,
+    "r": 3
+   },
+   "B": {
+    "x": 81,
+    "y": 250,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:40:39.648Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795232455132",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 289,
+    "y": 73,
+    "r": 4
+   },
+   "B": {
+    "x": 103,
+    "y": 760,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:40:55.132Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:41:03.649Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-21T03:40:59.649Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 292,
+       "y": 71,
+       "r": 3
+      },
+      "B": {
+       "x": 106,
+       "y": 763,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 289,
+       "y": 73,
+       "r": 4
+      },
+      "B": {
+       "x": 103,
+       "y": 760,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:41:00.288Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 292,
+       "y": 71,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 289,
+       "y": 73,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:41:03.649Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 106,
+       "y": 763,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 103,
+       "y": 760,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232471130",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 481,
+    "y": 851,
+    "r": 3
+   },
+   "B": {
+    "x": 650,
+    "y": 230,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:41:11.130Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795232476373",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 381,
+    "y": 358,
+    "r": 3
+   },
+   "B": {
+    "x": 33,
+    "y": 66,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:41:16.373Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:41:31.423Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:41:26.412Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 513,
+       "y": 485,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 381,
+       "y": 358,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:41:31.423Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 309,
+       "y": 454,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 381,
+       "y": 358,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232502976",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 722,
+    "y": 972,
+    "r": 5
+   },
+   "B": {
+    "x": 226,
+    "y": 444,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:41:42.976Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:41:47.035Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-21T03:41:46.431Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 722,
+       "y": 972,
+       "r": 3
+      },
+      "B": {
+       "x": 226,
+       "y": 444,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 722,
+       "y": 972,
+       "r": 5
+      },
+      "B": {
+       "x": 226,
+       "y": 444,
+       "r": 5
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-21T03:41:47.035Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 722,
+       "y": 972,
+       "r": 4
+      },
+      "B": {
+       "x": 226,
+       "y": 444,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 722,
+       "y": 972,
+       "r": 5
+      },
+      "B": {
+       "x": 226,
+       "y": 444,
+       "r": 5
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232537588",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 565,
+    "y": 103,
+    "r": 3
+   },
+   "B": {
+    "x": 394,
+    "y": 750,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:42:17.588Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:42:28.155Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:42:28.155Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 661,
+       "y": 52,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 565,
+       "y": 103,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232564362",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 523,
+    "y": 912,
+    "r": 2
+   },
+   "B": {
+    "x": 526,
+    "y": 745,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:42:44.362Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:42:52.050Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:42:49.522Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 527,
+       "y": 745,
+       "r": 3
+      }
+     },
+     "after": {
+      "B": {
+       "x": 526,
+       "y": 745,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-21T03:42:50.171Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 523,
+       "y": 912,
+       "r": 3
+      },
+      "B": {
+       "x": 526,
+       "y": 745,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 523,
+       "y": 912,
+       "r": 2
+      },
+      "B": {
+       "x": 526,
+       "y": 745,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-21T03:42:51.708Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 523,
+       "y": 912,
+       "r": 2
+      },
+      "B": {
+       "x": 526,
+       "y": 745,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 523,
+       "y": 912,
+       "r": 2
+      },
+      "B": {
+       "x": 526,
+       "y": 745,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-21T03:42:52.050Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 523,
+       "y": 912,
+       "r": 1
+      },
+      "B": {
+       "x": 526,
+       "y": 745,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 523,
+       "y": 912,
+       "r": 2
+      },
+      "B": {
+       "x": 526,
+       "y": 745,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232598949",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 341,
+    "y": 956,
+    "r": 2
+   },
+   "B": {
+    "x": 292,
+    "y": 479,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:43:18.949Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:43:29.150Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:43:21.804Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 292,
+       "y": 484,
+       "r": 3
+      }
+     },
+     "after": {
+      "B": {
+       "x": 292,
+       "y": 479,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-21T03:43:24.836Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 333,
+       "y": 954,
+       "r": 3
+      },
+      "B": {
+       "x": 292,
+       "y": 479,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 341,
+       "y": 956,
+       "r": 2
+      },
+      "B": {
+       "x": 292,
+       "y": 479,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:43:27.068Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 333,
+       "y": 954,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 341,
+       "y": 956,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:43:29.150Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 335,
+       "y": 954,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 341,
+       "y": 956,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232639893",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 520,
+    "y": 81,
+    "r": 3
+   },
+   "B": {
+    "x": 270,
+    "y": 87,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:43:59.893Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:44:03.734Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:44:03.734Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 516,
+       "y": 73,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 520,
+       "y": 81,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232668044",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 79,
+    "y": 990,
+    "r": 4
+   },
+   "B": {
+    "x": 44,
+    "y": 202,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:44:28.044Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:44:33.981Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-21T03:44:33.981Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 79,
+       "y": 990,
+       "r": 3
+      },
+      "B": {
+       "x": 44,
+       "y": 202,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 79,
+       "y": 990,
+       "r": 4
+      },
+      "B": {
+       "x": 44,
+       "y": 202,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232689717",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 563,
+    "y": 622,
+    "r": 3
+   },
+   "B": {
+    "x": 555,
+    "y": 337,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:44:49.717Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795232702422",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 518,
+    "y": 519,
+    "r": 3
+   },
+   "B": {
+    "x": 329,
+    "y": 240,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:45:02.422Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:45:06.909Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:45:06.909Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 513,
+       "y": 519,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 518,
+       "y": 519,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232732233",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 321,
+    "y": 158,
+    "r": 2
+   },
+   "B": {
+    "x": 597,
+    "y": 475,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:45:32.233Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:45:42.664Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:45:36.338Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 513,
+       "y": 484,
+       "r": 3
+      }
+     },
+     "after": {
+      "B": {
+       "x": 597,
+       "y": 475,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:45:40.116Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 519,
+       "y": 502,
+       "r": 3
+      }
+     },
+     "after": {
+      "B": {
+       "x": 597,
+       "y": 475,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-21T03:45:42.664Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 321,
+       "y": 158,
+       "r": 3
+      },
+      "B": {
+       "x": 597,
+       "y": 475,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 321,
+       "y": 158,
+       "r": 2
+      },
+      "B": {
+       "x": 597,
+       "y": 475,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232754911",
+   "image": "adke_neel_037",
+   "type": "d",
+   "A": {
+    "x": 211,
+    "y": 19,
+    "r": 3
+   },
+   "B": {
+    "x": 507,
+    "y": 993,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:45:54.911Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  }
+ ],
+ "s_seed_log": [
+  {
+   "index": 0,
+   "seed": "20261118:adke_neel_037:0",
+   "x": 33,
+   "y": 298,
+   "proposed_at": "2026-11-21T03:35:37.851Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:35:40.424Z",
+   "resolved_by": "yueren",
+   "final_x": 33,
+   "final_y": 298,
+   "pair_id": "t=1795232139552"
+  },
+  {
+   "index": 1,
+   "seed": "20261118:adke_neel_037:1",
+   "x": 68,
+   "y": 706,
+   "proposed_at": "2026-11-21T03:35:41.636Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:35:44.538Z",
+   "resolved_by": "yueren",
+   "final_x": 74,
+   "final_y": 714,
+   "pair_id": "t=1795232143858"
+  },
+  {
+   "index": 2,
+   "seed": "20261118:adke_neel_037:2",
+   "x": 230,
+   "y": 238,
+   "proposed_at": "2026-11-21T03:35:47.692Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:35:52.199Z",
+   "resolved_by": "yueren",
+   "final_x": 231,
+   "final_y": 229,
+   "pair_id": "t=1795232150901"
+  },
+  {
+   "index": 3,
+   "seed": "20261118:adke_neel_037:3",
+   "x": 133,
+   "y": 954,
+   "proposed_at": "2026-11-21T03:35:53.674Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:35:57.897Z",
+   "resolved_by": "yueren",
+   "final_x": 133,
+   "final_y": 954,
+   "pair_id": "t=1795232156803"
+  },
+  {
+   "index": 4,
+   "seed": "20261118:adke_neel_037:4",
+   "x": 258,
+   "y": 35,
+   "proposed_at": "2026-11-21T03:36:06.769Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:36:12.489Z",
+   "resolved_by": "yueren",
+   "final_x": 258,
+   "final_y": 35,
+   "pair_id": "t=1795232171329"
+  },
+  {
+   "index": 5,
+   "seed": "20261118:adke_neel_037:5",
+   "x": 267,
+   "y": 635,
+   "proposed_at": "2026-11-21T03:36:17.993Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:36:22.518Z",
+   "resolved_by": "yueren",
+   "final_x": 260,
+   "final_y": 642,
+   "pair_id": "t=1795232181252"
+  },
+  {
+   "index": 6,
+   "seed": "20261118:adke_neel_037:6",
+   "x": 616,
+   "y": 827,
+   "proposed_at": "2026-11-21T03:36:25.232Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:36:28.928Z",
+   "resolved_by": "yueren",
+   "final_x": 616,
+   "final_y": 827,
+   "pair_id": "t=1795232187661"
+  },
+  {
+   "index": 7,
+   "seed": "20261118:adke_neel_037:7",
+   "x": 369,
+   "y": 187,
+   "proposed_at": "2026-11-21T03:36:30.104Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:36:36.100Z",
+   "resolved_by": "yueren",
+   "final_x": 377,
+   "final_y": 181,
+   "pair_id": "t=1795232194784"
+  },
+  {
+   "index": 8,
+   "seed": "20261118:adke_neel_037:8",
+   "x": 339,
+   "y": 375,
+   "proposed_at": "2026-11-21T03:36:51.755Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:36:57.502Z",
+   "resolved_by": "yueren",
+   "final_x": 334,
+   "final_y": 381,
+   "pair_id": "t=1795232215274"
+  },
+  {
+   "index": 9,
+   "seed": "20261118:adke_neel_037:9",
+   "x": 167,
+   "y": 763,
+   "proposed_at": "2026-11-21T03:37:03.086Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:37:15.108Z",
+   "resolved_by": "yueren",
+   "final_x": 167,
+   "final_y": 763,
+   "pair_id": "t=1795232228427"
+  },
+  {
+   "index": 10,
+   "seed": "20261118:adke_neel_037:10",
+   "x": 309,
+   "y": 227,
+   "proposed_at": "2026-11-21T03:37:16.821Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:37:21.849Z",
+   "resolved_by": "yueren",
+   "final_x": 303,
+   "final_y": 222,
+   "pair_id": "t=1795232241051"
+  },
+  {
+   "index": 11,
+   "seed": "20261118:adke_neel_037:11",
+   "x": 44,
+   "y": 155,
+   "proposed_at": "2026-11-21T03:37:25.792Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:37:30.478Z",
+   "resolved_by": "yueren",
+   "final_x": 44,
+   "final_y": 155,
+   "pair_id": "t=1795232249646"
+  },
+  {
+   "index": 12,
+   "seed": "20261118:adke_neel_037:12",
+   "x": 532,
+   "y": 16,
+   "proposed_at": "2026-11-21T03:37:31.055Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:37:34.097Z",
+   "resolved_by": "yueren",
+   "final_x": 525,
+   "final_y": 9,
+   "pair_id": "t=1795232253426"
+  },
+  {
+   "index": 13,
+   "seed": "20261118:adke_neel_037:13",
+   "x": 569,
+   "y": 690,
+   "proposed_at": "2026-11-21T03:37:35.261Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:37:37.867Z",
+   "resolved_by": "yueren",
+   "final_x": 569,
+   "final_y": 690,
+   "pair_id": "t=1795232256922"
+  },
+  {
+   "index": 14,
+   "seed": "20261118:adke_neel_037:14",
+   "x": 600,
+   "y": 311,
+   "proposed_at": "2026-11-21T03:37:42.564Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:37:59.966Z",
+   "resolved_by": "yueren",
+   "final_x": 600,
+   "final_y": 311,
+   "pair_id": "t=1795232268399"
+  },
+  {
+   "index": 15,
+   "seed": "20261118:adke_neel_037:15",
+   "x": 451,
+   "y": 50,
+   "proposed_at": "2026-11-21T03:38:02.562Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:38:05.321Z",
+   "resolved_by": "yueren",
+   "final_x": 451,
+   "final_y": 50,
+   "pair_id": "t=1795232284646"
+  },
+  {
+   "index": 16,
+   "seed": "20261118:adke_neel_037:16",
+   "x": 81,
+   "y": 872,
+   "proposed_at": "2026-11-21T03:38:05.866Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:38:14.223Z",
+   "resolved_by": "yueren",
+   "final_x": 81,
+   "final_y": 872,
+   "pair_id": "t=1795232287914"
+  },
+  {
+   "index": 17,
+   "seed": "20261118:adke_neel_037:17",
+   "x": 413,
+   "y": 496,
+   "proposed_at": "2026-11-21T03:38:16.304Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:38:26.725Z",
+   "resolved_by": "yueren",
+   "final_x": 415,
+   "final_y": 505,
+   "pair_id": "t=1795232305817"
+  },
+  {
+   "index": 18,
+   "seed": "20261118:adke_neel_037:18",
+   "x": 744,
+   "y": 86,
+   "proposed_at": "2026-11-21T03:38:30.048Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:38:33.767Z",
+   "resolved_by": "yueren",
+   "final_x": 744,
+   "final_y": 95,
+   "pair_id": "t=1795232312962"
+  },
+  {
+   "index": 19,
+   "seed": "20261118:adke_neel_037:19",
+   "x": 346,
+   "y": 652,
+   "proposed_at": "2026-11-21T03:38:35.359Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:38:39.844Z",
+   "resolved_by": "yueren",
+   "final_x": 350,
+   "final_y": 646,
+   "pair_id": "t=1795232319152"
+  },
+  {
+   "index": 20,
+   "seed": "20261118:adke_neel_037:20",
+   "x": 630,
+   "y": 394,
+   "proposed_at": "2026-11-21T03:38:41.773Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:38:50.704Z",
+   "resolved_by": "yueren",
+   "final_x": 639,
+   "final_y": 390,
+   "pair_id": "t=1795232327442"
+  },
+  {
+   "index": 21,
+   "seed": "20261118:adke_neel_037:21",
+   "x": 101,
+   "y": 643,
+   "proposed_at": "2026-11-21T03:38:53.761Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:38:58.458Z",
+   "resolved_by": "yueren",
+   "final_x": 101,
+   "final_y": 643,
+   "pair_id": "t=1795232336581"
+  },
+  {
+   "index": 22,
+   "seed": "20261118:adke_neel_037:22",
+   "x": 658,
+   "y": 95,
+   "proposed_at": "2026-11-21T03:39:01.254Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:39:05.071Z",
+   "resolved_by": "yueren",
+   "final_x": 658,
+   "final_y": 95,
+   "pair_id": "t=1795232344221"
+  },
+  {
+   "index": 23,
+   "seed": "20261118:adke_neel_037:23",
+   "x": 694,
+   "y": 810,
+   "proposed_at": "2026-11-21T03:39:11.373Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:39:16.253Z",
+   "resolved_by": "yueren",
+   "final_x": 694,
+   "final_y": 810,
+   "pair_id": "t=1795232355552"
+  },
+  {
+   "index": 24,
+   "seed": "20261118:adke_neel_037:24",
+   "x": 149,
+   "y": 133,
+   "proposed_at": "2026-11-21T03:39:26.209Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:39:30.661Z",
+   "resolved_by": "yueren",
+   "final_x": 140,
+   "final_y": 136,
+   "pair_id": "t=1795232370032"
+  },
+  {
+   "index": 25,
+   "seed": "20261118:adke_neel_037:25",
+   "x": 351,
+   "y": 210,
+   "proposed_at": "2026-11-21T03:39:34.094Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:39:39.770Z",
+   "resolved_by": "yueren",
+   "final_x": 355,
+   "final_y": 219,
+   "pair_id": "t=1795232379132"
+  },
+  {
+   "index": 26,
+   "seed": "20261118:adke_neel_037:26",
+   "x": 653,
+   "y": 257,
+   "proposed_at": "2026-11-21T03:39:40.328Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:40:00.817Z",
+   "resolved_by": "yueren",
+   "final_x": 653,
+   "final_y": 257,
+   "pair_id": "t=1795232399836"
+  },
+  {
+   "index": 27,
+   "seed": "20261118:adke_neel_037:27",
+   "x": 384,
+   "y": 638,
+   "proposed_at": "2026-11-21T03:40:03.177Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:40:05.716Z",
+   "resolved_by": "yueren",
+   "final_x": 390,
+   "final_y": 646,
+   "pair_id": "t=1795232405112"
+  },
+  {
+   "index": 28,
+   "seed": "20261118:adke_neel_037:28",
+   "x": 326,
+   "y": 426,
+   "proposed_at": "2026-11-21T03:40:09.495Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:40:12.419Z",
+   "resolved_by": "yueren",
+   "final_x": 317,
+   "final_y": 422,
+   "pair_id": "t=1795232411622"
+  },
+  {
+   "index": 29,
+   "seed": "20261118:adke_neel_037:29",
+   "x": 646,
+   "y": 29,
+   "proposed_at": "2026-11-21T03:40:13.340Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:40:16.304Z",
+   "resolved_by": "yueren",
+   "final_x": 646,
+   "final_y": 29,
+   "pair_id": "t=1795232415605"
+  },
+  {
+   "index": 30,
+   "seed": "20261118:adke_neel_037:30",
+   "x": 585,
+   "y": 551,
+   "proposed_at": "2026-11-21T03:40:24.545Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:40:27.652Z",
+   "resolved_by": "yueren",
+   "final_x": 585,
+   "final_y": 551,
+   "pair_id": "t=1795232426730"
+  },
+  {
+   "index": 31,
+   "seed": "20261118:adke_neel_037:31",
+   "x": 514,
+   "y": 431,
+   "proposed_at": "2026-11-21T03:42:28.851Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-21T03:42:35.825Z",
+   "resolved_by": "yueren",
+   "reason": "edge"
+  },
+  {
+   "index": 32,
+   "seed": "20261118:adke_neel_037:32",
+   "x": 753,
+   "y": 576,
+   "proposed_at": "2026-11-21T03:42:53.156Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:43:00.410Z",
+   "resolved_by": "yueren",
+   "final_x": 753,
+   "final_y": 576,
+   "pair_id": "t=1795232578994"
+  }
+ ],
+ "legacy": {
+  "source_set": "glossy_dev",
+  "source_file": "illumination_edge/glossy_dev/frozen/pairs_2026-11-15T19-09-15.json",
+  "source_sha256": "73a0f96b434e8159391c6c8835c38e9699bb2acc04ceb5b3fea0e8a4031283f9",
+  "migrated_by": "metrics/migrate_v0.py 1.0",
+  "deleted": [
+   {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "i",
+     "a_row": 191,
+     "a_col": 337,
+     "b_row": 225,
+     "b_col": 337,
+     "half": 8,
+     "t": 1794551840913,
+     "edits": [
+      {
+       "op": "remove",
+       "at": "2026-11-13T06:37:22.552Z"
+      }
+     ],
+     "deleted_at": "2026-11-13T06:37:22.552Z",
+     "deleted_index": 142
+    },
+    "v0_index": 7
+   },
+   {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 79,
+     "a_col": 520,
+     "b_row": 94,
+     "b_col": 494,
+     "half": 7,
+     "t": 1794552123269,
+     "edits": [
+      {
+       "op": "remove",
+       "at": "2026-11-13T06:42:05.910Z"
+      }
+     ],
+     "deleted_at": "2026-11-13T06:42:05.910Z",
+     "deleted_index": 167
+    },
+    "v0_index": 8
+   },
+   {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 520,
+     "a_col": 525,
+     "b_row": 543,
+     "b_col": 537,
+     "half": 4,
+     "t": 1794552138131,
+     "edits": [
+      {
+       "op": "remove",
+       "at": "2026-11-13T06:42:19.285Z"
+      }
+     ],
+     "deleted_at": "2026-11-13T06:42:19.285Z",
+     "deleted_index": 169
+    },
+    "v0_index": 9
+   },
+   {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 894,
+     "a_col": 527,
+     "b_row": 891,
+     "b_col": 509,
+     "half": 3,
+     "t": 1794552231370,
+     "edits": [
+      {
+       "op": "remove",
+       "at": "2026-11-13T06:43:52.406Z"
+      }
+     ],
+     "deleted_at": "2026-11-13T06:43:52.406Z",
+     "deleted_index": 183
+    },
+    "v0_index": 10
+   },
+   {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 875,
+     "a_col": 544,
+     "b_row": 862,
+     "b_col": 536,
+     "half": 3,
+     "t": 1794552229483,
+     "edits": [
+      {
+       "op": "remove",
+       "at": "2026-11-13T06:44:06.770Z"
+      }
+     ],
+     "deleted_at": "2026-11-13T06:44:06.770Z",
+     "deleted_index": 182
+    },
+    "v0_index": 11
+   },
+   {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 524,
+     "a_col": 416,
+     "b_row": 543,
+     "b_col": 411,
+     "half": 6,
+     "t": 1794552273057,
+     "edits": [
+      {
+       "op": "remove",
+       "at": "2026-11-13T06:44:35.569Z"
+      }
+     ],
+     "deleted_at": "2026-11-13T06:44:35.569Z",
+     "deleted_index": 185
+    },
+    "v0_index": 12
+   },
+   {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 695,
+     "a_col": 84,
+     "b_row": 670,
+     "b_col": 69,
+     "half": 5,
+     "t": 1794552046983,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:18:59.449Z",
+       "before": {
+        "a_row": 688,
+        "a_col": 73
+       },
+       "after": {
+        "a_row": 698,
+        "a_col": 80
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:19:00.732Z",
+       "before": {
+        "a_row": 698
+       },
+       "after": {
+        "a_row": 694
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:19:05.029Z",
+       "before": {
+        "a_row": 694,
+        "a_col": 80
+       },
+       "after": {
+        "a_row": 695,
+        "a_col": 84
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:19:06.396Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:19:07.485Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      },
+      {
+       "op": "delete",
+       "at": "2026-11-15T03:19:13.587Z"
+      }
+     ],
+     "deleted_at": "2026-11-15T03:19:13.587Z",
+     "deleted_index": 151
+    },
+    "v0_index": 78
+   },
+   {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 708,
+     "a_col": 27,
+     "b_row": 730,
+     "b_col": 26,
+     "half": 5,
+     "t": 1794552056067,
+     "edits": [
+      {
+       "op": "delete",
+       "at": "2026-11-15T03:19:17.002Z"
+      }
+     ],
+     "deleted_at": "2026-11-15T03:19:17.002Z",
+     "deleted_index": 151
+    },
+    "v0_index": 79
+   },
+   {
+    "v0": {
+     "image": "adke_neel_037",
+     "type": "m",
+     "a_row": 544,
+     "a_col": 634,
+     "b_row": 568,
+     "b_col": 620,
+     "half": 4,
+     "t": 1794552264316,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:20:02.980Z",
+       "before": {
+        "a_row": 545,
+        "a_col": 629
+       },
+       "after": {
+        "a_row": 542,
+        "a_col": 633
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:20:08.025Z",
+       "before": {
+        "a_row": 542,
+        "a_col": 633
+       },
+       "after": {
+        "a_row": 544,
+        "a_col": 634
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:20:09.404Z",
+       "before": {
+        "b_row": 569,
+        "b_col": 624
+       },
+       "after": {
+        "b_row": 568,
+        "b_col": 620
+       }
+      },
+      {
+       "op": "delete",
+       "at": "2026-11-15T03:20:13.494Z"
+      }
+     ],
+     "deleted_at": "2026-11-15T03:20:13.494Z",
+     "deleted_index": 181
+    },
+    "v0_index": 80
+   }
+  ]
+ },
+ "deleted_pairs": [
+  {
+   "id": "t=1795232156803",
+   "deleted_at": "2026-11-21T03:36:03.646Z",
+   "deleted_by": "yueren",
+   "pair": {
+    "id": "t=1795232156803",
+    "image": "adke_neel_037",
+    "type": "s",
+    "A": {
+     "x": 133,
+     "y": 954,
+     "r": 3
+    },
+    "B": {
+     "x": 139,
+     "y": 996,
+     "r": 3
+    },
+    "confidence": "sure",
+    "used_in_loss": false,
+    "overlay_seen": false,
+    "annotator": "yueren",
+    "created": "2026-11-21T03:35:56.803Z",
+    "note": "",
+    "schema_version": "1.2",
+    "lighting": "lit",
+    "pool": "random"
+   }
+  },
+  {
+   "id": "t=1795232143858",
+   "deleted_at": "2026-11-21T03:36:05.079Z",
+   "deleted_by": "yueren",
+   "pair": {
+    "id": "t=1795232143858",
+    "image": "adke_neel_037",
+    "type": "s",
+    "A": {
+     "x": 74,
+     "y": 714,
+     "r": 3
+    },
+    "B": {
+     "x": 97,
+     "y": 763,
+     "r": 3
+    },
+    "confidence": "sure",
+    "used_in_loss": false,
+    "overlay_seen": false,
+    "annotator": "yueren",
+    "created": "2026-11-21T03:35:43.858Z",
+    "note": "",
+    "schema_version": "1.2",
+    "lighting": "lit",
+    "pool": "random",
+    "last_edited_by": "yueren",
+    "edited": "2026-11-21T03:36:04.976Z",
+    "history": [
+     {
+      "op": "drag",
+      "at": "2026-11-21T03:35:45.740Z",
+      "by": "yueren",
+      "before": {
+       "B": {
+        "x": 116,
+        "y": 759,
+        "r": 3
+       }
+      },
+      "after": {
+       "B": {
+        "x": 97,
+        "y": 763,
+        "r": 3
+       }
+      }
+     },
+     {
+      "op": "drag",
+      "at": "2026-11-21T03:36:04.976Z",
+      "by": "yueren",
+      "before": {
+       "B": {
+        "x": 98,
+        "y": 764,
+        "r": 3
+       }
+      },
+      "after": {
+       "B": {
+        "x": 97,
+        "y": 763,
+        "r": 3
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "t=1795232194784",
+   "deleted_at": "2026-11-21T03:36:50.421Z",
+   "deleted_by": "yueren",
+   "pair": {
+    "id": "t=1795232194784",
+    "image": "adke_neel_037",
+    "type": "s",
+    "A": {
+     "x": 377,
+     "y": 181,
+     "r": 3
+    },
+    "B": {
+     "x": 376,
+     "y": 211,
+     "r": 3
+    },
+    "confidence": "sure",
+    "used_in_loss": false,
+    "overlay_seen": false,
+    "annotator": "yueren",
+    "created": "2026-11-21T03:36:34.784Z",
+    "note": "",
+    "schema_version": "1.2",
+    "lighting": "shadow",
+    "pool": "random"
+   }
+  },
+  {
+   "id": "t=1795232241051",
+   "deleted_at": "2026-11-21T03:37:24.757Z",
+   "deleted_by": "yueren",
+   "pair": {
+    "id": "t=1795232241051",
+    "image": "adke_neel_037",
+    "type": "s",
+    "A": {
+     "x": 303,
+     "y": 222,
+     "r": 3
+    },
+    "B": {
+     "x": 329,
+     "y": 241,
+     "r": 3
+    },
+    "confidence": "sure",
+    "used_in_loss": false,
+    "overlay_seen": false,
+    "annotator": "yueren",
+    "created": "2026-11-21T03:37:21.051Z",
+    "note": "",
+    "schema_version": "1.2",
+    "lighting": "shadow",
+    "pool": "random"
+   }
+  },
+  {
+   "id": "t=1795232287914",
+   "deleted_at": "2026-11-21T03:38:28.928Z",
+   "deleted_by": "yueren",
+   "pair": {
+    "id": "t=1795232287914",
+    "image": "adke_neel_037",
+    "type": "s",
+    "A": {
+     "x": 81,
+     "y": 872,
+     "r": 3
+    },
+    "B": {
+     "x": 41,
+     "y": 855,
+     "r": 3
+    },
+    "confidence": "sure",
+    "used_in_loss": false,
+    "overlay_seen": false,
+    "annotator": "yueren",
+    "created": "2026-11-21T03:38:07.914Z",
+    "note": "",
+    "schema_version": "1.2",
+    "lighting": "lit",
+    "pool": "random"
+   }
+  },
+  {
+   "id": "t=1795232578994",
+   "deleted_at": "2026-11-21T03:43:02.059Z",
+   "deleted_by": "yueren",
+   "pair": {
+    "id": "t=1795232578994",
+    "image": "adke_neel_037",
+    "type": "s",
+    "A": {
+     "x": 753,
+     "y": 576,
+     "r": 3
+    },
+    "B": {
+     "x": 730,
+     "y": 602,
+     "r": 3
+    },
+    "confidence": "sure",
+    "used_in_loss": false,
+    "overlay_seen": false,
+    "annotator": "yueren",
+    "created": "2026-11-21T03:42:58.994Z",
+    "note": "",
+    "schema_version": "1.2",
+    "lighting": "lit",
+    "pool": "random"
+   }
+  }
+ ]
+}

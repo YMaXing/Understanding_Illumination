@@ -1,0 +1,3153 @@
+{
+ "schema_version": "1.2",
+ "image": "amir_adnan_096",
+ "set": "heldout",
+ "split": "train",
+ "seen_in_training": "unknown",
+ "width": 768,
+ "height": 1023,
+ "image_sha256": "87478a1dca3232f670a5d499eba7882747cdc642393a31fa5856e260f4de8a28",
+ "image_pixel_sha256": "e665f0f580602c7d8b888122825878deb5887d68b2052051ab7dc6c57afaaee4",
+ "assigned_to": "yueren",
+ "pairs": [
+  {
+   "id": "t=1794284385650",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 741,
+    "y": 552,
+    "r": 5
+   },
+   "B": {
+    "x": 744,
+    "y": 491,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:19:45.650Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 552,
+     "a_col": 741,
+     "b_row": 491,
+     "b_col": 744,
+     "half": 5,
+     "t": 1794284385650,
+     "major": true,
+     "patch_ok": true,
+     "patch_flags": [],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.692Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      }
+     ]
+    },
+    "v0_index": 1065,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.489476,
+     "b_B": 7.476303,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284391349",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 675,
+    "y": 550,
+    "r": 5
+   },
+   "B": {
+    "x": 679,
+    "y": 478,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:19:51.349Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 550,
+     "a_col": 675,
+     "b_row": 478,
+     "b_col": 679,
+     "half": 5,
+     "t": 1794284391349,
+     "major": true,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 5: homogeneity (spread 0.273 > max(1.5 x 0.168, 2 x 0.004)); sides (an outer row/column differs from the core)",
+      "B at current half 5: sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.696Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 5: homogeneity (spread 0.273 > max(1.5 x 0.168, 2 x 0.004)); sides (an outer row/column differs from the core)",
+         "B at current half 5: sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1066,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.585695,
+     "b_B": 7.488331,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284396167",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 621,
+    "y": 544,
+    "r": 5
+   },
+   "B": {
+    "x": 625,
+    "y": 478,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:19:56.167Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 544,
+     "a_col": 621,
+     "b_row": 478,
+     "b_col": 625,
+     "half": 5,
+     "t": 1794284396167,
+     "major": true,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 5: sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.699Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 5: sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1067,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.412012,
+     "b_B": 7.490699,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284401390",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 748,
+    "y": 737,
+    "r": 5
+   },
+   "B": {
+    "x": 750,
+    "y": 789,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:20:01.390Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 737,
+     "a_col": 748,
+     "b_row": 789,
+     "b_col": 750,
+     "half": 5,
+     "t": 1794284401390,
+     "major": true,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 5: own side (reaches 5.2 px, transition starts 5.5); homogeneity (spread 0.252 > max(1.5 x 0.149, 2 x 0.006)); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.704Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 5: own side (reaches 5.2 px, transition starts 5.5); homogeneity (spread 0.252 > max(1.5 x 0.149, 2 x 0.006)); sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1068,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.005614,
+     "b_B": 7.903081,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284404392",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 654,
+    "y": 732,
+    "r": 5
+   },
+   "B": {
+    "x": 655,
+    "y": 802,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:20:04.392Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 732,
+     "a_col": 654,
+     "b_row": 802,
+     "b_col": 655,
+     "half": 5,
+     "t": 1794284404392,
+     "major": true,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 5: own side (reaches 5.1 px, transition starts 5.0); homogeneity (spread 0.202 > max(1.5 x 0.099, 2 x 0.005)); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.708Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 5: own side (reaches 5.1 px, transition starts 5.0); homogeneity (spread 0.202 > max(1.5 x 0.099, 2 x 0.005)); sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1069,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.136732,
+     "b_B": 7.945498,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284420011",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 512,
+    "y": 729,
+    "r": 5
+   },
+   "B": {
+    "x": 510,
+    "y": 799,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:20:20.011Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 729,
+     "a_col": 512,
+     "b_row": 799,
+     "b_col": 510,
+     "half": 5,
+     "t": 1794284420011,
+     "major": true,
+     "patch_ok": true,
+     "patch_flags": [],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.712Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      }
+     ]
+    },
+    "v0_index": 1070,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.25992,
+     "b_B": 8.026315,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284433146",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 329,
+    "y": 728,
+    "r": 5
+   },
+   "B": {
+    "x": 324,
+    "y": 796,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:20:33.146Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 728,
+     "a_col": 329,
+     "b_row": 796,
+     "b_col": 324,
+     "half": 5,
+     "t": 1794284433146,
+     "major": true,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 5: own side (reaches 5.4 px, transition starts 3.5); homogeneity (spread 0.240 > max(1.5 x 0.109, 2 x 0.005)); sides (an outer row/column differs from the core)",
+      "B at current half 5: homogeneity (spread 0.157 > max(1.5 x 0.053, 2 x 0.016)); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.716Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 5: own side (reaches 5.4 px, transition starts 3.5); homogeneity (spread 0.240 > max(1.5 x 0.109, 2 x 0.005)); sides (an outer row/column differs from the core)",
+         "B at current half 5: homogeneity (spread 0.157 > max(1.5 x 0.053, 2 x 0.016)); sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1071,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.217338,
+     "b_B": 8.005453,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284437836",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 211,
+    "y": 723,
+    "r": 5
+   },
+   "B": {
+    "x": 207,
+    "y": 793,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:20:37.836Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 723,
+     "a_col": 211,
+     "b_row": 793,
+     "b_col": 207,
+     "half": 5,
+     "t": 1794284437836,
+     "major": true,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 5: own side (reaches 5.3 px, transition starts 6.0); homogeneity (spread 0.229 > max(1.5 x 0.096, 2 x 0.005)); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.720Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 5: own side (reaches 5.3 px, transition starts 6.0); homogeneity (spread 0.229 > max(1.5 x 0.096, 2 x 0.005)); sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1072,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.301183,
+     "b_B": 7.86071,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284441214",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 128,
+    "y": 720,
+    "r": 5
+   },
+   "B": {
+    "x": 121,
+    "y": 782,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:20:41.214Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 720,
+     "a_col": 128,
+     "b_row": 782,
+     "b_col": 121,
+     "half": 5,
+     "t": 1794284441214,
+     "major": true,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 5: own side (reaches 5.5 px, transition starts 6.5)",
+      "B at current half 5: homogeneity (spread 0.184 > max(1.5 x 0.066, 2 x 0.018)); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.724Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 5: own side (reaches 5.5 px, transition starts 6.5)",
+         "B at current half 5: homogeneity (spread 0.184 > max(1.5 x 0.066, 2 x 0.018)); sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1073,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.363109,
+     "b_B": 7.859612,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284449971",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 108,
+    "y": 732,
+    "r": 5
+   },
+   "B": {
+    "x": 69,
+    "y": 728,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:20:49.971Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 732,
+     "a_col": 108,
+     "b_row": 728,
+     "b_col": 69,
+     "half": 5,
+     "t": 1794284449971,
+     "major": true,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 5: sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.728Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 5: sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1074,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.757354,
+     "b_B": 7.788968,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284454240",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 112,
+    "y": 666,
+    "r": 5
+   },
+   "B": {
+    "x": 77,
+    "y": 661,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:20:54.240Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 666,
+     "a_col": 112,
+     "b_row": 661,
+     "b_col": 77,
+     "half": 5,
+     "t": 1794284454240,
+     "major": true,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 5: homogeneity (spread 0.228 > max(1.5 x 0.117, 2 x 0.004))"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.732Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 5: homogeneity (spread 0.228 > max(1.5 x 0.117, 2 x 0.004))"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1075,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.652549,
+     "b_B": 7.906554,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284457199",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 120,
+    "y": 621,
+    "r": 5
+   },
+   "B": {
+    "x": 79,
+    "y": 613,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:20:57.199Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 621,
+     "a_col": 120,
+     "b_row": 613,
+     "b_col": 79,
+     "half": 5,
+     "t": 1794284457199,
+     "major": true,
+     "patch_ok": true,
+     "patch_flags": [],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.735Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      }
+     ]
+    },
+    "v0_index": 1076,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.675384,
+     "b_B": 7.807965,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284460216",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 128,
+    "y": 575,
+    "r": 5
+   },
+   "B": {
+    "x": 81,
+    "y": 571,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:21:00.216Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 575,
+     "a_col": 128,
+     "b_row": 571,
+     "b_col": 81,
+     "half": 5,
+     "t": 1794284460216,
+     "major": true,
+     "patch_ok": true,
+     "patch_flags": [],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.739Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      }
+     ]
+    },
+    "v0_index": 1077,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.629608,
+     "b_B": 7.79585,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284470382",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 562,
+    "y": 545,
+    "r": 6
+   },
+   "B": {
+    "x": 560,
+    "y": 493,
+    "r": 6
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:21:10.382Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 545,
+     "a_col": 562,
+     "b_row": 493,
+     "b_col": 560,
+     "half": 6,
+     "t": 1794284470382,
+     "major": true,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 6: sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.742Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 6: sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1078,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.584549,
+     "b_B": 7.587385,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284500228",
+   "image": "amir_adnan_096",
+   "type": "i",
+   "A": {
+    "x": 259,
+    "y": 562,
+    "r": 3
+   },
+   "B": {
+    "x": 263,
+    "y": 534,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:21:40.228Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 562,
+     "a_col": 259,
+     "b_row": 534,
+     "b_col": 263,
+     "half": 3,
+     "t": 1794284500228,
+     "major": true,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 3: homogeneity (spread 0.116 > max(1.5 x 0.067, 2 x 0.005))"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.746Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 3: homogeneity (spread 0.116 > max(1.5 x 0.067, 2 x 0.005))"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1079,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.402894,
+     "b_B": 7.593898,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794284512910",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 591,
+    "y": 586,
+    "r": 4
+   },
+   "B": {
+    "x": 621,
+    "y": 588,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:21:52.910Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 586,
+     "a_col": 591,
+     "b_row": 588,
+     "b_col": 621,
+     "half": 4,
+     "t": 1794284512910,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 4: homogeneity (spread 0.031 > max(1.5 x 0.015, 2 x 0.004))",
+      "B at current half 4: plateau (11% of step > 10%); homogeneity (spread 0.174 > max(1.5 x 0.078, 2 x 0.004)); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.750Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 4: homogeneity (spread 0.031 > max(1.5 x 0.015, 2 x 0.004))",
+         "B at current half 4: plateau (11% of step > 10%); homogeneity (spread 0.174 > max(1.5 x 0.078, 2 x 0.004)); sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1080
+   }
+  },
+  {
+   "id": "t=1794284517695",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 556,
+    "y": 329,
+    "r": 4
+   },
+   "B": {
+    "x": 601,
+    "y": 326,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:21:57.695Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 329,
+     "a_col": 556,
+     "b_row": 326,
+     "b_col": 601,
+     "half": 4,
+     "t": 1794284517695,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 4: plateau (41% of step > 10%)",
+      "B at current half 4: plateau (90% of step > 10%); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.754Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 4: plateau (41% of step > 10%)",
+         "B at current half 4: plateau (90% of step > 10%); sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1081
+   }
+  },
+  {
+   "id": "t=1794284518730",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 561,
+    "y": 387,
+    "r": 4
+   },
+   "B": {
+    "x": 633,
+    "y": 393,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:21:58.730Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 387,
+     "a_col": 561,
+     "b_row": 393,
+     "b_col": 633,
+     "half": 4,
+     "t": 1794284518730,
+     "patch_ok": true,
+     "patch_flags": [],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.757Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      }
+     ]
+    },
+    "v0_index": 1082
+   }
+  },
+  {
+   "id": "t=1794284519642",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 571,
+    "y": 452,
+    "r": 4
+   },
+   "B": {
+    "x": 630,
+    "y": 451,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:21:59.642Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 452,
+     "a_col": 571,
+     "b_row": 451,
+     "b_col": 630,
+     "half": 4,
+     "t": 1794284519642,
+     "patch_ok": false,
+     "patch_flags": [
+      "B at current half 4: plateau (36% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.760Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "B at current half 4: plateau (36% of step > 10%)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1083
+   }
+  },
+  {
+   "id": "t=1794284523592",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 580,
+    "y": 551,
+    "r": 4
+   },
+   "B": {
+    "x": 614,
+    "y": 558,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:03.592Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 551,
+     "a_col": 580,
+     "b_row": 558,
+     "b_col": 614,
+     "half": 4,
+     "t": 1794284523592,
+     "patch_ok": false,
+     "patch_flags": [
+      "B at current half 4: plateau (18% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.764Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "B at current half 4: plateau (18% of step > 10%)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1084
+   }
+  },
+  {
+   "id": "t=1794284527210",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 500,
+    "y": 516,
+    "r": 4
+   },
+   "B": {
+    "x": 523,
+    "y": 515,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:07.210Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 516,
+     "a_col": 500,
+     "b_row": 515,
+     "b_col": 523,
+     "half": 4,
+     "t": 1794284527210,
+     "patch_ok": false,
+     "patch_flags": [
+      "B at current half 4: own side (reaches 18.9 px, transition ends 17.0); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.766Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "B at current half 4: own side (reaches 18.9 px, transition ends 17.0); sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1085
+   }
+  },
+  {
+   "id": "t=1794284528723",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 494,
+    "y": 461,
+    "r": 4
+   },
+   "B": {
+    "x": 518,
+    "y": 459,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:08.723Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 461,
+     "a_col": 494,
+     "b_row": 459,
+     "b_col": 518,
+     "half": 4,
+     "t": 1794284528723,
+     "patch_ok": false,
+     "patch_flags": [
+      "B at current half 4: own side (reaches 19.8 px, transition ends 19.0)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.770Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "B at current half 4: own side (reaches 19.8 px, transition ends 19.0)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1086
+   }
+  },
+  {
+   "id": "t=1794284531831",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 483,
+    "y": 387,
+    "r": 4
+   },
+   "B": {
+    "x": 514,
+    "y": 384,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:11.831Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 387,
+     "a_col": 483,
+     "b_row": 384,
+     "b_col": 514,
+     "half": 4,
+     "t": 1794284531831,
+     "patch_ok": false,
+     "patch_flags": [
+      "B at current half 4: plateau (46% of step > 10%); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.773Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "B at current half 4: plateau (46% of step > 10%); sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1087
+   }
+  },
+  {
+   "id": "t=1794284534205",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 441,
+    "y": 346,
+    "r": 4
+   },
+   "B": {
+    "x": 444,
+    "y": 313,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:14.205Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 346,
+     "a_col": 441,
+     "b_row": 313,
+     "b_col": 444,
+     "half": 4,
+     "t": 1794284534205,
+     "patch_ok": false,
+     "patch_flags": [
+      "B at current half 4: sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.776Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "B at current half 4: sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1088
+   }
+  },
+  {
+   "id": "t=1794284538437",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 302,
+    "y": 339,
+    "r": 4
+   },
+   "B": {
+    "x": 263,
+    "y": 337,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:18.437Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 339,
+     "a_col": 302,
+     "b_row": 337,
+     "b_col": 263,
+     "half": 4,
+     "t": 1794284538437,
+     "patch_ok": true,
+     "patch_flags": [],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.780Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      }
+     ]
+    },
+    "v0_index": 1089
+   }
+  },
+  {
+   "id": "t=1794284539883",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 311,
+    "y": 457,
+    "r": 4
+   },
+   "B": {
+    "x": 264,
+    "y": 459,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:19.883Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 457,
+     "a_col": 311,
+     "b_row": 459,
+     "b_col": 264,
+     "half": 4,
+     "t": 1794284539883,
+     "patch_ok": true,
+     "patch_flags": [],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.783Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      }
+     ]
+    },
+    "v0_index": 1090
+   }
+  },
+  {
+   "id": "t=1794284540964",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 261,
+    "y": 491,
+    "r": 4
+   },
+   "B": {
+    "x": 213,
+    "y": 494,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:20.964Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 491,
+     "a_col": 261,
+     "b_row": 494,
+     "b_col": 213,
+     "half": 4,
+     "t": 1794284540964,
+     "patch_ok": true,
+     "patch_flags": [],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.786Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      }
+     ]
+    },
+    "v0_index": 1091
+   }
+  },
+  {
+   "id": "t=1794284542330",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 264,
+    "y": 413,
+    "r": 4
+   },
+   "B": {
+    "x": 215,
+    "y": 413,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:22.330Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 413,
+     "a_col": 264,
+     "b_row": 413,
+     "b_col": 215,
+     "half": 4,
+     "t": 1794284542330,
+     "patch_ok": true,
+     "patch_flags": [],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.789Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      }
+     ]
+    },
+    "v0_index": 1092
+   }
+  },
+  {
+   "id": "t=1794284551747",
+   "image": "amir_adnan_096",
+   "type": "b",
+   "A": {
+    "x": 522,
+    "y": 632,
+    "r": 4
+   },
+   "B": {
+    "x": 519,
+    "y": 587,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:31.747Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "b",
+     "a_row": 632,
+     "a_col": 522,
+     "b_row": 587,
+     "b_col": 519,
+     "half": 4,
+     "t": 1794284551747,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 4: plateau (71% of step > 10%)",
+      "B at current half 4: plateau (21% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.793Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 4: plateau (71% of step > 10%)",
+         "B at current half 4: plateau (21% of step > 10%)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1093
+   }
+  },
+  {
+   "id": "t=1794284553077",
+   "image": "amir_adnan_096",
+   "type": "b",
+   "A": {
+    "x": 362,
+    "y": 620,
+    "r": 4
+   },
+   "B": {
+    "x": 364,
+    "y": 582,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:33.077Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "b",
+     "a_row": 620,
+     "a_col": 362,
+     "b_row": 582,
+     "b_col": 364,
+     "half": 4,
+     "t": 1794284553077,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 4: plateau (159% of step > 10%)",
+      "B at current half 4: plateau (141% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.797Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 4: plateau (159% of step > 10%)",
+         "B at current half 4: plateau (141% of step > 10%)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1094
+   }
+  },
+  {
+   "id": "t=1794284554159",
+   "image": "amir_adnan_096",
+   "type": "b",
+   "A": {
+    "x": 211,
+    "y": 621,
+    "r": 4
+   },
+   "B": {
+    "x": 220,
+    "y": 575,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:34.159Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "b",
+     "a_row": 621,
+     "a_col": 211,
+     "b_row": 575,
+     "b_col": 220,
+     "half": 4,
+     "t": 1794284554159,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 4: plateau (355% of step > 10%)",
+      "B at current half 4: plateau (91% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.801Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 4: plateau (355% of step > 10%)",
+         "B at current half 4: plateau (91% of step > 10%)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1095
+   }
+  },
+  {
+   "id": "t=1794284563562",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 50,
+    "y": 611,
+    "r": 4
+   },
+   "B": {
+    "x": 58,
+    "y": 569,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:43.562Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 611,
+     "a_col": 50,
+     "b_row": 569,
+     "b_col": 58,
+     "half": 4,
+     "t": 1794284563562,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 4: own side (reaches 4.7 px, transition starts 1.0); plateau (17% of step > 10%)",
+      "B at current half 4: plateau (12% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.807Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 4: own side (reaches 4.7 px, transition starts 1.0); plateau (17% of step > 10%)",
+         "B at current half 4: plateau (12% of step > 10%)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1096
+   }
+  },
+  {
+   "id": "t=1794284566595",
+   "image": "amir_adnan_096",
+   "type": "m",
+   "A": {
+    "x": 104,
+    "y": 329,
+    "r": 4
+   },
+   "B": {
+    "x": 109,
+    "y": 299,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-10T04:22:46.595Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 329,
+     "a_col": 104,
+     "b_row": 299,
+     "b_col": 109,
+     "half": 4,
+     "t": 1794284566595,
+     "patch_ok": false,
+     "patch_flags": [
+      "B at current half 4: plateau (52% of step > 10%); homogeneity (spread 0.121 > max(1.5 x 0.049, 2 x 0.032)); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-10T04:52:30.811Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "B at current half 4: plateau (52% of step > 10%); homogeneity (spread 0.121 > max(1.5 x 0.049, 2 x 0.032)); sides (an outer row/column differs from the core)"
+        ]
+       }
+      }
+     ]
+    },
+    "v0_index": 1097
+   }
+  },
+  {
+   "id": "t=1795232804179",
+   "image": "amir_adnan_096",
+   "type": "d",
+   "A": {
+    "x": 545,
+    "y": 650,
+    "r": 3
+   },
+   "B": {
+    "x": 650,
+    "y": 671,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:46:44.179Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795232808254",
+   "image": "amir_adnan_096",
+   "type": "d",
+   "A": {
+    "x": 552,
+    "y": 584,
+    "r": 3
+   },
+   "B": {
+    "x": 542,
+    "y": 313,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:46:48.254Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795232820303",
+   "image": "amir_adnan_096",
+   "type": "d",
+   "A": {
+    "x": 706,
+    "y": 177,
+    "r": 3
+   },
+   "B": {
+    "x": 446,
+    "y": 144,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:47:00.303Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795232837855",
+   "image": "amir_adnan_096",
+   "type": "d",
+   "A": {
+    "x": 265,
+    "y": 524,
+    "r": 3
+   },
+   "B": {
+    "x": 516,
+    "y": 429,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:47:17.855Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795232856637",
+   "image": "amir_adnan_096",
+   "type": "d",
+   "A": {
+    "x": 46,
+    "y": 643,
+    "r": 3
+   },
+   "B": {
+    "x": 61,
+    "y": 880,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:47:36.637Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795232870520",
+   "image": "amir_adnan_096",
+   "type": "d",
+   "A": {
+    "x": 718,
+    "y": 357,
+    "r": 4
+   },
+   "B": {
+    "x": 728,
+    "y": 737,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:47:50.520Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:47:54.471Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-21T03:47:53.287Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 718,
+       "y": 357,
+       "r": 3
+      },
+      "B": {
+       "x": 733,
+       "y": 744,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 718,
+       "y": 357,
+       "r": 4
+      },
+      "B": {
+       "x": 728,
+       "y": 737,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:47:54.471Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 733,
+       "y": 744,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 728,
+       "y": 737,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232907203",
+   "image": "amir_adnan_096",
+   "type": "d",
+   "A": {
+    "x": 19,
+    "y": 309,
+    "r": 3
+   },
+   "B": {
+    "x": 266,
+    "y": 376,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:48:27.203Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795232915681",
+   "image": "amir_adnan_096",
+   "type": "d",
+   "A": {
+    "x": 265,
+    "y": 559,
+    "r": 3
+   },
+   "B": {
+    "x": 11,
+    "y": 385,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:48:35.681Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795232918407",
+   "image": "amir_adnan_096",
+   "type": "d",
+   "A": {
+    "x": 192,
+    "y": 436,
+    "r": 3
+   },
+   "B": {
+    "x": 328,
+    "y": 442,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:48:38.407Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795232925848",
+   "image": "amir_adnan_096",
+   "type": "d",
+   "A": {
+    "x": 111,
+    "y": 172,
+    "r": 3
+   },
+   "B": {
+    "x": 745,
+    "y": 39,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:48:45.848Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795232933776",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 618,
+    "y": 49,
+    "r": 3
+   },
+   "B": {
+    "x": 655,
+    "y": 107,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:48:53.776Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232938133",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 528,
+    "y": 1007,
+    "r": 3
+   },
+   "B": {
+    "x": 586,
+    "y": 1005,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:48:58.133Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232942809",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 671,
+    "y": 906,
+    "r": 3
+   },
+   "B": {
+    "x": 699,
+    "y": 868,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:49:02.809Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232947205",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 126,
+    "y": 874,
+    "r": 3
+   },
+   "B": {
+    "x": 81,
+    "y": 952,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:49:07.205Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232951140",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 411,
+    "y": 398,
+    "r": 3
+   },
+   "B": {
+    "x": 464,
+    "y": 411,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:49:11.140Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232958512",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 608,
+    "y": 1006,
+    "r": 3
+   },
+   "B": {
+    "x": 699,
+    "y": 990,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:49:18.512Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232963472",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 504,
+    "y": 277,
+    "r": 3
+   },
+   "B": {
+    "x": 568,
+    "y": 269,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:49:23.472Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232977150",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 345,
+    "y": 101,
+    "r": 3
+   },
+   "B": {
+    "x": 297,
+    "y": 33,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:49:37.150Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232980948",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 648,
+    "y": 590,
+    "r": 5
+   },
+   "B": {
+    "x": 682,
+    "y": 631,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:49:40.948Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:49:42.741Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-21T03:49:42.529Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 648,
+       "y": 590,
+       "r": 3
+      },
+      "B": {
+       "x": 682,
+       "y": 631,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 648,
+       "y": 590,
+       "r": 5
+      },
+      "B": {
+       "x": 682,
+       "y": 631,
+       "r": 5
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-21T03:49:42.741Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 648,
+       "y": 590,
+       "r": 4
+      },
+      "B": {
+       "x": 682,
+       "y": 631,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 648,
+       "y": 590,
+       "r": 5
+      },
+      "B": {
+       "x": 682,
+       "y": 631,
+       "r": 5
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795232985338",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 706,
+    "y": 505,
+    "r": 3
+   },
+   "B": {
+    "x": 705,
+    "y": 464,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:49:45.338Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232989649",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 207,
+    "y": 1014,
+    "r": 3
+   },
+   "B": {
+    "x": 166,
+    "y": 979,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:49:49.649Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795232995466",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 89,
+    "y": 78,
+    "r": 3
+   },
+   "B": {
+    "x": 69,
+    "y": 15,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:49:55.466Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795233003188",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 336,
+    "y": 618,
+    "r": 3
+   },
+   "B": {
+    "x": 318,
+    "y": 666,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:50:03.188Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795233009062",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 46,
+    "y": 117,
+    "r": 3
+   },
+   "B": {
+    "x": 11,
+    "y": 162,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:50:09.062Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795233014132",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 383,
+    "y": 459,
+    "r": 3
+   },
+   "B": {
+    "x": 349,
+    "y": 424,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:50:14.132Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-21T03:50:16.215Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-21T03:50:16.215Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 375,
+       "y": 464,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 383,
+       "y": 459,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795233021654",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 461,
+    "y": 276,
+    "r": 3
+   },
+   "B": {
+    "x": 388,
+    "y": 259,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:50:21.654Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795233026945",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 566,
+    "y": 10,
+    "r": 3
+   },
+   "B": {
+    "x": 498,
+    "y": 54,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:50:26.945Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795233032897",
+   "image": "amir_adnan_096",
+   "type": "s",
+   "A": {
+    "x": 231,
+    "y": 668,
+    "r": 3
+   },
+   "B": {
+    "x": 238,
+    "y": 611,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-21T03:50:32.897Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  }
+ ],
+ "s_seed_log": [
+  {
+   "index": 0,
+   "seed": "20261118:amir_adnan_096:0",
+   "x": 618,
+   "y": 49,
+   "proposed_at": "2026-11-21T03:48:52.104Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:48:55.425Z",
+   "resolved_by": "yueren",
+   "final_x": 618,
+   "final_y": 49,
+   "pair_id": "t=1795232933776"
+  },
+  {
+   "index": 1,
+   "seed": "20261118:amir_adnan_096:1",
+   "x": 522,
+   "y": 1014,
+   "proposed_at": "2026-11-21T03:48:56.314Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:48:59.309Z",
+   "resolved_by": "yueren",
+   "final_x": 528,
+   "final_y": 1007,
+   "pair_id": "t=1795232938133"
+  },
+  {
+   "index": 2,
+   "seed": "20261118:amir_adnan_096:2",
+   "x": 671,
+   "y": 906,
+   "proposed_at": "2026-11-21T03:49:01.067Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:49:04.669Z",
+   "resolved_by": "yueren",
+   "final_x": 671,
+   "final_y": 906,
+   "pair_id": "t=1795232942809"
+  },
+  {
+   "index": 3,
+   "seed": "20261118:amir_adnan_096:3",
+   "x": 126,
+   "y": 874,
+   "proposed_at": "2026-11-21T03:49:05.284Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:49:07.970Z",
+   "resolved_by": "yueren",
+   "final_x": 126,
+   "final_y": 874,
+   "pair_id": "t=1795232947205"
+  },
+  {
+   "index": 4,
+   "seed": "20261118:amir_adnan_096:4",
+   "x": 411,
+   "y": 398,
+   "proposed_at": "2026-11-21T03:49:09.025Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:49:13.115Z",
+   "resolved_by": "yueren",
+   "final_x": 411,
+   "final_y": 398,
+   "pair_id": "t=1795232951140"
+  },
+  {
+   "index": 5,
+   "seed": "20261118:amir_adnan_096:5",
+   "x": 608,
+   "y": 1006,
+   "proposed_at": "2026-11-21T03:49:16.130Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:49:20.034Z",
+   "resolved_by": "yueren",
+   "final_x": 608,
+   "final_y": 1006,
+   "pair_id": "t=1795232958512"
+  },
+  {
+   "index": 6,
+   "seed": "20261118:amir_adnan_096:6",
+   "x": 500,
+   "y": 286,
+   "proposed_at": "2026-11-21T03:49:21.226Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:49:24.478Z",
+   "resolved_by": "yueren",
+   "final_x": 504,
+   "final_y": 277,
+   "pair_id": "t=1795232963472"
+  },
+  {
+   "index": 7,
+   "seed": "20261118:amir_adnan_096:7",
+   "x": 326,
+   "y": 524,
+   "proposed_at": "2026-11-21T03:49:26.089Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-21T03:49:33.796Z",
+   "resolved_by": "yueren",
+   "reason": "edge"
+  },
+  {
+   "index": 8,
+   "seed": "20261118:amir_adnan_096:8",
+   "x": 345,
+   "y": 101,
+   "proposed_at": "2026-11-21T03:49:35.057Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:49:37.763Z",
+   "resolved_by": "yueren",
+   "final_x": 345,
+   "final_y": 101,
+   "pair_id": "t=1795232977150"
+  },
+  {
+   "index": 9,
+   "seed": "20261118:amir_adnan_096:9",
+   "x": 648,
+   "y": 590,
+   "proposed_at": "2026-11-21T03:49:39.034Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:49:41.519Z",
+   "resolved_by": "yueren",
+   "final_x": 648,
+   "final_y": 590,
+   "pair_id": "t=1795232980948"
+  },
+  {
+   "index": 10,
+   "seed": "20261118:amir_adnan_096:10",
+   "x": 706,
+   "y": 505,
+   "proposed_at": "2026-11-21T03:49:43.395Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:49:46.175Z",
+   "resolved_by": "yueren",
+   "final_x": 706,
+   "final_y": 505,
+   "pair_id": "t=1795232985338"
+  },
+  {
+   "index": 11,
+   "seed": "20261118:amir_adnan_096:11",
+   "x": 207,
+   "y": 1014,
+   "proposed_at": "2026-11-21T03:49:47.588Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:49:50.233Z",
+   "resolved_by": "yueren",
+   "final_x": 207,
+   "final_y": 1014,
+   "pair_id": "t=1795232989649"
+  },
+  {
+   "index": 12,
+   "seed": "20261118:amir_adnan_096:12",
+   "x": 85,
+   "y": 74,
+   "proposed_at": "2026-11-21T03:49:51.593Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:49:56.561Z",
+   "resolved_by": "yueren",
+   "final_x": 89,
+   "final_y": 78,
+   "pair_id": "t=1795232995466"
+  },
+  {
+   "index": 13,
+   "seed": "20261118:amir_adnan_096:13",
+   "x": 335,
+   "y": 609,
+   "proposed_at": "2026-11-21T03:49:59.156Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:50:04.043Z",
+   "resolved_by": "yueren",
+   "final_x": 336,
+   "final_y": 618,
+   "pair_id": "t=1795233003188"
+  },
+  {
+   "index": 14,
+   "seed": "20261118:amir_adnan_096:14",
+   "x": 46,
+   "y": 117,
+   "proposed_at": "2026-11-21T03:50:06.042Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:50:10.175Z",
+   "resolved_by": "yueren",
+   "final_x": 46,
+   "final_y": 117,
+   "pair_id": "t=1795233009062"
+  },
+  {
+   "index": 15,
+   "seed": "20261118:amir_adnan_096:15",
+   "x": 375,
+   "y": 464,
+   "proposed_at": "2026-11-21T03:50:11.622Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:50:15.144Z",
+   "resolved_by": "yueren",
+   "final_x": 375,
+   "final_y": 464,
+   "pair_id": "t=1795233014132"
+  },
+  {
+   "index": 16,
+   "seed": "20261118:amir_adnan_096:16",
+   "x": 470,
+   "y": 278,
+   "proposed_at": "2026-11-21T03:50:17.527Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-21T03:50:22.364Z",
+   "resolved_by": "yueren",
+   "final_x": 461,
+   "final_y": 276,
+   "pair_id": "t=1795233021654"
+  },
+  {
+   "index": 17,
+   "seed": "20261118:amir_adnan_096:17",
+   "x": 566,
+   "y": 10,
+   "proposed_at": "2026-11-21T03:50:23.778Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:50:28.050Z",
+   "resolved_by": "yueren",
+   "final_x": 566,
+   "final_y": 10,
+   "pair_id": "t=1795233026945"
+  },
+  {
+   "index": 18,
+   "seed": "20261118:amir_adnan_096:18",
+   "x": 231,
+   "y": 668,
+   "proposed_at": "2026-11-21T03:50:29.555Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-21T03:50:34.232Z",
+   "resolved_by": "yueren",
+   "final_x": 231,
+   "final_y": 668,
+   "pair_id": "t=1795233032897"
+  }
+ ],
+ "legacy": {
+  "source_set": "heldout",
+  "source_file": "illumination_edge/heldout_frozen/pairs_2026-11-10T04-52-30_autosized.json",
+  "source_sha256": "0308ad8111f5a71887dd926a4cc51fee617e5900c1023933bc4a09393a3f37e5",
+  "migrated_by": "metrics/migrate_v0.py 1.0",
+  "deleted": [
+   {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "i",
+     "a_row": 731,
+     "a_col": 544,
+     "b_row": 804,
+     "b_col": 535,
+     "half": 5,
+     "t": 1794284408267,
+     "edits": [
+      {
+       "op": "remove",
+       "at": "2026-11-10T04:20:16.833Z"
+      }
+     ],
+     "deleted_at": "2026-11-10T04:20:16.833Z",
+     "deleted_index": 1946
+    },
+    "v0_index": 110
+   },
+   {
+    "v0": {
+     "image": "amir_adnan_096",
+     "type": "m",
+     "a_row": 516,
+     "a_col": 579,
+     "b_row": 502,
+     "b_col": 613,
+     "half": 4,
+     "t": 1794284521267,
+     "edits": [
+      {
+       "op": "delete",
+       "at": "2026-11-10T04:23:03.828Z"
+      }
+     ],
+     "deleted_at": "2026-11-10T04:23:03.828Z",
+     "deleted_index": 1960
+    },
+    "v0_index": 111
+   }
+  ]
+ },
+ "deleted_pairs": [
+  {
+   "id": "t=1795232815109",
+   "deleted_at": "2026-11-21T03:46:58.680Z",
+   "deleted_by": "yueren",
+   "pair": {
+    "id": "t=1795232815109",
+    "image": "amir_adnan_096",
+    "type": "d",
+    "A": {
+     "x": 734,
+     "y": 186,
+     "r": 3
+    },
+    "B": {
+     "x": 486,
+     "y": 173,
+     "r": 3
+    },
+    "confidence": "sure",
+    "used_in_loss": false,
+    "overlay_seen": false,
+    "annotator": "yueren",
+    "created": "2026-11-21T03:46:55.109Z",
+    "note": "",
+    "schema_version": "1.2",
+    "material": "same",
+    "illumination": "different"
+   }
+  }
+ ]
+}

@@ -1,0 +1,5942 @@
+{
+ "schema_version": "1.2",
+ "image": "taiwei_cui_080",
+ "set": "dev_v2",
+ "split": "train",
+ "seen_in_training": "unknown",
+ "width": 768,
+ "height": 1023,
+ "image_sha256": "02da4e7dc06e630e7276ff0e02613ce44f6b7ee3edfb50a3a222fc736dbe621b",
+ "image_pixel_sha256": "cc8c2b15ac1ccd9630a0a89882639da3ac1d652c6eaeb304ca740895cb9f50c2",
+ "assigned_to": "yueren",
+ "pairs": [
+  {
+   "id": "t=1794167383260",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 545,
+    "y": 648,
+    "r": 4
+   },
+   "B": {
+    "x": 568,
+    "y": 619,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:49:43.260Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 648,
+     "a_col": 545,
+     "b_row": 619,
+     "b_col": 568,
+     "half": 4,
+     "t": 1794167383260,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 4: own side (reaches 5.6 px, transition starts 7.5)",
+      "B at current half 4: sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.690Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 4: own side (reaches 5.6 px, transition starts 7.5)",
+         "B at current half 4: sides (an outer row/column differs from the core)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/000",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/i/000",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 136,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.953107,
+     "b_B": 7.283722,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167390020",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 475,
+    "y": 907,
+    "r": 4
+   },
+   "B": {
+    "x": 453,
+    "y": 946,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:49:50.020Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 907,
+     "a_col": 475,
+     "b_row": 946,
+     "b_col": 453,
+     "half": 4,
+     "t": 1794167390020,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 4: sides (an outer row/column differs from the core)",
+      "B at current half 4: homogeneity (spread 0.245 > max(1.5 x 0.155, 2 x 0.044)); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.693Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 4: sides (an outer row/column differs from the core)",
+         "B at current half 4: homogeneity (spread 0.245 > max(1.5 x 0.155, 2 x 0.044)); sides (an outer row/column differs from the core)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/001",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/i/001",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 137,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.64791,
+     "b_B": 6.988048,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167393748",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 718,
+    "y": 606,
+    "r": 4
+   },
+   "B": {
+    "x": 704,
+    "y": 644,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:49:53.748Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 606,
+     "a_col": 718,
+     "b_row": 644,
+     "b_col": 704,
+     "half": 4,
+     "t": 1794167393748,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 4: homogeneity (spread 0.343 > max(1.5 x 0.210, 2 x 0.019)); sides (an outer row/column differs from the core)",
+      "B at current half 4: homogeneity (spread 0.141 > max(1.5 x 0.086, 2 x 0.035)); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.696Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 4: homogeneity (spread 0.343 > max(1.5 x 0.210, 2 x 0.019)); sides (an outer row/column differs from the core)",
+         "B at current half 4: homogeneity (spread 0.141 > max(1.5 x 0.086, 2 x 0.035)); sides (an outer row/column differs from the core)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/002",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/i/002",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 138,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.647769,
+     "b_B": 7.197949,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167405722",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 329,
+    "y": 916,
+    "r": 4
+   },
+   "B": {
+    "x": 359,
+    "y": 914,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:50:05.722Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 916,
+     "a_col": 329,
+     "b_row": 914,
+     "b_col": 359,
+     "half": 4,
+     "t": 1794167405722,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 4: plateau (12% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.699Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 4: plateau (12% of step > 10%)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/003",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/i/003",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 139,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.069872,
+     "b_B": 6.958366,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167414388",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 110,
+    "y": 600,
+    "r": 4
+   },
+   "B": {
+    "x": 126,
+    "y": 582,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:50:14.388Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 600,
+     "a_col": 110,
+     "b_row": 582,
+     "b_col": 126,
+     "half": 4,
+     "t": 1794167414388,
+     "patch_ok": false,
+     "patch_flags": [
+      "B at current half 4: homogeneity (spread 0.264 > max(1.5 x 0.128, 2 x 0.023)); sides (an outer row/column differs from the core)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.702Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "B at current half 4: homogeneity (spread 0.264 > max(1.5 x 0.128, 2 x 0.023)); sides (an outer row/column differs from the core)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/004",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/i/004",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 140,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.079613,
+     "b_B": 7.974304,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167419659",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 25,
+    "y": 584,
+    "r": 1
+   },
+   "B": {
+    "x": 31,
+    "y": 573,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:50:19.659Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 584,
+     "a_col": 25,
+     "b_row": 573,
+     "b_col": 31,
+     "half": 1,
+     "t": 1794167419659,
+     "patch_ok": false,
+     "patch_flags": [
+      "B at current half 1: plateau (10% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.704Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "B at current half 1: plateau (10% of step > 10%)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/005",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/i/005",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 141,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.39772,
+     "b_B": 8.221528,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167426298",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 64,
+    "y": 484,
+    "r": 1
+   },
+   "B": {
+    "x": 65,
+    "y": 502,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:50:26.298Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 484,
+     "a_col": 64,
+     "b_row": 502,
+     "b_col": 65,
+     "half": 1,
+     "t": 1794167426298,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: own side (reaches 1.1 px, transition starts 3.0)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.706Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: own side (reaches 1.1 px, transition starts 3.0)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/006",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/i/006",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 142,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.454903,
+     "b_B": 7.914345,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167434284",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 314,
+    "y": 365,
+    "r": 1
+   },
+   "B": {
+    "x": 313,
+    "y": 373,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:50:34.284Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 365,
+     "a_col": 314,
+     "b_row": 373,
+     "b_col": 313,
+     "half": 1,
+     "t": 1794167434284,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: own side (reaches 1.1 px, transition starts 2.0)",
+      "B at current half 1: own side (reaches 6.9 px, transition ends 5.5)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.709Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: own side (reaches 1.1 px, transition starts 2.0)",
+         "B at current half 1: own side (reaches 6.9 px, transition ends 5.5)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/007",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/i/007",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 143,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.814388,
+     "b_B": 7.838838,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167441874",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 220,
+    "y": 368,
+    "r": 1
+   },
+   "B": {
+    "x": 222,
+    "y": 361,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:50:41.874Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 368,
+     "a_col": 220,
+     "b_row": 361,
+     "b_col": 222,
+     "half": 1,
+     "t": 1794167441874,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: own side (reaches 1.2 px, transition starts 2.0)",
+      "B at current half 1: own side (reaches 6.0 px, transition ends 5.5)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.712Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: own side (reaches 1.2 px, transition starts 2.0)",
+         "B at current half 1: own side (reaches 6.0 px, transition ends 5.5)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/008",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/i/008",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 144,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.920381,
+     "b_B": 7.896167,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167461301",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 31,
+    "y": 323,
+    "r": 1
+   },
+   "B": {
+    "x": 35,
+    "y": 316,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:51:01.301Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 323,
+     "a_col": 31,
+     "b_row": 316,
+     "b_col": 35,
+     "half": 1,
+     "t": 1794167461301,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: own side (reaches 1.4 px, transition starts 1.5)",
+      "B at current half 1: own side (reaches 6.7 px, transition ends 5.0)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.714Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: own side (reaches 1.4 px, transition starts 1.5)",
+         "B at current half 1: own side (reaches 6.7 px, transition ends 5.0)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/009",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/i/009",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 145,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.52102,
+     "b_B": 7.499889,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167484978",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 318,
+    "y": 276,
+    "r": 1
+   },
+   "B": {
+    "x": 319,
+    "y": 268,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:51:24.978Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 276,
+     "a_col": 318,
+     "b_row": 268,
+     "b_col": 319,
+     "half": 1,
+     "t": 1794167484978,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: own side (reaches 1.1 px, transition starts 1.5)",
+      "B at current half 1: own side (reaches 6.9 px, transition ends 6.5)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.716Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: own side (reaches 1.1 px, transition starts 1.5)",
+         "B at current half 1: own side (reaches 6.9 px, transition ends 6.5)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/010",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/i/010",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 146,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.592824,
+     "b_B": 7.81638,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167534731",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 109,
+    "y": 232,
+    "r": 1
+   },
+   "B": {
+    "x": 110,
+    "y": 224,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:52:14.731Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 232,
+     "a_col": 109,
+     "b_row": 224,
+     "b_col": 110,
+     "half": 1,
+     "t": 1794167534731,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: own side (reaches 1.1 px, transition starts 1.5); plateau (13% of step > 10%)",
+      "B at current half 1: own side (reaches 6.9 px, transition ends 6.5)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.719Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: own side (reaches 1.1 px, transition starts 1.5); plateau (13% of step > 10%)",
+         "B at current half 1: own side (reaches 6.9 px, transition ends 6.5)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/011",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/i/011",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 147,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.075649,
+     "b_B": 7.290613,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167556570",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 454,
+    "y": 775,
+    "r": 4
+   },
+   "B": {
+    "x": 495,
+    "y": 764,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:52:36.570Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 775,
+     "a_col": 454,
+     "b_row": 764,
+     "b_col": 495,
+     "half": 4,
+     "t": 1794167556570,
+     "patch_ok": true,
+     "patch_flags": [],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.722Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/000",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/000",
+     "weight": 1,
+     "eval_subset": true,
+     "review_verdicts": [
+      {
+       "verdict": "keep",
+       "at": "2026-11-09T05:22:06.021Z",
+       "list": "review_blind.csv"
+      }
+     ]
+    },
+    "v0_index": 148
+   }
+  },
+  {
+   "id": "t=1794167571589",
+   "image": "taiwei_cui_080",
+   "type": "i",
+   "A": {
+    "x": 382,
+    "y": 691,
+    "r": 2
+   },
+   "B": {
+    "x": 387,
+    "y": 679,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:52:51.589Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "i",
+     "a_row": 691,
+     "a_col": 382,
+     "b_row": 679,
+     "b_col": 387,
+     "half": 1,
+     "t": 1794167571589,
+     "half_a": 2,
+     "half_b": 1,
+     "edits": [
+      {
+       "op": "autosize",
+       "at": "2026-11-09T00:25:21.725Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "half_a": null,
+        "half_b": null
+       },
+       "after": {
+        "half_a": 2,
+        "half_b": 1
+       },
+       "criteria": "spec+sides",
+       "stopped_by": {
+        "A": "own side",
+        "B": "own side"
+       }
+      },
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.725Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/i/012",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "patch_ok": true,
+     "patch_flags": [],
+     "redundancy_group": "taiwei_cui_080/i/012",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 149,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.643664,
+     "b_B": 8.782382,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794167608397",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 519,
+    "y": 522,
+    "r": 1
+   },
+   "B": {
+    "x": 536,
+    "y": 506,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:53:28.397Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 522,
+     "a_col": 519,
+     "b_row": 506,
+     "b_col": 536,
+     "half": 1,
+     "t": 1794167608397,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: plateau (26% of step > 10%)",
+      "B at current half 1: plateau (22% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.727Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: plateau (26% of step > 10%)",
+         "B at current half 1: plateau (22% of step > 10%)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/001",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/001",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 150
+   }
+  },
+  {
+   "id": "t=1794167627530",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 219,
+    "y": 462,
+    "r": 1
+   },
+   "B": {
+    "x": 227,
+    "y": 455,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:53:47.530Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 462,
+     "a_col": 219,
+     "b_row": 455,
+     "b_col": 227,
+     "half": 1,
+     "t": 1794167627530,
+     "patch_ok": false,
+     "patch_flags": [
+      "B at current half 1: own side (reaches 9.2 px, transition ends 9.0)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.730Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "B at current half 1: own side (reaches 9.2 px, transition ends 9.0)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/002",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/002",
+     "weight": 1,
+     "eval_subset": true,
+     "review_verdicts": [
+      {
+       "verdict": "keep",
+       "at": "2026-11-09T05:11:17.335Z",
+       "list": "review_blind.csv"
+      }
+     ]
+    },
+    "v0_index": 151
+   }
+  },
+  {
+   "id": "t=1794167634182",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 213,
+    "y": 334,
+    "r": 1
+   },
+   "B": {
+    "x": 221,
+    "y": 329,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:53:54.182Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 334,
+     "a_col": 213,
+     "b_row": 329,
+     "b_col": 221,
+     "half": 1,
+     "t": 1794167634182,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: own side (reaches 1.4 px, transition starts 1.5); plateau (12% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.732Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: own side (reaches 1.4 px, transition starts 1.5); plateau (12% of step > 10%)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/003",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/003",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 152
+   }
+  },
+  {
+   "id": "t=1794167648209",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 305,
+    "y": 249,
+    "r": 1
+   },
+   "B": {
+    "x": 311,
+    "y": 244,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:54:08.209Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 249,
+     "a_col": 305,
+     "b_row": 244,
+     "b_col": 311,
+     "half": 1,
+     "t": 1794167648209,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: own side (reaches 1.4 px, transition starts 2.0)",
+      "B at current half 1: own side (reaches 6.4 px, transition ends 5.5)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.734Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: own side (reaches 1.4 px, transition starts 2.0)",
+         "B at current half 1: own side (reaches 6.4 px, transition ends 5.5)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/004",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/004",
+     "weight": 1,
+     "eval_subset": true,
+     "review_verdicts": [
+      {
+       "verdict": "keep",
+       "at": "2026-11-09T05:32:53.810Z",
+       "list": "review_blind.csv"
+      }
+     ]
+    },
+    "v0_index": 153
+   }
+  },
+  {
+   "id": "t=1794167662474",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 162,
+    "y": 204,
+    "r": 1
+   },
+   "B": {
+    "x": 158,
+    "y": 196,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:54:22.474Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 204,
+     "a_col": 162,
+     "b_row": 196,
+     "b_col": 158,
+     "half": 1,
+     "t": 1794167662474,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: own side (reaches 1.3 px, transition starts 2.5); plateau (14% of step > 10%)",
+      "B at current half 1: own side (reaches 7.6 px, transition ends 6.0); plateau (15% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.737Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: own side (reaches 1.3 px, transition starts 2.5); plateau (14% of step > 10%)",
+         "B at current half 1: own side (reaches 7.6 px, transition ends 6.0); plateau (15% of step > 10%)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/005",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/005",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 154
+   }
+  },
+  {
+   "id": "t=1794167680811",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 711,
+    "y": 261,
+    "r": 1
+   },
+   "B": {
+    "x": 711,
+    "y": 271,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:54:40.811Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 261,
+     "a_col": 711,
+     "b_row": 271,
+     "b_col": 711,
+     "half": 1,
+     "t": 1794167680811,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: own side (reaches 1.0 px, transition starts 2.5)",
+      "B at current half 1: own side (reaches 9.0 px, transition ends 8.5)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.739Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: own side (reaches 1.0 px, transition starts 2.5)",
+         "B at current half 1: own side (reaches 9.0 px, transition ends 8.5)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/006",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/006",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 155
+   }
+  },
+  {
+   "id": "t=1794167684310",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 640,
+    "y": 251,
+    "r": 1
+   },
+   "B": {
+    "x": 633,
+    "y": 263,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:54:44.310Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 251,
+     "a_col": 640,
+     "b_row": 263,
+     "b_col": 633,
+     "half": 1,
+     "t": 1794167684310,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: own side (reaches 1.4 px, transition starts 2.5); plateau (15% of step > 10%)",
+      "B at current half 1: own side (reaches 10.3 px, transition ends 10.0); plateau (10% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.743Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: own side (reaches 1.4 px, transition starts 2.5); plateau (15% of step > 10%)",
+         "B at current half 1: own side (reaches 10.3 px, transition ends 10.0); plateau (10% of step > 10%)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/007",
+        "weight": 1,
+        "eval_subset": true
+       }
+      },
+      {
+       "op": "move",
+       "at": "2026-11-09T05:20:29.731Z",
+       "before": {
+        "b_row": 261,
+        "b_col": 634
+       },
+       "after": {
+        "b_row": 263,
+        "b_col": 633
+       },
+       "n": 3
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/007",
+     "weight": 1,
+     "eval_subset": true,
+     "review_verdicts": [
+      {
+       "verdict": "fixed",
+       "at": "2026-11-09T05:20:30.807Z",
+       "list": "review_blind.csv"
+      }
+     ]
+    },
+    "v0_index": 156
+   }
+  },
+  {
+   "id": "t=1794167688577",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 601,
+    "y": 288,
+    "r": 1
+   },
+   "B": {
+    "x": 604,
+    "y": 294,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:54:48.577Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 288,
+     "a_col": 601,
+     "b_row": 294,
+     "b_col": 604,
+     "half": 1,
+     "t": 1794167688577,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: own side (reaches 1.3 px, transition starts 1.0); plateau (13% of step > 10%)",
+      "B at current half 1: own side (reaches 5.4 px, transition ends 4.5)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.745Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: own side (reaches 1.3 px, transition starts 1.0); plateau (13% of step > 10%)",
+         "B at current half 1: own side (reaches 5.4 px, transition ends 4.5)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/008",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/008",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 157
+   }
+  },
+  {
+   "id": "t=1794167698017",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 584,
+    "y": 160,
+    "r": 1
+   },
+   "B": {
+    "x": 577,
+    "y": 170,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:54:58.017Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 160,
+     "a_col": 584,
+     "b_row": 170,
+     "b_col": 577,
+     "half": 1,
+     "t": 1794167698017,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: plateau (31% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.748Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: plateau (31% of step > 10%)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/009",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/009",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 158
+   }
+  },
+  {
+   "id": "t=1794167728741",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 138,
+    "y": 534,
+    "r": 1
+   },
+   "B": {
+    "x": 151,
+    "y": 546,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:55:28.741Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 534,
+     "a_col": 138,
+     "b_row": 546,
+     "b_col": 151,
+     "half": 1,
+     "t": 1794167728741,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: plateau (16% of step > 10%)",
+      "B at current half 1: own side (reaches 16.3 px, transition ends 15.5); plateau (41% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.750Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: plateau (16% of step > 10%)",
+         "B at current half 1: own side (reaches 16.3 px, transition ends 15.5); plateau (41% of step > 10%)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/010",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/010",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 159
+   }
+  },
+  {
+   "id": "t=1794167737299",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 247,
+    "y": 482,
+    "r": 1
+   },
+   "B": {
+    "x": 255,
+    "y": 490,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T19:55:37.299Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 482,
+     "a_col": 247,
+     "b_row": 490,
+     "b_col": 255,
+     "half": 1,
+     "t": 1794167737299,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: plateau (12% of step > 10%)",
+      "B at current half 1: plateau (177% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:21.753Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: plateau (12% of step > 10%)",
+         "B at current half 1: plateau (177% of step > 10%)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.258Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/011",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/011",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 160
+   }
+  },
+  {
+   "id": "t=1794171736257",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 435,
+    "y": 471,
+    "r": 1
+   },
+   "B": {
+    "x": 482,
+    "y": 471,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T21:02:16.257Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 471,
+     "a_col": 435,
+     "b_row": 471,
+     "b_col": 482,
+     "half": 1,
+     "t": 1794171736257,
+     "patch_ok": false,
+     "patch_flags": [
+      "A at current half 1: plateau (13% of step > 10%)",
+      "B at current half 1: plateau (13% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:25.333Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "A at current half 1: plateau (13% of step > 10%)",
+         "B at current half 1: plateau (13% of step > 10%)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.260Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/012",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/012",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 857
+   }
+  },
+  {
+   "id": "t=1794171737505",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 362,
+    "y": 434,
+    "r": 4
+   },
+   "B": {
+    "x": 315,
+    "y": 420,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T21:02:17.505Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 434,
+     "a_col": 362,
+     "b_row": 420,
+     "b_col": 315,
+     "half": 1,
+     "t": 1794171737505,
+     "half_a": 4,
+     "half_b": 1,
+     "edits": [
+      {
+       "op": "autosize",
+       "at": "2026-11-09T00:25:25.337Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "half_a": null,
+        "half_b": null
+       },
+       "after": {
+        "half_a": 4,
+        "half_b": 1
+       },
+       "criteria": "spec+sides",
+       "stopped_by": {
+        "A": "reached max",
+        "B": "homogeneity"
+       }
+      },
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:25.337Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.260Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/013",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "patch_ok": true,
+     "patch_flags": [],
+     "redundancy_group": "taiwei_cui_080/m/013",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 858
+   }
+  },
+  {
+   "id": "t=1794171738347",
+   "image": "taiwei_cui_080",
+   "type": "m",
+   "A": {
+    "x": 395,
+    "y": 341,
+    "r": 1
+   },
+   "B": {
+    "x": 317,
+    "y": 309,
+    "r": 1
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T21:02:18.347Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "m",
+     "a_row": 341,
+     "a_col": 395,
+     "b_row": 309,
+     "b_col": 317,
+     "half": 1,
+     "t": 1794171738347,
+     "patch_ok": false,
+     "patch_flags": [
+      "B at current half 1: plateau (23% of step > 10%)"
+     ],
+     "edits": [
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:25.340Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": false,
+        "patch_flags": [
+         "B at current half 1: plateau (23% of step > 10%)"
+        ]
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.260Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/m/014",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "redundancy_group": "taiwei_cui_080/m/014",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 859
+   }
+  },
+  {
+   "id": "t=1794171739903",
+   "image": "taiwei_cui_080",
+   "type": "b",
+   "A": {
+    "x": 473,
+    "y": 262,
+    "r": 1
+   },
+   "B": {
+    "x": 529,
+    "y": 299,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-08T21:02:19.903Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "taiwei_cui_080",
+     "type": "b",
+     "a_row": 262,
+     "a_col": 473,
+     "b_row": 299,
+     "b_col": 529,
+     "half": 1,
+     "t": 1794171739903,
+     "edits": [
+      {
+       "op": "type",
+       "at": "2026-11-08T22:38:27.346Z",
+       "before": {
+        "type": "m"
+       },
+       "after": {
+        "type": "b"
+       }
+      },
+      {
+       "op": "autosize",
+       "at": "2026-11-09T00:25:25.344Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "half_a": null,
+        "half_b": null
+       },
+       "after": {
+        "half_a": 1,
+        "half_b": 4
+       },
+       "criteria": "spec+sides",
+       "stopped_by": {
+        "A": "homogeneity",
+        "B": "reached max"
+       }
+      },
+      {
+       "op": "patch_qc",
+       "at": "2026-11-09T00:25:25.344Z",
+       "tool": "optimize_patches.py",
+       "version": "1.1",
+       "before": {
+        "patch_ok": null,
+        "patch_flags": null
+       },
+       "after": {
+        "patch_ok": true,
+        "patch_flags": []
+       }
+      },
+      {
+       "op": "balance",
+       "at": "2026-11-09T00:25:43.260Z",
+       "tool": "balance_pairs.py",
+       "version": "1.0",
+       "before": {
+        "redundancy_group": null,
+        "weight": null,
+        "eval_subset": null
+       },
+       "after": {
+        "redundancy_group": "taiwei_cui_080/b/000",
+        "weight": 1,
+        "eval_subset": true
+       }
+      }
+     ],
+     "half_a": 1,
+     "half_b": 4,
+     "patch_ok": true,
+     "patch_flags": [],
+     "redundancy_group": "taiwei_cui_080/b/000",
+     "weight": 1,
+     "eval_subset": true
+    },
+    "v0_index": 860
+   }
+  },
+  {
+   "id": "t=1795403557287",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 442,
+    "y": 956,
+    "r": 4
+   },
+   "B": {
+    "x": 470,
+    "y": 968,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:12:37.287Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795403568453",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 188,
+    "y": 504,
+    "r": 4
+   },
+   "B": {
+    "x": 165,
+    "y": 490,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:12:48.453Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:12:50.431Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:12:50.431Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 159,
+       "y": 521,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 188,
+       "y": 504,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403590695",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 728,
+    "y": 829,
+    "r": 4
+   },
+   "B": {
+    "x": 738,
+    "y": 850,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:13:10.695Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:13:22.444Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:13:19.200Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 741,
+       "y": 851,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 738,
+       "y": 850,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:13:22.444Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 733,
+       "y": 822,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 728,
+       "y": 829,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403661000",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 500,
+    "y": 128,
+    "r": 3
+   },
+   "B": {
+    "x": 548,
+    "y": 137,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:14:21.000Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:14:25.350Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:14:22.880Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 464,
+       "y": 115,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 500,
+       "y": 128,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:14:25.350Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 500,
+       "y": 128,
+       "r": 4
+      },
+      "B": {
+       "x": 548,
+       "y": 137,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 500,
+       "y": 128,
+       "r": 3
+      },
+      "B": {
+       "x": 548,
+       "y": 137,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403669859",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 601,
+    "y": 572,
+    "r": 2
+   },
+   "B": {
+    "x": 585,
+    "y": 561,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:14:29.859Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:14:36.197Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:14:31.456Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 595,
+       "y": 585,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 601,
+       "y": 572,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:14:33.802Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 611,
+       "y": 557,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 585,
+       "y": 561,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:14:34.268Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 601,
+       "y": 577,
+       "r": 4
+      },
+      "B": {
+       "x": 585,
+       "y": 561,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 601,
+       "y": 572,
+       "r": 2
+      },
+      "B": {
+       "x": 585,
+       "y": 561,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:14:34.484Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 601,
+       "y": 577,
+       "r": 3
+      },
+      "B": {
+       "x": 585,
+       "y": 561,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 601,
+       "y": 572,
+       "r": 2
+      },
+      "B": {
+       "x": 585,
+       "y": 561,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:14:36.197Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 601,
+       "y": 577,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 601,
+       "y": 572,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403687751",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 301,
+    "y": 131,
+    "r": 2
+   },
+   "B": {
+    "x": 306,
+    "y": 121,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:14:47.751Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:14:59.361Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-23T03:14:49.456Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 291,
+       "y": 132,
+       "r": 4
+      },
+      "B": {
+       "x": 309,
+       "y": 125,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 301,
+       "y": 131,
+       "r": 2
+      },
+      "B": {
+       "x": 306,
+       "y": 121,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:14:49.600Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 291,
+       "y": 132,
+       "r": 3
+      },
+      "B": {
+       "x": 309,
+       "y": 125,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 301,
+       "y": 131,
+       "r": 2
+      },
+      "B": {
+       "x": 306,
+       "y": 121,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:14:49.775Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 291,
+       "y": 132,
+       "r": 2
+      },
+      "B": {
+       "x": 309,
+       "y": 125,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 301,
+       "y": 131,
+       "r": 2
+      },
+      "B": {
+       "x": 306,
+       "y": 121,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:14:51.927Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 291,
+       "y": 132,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 301,
+       "y": 131,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:14:52.966Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 309,
+       "y": 125,
+       "r": 1
+      }
+     },
+     "after": {
+      "B": {
+       "x": 306,
+       "y": 121,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:14:53.341Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 300,
+       "y": 132,
+       "r": 1
+      },
+      "B": {
+       "x": 307,
+       "y": 122,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 301,
+       "y": 131,
+       "r": 2
+      },
+      "B": {
+       "x": 306,
+       "y": 121,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:14:55.520Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 300,
+       "y": 132,
+       "r": 2
+      },
+      "B": {
+       "x": 307,
+       "y": 122,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 301,
+       "y": 131,
+       "r": 2
+      },
+      "B": {
+       "x": 306,
+       "y": 121,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:14:57.028Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 300,
+       "y": 132,
+       "r": 1
+      },
+      "B": {
+       "x": 307,
+       "y": 122,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 301,
+       "y": 131,
+       "r": 2
+      },
+      "B": {
+       "x": 306,
+       "y": 121,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:14:58.320Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 307,
+       "y": 122,
+       "r": 2
+      }
+     },
+     "after": {
+      "B": {
+       "x": 306,
+       "y": 121,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:14:59.361Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 300,
+       "y": 132,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 301,
+       "y": 131,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403708053",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 454,
+    "y": 784,
+    "r": 3
+   },
+   "B": {
+    "x": 435,
+    "y": 771,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:15:08.053Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:15:11.106Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:15:10.603Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 483,
+       "y": 807,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 454,
+       "y": 784,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:15:11.106Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 454,
+       "y": 784,
+       "r": 4
+      },
+      "B": {
+       "x": 435,
+       "y": 771,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 454,
+       "y": 784,
+       "r": 3
+      },
+      "B": {
+       "x": 435,
+       "y": 771,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403723223",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 552,
+    "y": 612,
+    "r": 4
+   },
+   "B": {
+    "x": 509,
+    "y": 602,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:15:23.223Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:15:27.768Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:15:24.858Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 553,
+       "y": 597,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 552,
+       "y": 612,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:15:26.041Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 504,
+       "y": 602,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 509,
+       "y": 602,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:15:27.768Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 550,
+       "y": 616,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 552,
+       "y": 612,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403741560",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 721,
+    "y": 113,
+    "r": 3
+   },
+   "B": {
+    "x": 732,
+    "y": 85,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:15:41.560Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:15:44.087Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:15:42.997Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 725,
+       "y": 113,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 721,
+       "y": 113,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:15:43.437Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 721,
+       "y": 113,
+       "r": 4
+      },
+      "B": {
+       "x": 732,
+       "y": 85,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 721,
+       "y": 113,
+       "r": 3
+      },
+      "B": {
+       "x": 732,
+       "y": 85,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:15:43.862Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 721,
+       "y": 113,
+       "r": 5
+      },
+      "B": {
+       "x": 732,
+       "y": 85,
+       "r": 5
+      }
+     },
+     "after": {
+      "A": {
+       "x": 721,
+       "y": 113,
+       "r": 3
+      },
+      "B": {
+       "x": 732,
+       "y": 85,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:15:44.087Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 721,
+       "y": 113,
+       "r": 4
+      },
+      "B": {
+       "x": 732,
+       "y": 85,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 721,
+       "y": 113,
+       "r": 3
+      },
+      "B": {
+       "x": 732,
+       "y": 85,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403753394",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 47,
+    "y": 244,
+    "r": 2
+   },
+   "B": {
+    "x": 22,
+    "y": 234,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:15:53.394Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:15:59.779Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:15:56.754Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 38,
+       "y": 230,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 47,
+       "y": 244,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:15:58.234Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 16,
+       "y": 222,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 22,
+       "y": 234,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:15:58.625Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 47,
+       "y": 244,
+       "r": 4
+      },
+      "B": {
+       "x": 22,
+       "y": 234,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 47,
+       "y": 244,
+       "r": 2
+      },
+      "B": {
+       "x": 22,
+       "y": 234,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:15:58.808Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 47,
+       "y": 244,
+       "r": 3
+      },
+      "B": {
+       "x": 22,
+       "y": 234,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 47,
+       "y": 244,
+       "r": 2
+      },
+      "B": {
+       "x": 22,
+       "y": 234,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:15:58.987Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 47,
+       "y": 244,
+       "r": 2
+      },
+      "B": {
+       "x": 22,
+       "y": 234,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 47,
+       "y": 244,
+       "r": 2
+      },
+      "B": {
+       "x": 22,
+       "y": 234,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:15:59.779Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 47,
+       "y": 244,
+       "r": 1
+      },
+      "B": {
+       "x": 22,
+       "y": 234,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 47,
+       "y": 244,
+       "r": 2
+      },
+      "B": {
+       "x": 22,
+       "y": 234,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403782019",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 254,
+    "y": 142,
+    "r": 3
+   },
+   "B": {
+    "x": 239,
+    "y": 155,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:16:22.019Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:16:24.506Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:16:23.864Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 255,
+       "y": 137,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 254,
+       "y": 142,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:16:24.506Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 254,
+       "y": 142,
+       "r": 4
+      },
+      "B": {
+       "x": 239,
+       "y": 155,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 254,
+       "y": 142,
+       "r": 3
+      },
+      "B": {
+       "x": 239,
+       "y": 155,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403794068",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 428,
+    "y": 650,
+    "r": 3
+   },
+   "B": {
+    "x": 424,
+    "y": 627,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": true,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:16:34.068Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:16:40.264Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:16:37.115Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 437,
+       "y": 637,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 428,
+       "y": 650,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:16:37.767Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 439,
+       "y": 645,
+       "r": 4
+      },
+      "B": {
+       "x": 424,
+       "y": 627,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 428,
+       "y": 650,
+       "r": 3
+      },
+      "B": {
+       "x": 424,
+       "y": 627,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:16:38.057Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 439,
+       "y": 645,
+       "r": 3
+      },
+      "B": {
+       "x": 424,
+       "y": 627,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 428,
+       "y": 650,
+       "r": 3
+      },
+      "B": {
+       "x": 424,
+       "y": 627,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:16:38.836Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 439,
+       "y": 645,
+       "r": 2
+      },
+      "B": {
+       "x": 424,
+       "y": 627,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 428,
+       "y": 650,
+       "r": 3
+      },
+      "B": {
+       "x": 424,
+       "y": 627,
+       "r": 3
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:16:40.264Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 439,
+       "y": 645,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 428,
+       "y": 650,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403830630",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 715,
+    "y": 279,
+    "r": 3
+   },
+   "B": {
+    "x": 755,
+    "y": 288,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": true,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:17:10.630Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:17:11.783Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-23T03:17:11.783Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 715,
+       "y": 279,
+       "r": 4
+      },
+      "B": {
+       "x": 755,
+       "y": 288,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 715,
+       "y": 279,
+       "r": 3
+      },
+      "B": {
+       "x": 755,
+       "y": 288,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403837403",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 151,
+    "y": 342,
+    "r": 2
+   },
+   "B": {
+    "x": 135,
+    "y": 337,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": true,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:17:17.403Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:17:31.258Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-23T03:17:21.561Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 147,
+       "y": 341,
+       "r": 4
+      },
+      "B": {
+       "x": 119,
+       "y": 334,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 151,
+       "y": 342,
+       "r": 2
+      },
+      "B": {
+       "x": 135,
+       "y": 337,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:17:21.826Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 147,
+       "y": 341,
+       "r": 3
+      },
+      "B": {
+       "x": 119,
+       "y": 334,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 151,
+       "y": 342,
+       "r": 2
+      },
+      "B": {
+       "x": 135,
+       "y": 337,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:17:23.027Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 119,
+       "y": 334,
+       "r": 2
+      }
+     },
+     "after": {
+      "B": {
+       "x": 135,
+       "y": 337,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:17:26.645Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 147,
+       "y": 341,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 151,
+       "y": 342,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:17:27.205Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 149,
+       "y": 341,
+       "r": 2
+      },
+      "B": {
+       "x": 135,
+       "y": 338,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 151,
+       "y": 342,
+       "r": 2
+      },
+      "B": {
+       "x": 135,
+       "y": 337,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:17:28.091Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 149,
+       "y": 341,
+       "r": 1
+      },
+      "B": {
+       "x": 135,
+       "y": 338,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 151,
+       "y": 342,
+       "r": 2
+      },
+      "B": {
+       "x": 135,
+       "y": 337,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:17:28.893Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 149,
+       "y": 341,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 151,
+       "y": 342,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:17:31.258Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 135,
+       "y": 338,
+       "r": 2
+      }
+     },
+     "after": {
+      "B": {
+       "x": 135,
+       "y": 337,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403856632",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 327,
+    "y": 598,
+    "r": 4
+   },
+   "B": {
+    "x": 288,
+    "y": 577,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:17:36.632Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:17:50.297Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:17:41.798Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 428,
+       "y": 751,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 327,
+       "y": 598,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:17:48.486Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 324,
+       "y": 586,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 288,
+       "y": 577,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:17:50.297Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 367,
+       "y": 597,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 327,
+       "y": 598,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403875296",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 416,
+    "y": 334,
+    "r": 4
+   },
+   "B": {
+    "x": 430,
+    "y": 271,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:17:55.296Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:18:04.590Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:17:58.122Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 226,
+       "y": 719,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 430,
+       "y": 271,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:18:00.029Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 198,
+       "y": 756,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 416,
+       "y": 334,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:18:04.590Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 406,
+       "y": 385,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 416,
+       "y": 334,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403891589",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 664,
+    "y": 204,
+    "r": 2
+   },
+   "B": {
+    "x": 630,
+    "y": 211,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:18:11.589Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:18:14.305Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:18:13.769Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 673,
+       "y": 209,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 664,
+       "y": 204,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:18:14.039Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 664,
+       "y": 204,
+       "r": 4
+      },
+      "B": {
+       "x": 630,
+       "y": 211,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 664,
+       "y": 204,
+       "r": 2
+      },
+      "B": {
+       "x": 630,
+       "y": 211,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:18:14.305Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 664,
+       "y": 204,
+       "r": 3
+      },
+      "B": {
+       "x": 630,
+       "y": 211,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 664,
+       "y": 204,
+       "r": 2
+      },
+      "B": {
+       "x": 630,
+       "y": 211,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403901941",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 442,
+    "y": 408,
+    "r": 4
+   },
+   "B": {
+    "x": 468,
+    "y": 360,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:18:21.941Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:18:24.184Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:18:24.184Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 409,
+       "y": 359,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 442,
+       "y": 408,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403906843",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 672,
+    "y": 303,
+    "r": 4
+   },
+   "B": {
+    "x": 639,
+    "y": 281,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:18:26.843Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795403932215",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 566,
+    "y": 224,
+    "r": 2
+   },
+   "B": {
+    "x": 539,
+    "y": 216,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:18:52.215Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:19:06.688Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:18:57.304Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 591,
+       "y": 242,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 539,
+       "y": 216,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:19:01.148Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 617,
+       "y": 242,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 566,
+       "y": 224,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:19:03.386Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 528,
+       "y": 235,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 539,
+       "y": 216,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:19:03.912Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 566,
+       "y": 224,
+       "r": 4
+      },
+      "B": {
+       "x": 533,
+       "y": 214,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 566,
+       "y": 224,
+       "r": 2
+      },
+      "B": {
+       "x": 539,
+       "y": 216,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:19:04.103Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 566,
+       "y": 224,
+       "r": 3
+      },
+      "B": {
+       "x": 533,
+       "y": 214,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 566,
+       "y": 224,
+       "r": 2
+      },
+      "B": {
+       "x": 539,
+       "y": 216,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:19:04.279Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 566,
+       "y": 224,
+       "r": 2
+      },
+      "B": {
+       "x": 533,
+       "y": 214,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 566,
+       "y": 224,
+       "r": 2
+      },
+      "B": {
+       "x": 539,
+       "y": 216,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:19:04.785Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 566,
+       "y": 224,
+       "r": 1
+      },
+      "B": {
+       "x": 533,
+       "y": 214,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 566,
+       "y": 224,
+       "r": 2
+      },
+      "B": {
+       "x": 539,
+       "y": 216,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:19:06.688Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 533,
+       "y": 214,
+       "r": 2
+      }
+     },
+     "after": {
+      "B": {
+       "x": 539,
+       "y": 216,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403959016",
+   "image": "taiwei_cui_080",
+   "type": "d",
+   "A": {
+    "x": 114,
+    "y": 524,
+    "r": 4
+   },
+   "B": {
+    "x": 270,
+    "y": 338,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:19:19.016Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:19:24.295Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:19:24.295Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 119,
+       "y": 493,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 114,
+       "y": 524,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403968556",
+   "image": "taiwei_cui_080",
+   "type": "d",
+   "A": {
+    "x": 321,
+    "y": 291,
+    "r": 3
+   },
+   "B": {
+    "x": 193,
+    "y": 348,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:19:28.556Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:19:30.320Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-23T03:19:30.320Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 321,
+       "y": 291,
+       "r": 4
+      },
+      "B": {
+       "x": 193,
+       "y": 348,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 321,
+       "y": 291,
+       "r": 3
+      },
+      "B": {
+       "x": 193,
+       "y": 348,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403975328",
+   "image": "taiwei_cui_080",
+   "type": "d",
+   "A": {
+    "x": 547,
+    "y": 239,
+    "r": 2
+   },
+   "B": {
+    "x": 319,
+    "y": 212,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:19:35.328Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:19:39.328Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-23T03:19:38.393Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 547,
+       "y": 239,
+       "r": 4
+      },
+      "B": {
+       "x": 319,
+       "y": 212,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 547,
+       "y": 239,
+       "r": 2
+      },
+      "B": {
+       "x": 319,
+       "y": 212,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:19:39.328Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 547,
+       "y": 239,
+       "r": 3
+      },
+      "B": {
+       "x": 319,
+       "y": 212,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 547,
+       "y": 239,
+       "r": 2
+      },
+      "B": {
+       "x": 319,
+       "y": 212,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795403985654",
+   "image": "taiwei_cui_080",
+   "type": "d",
+   "A": {
+    "x": 585,
+    "y": 234,
+    "r": 4
+   },
+   "B": {
+    "x": 181,
+    "y": 120,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:19:45.654Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795403993692",
+   "image": "taiwei_cui_080",
+   "type": "d",
+   "A": {
+    "x": 745,
+    "y": 797,
+    "r": 4
+   },
+   "B": {
+    "x": 573,
+    "y": 502,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:19:53.692Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795404022113",
+   "image": "taiwei_cui_080",
+   "type": "d",
+   "A": {
+    "x": 495,
+    "y": 249,
+    "r": 4
+   },
+   "B": {
+    "x": 373,
+    "y": 396,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:20:22.113Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795404030215",
+   "image": "taiwei_cui_080",
+   "type": "d",
+   "A": {
+    "x": 417,
+    "y": 544,
+    "r": 4
+   },
+   "B": {
+    "x": 341,
+    "y": 179,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:20:30.215Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795404042607",
+   "image": "taiwei_cui_080",
+   "type": "d",
+   "A": {
+    "x": 163,
+    "y": 222,
+    "r": 4
+   },
+   "B": {
+    "x": 129,
+    "y": 382,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:20:42.607Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:21:02.233Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:20:57.778Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 172,
+       "y": 218,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 163,
+       "y": 222,
+       "r": 4
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:21:02.233Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 159,
+       "y": 225,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 163,
+       "y": 222,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795404051323",
+   "image": "taiwei_cui_080",
+   "type": "d",
+   "A": {
+    "x": 21,
+    "y": 590,
+    "r": 2
+   },
+   "B": {
+    "x": 80,
+    "y": 216,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:20:51.323Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:21:08.951Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:21:05.705Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 83,
+       "y": 216,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 80,
+       "y": 216,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:21:06.264Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 21,
+       "y": 590,
+       "r": 4
+      },
+      "B": {
+       "x": 81,
+       "y": 217,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 21,
+       "y": 590,
+       "r": 2
+      },
+      "B": {
+       "x": 80,
+       "y": 216,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:21:06.459Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 21,
+       "y": 590,
+       "r": 3
+      },
+      "B": {
+       "x": 81,
+       "y": 217,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 21,
+       "y": 590,
+       "r": 2
+      },
+      "B": {
+       "x": 80,
+       "y": 216,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:21:06.695Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 21,
+       "y": 590,
+       "r": 2
+      },
+      "B": {
+       "x": 81,
+       "y": 217,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 21,
+       "y": 590,
+       "r": 2
+      },
+      "B": {
+       "x": 80,
+       "y": 216,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:21:07.276Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 21,
+       "y": 590,
+       "r": 1
+      },
+      "B": {
+       "x": 81,
+       "y": 217,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 21,
+       "y": 590,
+       "r": 2
+      },
+      "B": {
+       "x": 80,
+       "y": 216,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:21:08.951Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 81,
+       "y": 217,
+       "r": 2
+      }
+     },
+     "after": {
+      "B": {
+       "x": 80,
+       "y": 216,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795404077899",
+   "image": "taiwei_cui_080",
+   "type": "d",
+   "A": {
+    "x": 666,
+    "y": 252,
+    "r": 3
+   },
+   "B": {
+    "x": 96,
+    "y": 96,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:21:17.899Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:21:20.112Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-23T03:21:20.112Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 666,
+       "y": 252,
+       "r": 4
+      },
+      "B": {
+       "x": 96,
+       "y": 96,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 666,
+       "y": 252,
+       "r": 3
+      },
+      "B": {
+       "x": 96,
+       "y": 96,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795404089405",
+   "image": "taiwei_cui_080",
+   "type": "d",
+   "A": {
+    "x": 688,
+    "y": 166,
+    "r": 4
+   },
+   "B": {
+    "x": 520,
+    "y": 132,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:21:29.405Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:21:33.735Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-23T03:21:33.735Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 572,
+       "y": 142,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 520,
+       "y": 132,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795404127716",
+   "image": "taiwei_cui_080",
+   "type": "d",
+   "A": {
+    "x": 291,
+    "y": 543,
+    "r": 4
+   },
+   "B": {
+    "x": 464,
+    "y": 636,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:22:07.716Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795404142346",
+   "image": "taiwei_cui_080",
+   "type": "s",
+   "A": {
+    "x": 759,
+    "y": 73,
+    "r": 2
+   },
+   "B": {
+    "x": 738,
+    "y": 69,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-23T03:22:22.346Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-23T03:22:24.255Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-23T03:22:23.955Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 759,
+       "y": 73,
+       "r": 4
+      },
+      "B": {
+       "x": 738,
+       "y": 69,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 759,
+       "y": 73,
+       "r": 2
+      },
+      "B": {
+       "x": 738,
+       "y": 69,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-23T03:22:24.255Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 759,
+       "y": 73,
+       "r": 3
+      },
+      "B": {
+       "x": 738,
+       "y": 69,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 759,
+       "y": 73,
+       "r": 2
+      },
+      "B": {
+       "x": 738,
+       "y": 69,
+       "r": 2
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "s_seed_log": [
+  {
+   "index": 0,
+   "seed": "20261118:taiwei_cui_080:0",
+   "x": 442,
+   "y": 956,
+   "proposed_at": "2026-11-23T03:12:33.194Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-23T03:12:37.887Z",
+   "resolved_by": "yueren",
+   "final_x": 442,
+   "final_y": 956,
+   "pair_id": "t=1795403557287"
+  },
+  {
+   "index": 1,
+   "seed": "20261118:taiwei_cui_080:1",
+   "x": 158,
+   "y": 512,
+   "proposed_at": "2026-11-23T03:12:43.038Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:12:49.346Z",
+   "resolved_by": "yueren",
+   "final_x": 159,
+   "final_y": 521,
+   "pair_id": "t=1795403568453"
+  },
+  {
+   "index": 2,
+   "seed": "20261118:taiwei_cui_080:2",
+   "x": 212,
+   "y": 37,
+   "proposed_at": "2026-11-23T03:12:52.148Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:12:56.324Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 3,
+   "seed": "20261118:taiwei_cui_080:3",
+   "x": 726,
+   "y": 818,
+   "proposed_at": "2026-11-23T03:13:05.511Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:13:11.521Z",
+   "resolved_by": "yueren",
+   "final_x": 733,
+   "final_y": 822,
+   "pair_id": "t=1795403590695"
+  },
+  {
+   "index": 4,
+   "seed": "20261118:taiwei_cui_080:4",
+   "x": 233,
+   "y": 541,
+   "proposed_at": "2026-11-23T03:13:25.198Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:13:32.656Z",
+   "resolved_by": "yueren",
+   "final_x": 232,
+   "final_y": 540,
+   "pair_id": "t=1795403611702"
+  },
+  {
+   "index": 5,
+   "seed": "20261118:taiwei_cui_080:5",
+   "x": 579,
+   "y": 792,
+   "proposed_at": "2026-11-23T03:13:36.713Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:13:48.163Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 6,
+   "seed": "20261118:taiwei_cui_080:6",
+   "x": 327,
+   "y": 1009,
+   "proposed_at": "2026-11-23T03:13:48.388Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:13:52.771Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 7,
+   "seed": "20261118:taiwei_cui_080:7",
+   "x": 357,
+   "y": 818,
+   "proposed_at": "2026-11-23T03:13:58.349Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:14:07.549Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 8,
+   "seed": "20261118:taiwei_cui_080:8",
+   "x": 141,
+   "y": 671,
+   "proposed_at": "2026-11-23T03:14:09.760Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:14:15.779Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 9,
+   "seed": "20261118:taiwei_cui_080:9",
+   "x": 455,
+   "y": 111,
+   "proposed_at": "2026-11-23T03:14:16.203Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:14:21.636Z",
+   "resolved_by": "yueren",
+   "final_x": 464,
+   "final_y": 115,
+   "pair_id": "t=1795403661000"
+  },
+  {
+   "index": 10,
+   "seed": "20261118:taiwei_cui_080:10",
+   "x": 593,
+   "y": 594,
+   "proposed_at": "2026-11-23T03:14:26.772Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:14:30.655Z",
+   "resolved_by": "yueren",
+   "final_x": 595,
+   "final_y": 585,
+   "pair_id": "t=1795403669859"
+  },
+  {
+   "index": 11,
+   "seed": "20261118:taiwei_cui_080:11",
+   "x": 282,
+   "y": 136,
+   "proposed_at": "2026-11-23T03:14:41.071Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:14:48.452Z",
+   "resolved_by": "yueren",
+   "final_x": 291,
+   "final_y": 132,
+   "pair_id": "t=1795403687751"
+  },
+  {
+   "index": 12,
+   "seed": "20261118:taiwei_cui_080:12",
+   "x": 483,
+   "y": 807,
+   "proposed_at": "2026-11-23T03:15:01.538Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-23T03:15:08.880Z",
+   "resolved_by": "yueren",
+   "final_x": 483,
+   "final_y": 807,
+   "pair_id": "t=1795403708053"
+  },
+  {
+   "index": 13,
+   "seed": "20261118:taiwei_cui_080:13",
+   "x": 615,
+   "y": 720,
+   "proposed_at": "2026-11-23T03:15:12.627Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:15:17.193Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 14,
+   "seed": "20261118:taiwei_cui_080:14",
+   "x": 561,
+   "y": 591,
+   "proposed_at": "2026-11-23T03:15:18.479Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:15:23.927Z",
+   "resolved_by": "yueren",
+   "final_x": 553,
+   "final_y": 597,
+   "pair_id": "t=1795403723223"
+  },
+  {
+   "index": 15,
+   "seed": "20261118:taiwei_cui_080:15",
+   "x": 583,
+   "y": 852,
+   "proposed_at": "2026-11-23T03:15:28.179Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:15:32.769Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 16,
+   "seed": "20261118:taiwei_cui_080:16",
+   "x": 713,
+   "y": 825,
+   "proposed_at": "2026-11-23T03:15:33.580Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:15:36.930Z",
+   "resolved_by": "yueren",
+   "reason": "repeat"
+  },
+  {
+   "index": 17,
+   "seed": "20261118:taiwei_cui_080:17",
+   "x": 734,
+   "y": 115,
+   "proposed_at": "2026-11-23T03:15:37.978Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:15:42.364Z",
+   "resolved_by": "yueren",
+   "final_x": 725,
+   "final_y": 113,
+   "pair_id": "t=1795403741560"
+  },
+  {
+   "index": 18,
+   "seed": "20261118:taiwei_cui_080:18",
+   "x": 375,
+   "y": 31,
+   "proposed_at": "2026-11-23T03:15:45.374Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:15:49.284Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 19,
+   "seed": "20261118:taiwei_cui_080:19",
+   "x": 38,
+   "y": 230,
+   "proposed_at": "2026-11-23T03:15:49.451Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-23T03:15:54.056Z",
+   "resolved_by": "yueren",
+   "final_x": 38,
+   "final_y": 230,
+   "pair_id": "t=1795403753394"
+  },
+  {
+   "index": 20,
+   "seed": "20261118:taiwei_cui_080:20",
+   "x": 378,
+   "y": 1000,
+   "proposed_at": "2026-11-23T03:16:04.824Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:16:09.001Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 21,
+   "seed": "20261118:taiwei_cui_080:21",
+   "x": 259,
+   "y": 128,
+   "proposed_at": "2026-11-23T03:16:18.859Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:16:22.819Z",
+   "resolved_by": "yueren",
+   "final_x": 255,
+   "final_y": 137,
+   "pair_id": "t=1795403782019"
+  },
+  {
+   "index": 22,
+   "seed": "20261118:taiwei_cui_080:22",
+   "x": 436,
+   "y": 628,
+   "proposed_at": "2026-11-23T03:16:25.313Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:16:35.246Z",
+   "resolved_by": "yueren",
+   "final_x": 437,
+   "final_y": 637,
+   "pair_id": "t=1795403794068"
+  },
+  {
+   "index": 23,
+   "seed": "20261118:taiwei_cui_080:23",
+   "x": 268,
+   "y": 298,
+   "proposed_at": "2026-11-23T03:16:45.283Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:16:54.593Z",
+   "resolved_by": "yueren",
+   "reason": "small"
+  },
+  {
+   "index": 24,
+   "seed": "20261118:taiwei_cui_080:24",
+   "x": 565,
+   "y": 943,
+   "proposed_at": "2026-11-23T03:17:02.058Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:17:06.489Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 25,
+   "seed": "20261118:taiwei_cui_080:25",
+   "x": 721,
+   "y": 279,
+   "proposed_at": "2026-11-23T03:17:06.863Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:17:11.186Z",
+   "resolved_by": "yueren",
+   "final_x": 715,
+   "final_y": 279,
+   "pair_id": "t=1795403830630"
+  },
+  {
+   "index": 26,
+   "seed": "20261118:taiwei_cui_080:26",
+   "x": 147,
+   "y": 342,
+   "proposed_at": "2026-11-23T03:17:14.049Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:17:17.965Z",
+   "resolved_by": "yueren",
+   "final_x": 147,
+   "final_y": 341,
+   "pair_id": "t=1795403837403"
+  },
+  {
+   "index": 27,
+   "seed": "20261118:taiwei_cui_080:27",
+   "x": 422,
+   "y": 754,
+   "proposed_at": "2026-11-23T03:17:31.983Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:17:37.487Z",
+   "resolved_by": "yueren",
+   "final_x": 428,
+   "final_y": 751,
+   "pair_id": "t=1795403856632"
+  },
+  {
+   "index": 28,
+   "seed": "20261118:taiwei_cui_080:28",
+   "x": 198,
+   "y": 756,
+   "proposed_at": "2026-11-23T03:17:53.412Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-23T03:17:55.941Z",
+   "resolved_by": "yueren",
+   "final_x": 198,
+   "final_y": 756,
+   "pair_id": "t=1795403875296"
+  },
+  {
+   "index": 29,
+   "seed": "20261118:taiwei_cui_080:29",
+   "x": 682,
+   "y": 211,
+   "proposed_at": "2026-11-23T03:18:06.250Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:18:12.489Z",
+   "resolved_by": "yueren",
+   "final_x": 673,
+   "final_y": 209,
+   "pair_id": "t=1795403891589"
+  },
+  {
+   "index": 30,
+   "seed": "20261118:taiwei_cui_080:30",
+   "x": 409,
+   "y": 359,
+   "proposed_at": "2026-11-23T03:18:15.824Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-23T03:18:22.777Z",
+   "resolved_by": "yueren",
+   "final_x": 409,
+   "final_y": 359,
+   "pair_id": "t=1795403901941"
+  },
+  {
+   "index": 31,
+   "seed": "20261118:taiwei_cui_080:31",
+   "x": 678,
+   "y": 302,
+   "proposed_at": "2026-11-23T03:18:24.969Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:18:27.468Z",
+   "resolved_by": "yueren",
+   "final_x": 672,
+   "final_y": 303,
+   "pair_id": "t=1795403906843"
+  },
+  {
+   "index": 32,
+   "seed": "20261118:taiwei_cui_080:32",
+   "x": 260,
+   "y": 790,
+   "proposed_at": "2026-11-23T03:18:28.435Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-23T03:18:32.993Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 33,
+   "seed": "20261118:taiwei_cui_080:33",
+   "x": 567,
+   "y": 94,
+   "proposed_at": "2026-11-23T03:18:35.204Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-23T03:18:40.738Z",
+   "resolved_by": "yueren",
+   "final_x": 567,
+   "final_y": 94,
+   "pair_id": "t=1795403919581"
+  },
+  {
+   "index": 34,
+   "seed": "20261118:taiwei_cui_080:34",
+   "x": 626,
+   "y": 243,
+   "proposed_at": "2026-11-23T03:18:47.798Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:18:52.752Z",
+   "resolved_by": "yueren",
+   "final_x": 617,
+   "final_y": 242,
+   "pair_id": "t=1795403932215"
+  },
+  {
+   "index": 35,
+   "seed": "20261118:taiwei_cui_080:35",
+   "x": 751,
+   "y": 71,
+   "proposed_at": "2026-11-23T03:22:14.143Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-23T03:22:23.316Z",
+   "resolved_by": "yueren",
+   "final_x": 759,
+   "final_y": 73,
+   "pair_id": "t=1795404142346"
+  }
+ ],
+ "legacy": {
+  "source_set": "dev_v2",
+  "source_file": "illumination_edge/pairs_2026-11-09T05-33-47.json",
+  "source_sha256": "6b71702d7ce46dff7a3cb3f48160a68a97279505f6bff85d5b4ad5954e28a952",
+  "migrated_by": "metrics/migrate_v0.py 1.0",
+  "deleted": []
+ },
+ "deleted_pairs": [
+  {
+   "id": "t=1795403611702",
+   "deleted_at": "2026-11-23T03:13:35.685Z",
+   "deleted_by": "yueren",
+   "pair": {
+    "id": "t=1795403611702",
+    "image": "taiwei_cui_080",
+    "type": "s",
+    "A": {
+     "x": 226,
+     "y": 541,
+     "r": 4
+    },
+    "B": {
+     "x": 228,
+     "y": 533,
+     "r": 4
+    },
+    "confidence": "sure",
+    "used_in_loss": false,
+    "overlay_seen": false,
+    "annotator": "yueren",
+    "created": "2026-11-23T03:13:31.702Z",
+    "note": "",
+    "schema_version": "1.2",
+    "lighting": "shadow",
+    "pool": "random",
+    "last_edited_by": "yueren",
+    "edited": "2026-11-23T03:13:34.121Z",
+    "history": [
+     {
+      "op": "drag",
+      "at": "2026-11-23T03:13:34.121Z",
+      "by": "yueren",
+      "before": {
+       "A": {
+        "x": 232,
+        "y": 540,
+        "r": 4
+       }
+      },
+      "after": {
+       "A": {
+        "x": 226,
+        "y": 541,
+        "r": 4
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "t=1795403919581",
+   "deleted_at": "2026-11-23T03:18:46.666Z",
+   "deleted_by": "yueren",
+   "pair": {
+    "id": "t=1795403919581",
+    "image": "taiwei_cui_080",
+    "type": "s",
+    "A": {
+     "x": 567,
+     "y": 94,
+     "r": 4
+    },
+    "B": {
+     "x": 578,
+     "y": 115,
+     "r": 4
+    },
+    "confidence": "sure",
+    "used_in_loss": false,
+    "overlay_seen": false,
+    "annotator": "yueren",
+    "created": "2026-11-23T03:18:39.581Z",
+    "note": "",
+    "schema_version": "1.2",
+    "lighting": "lit",
+    "pool": "random"
+   }
+  }
+ ]
+}

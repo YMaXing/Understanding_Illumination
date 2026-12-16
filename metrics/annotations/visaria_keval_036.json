@@ -1,0 +1,6588 @@
+{
+ "schema_version": "1.2",
+ "image": "visaria_keval_036",
+ "set": "glossy_dev",
+ "split": "val",
+ "seen_in_training": "unknown",
+ "width": 768,
+ "height": 1365,
+ "image_sha256": "dd81564c494b97ad2673e15ba856d7074096b46627a2f049caef6780e559d4af",
+ "image_pixel_sha256": "16f0d70f067a205a5528c095caecc3f8539521674dcb465763ce614b39661d3e",
+ "assigned_to": "yueren",
+ "pairs": [
+  {
+   "id": "t=1794692643544",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 272,
+    "y": 1094,
+    "r": 7
+   },
+   "B": {
+    "x": 226,
+    "y": 1053,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:44:03.544Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1094,
+     "a_col": 272,
+     "b_row": 1053,
+     "b_col": 226,
+     "half": 7,
+     "t": 1794692643544
+    },
+    "v0_index": 1343
+   }
+  },
+  {
+   "id": "t=1794692644837",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 212,
+    "y": 1142,
+    "r": 7
+   },
+   "B": {
+    "x": 181,
+    "y": 1098,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:44:04.837Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1142,
+     "a_col": 212,
+     "b_row": 1098,
+     "b_col": 181,
+     "half": 7,
+     "t": 1794692644837
+    },
+    "v0_index": 1344
+   }
+  },
+  {
+   "id": "t=1794692645855",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 159,
+    "y": 1190,
+    "r": 7
+   },
+   "B": {
+    "x": 118,
+    "y": 1142,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:44:05.855Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1190,
+     "a_col": 159,
+     "b_row": 1142,
+     "b_col": 118,
+     "half": 7,
+     "t": 1794692645855
+    },
+    "v0_index": 1345
+   }
+  },
+  {
+   "id": "t=1794692649490",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 101,
+    "y": 1240,
+    "r": 7
+   },
+   "B": {
+    "x": 67,
+    "y": 1187,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:44:09.490Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1240,
+     "a_col": 101,
+     "b_row": 1187,
+     "b_col": 67,
+     "half": 7,
+     "t": 1794692649490
+    },
+    "v0_index": 1346
+   }
+  },
+  {
+   "id": "t=1794692652195",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 55,
+    "y": 1270,
+    "r": 7
+   },
+   "B": {
+    "x": 21,
+    "y": 1232,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:44:12.195Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1270,
+     "a_col": 55,
+     "b_row": 1232,
+     "b_col": 21,
+     "half": 7,
+     "t": 1794692652195
+    },
+    "v0_index": 1347
+   }
+  },
+  {
+   "id": "t=1794692674668",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 333,
+    "y": 1112,
+    "r": 7
+   },
+   "B": {
+    "x": 366,
+    "y": 1076,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:44:34.668Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1112,
+     "a_col": 333,
+     "b_row": 1076,
+     "b_col": 366,
+     "half": 7,
+     "t": 1794692674668
+    },
+    "v0_index": 1348
+   }
+  },
+  {
+   "id": "t=1794692677085",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 378,
+    "y": 1154,
+    "r": 7
+   },
+   "B": {
+    "x": 415,
+    "y": 1111,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:44:37.085Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1154,
+     "a_col": 378,
+     "b_row": 1111,
+     "b_col": 415,
+     "half": 7,
+     "t": 1794692677085
+    },
+    "v0_index": 1349
+   }
+  },
+  {
+   "id": "t=1794692678930",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 412,
+    "y": 1181,
+    "r": 7
+   },
+   "B": {
+    "x": 452,
+    "y": 1139,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:44:38.930Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1181,
+     "a_col": 412,
+     "b_row": 1139,
+     "b_col": 452,
+     "half": 7,
+     "t": 1794692678930
+    },
+    "v0_index": 1350
+   }
+  },
+  {
+   "id": "t=1794692681990",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 451,
+    "y": 1212,
+    "r": 7
+   },
+   "B": {
+    "x": 487,
+    "y": 1174,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:44:41.990Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1212,
+     "a_col": 451,
+     "b_row": 1174,
+     "b_col": 487,
+     "half": 7,
+     "t": 1794692681990,
+     "edits": [
+      {
+       "op": "type",
+       "at": "2026-11-15T07:08:30.069Z",
+       "before": {
+        "type": "b"
+       },
+       "after": {
+        "type": "m"
+       }
+      }
+     ]
+    },
+    "v0_index": 1351
+   }
+  },
+  {
+   "id": "t=1794692684812",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 249,
+    "y": 1029,
+    "r": 7
+   },
+   "B": {
+    "x": 284,
+    "y": 1002,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:44:44.812Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1029,
+     "a_col": 249,
+     "b_row": 1002,
+     "b_col": 284,
+     "half": 7,
+     "t": 1794692684812
+    },
+    "v0_index": 1352
+   }
+  },
+  {
+   "id": "t=1794692694621",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 731,
+    "y": 1198,
+    "r": 10
+   },
+   "B": {
+    "x": 749,
+    "y": 1139,
+    "r": 10
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:44:54.621Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 1198,
+     "a_col": 731,
+     "b_row": 1139,
+     "b_col": 749,
+     "half": 10,
+     "t": 1794692694621,
+     "major": true
+    },
+    "v0_index": 1353,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.821605,
+     "b_B": 6.31839,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794692698344",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 656,
+    "y": 1167,
+    "r": 10
+   },
+   "B": {
+    "x": 699,
+    "y": 1091,
+    "r": 10
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:44:58.344Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 1167,
+     "a_col": 656,
+     "b_row": 1091,
+     "b_col": 699,
+     "half": 10,
+     "t": 1794692698344,
+     "major": true
+    },
+    "v0_index": 1354,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.021017,
+     "b_B": 6.448192,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794692701209",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 587,
+    "y": 1102,
+    "r": 10
+   },
+   "B": {
+    "x": 616,
+    "y": 1054,
+    "r": 10
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:45:01.209Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 1102,
+     "a_col": 587,
+     "b_row": 1054,
+     "b_col": 616,
+     "half": 10,
+     "t": 1794692701209,
+     "major": true
+    },
+    "v0_index": 1355,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.040084,
+     "b_B": 6.653767,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794692704527",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 536,
+    "y": 1068,
+    "r": 10
+   },
+   "B": {
+    "x": 580,
+    "y": 1022,
+    "r": 10
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:45:04.527Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 1068,
+     "a_col": 536,
+     "b_row": 1022,
+     "b_col": 580,
+     "half": 10,
+     "t": 1794692704527,
+     "major": true
+    },
+    "v0_index": 1356,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.185149,
+     "b_B": 6.806481,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794692707486",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 418,
+    "y": 996,
+    "r": 10
+   },
+   "B": {
+    "x": 466,
+    "y": 951,
+    "r": 10
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:45:07.486Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 996,
+     "a_col": 418,
+     "b_row": 951,
+     "b_col": 466,
+     "half": 10,
+     "t": 1794692707486,
+     "major": true
+    },
+    "v0_index": 1357,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.408148,
+     "b_B": 7.126718,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794692713849",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 372,
+    "y": 971,
+    "r": 10
+   },
+   "B": {
+    "x": 413,
+    "y": 930,
+    "r": 10
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:45:13.849Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 971,
+     "a_col": 372,
+     "b_row": 930,
+     "b_col": 413,
+     "half": 10,
+     "t": 1794692713849,
+     "major": true
+    },
+    "v0_index": 1358,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.550407,
+     "b_B": 7.404194,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794692717619",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 328,
+    "y": 948,
+    "r": 10
+   },
+   "B": {
+    "x": 377,
+    "y": 906,
+    "r": 10
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:45:17.619Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 948,
+     "a_col": 328,
+     "b_row": 906,
+     "b_col": 377,
+     "half": 10,
+     "t": 1794692717619,
+     "major": true
+    },
+    "v0_index": 1359,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.560101,
+     "b_B": 7.525677,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794692723963",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 520,
+    "y": 998,
+    "r": 2
+   },
+   "B": {
+    "x": 510,
+    "y": 1009,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:45:23.963Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 998,
+     "a_col": 520,
+     "b_row": 1009,
+     "b_col": 510,
+     "half": 2,
+     "t": 1794692723963,
+     "edits": [
+      {
+       "op": "type",
+       "at": "2026-11-14T21:45:30.807Z",
+       "before": {
+        "type": "m"
+       },
+       "after": {
+        "type": "b"
+       }
+      },
+      {
+       "op": "major",
+       "at": "2026-11-14T21:45:31.895Z",
+       "before": {
+        "major": null
+       },
+       "after": {
+        "major": true
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:05:01.577Z",
+       "before": {
+        "half": 10
+       },
+       "after": {
+        "half": 9
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:05:01.778Z",
+       "before": {
+        "half": 9
+       },
+       "after": {
+        "half": 8
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:05:01.965Z",
+       "before": {
+        "half": 8
+       },
+       "after": {
+        "half": 7
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:05:02.132Z",
+       "before": {
+        "half": 7
+       },
+       "after": {
+        "half": 6
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:05:02.312Z",
+       "before": {
+        "half": 6
+       },
+       "after": {
+        "half": 5
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:05:02.492Z",
+       "before": {
+        "half": 5
+       },
+       "after": {
+        "half": 4
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:05:02.742Z",
+       "before": {
+        "half": 4
+       },
+       "after": {
+        "half": 3
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:05:03.300Z",
+       "before": {
+        "half": 3
+       },
+       "after": {
+        "half": 2
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:05:07.701Z",
+       "before": {
+        "b_row": 999,
+        "b_col": 515
+       },
+       "after": {
+        "b_row": 998,
+        "b_col": 520
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:05:09.254Z",
+       "before": {
+        "a_row": 1035,
+        "a_col": 482
+       },
+       "after": {
+        "a_row": 1010,
+        "a_col": 510
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:05:12.017Z",
+       "before": {
+        "a_row": 1010
+       },
+       "after": {
+        "a_row": 1009
+       }
+      },
+      {
+       "op": "type",
+       "at": "2026-11-15T07:05:12.685Z",
+       "before": {
+        "type": "b"
+       },
+       "after": {
+        "type": "m"
+       }
+      },
+      {
+       "op": "swap",
+       "at": "2026-11-15T07:05:16.375Z",
+       "before": {
+        "a_row": 1009,
+        "a_col": 510,
+        "b_row": 998,
+        "b_col": 520
+       },
+       "after": {
+        "a_row": 998,
+        "a_col": 520,
+        "b_row": 1009,
+        "b_col": 510
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T07:05:18.253Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "major",
+       "at": "2026-11-15T07:05:23.080Z",
+       "before": {
+        "major": true
+       },
+       "after": {
+        "major": null
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 1360
+   }
+  },
+  {
+   "id": "t=1794692741683",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 312,
+    "y": 918,
+    "r": 7
+   },
+   "B": {
+    "x": 343,
+    "y": 897,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:45:41.683Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 918,
+     "a_col": 312,
+     "b_row": 897,
+     "b_col": 343,
+     "half": 7,
+     "t": 1794692741683,
+     "edits": [
+      {
+       "op": "type",
+       "at": "2026-11-14T21:45:45.994Z",
+       "before": {
+        "type": "m"
+       },
+       "after": {
+        "type": "i"
+       }
+      },
+      {
+       "op": "major",
+       "at": "2026-11-14T21:45:46.209Z",
+       "before": {
+        "major": null
+       },
+       "after": {
+        "major": true
+       }
+      }
+     ],
+     "major": true
+    },
+    "v0_index": 1361,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.429961,
+     "b_B": 8.037504,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794692753248",
+   "image": "visaria_keval_036",
+   "type": "b",
+   "A": {
+    "x": 288,
+    "y": 898,
+    "r": 7
+   },
+   "B": {
+    "x": 317,
+    "y": 872,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:45:53.248Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "b",
+     "a_row": 898,
+     "a_col": 288,
+     "b_row": 872,
+     "b_col": 317,
+     "half": 7,
+     "t": 1794692753248,
+     "major": true
+    },
+    "v0_index": 1362
+   }
+  },
+  {
+   "id": "t=1794692761050",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 258,
+    "y": 878,
+    "r": 5
+   },
+   "B": {
+    "x": 284,
+    "y": 859,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:46:01.050Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 878,
+     "a_col": 258,
+     "b_row": 859,
+     "b_col": 284,
+     "half": 5,
+     "t": 1794692761050,
+     "major": true
+    },
+    "v0_index": 1363,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.520155,
+     "b_B": 8.203858,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794692767753",
+   "image": "visaria_keval_036",
+   "type": "b",
+   "A": {
+    "x": 232,
+    "y": 862,
+    "r": 5
+   },
+   "B": {
+    "x": 263,
+    "y": 842,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:46:07.753Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "b",
+     "a_row": 862,
+     "a_col": 232,
+     "b_row": 842,
+     "b_col": 263,
+     "half": 5,
+     "t": 1794692767753,
+     "major": true
+    },
+    "v0_index": 1364
+   }
+  },
+  {
+   "id": "t=1794692771056",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 210,
+    "y": 846,
+    "r": 5
+   },
+   "B": {
+    "x": 230,
+    "y": 832,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:46:11.056Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 846,
+     "a_col": 210,
+     "b_row": 832,
+     "b_col": 230,
+     "half": 5,
+     "t": 1794692771056,
+     "major": true
+    },
+    "v0_index": 1365,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.521457,
+     "b_B": 8.237993,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794692778173",
+   "image": "visaria_keval_036",
+   "type": "b",
+   "A": {
+    "x": 188,
+    "y": 832,
+    "r": 5
+   },
+   "B": {
+    "x": 215,
+    "y": 817,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:46:18.173Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "b",
+     "a_row": 832,
+     "a_col": 188,
+     "b_row": 817,
+     "b_col": 215,
+     "half": 5,
+     "t": 1794692778173,
+     "major": true
+    },
+    "v0_index": 1366
+   }
+  },
+  {
+   "id": "t=1794692781742",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 163,
+    "y": 819,
+    "r": 5
+   },
+   "B": {
+    "x": 192,
+    "y": 805,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:46:21.742Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 819,
+     "a_col": 163,
+     "b_row": 805,
+     "b_col": 192,
+     "half": 5,
+     "t": 1794692781742,
+     "major": true
+    },
+    "v0_index": 1367,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.454048,
+     "b_B": 8.372739,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794692786088",
+   "image": "visaria_keval_036",
+   "type": "b",
+   "A": {
+    "x": 143,
+    "y": 809,
+    "r": 5
+   },
+   "B": {
+    "x": 173,
+    "y": 794,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:46:26.088Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "b",
+     "a_row": 809,
+     "a_col": 143,
+     "b_row": 794,
+     "b_col": 173,
+     "half": 5,
+     "t": 1794692786088,
+     "major": true
+    },
+    "v0_index": 1368
+   }
+  },
+  {
+   "id": "t=1794692789919",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 123,
+    "y": 796,
+    "r": 5
+   },
+   "B": {
+    "x": 157,
+    "y": 782,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T21:46:29.919Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 796,
+     "a_col": 123,
+     "b_row": 782,
+     "b_col": 157,
+     "half": 5,
+     "t": 1794692789919,
+     "major": true
+    },
+    "v0_index": 1369,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.38506,
+     "b_B": 8.442911,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794694961718",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 399,
+    "y": 854,
+    "r": 5
+   },
+   "B": {
+    "x": 424,
+    "y": 867,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:22:41.718Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 854,
+     "a_col": 399,
+     "b_row": 867,
+     "b_col": 424,
+     "half": 5,
+     "t": 1794694961718
+    },
+    "v0_index": 1370
+   }
+  },
+  {
+   "id": "t=1794694971008",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 378,
+    "y": 872,
+    "r": 5
+   },
+   "B": {
+    "x": 399,
+    "y": 886,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:22:51.008Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 872,
+     "a_col": 378,
+     "b_row": 886,
+     "b_col": 399,
+     "half": 5,
+     "t": 1794694971008
+    },
+    "v0_index": 1371
+   }
+  },
+  {
+   "id": "t=1794694977383",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 113,
+    "y": 783,
+    "r": 3
+   },
+   "B": {
+    "x": 139,
+    "y": 772,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:22:57.383Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 783,
+     "a_col": 113,
+     "b_row": 772,
+     "b_col": 139,
+     "half": 3,
+     "t": 1794694977383,
+     "major": true
+    },
+    "v0_index": 1372,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.281402,
+     "b_B": 8.332245,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794694991047",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 95,
+    "y": 775,
+    "r": 3
+   },
+   "B": {
+    "x": 123,
+    "y": 768,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:23:11.047Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 775,
+     "a_col": 95,
+     "b_row": 768,
+     "b_col": 123,
+     "half": 3,
+     "t": 1794694991047,
+     "major": true
+    },
+    "v0_index": 1373,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.28186,
+     "b_B": 8.271722,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794694995174",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 113,
+    "y": 754,
+    "r": 3
+   },
+   "B": {
+    "x": 131,
+    "y": 766,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:23:15.174Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 754,
+     "a_col": 113,
+     "b_row": 766,
+     "b_col": 131,
+     "half": 3,
+     "t": 1794694995174,
+     "major": true
+    },
+    "v0_index": 1374,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.187428,
+     "b_B": 8.269527,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695002921",
+   "image": "visaria_keval_036",
+   "type": "b",
+   "A": {
+    "x": 130,
+    "y": 746,
+    "r": 3
+   },
+   "B": {
+    "x": 153,
+    "y": 763,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:23:22.921Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "b",
+     "a_row": 746,
+     "a_col": 130,
+     "b_row": 763,
+     "b_col": 153,
+     "half": 3,
+     "t": 1794695002921,
+     "major": true
+    },
+    "v0_index": 1375
+   }
+  },
+  {
+   "id": "t=1794695034647",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 542,
+    "y": 1222,
+    "r": 10
+   },
+   "B": {
+    "x": 512,
+    "y": 1262,
+    "r": 10
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:23:54.647Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1222,
+     "a_col": 542,
+     "b_row": 1262,
+     "b_col": 512,
+     "half": 10,
+     "t": 1794695034647,
+     "edits": [
+      {
+       "op": "type",
+       "at": "2026-11-15T07:08:11.718Z",
+       "before": {
+        "type": "b"
+       },
+       "after": {
+        "type": "m"
+       }
+      }
+     ]
+    },
+    "v0_index": 1376
+   }
+  },
+  {
+   "id": "t=1794695037071",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 635,
+    "y": 1257,
+    "r": 10
+   },
+   "B": {
+    "x": 571,
+    "y": 1326,
+    "r": 10
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:23:57.071Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1257,
+     "a_col": 635,
+     "b_row": 1326,
+     "b_col": 571,
+     "half": 10,
+     "t": 1794695037071,
+     "edits": [
+      {
+       "op": "type",
+       "at": "2026-11-15T07:08:28.185Z",
+       "before": {
+        "type": "b"
+       },
+       "after": {
+        "type": "m"
+       }
+      }
+     ]
+    },
+    "v0_index": 1377
+   }
+  },
+  {
+   "id": "t=1794695044666",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 686,
+    "y": 1308,
+    "r": 10
+   },
+   "B": {
+    "x": 623,
+    "y": 1343,
+    "r": 10
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:24:04.666Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1308,
+     "a_col": 686,
+     "b_row": 1343,
+     "b_col": 623,
+     "half": 10,
+     "t": 1794695044666,
+     "edits": [
+      {
+       "op": "type",
+       "at": "2026-11-15T07:08:28.755Z",
+       "before": {
+        "type": "b"
+       },
+       "after": {
+        "type": "m"
+       }
+      }
+     ]
+    },
+    "v0_index": 1378
+   }
+  },
+  {
+   "id": "t=1794695052265",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 275,
+    "y": 994,
+    "r": 7
+   },
+   "B": {
+    "x": 242,
+    "y": 966,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:24:12.265Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 994,
+     "a_col": 275,
+     "b_row": 966,
+     "b_col": 242,
+     "half": 7,
+     "t": 1794695052265
+    },
+    "v0_index": 1379
+   }
+  },
+  {
+   "id": "t=1794695054757",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 313,
+    "y": 964,
+    "r": 7
+   },
+   "B": {
+    "x": 279,
+    "y": 940,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:24:14.757Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 964,
+     "a_col": 313,
+     "b_row": 940,
+     "b_col": 279,
+     "half": 7,
+     "t": 1794695054757
+    },
+    "v0_index": 1380
+   }
+  },
+  {
+   "id": "t=1794695057690",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 347,
+    "y": 932,
+    "r": 7
+   },
+   "B": {
+    "x": 314,
+    "y": 912,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:24:17.690Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 932,
+     "a_col": 347,
+     "b_row": 912,
+     "b_col": 314,
+     "half": 7,
+     "t": 1794695057690
+    },
+    "v0_index": 1381
+   }
+  },
+  {
+   "id": "t=1794695060004",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 383,
+    "y": 909,
+    "r": 7
+   },
+   "B": {
+    "x": 346,
+    "y": 890,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:24:20.004Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 909,
+     "a_col": 383,
+     "b_row": 890,
+     "b_col": 346,
+     "half": 7,
+     "t": 1794695060004
+    },
+    "v0_index": 1382
+   }
+  },
+  {
+   "id": "t=1794695065844",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 238,
+    "y": 1023,
+    "r": 7
+   },
+   "B": {
+    "x": 203,
+    "y": 995,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:24:25.844Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1023,
+     "a_col": 238,
+     "b_row": 995,
+     "b_col": 203,
+     "half": 7,
+     "t": 1794695065844
+    },
+    "v0_index": 1383
+   }
+  },
+  {
+   "id": "t=1794695067553",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 199,
+    "y": 1050,
+    "r": 7
+   },
+   "B": {
+    "x": 171,
+    "y": 1022,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:24:27.553Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1050,
+     "a_col": 199,
+     "b_row": 1022,
+     "b_col": 171,
+     "half": 7,
+     "t": 1794695067553
+    },
+    "v0_index": 1384
+   }
+  },
+  {
+   "id": "t=1794695068980",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 142,
+    "y": 1090,
+    "r": 7
+   },
+   "B": {
+    "x": 116,
+    "y": 1064,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:24:28.980Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1090,
+     "a_col": 142,
+     "b_row": 1064,
+     "b_col": 116,
+     "half": 7,
+     "t": 1794695068980
+    },
+    "v0_index": 1385
+   }
+  },
+  {
+   "id": "t=1794695070568",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 109,
+    "y": 1122,
+    "r": 7
+   },
+   "B": {
+    "x": 74,
+    "y": 1092,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:24:30.568Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1122,
+     "a_col": 109,
+     "b_row": 1092,
+     "b_col": 74,
+     "half": 7,
+     "t": 1794695070568
+    },
+    "v0_index": 1386
+   }
+  },
+  {
+   "id": "t=1794695072119",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 53,
+    "y": 1163,
+    "r": 7
+   },
+   "B": {
+    "x": 27,
+    "y": 1119,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:24:32.119Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1163,
+     "a_col": 53,
+     "b_row": 1119,
+     "b_col": 27,
+     "half": 7,
+     "t": 1794695072119
+    },
+    "v0_index": 1387
+   }
+  },
+  {
+   "id": "t=1794695096850",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 6,
+    "y": 695,
+    "r": 2
+   },
+   "B": {
+    "x": 21,
+    "y": 687,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:24:56.850Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 695,
+     "a_col": 6,
+     "b_row": 687,
+     "b_col": 21,
+     "half": 2,
+     "t": 1794695096850,
+     "major": true
+    },
+    "v0_index": 1388,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.112824,
+     "b_B": 8.598141,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695103409",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 27,
+    "y": 710,
+    "r": 2
+   },
+   "B": {
+    "x": 45,
+    "y": 700,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:25:03.409Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 710,
+     "a_col": 27,
+     "b_row": 700,
+     "b_col": 45,
+     "half": 2,
+     "t": 1794695103409,
+     "major": true
+    },
+    "v0_index": 1389,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.280179,
+     "b_B": 8.349792,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695108208",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 43,
+    "y": 720,
+    "r": 2
+   },
+   "B": {
+    "x": 58,
+    "y": 707,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:25:08.208Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 720,
+     "a_col": 43,
+     "b_row": 707,
+     "b_col": 58,
+     "half": 2,
+     "t": 1794695108208,
+     "major": true
+    },
+    "v0_index": 1390,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.041715,
+     "b_B": 8.459642,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695114290",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 60,
+    "y": 729,
+    "r": 2
+   },
+   "B": {
+    "x": 73,
+    "y": 714,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:25:14.290Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 729,
+     "a_col": 60,
+     "b_row": 714,
+     "b_col": 73,
+     "half": 2,
+     "t": 1794695114290,
+     "major": true
+    },
+    "v0_index": 1391,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.300072,
+     "b_B": 8.629587,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695128621",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 86,
+    "y": 738,
+    "r": 2
+   },
+   "B": {
+    "x": 102,
+    "y": 727,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:25:28.621Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 738,
+     "a_col": 86,
+     "b_row": 727,
+     "b_col": 102,
+     "half": 2,
+     "t": 1794695128621,
+     "major": true
+    },
+    "v0_index": 1392,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.303901,
+     "b_B": 8.65992,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695178958",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 110,
+    "y": 721,
+    "r": 2
+   },
+   "B": {
+    "x": 100,
+    "y": 732,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:26:18.958Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 721,
+     "a_col": 110,
+     "b_row": 732,
+     "b_col": 100,
+     "half": 2,
+     "t": 1794695178958,
+     "major": true
+    },
+    "v0_index": 1393,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.627816,
+     "b_B": 8.580252,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695185663",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 82,
+    "y": 706,
+    "r": 2
+   },
+   "B": {
+    "x": 71,
+    "y": 718,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:26:25.663Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 706,
+     "a_col": 82,
+     "b_row": 718,
+     "b_col": 71,
+     "half": 2,
+     "t": 1794695185663,
+     "major": true
+    },
+    "v0_index": 1394,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.591604,
+     "b_B": 8.412455,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695192686",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 13,
+    "y": 677,
+    "r": 2
+   },
+   "B": {
+    "x": 4,
+    "y": 686,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:26:32.686Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 677,
+     "a_col": 13,
+     "b_row": 686,
+     "b_col": 4,
+     "half": 2,
+     "t": 1794695192686,
+     "major": true
+    },
+    "v0_index": 1395,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.071798,
+     "b_B": 8.999473,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695201293",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 49,
+    "y": 693,
+    "r": 2
+   },
+   "B": {
+    "x": 31,
+    "y": 697,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:26:41.293Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 693,
+     "a_col": 49,
+     "b_row": 697,
+     "b_col": 31,
+     "half": 2,
+     "t": 1794695201293,
+     "major": true
+    },
+    "v0_index": 1396,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.207796,
+     "b_B": 8.249425,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695205874",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 94,
+    "y": 716,
+    "r": 2
+   },
+   "B": {
+    "x": 82,
+    "y": 724,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:26:45.874Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 716,
+     "a_col": 94,
+     "b_row": 724,
+     "b_col": 82,
+     "half": 2,
+     "t": 1794695205874,
+     "major": true
+    },
+    "v0_index": 1397,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.337316,
+     "b_B": 8.425992,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695636712",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 385,
+    "y": 751,
+    "r": 2
+   },
+   "B": {
+    "x": 384,
+    "y": 775,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:33:56.712Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 751,
+     "a_col": 385,
+     "b_row": 775,
+     "b_col": 384,
+     "half": 2,
+     "t": 1794695636712,
+     "major": true
+    },
+    "v0_index": 1398,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.954317,
+     "b_B": 6.627791,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695648955",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 354,
+    "y": 753,
+    "r": 2
+   },
+   "B": {
+    "x": 356,
+    "y": 770,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:34:08.955Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 753,
+     "a_col": 354,
+     "b_row": 770,
+     "b_col": 356,
+     "half": 2,
+     "t": 1794695648955,
+     "major": true
+    },
+    "v0_index": 1399,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.897605,
+     "b_B": 6.822094,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695652128",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 294,
+    "y": 746,
+    "r": 2
+   },
+   "B": {
+    "x": 295,
+    "y": 760,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:34:12.128Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 746,
+     "a_col": 294,
+     "b_row": 760,
+     "b_col": 295,
+     "half": 2,
+     "t": 1794695652128,
+     "major": true
+    },
+    "v0_index": 1400,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.965462,
+     "b_B": 7.21918,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695656323",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 419,
+    "y": 755,
+    "r": 2
+   },
+   "B": {
+    "x": 415,
+    "y": 779,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:34:16.323Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 755,
+     "a_col": 419,
+     "b_row": 779,
+     "b_col": 415,
+     "half": 2,
+     "t": 1794695656323,
+     "major": true
+    },
+    "v0_index": 1401,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.089127,
+     "b_B": 6.638777,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695660566",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 322,
+    "y": 747,
+    "r": 2
+   },
+   "B": {
+    "x": 322,
+    "y": 764,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:34:20.566Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 747,
+     "a_col": 322,
+     "b_row": 764,
+     "b_col": 322,
+     "half": 2,
+     "t": 1794695660566,
+     "major": true
+    },
+    "v0_index": 1402,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.751029,
+     "b_B": 6.882437,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695672200",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 92,
+    "y": 761,
+    "r": 2
+   },
+   "B": {
+    "x": 119,
+    "y": 769,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:34:32.200Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 761,
+     "a_col": 92,
+     "b_row": 769,
+     "b_col": 119,
+     "half": 2,
+     "t": 1794695672200,
+     "major": true
+    },
+    "v0_index": 1403,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 10.44565,
+     "b_B": 8.228768,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794695936432",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 479,
+    "y": 402,
+    "r": 8
+   },
+   "B": {
+    "x": 483,
+    "y": 355,
+    "r": 8
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:38:56.432Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 402,
+     "a_col": 479,
+     "b_row": 355,
+     "b_col": 483,
+     "half": 8,
+     "t": 1794695936432,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T07:06:29.020Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:07:45.255Z",
+       "before": {
+        "b_row": 353,
+        "b_col": 500
+       },
+       "after": {
+        "b_row": 355,
+        "b_col": 483
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:07:46.489Z",
+       "before": {
+        "a_row": 405,
+        "a_col": 495
+       },
+       "after": {
+        "a_row": 402,
+        "a_col": 479
+       }
+      }
+     ]
+    },
+    "v0_index": 1404
+   }
+  },
+  {
+   "id": "t=1794695940779",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 531,
+    "y": 400,
+    "r": 8
+   },
+   "B": {
+    "x": 546,
+    "y": 358,
+    "r": 8
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:39:00.779Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 400,
+     "a_col": 531,
+     "b_row": 358,
+     "b_col": 546,
+     "half": 8,
+     "t": 1794695940779,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T07:06:29.790Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:07:42.988Z",
+       "before": {
+        "b_row": 352,
+        "b_col": 536
+       },
+       "after": {
+        "b_row": 354,
+        "b_col": 535
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:07:47.247Z",
+       "before": {
+        "a_row": 410,
+        "a_col": 528
+       },
+       "after": {
+        "a_row": 407,
+        "a_col": 529
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:07:49.617Z",
+       "before": {
+        "b_row": 354,
+        "b_col": 535
+       },
+       "after": {
+        "b_row": 355,
+        "b_col": 522
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:07:50.646Z",
+       "before": {
+        "a_row": 407,
+        "a_col": 529
+       },
+       "after": {
+        "a_row": 405,
+        "a_col": 518
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:07:52.300Z",
+       "before": {
+        "b_row": 355,
+        "b_col": 522
+       },
+       "after": {
+        "b_row": 358,
+        "b_col": 546
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:07:53.443Z",
+       "before": {
+        "a_row": 405,
+        "a_col": 518
+       },
+       "after": {
+        "a_row": 400,
+        "a_col": 531
+       }
+      }
+     ]
+    },
+    "v0_index": 1405
+   }
+  },
+  {
+   "id": "t=1794696005803",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 572,
+    "y": 984,
+    "r": 2
+   },
+   "B": {
+    "x": 599,
+    "y": 983,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:40:05.803Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 984,
+     "a_col": 572,
+     "b_row": 983,
+     "b_col": 599,
+     "half": 2,
+     "t": 1794696005803,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T03:15:22.062Z",
+       "before": {
+        "a_col": 598
+       },
+       "after": {
+        "a_col": 599
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:15:22.587Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:15:27.146Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:04:40.267Z",
+       "before": {
+        "b_row": 985,
+        "b_col": 570
+       },
+       "after": {
+        "b_row": 984,
+        "b_col": 572
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:04:42.406Z",
+       "before": {
+        "half": 5
+       },
+       "after": {
+        "half": 4
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:04:42.597Z",
+       "before": {
+        "half": 4
+       },
+       "after": {
+        "half": 3
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:04:42.776Z",
+       "before": {
+        "half": 3
+       },
+       "after": {
+        "half": 2
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:04:43.934Z",
+       "before": {
+        "a_row": 980
+       },
+       "after": {
+        "a_row": 983
+       }
+      },
+      {
+       "op": "swap",
+       "at": "2026-11-15T07:04:44.926Z",
+       "before": {
+        "a_row": 983,
+        "a_col": 599,
+        "b_row": 984,
+        "b_col": 572
+       },
+       "after": {
+        "a_row": 984,
+        "a_col": 572,
+        "b_row": 983,
+        "b_col": 599
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T07:05:19.742Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 1406
+   }
+  },
+  {
+   "id": "t=1794696009473",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 555,
+    "y": 955,
+    "r": 2
+   },
+   "B": {
+    "x": 562,
+    "y": 943,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:40:09.473Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 955,
+     "a_col": 555,
+     "b_row": 943,
+     "b_col": 562,
+     "half": 2,
+     "t": 1794696009473,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:15:21.368Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:15:27.976Z",
+       "before": {
+        "glossy": true
+       },
+       "after": {
+        "glossy": null
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:04:47.452Z",
+       "before": {
+        "b_row": 959,
+        "b_col": 552
+       },
+       "after": {
+        "b_row": 957,
+        "b_col": 554
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:04:53.430Z",
+       "before": {
+        "half": 5
+       },
+       "after": {
+        "half": 4
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:04:53.612Z",
+       "before": {
+        "half": 4
+       },
+       "after": {
+        "half": 3
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:04:53.755Z",
+       "before": {
+        "half": 3
+       },
+       "after": {
+        "half": 2
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:04:53.924Z",
+       "before": {
+        "half": 2
+       },
+       "after": {
+        "half": 1
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:04:54.480Z",
+       "before": {
+        "half": 1
+       },
+       "after": {
+        "half": 2
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:04:55.449Z",
+       "before": {
+        "b_row": 957,
+        "b_col": 554
+       },
+       "after": {
+        "b_row": 955,
+        "b_col": 555
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:04:56.382Z",
+       "before": {
+        "a_row": 938
+       },
+       "after": {
+        "a_row": 943
+       }
+      },
+      {
+       "op": "swap",
+       "at": "2026-11-15T07:04:57.041Z",
+       "before": {
+        "a_row": 943,
+        "a_col": 562,
+        "b_row": 955,
+        "b_col": 555
+       },
+       "after": {
+        "a_row": 955,
+        "a_col": 555,
+        "b_row": 943,
+        "b_col": 562
+       }
+      },
+      {
+       "op": "glossy",
+       "at": "2026-11-15T07:05:21.393Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      }
+     ],
+     "glossy": true
+    },
+    "v0_index": 1407
+   }
+  },
+  {
+   "id": "t=1794696265821",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 184,
+    "y": 512,
+    "r": 2
+   },
+   "B": {
+    "x": 202,
+    "y": 511,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:44:25.821Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 512,
+     "a_col": 184,
+     "b_row": 511,
+     "b_col": 202,
+     "half": 2,
+     "t": 1794696265821,
+     "edits": [
+      {
+       "op": "type",
+       "at": "2026-11-14T22:44:31.604Z",
+       "before": {
+        "type": "m"
+       },
+       "after": {
+        "type": "i"
+       }
+      },
+      {
+       "op": "major",
+       "at": "2026-11-14T22:44:32.272Z",
+       "before": {
+        "major": null
+       },
+       "after": {
+        "major": true
+       }
+      },
+      {
+       "op": "major",
+       "at": "2026-11-14T22:44:33.643Z",
+       "before": {
+        "major": true
+       },
+       "after": {
+        "major": null
+       }
+      }
+     ]
+    },
+    "v0_index": 1408,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.42694,
+     "b_B": 7.655162,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794696313175",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 218,
+    "y": 743,
+    "r": 2
+   },
+   "B": {
+    "x": 244,
+    "y": 754,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:45:13.175Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 743,
+     "a_col": 218,
+     "b_row": 754,
+     "b_col": 244,
+     "half": 2,
+     "t": 1794696313175,
+     "major": true
+    },
+    "v0_index": 1409,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 8.670771,
+     "b_B": 8.017691,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794696341411",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 208,
+    "y": 464,
+    "r": 4
+   },
+   "B": {
+    "x": 199,
+    "y": 479,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:45:41.411Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 464,
+     "a_col": 208,
+     "b_row": 479,
+     "b_col": 199,
+     "half": 4,
+     "t": 1794696341411
+    },
+    "v0_index": 1410
+   }
+  },
+  {
+   "id": "t=1794696347474",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 174,
+    "y": 473,
+    "r": 4
+   },
+   "B": {
+    "x": 190,
+    "y": 461,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:45:47.474Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 473,
+     "a_col": 174,
+     "b_row": 461,
+     "b_col": 190,
+     "half": 4,
+     "t": 1794696347474
+    },
+    "v0_index": 1411
+   }
+  },
+  {
+   "id": "t=1794696365946",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 65,
+    "y": 543,
+    "r": 2
+   },
+   "B": {
+    "x": 70,
+    "y": 534,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:46:05.946Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 543,
+     "a_col": 65,
+     "b_row": 534,
+     "b_col": 70,
+     "half": 2,
+     "t": 1794696365946
+    },
+    "v0_index": 1412
+   }
+  },
+  {
+   "id": "t=1794696370955",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 84,
+    "y": 544,
+    "r": 2
+   },
+   "B": {
+    "x": 88,
+    "y": 534,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:46:10.955Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 544,
+     "a_col": 84,
+     "b_row": 534,
+     "b_col": 88,
+     "half": 2,
+     "t": 1794696370955
+    },
+    "v0_index": 1413
+   }
+  },
+  {
+   "id": "t=1794696381792",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 113,
+    "y": 545,
+    "r": 2
+   },
+   "B": {
+    "x": 115,
+    "y": 535,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:46:21.792Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 545,
+     "a_col": 113,
+     "b_row": 535,
+     "b_col": 115,
+     "half": 2,
+     "t": 1794696381792
+    },
+    "v0_index": 1414
+   }
+  },
+  {
+   "id": "t=1794696388056",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 193,
+    "y": 547,
+    "r": 2
+   },
+   "B": {
+    "x": 195,
+    "y": 536,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:46:28.056Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 547,
+     "a_col": 193,
+     "b_row": 536,
+     "b_col": 195,
+     "half": 2,
+     "t": 1794696388056
+    },
+    "v0_index": 1415
+   }
+  },
+  {
+   "id": "t=1794696398816",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 20,
+    "y": 541,
+    "r": 2
+   },
+   "B": {
+    "x": 22,
+    "y": 532,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:46:38.816Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 541,
+     "a_col": 20,
+     "b_row": 532,
+     "b_col": 22,
+     "half": 2,
+     "t": 1794696398816
+    },
+    "v0_index": 1416
+   }
+  },
+  {
+   "id": "t=1794696408851",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 41,
+    "y": 542,
+    "r": 2
+   },
+   "B": {
+    "x": 44,
+    "y": 533,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:46:48.851Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 542,
+     "a_col": 41,
+     "b_row": 533,
+     "b_col": 44,
+     "half": 2,
+     "t": 1794696408851
+    },
+    "v0_index": 1417
+   }
+  },
+  {
+   "id": "t=1794696484892",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 81,
+    "y": 417,
+    "r": 4
+   },
+   "B": {
+    "x": 81,
+    "y": 394,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:48:04.892Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 417,
+     "a_col": 81,
+     "b_row": 394,
+     "b_col": 81,
+     "half": 4,
+     "t": 1794696484892
+    },
+    "v0_index": 1418
+   }
+  },
+  {
+   "id": "t=1794696510007",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 301,
+    "y": 547,
+    "r": 2
+   },
+   "B": {
+    "x": 303,
+    "y": 557,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-14T22:48:30.007Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 547,
+     "a_col": 301,
+     "b_row": 557,
+     "b_col": 303,
+     "half": 2,
+     "t": 1794696510007
+    },
+    "v0_index": 1419,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.171153,
+     "b_B": 8.505879,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794726336516",
+   "image": "visaria_keval_036",
+   "type": "i",
+   "A": {
+    "x": 487,
+    "y": 1024,
+    "r": 2
+   },
+   "B": {
+    "x": 504,
+    "y": 1005,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-15T07:05:36.516Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lit_end": "A",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 1024,
+     "a_col": 487,
+     "b_row": 1005,
+     "b_col": 504,
+     "half": 2,
+     "t": 1794726336516,
+     "major": true
+    },
+    "v0_index": 1424,
+    "lit_end": {
+     "rule": "brighter b(P(lI))",
+     "b_A": 9.329433,
+     "b_B": 7.00274,
+     "agrees_guide_A_lit": true
+    }
+   }
+  },
+  {
+   "id": "t=1794726598149",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 458,
+    "y": 746,
+    "r": 8
+   },
+   "B": {
+    "x": 448,
+    "y": 782,
+    "r": 8
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-15T07:09:58.149Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 746,
+     "a_col": 458,
+     "b_row": 782,
+     "b_col": 448,
+     "half": 8,
+     "t": 1794726598149,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "half",
+       "at": "2026-11-15T07:10:08.869Z",
+       "before": {
+        "half": 6
+       },
+       "after": {
+        "half": 7
+       }
+      },
+      {
+       "op": "half",
+       "at": "2026-11-15T07:10:09.001Z",
+       "before": {
+        "half": 7
+       },
+       "after": {
+        "half": 8
+       }
+      },
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:10:10.915Z",
+       "before": {
+        "b_row": 777
+       },
+       "after": {
+        "b_row": 782
+       }
+      }
+     ]
+    },
+    "v0_index": 1425
+   }
+  },
+  {
+   "id": "t=1794726604573",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 494,
+    "y": 756,
+    "r": 8
+   },
+   "B": {
+    "x": 480,
+    "y": 794,
+    "r": 8
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-15T07:10:04.573Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 756,
+     "a_col": 494,
+     "b_row": 794,
+     "b_col": 480,
+     "half": 8,
+     "t": 1794726604573,
+     "glossy": true
+    },
+    "v0_index": 1426
+   }
+  },
+  {
+   "id": "t=1794726647720",
+   "image": "visaria_keval_036",
+   "type": "m",
+   "A": {
+    "x": 423,
+    "y": 837,
+    "r": 3
+   },
+   "B": {
+    "x": 443,
+    "y": 837,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": "unknown",
+   "annotator": "yueren",
+   "created": "2026-11-15T07:10:47.720Z",
+   "note": "",
+   "schema_version": "1.2",
+   "legacy": {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 837,
+     "a_col": 423,
+     "b_row": 837,
+     "b_col": 443,
+     "half": 3,
+     "t": 1794726647720
+    },
+    "v0_index": 1427
+   }
+  },
+  {
+   "id": "t=1795067136374",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 55,
+    "y": 825,
+    "r": 4
+   },
+   "B": {
+    "x": 101,
+    "y": 806,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:45:36.374Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067323397",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 591,
+    "y": 130,
+    "r": 4
+   },
+   "B": {
+    "x": 536,
+    "y": 135,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:48:43.397Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067333710",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 581,
+    "y": 17,
+    "r": 4
+   },
+   "B": {
+    "x": 580,
+    "y": 41,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:48:53.710Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067376779",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 652,
+    "y": 399,
+    "r": 4
+   },
+   "B": {
+    "x": 669,
+    "y": 434,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:49:36.779Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067386946",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 679,
+    "y": 896,
+    "r": 4
+   },
+   "B": {
+    "x": 725,
+    "y": 948,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:49:46.946Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067391383",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 514,
+    "y": 936,
+    "r": 4
+   },
+   "B": {
+    "x": 458,
+    "y": 897,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:49:51.383Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067405650",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 744,
+    "y": 765,
+    "r": 2
+   },
+   "B": {
+    "x": 715,
+    "y": 765,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:50:05.650Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-19T05:50:08.180Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-19T05:50:07.883Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 744,
+       "y": 765,
+       "r": 4
+      },
+      "B": {
+       "x": 715,
+       "y": 765,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 744,
+       "y": 765,
+       "r": 2
+      },
+      "B": {
+       "x": 715,
+       "y": 765,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-19T05:50:08.180Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 744,
+       "y": 765,
+       "r": 3
+      },
+      "B": {
+       "x": 715,
+       "y": 765,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 744,
+       "y": 765,
+       "r": 2
+      },
+      "B": {
+       "x": 715,
+       "y": 765,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795067412080",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 754,
+    "y": 506,
+    "r": 2
+   },
+   "B": {
+    "x": 738,
+    "y": 483,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:50:12.080Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-19T05:50:17.186Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-19T05:50:14.161Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 754,
+       "y": 506,
+       "r": 4
+      },
+      "B": {
+       "x": 738,
+       "y": 483,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 754,
+       "y": 506,
+       "r": 2
+      },
+      "B": {
+       "x": 738,
+       "y": 483,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-19T05:50:14.392Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 754,
+       "y": 506,
+       "r": 3
+      },
+      "B": {
+       "x": 738,
+       "y": 483,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 754,
+       "y": 506,
+       "r": 2
+      },
+      "B": {
+       "x": 738,
+       "y": 483,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-19T05:50:14.758Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 754,
+       "y": 506,
+       "r": 2
+      },
+      "B": {
+       "x": 738,
+       "y": 483,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 754,
+       "y": 506,
+       "r": 2
+      },
+      "B": {
+       "x": 738,
+       "y": 483,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-19T05:50:15.718Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 754,
+       "y": 506,
+       "r": 1
+      },
+      "B": {
+       "x": 738,
+       "y": 483,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 754,
+       "y": 506,
+       "r": 2
+      },
+      "B": {
+       "x": 738,
+       "y": 483,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-19T05:50:16.426Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 754,
+       "y": 506,
+       "r": 2
+      },
+      "B": {
+       "x": 738,
+       "y": 483,
+       "r": 2
+      }
+     },
+     "after": {
+      "A": {
+       "x": 754,
+       "y": 506,
+       "r": 2
+      },
+      "B": {
+       "x": 738,
+       "y": 483,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-19T05:50:17.186Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 754,
+       "y": 506,
+       "r": 1
+      },
+      "B": {
+       "x": 738,
+       "y": 483,
+       "r": 1
+      }
+     },
+     "after": {
+      "A": {
+       "x": 754,
+       "y": 506,
+       "r": 2
+      },
+      "B": {
+       "x": 738,
+       "y": 483,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795067420963",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 694,
+    "y": 1250,
+    "r": 4
+   },
+   "B": {
+    "x": 651,
+    "y": 1210,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:50:20.963Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067475867",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 302,
+    "y": 1108,
+    "r": 4
+   },
+   "B": {
+    "x": 289,
+    "y": 1167,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:51:15.867Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067502809",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 96,
+    "y": 851,
+    "r": 4
+   },
+   "B": {
+    "x": 134,
+    "y": 833,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:51:42.809Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067562337",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 212,
+    "y": 777,
+    "r": 4
+   },
+   "B": {
+    "x": 175,
+    "y": 792,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:52:42.337Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067579856",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 65,
+    "y": 352,
+    "r": 3
+   },
+   "B": {
+    "x": 81,
+    "y": 369,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:52:59.856Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-19T05:53:03.777Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-19T05:53:03.777Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 65,
+       "y": 352,
+       "r": 4
+      },
+      "B": {
+       "x": 81,
+       "y": 369,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 65,
+       "y": 352,
+       "r": 3
+      },
+      "B": {
+       "x": 81,
+       "y": 369,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795067591519",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 204,
+    "y": 1069,
+    "r": 4
+   },
+   "B": {
+    "x": 157,
+    "y": 1111,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:53:11.519Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067605047",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 612,
+    "y": 201,
+    "r": 4
+   },
+   "B": {
+    "x": 618,
+    "y": 163,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:53:25.047Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067613444",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 183,
+    "y": 1239,
+    "r": 4
+   },
+   "B": {
+    "x": 231,
+    "y": 1310,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:53:33.444Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067618043",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 431,
+    "y": 1178,
+    "r": 4
+   },
+   "B": {
+    "x": 356,
+    "y": 1165,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:53:38.043Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067623602",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 61,
+    "y": 1218,
+    "r": 4
+   },
+   "B": {
+    "x": 104,
+    "y": 1166,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:53:43.602Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067633402",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 351,
+    "y": 1247,
+    "r": 4
+   },
+   "B": {
+    "x": 419,
+    "y": 1278,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:53:53.402Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-19T05:53:56.274Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-19T05:53:56.274Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 334,
+       "y": 1229,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 351,
+       "y": 1247,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795067641369",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 123,
+    "y": 963,
+    "r": 4
+   },
+   "B": {
+    "x": 160,
+    "y": 939,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:54:01.369Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067652710",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 629,
+    "y": 518,
+    "r": 4
+   },
+   "B": {
+    "x": 635,
+    "y": 488,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:54:12.710Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067657258",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 322,
+    "y": 874,
+    "r": 4
+   },
+   "B": {
+    "x": 347,
+    "y": 856,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:54:17.258Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067679029",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 529,
+    "y": 43,
+    "r": 4
+   },
+   "B": {
+    "x": 542,
+    "y": 70,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:54:39.029Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067691201",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 396,
+    "y": 1089,
+    "r": 4
+   },
+   "B": {
+    "x": 388,
+    "y": 1032,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:54:51.202Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067695284",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 144,
+    "y": 1035,
+    "r": 4
+   },
+   "B": {
+    "x": 199,
+    "y": 1000,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:54:55.284Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067739826",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 665,
+    "y": 1321,
+    "r": 4
+   },
+   "B": {
+    "x": 741,
+    "y": 1314,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:55:39.826Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "lit",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-19T05:55:44.516Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-19T05:55:44.516Z",
+     "by": "yueren",
+     "before": {
+      "B": {
+       "x": 662,
+       "y": 1275,
+       "r": 4
+      }
+     },
+     "after": {
+      "B": {
+       "x": 741,
+       "y": 1314,
+       "r": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795067762448",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 678,
+    "y": 631,
+    "r": 3
+   },
+   "B": {
+    "x": 650,
+    "y": 650,
+    "r": 3
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:56:02.448Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-19T05:56:04.024Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-19T05:56:04.024Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 678,
+       "y": 631,
+       "r": 4
+      },
+      "B": {
+       "x": 650,
+       "y": 650,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 678,
+       "y": 631,
+       "r": 3
+      },
+      "B": {
+       "x": 650,
+       "y": 650,
+       "r": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795067783179",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 552,
+    "y": 1028,
+    "r": 4
+   },
+   "B": {
+    "x": 662,
+    "y": 1026,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:56:23.179Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067803427",
+   "image": "visaria_keval_036",
+   "type": "s",
+   "A": {
+    "x": 465,
+    "y": 855,
+    "r": 4
+   },
+   "B": {
+    "x": 461,
+    "y": 819,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:56:43.427Z",
+   "note": "",
+   "schema_version": "1.2",
+   "lighting": "shadow",
+   "pool": "random"
+  },
+  {
+   "id": "t=1795067829803",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 512,
+    "y": 1307,
+    "r": 4
+   },
+   "B": {
+    "x": 310,
+    "y": 1272,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:57:09.803Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795067835958",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 109,
+    "y": 1073,
+    "r": 4
+   },
+   "B": {
+    "x": 241,
+    "y": 829,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:57:15.958Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795067847137",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 681,
+    "y": 565,
+    "r": 4
+   },
+   "B": {
+    "x": 686,
+    "y": 762,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:57:27.138Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795067857048",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 736,
+    "y": 932,
+    "r": 4
+   },
+   "B": {
+    "x": 525,
+    "y": 801,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:57:37.048Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795067882691",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 339,
+    "y": 830,
+    "r": 4
+   },
+   "B": {
+    "x": 38,
+    "y": 813,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:58:02.691Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795067892061",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 14,
+    "y": 1207,
+    "r": 5
+   },
+   "B": {
+    "x": 212,
+    "y": 1079,
+    "r": 5
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:58:12.061Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-19T05:58:14.331Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-19T05:58:14.331Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 14,
+       "y": 1207,
+       "r": 4
+      },
+      "B": {
+       "x": 212,
+       "y": 1079,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 14,
+       "y": 1207,
+       "r": 5
+      },
+      "B": {
+       "x": 212,
+       "y": 1079,
+       "r": 5
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795067908175",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 486,
+    "y": 567,
+    "r": 4
+   },
+   "B": {
+    "x": 640,
+    "y": 557,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:58:28.175Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795067917455",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 546,
+    "y": 253,
+    "r": 7
+   },
+   "B": {
+    "x": 526,
+    "y": 851,
+    "r": 7
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:58:37.455Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-19T05:58:44.369Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-19T05:58:39.475Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 701,
+       "y": 221,
+       "r": 4
+      },
+      "B": {
+       "x": 526,
+       "y": 851,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 546,
+       "y": 253,
+       "r": 7
+      },
+      "B": {
+       "x": 526,
+       "y": 851,
+       "r": 7
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-19T05:58:39.645Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 701,
+       "y": 221,
+       "r": 5
+      },
+      "B": {
+       "x": 526,
+       "y": 851,
+       "r": 5
+      }
+     },
+     "after": {
+      "A": {
+       "x": 546,
+       "y": 253,
+       "r": 7
+      },
+      "B": {
+       "x": 526,
+       "y": 851,
+       "r": 7
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-19T05:58:40.144Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 701,
+       "y": 221,
+       "r": 6
+      },
+      "B": {
+       "x": 526,
+       "y": 851,
+       "r": 6
+      }
+     },
+     "after": {
+      "A": {
+       "x": 546,
+       "y": 253,
+       "r": 7
+      },
+      "B": {
+       "x": 526,
+       "y": 851,
+       "r": 7
+      }
+     }
+    },
+    {
+     "op": "drag",
+     "at": "2026-11-19T05:58:44.369Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 701,
+       "y": 221,
+       "r": 7
+      }
+     },
+     "after": {
+      "A": {
+       "x": 546,
+       "y": 253,
+       "r": 7
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795067929764",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 201,
+    "y": 357,
+    "r": 4
+   },
+   "B": {
+    "x": 186,
+    "y": 255,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:58:49.764Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same"
+  },
+  {
+   "id": "t=1795067941800",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 15,
+    "y": 485,
+    "r": 4
+   },
+   "B": {
+    "x": 283,
+    "y": 486,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:59:01.800Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795067973732",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 753,
+    "y": 406,
+    "r": 6
+   },
+   "B": {
+    "x": 484,
+    "y": 631,
+    "r": 6
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:59:33.732Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-19T05:59:37.102Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-19T05:59:36.919Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 753,
+       "y": 406,
+       "r": 4
+      },
+      "B": {
+       "x": 484,
+       "y": 631,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 753,
+       "y": 406,
+       "r": 6
+      },
+      "B": {
+       "x": 484,
+       "y": 631,
+       "r": 6
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-19T05:59:37.102Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 753,
+       "y": 406,
+       "r": 5
+      },
+      "B": {
+       "x": 484,
+       "y": 631,
+       "r": 5
+      }
+     },
+     "after": {
+      "A": {
+       "x": 753,
+       "y": 406,
+       "r": 6
+      },
+      "B": {
+       "x": 484,
+       "y": 631,
+       "r": 6
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795067999740",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 403,
+    "y": 789,
+    "r": 4
+   },
+   "B": {
+    "x": 216,
+    "y": 674,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T05:59:59.740Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795068007438",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 332,
+    "y": 792,
+    "r": 2
+   },
+   "B": {
+    "x": 123,
+    "y": 699,
+    "r": 2
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T06:00:07.438Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-19T06:00:10.396Z",
+   "history": [
+    {
+     "op": "r",
+     "at": "2026-11-19T06:00:10.202Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 332,
+       "y": 792,
+       "r": 4
+      },
+      "B": {
+       "x": 123,
+       "y": 699,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 332,
+       "y": 792,
+       "r": 2
+      },
+      "B": {
+       "x": 123,
+       "y": 699,
+       "r": 2
+      }
+     }
+    },
+    {
+     "op": "r",
+     "at": "2026-11-19T06:00:10.396Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 332,
+       "y": 792,
+       "r": 3
+      },
+      "B": {
+       "x": 123,
+       "y": 699,
+       "r": 3
+      }
+     },
+     "after": {
+      "A": {
+       "x": 332,
+       "y": 792,
+       "r": 2
+      },
+      "B": {
+       "x": 123,
+       "y": 699,
+       "r": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t=1795068036561",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 417,
+    "y": 475,
+    "r": 4
+   },
+   "B": {
+    "x": 398,
+    "y": 778,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T06:00:36.561Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795068050590",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 296,
+    "y": 563,
+    "r": 4
+   },
+   "B": {
+    "x": 100,
+    "y": 550,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T06:00:50.590Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "different"
+  },
+  {
+   "id": "t=1795068071461",
+   "image": "visaria_keval_036",
+   "type": "d",
+   "A": {
+    "x": 265,
+    "y": 954,
+    "r": 4
+   },
+   "B": {
+    "x": 40,
+    "y": 853,
+    "r": 4
+   },
+   "confidence": "sure",
+   "used_in_loss": false,
+   "overlay_seen": false,
+   "annotator": "yueren",
+   "created": "2026-11-19T06:01:11.461Z",
+   "note": "",
+   "schema_version": "1.2",
+   "material": "same",
+   "illumination": "same",
+   "last_edited_by": "yueren",
+   "edited": "2026-11-19T06:01:15.230Z",
+   "history": [
+    {
+     "op": "drag",
+     "at": "2026-11-19T06:01:15.230Z",
+     "by": "yueren",
+     "before": {
+      "A": {
+       "x": 138,
+       "y": 914,
+       "r": 4
+      }
+     },
+     "after": {
+      "A": {
+       "x": 265,
+       "y": 954,
+       "r": 4
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "s_seed_log": [
+  {
+   "index": 0,
+   "seed": "20261118:visaria_keval_036:0",
+   "x": 213,
+   "y": 149,
+   "proposed_at": "2026-11-19T05:45:13.948Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:45:31.701Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 1,
+   "seed": "20261118:visaria_keval_036:1",
+   "x": 47,
+   "y": 822,
+   "proposed_at": "2026-11-19T05:45:33.492Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:45:37.344Z",
+   "resolved_by": "yueren",
+   "final_x": 55,
+   "final_y": 825,
+   "pair_id": "t=1795067136374"
+  },
+  {
+   "index": 2,
+   "seed": "20261118:visaria_keval_036:2",
+   "x": 600,
+   "y": 129,
+   "proposed_at": "2026-11-19T05:48:37.976Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:48:44.186Z",
+   "resolved_by": "yueren",
+   "final_x": 591,
+   "final_y": 130,
+   "pair_id": "t=1795067323397"
+  },
+  {
+   "index": 3,
+   "seed": "20261118:visaria_keval_036:3",
+   "x": 581,
+   "y": 17,
+   "proposed_at": "2026-11-19T05:48:46.902Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-19T05:48:54.377Z",
+   "resolved_by": "yueren",
+   "final_x": 581,
+   "final_y": 17,
+   "pair_id": "t=1795067333710"
+  },
+  {
+   "index": 4,
+   "seed": "20261118:visaria_keval_036:4",
+   "x": 648,
+   "y": 183,
+   "proposed_at": "2026-11-19T05:48:57.950Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:49:14.252Z",
+   "resolved_by": "yueren",
+   "reason": "edge"
+  },
+  {
+   "index": 5,
+   "seed": "20261118:visaria_keval_036:5",
+   "x": 256,
+   "y": 512,
+   "proposed_at": "2026-11-19T05:49:14.863Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:49:21.529Z",
+   "resolved_by": "yueren",
+   "reason": "edge"
+  },
+  {
+   "index": 6,
+   "seed": "20261118:visaria_keval_036:6",
+   "x": 255,
+   "y": 730,
+   "proposed_at": "2026-11-19T05:49:23.662Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:49:27.239Z",
+   "resolved_by": "yueren",
+   "reason": "edge"
+  },
+  {
+   "index": 7,
+   "seed": "20261118:visaria_keval_036:7",
+   "x": 599,
+   "y": 56,
+   "proposed_at": "2026-11-19T05:49:29.381Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:49:32.379Z",
+   "resolved_by": "yueren",
+   "reason": "repeat"
+  },
+  {
+   "index": 8,
+   "seed": "20261118:visaria_keval_036:8",
+   "x": 649,
+   "y": 398,
+   "proposed_at": "2026-11-19T05:49:33.918Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:49:37.490Z",
+   "resolved_by": "yueren",
+   "final_x": 652,
+   "final_y": 399,
+   "pair_id": "t=1795067376779"
+  },
+  {
+   "index": 9,
+   "seed": "20261118:visaria_keval_036:9",
+   "x": 731,
+   "y": 400,
+   "proposed_at": "2026-11-19T05:49:39.838Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:49:43.998Z",
+   "resolved_by": "yueren",
+   "reason": "small"
+  },
+  {
+   "index": 10,
+   "seed": "20261118:visaria_keval_036:10",
+   "x": 679,
+   "y": 896,
+   "proposed_at": "2026-11-19T05:49:44.797Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-19T05:49:47.590Z",
+   "resolved_by": "yueren",
+   "final_x": 679,
+   "final_y": 896,
+   "pair_id": "t=1795067386946"
+  },
+  {
+   "index": 11,
+   "seed": "20261118:visaria_keval_036:11",
+   "x": 521,
+   "y": 943,
+   "proposed_at": "2026-11-19T05:49:47.872Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:49:52.283Z",
+   "resolved_by": "yueren",
+   "final_x": 514,
+   "final_y": 936,
+   "pair_id": "t=1795067391383"
+  },
+  {
+   "index": 12,
+   "seed": "20261118:visaria_keval_036:12",
+   "x": 753,
+   "y": 762,
+   "proposed_at": "2026-11-19T05:49:57.339Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:50:07.043Z",
+   "resolved_by": "yueren",
+   "final_x": 744,
+   "final_y": 765,
+   "pair_id": "t=1795067405650"
+  },
+  {
+   "index": 13,
+   "seed": "20261118:visaria_keval_036:13",
+   "x": 752,
+   "y": 509,
+   "proposed_at": "2026-11-19T05:50:09.686Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:50:13.255Z",
+   "resolved_by": "yueren",
+   "final_x": 754,
+   "final_y": 506,
+   "pair_id": "t=1795067412080"
+  },
+  {
+   "index": 14,
+   "seed": "20261118:visaria_keval_036:14",
+   "x": 694,
+   "y": 1250,
+   "proposed_at": "2026-11-19T05:50:17.742Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-19T05:50:21.561Z",
+   "resolved_by": "yueren",
+   "final_x": 694,
+   "final_y": 1250,
+   "pair_id": "t=1795067420963"
+  },
+  {
+   "index": 15,
+   "seed": "20261118:visaria_keval_036:15",
+   "x": 720,
+   "y": 20,
+   "proposed_at": "2026-11-19T05:50:21.828Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:50:32.123Z",
+   "resolved_by": "yueren",
+   "reason": "small"
+  },
+  {
+   "index": 16,
+   "seed": "20261118:visaria_keval_036:16",
+   "x": 302,
+   "y": 1108,
+   "proposed_at": "2026-11-19T05:51:13.679Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-19T05:51:18.167Z",
+   "resolved_by": "yueren",
+   "final_x": 302,
+   "final_y": 1108,
+   "pair_id": "t=1795067475867"
+  },
+  {
+   "index": 17,
+   "seed": "20261118:visaria_keval_036:17",
+   "x": 87,
+   "y": 801,
+   "proposed_at": "2026-11-19T05:51:19.067Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:51:34.227Z",
+   "resolved_by": "yueren",
+   "reason": "edge"
+  },
+  {
+   "index": 18,
+   "seed": "20261118:visaria_keval_036:18",
+   "x": 359,
+   "y": 107,
+   "proposed_at": "2026-11-19T05:51:36.624Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:51:38.838Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 19,
+   "seed": "20261118:visaria_keval_036:19",
+   "x": 97,
+   "y": 842,
+   "proposed_at": "2026-11-19T05:51:40.772Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:51:43.201Z",
+   "resolved_by": "yueren",
+   "final_x": 96,
+   "final_y": 851,
+   "pair_id": "t=1795067502809"
+  },
+  {
+   "index": 20,
+   "seed": "20261118:visaria_keval_036:20",
+   "x": 98,
+   "y": 83,
+   "proposed_at": "2026-11-19T05:52:26.114Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:52:35.522Z",
+   "resolved_by": "yueren",
+   "reason": "small"
+  },
+  {
+   "index": 21,
+   "seed": "20261118:visaria_keval_036:21",
+   "x": 217,
+   "y": 772,
+   "proposed_at": "2026-11-19T05:52:36.704Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:52:43.103Z",
+   "resolved_by": "yueren",
+   "final_x": 212,
+   "final_y": 777,
+   "pair_id": "t=1795067562337"
+  },
+  {
+   "index": 22,
+   "seed": "20261118:visaria_keval_036:22",
+   "x": 311,
+   "y": 4,
+   "proposed_at": "2026-11-19T05:52:44.989Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:52:50.374Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 23,
+   "seed": "20261118:visaria_keval_036:23",
+   "x": 58,
+   "y": 359,
+   "proposed_at": "2026-11-19T05:52:52.448Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:53:01.089Z",
+   "resolved_by": "yueren",
+   "final_x": 65,
+   "final_y": 352,
+   "pair_id": "t=1795067579856"
+  },
+  {
+   "index": 24,
+   "seed": "20261118:visaria_keval_036:24",
+   "x": 204,
+   "y": 1069,
+   "proposed_at": "2026-11-19T05:53:07.560Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-19T05:53:12.326Z",
+   "resolved_by": "yueren",
+   "final_x": 204,
+   "final_y": 1069,
+   "pair_id": "t=1795067591519"
+  },
+  {
+   "index": 25,
+   "seed": "20261118:visaria_keval_036:25",
+   "x": 117,
+   "y": 746,
+   "proposed_at": "2026-11-19T05:53:12.821Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:53:17.382Z",
+   "resolved_by": "yueren",
+   "reason": "edge"
+  },
+  {
+   "index": 26,
+   "seed": "20261118:visaria_keval_036:26",
+   "x": 612,
+   "y": 201,
+   "proposed_at": "2026-11-19T05:53:21.403Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-19T05:53:26.003Z",
+   "resolved_by": "yueren",
+   "final_x": 612,
+   "final_y": 201,
+   "pair_id": "t=1795067605047"
+  },
+  {
+   "index": 27,
+   "seed": "20261118:visaria_keval_036:27",
+   "x": 183,
+   "y": 1239,
+   "proposed_at": "2026-11-19T05:53:31.078Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-19T05:53:34.116Z",
+   "resolved_by": "yueren",
+   "final_x": 183,
+   "final_y": 1239,
+   "pair_id": "t=1795067613444"
+  },
+  {
+   "index": 28,
+   "seed": "20261118:visaria_keval_036:28",
+   "x": 437,
+   "y": 1170,
+   "proposed_at": "2026-11-19T05:53:34.962Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:53:38.658Z",
+   "resolved_by": "yueren",
+   "final_x": 431,
+   "final_y": 1178,
+   "pair_id": "t=1795067618043"
+  },
+  {
+   "index": 29,
+   "seed": "20261118:visaria_keval_036:29",
+   "x": 61,
+   "y": 1218,
+   "proposed_at": "2026-11-19T05:53:40.317Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-19T05:53:44.205Z",
+   "resolved_by": "yueren",
+   "final_x": 61,
+   "final_y": 1218,
+   "pair_id": "t=1795067623602"
+  },
+  {
+   "index": 30,
+   "seed": "20261118:visaria_keval_036:30",
+   "x": 335,
+   "y": 1220,
+   "proposed_at": "2026-11-19T05:53:44.256Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:53:54.106Z",
+   "resolved_by": "yueren",
+   "final_x": 334,
+   "final_y": 1229,
+   "pair_id": "t=1795067633402"
+  },
+  {
+   "index": 31,
+   "seed": "20261118:visaria_keval_036:31",
+   "x": 131,
+   "y": 959,
+   "proposed_at": "2026-11-19T05:53:58.257Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:54:02.756Z",
+   "resolved_by": "yueren",
+   "final_x": 123,
+   "final_y": 963,
+   "pair_id": "t=1795067641369"
+  },
+  {
+   "index": 32,
+   "seed": "20261118:visaria_keval_036:32",
+   "x": 633,
+   "y": 510,
+   "proposed_at": "2026-11-19T05:54:04.179Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:54:13.410Z",
+   "resolved_by": "yueren",
+   "final_x": 629,
+   "final_y": 518,
+   "pair_id": "t=1795067652710"
+  },
+  {
+   "index": 33,
+   "seed": "20261118:visaria_keval_036:33",
+   "x": 325,
+   "y": 883,
+   "proposed_at": "2026-11-19T05:54:14.280Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:54:17.827Z",
+   "resolved_by": "yueren",
+   "final_x": 322,
+   "final_y": 874,
+   "pair_id": "t=1795067657258"
+  },
+  {
+   "index": 34,
+   "seed": "20261118:visaria_keval_036:34",
+   "x": 300,
+   "y": 1115,
+   "proposed_at": "2026-11-19T05:54:21.997Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:54:29.742Z",
+   "resolved_by": "yueren",
+   "reason": "repeat"
+  },
+  {
+   "index": 35,
+   "seed": "20261118:visaria_keval_036:35",
+   "x": 529,
+   "y": 43,
+   "proposed_at": "2026-11-19T05:54:33.398Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-19T05:54:40.155Z",
+   "resolved_by": "yueren",
+   "final_x": 529,
+   "final_y": 43,
+   "pair_id": "t=1795067679029"
+  },
+  {
+   "index": 36,
+   "seed": "20261118:visaria_keval_036:36",
+   "x": 593,
+   "y": 1226,
+   "proposed_at": "2026-11-19T05:54:41.512Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:54:46.508Z",
+   "resolved_by": "yueren",
+   "reason": "repeat"
+  },
+  {
+   "index": 37,
+   "seed": "20261118:visaria_keval_036:37",
+   "x": 396,
+   "y": 1089,
+   "proposed_at": "2026-11-19T05:54:47.236Z",
+   "proposed_by": "yueren",
+   "outcome": "accepted",
+   "resolved_at": "2026-11-19T05:54:51.916Z",
+   "resolved_by": "yueren",
+   "final_x": 396,
+   "final_y": 1089,
+   "pair_id": "t=1795067691201"
+  },
+  {
+   "index": 38,
+   "seed": "20261118:visaria_keval_036:38",
+   "x": 140,
+   "y": 1027,
+   "proposed_at": "2026-11-19T05:54:52.268Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:54:55.704Z",
+   "resolved_by": "yueren",
+   "final_x": 144,
+   "final_y": 1035,
+   "pair_id": "t=1795067695284"
+  },
+  {
+   "index": 39,
+   "seed": "20261118:visaria_keval_036:39",
+   "x": 673,
+   "y": 412,
+   "proposed_at": "2026-11-19T05:54:56.041Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:55:00.241Z",
+   "resolved_by": "yueren",
+   "reason": "repeat"
+  },
+  {
+   "index": 40,
+   "seed": "20261118:visaria_keval_036:40",
+   "x": 721,
+   "y": 399,
+   "proposed_at": "2026-11-19T05:55:02.373Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:55:09.415Z",
+   "resolved_by": "yueren",
+   "reason": "ege"
+  },
+  {
+   "index": 41,
+   "seed": "20261118:visaria_keval_036:41",
+   "x": 688,
+   "y": 887,
+   "proposed_at": "2026-11-19T05:55:10.991Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:55:13.704Z",
+   "resolved_by": "yueren",
+   "reason": "repeat"
+  },
+  {
+   "index": 42,
+   "seed": "20261118:visaria_keval_036:42",
+   "x": 93,
+   "y": 324,
+   "proposed_at": "2026-11-19T05:55:14.958Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:55:19.245Z",
+   "resolved_by": "yueren",
+   "reason": "small"
+  },
+  {
+   "index": 43,
+   "seed": "20261118:visaria_keval_036:43",
+   "x": 355,
+   "y": 451,
+   "proposed_at": "2026-11-19T05:55:20.026Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:55:24.137Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 44,
+   "seed": "20261118:visaria_keval_036:44",
+   "x": 391,
+   "y": 93,
+   "proposed_at": "2026-11-19T05:55:24.734Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:55:27.977Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 45,
+   "seed": "20261118:visaria_keval_036:45",
+   "x": 687,
+   "y": 38,
+   "proposed_at": "2026-11-19T05:55:28.607Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:55:35.921Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 46,
+   "seed": "20261118:visaria_keval_036:46",
+   "x": 661,
+   "y": 1330,
+   "proposed_at": "2026-11-19T05:55:38.160Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:55:40.593Z",
+   "resolved_by": "yueren",
+   "final_x": 665,
+   "final_y": 1321,
+   "pair_id": "t=1795067739826"
+  },
+  {
+   "index": 47,
+   "seed": "20261118:visaria_keval_036:47",
+   "x": 672,
+   "y": 623,
+   "proposed_at": "2026-11-19T05:55:45.610Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:56:03.254Z",
+   "resolved_by": "yueren",
+   "final_x": 678,
+   "final_y": 631,
+   "pair_id": "t=1795067762448"
+  },
+  {
+   "index": 48,
+   "seed": "20261118:visaria_keval_036:48",
+   "x": 156,
+   "y": 1018,
+   "proposed_at": "2026-11-19T05:56:04.285Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:56:09.524Z",
+   "resolved_by": "yueren",
+   "reason": "repeat"
+  },
+  {
+   "index": 49,
+   "seed": "20261118:visaria_keval_036:49",
+   "x": 263,
+   "y": 490,
+   "proposed_at": "2026-11-19T05:56:11.740Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:56:14.337Z",
+   "resolved_by": "yueren",
+   "reason": "edge"
+  },
+  {
+   "index": 50,
+   "seed": "20261118:visaria_keval_036:50",
+   "x": 542,
+   "y": 1028,
+   "proposed_at": "2026-11-19T05:56:18.637Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:56:23.651Z",
+   "resolved_by": "yueren",
+   "final_x": 552,
+   "final_y": 1028,
+   "pair_id": "t=1795067783179"
+  },
+  {
+   "index": 51,
+   "seed": "20261118:visaria_keval_036:51",
+   "x": 492,
+   "y": 78,
+   "proposed_at": "2026-11-19T05:56:24.180Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:56:28.388Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 52,
+   "seed": "20261118:visaria_keval_036:52",
+   "x": 160,
+   "y": 1253,
+   "proposed_at": "2026-11-19T05:56:29.432Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:56:32.728Z",
+   "resolved_by": "yueren",
+   "reason": "repeat"
+  },
+  {
+   "index": 53,
+   "seed": "20261118:visaria_keval_036:53",
+   "x": 308,
+   "y": 77,
+   "proposed_at": "2026-11-19T05:56:33.270Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:56:37.189Z",
+   "resolved_by": "yueren",
+   "reason": "clutter"
+  },
+  {
+   "index": 54,
+   "seed": "20261118:visaria_keval_036:54",
+   "x": 460,
+   "y": 863,
+   "proposed_at": "2026-11-19T05:56:37.781Z",
+   "proposed_by": "yueren",
+   "outcome": "nudged",
+   "resolved_at": "2026-11-19T05:56:44.013Z",
+   "resolved_by": "yueren",
+   "final_x": 465,
+   "final_y": 855,
+   "pair_id": "t=1795067803427"
+  },
+  {
+   "index": 55,
+   "seed": "20261118:visaria_keval_036:55",
+   "x": 195,
+   "y": 1090,
+   "proposed_at": "2026-11-19T05:56:45.633Z",
+   "proposed_by": "yueren",
+   "outcome": "abandoned",
+   "resolved_at": "2026-11-19T05:56:49.166Z",
+   "resolved_by": "yueren",
+   "reason": "repeat"
+  }
+ ],
+ "legacy": {
+  "source_set": "glossy_dev",
+  "source_file": "illumination_edge/glossy_dev/frozen/pairs_2026-11-15T19-09-15.json",
+  "source_sha256": "73a0f96b434e8159391c6c8835c38e9699bb2acc04ceb5b3fea0e8a4031283f9",
+  "migrated_by": "metrics/migrate_v0.py 1.0",
+  "deleted": [
+   {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "b",
+     "a_row": 1173,
+     "a_col": 397,
+     "b_row": 1132,
+     "b_col": 449,
+     "half": 7,
+     "t": 1794692639456,
+     "edits": [
+      {
+       "op": "remove",
+       "at": "2026-11-14T21:44:00.594Z"
+      }
+     ],
+     "deleted_at": "2026-11-14T21:44:00.594Z",
+     "deleted_index": 1375
+    },
+    "v0_index": 66
+   },
+   {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 1231,
+     "a_col": 415,
+     "b_row": 1276,
+     "b_col": 487,
+     "half": 7,
+     "t": 1794692658372,
+     "edits": [
+      {
+       "op": "remove",
+       "at": "2026-11-14T21:44:22.664Z"
+      }
+     ],
+     "deleted_at": "2026-11-14T21:44:22.664Z",
+     "deleted_index": 1380
+    },
+    "v0_index": 67
+   },
+   {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "b",
+     "a_row": 1093,
+     "a_col": 307,
+     "b_row": 1057,
+     "b_col": 349,
+     "half": 7,
+     "t": 1794692669225,
+     "edits": [
+      {
+       "op": "remove",
+       "at": "2026-11-14T21:44:33.225Z"
+      }
+     ],
+     "deleted_at": "2026-11-14T21:44:33.225Z",
+     "deleted_index": 1380
+    },
+    "v0_index": 68
+   },
+   {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 862,
+     "a_col": 601,
+     "b_row": 845,
+     "b_col": 583,
+     "half": 5,
+     "t": 1794696199835,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:15:17.229Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "delete",
+       "at": "2026-11-15T07:05:56.526Z"
+      }
+     ],
+     "deleted_at": "2026-11-15T07:05:56.526Z",
+     "deleted_index": 1412
+    },
+    "v0_index": 102
+   },
+   {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 870,
+     "a_col": 589,
+     "b_row": 866,
+     "b_col": 561,
+     "half": 5,
+     "t": 1794696191462,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:15:16.415Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "delete",
+       "at": "2026-11-15T07:05:57.478Z"
+      }
+     ],
+     "deleted_at": "2026-11-15T07:05:57.478Z",
+     "deleted_index": 1408
+    },
+    "v0_index": 103
+   },
+   {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 880,
+     "a_col": 605,
+     "b_row": 894,
+     "b_col": 574,
+     "half": 5,
+     "t": 1794696198190,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:15:17.988Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "delete",
+       "at": "2026-11-15T07:05:57.972Z"
+      }
+     ],
+     "deleted_at": "2026-11-15T07:05:57.972Z",
+     "deleted_index": 1410
+    },
+    "v0_index": 104
+   },
+   {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 886,
+     "a_col": 617,
+     "b_row": 908,
+     "b_col": 614,
+     "half": 5,
+     "t": 1794696196942,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:15:18.601Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "delete",
+       "at": "2026-11-15T07:05:58.476Z"
+      }
+     ],
+     "deleted_at": "2026-11-15T07:05:58.476Z",
+     "deleted_index": 1409
+    },
+    "v0_index": 105
+   },
+   {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "m",
+     "a_row": 884,
+     "a_col": 642,
+     "b_row": 892,
+     "b_col": 668,
+     "half": 5,
+     "t": 1794696195442,
+     "glossy": true,
+     "edits": [
+      {
+       "op": "glossy",
+       "at": "2026-11-15T03:15:19.926Z",
+       "before": {
+        "glossy": null
+       },
+       "after": {
+        "glossy": true
+       }
+      },
+      {
+       "op": "delete",
+       "at": "2026-11-15T07:05:58.928Z"
+      }
+     ],
+     "deleted_at": "2026-11-15T07:05:58.928Z",
+     "deleted_index": 1408
+    },
+    "v0_index": 106
+   },
+   {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "b",
+     "a_row": 586,
+     "a_col": 218,
+     "b_row": 597,
+     "b_col": 217,
+     "half": 2,
+     "t": 1794696529863,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:08:41.306Z",
+       "before": {
+        "b_row": 599
+       },
+       "after": {
+        "b_row": 597
+       }
+      },
+      {
+       "op": "delete",
+       "at": "2026-11-15T07:08:45.101Z"
+      }
+     ],
+     "deleted_at": "2026-11-15T07:08:45.101Z",
+     "deleted_index": 1420
+    },
+    "v0_index": 107
+   },
+   {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "i",
+     "a_row": 729,
+     "a_col": 149,
+     "b_row": 740,
+     "b_col": 142,
+     "half": 2,
+     "t": 1794696541035,
+     "major": true,
+     "edits": [
+      {
+       "op": "drag",
+       "at": "2026-11-15T07:08:59.521Z",
+       "before": {
+        "b_col": 144
+       },
+       "after": {
+        "b_col": 142
+       }
+      },
+      {
+       "op": "delete",
+       "at": "2026-11-15T07:09:02.782Z"
+      }
+     ],
+     "deleted_at": "2026-11-15T07:09:02.782Z",
+     "deleted_index": 1420
+    },
+    "v0_index": 108
+   },
+   {
+    "v0": {
+     "image": "visaria_keval_036",
+     "type": "b",
+     "a_row": 723,
+     "a_col": 129,
+     "b_row": 739,
+     "b_col": 121,
+     "half": 2,
+     "t": 1794696551327,
+     "major": true,
+     "edits": [
+      {
+       "op": "delete",
+       "at": "2026-11-15T07:09:15.690Z"
+      }
+     ],
+     "deleted_at": "2026-11-15T07:09:15.690Z",
+     "deleted_index": 1420
+    },
+    "v0_index": 109
+   }
+  ]
+ },
+ "deleted_pairs": []
+}
