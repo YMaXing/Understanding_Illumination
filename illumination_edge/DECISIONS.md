@@ -17342,3 +17342,27 @@ Paired differences [95 % image-bootstrap CI]:
   - If it fails: record it and run the single look with the six registered arms.
   - Fallback at 9:30 PM Pacific as above.
   - The registered look, its primary (c_fuse_q02_step against configuration 3) and the Holm secondaries are unchanged.
+
+## 2026-12-15: Pipeline study, owner's decision 4: exploratory test solves for c_fcomb_q02_step, c_fcomb_q05_step and e_step_r05_k08; ready/test_steparms.json (owner; REGISTRATION and HAND-OFF, before any of these solves; branch pipeline-study)
+
+- **Owner (verbatim):** "Write ready/test_steparms.json for c_fcomb_q02_step, c_fcomb_q05_step and e_step_r05_k08 (record
+  its SHA-256). Exploratory: solves now. Score them only after the single look is committed: against configuration 3
+  and c_fuse_q02_step (ΔS with paired CIs, shadow and material failure rates, guards). Put the scores in a separate
+  file labelled 'exploratory, post-look; not part of the registered test result; cannot change the final candidate'."
+- **ready/test_steparms.json**, SHA-256 f232f7cf835fb32d29b4ea9cb5eb7947343aeb7cdfb7835a30cad64cfb23e91c:
+  - order: c_fcomb_q02_step (flag 307169ed…), c_fcomb_q05_step (42d9b5e2…), e_step_r05_k08 (b803a191…); 20 test images
+    each; each manifest checked against its flag and stems;
+  - Stage 1 at 20k, 40k continuation above G, run folders runs/<bundle id>.test20 (.test20.cap40k);
+  - harness as the fixed arms. Solves only; no grade.
+- **Queue (owner's GPU order, as relayed by the GPU session):** after the winner, objmask_masks.json and objmask79.json.
+  ready/objmask_test.json, if the owner gives the go, goes ahead of any step-arm solves still pending.
+- **Scoring (fixed now; only after the single look is committed):**
+  - pipeline_eval on the test rows of these three runs, with configuration 3 and c_fuse_q02_step;
+  - ΔS against configuration 3 and against c_fuse_q02_step with the paired image bootstrap (2000, rng 0); ER_i and
+    ER_m; the guards against configuration 3 (weights kind, margin 0.5).
+  - Written to a separate file, eval/test_steparms_exploratory/ (results and tables), each headed "exploratory,
+    post-look; not part of the registered test result; cannot change the final candidate".
+  - They are not added to the single look's run and do not change its marker.
+  - **How the rows are graded (not fixed yet):** the single look's marker refuses a second --test-look, and grading
+    these runs after the look needs a test grader. The way they are graded after the look, without reopening the look,
+    is registered before it is used.
