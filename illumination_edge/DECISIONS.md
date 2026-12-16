@@ -17710,3 +17710,1259 @@ Paired differences [95 % image-bootstrap CI]:
   - **Not compiled here:** no LaTeX installation is available. The checks run were: every \ref has a label, no
     duplicate labels, every \cite has a \bibitem, environments balance, and every non-ASCII character is mapped
     (newunicodechar).
+
+## 2026-12-12: Pipeline study, GPU side: parity, timing, harness, loss-term variants, Stage 1 (owner; REGISTRATION, before any labelled computation of this stage; branch training)
+
+- **Registered:** METRICS.md "Pipeline study, GPU side", before any solve or grade of this stage. Nothing is adopted
+  in this stage.
+- **Roles:**
+  - The CPU session (branch pipeline-study, ../codebase-pipeline) builds the bundles and evaluates.
+  - This session runs the per-image optimum.
+  - New outputs go under `<Project>/pipeline_study/runs/`.
+- **Configuration 3 as found** (differs from the task's wording; recorded, not changed):
+  - log L = a·n + b·g, not a·n.
+  - The smoothness Charbonnier acts on the link differences of log L jointly over channels, not on ∇a.
+  - The solver is Condat–Vũ primal–dual at cap 20,000, not a gradient optimiser.
+  - The bundle reader is phase7m_L.read / common.loss_inputs (bundle_reader with the env-hash check);
+    matinputs.read is the same reader keyed by rule name, with no configuration-3 key.
+- **Readings (mine), flagged:**
+  - The second-derivative variants act on log L as the current term does.
+  - Charbonnier ε "scaled by the same ratio" is read as ρ_ε(k·D² log L) = k·ρ_{ε/k}(D² log L).
+  - k is per image, on configuration 3's bundle w and its stored 20k optimum, and reused across arms.
+- **Parity rule:** Part M's, unchanged (x bitwise, or max |Δ log R| ≤ 1e-3; log L held to the same). Grades are
+  checked against snapshot_60.json after a control regrade of the stored optimum.
+- **Safe concurrency:** mean per-image slowdown ≤ 1.20 against running alone, and peak GPU memory ≤ 90%.
+- **Amendment 1 (2026-12-12; after the first control regrade, before any grade of the fresh solves):**
+  - **Why:** the control "failed" on all 262 rows only because snapshot_60.json predates the nI / nL / nR / alpha
+    columns that 2e2ff99 added to oracle_headroom_solve.py grade. Its rows hold id, image, kind, ax, ay, bx, by,
+    ar, br and elig / fail / bin at 0.10 and 0.30.
+  - **The control** now compares exactly the fields snapshot_60.json holds.
+  - **The fresh grades** are compared with snapshot_60.json on elig / fail / bin. Their nL and nR are compared with
+    the control regrade, which has those columns.
+  - The pass rule is otherwise unchanged.
+- **Amendment 2 (2026-12-12; after parity and timing, before any Stage 1 solve):** the harness reads the CPU
+  session's handoff contract. That contract is `<Project>/pipeline_study/README.md`, registered in codebase-pipeline
+  METRICS.md "Pipeline study, Stage 0"; it appeared while timing ran.
+  - **An arm is a bundle id** `<arm>.g_<geometry>.r_<regions>`. Each is a full schema-0.4 bundle that carries w,
+    regions, masks and n; the CPU session applies geometry when it builds the bundle.
+  - **Arm file:** `pipeline_study/arms/<bundle id>.json` = {bundle_id, variant, geometry}. The GPU-side geometry
+    min switch stays available as an extra manifest.
+  - **Readiness checks:**
+    - `ready/<bundle id>__<set>.json` must exist and hold the SHA-256 of `manifests/<bundle id>__<set>.json`;
+    - the manifest's bundle id, set and env_hash must match;
+    - each image's bundle content hash (read through bundle_reader with the env-hash check) must equal the
+      manifest's;
+    - the image list is the manifest's.
+  - **Outputs:** `runs/<bundle id>/<stem>/` with e2e_solve's file names (`S_optimum.npz` with log_R / log_L,
+    `S_R.tiff`, `S_L.tiff`, `S_optimum.json`).
+    - `S_optimum.json` holds e2e_solve's fields (content_hash, config_hash, it, gap, P/N, …) plus the item-4 pins
+      and the flag's and manifest's SHA-256.
+    - Variants other than first get `<bundle id>.l_<variant>`.
+  - **log I** is loaded with e2e_solve's call, from the canonical image `training/outputs/phase7m/M/e2e_cfg3/S/images/S.tif`.
+    On acharya_mrudula_073, amir_adnan_005, taiwei_cui_075, taiwei_cui_100, taiwei_cui_084 and adke_neel_054 it is
+    array-equal to the grader's default load.
+  - **Configuration 3 in Stage 1** is `a_cfg3.g_none.r_frozen`. Its w, n, regions, eligible and four masks are
+    array-equal to the canonical bundle on all 15 images of screen12 ∪ panel4; the content hashes differ (bundle
+    metadata).
+  - **Image sets:** screen12 is the Stage 1 screening set. The README's Stage 1 also lists panel4 (taiwei_cui_070,
+    taiwei_cui_075, taiwei_cui_084 (val), adke_neel_054). Its five flags exist, so panel4 is solved after screen12
+    and reported separately.
+  - **Concurrency:** 1, the safe value from item 3.
+- **Amendment 3 (owner, 2026-12-12; during Stage 1, before the late arm's flag existed):**
+  - **Late Stage 1 arm, "discrete candidate + ceiling contour":** once `ready/ceiling_contour_weight__screen.json`
+    exists, it is run on the 12 screening images with Stage 1's fixed settings (geometry none, first derivative,
+    frozen regions), at concurrency 1, after the Stage 1 runs.
+    - It counts as part of Stage 1 for the top-2 choice.
+    - **Arm file:** `arms/ceiling_contour_weight.json`, bundle id `ceiling_contour_weight`, set `screen`.
+    - **Checks:** the harness's flag and manifest SHA-256 checks; the manifest's images must equal screen12's; its
+      geometry and regions fields, where present, must read none and frozen.
+  - **Refused:** `ready/ceiling_contour__all80.json` and bundle id `ceiling_contour` (`bundles/ceiling_contour`).
+    - Those region bundles failed their gate: the flag records region_route_passed false.
+    - They are not to be used in any stage.
+    - The harness refuses that bundle id, that flag and that bundle directory (07d4077).
+
+## 2026-12-12: Pipeline study, GPU side: parity passes within tolerance (not bitwise); safe concurrency 1 (about 4.4 h for 500 runs); harness and variants tested; Stage 1 complete, 6 arms × 12 screening images, no failures (PIPELINE STUDY, GPU SIDE; nothing adopted; no labelled metric read; branch training)
+
+- **Resources:**
+  - GPU: NVIDIA GeForce RTX 4090 Laptop, 16,376 MiB.
+  - CPU: 32 cores. Load average 0.1 at the start; 6–33 while the CPU session and the timing runs worked.
+  - RAM: 31 GiB, 30 GiB free.
+- **Parity (item 2):** amir_adnan_005, amir_adnan_080, taiwei_cui_071, cap 20,000.
+  - x is not bitwise equal on any image (expected; determinism_cfg3.json).
+  - Max |Δ x| 5.9e-5 to 1.2e-4. Max |Δ log R| = max |Δ log L| = 3.3e-5, 2.6e-5 and 1.9e-5, all ≤ 1e-3.
+  - **Grades:** the control regrade of the stored optimum equals snapshot_60.json on all 262 pairs, on the fields that
+    file holds (amendment 1).
+  - The fresh solves differ on 0 of 262 pairs in elig, fail and bin at 0.10 and 0.30. Their nL and nR move by at
+    most 6.0e-6 and 8.5e-6 against the control.
+  - **PASS, not exact:** configuration 3 was therefore run as a Stage 1 arm.
+- **Timing (item 3):**
+  - **Images:** acharya_mrudula_103, acharya_mrudula_113, adke_neel_099, amir_adnan_080, baskar_akilan_047,
+    gade_surabhi_003, taiwei_cui_083, taiwei_cui_090; cap 20,000.
+
+  | N | mean per-image wall | mean / max ratio to alone | throughput / h | makespan | peak GPU MiB |
+  |---|---|---|---|---|---|
+  | 1 | 31.3 s | 1.00 / 1.00 | 103 | 279 s | 990 |
+  | 2 | 58.9 s | 2.88 / 5.60 | 109 | 263 s | 1,959 |
+  | 4 | 119.7 s | 6.13 / 13.98 | 102 | 282 s | 3,774 |
+  | 8 | 240.1 s | 12.67 / 17.81 | 79 | 367 s | 6,745 |
+
+  - **Safe concurrency: 1.** Throughput does not rise with N: one process already keeps the GPU busy (each worker
+    holds about 0.7 GiB; memory is never the limit).
+  - **Each new worker pays about 110 s on its first image** (N = 1: 129 s against 15–21 s for the rest), despite
+    the warm-up pass, and that cost is in the means above. The steady state is about 17 s per image.
+  - **Budget:**
+    - 500 runs × 31.3 s ≈ 4.4 h by the registered rule (4.8 h from the measured throughput). This is under 16 h, so
+      no fallback is needed.
+    - With one long-lived worker per arm, it is nearer 500 × 17.4 s ≈ 2.4 h plus about 2 min per arm.
+  - **Contention:** the CPU session was running; the load average rose from 6 to 33 across the N = 2 to 8 modes.
+    That inflates the N > 1 slowdowns somewhat but cannot account for flat throughput.
+- **Harness and variants (items 4–5):** tests/test_pd_terms.py (22 passed) and tests/test_pipeline_study.py (8 passed).
+  - **First variant:** its step equals pd_param's iterates bitwise, and the harness calls pd_fast.solve with
+    e2e_solve's arguments.
+  - **Ramp:** the hessian and laplacian terms are 0. **On x² − y²:** the laplacian term is 0 and the hessian is not.
+  - **Also tested:** the adjoints; the ‖K‖² bounds (power iteration: D2 reaches more than 95% of 64); the scaling
+    bisection; the mix value equal to first at the reference; the compiled float32 path against the float64
+    reference.
+  - **Flag:** the second-derivative variants converge much more slowly at the same settings. The relative gap at 38k
+    iterations on a 14 × 17 test case is first 6e-4, mix 0.066, hessian 0.46, laplacian 0.48. The causes are ‖K‖²
+    132 against 20 (smaller steps) and the affine null space of the term. At the frozen cap of 20,000 on real
+    images, they will be much further from their optimum than configuration 3 is. This bears on any comparison of
+    loss terms; not run in this stage.
+- **Stage 1 (item 6, amendments 2–3):** concurrency 1, cap 20,000, geometry none, first derivative, frozen
+  regions. Every run pins its arm file, flag and manifest SHA-256, the bundle content hash, the input arrays'
+  SHA-256 and a clean code commit (3e29eb4, 76d096f or 0dfda06; the later commits changed only the deny list and
+  the CLI checks, not the solve path).
+
+  | Bundle id | set | completed / n | failed | makespan | median wall | gap stop | median rel. gap |
+  |---|---|---|---|---|---|---|---|
+  | a_cfg3.g_none.r_frozen | screen12 | 12 / 12 | 0 | 6.0 min | 19.1 s | 0 | 5.4e-3 |
+  | b_disc_cand.g_none.r_frozen | screen12 | 12 / 12 | 0 | 5.8 min | 18.9 s | 0 | 4.7e-3 |
+  | c_disc_conf.g_none.r_frozen | screen12 | 12 / 12 | 0 | 6.6 min | 19.8 s | 0 | 3.8e-3 |
+  | d_soft_conf.g_none.r_frozen | screen12 | 12 / 12 | 0 | 5.9 min | 18.9 s | 1 | 4.0e-3 |
+  | e_sobel_cont.g_none.r_frozen | screen12 | 12 / 12 | 0 | 5.7 min | 18.7 s | 1 | 3.7e-3 |
+  | ceiling_contour_weight (late arm) | screen12 | 12 / 12 | 0 | 5.9 min | 17.4 s | 0 | 4.3e-3 |
+  | a_cfg3 … e_sobel_cont (panel4) | panel4 | 4 / 4 each | 0 | 2.9–3.7 min | 17.4–20.1 s | 0 | 6.5e-3–8.9e-3 |
+
+  - **The late arm's flag** is named `__screen` but its manifest records `imageset: screen12`. The harness's strict
+    set check stopped the first attempt. It was rerun with `--manifest-imageset screen12` (0dfda06). The manifest's
+    stems equal screen12's; its geometry is none and its regions frozen.
+  - **Not run:** the `ceiling_contour_weight__all80` and `__panel4` flags, which the owner did not ask for; and
+    `ceiling_contour__all80`, which is refused.
+- **Outputs** (`<Project>/pipeline_study/runs/`, outside the repository; SHA-256):
+  - parity/parity_solve.json `46b3c15f73a9076d908e378c5edd9301e7cb009867a53acc62155b138f1b7201`;
+  - parity/parity_grade.json `0958a222b12952ed707834263cdcebaef2c111c6bc458c9449ddf7e72224c567`;
+  - timing/timing.json `9c77e8456cf557a0fd68dba6d2306eb83490bc8f66cf0f8360d865103190b60d`;
+  - a_cfg3.g_none.r_frozen/_status__screen12.json `bba32e7b4ebc358fdff150fe730a6190b4b2ae7461a6cdb7409ea31bfb387b95`;
+  - b_disc_cand.g_none.r_frozen/_status__screen12.json `98128db7fee2ced1559675f399e00883923253c45804071e05480e9a2b388da8`;
+  - c_disc_conf.g_none.r_frozen/_status__screen12.json `e14d1e24f6921d995629763d61be07e74d368f4778affeb1b558dafe6ca30fc9`;
+  - d_soft_conf.g_none.r_frozen/_status__screen12.json `157101d7fc4adf9a3af2376bdc4eab72f2209ad932d7dd20275f5161c6ce6c9a`;
+  - e_sobel_cont.g_none.r_frozen/_status__screen12.json `5d26fef38fa76d556f04f45aa106d61b2bfede802a165329f970efa3bc887a52`;
+  - ceiling_contour_weight/_status__screen.json `c482435ed35d6c8631bc8c7cc951b89659d2a1353f0bda3a8ccf1b4c2277225d`;
+  - a_cfg3.g_none.r_frozen/_status__panel4.json `3364608a14750ef7dbd680d08bc9d7097695b9dfaaeb77625a3d8b13c210076c`;
+  - b_disc_cand.g_none.r_frozen/_status__panel4.json `4877502c9016bc2cc4b07103a4937c2e9b90bd8feaeb818478bbd83a9a9f7618`;
+  - c_disc_conf.g_none.r_frozen/_status__panel4.json `a16350aa0d45b7991481927b755e7da3dee755ffefd9f860ecd88d348d35cbe2`;
+  - d_soft_conf.g_none.r_frozen/_status__panel4.json `ca679e42ebdcec747039e4ae99bdc999fd3ded03161f01252173390dfc2a75ac`;
+  - e_sobel_cont.g_none.r_frozen/_status__panel4.json `02737d8d1adaf4e71c5d6c1953ea50e41b0b518adee2dcfdfe590251ef5e12dc`.
+- **Next:** the CPU session evaluates Stage 1, including the late arm, for the top-2 choice. Nothing is adopted;
+  the frozen method is unchanged.
+
+## 2026-12-12: Pipeline study, before Stage 2: making the second-derivative terms converge (owner; REGISTRATION, before any diagnostic or remedy run; branch training)
+
+- **Step 0, accepted as implemented (no change):**
+  - The variants act on log L = a·n + b·g, jointly over the three channels, as Charbonnier(k · second
+    derivative).
+  - k is fixed per image from configuration 3's stored optimum, the same for every weight arm.
+  - **Stencil weight:** the minimum of w over the stencil's pixels, the analogue of min(w_p, w_q). The Hessian takes
+    6 pixels: (r, c), (r, c±1), (r±1, c), (r+1, c+1), with L_xy by forward differences. The Laplacian takes the 5
+    of the 5-point stencil.
+  - The term is normalised by the sum of those weights, ε 1e-3 (pd_terms.site_weight; METRICS "Pipeline study, GPU
+    side" item 5).
+- **Rules (owner, verbatim in substance):**
+  - **Matched convergence:** loss terms are compared only at matched convergence. A Stage 2 run counts if it reaches
+    relative gap ≤ 1e-3, configuration 3's own criterion. A run that hits the cap is reported with its gap and not
+    ranked.
+  - **Solver changes need two checks.** Warm start, preconditioning and coarse-to-fine are allowed only if both
+    pass:
+    - (a) the first-derivative term under the new solver settings reproduces configuration 3 within 1e-3 and
+      changes 0 graded pairs;
+    - (b) on one screening image, each second-derivative term solved from a cold start and from a warm start
+      reaches the same solution within 1e-3 in log L.
+  - **Persistent workers** are allowed if one run in a persistent worker matches a fresh-process run within 1e-3 on
+    one image.
+- **Readings (mine), registered:**
+  - **"Within 1e-3":** max |Δ log L| (and max |Δ log R|, equal by construction) over every pixel ≤ 1e-3, Part M's
+    unit.
+  - **Check (a):**
+    - three images: the parity images amir_adnan_005, amir_adnan_080, taiwei_cui_071;
+    - configuration 3's stop rule (relative gap ≤ 1e-3 or cap 20,000);
+    - compared with the stored 20k optimum, and graded as the parity grade against snapshot_60.json.
+    - Configuration 3's own 20k solutions are not converged (median gap 0.7%), so a faster solver may move away
+      from them by more than 1e-3. Then (a) fails and that remedy is not allowed; reported, not re-ruled.
+  - **Check (b):** on acharya_mrudula_101, with the chosen settings, cold start against warm start (Stage 1
+    configuration-3 solution), both to gap ≤ 1e-3.
+  - **Persistent check:** amir_adnan_005 from Stage 1's configuration-3 arm (the sixth image of one worker)
+    against the parity run (the first image of a fresh process); the inputs are array-equal.
+- **Diagnosis:**
+  - **Stage 1 stop reasons:** stop at the gap or at the 20k cap, with the gap at stop, for the 72 screen12 runs.
+  - **Test cases:**
+    - the small case: tests/test_pd_terms.case(8), 14 × 17 px, the case of the gap test. Its k comes from
+      scale_k at its first-derivative solution, solved by the float64 reference to relative gap 1e-6.
+    - two screening images drawn by np.random.default_rng(20261212).choice(12, 2) over the sorted screen12 stems:
+      acharya_mrudula_101 and acharya_mrudula_113. Both use configuration 3's weight (a_cfg3.g_none.r_frozen) and
+      the registered k (runs/_scale).
+  - **Gap curves:** gap against iteration up to 200,000 for hessian, laplacian and mix (0.5 / 0.5).
+    - The solver is pd_terms.solve_fast (float32 compiled), with float64 gap checks every 1,000 and no stop;
+      log–log plots.
+    - **Reported:** τ, σ, the ‖K‖² used (k included), k.
+    - **Still falling:** gap(200k) ≤ 0.8 · gap(100k); otherwise stalled.
+- **Remedies, each alone, then combinations (cap 200,000, stop at gap ≤ 1e-3):**
+  - **a. Power-iteration norm:** ‖K‖² = 1.05 × a power-iteration estimate (200 iterations, float64) over the active
+    blocks (K1 if γ > 0, K2, k·D2∘B), in place of the sum-of-bounds. σ and τ then follow as before (s 0.25).
+  - **b. Diagonal preconditioning (Pock–Chambolle 2011, α = 1):**
+    - σ_i = s / Σ_j |K_ij|, made constant within each Charbonnier group (the minimum over the group);
+    - τ_j = 0.99 / (s · Σ_i |K_ij| + L_f / 2), so that T⁻¹ − KᵀΣK ⪰ (L_f / 2)·I, which is Condat–Vũ's condition
+      with diagonal metrics;
+    - s ∈ {0.25, 1} is screened on the small case, and the better one is carried.
+  - **c. Warm start:** x and c from the Stage 1 first-derivative solution for the same image and weight
+    (a_cfg3.g_none.r_frozen); on the small case, its first-derivative solution. Duals start at 0.
+  - **d. Coarse-to-fine:** solve at 1/4, then at 1/2 resolution, and upsample each as the next start.
+    - **Downsampling:** log I by area mean; n by area mean, renormalised; w by min-pool; regions and eligible by
+      nearest.
+    - **Each level:** solved to gap ≤ 1e-3 or 50,000 iterations.
+    - **Carried forward:** x upsampled bilinearly; c by region id (warm_c for a region absent at the coarser
+      level); duals reset.
+    - **Time** counts every level.
+    - On the small case, 1/4 is 3 × 4 px, so d uses 1/2 only there.
+    - d targets low-frequency error that a 14 × 17 case barely has, so it is carried to the screening images
+      whatever its small-case result (flagged).
+- **Screening and the pick:**
+  - **"Helps":** fewer iterations to gap 1e-3 than the baseline, or a lower gap at 200k if neither reaches it, for
+    at least 2 of the 3 terms on the small case.
+  - **Combinations:** every combination of the remedies carried, on the two screening images.
+  - **The pick:** the cheapest by total time to gap 1e-3 (summed over the 3 terms × 2 images) among the settings that
+    bring all three terms to ≤ 1e-3 on every test case within 200k. It must also pass check (a) when it includes b,
+    c or d, and check (b) when it includes c or d (or b).
+  - If the Hessian converges under some setting and the Laplacian under none, that is said.
+- **Budget:** 72 runs (3 terms × 2 weights × 12 screening images) in persistent workers, at the measured time to
+  1e-3.
+- **Stop after step 4; Stage 2 is not started.**
+- **Amendment 4 (owner, 2026-12-12; supersedes the remedy plan and "stop after step 4"; after the baseline
+  diagnosis of the small case only, before any remedy run):**
+  1. **Stage 1 expansion:**
+     - **Arms:** c_disc_conf, d_soft_conf and e_sobel_cont (`*.g_none.r_frozen`) and f (ceiling_contour_weight).
+     - **Images:** the 48 train images outside screen12. They come from the `__all80` bundles restricted to train
+       (`pipeline_study/manifests_gpu/train48.json`, SHA-256
+       `667aa7e337538ab5caa58a8bc0e737d8ec9cdd86adebb129cefc454a9fbaa29b`), never a val image.
+     - **Settings:** Stage 1's harness and settings, concurrency 1 for this job, `run --subset --train-only`.
+     - **Start:** once the CPU session's re-rank registration is committed to its DECISIONS.md (branch
+       pipeline-study), in the background. SHA-256 for every output.
+  2. **Convergence work** runs alongside on the shared GPU, so it reports iterations to gap, not seconds. The
+     second-derivative per-iteration cost is measured solo after the expansion, and the Stage 2 budget comes from
+     that.
+  3. **Fixes in order; stop at the first that brings all three terms to gap ≤ 1e-3 on every test case** (small,
+     acharya_mrudula_101, acharya_mrudula_113) within 200k iterations. Each is screened on the small case before the
+     screening images.
+     - (i) power-iteration step sizes + warm start from the Stage 1 first-derivative solution;
+     - (ii) (i) + diagonal preconditioning (s = 1, α = 1);
+     - (iii) (ii) + coarse-to-fine.
+     - The baseline (no fix) is reported alongside from the diagnosis.
+  4. **Start-point check (b):** if a cold start cannot reach the gap within the cap, compare two warm starts
+     instead: configuration 3's and arm d's Stage 1 first-derivative solutions for the same image
+     (acharya_mrudula_101).
+  5. **Then arm f's three panels:** ceiling_contour_weight on panel4. taiwei_cui_075 is already solved in screen12,
+     which leaves taiwei_cui_070, taiwei_cui_084 (val) and adke_neel_054. Then the report.
+  6. **Overnight hand-off:** after the report, wait for `pipeline_study/ready/stage2_weights.json`.
+     - **Stage 2 starts only if both hold:**
+       - (a) the registered convergence checks passed: check (a), check (b) or its item-4 replacement, and the
+         persistent check;
+       - (b) that file exists and its SHA-256 appears in a DECISIONS.md: this branch's, or the CPU session's
+         committed one.
+     - **Stage 2:** hessian, laplacian and the first + hessian 0.5 / 0.5 mix × the two named weights × the 12
+       screening images, with the chosen fix. The first-derivative runs reuse Stage 1.
+     - If either condition fails, stop and report. No fix or weight is improvised.
+- **Persistent check (done before this amendment; CPU only):** passed.
+  - amir_adnan_005 from Stage 1's configuration-3 arm (the sixth image in worker pid 191532) against the parity
+    run (the first image of fresh process pid 171146).
+  - Max |Δ log L| 1.8e-5 and max |Δ log R| 1.9e-5, both ≤ 1e-3. x is not bitwise equal (GPU non-determinism).
+- **Recorded before check (a) is run (a fact, flagged):** configuration 3's own stored solutions are far from
+  converged at 20k.
+  - Against its 60k snapshot, max |Δ log L| is 0.33, 0.61 and 0.76 on amir_adnan_005, amir_adnan_080 and
+    taiwei_cui_071; the 99.9th percentile is 0.08–0.21 (iters_cfg3).
+  - So check (a) as registered can pass only for a setting that leaves the first-derivative solution where the
+    20k cap left it. Any setting that converges it further moves it by far more than 1e-3.
+  - (a) is run as registered and reported. It is not re-ruled here.
+- **Amendment 5 (owner, 2026-12-12; registered after fix (i) on all cases and fix (ii) on the small case, before
+  checks (a), (b) and the grade-stability runs):**
+  - **Why:** the first-derivative term never reached the 1e-3 bar; the Stage 1 solves stopped at the 20k cap.
+  - **G:** the largest relative gap at stop among the 72 Stage 1 screen12 solves.
+    - **G = 0.0374725623221707**, from configuration 3 on baskar_akilan_051 (20,000 iterations).
+    - **Flagged:** G is set by one image. baskar_akilan_051 has the largest gap in every arm (0.024–0.037); the
+      next largest are ≤ 0.012.
+  - **Gap at stop per arm** (12 each; min / p25 / median / p75 / max). Only 2 of 72 stopped at the gap, both on
+    acharya_mrudula_103 (d, e).
+
+    | Arm | min | p25 | median | p75 | max |
+    |---|---|---|---|---|---|
+    | a_cfg3 | 0.0019 | 0.0046 | 0.0054 | 0.0076 | 0.0375 |
+    | b_disc_cand | 0.0017 | 0.0035 | 0.0047 | 0.0072 | 0.0368 |
+    | c_disc_conf | 0.0013 | 0.0023 | 0.0038 | 0.0066 | 0.0298 |
+    | d_soft_conf | 0.0009 | 0.0019 | 0.0040 | 0.0064 | 0.0240 |
+    | e_sobel_cont | 0.0009 | 0.0018 | 0.0037 | 0.0061 | 0.0240 |
+    | f ceiling_contour_weight | 0.0016 | 0.0037 | 0.0043 | 0.0066 | 0.0339 |
+
+  - **The bar is now gap ≤ G**, both for choosing the fix (amendment 4, item 3) and for Stage 2. The
+    second-derivative Stage 2 solves stop at gap ≤ G (checked every 1,000 iterations) or at 200,000.
+  - **Fix choice under G** (iterations to gap ≤ G, read from the stored gap histories; checks every 1,000):
+
+    | Setting | Case | hessian | laplacian | mix |
+    |---|---|---|---|---|
+    | baseline (information) | small | 17k | 20k | 11k |
+    | baseline (information) | acharya_mrudula_101 | 26k | 32k | 15k |
+    | baseline (information) | acharya_mrudula_113 | 28k | 33k | 14k |
+    | fix (i) | small | 9k | 13k | 10k |
+    | fix (i) | acharya_mrudula_101 | 23k | 28k | 8k |
+    | fix (i) | acharya_mrudula_113 | 24k | 29k | 9k |
+
+    - Fix (i) is the first in order that brings all three terms to ≤ G on every test case within 200k, so it is
+      chosen, subject to checks (a) and (b).
+    - **Fix (i):** ‖K‖² = 1.05 × a 200-iteration power estimate; warm start from the Stage 1 first-derivative
+      solution of the same image and weight; s 0.25.
+    - Fix (ii)'s image runs and fix (iii)'s small-case run were stopped as moot.
+    - Under 1e-3 (before this amendment), fix (i) failed on acharya_mrudula_101: gaps 0.0035–0.0040 at 200k for
+      all three terms.
+  - **Checks (a) and (b) are judged by graded pairs changed, not by the 1e-3 tolerance.**
+    - **"Changed":** a pass/fail flip (pass_wide) among pairs eligible in both solutions, at τ 0.30 and 0.10.
+    - **The comparison** is against D: configuration 3's 20k vs 40k drift, computed by the CPU evaluation session.
+    - **A check passes** if, at both τ, the share of eligible pairs that changed on the compared images is ≤ D's
+      share on the same images (D per image where the CPU session gives it per image; else D's pooled share).
+    - Max |Δ log L| is reported for information.
+    - **(a):** the first-derivative term under fix (i) on the three parity images: power steps, warm start from the
+      parity runs (fresh 20k configuration-3 solves), stop at gap ≤ G or cap 20,000. Compared with the stored 20k
+      snapshot.
+    - **(b):** acharya_mrudula_101 with configuration 3's weight; each second-derivative term under fix (i), cold
+      (power steps, no warm start) against warm (Stage 1 configuration-3 solution), each stopped at gap ≤ G or
+      200k. If the cold start misses G within 200k: configuration 3's against arm d's Stage 1 solution as the two
+      warm starts (amendment 4, item 4).
+  - **Grade stability:**
+    - **Images and weight:** acharya_mrudula_101 and acharya_mrudula_113 (the two diagnosis images), arm d's
+      weight (d_soft_conf.g_none.r_frozen).
+    - **Run:** each second-derivative term under fix (i), warm from arm d's Stage 1 solution. Stopped at gap ≤ G
+      (iteration it_G), then the same run is continued to 2·it_G.
+    - **Report:** graded pairs changed between the two, at τ 0.30 and 0.10, beside D's per-image rate.
+    - **Flag:** any term whose changed share exceeds the first derivative's (D, also a doubling: 20k → 40k) on the
+      same image.
+  - **The overnight hand-off is unchanged** apart from using G: Stage 2 stops at gap ≤ G or 200k, with fix (i).
+- **Check results under amendment 5 (fix (i); recorded before the ruling below):**
+  - **Rule:** graded pairs changed per image, compared with D's per-image count. D comes from the CPU session,
+    1cd6e86, edge_pipeline/outputs/pipeline_study/D_drift/pair_changes.json, SHA-256
+    `7f862c03256b8a10e21b1c099584b8dc7ac9445d8f94f486427d8a998d15d515`.
+  - **(a): fails.** First derivative under fix (i), each image warm-started and stopped at G after 8,000–9,000
+    iterations, against the stored 20k snapshot.
+
+    | Image | τ 0.30 changed / eligible | D at 0.30 | τ 0.10 changed / eligible | D at 0.10 |
+    |---|---|---|---|---|
+    | amir_adnan_005 | 0 / 80 | 0 | 0 / 84 | 0 |
+    | amir_adnan_080 | 3 / 52 | 2 | 0 / 54 | 0 |
+    | taiwei_cui_071 | 0 / 93 | 1 | 1 / 96 | 0 |
+
+    - Pooled at 0.30: 3 = D's 3. Max |Δ log L| is 0.29–0.42.
+  - **(b): fails** on acharya_mrudula_101 (D 0 at both τ). Cold against warm (configuration 3), both ≤ G:
+    - hessian 0 / 90 and 0 / 93;
+    - laplacian 0 and 0;
+    - mix 1 / 90 at 0.30 and 0 at 0.10.
+    - Max |Δ log L|: hessian 0.20, laplacian 1.07, mix 0.22.
+  - **Grade stability (fix (i), arm d's weight, stop at G against 2×; D 0 on both images):**
+    - acharya_mrudula_101: hessian 0 / 0; laplacian 1 at 0.30; mix 1 at 0.10.
+    - acharya_mrudula_113: hessian 1 and 1; laplacian 0 and 0; mix 0 and 0.
+    - Max |Δ log L| on acharya_mrudula_113: laplacian 6.45 (99.9th percentile 1.02); hessian 0.14; mix 0.11.
+  - **Diagnosis:** baseline, 200k iterations, no stop (runs/_conv/diag_gap.png).
+    - No term reaches 1e-3 on acharya_mrudula_101: gap 4.1e-3 to 4.7e-3 at 200k, still falling (gap(200k) /
+      gap(100k) 0.49–0.71).
+    - On acharya_mrudula_113, all three reach 1e-3 at 49k–77k iterations.
+    - On the small case: 22k–46k.
+    - k: small 0.094 (hessian) and 0.128 (laplacian); acharya_mrudula_101 0.402 and 0.432; acharya_mrudula_113
+      0.419 and 0.445.
+    - ‖K‖² (bound): 24.6 to 42.5 on the images.
+- **Amendment 6: owner ruling for Stage 2 (2026-12-12; replaces the per-image "≤ D" checks, which were
+  zero-tolerance wherever D is 0; registered before any Stage 2 solve):**
+  1. **Solver:** the baseline solver with a cold start, exactly as in Stage 1. That means pd_terms.solve_conv mode
+     "bound": the registered ‖K‖² bound, s 0.25, x = 0 and warm_c, duals 0. No warm start, no preconditioning, no
+     coarse-to-fine, no new step sizes. No gated technique is used, so checks (a) and (b) do not apply. Fix (i)
+     and the check results above are information.
+  2. **Stop and stability:**
+     - Each second-derivative solve runs until gap ≤ G = 0.0374725623221707 (checked every 1,000 iterations, at
+       iteration it_G). The same run then continues to 2·it_G, capped at 200,000.
+     - **Both solutions are saved:**
+       - the 2× solution in `runs/<weight bundle id>.l_<term>/<stem>/` (the ranked one);
+       - the stop solution in `runs/<weight bundle id>.l_<term>.stopG/<stem>/`;
+       - each with e2e_solve's files.
+     - Their SHA-256 are committed.
+     - **The evaluation session** ranks on the 2× solutions, and only term × weight combinations whose S moves by
+       ≤ 0.5 points between the two (over the 12 images).
+     - A solve that does not reach G by 200k is reported with its gap and not ranked.
+  3. **Laplacian:** run for the ablation, but it is never carried to Stage 3, whatever its S: its log L is not
+     determined (drift up to 6.45 between stop and 2× stop).
+     - **On acharya_mrudula_113, report where the drift sits** (fix (i) stability solutions; and Stage 2's own
+       baseline pair once it exists).
+     - **Classes, in this order:**
+       1. image border (within 5 px of the edge);
+       2. no material anchor (pixels not eligible, or in a region with no eligible pixel);
+       3. elsewhere.
+     - **Reported per class:** share of pixels, share of Σ |Δ log L|, the count with |Δ log L| > 0.1, and the
+       max.
+  4. **Order:**
+     - finish the expansion;
+     - arm f's three panels;
+     - measure the second-derivative per-iteration cost solo and give the Stage 2 budget;
+     - start Stage 2 as soon as `pipeline_study/ready/stage2_weights.json` exists. The hand-off's other conditions
+       stand: its SHA-256 must appear in a DECISIONS.md (this branch's or the CPU session's committed one), and
+       no fix or weight is improvised.
+  - **Stage 2:**
+    - hessian, laplacian and mix (first + hessian 0.5 / 0.5) × the two named weights × screen12 = 72 solves, each
+      also saved at its G stop;
+    - k per image as registered;
+    - persistent workers, concurrency 1;
+    - the first-derivative runs reuse Stage 1.
+
+## 2026-12-12: Pipeline study, GPU side: Stage 1 expansion complete (192 / 192, no failures); arm f's panels complete; second-derivative cost 0.8–1.2 ms per iteration solo, Stage 2 about 1.2 h; the Laplacian's drift sits at the border and in unanchored regions, and is also broad elsewhere (RESULTS; nothing adopted; branch training)
+
+- **Stage 1 expansion** (amendment 4, item 1). Started 20:58:57, once the CPU session's re-rank registration was
+  committed (pipeline-study 7c7e506); finished 23:21.
+  - **Run:** `run --imageset all80 --subset --train-only --label _train48 --conc 1`, from the __all80 bundles, on
+    the 48 train images of manifests_gpu/train48.json. No val image.
+  - First derivative, cap 20,000, Stage 1 settings. One persistent worker per arm.
+  - **Per arm** (completed / n, failed, makespan on the shared GPU, median wall, gap stops, median / max gap at stop,
+    pinned clean commit). The commits differ per arm because they are pinned at each arm's launch; the
+    first-derivative solve path, pd_fast.solve with e2e_solve's arguments, is the same throughout.
+
+    | Arm | completed / n | failed | makespan | median wall | gap stops | median gap | max gap | commit |
+    |---|---|---|---|---|---|---|---|---|
+    | c_disc_conf.g_none.r_frozen | 48 / 48 | 0 | 57.1 min | 69.8 s | 9 | 0.0040 | 0.082 | 57f3b89 |
+    | d_soft_conf.g_none.r_frozen | 48 / 48 | 0 | 39.5 min | 55.5 s | 11 | 0.0039 | 0.083 | 7043fa9 |
+    | e_sobel_cont.g_none.r_frozen | 48 / 48 | 0 | 26.6 min | 24.8 s | 12 | 0.0035 | 0.080 | 72cec4b |
+    | ceiling_contour_weight (f) | 48 / 48 | 0 | 16.7 min | 18.8 s | 8 | 0.0040 | 0.085 | 72cec4b |
+
+  - **Flag:** the expansion's largest gaps at stop (0.080–0.085) exceed G (0.0375). G was defined on screen12 only.
+  - **Status files (SHA-256):**
+    - c `61e7f7b2c16389a4cc745528116f4cceb71d4daf5148249f13ceda54be988f90`;
+    - d `9308e681df96de34335fb2fe56cc7c72b1961ed3d221782fcee803777a1f5d77`;
+    - e `1359d30c10f027a644507fa39027e2ccc99a520be3ec9ac83a4e858eac6c9ab6`;
+    - f `7fbdcb855f87cc16ddb4794c4b554ed7531ee3e34e500f82d46f3dd3ab1a1dd6`.
+- **Arm f's panels** (ceiling_contour_weight on panel4, concurrency 1):
+  - taiwei_cui_084 (val) was solved: 20k, gap 9.7e-3.
+  - taiwei_cui_070 and adke_neel_054 had already been solved by the expansion (train images outside screen12), and
+    taiwei_cui_075 in screen12. The harness skipped them.
+  - All four content hashes equal the panel4 manifest's.
+  - Status `e1c92ed2a9cc90136d422ae3e583392daaac5a85838b07f1b6247a247cdaaa70`.
+- **Every output's SHA-256:** `training/pipeline_study_sha/expansion_panels_convergence.sha256` (838 files: every
+  file of the 192 expansion runs and of taiwei_cui_084's panel run, the status files and logs, and every file under
+  runs/_conv). The list's own SHA-256 is `88fc9d98bc734501eac13c357fa6b7abc47ad0fd5008cf83390faf2c833e0236`.
+- **Solo per-iteration cost** (amendment 4, item 2):
+  - **Setup:** after the expansion, GPU otherwise idle; the 12 screening images, configuration 3's weight, 5,000
+    iterations with the gap check every 1,000 (as Stage 2); one persistent process.
+  - **Median (min–max) ms per iteration:** first 0.61 (0.60–1.41); hessian 1.20 (1.18–1.95); laplacian 0.82
+    (0.79–0.85); mix 1.21 (1.19–1.93).
+  - Compile is once per padded shape per process, at most 40.7 s.
+  - runs/_conv/solo_timing.json `9fc8f114e4b08ca6badc0d3e4a428227cd01b3028123f08f65f58a21434b1394`.
+- **Stage 2 budget** (amendment 6: cold baseline, to 2·it_G):
+  - **Iterations to G from the cold-baseline diagnosis** (two images): hessian 26k–28k, laplacian 32k–33k, mix
+    14k–15k. 2·it_G is therefore about 54k, 65k and 29k.
+  - **Time:** 24 runs each at 1.32, 0.82 and 1.44 ms per iteration (means) gives about 28 + 21 + 17 ≈ 66 min of
+    solving, plus at most about 10 min of compile over the 6 worker processes: about 1.2 h.
+  - **Worst case,** if every solve ran to the 200k cap: about 4.6 h.
+- **Where the Laplacian drifts** (amendment 6, item 3).
+  - **Source:** acharya_mrudula_113, arm d's weight, fix (i)'s stability pair (stop at G, 24k, against 2×, 48k).
+    The cold-baseline pair from Stage 2 follows only if Stage 2 includes arm d.
+  - **Measure:** |Δ log L| per pixel (max over channels).
+
+    | Class | pixel share | share of Σ \|Δ\| | pixels > 0.1 | max | median |
+    |---|---|---|---|---|---|
+    | border (≤ 5 px) | 2.3% | 7.3% | 4,409 | 6.45 | 0.010 |
+    | no material anchor | 10.9% | 24.2% | 29,120 | 2.79 | 0.051 |
+    | elsewhere | 86.9% | 68.4% | 73,583 | 0.58 | 0.009 |
+
+    - **Maximum:** at row 0, column 120 (the border). It is in region 3 (352 px, no eligible pixel; "small" mask),
+      so the material term never anchors it.
+    - **The no-anchor class by mask** (share of the total): band 17.0%, sky 5.9%, small 3.2%, saturated 0.1%.
+    - **For comparison:** the hessian moves 1,799 pixels by more than 0.1 (max 0.14); the mix moves log L by at most
+      0.11.
+    - **Reading:** the extreme drift is at the image border and in regions with no material anchor, where
+      harmonic functions in the Laplacian's null space are unconstrained. The moderate drift (> 0.1) is also
+      broad elsewhere (73,583 pixels).
+  - runs/_conv/drift_location_fix_i.json `47103b50cf05a5fd0c5a2d03fcf749ad9bcb465ba6ab11f1b95da02112bf9386`.
+- **Other outputs (SHA-256):**
+  - runs/_conv/diag_gap.png `356e12c414949e7432de95b1a6e9e7172d3e51e279403e4dc568b08d4831bd9e`;
+  - runs/_conv/flips_i_all.json `245480dad2be3ed5096fa333c4d2208e0c9241571f2d4cac639193d22d3bfc4b`;
+  - runs/_conv/stage1_stops.json `d42148e3cfa17a42fc93916ad9b89787329c9894799ff28e519e581c5ebde71c`.
+- **Stage 2 path tested before use:** pipeline_study's solver branch (fb61a81), smoke-tested on acharya_mrudula_101
+  with a loose stop, writing to the scratchpad. It ran cold: mode bound, ‖K‖² 24.6, τ 0.798, no warm start. It
+  stopped at the tolerance at 1,000, continued to 2,000, and saved both solutions with e2e_solve's files.
+- **Next:** wait for `pipeline_study/ready/stage2_weights.json` with its SHA-256 in a DECISIONS.md; then Stage 2
+  per amendment 6. Nothing is adopted.
+- **Stage 2 start, conditions verified (before any Stage 2 solve):**
+  - **The weights file exists:** `pipeline_study/ready/stage2_weights.json`, SHA-256
+    `0b227297980af23436b07d423a07f2e80d16d681e05a3ed86e1fafc7a06eb7cc`.
+    - That SHA-256 is in the CPU session's committed DECISIONS.md (pipeline-study 28d72c4).
+    - It names d_soft_conf.g_none.r_frozen (rank 1, train S 32.24) and c_disc_conf.g_none.r_frozen (rank 2,
+      33.94). Their screen12 and all80 manifest SHA-256 match the files, and their screen12 flags match.
+  - **The convergence checks:** amendment 6 uses no gated technique, so checks (a) and (b) do not apply. The
+    persistent check passed.
+  - **Arm files** (`pipeline_study/arms/`; solver: combo "" = cold baseline, s 0.25, tol G, cont_factor 2, cap
+    200,000):
+    - d.l_hessian `afdaa6928d2cbabad179dc5d272ea585a6dc53e8d538fbb42412f2af0a3dd861`;
+    - d.l_laplacian `5931d7775186fb25f5f26015e5d2edc65e73fb175a91b496e1d8955dbe0037a8`;
+    - d.l_mix `281ce991717114932df566e3430e10ca7a9ecd64cdce446a26c5aa6cc217ab3d`;
+    - c.l_hessian `b7381609ce03b3890bbdef3c8147b01304cd4d93dfe95ab44e2ac8e587e62ae2`;
+    - c.l_laplacian `183efd1dfc3a082a445e38f1a6b72ea613662e4c4e05ac401d3063a1e9938f72`;
+    - c.l_mix `91323428fa1617b6abd6fcb8e67779319ba59383e4f872036d0d5ada426aadd4`.
+  - **Order:** d (hessian, mix, laplacian), then c (hessian, mix, laplacian); concurrency 1, one persistent worker
+    per arm.
+- **Amendment 7 (owner, 2026-12-13; registered while c's Stage 2 solves ran, before any arm e Stage 2 solve):**
+  - **What:** arm e (e_sobel_cont.g_none.r_frozen, Sobel continuous) is appended to Stage 2 after d and c, under
+    amendment 6's ruling: hessian, laplacian and mix (first + hessian 0.5 / 0.5) × the 12 screening images.
+    - Baseline solver, cold start; stop at G, continue to 2×; both saved (`.l_<term>` and `.l_<term>.stopG`).
+    - e's first-derivative solves reuse Stage 1.
+  - **Trigger, all of:**
+    - `pipeline_study/ready/stage2_extra.json` exists;
+    - its SHA-256 appears in a committed DECISIONS.md (the CPU session's pipeline-study, or this branch's);
+    - d's and c's Stage 2 driver has finished. d and c are not interrupted.
+    - Plus the harness's checks: e's screen12 flag, manifest SHA-256 7c71a652…, and per-image content hashes.
+  - **Arm files:**
+    - e.l_hessian `644626e5ee6bbf6f5c3305941f51dec557e18f6890d4fdfb259afa5bf120cbc8`;
+    - e.l_laplacian `f165046ece09b5f54fa611c65df85b3b472f3e6b6ece9d636dcbcf5f8d81c34b`;
+    - e.l_mix `b61323a48768b05a8f6a7acd4a71c6956243b79ccd803025ec4ae3af2633e749`.
+  - **Order:** hessian, mix, laplacian; concurrency 1.
+  - **Added budget,** from d's measured Stage 2 makespans (hessian 17.1 min, mix 9.1 min, laplacian 13.5 min for
+    12 images each): about 40 min for e's 36 solves. The worst case, if every solve ran to the 200k cap, is about
+    2.3 h.
+  - **Laplacian:** ablation only, never carried (amendment 6).
+
+## 2026-12-13: Pipeline study, Stage 2 solves complete: 108 / 108 (hessian, laplacian, mix × d, c, e × screen12), every solve reached gap ≤ G and was continued to 2×, no failures; both solutions saved (SOLVES ONLY; no labelled metric read; nothing adopted; branch training)
+
+- **Settings (amendments 6 and 7):**
+  - baseline solver, cold start (‖K‖² bound, s 0.25, x = 0, warm_c, duals 0);
+  - k per image as registered;
+  - stop at gap ≤ G = 0.0374725623221707 (checked every 1,000), then the same run continued to 2·it_G (cap
+    200,000);
+  - concurrency 1, one persistent worker per arm.
+- **Timeline:** d and c ran 23:37–01:02. e started 01:03:47, after `stage2_extra.json` (SHA-256
+  `8469562456f0a0b54f63bd90d1a64060dbc9739026fce552e9e5916fce95e6e6`, in pipeline-study 3d95598), and finished
+  01:42:47.
+- **Per arm** (completed / n, failed, makespan, reached G, it_G median and max, median gap at 2×, pinned clean
+  commit). Every arm has 12 / 12 completed, 0 failed, 12 / 12 reaching G, and 12 G-stop solutions in
+  `.stopG`.
+
+  | Weight × term | makespan | it_G median | it_G max | gap at 2× | commit |
+  |---|---|---|---|---|---|
+  | d × hessian | 17.1 min | 23.5k | 39k | 2.4e-3 | 20f684a |
+  | d × mix | 9.1 min | 11k | 24k | 4.6e-3 | 20f684a |
+  | d × laplacian | 13.5 min | 26.5k | 42k | 3.3e-3 | 20f684a |
+  | c × hessian | 16.5 min | 24k | 43k | 2.2e-3 | 20f684a |
+  | c × mix | 9.8 min | 12k | 26k | 5.8e-3 | 27a4d60 |
+  | c × laplacian | 13.8 min | 27.5k | 47k | 3.6e-3 | 27a4d60 |
+  | e × hessian | 16.2 min | 23k | 44k | 2.0e-3 | 27a4d60 |
+  | e × mix | 8.8 min | 10.5k | 24k | 4.3e-3 | 27a4d60 |
+  | e × laplacian | 12.7 min | 25.5k | 49k | 2.7e-3 | 27a4d60 |
+
+  - The commits between 20f684a and 27a4d60 changed only DECISIONS.md.
+  - **Total:** about 2.0 h for 108 solves, against the budget of about 1.2 h for 72 plus 40 min for e.
+- **Outputs:**
+  - the ranked 2× solutions: `runs/<weight>.l_<term>/<stem>/`;
+  - the G-stop solutions: `runs/<weight>.l_<term>.stopG/<stem>/`;
+  - each with e2e_solve's files, and `S_optimum.json` with stopG (it_G) and the solver settings.
+  - **SHA-256 of every file (885):** `training/pipeline_study_sha/stage2.sha256`, whose own SHA-256 is
+    `cbb7651f065d578252f79b7546b64a8ff96214c0cbc584bb6bfea65ef474016e`.
+  - **Status files:**
+    - d.l_hessian `f38fcae31af348f2cbb9e33892141a56450a13845d73ba802458d82db1219301`;
+    - d.l_mix `bc65b8fdcc71564094648a3ecf2eb606fcf303ca7f9f89140f6a0208ef6eb9c9`;
+    - d.l_laplacian `e29850af475d0f89f51e25be948d3c2b0d2dd908da94646b5dd12cd920a0476f`;
+    - c.l_hessian `aaecc030b57fa882f360222cebc7f2af0c59d3074e4f76578306708eaf9df1bb`;
+    - c.l_mix `81b5bea5a7b84d98f10a0bcdebd6a1095d1f405a2a191e71179923ac26976680`;
+    - c.l_laplacian `57c7d4db1a86319c9159c944e717eb28def6762c43edef24853995744989901b`;
+    - e.l_hessian `bdaf101c228933e2a0f3c7b45a1d0aa6d87297ccc1cd300d58857a1269747242`;
+    - e.l_mix `6368f58c7cb0dcaf093c6270f15f5653707b89d6730e16483b99096cd7abe750`;
+    - e.l_laplacian `40fe11589e008b13be53e9f050b7bfc07ccb7a139ebc4838d57c15b21e68f788`.
+- **Laplacian drift on Stage 2's own cold-baseline pair** (amendment 6, item 3; d's weight; acharya_mrudula_113;
+  stop at G against 2×; |Δ log L| per pixel, max over channels):
+
+  | Term | Class | pixel share | share of drift | pixels > 0.1 | max |
+  |---|---|---|---|---|---|
+  | laplacian | border | 2.3% | 6.9% | 4,361 | 5.52 |
+  | laplacian | no material anchor | 10.9% | 23.1% | 27,828 | 2.64 |
+  | laplacian | elsewhere | 86.9% | 70.0% | 73,105 | 0.49 |
+  | hessian | all classes | | | 1,561 | 0.30 |
+  | mix | all classes | | | 0 | 0.08 |
+
+  - **Laplacian maximum:** at the border, in the same unanchored "small" region as under fix (i).
+  - **The no-anchor class by mask:** band 16.8%, sky 5.2%, small 3.0%.
+  - **Hessian:** its 1,561 pixels above 0.1 are all at the border or without an anchor; none elsewhere. Its
+    maximum is 0.30, at the border.
+  - **The fix (i) pair gives the same picture** (above).
+  - runs/_conv/drift_location_stage2_d.json `ce6c2abd9dc3264c8d5ffe3080a72aa456e4ed40c45d7fa016212f26aebd1c18`.
+- **Next:** the CPU session evaluates.
+  - It ranks on the 2× solutions, only where S moves ≤ 0.5 between stop and 2×.
+  - The Laplacian is never carried; e is an addendum under its registration.
+  - Nothing is adopted.
+
+## 2026-12-13: Pipeline study, GPU side: Stages 3 and 4 chained, then d + mix on the 48 and d first-derivative to 40k (owner; REGISTRATION, before any of these solves; branch training)
+
+- **Stage 3** starts when `pipeline_study/ready/stage3_combos.json` exists and its SHA-256 appears in a committed
+  DECISIONS.md (the CPU session's pipeline-study, or this branch's).
+  - **Combinations (owner):** d first-derivative and d + mix × geometry depth, depth + folds and full geom_v1_1
+    (bundle ids d_soft_conf.g_depth / g_depthfold / g_full .r_frozen) × the 12 screening images. Geometry none
+    reuses the earlier solves.
+  - **First-derivative solves:** as in Stage 1 (cap 20,000).
+  - **Mix solves:** as in Stage 2 (amendment 6: baseline cold start, stop at G, continue to 2×, both saved).
+- **Stage 4,** after Stage 3: when `ready/stage4_combos.json` exists with its SHA-256 in a committed DECISIONS.md,
+  run it the same way.
+- **Never improvise a combination.**
+  - Only combinations named in the ready file are solved.
+  - For Stage 3 they must be among the owner's six (two terms × three geometries). For Stage 4 they must be
+    combinations the file names whose bundle ids exist with a ready flag and a manifest.
+  - Anything else stops the chain and is reported.
+- **Image access:** these bundle ids have `__all80` (and `__panel4`) flags, but no screen12 flags. The screening
+  images are read through the all80 manifests restricted to screen12's stems: `run --subset --train-only`; the
+  flag, manifest and per-image content hashes are checked as before.
+- **Outputs:**
+  - first derivative: `runs/<bundle id>/<stem>/`;
+  - mix: `runs/<bundle id>.l_mix/` and `.l_mix.stopG/`;
+  - concurrency 1, one persistent worker per arm.
+  - A SHA-256 list of every output is committed after each stage.
+- **Then, after Stage 4:** when `ready/mix60.json` exists with its SHA-256 in a committed DECISIONS.md:
+  1. **d + mix** (d_soft_conf.g_none.r_frozen, geometry none, frozen regions) on the 48 train images outside
+     screen12 (manifests_gpu/train48.json; the file's list if it gives one), under amendment 6. Via the all80
+     manifest with `--subset --train-only`.
+  2. **Then the d first-derivative expansion solves listed in that file, continued to 40k iterations, keeping the
+     20k solutions.**
+     - **Reading (mine), flagged:** the 20k solves did not save their dual variables, so they cannot be resumed
+       exactly. The continuation is the same solve (pd_fast.solve, Stage 1's settings and stop rule) re-run from its
+       cold start with cap 40,000.
+     - Its iterate at 20,000 is saved (`<stem>_it20000.npz`) and compared with the stored 20k solution (max
+       |Δ log L|; GPU non-determinism alone gives about 1e-4), to show that it is the same trajectory.
+     - **Outputs:** `runs/d_soft_conf.g_none.r_frozen.cap40k/<stem>/`. The 20k solutions in
+       `runs/d_soft_conf.g_none.r_frozen/` are not touched.
+     - A warm restart from the 20k x and c with zero duals was rejected: under fix (i)'s check (a) it took 8,000
+       iterations to get back under G, so it is not a continuation.
+  - SHA-256 lists committed, then the report.
+- **Harness additions** (this commit):
+  - arm field `out_suffix`, for the separate 40k folder;
+  - arm field `snap_at`, for iterates kept at pd_fast.SNAPS iterations.
+  - Neither changes any earlier solve path.
+- **Stage 3 start (conditions verified, before any Stage 3 solve):**
+  - **The combos file exists:** `ready/stage3_combos.json`, SHA-256
+    `cbea19f717a5a98ac7b6dedfe947b5dba320ccaa9576e4d19794b0bf24994742`.
+    - That SHA-256 is in the CPU session's committed DECISIONS.md (pipeline-study 6891eb5; its registration
+      5b42734).
+  - **New solves:** exactly the owner's six combinations, 72 solves: d first-derivative and d + mix × depth,
+    depthfold and full, regions frozen, screen12. The two geometry-none combinations reuse Stage 1 and Stage 2.
+  - **Image access:** the CPU session wrote screen12 manifests and flags for the three geometry bundles. Their
+    SHA-256 equal both the combos file's and the flags'. So Stage 3 reads them directly, `--imageset screen12`;
+    the all80 subset route of amendment 8 is not needed.
+  - **Arm files:**
+    - g_depth `30e44ce15978629cb510634ab4b99bf966e5452027c838842a57b723f1db881e`;
+    - g_depth.l_mix `0e836d8e456e55cc4d16665b0f6fcd6e217fe76136c4241aad2c2cd8375127f7`;
+    - g_depthfold `aca1f75d4663b0db03d86270715ed6020ae6ccf5323e0c16da6d1560fb5c805d`;
+    - g_depthfold.l_mix `66886a3da453dccb63f2f60da68d97886d11af9f495020035c43e96cfc079afc`;
+    - g_full `993c4f3f3bc02506bff71ea9c5d2c8379819c2a8746b88dacdb5de369690861a`;
+    - g_full.l_mix `f1456cc6f8acdf6720ab501aa36be049da79099b56d0696ed76150c12d8a02e0`.
+  - **Order:** depth, depthfold, full; first derivative, then mix; concurrency 1.
+  - **Budget:** 36 first-derivative solves at about 19 s each (about 12 min) plus 36 mix solves at Stage 2's pace
+    (about 9 min per 12), about 40 min in all.
+
+## 2026-12-13: Pipeline study, Stage 3 solves complete: 72 / 72 (d first-derivative and d + mix × depth, depthfold, full × screen12), no failures; every mix solve reached G and was continued to 2× (SOLVES ONLY; no labelled metric read; nothing adopted; branch training)
+
+- **Timing:** 08:34–09:31 (57 min, against the 40 min budgeted). Each mix arm took 10.6–13.5 min. Concurrency 1;
+  every status file is pinned to clean commit 93d2f5c.
+
+  | Arm | completed / n | failed | makespan | stop statistic |
+  |---|---|---|---|---|
+  | g_depth, first derivative | 12 / 12 | 0 | 5.7 min | 1 gap stop; median gap 4.2e-3, max 2.9e-2 |
+  | g_depth, mix | 12 / 12 | 0 | 10.6 min | 12 / 12 reached G; it_G median 12.5k, max 29k |
+  | g_depthfold, first derivative | 12 / 12 | 0 | 5.5 min | median gap 6.1e-3, max 2.4e-2 |
+  | g_depthfold, mix | 12 / 12 | 0 | 10.8 min | 12 / 12 reached G; it_G median 13k, max 23k |
+  | g_full, first derivative | 12 / 12 | 0 | 6.7 min | median gap 7.8e-3, max **5.0e-2** |
+  | g_full, mix | 12 / 12 | 0 | 13.5 min | 12 / 12 reached G; it_G median 17.5k, max 39k |
+
+- **Flag:** g_full's first-derivative maximum gap at the 20k cap (0.050) exceeds G (0.0375). The CPU session's
+  rule counts first-derivative solves by definition, so this is reported, not acted on.
+- **Every output's SHA-256** (445 files: the 72 runs, their 36 G-stop solutions, status files, logs):
+  `training/pipeline_study_sha/stage3.sha256`, whose own SHA-256 is
+  `8f31669963ce110c962f422e0a3df7f8630e7dc3ae47cca42eb64e76b49f5653`.
+- **Next:** the CPU session evaluates Stage 3. Stage 4 waits for `ready/stage4_combos.json`.
+- **Stage 4 start (conditions verified, before any Stage 4 solve):**
+  - **The combos file exists:** `ready/stage4_combos.json`, SHA-256
+    `6fe655d2d756d553c121edf51b3f19822d1ac6af893dea74d4e47409883e500a`.
+    - That SHA-256 is in the CPU session's committed DECISIONS.md (pipeline-study 04ad2b9, after its Stage 3
+      result f494de3).
+  - **New solves:** the file names 4 combinations, 48 solves, all first-derivative (Stage 1 settings, cap
+    20,000): d_soft_conf × {g_none, g_depth} × {r_cand, r_candlink} × screen12. The two r_frozen combinations reuse
+    Stages 1 and 3.
+  - **Checks:** every bundle id exists, with a screen12 flag and manifest whose SHA-256 equal the combos file's.
+  - **Arm files:**
+    - g_none.r_cand `5c91ed0115a52705d01e02e06c78bbd5b159e0ab7d7efcc577f5069f5f415f4b`;
+    - g_none.r_candlink `70b1c79dcdd02443709161fa81086c14fd24485b19cade495c7cc3ce882ba9e3`;
+    - g_depth.r_cand `e8b48b6fa69a6c348e010512ec6e52c6c88da263e9189df855ed53a4fb5ed117`;
+    - g_depth.r_candlink `1a2ac2546b4b8d5953049ab903b99649d499fab4b2eb6b933e84eea7430952a8`.
+  - **Run:** concurrency 1, about 25 min.
+
+## 2026-12-13: Pipeline study, Stage 4 solves complete: 48 / 48 (d first-derivative × none, depth × cand, candlink × screen12), no failures (SOLVES ONLY; no labelled metric read; nothing adopted; branch training)
+
+- **Timing:** 09:38–10:03, concurrency 1, every status file pinned to clean commit 3f9e64b. Cap 20,000.
+
+  | Arm | completed / n | failed | makespan | gap stops | median gap at stop | max |
+  |---|---|---|---|---|---|---|
+  | g_none.r_cand | 12 / 12 | 0 | 5.7 min | 0 | 3.5e-3 | 2.3e-2 |
+  | g_none.r_candlink | 12 / 12 | 0 | 5.6 min | 3 | 4.2e-3 | 2.2e-2 |
+  | g_depth.r_cand | 12 / 12 | 0 | 5.3 min | 0 | 5.0e-3 | 2.5e-2 |
+  | g_depth.r_candlink | 12 / 12 | 0 | 5.1 min | 2 | 4.7e-3 | 2.3e-2 |
+
+  - Every gap at stop is below G.
+- **Every output's SHA-256** (201 files): `training/pipeline_study_sha/stage4.sha256`, whose own SHA-256 is
+  `e46e0c8ec604e2b529e93d6f94d1df40346bbb5f6d6aeed92c0b3757e82dc556`.
+- **Next:** mix60 (amendment 8) once its ready file is verified.
+- **mix60 start (conditions verified, before any of its solves):**
+  - **The ready file exists:** `ready/mix60.json`, SHA-256
+    `22936a02573b6a9e741b608b156e8b5030fd4ad9bfeb24583276a283b9364221`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study 6891eb5; registration 5b42734).
+  - **1. d + mix on the 48:**
+    - The file's 48 stems equal manifests_gpu/train48.json.
+    - The d_soft_conf.g_none.r_frozen all80 manifest and its flag match the file's SHA-256.
+    - **Arm:** d_soft_conf.g_none.r_frozen.l_mix (Stage 2's arm file,
+      `281ce991717114932df566e3430e10ca7a9ecd64cdce446a26c5aa6cc217ab3d`), `run --imageset all80 --subset
+      --train-only --label _train48`.
+    - **Outputs:** alongside the screen12 Stage 2 solves, in `runs/d_soft_conf.g_none.r_frozen.l_mix[.stopG]/`.
+    - **Budget:** about 45 min (Stage 2's d + mix pace, 9 min per 12).
+  - **2. Continuation to 40k:** the file lists one solve, amir_adnan_096 (stored 20k gap 0.0834, above G).
+    - **Run:** the cold re-run to cap 40,000 (amendment 8's reading), with its 20k iterate kept and compared with
+      the stored 20k solution.
+    - **Arm:** d_soft_conf.g_none.r_frozen.cap40k, `1c030437986fb3cc56e64f05f7825c8a5f7b70fd999f0870abaac0af74e8905d`.
+    - **Outputs:** `runs/d_soft_conf.g_none.r_frozen.cap40k/amir_adnan_096/`. The 20k solution is not touched.
+- **Correction (2026-12-13; my bug, found after the mix60 solves, before anything was handed on):**
+  - **The bug:** pd_terms.solve_conv set the continuation target to cont_factor · it_G without the registered cap.
+    amir_adnan_096's d + mix solve reached G only at 120,000 and was continued to 240,000, past amendment 6's cap of
+    200,000.
+  - **Scope:** it is the only solve affected. Every Stage 2 and Stage 3 solve reached G by 49k, so 2·it_G ≤ 98k.
+  - **Fixed:** the target is now min(cap, cont_factor · it_G), with a unit test
+    (tests/test_pd_terms.py::test_continuation_never_passes_the_cap).
+  - **The over-cap output** is moved, not deleted, to `runs/d_soft_conf.g_none.r_frozen.l_mix.overcap240k/`, with
+    its G stop in `….l_mix.stopG.overcap240k/`.
+  - **That one image is re-solved under the rule:** stop at G, continue to 2·it_G or 200,000, whichever comes first.
+    Here 2·it_G is expected to exceed the cap, so its "2×" solution will sit at 200,000, about 1.67·it_G. That is
+    reported to the CPU session.
+
+## 2026-12-13: Pipeline study, mix60 solves complete: d + mix on the 48 train images (48 / 48, all reached G; one re-solved under the cap) and amir_adnan_096's first-derivative continuation to 40k (still above G) (SOLVES ONLY; no labelled metric read; nothing adopted; branch training)
+
+- **d + mix on the 48** (amendment 6 settings; concurrency 1; 10:04–10:48, makespan 43.5 min; clean commit
+  460c632):
+  - 48 / 48 completed, 0 failed, 48 / 48 reached G.
+  - it_G median 12,000, max 120,000. Gap at the 2× save: median 5.5e-3, max 2.9e-2.
+  - **amir_adnan_096 was re-solved under the corrected cap** (clean commit 9cfd99f):
+    - G reached at 120,000 (gap 0.0374), and the run continued to the 200,000 cap (gap 0.0254), so about
+      1.67·it_G rather than 2×.
+    - The first (over-cap) run is kept in `….l_mix.overcap240k/` and `….l_mix.stopG.overcap240k/`.
+    - Its row in `_status__all80_train48.json` is superseded by `_status__all80_fix096.json`.
+  - **For the CPU session:** amir_adnan_096 is the image whose d first-derivative solve was above G at 20k. Its mix
+    solve needs about 10× the median iterations to reach G, and its "2×" solution is cap-limited.
+- **d first-derivative continuation to 40k** (amir_adnan_096 only, as mix60.json lists; cold re-run, cap 40,000):
+  - The re-run's 20k iterate equals the stored 20k solution to max |Δ log L| 3.8e-5 (x not bitwise; GPU
+    non-determinism), so it is the same trajectory.
+  - **At 40k the gap is 0.0525, still above G** (no gap stop).
+  - log L moved from the 20k solution by max 0.47 (99.9th percentile 0.21).
+  - The 20k solution is untouched in `runs/d_soft_conf.g_none.r_frozen/`. The 40k solution is in
+    `….cap40k/amir_adnan_096/`, with `amir_adnan_096_it20000.npz` and `check_it20000.json` beside it.
+- **Outputs (SHA-256):**
+  - every file, 406: `training/pipeline_study_sha/mix60.sha256`, whose own SHA-256 is
+    `265852fa4c92e4e84e3b7c947dc4d3aa2ceb50dc853b5f25f95c9b4818d842e1`;
+  - status train48 `065115c5c4c3f2807e6c12e7b80a9375cba37a78f4e70b23ff4540ddd53cd10d`;
+  - status fix096 `3d48b9ea56cffb5941b16d1878cf8800783e6ff159e1b0491711653ab53bb86a`;
+  - status cap40k `bdd9c5bc43a8cc056dd1a08b430ef30ff506de7c2b88f4ea8990d9a82948e2b3`;
+  - check_it20000.json `dfcda27b492c7bd2a41625444d933aff3f9e3d8a873e83424fc9410e09776c12`.
+- **Amendment 8's chain is complete** (Stages 3 and 4, then mix60). Stopped. Nothing adopted.
+
+## 2026-12-13: Pipeline study, GPU side: regions on the 48, then Stage 6 on val (owner; REGISTRATION, before any of these solves; branch training)
+
+- **Readiness:** each step starts when its ready file exists and its SHA-256 appears in a committed DECISIONS.md
+  (the CPU session's pipeline-study, or this branch's).
+- **Only combinations the ready file names are solved,** and only if they match the owner's description below.
+  Any other combination stops the chain and is reported; nothing is improvised.
+- **Step 1, `ready/regions60.json`:**
+  - **Combinations:** d first derivative, geometry none, × the region arms candidate and candidate + linking
+    (d_soft_conf.g_none.r_cand, d_soft_conf.g_none.r_candlink).
+  - **Images:** the 48 train images outside screen12 (manifests_gpu/train48.json; the file's list must equal it,
+    or be a subset of train images it names).
+  - **Settings:** Stage 1 (cap 20,000), from the all80 manifests with `--subset --train-only`, concurrency 1.
+  - **Arms:** Stage 4's arm files (g_none.r_cand `5c91ed01…`, g_none.r_candlink `70b1c79d…`). The outputs join
+    the screen12 solves in `runs/<bundle id>/`.
+- **Step 2, `ready/stage6.json`:** every combination it lists, on the 20 val images. These are the first solves on
+  val in this study, by the owner's instruction; the test split stays refused.
+  - **First-derivative solves:** as in Stage 1 (cap 20,000).
+    - **Any that stops above G** (gap at stop > 0.0374725623221707) is also continued to 40k, keeping both. As in
+      amendment 8, that is a cold re-run to cap 40,000, its 20k iterate saved and compared with the stored 20k
+      solution, written to `runs/<bundle id>.cap40k/`.
+  - **d + mix:** amendment 6 (stop at G, continue to 2·it_G, cap 200,000; both saved). The continuation cap is
+    enforced since 9cfd99f.
+  - **Access:** through the combination's val manifest and flag if the CPU session writes one; otherwise through
+    its all80 manifest with `--subset` and the file's val stems.
+  - k per image is as registered: configuration 3's stored 20k optimum exists for all 80 train and val images.
+- **SHA-256 lists:** committed after each step. Report after step 2.
+- **Step 1 start (conditions verified, before any of its solves):**
+  - **The ready file exists:** `ready/regions60.json`, SHA-256
+    `9f4649d87509c1a4e86f37f8bca0a7fa2a581c73dcd17075ef87e053bd96b92a`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study 825e2b7).
+  - **It names exactly** d_soft_conf.g_none.r_cand and d_soft_conf.g_none.r_candlink, first derivative, Stage 1
+    settings, each on the 48 stems of manifests_gpu/train48.json: 96 solves.
+  - **Checks:** the all80 manifests and their flags match the file's SHA-256.
+  - **Run:** Stage 4's arm files, concurrency 1, about 35 min.
+- **Amendment 10 (owner, 2026-12-13; replaces the "next chain" of amendment 9 for what follows; registered while
+  step 1 runs):**
+  - **Gates, for every step:** its ready file exists, and its SHA-256 appears in a committed DECISIONS.md. Each
+    bundle's manifest hash is checked as before.
+  - **After each step:** a SHA-256 list is committed and a short report sent. No labelled metric is read.
+  - **Never improvise:** if a file lists something that cannot be solved as specified, stop and report.
+  - **The steps:**
+    1. `regions60.json` (in progress): as in step 1 above.
+    2. `regionvars12.json`: every region variant it lists, on the 12 screening images; d first derivative,
+       geometry none, Stage 1 settings (cap 20,000).
+    3. `regionvars60.json`: the variants it lists, on the 48 other train images, same settings. This file may never
+       appear (if no variant qualifies on the 12). Once `stage6.json` exists, step 3 is not waited for.
+    4. `stage6.json`: every combination it lists, on the 20 val images.
+       - **First derivative:** as in Stage 1. Any solve that stops with gap above G is also continued to 40k,
+         keeping both (amendment 8's cold re-run, its 20k iterate checked).
+       - **d + mix:** amendment 6 (stop at G, continue to 2·it_G, cap 200,000, both saved).
+       - The full report follows step 4.
+  - **"Solvable as specified" for a listed region variant:**
+    - a bundle id under `pipeline_study/bundles/` with d's weight, geometry none and that region variant;
+    - a ready flag and a manifest for the image set, whose SHA-256 equal the file's;
+    - a manifest covering the requested images.
+    - Anything else stops the chain.
+  - **Order:** one step at a time on the GPU, concurrency 1.
+
+## 2026-12-13: Pipeline study, regions60 (step 1) solves complete: 96 / 96 (d first derivative × cand, candlink × the 48), no failures; three solves stop above G (SOLVES ONLY; no labelled metric read; branch training)
+
+- **Run:** 11:25–12:02, concurrency 1, cap 20,000, clean commit e2bb371.
+
+  | Arm | completed / n | failed | makespan | gap stops | median gap | max gap |
+  |---|---|---|---|---|---|---|
+  | g_none.r_cand | 48 / 48 | 0 | 17.8 min | 11 | 2.7e-3 | 8.3e-2 |
+  | g_none.r_candlink | 48 / 48 | 0 | 17.5 min | 11 | 2.5e-3 | 7.3e-2 |
+
+- **Above G at the cap (information; step 1's settings ask for no continuation):**
+  - r_cand: amir_adnan_096 (0.0829);
+  - r_candlink: amir_adnan_096 (0.0730) and visaria_keval_018 (0.0657).
+- **Every output's SHA-256** (389 files): `training/pipeline_study_sha/regions60.sha256`, whose own SHA-256 is
+  `44cd7aefcc49eb802bdb63f8f910bea8db9c3dd3a969719d537b7e38e23b35e8`.
+- **Next:** `regionvars12.json` (step 2), not yet written.
+- **Step 2 start (conditions verified, before any of its solves):**
+  - **The ready file exists:** `ready/regionvars12.json`, SHA-256
+    `68cab0c525a4aa1403133d772feec4a1d5aeb24c3fbcda0e5560ab3f4a209c92`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study 0ab9b83; its registration 33b5d49).
+  - **It lists 10 region variants,** all d_soft_conf.g_none.r_<variant>, first derivative, Stage 1 settings,
+    screen12: 120 solves.
+  - **Each is solvable as specified (checked before launch):**
+    - the bundle exists;
+    - the manifest's SHA-256 equals the file's and the flag's;
+    - the manifest's stems equal screen12's; its geometry is none;
+    - a bundle reads through the harness (bundle_reader, env hash, content hash);
+    - its eligible region count is at most 69 (R_PAD is 384).
+  - **Arm files (SHA-256):**
+    - v1_cand_c0.10_a200 `1443ae2770756eb89cc7ada24f4beac52ece1045ecdd229f1c09071501bdab1d`;
+    - v1_cand_c0.08_a50 `e16c7a734f684ab71e9933b16a7b132d1c2284e574fc9c5e13154b080b9ab11f`;
+    - v2_cand_c0.10_a200_g0.7 `b5da90bd1e227dff177ba64ec529feafe159188603d7dfaae0525858c95e9895`;
+    - v2_frozen_c0.10_a200_g0.7 `ce8df3b857f1421fb8ae20c00fef002f34fe33dcec769e710239cfac09d9d35e`;
+    - v3_frozen_tier2_c0.06_a200 `091e01ad41b000dd2ec9ed049ab0135ddc9a6f16d79a5877d1f4de04eef1c2b6`;
+    - split_cand_far0.15 `0b67ff9a9702380d6ed8a28f3ef6ec0288a4ab9749139f268c847d424253ab18`;
+    - split_cand_far0.20 `f4102c94c19efbc581a2a3b2f94ce7851041e9e6cf2491f1ed2d4ad0e4178817`;
+    - split_frozen_far0.15 `4a5bc53fa6062b4ac149f9ae4da5321565dbdd9c435a4e7fa9191067ecd45ddd`;
+    - split_frozen_far0.20 `902fd696c4531b8a04bfd49a84fd24f33f9c7ee7cb2d50418fa639d448de12e7`;
+    - v4_frozen `07de9a14c67395a9632562cd24dc221acb7585e523abdb945bbcf230c309af9f`.
+  - **Run:** concurrency 1, in the file's order, about 60 min.
+- **Amendment 11 (owner, 2026-12-13; registered while step 2 runs):** if `pipeline_study/ready/regionvars12_late.json`
+  appears, with its SHA-256 in a committed DECISIONS.md:
+  - its variants are solved on the 12 screening images with step 2's settings: d first derivative, geometry none,
+    Stage 1 (cap 20,000);
+  - the same "solvable as specified" checks apply;
+  - it runs whenever it appears, and before any step-3 solve.
+  - **Reading (mine), flagged:** the GPU runs one job at a time.
+    - If the late file exists when step 2 ends, or when step 3 would start, it runs first.
+    - If it appears while a step-3 job is already solving, that job is not interrupted. The late variants run next,
+      before any further step-3 or step-4 solve.
+    - Step 3 does not wait indefinitely for a late file that may never come.
+- **Late variants (amendment 11), conditions verified while step 2 ran:**
+  - **The ready file exists:** `ready/regionvars12_late.json`, SHA-256
+    `ada0524a8f687bd70c78128c81106b3cdbdcf888fe781dc3103eceb9d016656a`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study ac85489).
+  - **It lists 2 variants,** d_soft_conf.g_none.r_v2b_cand_c0.10_a200_g0.7 and …_c0.15_a200_g0.7, first derivative,
+    screen12: 24 solves.
+  - **Both are solvable as specified:** manifest, flag and file SHA-256 equal; stems equal screen12's; geometry
+    none; a bundle reads through the harness; at most 49 eligible regions.
+  - **Arm files:** c0.10 `ffa5c106d23424175dea9ef11b85a5d70d444c26e02106dc06a6e27ef7215fd6`; c0.15
+    `075f23f19ca57aaee27ad1b30a6de378124f10bef1e7f08063a2bda75cf53d68`.
+  - **Run:** they follow step 2's last variant on the GPU and precede any step-3 solve.
+
+## 2026-12-13: Pipeline study, step 2 (regionvars12) solves complete: 120 / 120 (10 region variants × screen12, d first derivative), no failures, none above G (SOLVES ONLY; no labelled metric read; branch training)
+
+- **Run:** 12:11–13:16, concurrency 1, cap 20,000. Clean commits 4c0d2fe, f25753e and 7a03ed6; the commits between
+  them changed only DECISIONS.md.
+- **Per variant:** 12 / 12 completed, 0 failed, makespan 5.3–6.2 min.
+  - 2–3 gap stops per variant.
+  - Median gap at stop 4.3e-3 to 5.3e-3; max 2.1e-2 to 2.4e-2.
+  - No solve above G.
+- **Every output's SHA-256** (501 files): `training/pipeline_study_sha/regionvars12.sha256`, whose own SHA-256 is
+  `7c289f9213ef4f87d94240049682d52e4f2ecc36143d81d4374895807f69610e`.
+- **Next:** the late variants (amendment 11), started 13:16:54; then step 3 if `regionvars60.json` appears, or step 4.
+- **Late variants solved** (13:16–13:30, clean commit 7042a74). 24 / 24, no failures, none above G:
+  - v2b_cand_c0.10_a200_g0.7: 2 gap stops, median gap 3.0e-3, max 2.5e-2;
+  - v2b_cand_c0.15_a200_g0.7: 2 gap stops, median 3.0e-3, max 2.6e-2.
+  - **Every output's SHA-256** (101 files): `training/pipeline_study_sha/regionvars12_late.sha256`, whose own
+    SHA-256 is `3f254d3e1e4301d90a096ecca8fb549432636e06e773900d40049fb1aa7d3365`.
+- **Step 3 not run:** `regionvars60.json` was never written (CPU session 123e158: no variant carried). Once
+  `stage6.json` existed, its waiter was stopped (amendment 10).
+- **Step 4 start (conditions verified, before any Stage 6 solve):**
+  - **The ready file exists:** `ready/stage6.json`, SHA-256
+    `7f09e8503771d490daa748c3605f0d36a6fc9aa73bbdc342dc49513c59a1cc05`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study dc1959b; final choice 123e158).
+  - **Rows to solve** (configuration 3 is "solve: false", from its stored batch):
+
+    | Role | Bundle id | Term |
+    |---|---|---|
+    | final pipeline | d_soft_conf.g_none.r_frozen | first derivative |
+    | ablation | c_disc_conf.g_none.r_frozen | first derivative |
+    | ablation | e_sobel_cont.g_none.r_frozen | first derivative |
+    | ablation | d_soft_conf.g_none.r_frozen | mix |
+    | region candidate | d_soft_conf.g_none.r_cand | first derivative |
+
+    - Each on the 20 val images; the rows' stem lists equal split100.json's val.
+  - **Solvable as specified:**
+    - every all80 manifest's SHA-256 equals the row's and its flag's, with geometry none, and covers the 20;
+    - eligible regions are at most 367, on adke_neel_074 (R_PAD 384).
+  - **Reused, not re-solved:** taiwei_cui_084 for d, c and e first derivative.
+    - It was solved in Stage 1's panel4 run, with the same settings (cap 20,000).
+    - Its content hash equals the all80 manifest's.
+    - The harness skips a completed run, so these three are reused as they are. That is 57 new first-derivative
+      solves rather than 60, plus 20 d + mix.
+  - **Settings:**
+    - first derivative: Stage 1 settings;
+    - every first-derivative val solve that stops above G is then continued to 40k (cold re-run, 20k iterate kept
+      and checked; `runs/<bundle id>.cap40k/`);
+    - d + mix: amendment 6, cap 200,000 enforced.
+  - **Image access:** `run --imageset all80 --subset --stems <val20> --label _val20`; not --train-only, since these
+    are val images by the owner's instruction.
+  - **Arm files (SHA-256):**
+    - d `6786b61650be13a95749f8a0833d40d8498e03a06317e911443a40a6eff2b9b8`;
+    - c `08dc8c35c5ae2128b6c958d52da68a38bf3af61dea175fcdf2edfc2229fe3178`;
+    - e `47d745a5a7a819cf41b9fc73588161cf07c03a9d1b5762cc941da4cc8bc0640b`;
+    - d.r_cand `5c91ed0115a52705d01e02e06c78bbd5b159e0ab7d7efcc577f5069f5f415f4b`;
+    - d.l_mix `281ce991717114932df566e3430e10ca7a9ecd64cdce446a26c5aa6cc217ab3d`;
+    - d.cap40k `1c030437986fb3cc56e64f05f7825c8a5f7b70fd999f0870abaac0af74e8905d`;
+    - c.cap40k `bac3cd93a51295d0657cfb7ddcb0d9f5587ab7ece2e5376a9315b39ea2caa779`;
+    - e.cap40k `e9f7f7b6741ddad51de307f071bebe594bcb6bab8af3189787a54a9cbff97d27`;
+    - d.r_cand.cap40k `59311cbab257f21df8a8c4a5df7595eb93f99f3014f55fc60aa9206b176554ae`.
+  - **Order:** the four first-derivative arms; then the 40k continuations of any above G; then d + mix.
+    Concurrency 1. About 1 h.
+- **Amendment 12 (owner, 2026-12-13; registered while Stage 6 solves, before any link-fix solve):**
+  - **`ready/linkfix12.json`:** once it exists with its SHA-256 in a committed DECISIONS.md, and once Stage 6's
+    solves are done, solve its variants on the 12 screening images.
+    - arm d first derivative (d_soft_conf, the variant's region bundle), Stage 1 settings, cap 20,000.
+  - **`ready/linkfix60.json`:** if it appears (same gate), solve its variants on the 48 other train images with the
+    same settings, after linkfix12.
+  - **Checks:** amendment 10's "solvable as specified" checks apply: bundle, flag and manifest SHA-256,
+    coverage, geometry none, a clean harness read, R < R_PAD. Anything else stops and is reported. Nothing is
+    improvised.
+  - **After each:** a SHA-256 list is committed and a report sent. Concurrency 1.
+- **Amendment 13 (owner, 2026-12-13; registered while Stage 6 solves, before any of these solves):**
+  - **`ready/cue60.json`:** once it exists with its SHA-256 in a committed DECISIONS.md, solve its combinations on
+    the train images it lists. Arm d settings: d first derivative, Stage 1, cap 20,000.
+  - **`ready/exploreval.json`:** when it appears (same gate), solve it on the 20 val images.
+  - **Readings (mine), flagged:**
+    - **exploreval's settings:** the instruction names none for it. It is solved with the procedure each listed
+      combination names, if that is one of the registered ones: first derivative as in Stage 1 (with the 40k
+      continuation above G only if the file asks for it), or d + mix under amendment 6. Anything else stops and is
+      reported.
+    - **cue60's image list:** any image the file lists that is not in the train split stops and is reported.
+  - **Order on the GPU (one job at a time):** after Stage 6's solves, the pending jobs run in the order their ready
+    files appeared (linkfix12, linkfix60, cue60, exploreval). A job never interrupts another.
+  - **Checks:** amendment 10's "solvable as specified" checks apply.
+  - **After each:** a SHA-256 list is committed and a report sent.
+- **linkfix12, conditions verified while Stage 6's d + mix ran:**
+  - **The ready file exists:** `ready/linkfix12.json`, SHA-256
+    `e7f95b8337208ab5c73a0c753d4e6c1cfb2f89845a1d6783c9f06d86a3267f6a`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study 3dc7ee9; its registration 00f2a1b).
+  - **4 variants,** first derivative, screen12, 48 solves.
+  - **Every variant is solvable as specified:** manifest, flag and file SHA-256 equal; stems equal screen12's;
+    geometry none; a clean harness read; at most 54 eligible regions.
+  - **Arm files:**
+    - v2_frozen_c0.10_a200_g0.7_cap14 `d8a310a145e7316e36af55a441053f32f36c65f76e5add3a8f5b8dc71418937d`;
+    - v2_frozen_c0.10_a200_g0.7_cap35 `dccfe27d0eb4f026fc148c235b425568d20590f5a78d11fe2931340e4fbf2caa`;
+    - v2b_cand_c0.10_a200_g0.7_cap14 `9efd977a034aa5c41f3b061eb49c34075086efc1c7b6d76fb2fb3bc4358b84c9`;
+    - v2b_cand_c0.10_a200_g0.7_cap35 `8a2c48cb52c2a87634026242418cd3c76f2831874c647f7ca0d27dafe6f7bb75`.
+  - **Run:** after Stage 6's driver ends, concurrency 1.
+  - **Cancelled before any solve:** the CPU session withdrew this `linkfix12.json` (e7f95b83) at 14:44 by owner
+    cancellation (pipeline-study b921992; note `ready/linkfix12_CANCELLED_sizecap.json`; file moved to
+    `ready/linkfix12.sizecap_cancelled.json`).
+    - My queued driver found no ready file when Stage 6 ended (14:57) and solved nothing.
+    - The four arm files stay unused.
+    - A new `linkfix12.json`, for the lift-only merge-guard variants, is awaited under amendment 12.
+
+## 2026-12-13: Pipeline study, Stage 6 solves complete on the 20 val images: d, c, e and d.r_cand first derivative (20 / 20 each; 12 solves above G continued to 40k), d + mix (20 / 20 reached G) (SOLVES ONLY; no labelled metric read; nothing adopted; branch training)
+
+- **Run:** 13:38–14:57, concurrency 1. First-derivative arms and the continuations at clean commit a0b8a6d; d + mix
+  at fb29c74 (the commits between them changed only DECISIONS.md).
+- **First derivative,** cap 20,000. Every arm has 20 / 20 completed and 0 failed. For d, c and e, taiwei_cui_084 is
+  the reused panel4 solve.
+
+  | Arm | gap stops | median gap | max gap | above G |
+  |---|---|---|---|---|
+  | d (final pipeline) | 2 | 8.7e-3 | 0.189 | acharya_mrudula_094, adke_neel_026, baskar_akilan_005 |
+  | c | 2 | 1.0e-2 | 0.187 | acharya_mrudula_094, adke_neel_026, baskar_akilan_004, baskar_akilan_005 |
+  | e | 3 | 6.4e-3 | 0.156 | acharya_mrudula_094, adke_neel_026, baskar_akilan_005 |
+  | d.r_cand | 2 | 8.1e-3 | 0.092 | adke_neel_026, baskar_akilan_005 |
+
+- **40k continuations** (12; cold re-run to 40,000, `runs/<arm>.cap40k/`):
+  - **Same trajectory:** each re-run's 20k iterate equals the stored 20k solution to max |Δ log L| ≤ 3.3e-5.
+  - **Gap at 40k:**
+    - adke_neel_026: 0.008–0.011;
+    - baskar_akilan_004: 0.009;
+    - baskar_akilan_005: 0.0016–0.015;
+    - **acharya_mrudula_094 stays above G** in d, c and e (0.052–0.054).
+  - log L moves between 20k and 40k by max 0.18–0.32 per solve.
+- **d + mix** (amendment 6; 26.8 min):
+  - 20 / 20 completed, 20 / 20 reached G; it_G median 14.5k, max 175k. Gap at 2× median 4.6e-3, max 0.036.
+  - **Cap-limited:** acharya_mrudula_094 reached G at 175,000 and was continued to the 200,000 cap (about 1.14·it_G).
+- **For the evaluation:** acharya_mrudula_094 is the val analogue of amir_adnan_096. Its first-derivative solve
+  stays above G at 40k, and its mix solve needs about 12× the median iterations and is cap-limited.
+- **Outputs (SHA-256):**
+  - every file, 559: `training/pipeline_study_sha/stage6.sha256`, whose own SHA-256 is
+    `b2e6d3776b319f29f2b761c8f736d17a65e9fe4185683767c446852519683ec0`;
+  - the GPU-side summary, runs/stage6_gpu_summary.json
+    `76ecdacc5bb05854fe8accfbfaeeb5dd997e773350cdef96c72028418756749a`.
+- **Next:** the CPU session evaluates Stage 6. Pending ready files: a new linkfix12, linkfix60, cue60, exploreval.
+- **linkfix12, replacement: conditions verified (before any of its solves):**
+  - **The ready file exists:** `ready/linkfix12.json`, SHA-256
+    `8f05f6c264d41606dc078bfacd3b1ea11700502c8a673896a17960d945b7b607`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study b4beb2d; registration b921992). It supersedes the cancelled e7f95b83.
+  - **4 lift-only merge-guard hard-link variants,** first derivative, screen12, 48 solves.
+  - **Every variant is solvable as specified:** manifest, flag and file SHA-256 equal; stems equal screen12's;
+    geometry none; a clean read; at most 68 eligible regions.
+  - **Arm files:**
+    - v2_frozen_…_lift0.1 `3ac76911ad6507cc91be5de720d3811b15313dbc7f01a4546e2d6f2deb8cae08`;
+    - v2_frozen_…_lift0.2 `9b5e2782b5a4643090deed11af5bcdd76ace16fe4ebed683991ea1a47a3fd809`;
+    - v2b_cand_…_lift0.1 `94d4d461423c63c592c2790b3c446c6f704743fd287c91b8e129413def889b0b`;
+    - v2b_cand_…_lift0.2 `c0e35d4ebaeef0f6538a525739d8a5629ec9ea1dd12794a53d144cfd0a31583c`.
+  - **Withdrawal guard:** the driver re-checks the ready file's SHA-256 before each variant and stops if it has
+    been withdrawn or changed.
+- **linkfix12 (replacement) solved:** 15:03–15:24, clean commit 204d530.
+  - 48 / 48 completed, 0 failed, none above G. Unchanged file at every variant.
+
+    | Variant | gap stops | median gap | max gap |
+    |---|---|---|---|
+    | v2_frozen_…_lift0.1 | 2 | 3.2e-3 | 2.1e-2 |
+    | v2_frozen_…_lift0.2 | 2 | 4.8e-3 | 2.1e-2 |
+    | v2b_cand_…_lift0.1 | 2 | 2.9e-3 | 2.2e-2 |
+    | v2b_cand_…_lift0.2 | 2 | 3.0e-3 | 2.3e-2 |
+
+  - **Every output's SHA-256** (201 files): `training/pipeline_study_sha/linkfix12.sha256`, whose own SHA-256 is
+    `8a772f9cffaf87e9d7ec6790bda4b47e1233ba9b9c97a4be231839f07be4bde0`.
+  - **Pending:** linkfix60, cue60, exploreval.
+- **linkfix60 will not come:** the CPU session carried no lift-only variant (pipeline-study a271324: "no
+  linkfix60.json"). Its waiter was stopped.
+- **cue60: conditions verified (before any of its solves):**
+  - **The ready file exists:** `ready/cue60.json`, SHA-256
+    `ec77ee24abfbbae3065657f575793f9294a87b49bc0fb32f1cd265e497814746`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (pipeline-study 546e64a; registration d058ab9, 4744a0e).
+  - **Two exploratory weight-cue arms on arm d,** first derivative, geometry none, frozen regions, Stage 1 (cap
+    20,000):
+    - **g:** d_ceil_a470.g_none.r_frozen on its 17 gated train images (flag `__gated17`, manifest `ea432276…`). Its
+      43 ungated images reuse arm d's solves on the CPU side: R is array-identical there, by the file.
+    - **h:** d_cont_L20.g_none.r_frozen on the 60 train images (flag `__train60`, manifest `83aa48b4…`).
+    - 77 new solves.
+  - **Checks:**
+    - manifest, flag and file SHA-256 equal;
+    - every stem is train, and the manifests cover exactly the listed stems;
+    - geometry none; a clean harness read;
+    - at most 306 eligible regions (R_PAD 384).
+  - **Reading (mine), flagged:** the file asks that first-derivative solves stopping above G be continued to 40k,
+    keeping the 20k solution (as Stage 6). The owner's instruction for cue60 named Stage 1 (cap 20,000) only. The
+    continuation is the registered Stage 6 procedure and only adds a separate `.cap40k` solve; the 20k solution is
+    untouched. So it is run as the file specifies, and flagged.
+  - **Arm files:**
+    - g `da1f12f657e0e0e147c5a99ac7c01169e177ffd006a5dd97b90a07fa1bc9e80b`;
+    - g.cap40k `604af8e542642fea6dbe8ec8a4b5c6fd1a46d9bd65deb0a939dd9a0203f1357b`;
+    - h `acaa194083d6fd8546cd15674eb3a900c50145c262e93a570846eb88db9a770a`;
+    - h.cap40k `091fd73bcd8b0dfffdd8ec8a8765cf2945b15e0ff8241f5eeee5ee5c8fb35cb4`.
+  - **Run:** concurrency 1, g then h, then the continuations, about 35 min. The withdrawal guard re-checks the
+    file's SHA-256 before each job.
+- **Amendment 14 (owner, 2026-12-13 ~15:55; ordering for tonight):**
+  - **Order:** when several ready files are waiting, they are solved in this order:
+    1. `linkfix12.json`;
+    2. the soft-link and lit-penalty batch, when its prompt arrives;
+    3. `cue60.json`.
+  - **Settings:** each as already specified. A SHA-256 list is committed and a report sent after each.
+  - **State when received:**
+    - linkfix12 (replacement) was already solved (4a5648e).
+    - cue60 had started at 15:40, with no other ready file waiting. It is not interrupted: a running job is never
+      interrupted.
+    - The soft-link / lit-penalty batch's prompt had not arrived. If it arrives while cue60 runs, it goes next.
+  - **Reading (mine), flagged:** exploreval is not in the owner's list, so it goes after these three.
+- **cue60 solved:** 15:40–16:19, clean commit f378890, unchanged file at every job. 77 / 77 new solves, 0 failed.
+
+  | Arm | completed | makespan | gap stops | median gap | max gap | above G |
+  |---|---|---|---|---|---|---|
+  | g, d_ceil_a470 (17 gated) | 17 / 17 | 8.7 min | 1 | 1.7e-2 | 0.082 | amir_adnan_096 |
+  | h, d_cont_L20 (60) | 60 / 60 | 20.4 min | 12 | 4.0e-3 | 0.083 | amir_adnan_096 |
+
+  - **40k continuations** (amir_adnan_096 in each arm; reading above):
+    - the 20k iterate equals the stored 20k solution to 4.7e-5 (g) and 7.5e-5 (h);
+    - the gap at 40k is 0.052 in both, still above G, as for arm d.
+  - **Every output's SHA-256** (327 files): `training/pipeline_study_sha/cue60.sha256`, whose own SHA-256 is
+    `7d45f7244ef91151ec3850b04534bb3c57cc16a09872367a04e8e0be82b5665f`.
+  - **Pending:** the soft-link / lit-penalty batch (prompt not yet arrived) and exploreval.
+- **Amendment 15 (owner, 2026-12-13; registered before any test-image access):**
+  - **What:** when `pipeline_study/ready/test.json` exists with its SHA-256 in a committed DECISIONS.md, its arms are
+    solved on the 20 test images, after everything else queued.
+    - **First-derivative arms:** as in Stage 1. Any solve that stops above G is continued to 40k, keeping both.
+    - **d + mix:** amendment 6.
+    - No labelled metric is read. SHA-256 lists are committed and a report sent.
+  - **The test guard is lifted only by this gate, and only narrowly.**
+    - This is the first test-image access of the study. The session brief said "no test images", and the test split
+      has been refused in code everywhere (common.assert_allowed, e2e_solve, the harness). The owner's instruction,
+      gated on test.json, authorizes this access only.
+    - **The narrowest lift:** inside the harness process, and only for the stems test.json lists, once the gate is
+      met; the gate is re-checked at launch. common.assert_allowed and every other refusal stay unchanged.
+    - **No test image is graded or read for labels here.** The grader is never called with test=True.
+  - **Reading (mine), flagged; a likely stop:**
+    - d + mix needs k per image from configuration 3's stored optimum (iters_cfg3/cap_20000). That exists only for the
+      80 train and val images.
+    - If test.json provides configuration 3's solve for the test images, k is computed from it. That is the same
+      definition on a fresh configuration-3 solve, and it is recorded.
+    - Otherwise d + mix on test is not solvable as specified: it is stopped and reported, not improvised.
+  - **The usual checks apply** (bundles, flags, manifests, coverage, geometry, R < R_PAD), and the withdrawal guard
+    before each job.
+- **Amendment 16 (owner, 2026-12-13 ~18:20; queue order from now; no labelled metric at any step):**
+  1. linkfix12 (done, 4a5648e);
+  2. the soft-link + lit batch (running from ../codebase-softlink since 16:41);
+  3. cue60;
+  4. the test front-end prompt the evaluation session will send;
+  5. `ready/test.json`.
+  - **cue60 means the rewritten file:** `ready/cue60.json`, SHA-256
+    `288318c955ecf27451968bda345eeb28bd6c425ecf3a38b51ccf717b0f23c2e5`, written 16:23. That SHA-256 is in the CPU
+    session's committed DECISIONS.md (pipeline-study a2970a7).
+    - It marks g and h as already solved (the previous file ec77ee24, now `ready/cue60_round2_ec77ee24.json`).
+    - It adds d_lvl_g (17 gated), d_lvl_h (60) and d_ratio_lo08 (60): 137 new solves, with the same 40k stability
+      rule.
+  - **Reading (mine), flagged:** exploreval (amendment 13) is not in this order, and the CPU session's end-of-study
+    protocol (196a811) released it as development. It is kept waiting and is not solved ahead of the listed jobs.
+    If it appears, it is reported and held for the owner's word on where it goes.
+- **cue60 (rewritten), new arms verified while the soft-link batch runs:**
+  - **The three arms:** d_lvl_g.g_none.r_frozen (gated17, 17), d_lvl_h.g_none.r_frozen (train60, 60) and
+    d_ratio_lo08.g_none.r_frozen (train60, 60). First derivative, geometry none, frozen regions, Stage 1 settings.
+  - **Checks:** manifest, flag and file SHA-256 equal; every stem is train and covered; a clean read; at most 306
+    eligible regions.
+  - **Arm files:**
+    - d_lvl_g `e526ba7d9dfe9bea594d0c3b9c6a20320a1aac27701fcd39e1d99c0978060da0` (cap40k `eb459782…`);
+    - d_lvl_h `59073b6ba10d96c5755139176c43a666a6aaa2425d784ae1f6a580c4ed23616e` (cap40k `4897ed13…`);
+    - d_ratio_lo08 `983d3dd6fce1bb682fc6f1530de02e5a2af7c4ad5f3e0a433417dff8a056fcbf` (cap40k `75239b8c…`).
+  - **Run:** after the soft-link batch, concurrency 1. Solves above G are continued to 40k, as the file
+    specifies. The withdrawal guard is on 288318c9. About 50 min.
+- **Amendment 17 (owner, 2026-12-13 ~19:00; reorder):** when the current solve finishes, the test front end runs
+  next, ahead of the rest of the queue. Then cue60's remaining arms, then `ready/test.json`. The soft-link + lit batch
+  was already done (codebase-softlink 9bef755).
+  - **The front end:** the evaluation session's GPU hand-off `pipeline_study/handoff/test20_frontend_gpu.md`
+    (SHA-256 `76bda05e687e02ab09d1a114b467093c1bbe8c48dad8ccf1c7d737b636a4dfe0`; pipeline-study 8efb4ba; owner
+    decisions 9770ee4; override c13f3b7).
+    - Exactly as written: `e2e_optimum.py --set e2e --stages isd geom` on the 20 test images, from
+      ../codebase-pipeline (a30414f, clean), with its override token.
+    - Image-only: no other stage, no solve, no annotation read, no grade.
+    - **Outputs:** new `training/outputs/phase7m/M/e2e_cfg3/<test stem>/` directories. Checked absent beforehand; the
+      80 existing directories are not touched.
+    - Then `pipeline_study/manifests/test20_frontend_gpu.json` as the hand-off specifies.
+  - **Pre-checks passed:** 20 stems; all 20 images' SHA-256 equal manifests/test20_images.json; no target directory
+    exists.
+  - **"When the current solve finishes":** cue60's driver is stopped between arms. The running d_lvl_g arm (17
+    images) finishes; d_lvl_h and d_ratio_lo08, and any 40k continuations, resume after the front end. Completed
+    solves are kept.
+- **Amendment 18 (owner, 2026-12-13 ~20:25; queue addition):** `ready/cceil.json` (c_ceil first, then c_lvl; 60
+  train and 20 val images).
+  - **Place:** after the test front end and the re-issued lift-only arms, before `ready/test.json`.
+  - **Settings:** Stage 1, with the continuation rule as corrected (above G to 40k, keeping both). No labelled metric.
+  - **The ready file:** `ready/cceil.json`, SHA-256
+    `2ff93bda0a43640cea6e07b9f4cbbf0f338036748104232d76b8623c8e95be49`. That SHA-256 is in the CPU session's
+    committed DECISIONS.md (registrations 490393b, 23ca857).
+  - **It lists only c_ceil** (c_ceil.g_none.r_frozen; 80 stems = 60 train + 20 val; all80 manifest and flag SHA-256
+    equal; geometry none; at most 367 eligible regions, R_PAD 384).
+    - No c_lvl arm, bundle or flag exists yet. c_lvl is solved only when a ready file lists it; it is not added here.
+  - **Arm files:** c_ceil `788e4a5bb8155b75ca1087f13961b4ea85d84d6a27b1294b613c482fda100fde`; c_ceil.cap40k
+    `f6f0de8b81c26669e0fbdf2e04304b193b0d4744ef6039b855a831922b7e3614`.
+  - **Reading (mine), flagged:** the re-issued lift-only arms have not been issued.
+    - c_ceil runs after the front end and cue60's chained remaining arms, which the file allows either way.
+    - If the lift-only re-issue arrives before c_ceil starts, it goes first. c_ceil does not wait indefinitely for it.
+  - **Access:** val stems are solved by the owner's instruction (val as development, CPU 196a811), via `--imageset
+    all80 --subset` (not --train-only). The test split stays refused here.
+- **Test front end done** (19:03–21:06; 20 / 20 images, no failure, isd + geom only):
+  - **The manifest** `pipeline_study/manifests/test20_frontend_gpu.json`, SHA-256
+    `d586ce75572e78bfe043044a4cde0b8b1d9d076f5e2de93482134ee50a1ad597`, holds per stem the SHA-256 of
+    isd/<stem>_isd.tiff, isd/<stem>_chroma16.tiff and geom/stage_b/geom_v1_1/<stem>.npz / .json, the stage seconds
+    and the GPU (RTX 4090 Laptop).
+  - **Timing:** median isd 74 s, geom 275 s per image.
+  - **Code:** ../codebase-pipeline moved from a30414f (clean, at the start) to 07d6c97 during the run, by CPU-session
+    commits. git diff a30414f 07d6c97 is empty for log_chromaticity/, geometry/, metrics/, e2e_optimum.py and
+    edge_pipeline/run.sh, so every image ran the same isd and geom code. Both commits are recorded in the manifest.
+  - The manifest was written at 23:2x (late; the session was paused).
+- **cue60's remaining arms done** (resumed 21:06–22:00): d_lvl_g (17), d_lvl_h (60) and d_ratio_lo08 (60).
+  amir_adnan_096 stopped above G in each and was continued to 40k. The SHA-256 list follows.
+- **cceil.json was replaced** by the CPU session at 20:29 (pipeline-study 07d6c97; v1 kept as
+  `ready/cceil_v1_2ff93bda.json`).
+  - My queued driver's withdrawal guard stopped it before any c_ceil solve.
+  - **The new file:** SHA-256 `760068141712f9117ab237c20291cbff4ed8b0f4fb95dd5258db6f22db9107ed`, in the CPU
+    session's committed DECISIONS.md. It lists c_ceil.g_none.r_frozen then c_lvl.g_none.r_frozen, each on 80 (60
+    train + 20 val): 160 solves, with the 40k stability rule.
+  - **Checks:** both pass (manifest, flag and file SHA-256 equal; the 60 / 20 split; first derivative, geometry none,
+    frozen regions; at most 367 eligible regions).
+  - **Arm files:** c_ceil as amendment 18; c_lvl `0d61c09581827564346dc243396335bdbf8d245f3522a11fe07d13911077bb4c`
+    (cap40k `41bb82d585bd5c8a8bf4081621ca34b101d31c7f349137193c936b6608508467`).
+  - **Run:** c_ceil, then c_lvl, then the 40k continuations, concurrency 1, about 1.2 h. The lift-only re-issue has
+    not arrived.
+- **cue60 round 3 solved:** 137 / 137, 0 failed. The status files are pinned to clean commit bb090bd.
+
+  | Arm | completed | gap stops | median gap | max gap |
+  |---|---|---|---|---|
+  | d_lvl_g (17 gated) | 17 / 17 | 1 | 0.017 | 0.081 |
+  | d_lvl_h (60) | 60 / 60 | 13 | 0.0036 | 0.080 |
+  | d_ratio_lo08 (60) | 60 / 60 | 12 | 0.0040 | 0.084 |
+
+  - **Above G:** only amir_adnan_096 in each arm. It was continued to 40k: the 20k iterate equals the stored solution
+    to at most 6.1e-5, and the gap at 40k is 0.051–0.052, still above G as in every arm-d variant.
+  - **Every output's SHA-256** (577 files: the three arms, their continuations, the front-end and cue60 driver logs):
+    `training/pipeline_study_sha/cue60_round3.sha256`, whose own SHA-256 is
+    `62f821dd155d5b30265fd6b10ae6b5cc6d66730979efc65ac25dd04f51fa0d15`.
+
+## 2026-12-13: methods_facts.md split correction (owner request; DOCUMENTATION ONLY; no method, METRICS.md, split or registered number changed; branch training)
+
+- **Authority:** `metrics/splits/split100.json`, assigned 2026-11-23T23:29:44+00:00 (`no_test_groups` dev and
+  glossy_dev; glossy pool 13 / 4 / 4). It was not changed (SHA-256
+  `30730ae0bafc1f00e1d256bafbbbf1f9d0f88fb8ba43515f6bfa295f72f13cfe`).
+- **Why:** `methods_facts.md` (untracked; compiled 2026-11-20) still gave the first assignment of 2026-11-18, which
+  `split100.json` keeps only in `history`. The amir_adnan_023 stairs diagnostic found it listing that val image as test.
+- **Every image compared:** the only per-image split claims in `methods_facts.md` are the 25 dev images in section 1.
+  9 of them were wrong; all 9 are corrected:
+
+  | image | methods_facts.md (old) | split100.json |
+  |---|---|---|
+  | taiwei_cui_070 | val | train |
+  | taiwei_cui_084 | test | val |
+  | taiwei_cui_090 | val | train |
+  | acharya_mrudula_039 | test | val |
+  | acharya_mrudula_079 | test | val |
+  | acharya_mrudula_101 | val | train |
+  | acharya_mrudula_103 | val | train |
+  | amir_adnan_023 | test | val |
+  | visaria_keval_017 | test | val |
+
+- **Also corrected in section 1** (derived from the same assignment):
+  - the assignment date and the no-test groups / pool totals;
+  - the generator summary (now with the test policy, as `split100.json` `method` records it) and its line numbers;
+  - the strata table (four strata: A glossy no test 9 / 3 / 0, A glossy test allowed 4 / 1 / 4, A non-glossy no test
+    19 / 6 / 0, B non-glossy test allowed 28 / 10 / 16);
+  - the per-provenance counts (dev 19 / 6 / 0, glossy_dev 9 / 3 / 0, glossy_confirm 4 / 1 / 4, draw54 28 / 10 / 16);
+  - the dev totals (train 19, val 6, test 0).
+- **Check:** re-parsed after the edit, 25 / 25 cells equal `split100.json`. `methods_facts.md` SHA-256 after the
+  correction: `7237e83a27cfd9088768749045a507444e28b1f99af733a1ed4a3462f2521f84`.
