@@ -291,4 +291,4 @@ Every number in Sections 3 and 4 is taken from committed files; the commits are 
 - Re-application of the rule (cue fusion q02 + soft step): pipeline-study 943b9d6, 15 Dec 2026 13:59; soft-step arms scored in c0580c0, 15 Dec 13:58.
 - Rigid-object gate (failed): pipeline-study 359c646, 15 Dec 2026 19:40.
 - Test look: pipeline-study ba0d300, 15 Dec 2026 19:43 (run once at 19:41).
-- Figures, report/figures/: report-assets FIGCOMMIT (figures 2–13; earlier versions 6384b94, 15 Dec 13:14, and c0953aa, 15 Dec 18:34).
+- Figures, report/figures/: report-assets 315b615, 15 Dec 2026 20:06 (figures 2–13; earlier versions 6384b94, 15 Dec 13:14, and c0953aa, 15 Dec 18:34).
