@@ -21147,3 +21147,946 @@ Paired differences [95 % image-bootstrap CI]:
   - bootstrap.md 9606cba621624034df2551d32baa619fa6ef43095367c685776227e353f19cdd
   - bootstrap.json 9d7ee13bbf66aaad53d6ee75854b7c17ab05bc78f35ed2d89bf903fec7a43041
 - Val images only; no test-split image or result was read.
+
+## 2026-12-12: Reflection / gloss sizing registered before any computation: audit findings and judgement calls (owner; ANALYSIS ONLY; REGISTRATION; branch reflection-sizing)
+
+- **Where:** worktree ../codebase-reflection, branch reflection-sizing off pipeline-study d1c024c. METRICS.md
+  "Reflection / gloss sizing" holds the registration.
+- **Audit (Part 0), label-free:**
+  - (a) The glossy evaluation-exclusion mask (policy.py masks.glossy_eval_exclusion) was never built: every config
+    has it disabled with source null, policy.py refuses to enable it ("no source exists"), and bundles record "n/a:
+    no source". The grader (metrics/) and pipeline_eval.py never read it.
+  - (b) "Reflection → relax, not material" is implemented nowhere. The graph has a p_refl label that is always 0 (no
+    source, adapters.py), and the policy never reads it. No config, METRICS.md or DECISIONS.md rule states it.
+  - (c) Configuration 3's optimum (log R, log L; cap 40,000) is cached for all 80 train + val images in
+    training/outputs/phase7m/M/e2e_cfg3/. Part L's runs (x only) and the iteration study's snapshots are also there.
+  - (d) Glossy flags: split100 glossy_pool, 17 train + val images (13 / 4), all in the 42. Metal / glass labels: the
+    Phase 7 cache m_classes_metal.json, 168 pairs, all in the 42: i 22, m 145, b 1, s 0, d 0. Glossy images: i 21,
+    m 118 (val: m 7 only), b 1. Non-glossy images of the 42: i 1, m 27. The 38: none (never reviewed).
+  - (e) No stored file holds three-way verdicts. Configuration 3's per-pair relaxation is stored
+    (weights/export_pairs.json, a_cfg3; 5,991 i / m / b pairs of the 80, keyed by the annotation pair id). The grader
+    uses the same id, so the join is by (image, id).
+  - (f) DMS46: per-pixel class maps (uint8 label 0–45) at full resolution for exactly the 80 train + val images.
+    Input: the Phase 8i 8-bit PNG (linear image ÷ the 99.5th percentile of the per-pixel channel maximum over valid
+    pixels, clipped, γ 1/2.2), resized so the longer side is 512 (Lanczos), ImageNet normalisation; labels
+    nearest-upsampled. SAM 2.1 label maps (int32, the smallest covering mask per pixel) exist for the same 80, from
+    the same PNGs, at full resolution (phase8i/sam/masks).
+  - (g) Yes. Configuration 3 was selected on train (Part L: a lever is kept if its train Split is ≥ 0.01 below the
+    base's and its val-without-084 Split is not above the base's; the best kept lever has the lowest train Split).
+    Val without 084 was used as a not-worse check, and the iteration cap was chosen on train and val. The pooled train +
+    val scope is in-sample for train and is flagged as descriptive.
+- **Judgement calls:**
+  - **Edge verdict** from the stored relaxation, relaxed iff ≥ 0.5: the edge harness's relaxed set is w < 0.5, and
+    the pipeline study's recall convention is relaxation ≥ 0.5. Only i and m pairs get a verdict.
+  - **Failing weight across kinds** = a failing pair's share of the scope's split error (100 / (2 n_k)). Then the
+    mechanism cross-tab sums to the ceiling gain.
+  - **The bar's scope:** val without 084 on all 80, the pipeline study's decision scope; "most" = more than half.
+  - **Bootstrap seed 0**, the project's convention, with the owner's 10,000 resamples.
+  - **The labelling kit's display** is the Phase 8i tone-mapped PNG (the DMS46 / SAM input), so labellers see what the
+    material model saw.
+
+## 2026-12-12: Reflection / gloss sizing results: glossy images hold a quarter to a third of val's split error, but two thirds of it is material pairs the weight relaxes, as on other images; the reflection-layer bar is not met (ANALYSIS ONLY; branch reflection-sizing)
+
+- **Sanity (passed):** configuration 3's val split error at τ* from pipeline_eval.grade is 0.3546 (0.355) and 0.3468
+  without 084 (0.347), equal to Part L's at 3 decimals. Source: training/outputs/phase7m/M/e2e_cfg3 (cap 40,000).
+- **Deviation from the registration (hash check):** the registration named the run a_cfg3.g_none.r_frozen so the tool
+  would check content hashes against that bundle's manifest. The check failed on the first image: the e2e_cfg3 solves
+  carry the canonical configuration-3 bundle's hash, and the pipeline-study bundle's own hash differs by its added meta
+  block. The run is renamed configuration_3_e2e, so the tool skips the check. Instead, every one of the 80 solve
+  hashes is checked against that bundle's recorded pipeline_study.base.content_hash. All 80 are equal. Nothing else
+  changes.
+- **Join (Part 0 e):** all 5,325 eligible i / m pairs have an edge verdict. No failing pair lacks one.
+- **Val, all 80, without 084 (decision scope), τ\*, points [95% CI]; glossy = 4 images (fewer than 5):**
+
+  | subset | split error | leak error | long-range error | i failure rate | m failure rate | ceiling gain |
+  |---|---|---|---|---|---|---|
+  | all pairs | 34.7 [27.4, 40.6] | 5.8 | 29.2 | 14.2 | 55.2 | – |
+  | non-glossy images | 37.1 [31.1, 42.6] | 5.9 | 26.2 | 12.9 | 61.4 | 25.2 [15.1, 36.2] |
+  | glossy images | 30.5 [7.9, 46.0] | 5.5 | 41.5 | 18.1 | 43.0 | 9.5 [0.9, 19.3] |
+  | metal / glass on glossy (6 m pairs, 1 image) | n/a | n/a | n/a | n/a | 83.3 | 0.6 [0.0, 1.9] |
+  | glossy − non-glossy | −6.6 [−27.9, +9.3] | −0.5 | +15.3 [−20.2, +52.5] | +5.2 | −18.5 [−48.4, +7.6] | – |
+
+  - 111 of 10,000 resamples hold no glossy image and are dropped for the glossy cells.
+  - Train + val pooled (descriptive; in-sample for train): glossy and non-glossy split errors are equal (35.5 vs
+    37.2, difference −1.8 [−10.6, +6.3]). Long-range error is higher on glossy images (+24.2 [+14.5, +34.3]) and leak
+    error lower (−4.4 [−7.3, −1.5]).
+- **Mechanism (val without 084, τ\*):** glossy failing weight 9.49 points. Of it, i pairs handled correctly 2.25 (21
+  pairs), i missed 0, m handled correctly 0.79 (7), m wrongly relaxed 6.45 (57; 5 of them metal / glass). Share on
+  correctly handled edges: **32.1 % [26.4, 45.9]**. Pooled train + val: 34.6 %.
+  - Information (not registered): configuration 3's weight relaxes 89 % of the failing m pairs on glossy images and 89
+    % on non-glossy ones (val), against 38 % and 48 % of the passing m pairs. The wrongly-relaxed share is the same off
+    glossy images.
+- **Reflection-layer bar:** gain 9.49 ≥ 3 (met). Share on correctly handled edges 32.1 % ≤ 50 % (not met). **No
+  reflection layer is recommended.** Val with 084 (7.93; 31.9 %) and the 42's val (11.15; 32.6 %) agree.
+- **Glossy images by failing weight (pooled):** acharya_mrudula_076 (2.52; 19 failing metal / glass pairs),
+  baskar_akilan_030 (1.70, mostly i pairs handled correctly), acharya_mrudula_048 (1.49), visaria_keval_069 (1.13).
+- **Stage 1 arms by subset (screening rows, train; ΔS against configuration 3):**
+  - the 42 glossy (2 images): d +1.95, e +3.81;
+  - the 42 non-glossy (4): d −3.20 [−4.81, −1.87], e −1.62 [−5.38, +2.68];
+  - the 38 (6, none glossy): d −10.73, e −10.51.
+  - The 42's flat result (d −0.85, e +1.03) is partly its two glossy images. Its non-glossy images also gain far less
+    than the 38's. Every 42 cell has fewer than 5 images.
+  - The 60-image re-run waits for the evaluation session's re-rank rows: d and e have no 60-image solves yet.
+- **DMS46 agreement (pooled train + val; no score):** on glossy images, 102 of 140 metal / glass-labelled pairs (72.9
+  %) are DMS-flagged, against 352 of 2,689 other pairs (13.1 %). On the 38, there are no labelled pairs, and 251 of
+  2,721 other pairs (9.2 %) are flagged. On val's 4 glossy images: labelled 2 / 7, other 120 / 415 (28.9 %).
+- **Labelling kit (built; nothing labelled):** 2,829 pairs on the 17 glossy images, one PNG each, in shuffled order,
+  plus labels.csv (file, image, pair id, empty label) and a README with the protocol.
+- **Code:** training/tools/reflection_sizing.py.
+- **Outputs** (training/outputs/reflection_sizing/ in ../codebase-reflection, git-ignored; SHA-256 prefixes):
+  results.json `6b6ef9d8e048cc0198d8`, report.md `f2d2c9622ccfd6e69bc9`, pairs.csv `e7361b011df3717d6cc9`, errors.csv
+  `20840532429acc5ba1fa`, mechanism.csv `b3a9085cf7ee77823ace`, glossy_images.csv `dcf054038fc455930e91`,
+  stage1_by_subset.csv `2fecb1a2507566a436d9`, stage1_by_subset_screen12.json `ab396628d0e292c8236a`, dms46.json
+  `a28f5d0e46f9632e273a`, dms46.md `fc607dca868597b6bfda`, dms46_pairs.csv `a018e1d4779970b4d3b4`, rows_cfg3.json
+  `478eee4558f28ae65ffa`, sanity.json `ad85de0f0d4513668f6d`, grade_checks.json `29f2aea1219711aa79b6`,
+  label_kit/labels.csv `4ece3890d78c2027d864`, label_kit/README.md `fe1dc344dc5883540c46`; the 2,829 item PNGs
+  concatenated in name order `921a7c0cde31eeed300e`.
+- **Nothing adopted; no rule of the pipeline study changes.**
+
+## 2026-12-12: Reflection / gloss sizing follow-ups 1–4 registered before computing (owner; ANALYSIS ONLY; REGISTRATION; branch reflection-sizing)
+
+- METRICS.md "Reflection / gloss sizing", addendum "follow-ups 1–4".
+- **Was the 38 ever reviewed for gloss? Yes, at image level only, and not to the glossy pool's standard.**
+  - The draw (metrics/splits/draw54.json) excluded the owner's 40 hand-picked glossy-pool images. The owner described
+    those as all the glossy images in the ~500-image dataset (2026-11-15 entry).
+  - A contact-sheet review flagged 11 of the 54 draw54 images `reflective_advisory` (metrics/DESIGN.md; "reported as a
+    stratum"). 9 of them are in the 38: adke_neel_026, baskar_akilan_056, visaria_keval_074 (val); acharya_mrudula_073,
+    visaria_keval_018, amir_adnan_069, amir_adnan_080, adke_neel_097, amir_adnan_045 (train).
+  - The 42's non-glossy images had no such contact-sheet pass. No pair-level metal / glass review was ever done on
+    the 38.
+  - So the all-80 "non-glossy" group mixes in reflective images under a looser flag. The within-42 comparison is
+    reported as the headline for gloss, with the all-80 comparison (and the all-80 one without those 9) beside it.
+- **Judgement calls:**
+  - **Same SAM segment** = equal non-zero majority labels over the grader patch pixels. Label 0 means no mask.
+  - **Targeted kit** passing draws are per type, from eligible non-failing pairs at τ*, without replacement.
+  - **"d" in follow-up 4 = d_R:** the only d kind with a pass / fail. d_L and unscored d pairs are not eligible.
+- **Addition to follow-up 3 (owner, mid-run; registered before computing it):** d pairs split by whether both patches
+  share a region group id in configuration 3's material term.
+  - Judgement calls: a patch's group is the majority over the pixels the material term uses (outside band, sky,
+    saturated and small). A pair with a group-less patch is reported apart, not folded into "different".
+
+## 2026-12-12: Reflection / gloss sizing follow-ups 1–3: within the 42 glossy and non-glossy images fail alike, and so does the mechanism; long-range failures sit on d pairs split across region groups; targeted kit built (1,442 pairs) with a blind labelling server (ANALYSIS ONLY; branch reflection-sizing)
+
+- **1. Within the 42 (the headline for gloss; τ\*, points):**
+  - Val without 084: split error glossy 30.5 (4 images) vs non-glossy 41.8 (5), difference −11.3 [−31.7, +4.7].
+    Long-range +3.8 [−29.4, +38.1]; leak +2.1.
+  - Train + val (descriptive): split −1.2 [−10.4, +7.6], leak −0.6, long-range **+15.4 [+3.4, +27.9]**.
+  - Mechanism (cutoff 0.5; failing weight in the 42's split error): the share on correctly handled edges is 33.1 %
+    (glossy) vs 35.0 % (non-glossy) in val without 084, and 36.7 % vs 33.1 % pooled. "m wrongly relaxed" is the
+    largest cell in both groups.
+  - Information: all 80, with the 9 reflective-advisory images of the 38 dropped from non-glossy, pooled long-range
+    is still +23.0 [+12.9, +33.3]; split −1.3.
+- **2. Mechanism at cutoffs 0.3 / 0.5 / 0.7:** the share on correctly handled edges is 34.0 / 34.6 / 36.7 % (train's
+  13, all-80 denominators) and 34.1 / 34.6 / 36.3 % (pooled 17); with the 42's denominators, 36.4–38.9 % and
+  36.1–38.2 %. No cutoff comes near 50 %, so the bar's second condition fails at every cutoff.
+- **3. Long-range (d_R) failure rate, pooled, τ\* (%):**
+
+  | split by | glossy (17): group / other / difference | non-glossy of the 42 (25): group / other / difference |
+  |---|---|---|
+  | DMS46 flag (flagged / not) | 50.0 / 44.4 / +5.6 [−18.3, +26.9] | 33.3 / 28.9 / +4.5 [−7.2, +18.1] |
+  | one SAM 2.1 segment (same / different or none) | 31.4 / 49.7 / −18.3 [−42.7, +5.8] | 30.6 / 30.0 / +0.5 [−18.6, +19.3] |
+  | region group in configuration 3's material term (same / different) | **0.0 (0 of 49) / 57.0 / −57.0 [−66.9, −47.1]** | **1.6 (2 of 127) / 46.5 / −44.9 [−55.1, −33.6]** |
+
+  - Pairs whose patch has no group: glossy 5 (all fail), non-glossy 8 (6 fail).
+  - Glossy images have more d pairs split across groups (172 of 226, 76 %) than non-glossy images of the 42 (200 of
+    335, 60 %). Their split pairs also fail more often (57.0 vs 46.5 %). Together these account for the long-range
+    excess (arithmetic, no CI).
+  - Reading: d pairs fail almost only when the region map separates the two patches. The DMS46 material flag does
+    not mark the failures.
+- **4. Targeted kit (built as registered):** **1,442 pairs**: every failing pair on the 17 glossy images at τ\* (i 214,
+  m 404, d_R 103), plus as many passing pairs of each type. There is no shortfall: passing pairs available were i 745,
+  m 427, d_R 123.
+- **Labelling tool (owner, after the registration):**
+  - label_kit_targeted/label.html and label_server.py (stdlib only), at http://localhost:8765. The server serves items
+    by number only and never reads the mapping.
+  - **Change to the registered CSV (owner instruction):** labels.csv now holds item, label and time, written the
+    moment each label is made (atomic rewrite; latest label per item). Every label is also appended to
+    labels_log.csv.
+  - The file / image / pair id mapping moved out of the kit folder to targeted_key.csv (SHA-256 `404876b53de5bad4`).
+    The sample record with pass / fail is targeted_sample.json (`46d73d5c35c09b52`).
+  - Blindness checks: no image name or pair id in any text file of the kit folder; no text chunks in the PNGs; the API
+    returns only item numbers and labels. A bad label is refused (400) without writing.
+- **Code:** training/tools/reflection_followups.py.
+- **Outputs** (training/outputs/reflection_sizing/; SHA-256 prefixes): followups/followups.md `547d3bf679c211d515d0`,
+  followups.json `843822e20f2dceefbea3`, followup1.csv `618913a3939cbeceab9f`, followup2.csv
+  `a4bd79bf99481fdd31ef`, followup3.csv `504186df9ed1854ae860`, longrange_d_pairs.csv `f23284051a3efbc6f15d`;
+  label_kit_targeted/label.html `53cc57c02eb1eb0299dd`, label_server.py `5e972096ccec62ae483f`, README.md
+  `8526a8972f97a8aecac2`; the 1,442 item PNGs concatenated in name order `ade718bd949a1427fae0`.
+- **Labels are not read or used until the owner says labelling is done.** Then labels.csv's SHA-256 is logged here and
+  the registered failing-vs-passing comparison runs.
+
+## 2026-12-12: Targeted kit amendment (d block first; 52 pre-amendment labels carried over) and a Stage 4 region-map pre-check, registered before either is done (owner; ANALYSIS ONLY; REGISTRATION; branch reflection-sizing)
+
+- **1. Kit order amendment (owner, before the labelling proper):**
+  - The 206 d_R items (103 failing, 103 passing) become items 1–206, shuffled within the block. The shuffle is
+    numpy default_rng(20261213).permutation over the d items taken in their current item order.
+  - The other 1,236 follow as items 207–1,442, in their current relative order (the registered shuffle).
+  - **This reveals pair type for the first block, not pass / fail.**
+  - The item PNGs get their new numbers. targeted_key.csv and targeted_sample.json are kept as the first numbering
+    (`_v1`), and new ones are written for the new numbering. The server restarts on the new order.
+  - **Labels already made (owner's ruling):** labels.csv was not empty. It held 52 labelled items, with 53 entries
+    in labels_log.csv, last written 23:00. SHA-256: labels.csv `70dde5b76b51d64c63d6885e3589091e3a48d9ffcce284ffa927b63639df7fbd`,
+    labels_log.csv `bbed860b7ba0fa32a7c4575af4b31e75dfc176e4f79148d3fce9243252443946`. The owner chose to **carry
+    them over**: each label moves to its pair's new item number, values and times unchanged, and the old-numbered
+    files are archived outside the kit folder. The remap reads item numbers only; no label value is read, counted or
+    shown. The 52 new item numbers are recorded as "labelled before the amendment"; they were labelled under the
+    fully shuffled order.
+  - **d-block comparison (when the owner says the d block is done):** log labels.csv's SHA-256 at that point. Then
+    report the registered comparison on d_R pairs alone: the yes rate in failing vs passing d pairs, and failing −
+    passing with a 95% bootstrap CI over the glossy images that hold d items (10,000, default_rng(0)). Unsure is
+    counted as yes and as no. Also with the pre-amendment labels left out (information). This comes before the rest.
+- **2. Stage 4 region-map pre-check (label-free maps; pair types used; descriptive):** METRICS.md "Reflection / gloss
+  sizing", addendum "Stage 4 region-map pre-check".
+
+## 2026-12-12: Kit reordered (d block first, 52 labels carried over) and the Stage 4 region-map pre-check: tier-2 linking narrows the glossy gap in d-pair splitting from 16.4 to 6.8 points without adding m merges over configuration 3 (ANALYSIS ONLY; branch reflection-sizing)
+
+- **Reorder (training/tools/reflection_kit_reorder.py):**
+  - 1,442 items. Items 1–206 are the d_R block (103 failing, 103 passing); 207–1,442 are the rest in their registered
+    order.
+  - The label files' SHA-256 matched the registered values before the remap. All 52 labelled items were carried over
+    by item number; 6 of them now fall in the d block. The new item numbers of the 52 are in targeted_sample.json
+    (amendment.labelled_before_amendment). No label value was read.
+  - The first numbering (items, labels.csv, labels_log.csv) is archived in training/outputs/reflection_sizing/
+    label_kit_targeted_v1/, outside the kit folder.
+  - The server was restarted on the new order (localhost:8765; reachable from Windows) and reports 52 of 1,442
+    labelled.
+  - SHA-256 prefixes: labels.csv after the remap `68cb252312c1ae442bf9`, labels_log.csv `f2fb35d4b03b5aea1ff8`,
+    targeted_key.csv `6deaae99861ad42c8e70`, targeted_sample.json `c0e01878c4fc8f397eb1`, targeted_key_v1.csv
+    `404876b53de5bad4448f`, targeted_sample_v1.json `46d73d5c35c09b52169a`; the 1,442 item PNGs concatenated in name
+    order `26a9e6635d3d3ce4472c`.
+- **Region pre-check (training/tools/reflection_region_precheck.py):** all 240 Stage 0 region bundles (3 variants × 80)
+  carry group_ids and the band, sky, saturated and small masks.
+  - **d pairs split across groups, train + val pooled (%):**
+
+    | images | frozen | α rule + depth bounds | + tier-2 linking |
+    |---|---|---|---|
+    | glossy (17) | 76.1 | 76.5 | 64.2 |
+    | non-glossy of the 42 (25) | 59.7 | 67.2 | 57.3 |
+    | the 38 | 36.9 | 39.2 | 29.4 |
+
+  - **The glossy gap** (glossy − non-glossy of the 42) is +16.4 [+4.4, +28.9] (frozen), +9.4 (α + depth) and **+6.8
+    [−4.4, +18.3]** (linking). The change from frozen is −9.6 [−18.3, −1.1]. **Linking closes the gap under the
+    registered rule (pooled).**
+  - **Val** (4 glossy images): the gap goes +15.1 → −6.9 and its change is −22.0 [−35.2, +0.0]. The upper bound is not
+    below 0, so the gap is **not closed** on val.
+  - **Linking does not close the splitting:** 64 % of glossy d pairs are still split, against 57 % on non-glossy images
+    of the 42.
+  - **The cost in m merges (m pairs whose patches share a group), pooled, points:**
+    - candlink − frozen: glossy −1.2 [−4.0, +2.1], non-glossy of the 42 −5.6 [−12.2, −0.4], the 38 −3.7 [−9.7, +1.5].
+      Linking does not merge more m pairs than configuration 3.
+    - candlink − cand: +3.4 [+1.6, +5.2], +1.3 [+0.5, +2.4], +4.9 [+2.3, +7.8]. Linking gives back some of the α
+      rule's merge reduction.
+    - The α rule alone lowers m merges (−4.6 / −7.0 / −8.6) but splits more d pairs on non-glossy images of the 42
+      (+7.5 [+2.2, +13.4]).
+  - Outputs (training/outputs/reflection_sizing/region_precheck/; SHA-256 prefixes): precheck.md
+    `a5c736cd469c43ae3dd5`, precheck.json `d52dadefb9070b55f272`, pairs.csv `57c57b13cbf0ab673234`.
+- **Nothing adopted; Stage 4's rules are unchanged.**
+
+## 2026-12-13: Region building and linking failure modes (train only): group relation predicts outcomes strongly, but the proxy's error estimates miss effects through unchanged pairs; d pairs split across chromatically distant regions are the largest mode; linking's wrong merges sit on covered shared boundaries, not on χ distance (ANALYSIS ONLY; branch reflection-sizing)
+
+- **Registration:** METRICS.md "Region building and linking: failure-mode analysis" (item 1: e506b9b; items 2–6:
+  d22bf92, after the code reading and before computing).
+  - Train only. Every rows.json was filtered to train stems at load, and no val grade was read.
+  - No bundle was built and nothing was solved. Variant maps existed only in memory.
+- **Code facts used:**
+  - 17 of the 60 train images take the 1.5° cone.
+  - The linking recompute from the cached descriptors equals candlink's groups on all 60.
+  - Linking is chromaticity-only and never checks adjacency.
+- **1. Proxy validation (pass rate %, frozen map, arm d solve, 60):**
+  - i: same group 91.3, split 35.2 (Δpass +55.4 [+43.5, +66.8]);
+  - m: same 24.1, not same 68.0 (+45.1);
+  - d: same **100.0 (291 of 291)**, split 58.0 (+43.1).
+  - Configuration 3's 20k snapshot agrees.
+  - On the 12, each map scored on its own solve gives the same picture. Pairs whose relation changes move the
+    predicted way: m 0 → 44 % pass when the candidate separates them; d 76 → 94 % when linking joins them.
+  - **Estimator check (the 12, proxy vs actual Stage 4 change):**
+    - cand − frozen: Δsplit −1.13 vs −3.01; Δlong-range +0.00 vs **+4.05**;
+    - candlink − frozen: Δsplit −0.59 vs **+1.11**; Δlong-range −4.66 vs −2.70.
+    - Part of the real effect runs through pairs whose relation does not change. The candidate's long-range loss on
+      the 12 comes from split d pairs whose pass rate falls (79.5 → 75.3 %).
+    - **The proxy's error estimates are directional at best. Its split estimates are not reliable to ±1 point.**
+- **2. Candidate vs frozen (60):**
+  - **Group accuracy, i / m / d:** frozen 83.2 / 65.4 / 42.7; cand 81.0 / 71.3 / 39.4; candlink 83.0 / 68.1 / 49.2.
+  - The α rule (cone 1.5°) makes most of the changes. It separates m pairs, mostly at material boundaries (39 pairs),
+    but it also splits d pairs (21, at other and depth boundaries) and i pairs (44).
+  - Depth bounds separate 23 m pairs at depth boundaries and split 8 d pairs.
+  - Expected change: Δsplit −0.72 (α −0.49, depth −0.22); Δlong-range +1.45 (α +1.33, depth +0.13).
+- **3. Linking (cand → candlink):**
+  - It merges 163 pairs: 50 wrong (m) and 113 right (67 d, 46 i). No i pair can be merged wrongly.
+  - **Separating the wrong merges from the right ones:**
+    - χ distance does not separate them (AUC 0.50), and neither does the join height (0.47). The median dχ is 0.028
+      for wrong merges vs 0.030 for right ones.
+    - **What does:** the two regions are adjacent (47/50 wrong vs 68/113 right) and their shared boundary is covered
+      (material or depth coverage share, AUC 0.79). A threshold of ≥ 0.29 flags 34/50 wrong merges and 21/113 right
+      ones.
+  - **Missed links:** 346 d pairs are still split after linking.
+    - 77 % have both regions eligible but join only above χ 0.10 (median dχ 0.155).
+    - 9 % join at 0.08–0.10 and 8 % at ≤ 0.08.
+    - 6 % have a patch with no group.
+- **4. Interaction:** the candidate separates 106 m pairs that frozen merged. Linking merges back 11 of them (10 %).
+- **5. Gloss (train, d pairs split):** depth boundaries split 31 % of the glossy d pairs (frozen), against 14 % on
+  non-glossy images of the 42 and 1 % on the 38. Material boundaries split 28 % vs 35 % vs 22 %. The glossy excess is
+  depth-bound.
+- **6. Failure modes under candlink (expected weight):**
+
+  | rank | mode | pairs | weight |
+  |---|---|---|---|
+  | 1 | d split, linkable but χ too far | 322 | 20.4 long-range points: material boundary 9.36, depth 6.45, other 4.55 |
+  | 2 | m merged during region building | 441 | 6.46 split points |
+  | 3 | i split by other boundaries | 213 | 2.62 |
+  | 4 | m merged by linking | 50 | 0.73 |
+
+  - **Proposals** (selection rule fixed before the grid was computed: per family, estimated Δsplit vs frozen ≤ +0.5,
+    then the lowest estimated Δlong-range):
+    - **V1, linking cut δχ 0.10, A_min 200:** d accuracy 57.9 %, m 64.3 %. vs frozen: Δsplit −0.19, Δlong-range −6.52.
+      vs candlink: +0.36 / −3.73. **It sits at the grid's edge.**
+    - **V2, linking with a covered-boundary guard 0.7 at δχ 0.10, A_min 200:** vs frozen −0.81 / −2.91; vs candlink
+      −0.26 / −0.13. It keeps m accuracy (69.1 %) at candlink's d accuracy.
+    - **V3, frozen regions + linking:** vs frozen +0.26 / −3.73. m accuracy falls to 62.4 %.
+    - Given the estimator check, these rank directions only.
+  - **Mode 2 (m merged in GAEC) has no in-memory variant.** Its levers (the R weight, the coverage radius) need a
+    region rebuild, which this run excludes.
+- **Judgement calls:**
+  - the proposal selection rule above;
+  - "other" boundary = a crossing with neither depth nor material coverage within 2 px;
+  - the occlusion mask is nearest-upsampled with cv2 INTER_NEAREST (pipeline.py's rule, reimplemented);
+  - cone-1.5° images are identified by the existence of region_sweep/phi1.5/<stem>/bundle_depth_default.
+- **The 60-image validation of cand and candlink waits** for the evaluation session's region re-rank: it has not been
+  committed (the latest is 6c0b387).
+- **Code:** training/tools/region_failure.py, region_failure_modes.py, region_failure_report.py.
+- **Outputs** (training/outputs/region_failure/; SHA-256 prefixes): pairs.json `f51729e4068ef97134cd`, proxy.json
+  `dfb16c1fff18e8f5ca10`, proxy.md `1fdb6f9583cc6d8ca5ad`, modes_collect.json `6f3d2b511c2c7d44da65`, modes.json
+  `e380c179208698133c42`, modes.md `b866456da62422912cb5`.
+- **Nothing adopted.**
+
+## 2026-12-13: Different-material d pairs: never scored, not in the failure-mode analysis; guard added (ANALYSIS ONLY; branch reflection-sizing)
+
+- **Labels:** d pairs carry `material` and `illumination` (same / different / unsure). On the 60 train images:
+  - **same material: 683.** The 42: 185 on glossy images and 253 on non-glossy ones; the 38: 245. 681 are eligible at
+    τ\*.
+  - **different material: 40.** 22 with the same illumination (grader kind d_L) and 18 with different or unsure
+    illumination (d_unscored). 38 are on the 38; the 42 has 1 on a glossy image and 1 on a non-glossy one.
+- **Evaluation tool** (../codebase-pipeline, 825e2b7): long-range uses same-material d pairs only.
+  - pipeline_eval.py:43 `KINDS = ("i", "m", "s_random", "d_R")` and :50 `"long_range": (f"ER_d_R@{TS:.2f}", 100.0)`.
+  - Per-image sums run over KINDS only (:186–187).
+  - METRICS.md:6584 "long-range error = 100 × ER_d_R (same-material d pairs)"; :6547 excludes "the non-headline
+    kinds (b, s_targeted, d_L, d_unscored)".
+  - The grader (metrics/core/pair_metrics.kind_of; DESIGN.md §4 table and D4): d_R = material same; d_L = material
+    different and illumination same, scored as ‖ΔℓL‖ ≤ τ as a drift diagnostic, never a headline; d_unscored has no
+    E. The pipeline-study tool reports none of d_L or d_unscored.
+- **This analysis:** it used the grader's i, m and d_R pairs only (region_failure.py `KINDS`). No different-material d
+  pair is in the proxy validation, the failure-mode ranking or linking's right / wrong counts, so **nothing is
+  redone**.
+- **Guard (METRICS.md addendum, 8e90ee1): different-material d pairs placed in one group, of 40:**
+  - frozen 8 (20 %), cand 6, candlink 10 (25 %);
+  - V1 δχ 0.10 A_min 200: 13 (32.5 %); V1 δχ 0.08: 10–11;
+  - V2 guard 0.7 at δχ 0.10 A_min 200: 8 (20 %);
+  - V3 frozen + link 13, X + link 12.
+  - Under the candidate's linking these pairs sit far apart in χ: median dχ 0.283, against 0.155 for the missed
+    same-material links. Only 7 of 33 would join at height ≤ 0.10.
+  - Caveat: 40 pairs on 19 images, 38 of them in the 38.
+- **Variant definitions are unchanged.** If the guard became a selection constraint ("no more than candlink's 10"),
+  V1's pick would move from δχ 0.10 to δχ 0.08 (A_min 50: 10 pairs; estimated Δlong-range vs frozen −4.68, Δsplit
+  −0.53). V2 and V3's picks would be unaffected under "≤ frozen + 5"; V3 frozen + link has 13.
+- Outputs (training/outputs/region_failure/; SHA-256 prefixes): guard_diffmat.json `de56f852c893dad7bf37`,
+  guard_diffmat.md `7a835db3019de3a01bcb`. Code: training/tools/region_failure_guard.py.
+
+## 2026-12-13: Variant V4 (relaxed-boundary forced links on V2): rejoins split shadow pairs and long-range pairs, but merges many more material pairs (ANALYSIS ONLY; proxy; branch reflection-sizing)
+
+- **Registration:** METRICS.md addendum "variant V4" (4e31de8).
+  - Forced links join adjacent regions whose shared boundary is ≥ 70 % relaxed by arm d's weight (w < 0.5) and
+    unmarked by the material detector (beyond 2 px of p_mat ≥ 0.5). They come on top of V2 (δχ 0.10, A_min 200, guard
+    0.7).
+  - Bases: candidate and frozen regions.
+  - Check: V2 on cand here equals the grid's V2 c0.1 a200 guard0.7 on every pair.
+  - Forced links: cand 744 in total (median 6 per image); frozen 173 (median 1).
+- **Proxy, 60 train images:**
+
+  | variant | accuracy i / m / d (%) | est. Δsplit / Δlong-range vs frozen | vs candlink | m pairs in one group (vs candlink 491) | different-material d in one group (of 40) | of the 213 'other'-split i pairs rejoined |
+  |---|---|---|---|---|---|---|
+  | V2 cand | 83.1 / 69.1 / 49.5 | −0.81 / −2.91 | −0.26 / −0.13 | 476 | 8 | 19 |
+  | **V4 cand** | 86.4 / 57.8 / 60.6 | +0.81 / −7.72 | +1.37 / −4.93 | **649 (+158)** | 11 | **65** |
+  | V2 frozen | 84.5 / 63.6 / 51.1 | +0.04 / −3.61 | +0.59 / −0.82 | 560 | 11 | 55 |
+  | **V4 frozen** | 86.4 / 59.8 / 53.7 | +0.39 / −4.74 | +0.94 / −1.96 | **619 (+128)** | 11 | **71** |
+
+  - For reference, frozen alone already has 42 of the 213 in one group.
+- **Reading:**
+  - The forced links rejoin a third of the "other"-split i pairs and lift d accuracy by 4–11 points.
+  - They also merge 128–158 more m pairs than candlink, because arm d's weight relaxes many material edges the
+    detector does not mark: 89 % of failing m pairs are relaxed (2026-12-12 entry).
+  - Under the proposal rule (estimated Δsplit vs frozen ≤ +0.5), V4 cand is out (+0.81) and V4 frozen is in (+0.39;
+    Δlong-range −4.74).
+  - The proxy's split estimates are not reliable to ±1 point (the estimator check), so the m-merge count is the safer
+    readout.
+- **Judgement calls:**
+  - min(w) over the two pixels of a crack element;
+  - forced links skip A_min and the guard, as registered;
+  - arm d's weight from d_soft_conf.g_none.r_frozen.
+- Outputs (training/outputs/region_failure/; SHA-256 prefixes): v4.json `6bfd3168eab8da867225`, v4.md
+  `af2eb4c0f5a036ccebb8`. Code: training/tools/region_failure_v4.py.
+
+## 2026-12-13: Group maps written for the 60 train images: ten linking variants, with their rules, manifests, proxy predictions and the different-material guard (ANALYSIS ONLY; branch reflection-sizing)
+
+- **Registration:** METRICS.md addendum "group maps for the 60 train images" (880d22c). The split rule was defined
+  there before any map was written.
+- **What was written:** training/outputs/region_failure/group_maps/<variant>/ (in ../codebase-reflection, git-ignored;
+  21 MB in all).
+  - Per image: <stem>.npz (group_ids int32 at full resolution, labels, groups) and <stem>.json (the rule, base bundle and
+    its SHA-256, descriptor source with SHA-256, code SHA-256; for v4_frozen also the weight bundle and the number of
+    forced links).
+  - Per variant: RULE.md (the exact rule) and manifest.json (the SHA-256 of all 120 files).
+  - Only the 60 train images. No bundle was built and nothing was solved.
+- **Manifest SHA-256 (each pins the variant's 120 files):**
+  - v1_cand_c0.10_a200 `a05f22dded71d45d181515abdb91c4fcdc8e4f719f9bdaa684bf0d5b5b1264c4`
+  - v1_cand_c0.08_a50 `991569b47d4d07565371c2a04dd2555d618e3c3e36692e128f399b21300d8e9c`
+  - v2_cand_c0.10_a200_g0.7 `88bd9b0256ab5e690f208f8ee1a50d789ceeb26f50fbda5ffb7cb78364bf0820`
+  - v2_frozen_c0.10_a200_g0.7 `409cc21d0ada71d9b2770eb003d3857d4e34afbef7a7150831f2dafc1b1259f2`
+  - v3_frozen_tier2_c0.06_a200 `ab40bd1c69dbea1aa145238f9f937f04226c0961361016a6c25adab0bd2bb46b`
+  - split_cand_far0.15 `dedf07f73992d21341a913550fa2b6543438bdd374f5254106f5b43da829b336`
+  - split_cand_far0.20 `7c773dd805537e9413cd119a0f43bb1ba7a518dbf8f236ab84efe11eab3b4e20`
+  - split_frozen_far0.15 `da4d3f2602307283ab79b243086bc44081d4e685033484193f515f2d7b541689`
+  - split_frozen_far0.20 `cc77bc3e26db16d79c66c63bd5cead1bfb216ebbb93b379f46adf50b95fc5572`
+  - v4_frozen `67f39ba029724390ac9f194cfb3da47f090203711515bb706f53adc6081cf3fb`
+  - summary.json `dd8d6fd1640f6b39e427`, summary.md `c55a8b545ec1c7e71e87` (prefixes).
+- **Read-back checks:** pair relations read from the written files equal the earlier in-memory ones.
+  - 0 pairs differ for v1 × 2, v2_cand and v3.
+  - v2_frozen and v4_frozen equal the V4 run's aggregates exactly: m in one group, different-material d, the 213, d
+    accuracy.
+- **Proxy and guard (information, not a selection constraint), 60 train images:**
+
+  | variant | accuracy i / m / d (%) | est. Δsplit / Δlong-range vs frozen | vs candlink | m in one group | diff-material d in one group (of 40) | 'other'-split i rejoined (of 213) |
+  |---|---|---|---|---|---|---|
+  | frozen | 83.2 / 65.4 / 42.7 | – | +0.55 / +2.78 | 532 | 8 | 42 |
+  | candlink | 83.0 / 68.1 / 49.2 | −0.55 / −2.78 | – | 491 | 10 | 0 |
+  | v1_cand_c0.10_a200 | 84.8 / 64.3 / 57.9 | −0.19 / −6.52 | +0.36 / −3.73 | 550 | 13 | 31 |
+  | v1_cand_c0.08_a50 | 84.0 / 66.7 / 53.6 | −0.53 / −4.68 | +0.02 / −1.90 | 512 | 10 | 19 |
+  | v2_cand_c0.10_a200_g0.7 | 83.1 / 69.1 / 49.5 | −0.81 / −2.91 | −0.26 / −0.13 | 476 | 8 | 19 |
+  | v2_frozen_c0.10_a200_g0.7 | 84.5 / 63.6 / 51.1 | +0.04 / −3.61 | +0.59 / −0.82 | 560 | 11 | 55 |
+  | v3_frozen_tier2_c0.06_a200 | 84.7 / 62.4 / 51.4 | +0.26 / −3.73 | +0.81 / −0.95 | 579 | 13 | 48 |
+  | split_cand_far0.15 | 83.1 / 68.6 / 49.3 | −0.68 / −2.85 | −0.13 / −0.06 | 484 | 8 | 21 |
+  | split_cand_far0.20 | 83.4 / 68.2 / 49.8 | −0.70 / −3.04 | −0.15 / −0.25 | 489 | 8 | 29 |
+  | split_frozen_far0.15 | 84.6 / 63.2 / 51.8 | +0.12 / −3.92 | +0.67 / −1.14 | 567 | 10 | 57 |
+  | split_frozen_far0.20 | 84.9 / 63.2 / 52.9 | +0.03 / −4.36 | +0.58 / −1.58 | 567 | 11 | 60 |
+  | v4_frozen | 86.4 / 59.8 / 53.7 | +0.39 / −4.74 | +0.94 / −1.96 | 619 | 11 | 71 |
+
+  - The split rule on candidate regions stays close to V2: the looser δχ for non-adjacent regions adds few links,
+    because under average linkage a cluster's average distance to a group carrying a guarded (D = ∞) adjacent pair
+    stays large.
+  - The proxy's split estimates are not reliable to ±1 point (the estimator check on the 12).
+- **Judgement calls:**
+  - the split rule's guarded adjacent pairs use D = 10⁶ (as V2's ∞);
+  - "adjacent" = at least one S1 rag row between the regions;
+  - the forced links of v4_frozen as the V4 addendum.
+- Code: training/tools/region_group_maps.py. **Nothing adopted.**
+
+## 2026-12-13: Chromaticity drift of same-material regions: the per-pixel ISD map's variation between regions is the main cause; one ISD per image (or per pair) halves the gap without bringing different materials together; corrected linking written (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Registration:** METRICS.md "Chromaticity drift of same-material regions" (90a9ef8), before any computation.
+- **0. Audit** (codebase-linking edge_pipeline/material_linking.py):
+  - pixel_fields (lines 88–102): `l = np.log(np.maximum(I, 1.0))`; `chi = l - (l * isd).sum(-1, keepdims=True) * isd`
+    with `isd` the **per-pixel ISD map** (load_isd: unit length, oriented to a positive sum); `valid = np.all((I > 0) & (I
+    < SAT), -1)`, SAT 65000.
+  - describe (lines 105–134): `inner = interior_mask(L) & F["valid"]` (5 × 5 window of one label = eroded 2 px);
+    `out["chi"][r] = np.median(chi[px], 0)`, the **per-channel median** over interior valid pixels.
+  - Saturated pixels and zeros are excluded; **dark pixels are not**.
+- **Mid-run addition (owner): raw distance vs join height for the 322.** It arrived after items 1–3 had been computed.
+  Those items already used raw region-to-region distances (variant a = ‖χ̃_A − χ̃_B‖), so nothing is rerun.
+  - Raw distance median 0.155; join height median 0.198 (height / raw median 1.20; height > raw for 70.5 %).
+  - Only **9.6 % (31) have raw < 0.06** (linking's cut) and so are split by the linkage alone; 25.2 % have raw < 0.10.
+  - The raw distances are not mostly under 0.10, so **failure mode 1 is chromaticity distance, not a linkage
+    effect**. Linkage adds about 20 % on top.
+  - The addition's two linkage variants (cannot-link constraint; complete or single linkage) were conditional on the
+    opposite finding and were not run.
+- **1. Distance variants** (the 322; references: the 67 linked same-material pairs, 33 different-material d pairs in two
+  regions, 878 m pairs across adjacent regions; 95% image-bootstrap CIs; AUC = P(reference > same-material)):
+
+  | variant | median of the 322 | < 0.10 | < 0.15 | AUC vs different-material d | AUC vs adjacent m |
+  |---|---|---|---|---|---|
+  | a as now | 0.155 [0.128, 0.176] | 25.2 % | 48.1 % | 0.696 [0.563, 0.801] | 0.727 [0.677, 0.774] |
+  | **b one ISD per image** | **0.122** [0.107, 0.138] | **41.0 %** | 61.2 % | 0.717 | **0.769** [0.722, 0.812] |
+  | c shared ISD per pair | 0.121 [0.104, 0.138] | 41.9 % | 59.9 % | 0.713 | 0.770 |
+  | d pixel set (3 px interior, no dark) | 0.156 | 26.1 % | 48.8 % | 0.698 | 0.723 |
+  | e1 b + d | 0.121 | 40.7 % | 60.6 % | 0.716 | 0.767 |
+  | e2 c + d | 0.121 | 41.0 % | 61.2 % | 0.717 | 0.767 |
+  | f line distance | 0.152 | 36.0 % | 49.7 % | 0.650 | 0.695 |
+
+  - The AUC CIs and the median's CI use the first 2,000 of the 10,000 resamples, for time; the shares use all 10,000.
+- **2. Causes (the 322, variant a; Spearman ρ [95% CI]; median distance by tercile):**
+  - (ii) **angle between the two regions' ISDs: +0.37 [+0.22, +0.50]; 0.123 / 0.136 / 0.270**;
+  - (i) |Δ log brightness| +0.16 [+0.05, +0.27];
+  - (iii) centroid distance +0.06 and A–B length +0.07, both CIs spanning 0;
+  - (iv) the darker region's brightness −0.00, and dark pixels are almost absent;
+  - (v) glossy images hold 120 of the 322 (37 %), median 0.208 vs 0.129. DMS46-flagged: 72 (22 %), median 0.179 vs
+    0.153;
+  - (vi) the five images with the most hold 71 (22 %): visaria_keval_076 19, taiwei_cui_079 16, adke_neel_037 12 (S_4),
+    taiwei_cui_080 12 (S_3), taiwei_cui_105 12. Only 2 of the 5 are known badly-mapped. The 11 train images of S_3
+    hold 73 (23 %).
+- **3. Verdict:**
+  - The leading cause is the **variation of the per-pixel ISD map between the two regions**. The drift is small when
+    their ISDs agree (≤ 0.15°: 0.123) and doubles in the top tercile (> 0.32°: 0.270). Brightness difference is
+    secondary.
+  - It is spread across images, not concentrated in the known bad maps.
+  - **Variant b (one ISD per image) removes the most:** the median falls 0.155 → 0.122 and the share under 0.10 rises
+    25 → 41 %. Both AUCs rise (different-material 0.70 → 0.72, m 0.73 → 0.77), so it does not bring different
+    materials together. c is equivalent. d does nothing, and f is worse.
+  - Judgement call: b, not c, goes into linking. It is a per-region descriptor; c is pairwise.
+- **4. Corrected linking** (V2 rule with image-ISD chromaticity, candidate regions; tools/chroma_v2b.py):
+
+  | variant | accuracy i / m / d (%) | est. Δsplit / Δlong-range vs frozen | vs candlink | m in one group | diff-material d (of 40) | 'other'-split i rejoined |
+  |---|---|---|---|---|---|---|
+  | v2_cand_c0.10_a200_g0.7 (ref.) | 83.1 / 69.1 / 49.5 | −0.81 / −2.91 | −0.26 / −0.13 | 476 | 8 | 19 |
+  | **v2b_cand_c0.10_a200_g0.7** | 82.6 / 68.7 / 51.1 | −0.60 / −3.61 | −0.05 / −0.82 | 481 | 9 | 19 |
+  | **v2b_cand_c0.15_a200_g0.7** | 82.9 / 68.4 / 53.5 | −0.59 / −4.62 | −0.04 / −1.83 | 486 | 9 | 24 |
+
+  - Both meet the registered condition: estimated Δlong-range below −2.91 and estimated Δsplit ≤ +0.5. **Group maps
+    written** for the 60 train images in training/outputs/region_failure/group_maps/<variant>/ (npz + json per image,
+    RULE.md, manifest.json).
+  - A read-back from the files equals the prediction exactly.
+  - Manifest SHA-256: v2b_cand_c0.10_a200_g0.7 `6f5b89f77bc8cfdc433921e6b60762e1bb6bc83963ac75b7fc24d4bf619b03e8`;
+    v2b_cand_c0.15_a200_g0.7 `914052d56ab038dc56b8fff871084372019e153b55a53b462247f3bbb75d59ef`. RULE.md prefixes
+    `1ab958590eaf964c8b75`, `f35ecff92596298212a0`.
+  - The proxy's split estimates are not reliable to ±1 point.
+- **Outputs** (training/outputs/chroma_drift/; SHA-256 prefixes): pairs.json `239f12d62788507b37bb`, report.json
+  `5ccdb9d998dd5e13f140`, report.md `f97fc7cf3abbc3599a3b`, linkage_check.json `c2474c594ee9ae887f35`,
+  v2b_predict.json `b71e048607039d96049a`, v2b_predict.md `397ec04c503670e5a5d6`.
+- **Code:** training/tools/chroma_drift.py, chroma_v2b.py. **Nothing adopted.**
+
+## 2026-12-13: Labelling page: J jumps to the next unlabelled item; the header lists unlabelled item numbers (owner; branch reflection-sizing)
+
+- label_kit_targeted/label.html only: key **J** goes to the next unlabelled item after the current one, wrapping to the
+  start, and shows "all labelled" if none is left. Beside "n of N labelled", the header lists up to 10 unlabelled item
+  numbers (+ the count of the rest).
+- Blindness rules unchanged: the page shows only item numbers and labels. label_server.py, labels.csv and
+  labels_log.csv were not touched or read. The server reads the page per request, so it kept running on
+  localhost:8765 without a restart.
+- label.html SHA-256 prefix `ee8dd8aa2194e4865197`. The script passes node --check, and the jump logic was tested
+  (forward, wrap, none left).
+
+## 2026-12-13: Reflection labels complete: visible reflection does not go with long-range failure; gloss's long-range penalty runs through depth splits and ISD drift, not reflections; no new linking variant beyond v2b (ANALYSIS ONLY; branch reflection-sizing)
+
+- **Labels (owner: labelling done):**
+  - label_kit_targeted/labels.csv SHA-256 `a0a48be6b112eb4c43f0521e0a0fbfda7218737719165b62948d4a7f97865a36`:
+    1,442 items, each labelled once (yes 142, no 1,279, unsure 21).
+  - labels_log.csv `61df849dc09bed9bed8723c815b8a016a8e5ac96f9a11b7a943da0b072e5a15f` (1,479 entries, i.e. relabels).
+  - The labelling server was stopped after the hash was taken.
+  - The owner declared the whole kit done at once, so the d block's hash is this same file.
+- **Registration:** METRICS.md "Reflection labels: comparison, mechanism and gloss-robust chromaticity" (196e8d0),
+  written after labelling and before any label was analysed.
+  - Val labels were used only in step 1; steps 2–4 read only train images.
+- **Step 1 (registered comparison; configuration 3, τ\*; 17 images; 10,000-resample bootstrap):**
+
+  | pairs | yes failing | yes passing | failing − passing (unsure as no) | (unsure as yes) |
+  |---|---|---|---|---|
+  | **d** | 9 / 103 (8.7 %) | 9 / 103 (8.7 %) | **+0.0 [−10.0, +9.8]** | +0.0 |
+  | i | 12 / 214 (5.6 %) | 11 / 214 (5.1 %) | +0.5 [−6.6, +7.6] | +0.5 |
+  | m | 66 / 404 (16.3 %) | 35 / 404 (8.7 %) | **+7.7 [+1.4, +12.8]** | +6.9 [+0.1, +13.7] |
+  | all | 87 / 721 (12.1 %) | 55 / 721 (7.6 %) | +4.4 [−0.7, +9.3] | +4.0 [−1.3, +9.3] |
+
+  - Without the 52 pre-amendment labels: d +0.8 [−9.9, +11.3], all +4.6.
+  - **Visible reflection is no more common in failing d pairs than in passing ones.** Only m pairs show a modest
+    excess.
+- **Step 2 (kit d pairs on the 13 glossy train images: 168 pairs, 86 failing, 9 yes):**
+  - **Separating boundary under frozen:**
+    - depth split: 56 pairs, 45 failing, 3 yes (5 %);
+    - material split: 49, 28 failing, 5 yes (10 %);
+    - one group: 34, 0 failing, 0 yes;
+    - other split: 25, 9 failing, 0 yes.
+  - Candidate regions give the same picture: depth 61 pairs (49 failing), α rule 1.
+  - **Reflection does not go with depth splits.** The yes rate there is 5 %, below the 10 % on material splits.
+  - **Chromaticity:** the reflection-yes pairs sit far apart, median 0.375 vs 0.161 for no (AUC 0.78 [0.61, 0.91];
+    one ISD per image: 0.380 vs 0.118, AUC 0.83). That is only 8 pairs, and step 1 shows they fail no more often.
+  - **The failing glossy d pairs are mostly depth-split:** 45 of 86 under frozen.
+- **Step 3 (gloss-robust region chromaticity; median of the 322 glossy / non-glossy; AUC vs different-material d / vs
+  adjacent m):**
+
+  | chromaticity | glossy / non-glossy | AUC vs diff-mat d | AUC vs adjacent m |
+  |---|---|---|---|
+  | as now | 0.208 / 0.129 | 0.696 | 0.727 |
+  | one ISD | 0.142 / 0.111 | 0.717 | 0.769 |
+  | brightest 10 % dropped | 0.200 / 0.135 | 0.697 | 0.725 |
+  | brightest 10 % dropped, one ISD | 0.146 / 0.115 | 0.717 | 0.769 |
+  | brightest 25 % dropped | 0.202 / 0.157 | 0.697 | 0.720 |
+  | brightest 25 % dropped, one ISD | 0.147 / 0.118 | 0.713 | 0.763 |
+  | illuminant drop | 0.198 / 0.143 | 0.717 | 0.736 |
+  | **illuminant drop, one ISD** | **0.133** / 0.119 | 0.734 | 0.771 |
+  | specular-free, one ISD | 0.141 / 0.093 | 0.645 | **0.581** |
+
+  - Dropping bright pixels does nothing.
+  - The specular-free image brings m pairs together (AUC 0.58).
+  - No variant brings the reflection-yes pairs closer: their median is 0.30–0.45 everywhere, and their AUCs stay
+    below 0.45.
+- **Step 4 verdict:**
+  - Gloss's long-range penalty is carried by **depth splits** (the 2026-12-13 failure-mode entry: depth boundaries
+    split 31 % of glossy d pairs vs 14 % on non-glossy images of the 42) and by **ISD drift between regions**, which is
+    larger on glossy images (0.208 vs 0.129).
+  - It is **not carried by visible reflections**.
+  - Only "illuminant drop, one ISD" meets the registered bar (glossy median 0.133 < 0.142; AUCs up), so its linking
+    variant was predicted (V2's rule, candidate regions; no maps):
+
+    | variant | accuracy i / m / d | d glossy / non-glossy | est. Δsplit / Δlong-range vs frozen | m in one group | diff-material d (of 40) |
+    |---|---|---|---|---|---|
+    | v2b one ISD, δχ 0.10 | 82.6 / 68.7 / 51.1 | 37.3 / 56.2 | −0.60 / −3.61 | 481 | 9 |
+    | v2illum, δχ 0.10 | 83.3 / 68.4 / 51.4 | 41.6 / 55.0 | −0.68 / −3.73 | 487 | 11 |
+    | v2b one ISD, δχ 0.15 | 82.9 / 68.4 / 53.5 | 43.8 / 57.1 | −0.59 / −4.62 | 486 | 9 |
+    | v2illum, δχ 0.15 | 83.4 / 67.9 / 53.5 | 45.4 / 56.5 | −0.62 / −4.62 | 494 | 11 |
+
+  - The illuminant drop moves d accuracy from non-glossy to glossy images (glossy +1.6 to +4.3, non-glossy −0.6 to
+    −1.2). It does not improve the overall prediction over v2b, and it merges slightly more m and different-material
+    pairs.
+  - **Not worth a separate variant.** v2b stays the corrected linking.
+  - The fix that targets gloss's main mechanism would have to address depth-bound splits. Region building owns those,
+    and no in-memory variant reaches them.
+- **Judgement calls:**
+  - the illuminant at a region's brightness (l_e shifted to the region's median b, since χ is not scale-free);
+  - the white patch on the min channel;
+  - the modified specular-free offset.
+- **Outputs** (training/outputs/reflection_labels/; SHA-256 prefixes): step1.json `488ab971fc7ac32ed6d0`, step1.md
+  `64175fe9c9e7a716fe87`, chroma.json `251812e849f44bbeb673`, report.json `b8c3ba3b1bff1f14001f`, report.md
+  `1fe1bffc6cfcec1ea2d9`, v2illum_predict.json `0a32974a236131a17cee`, v2illum_predict.md `f56d26d875af129cbbbe`,
+  d_acc_glossy_ref.json `7ddbdf31dcbce9ae6552`.
+- **Code:** training/tools/reflection_labels.py, reflection_v2illum.py. **No group maps, bundles or solves.**
+
+## 2026-12-13: Specular surfaces (DMS46 glass / metal / mirror): the mask catches half the visible reflections at low precision; the anchor is not inflated; one group per flagged surface barely moves anything; a masked treatment is not worth implementing now (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Registration:** METRICS.md "Specular surfaces ..." (d3ad7e2), before computing. Train images only: arm d's 60 train
+  solves. The run folder's one val image was not read.
+- **1. Mask vs reflection labels** (kit pairs on the 13 glossy train images):
+  - **DMS-flagged:** 49 of 97 yes pairs (50.5 %) vs 181 of 1,095 no pairs (16.5 %), and 13 of 17 unsure. By type, yes
+    vs no: d 7/9 vs 14 %, m 50 % vs 20 %, i 36 % vs 12 %.
+  - **Precision:** of the 230 flagged yes + no pairs, 21 % show a visible reflection.
+  - **What it misses:** the 48 unflagged yes pairs fall on Paint/plaster/enamel (57 patches; glossy paint, e.g. car
+    bodies), Plastic, non-clear (29), Concrete (9) and Foliage (1).
+  - **Not gloss-specific:** flagged pixels are 14.0 % on glossy images vs 14.7 % on non-glossy ones (per-image medians
+    9.0 % and 12.3 %). DMS46 flags windows and metal everywhere.
+  - No Mirror component reached 500 px.
+- **2. Size of the problem now** (arm d, frozen regions; y = the per-pixel mean over channels of log R):
+  - **Spread:** within the 325 flagged components (148 Glass, 177 Metal; 56 images), log R spreads more than in
+    area-matched unflagged regions:
+    - IQR 0.391 vs 0.227 (paired +0.167 [+0.064, +0.264]);
+    - P90 − P10 0.874 vs 0.479 (+0.373 [+0.218, +0.601]).
+  - **Anchor gap (P95 − median):** no excess. Flagged groups 0.247 vs matched unflagged 0.236 (+0.014 [−0.027,
+    +0.053], 1,947 matched). Inside flagged groups, flagged pixels 0.235 vs unflagged 0.239.
+  - Highlights do not lift the 95th-percentile anchor at group level.
+- **3. One group per flagged surface (frozen regions):**
+  - 3,007 regions join 165 surfaces on 49 images.
+  - Accuracy i / m / d: 83.2 / 65.4 / 42.7 → 84.0 / 63.4 / 45.5.
+  - m pairs in one group: 532 → 564 (+32). Different-material d pairs: 8 → 8.
+  - Estimated Δsplit +0.25, Δlong-range −1.20 vs frozen.
+  - It groups 6 of the 68 reflection-labelled pairs not already in one group.
+- **Verdict: a masked treatment is not worth implementing now.**
+  - **Body-reflectance anchor from non-highlight pixels:** there is nothing to correct; the anchor gap is the same with
+    or without the mask.
+  - **Smoothness relaxed inside the mask so L can take the reflection:** log R does vary more inside flagged surfaces.
+    But the mask covers only half the visible reflections and is 79 % non-reflective where it fires (windows, frames,
+    transmitted scenes). Step 1 of the reflection labels showed reflections do not go with long-range failures (d
+    +0.0); their excess is in m pairs (+7.7).
+  - **One group per flagged surface:** a small long-range gain (−1.2 estimated) for more m merges (+32). Proxy
+    split estimates are only directional.
+  - **What it cannot do:**
+    - L spans two directions per pixel (the ISD n and grey). A coloured reflection, such as sky blue on paint, whose
+      chroma lies off span{n, grey} cannot move into L however much smoothness is relaxed; it stays in R. The
+      reflection-labelled d pairs sit about 0.38 apart in chromaticity, which suggests such coloured shifts.
+    - Glossy paint and plastic, the larger share of the unflagged reflections, are outside DMS46's specular classes.
+- **Outputs** (training/outputs/specular_check/; SHA-256 prefixes): report.md `850f8a9677a331503066`, results.json
+  `7d884d38b545ce027757`.
+- **Code:** training/tools/specular_check.py. No bundles, solves or group maps.
+
+## 2026-12-13: Glossy-surface masks done: 13 images, 13 masks; manifest logged (owner marked; branch reflection-sizing)
+
+- **Protocol:** METRICS.md "Glossy-surface masks on the 13 glossy train images" (18a196d); tool
+  training/tools/surface_picker/ (5ab74d4). The owner said marking is done and the picker server was stopped.
+- **Finalize** (build.py finalize): every mask was regenerated from its saved segment selection and the SAM 2.1 map and
+  equals the saved PNG. 0 problems. All 13 images are marked done. log.jsonl holds 342 saves (SHA-256 prefix
+  `40e51f07740ffadb5ccc`).
+- **manifest.json** SHA-256 `a32e62b8c3553bcd0caf62b36284e1e060eb998482953be4b198df188f1f7238`. It pins
+  masks/<stem>.png (binary 0 / 255, full resolution) and selections/<stem>.json for the 13 images.
+- **Masked pixel share per image** (segments selected; share of the image SAM left unsegmented, which could not be
+  marked):
+
+  | image | segments | masked | unsegmented |
+  |---|---|---|---|
+  | acharya_mrudula_048 | 29 | 27.1 % | 29 % |
+  | acharya_mrudula_072 | 8 | 45.6 % | 17 % |
+  | acharya_mrudula_076 | 21 | 13.9 % | 40 % |
+  | acharya_mrudula_113 | 20 | 38.9 % | 34 % |
+  | adke_neel_037 | 13 | 90.9 % | 1 % |
+  | baskar_akilan_013 | 7 | 36.0 % | 22 % |
+  | baskar_akilan_030 | 34 | 27.2 % | 43 % |
+  | taiwei_cui_089 | 9 | 17.8 % | 74 % |
+  | taiwei_cui_097 | 38 | 33.4 % | 21 % |
+  | taiwei_cui_100 | 9 | 24.7 % | 42 % |
+  | taiwei_cui_105 | 16 | 27.7 % | 7 % |
+  | visaria_keval_025 | 32 | 40.3 % | 38 % |
+  | visaria_keval_094 | 44 | 19.1 % | 41 % |
+
+- **Files:** training/outputs/surface_picker/ in ../codebase-reflection: masks/, selections/, manifest.json, log.jsonl,
+  assets/ (git-ignored). No analysis run.
+
+## 2026-12-13: Iterative linking, gate values added before step 4 (registered rule: other t only if step 2 shows them better)
+
+- Step 2 (training/outputs/iter_link/step2.md) shows that the registered gates t 0.3–1.0 keep 88–100 % of the
+  variants' links that went with newly failing m pairs (17 links, |ΔR̄| median 0.215, all < 0.30).
+- The only separation is at t ≈ 0.18 (Youden on variant links: same-material d links kept 61 %, newly failing m links
+  0 %).
+- Step 4 therefore adds **t = 0.15 and 0.20** to the registered {0.3, 0.5, 0.7, 1.0}. Stated before step 4 was
+  computed.
+
+## 2026-12-13: Iterative linking, CPU part: a first-pass R gate cannot tell the links linking needs from the harmful ones; the anchor-aware proxy does not validate, so no group maps (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Registration:** METRICS.md "Iterative linking, CPU part" (eb58c45). Gate values were added before step 4
+  (cda6ff0). Train only, and every rows.json was filtered to train at load. No bundle, no solve, no group map.
+- **Check:** the twelve solved variant bundles' group_ids equal group_maps/ on all 12 images.
+- **Step 1:** per-region first-pass level R̄ (median channel-mean log R over interior valid pixels; arm d frozen
+  solve) for frozen and candidate regions on the 60.
+- **Step 2, |ΔR̄| between the two regions:**
+
+  | group | n | median | share ≤ 0.3 | ≤ 1.0 |
+  |---|---|---|---|---|
+  | same-material d split, **failing** | 154 | **0.548** | 14 % | 85 % |
+  | same-material d split, passing | 213 | 0.131 | 92 % | 100 % |
+  | m across adjacent regions | 799 | 0.549 | 29 % | 78 % |
+  | different-material d | 31 | 0.371 | 42 % | 77 % |
+  | variant links joining a same-material d pair (12) | 187 | 0.154 | 76 % | 95 % |
+  | variant links with a newly failing m pair (12) | 17 | **0.215** | 88 % | 100 % |
+
+  - **The gate cannot help.** The same-material pairs that linking must join (the failing ones) differ in first-pass R
+    as much as adjacent m pairs do (AUC 0.47); they fail because their first-pass R differs.
+  - The harmful links are the opposite case: they join regions of similar first-pass R (all < 0.30), i.e. material
+    edges whose lightness the first pass already matched.
+  - A gate only removes them below t ≈ 0.18 (17 links), where it also drops 39 % of the d-joining links.
+- **Step 3, anchor-aware proxy vs the twelve variants on the 12: does not validate.**
+  - ΔER_m: 12/12 signs, ρ +0.56, but predicted +15 to +21 vs actual +5.6 to +12.
+  - **Δlong-range: 7/12 signs, ρ −0.07.**
+  - Δsplit: 12/12 signs, ρ +0.54, about 2–3× too large.
+  - The simple group-relation proxy gets all 12 long-range signs right (ρ +0.16) but misses the split cost.
+- **What the proxy misses:**
+  1. **Flattening inside a merged group.** The solve pulls R within a group to one level: d pairs newly merged by the
+     variants pass 93.3 % under the variants vs 75.1 % under frozen (209 pairs, the 12). The model moves each patch
+     only by its group's anchor change, keeping the first-pass deviation from the anchor, so it misses the
+     long-range gain.
+  2. **Base calibration.** Plain τ without the widened texture slack and the profile term, with my log-I patch
+     medians. On frozen it predicts ER_m 59.0 and long-range 33.1 against the actual 42.5 and 20.3, which inflates
+     every Δ.
+  3. **The solve's global response:** smoothness and material terms re-balance across groups. Anchor offsets alone
+     do not capture that.
+- **Step 4, gated v2b variants on the 60:** 28 variants (candidate / frozen × δχ 0.10 / 0.15 × t ∈ {0.15, 0.20,
+  0.3, 0.5, 0.7, 1.0, none}). Information only, given step 3.
+  - Tightening t lowers the predicted ΔER_m and the long-range gain together. The simple proxy's long-range gain
+    shrinks from −3.6 to −1.1 (candidate, δχ 0.10) as t goes from none to 0.15.
+  - Different-material d in one group: 8–11 of 40 throughout.
+  - The t = none rows reproduce v2b's simple proxy (candidate δχ 0.10: −0.60 / −3.61).
+- **Step 5:** step 3 did not validate, so **no group maps were written**.
+- **Outputs** (training/outputs/iter_link/; SHA-256 prefixes): prep.json `790da2f44df7790bc736`, links12.json
+  `0f00e53004890875b185`, step2.json `075f39e30d23ba60e9ed`, step2.md `6a289f3dbd665e98d1cd`, step3.json
+  `b57a4f3b29f863fe447f`, step3.md `3ec606cff835e201b1eb`, step4.json `febe4047d3fd70ca487e`, step4.md
+  `56436ce4d510a8c651bb`.
+- **Code:** training/tools/iter_link.py.
+
+## 2026-12-13: Variant forensics on the solves: the material cost is local and sits on the 42, a third of it on one image; on these 12 the 38 has almost no merge effect either way. Link lists written (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Registration:** METRICS.md "Solve-based forensics of the twelve region variants, and link lists for soft linking"
+  (b34cfd0). Train only (the 12 screening images; regionvars12 rows filtered to train). No bundle, no solve.
+- **1. Forensics** (arm d, frozen solve vs each variant's solve; m pairs passing under frozen and failing under the
+  variant). There are 454 such (variant, pair) cases over the twelve variants.
+  - **Which side moved:** one side moves a lot, with a median |Δ log R| of 0.45–0.66 by variant; the other side moves
+    0.06–0.16.
+    - The moved side goes **down** in 63 % of cases (median Δ −0.34).
+    - Its group's anchor c falls by a median of 0.34: from about 9.0–10.0 under frozen to 8.7–9.4 under the variant.
+  - **Local, not global:** 390 of 454 moves are local (|Δ − G| > |G|). The image-wide shift G is small (median
+    +0.02 to +0.13 by variant).
+    - The moved side's merged group brightens overall (median group shift +0.26) while the moved patch darkens. The
+      merge pulls a brighter group's level onto a darker material, or the reverse, at the patch.
+  - **Merged group size at the moved side:** median 5–21 base regions, 29k–85k pixels.
+  - **Per image (summed over the twelve variants):**
+
+    | image | scope | newly failing m | newly passing d | median G | moved-side median Δ |
+    |---|---|---|---|---|---|
+    | taiwei_cui_075 | 42 | **156** | 25 | +0.435 | −1.073 |
+    | taiwei_cui_100 | 42 | 59 | 45 | +0.057 | +0.166 |
+    | acharya_mrudula_101 | 42 | 55 | 35 | −0.068 | +0.373 |
+    | acharya_mrudula_113 | 42 | 55 | 11 | −0.121 | −0.383 |
+    | taiwei_cui_083 | 42 | 54 | 24 | +0.003 | +0.336 |
+    | acharya_mrudula_103 | 42 | 48 | 9 | +0.123 | −0.153 |
+    | acharya_mrudula_073 | 38 | 18 | 0 | +0.074 | −0.828 |
+    | amir_adnan_071 | 38 | 6 | 0 | +0.340 | +0.458 |
+    | amir_adnan_005 | 38 | 2 | 0 | +0.401 | +0.804 |
+    | adke_neel_028 | 38 | 1 | 0 | +0.016 | +0.154 |
+    | amir_adnan_027, baskar_akilan_051 | 38 | 0 | 0 / 7 | | |
+
+  - **The cost sits on the 42:** 427 of 454 newly failing m, against 149 newly passing d. **taiwei_cui_075 alone
+    carries 156** (34 %); it is also the one image with a large global brightening (G +0.44).
+  - On the 12, the 38 has 27 newly failing m and 7 newly passing d.
+  - **42 harmful vs 38 helpful:** not available on these images. The 38 has **no helpful merged group**: its 7 newly
+    passing d pairs (all on baskar_akilan_051) are not joined by a merged group.
+  - **Merged groups compared** (medians over (variant, group)):
+    - 42 harmful (195): 40,680 px, 15 regions, brightness IQR 1.38, member spread 2.67;
+    - 42 helpful (38): 18,871 px, 9 regions, 1.31, 3.05;
+    - 38 harmful (26): 89,965 px, 15 regions, 1.09, 2.31.
+    - **Harmful merges are larger groups** (about 2× the pixels and regions of helpful ones). Brightness spread does not
+      separate them: helpful groups span as wide a brightness range.
+- **2. Link lists** (training/outputs/region_failure/link_lists/<variant>/; per train image <stem>.npz with base_ids
+  (s2), labels, group, pairs (a < b, each once), dchi, adjacent, covered_share; RULE.md; manifest.json):
+  - **v2_frozen_c0.10_a200_g0.7:** 84,011 pairs over the 60 (median 679 per image); manifest
+    `1baeafc64b5fb6cb3ab04ba2fd41908b820b7595c6b49f4cb7140e1b8c8f0b52`.
+  - **v2b_cand_c0.10_a200_g0.7:** 99,254 pairs (median 811); manifest
+    `bf09086240fd87acbee9fab18fe032a16ff1aafae010f5034449c633df5437c7`.
+  - In both, lut[s2] equals the written group map on all 60 images.
+- **Outputs** (training/outputs/variant_forensics/; SHA-256 prefixes): forensics.json `fd51af1295cc0cfb00e8`,
+  report.md `fb42d2d34c592fa69e89`, summary.json `e6b0cd3d09309956a6c0`. RULE.md prefixes: v2_frozen
+  `f0c186e4af183d3c7003`, v2b_cand `3f39d8ba4dd638751691`.
+- **Code:** training/tools/variant_forensics.py, link_lists.py.
+
+## 2026-12-13: Absorption hypothesis does not hold (failing m sides are not mostly lowered); size-capped V2 maps written per the registered fallback; the caps do not prevent the harm (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Registration:** METRICS.md "Absorption check and a lift-only merge guard" (b567926), before computing. Train only.
+  No bundle, no solve.
+- **1. Check** (the twelve variants' solves on the 12):
+  - **Levels:** P95 of channel-mean log R in arm d's solve on the variant's base regions (frozen or candidate),
+    member vs merged group; ±0.1.
+  - **Newly failing m (moved side):** 438 of the 454 cases have a base region and group (16 have no eligible pixel in
+    the patch). 418 are in merged groups: **lowered 131 (31 %)**, lifted 156 (37 %), unchanged 131; not merged 20.
+    - The lowered members are tiny: median area share of their merged group 1.4 % (P75 4.8 %).
+  - **Newly passing d (moved side):** 155 of 156 are in merged groups: **lifted 95 (61 %)**, lowered 2 (1 %),
+    unchanged 58.
+  - **The hypothesis does not hold:** the d half does, but failing m cases are not mostly on lowered members. By
+    variant, lowered m cases are 3–16 of 25–39.
+  - So the lift-only guard (step 2) was **not built**, and the size cap (step 3) was.
+- **What does separate helpful from harmful merges** (forensics groups on the 12; 38 helpful, 221 harmful
+  (variant, group) cells):
+  - **size, moderately:** pixels AUC 0.71 (medians 43,257 harmful vs 18,871 helpful), base regions AUC 0.67 (15 vs
+    9);
+  - **the moved member's area share:** median 8.5 % for failing m vs 14.3 % for passing d;
+  - **not brightness:** in-group brightness IQR AUC 0.48, member brightness spread AUC 0.47.
+  - Nothing measured separates them cleanly.
+- **3. Size-capped maps:** N = 14 and 35 (P75 and P90 of the helpful groups' base-region counts).
+  - **Linkage:** carried out step by step (Lance–Williams average update); a merge whose union would exceed N base
+    regions is refused. Without the cap the procedure reproduces v2_frozen and v2b_cand exactly on all 60.
+  - **Results on the 60:**
+
+    | variant | merged groups; regions median / P90 / max | refused | accuracy i / m / d | est. Δsplit / Δlong-range vs frozen | m in one group | diff-material d (of 40) | harmful (12): unmerged / no longer lowered / moved side's group regions | helpful d kept |
+    |---|---|---|---|---|---|---|---|---|
+    | v2_frozen (unguarded) | 1,314; 5 / 17 / 123 | – | 84.5 / 63.6 / 51.1 | +0.04 / −3.61 | 560 | 11 | – / – / 12 | 2 / 2 |
+    | **v2_frozen cap 14** | 1,532; 6 / 13 / 14 | 832 | 84.3 / 63.5 / 49.8 | +0.13 / −3.04 | 562 | 11 | 0/30 / 1/13 / 12 | 2 / 2 |
+    | **v2_frozen cap 35** | 1,329; 5 / 18 / 35 | 43 | 84.5 / 63.6 / 51.1 | +0.05 / −3.61 | 560 | 11 | 0/30 / 0/13 / 12 | 2 / 2 |
+    | v2b_cand (unguarded) | 1,308; 7 / 18 / 87 | – | 82.6 / 68.7 / 51.1 | −0.60 / −3.61 | 481 | 9 | – / – / 13 | 2 / 2 |
+    | **v2b_cand cap 14** | 1,573; 8 / 13 / 14 | 1,048 | 82.7 / 69.1 / 48.9 | −0.70 / −2.66 | 475 | 9 | 0/35 / 0/4 / 9 | 2 / 2 |
+    | **v2b_cand cap 35** | 1,325; 7 / 19 / 35 | 47 | 82.6 / 68.7 / 51.0 | −0.60 / −3.54 | 481 | 9 | 0/35 / 0/4 / 13 | 2 / 2 |
+
+  - **Reading:**
+    - The caps only split the few very large groups.
+    - No harmful case on the 12 leaves its merged group (the harmful groups have a median 12–13 regions, under or
+      near N).
+    - m merges barely change (−6 to +2).
+    - Cap 14 gives up part of the long-range gain (−3.61 → −3.04 / −2.66).
+    - The helpful d merges kept are 2 of 2: only 2 newly passing d pairs are joined by these two variants on the 12.
+- **Manifest SHA-256** (group_maps/<variant>/; 60 npz each, RULE.md and manifest.json):
+  - v2_frozen_c0.10_a200_g0.7_cap14 `26ca76a191908c21f9899659102338382035ea1e4915a42312363534f914c141`
+  - v2_frozen_c0.10_a200_g0.7_cap35 `5778e8c48514a901b044c19767b9686a3666127d008fb13afa6da8f01dee5a7e`
+  - v2b_cand_c0.10_a200_g0.7_cap14 `b7e078c37c5d620f839a1408f0ab340347ac653dd017626234df90e1aace10fd`
+  - v2b_cand_c0.10_a200_g0.7_cap35 `48cc3f8894575e6aba8e4e38e4275de4d7969771bd62a9a57273e1761a7d7d15`
+- **Outputs** (training/outputs/absorption/; SHA-256 prefixes): check.json `704bf736bd69bc516d73`, check.md
+  `1c0f5676a0ddc06de85e`, cap.json `6eaaf613fd6cc492184b`, cap.md `6c10d2834c70c3b41584`.
+- **Code:** training/tools/absorption.py.
+
+## 2026-12-13: "Never brighter than lit": first-pass L exceeds the lit level often, and the excess goes with failing m pairs and with lowered merge members; the registered rule passes at margin 0.2. Lift-only guard maps written on the owner's instruction (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Registration:** METRICS.md "'Never brighter than lit' check, and the lift-only guard ..." (47d996b), before
+  computing. Train only. No bundle, no solve.
+- **Deviation (owner's instruction):** the lift-only guard was built although the absorption check did not meet its
+  registered either / or rule (2026-12-13 entry, 636322b).
+- **Lit mask:** the ISD estimation produces none (the ISD is a network map; the shadow-ISD recalibration keeps
+  statistics only).
+  - **Used:** the grader patch pixels of the annotated lit ends of the image's i pairs (58 of the 60 images). The 2
+    with < 3 lit ends use the P90 of first-pass log L.
+  - **Lit level** = the median channel-mean log L (arm d, frozen regions) over that mask. The label-free P90 level is
+    reported beside it.
+- **1. How often L exceeds the lit level (60 train images, primary level):**
+  - pixels above by > 0.05 / 0.1 / 0.2: **22.0 / 19.8 / 16.1 %** (per-image medians 18.5 / 16.1 / 13.0 %);
+  - with the P90 level: 7.6 / 5.9 / 3.9 %.
+  - **Where they sit (margin 0.1):** under-represented near material edges (0.68×), on DMS46 glass / metal / mirror
+    (0.62×) and in small regions (0.81×); about even on the owner's glossy surfaces (0.92×). Above-lit pixels are broad
+    areas, not edge artefacts.
+  - **Pairs with a patch above lit** (primary level), failing vs passing:
+
+    | margin | i | m | d |
+    |---|---|---|---|
+    | 0.05 | 42.6 vs 44.3 % (−1.6) | 43.2 vs 29.4 % (**+13.8**) | 48.8 vs 45.4 % (+3.4) |
+    | 0.1 | 39.2 vs 38.3 % (+0.9) | 41.4 vs 27.8 % (**+13.6**) | 45.2 vs 40.5 % (+4.7) |
+    | 0.2 | 33.5 vs 30.3 % (+3.2) | 37.9 vs 22.7 % (**+15.2**) | 39.9 vs 33.3 % (**+6.5**) |
+
+    With the P90 level only m shows an excess (+7.9 to +10.1).
+  - **The twelve variants on the 12** (moved side newly above lit, primary level):
+    - newly failing m: 25.3 / 24.2 / 23.1 % at 0.05 / 0.1 / 0.2. **On lowered members 50–54 %**, on lifted 4–8 %,
+      on unchanged 19–22 %.
+    - newly passing d: 5.8 / 3.8 / 1.9 %.
+  - **Verdict (registered rule, primary level):**
+    - (b) holds at every margin: newly failing m cases go above lit 4–12× as often as newly passing d pairs.
+    - (a) holds only at **0.2** (m +15.2 and d +6.5 ≥ 5; i +3.2 does not).
+    - **Worth adding at margin 0.2** by the rule.
+  - **Caveats:**
+    - The constraint would bind on about 16 % of pixels, and on about a third of passing i pairs' patches.
+    - The annotated lit ends are lit, but not the brightest lit. Surfaces facing the light more directly are
+      legitimately lit above them, so a hard cap at this level would also act where the first pass is right.
+    - A soft or one-sided penalty with the margin is the safer form. Building it is outside this analysis.
+- **2. Lift-only guard maps** (60 train images; harmful / helpful on the 12 for the matching unguarded variant):
+
+  | variant | merged groups; regions median / P90 / max | refused | accuracy i / m / d | est. Δsplit / Δlong-range vs frozen | long-range gain kept | m in one group | diff-material d (of 40) | harmful lowered → no longer lowered | harmful unmerged | helpful lifted → still lifted |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | v2_frozen (unguarded) | 1,314; 5 / 17 / 123 | – | 84.5 / 63.6 / 51.1 | +0.04 / −3.61 | – | 560 | 11 | – | – | – |
+  | **v2_frozen lift 0.1** | 1,651; 4 / 13 / 114 | 2,181 | 84.3 / 64.0 / 50.4 | +0.01 / −3.29 | 91 % | 554 | 11 | **13 / 13** | 0 / 30 | 4 / 6 |
+  | **v2_frozen lift 0.2** | 1,519; 5 / 14 / 67 | 1,101 | 84.7 / 63.5 / 50.5 | +0.01 / −3.35 | 93 % | 561 | 10 | 11 / 13 | 0 / 30 | 6 / 6 |
+  | v2b_cand (unguarded) | 1,308; 7 / 18 / 87 | – | 82.6 / 68.7 / 51.1 | −0.60 / −3.61 | – | 481 | 9 | – | – | – |
+  | **v2b_cand lift 0.1** | 1,735; 5 / 14 / 83 | 2,791 | 82.2 / 68.8 / 49.6 | −0.49 / −2.97 | 82 % | 480 | 9 | **4 / 4** | 1 / 35 | 7 / 8 |
+  | **v2b_cand lift 0.2** | 1,550; 5 / 16 / 94 | 1,418 | 82.7 / 69.0 / 49.8 | −0.67 / −3.04 | 84 % | 477 | 8 | 3 / 4 | 0 / 35 | 7 / 8 |
+
+  - Without the guard, the step-by-step linkage reproduces both unguarded maps exactly on all 60.
+  - **Reading:**
+    - The guard removes the lowered harmful cases it targets (all at 0.1) and keeps 82–93 % of the predicted
+      long-range gain and most lifted helpful cases.
+    - Those lowered cases are few for these two variants on the 12 (13 and 4 of 30 and 35 merged harmful cases).
+    - No harmful case leaves its merged group, and m merges hardly change.
+    - The proxy's split estimates are only directional.
+- **Manifest SHA-256** (group_maps/<variant>/; 60 npz, RULE.md, manifest.json):
+  - v2_frozen_c0.10_a200_g0.7_lift0.1 `f3ef0188152bbe5ec9520ce38e738be16a461c5b2ae2fadb9e6bdd1c8f42e043`
+  - v2_frozen_c0.10_a200_g0.7_lift0.2 `38efc9619c749b5eb019afec78b4a3e858f72dc38635aaeecb4f331fbb479a0a`
+  - v2b_cand_c0.10_a200_g0.7_lift0.1 `8533137bd7624c20ef27b4d68d081caf257c29bf57cd602850f871ac5e2474a4`
+  - v2b_cand_c0.10_a200_g0.7_lift0.2 `4d4253c48978e6a46ce2542c78b35309b9440c87281e5c0f833f0a0aa826cd18`
+- **Outputs** (SHA-256 prefixes): lit_check/report.md `4ea891e40fd18501056d`, results.json `396e919467dfbf1427fb`,
+  per_image.json `f179eeef590e8b135f0f`; absorption/guard.md `1d6c8e16bad4f388b944`, guard.json
+  `d99cbde3f6b15cbf0090`.
+- **Code:** training/tools/lit_check.py, absorption.py (guard).
+
+## 2026-12-13: Lit check redone with label-free levels: P95 + 0.1 recommended (m failing over-represented 2.6×, 9 % of passing i touched; never touches newly passing d) (ANALYSIS ONLY; train only; branch reflection-sizing)
+
+- **Owner:** the primary lit level (annotated lit ends) would leak labels into the method. It is dropped, and its
+  results above are for reference only.
+- **Registration:** METRICS.md addendum "label-free lit levels only" (803e1ff), before computing.
+  - Levels: per image and channel, the P90 / P95 / P99 of first-pass log L (arm d, frozen regions).
+  - Above = any channel exceeds its level + margin.
+- **Results (60 train images; pairs eligible at τ\*, arm d frozen solve):**
+
+  | level | margin | pixels above | i failing / passing | m failing / passing (difference) | d failing / passing |
+  |---|---|---|---|---|---|
+  | P90 | 0.1 | 6.8 % | 15.5 / 18.1 % | 22.4 / 11.8 % (+10.6) | 19.0 / 18.1 % |
+  | P90 | 0.2 | 4.5 % | 11.8 / 14.7 % | 16.6 / 8.5 % (+8.1) | 13.7 / 13.1 % |
+  | **P95** | **0.1** | 3.1 % | 6.4 / **9.3 %** | 13.3 / 5.2 % (**+8.1**) | 8.9 / 8.2 % |
+  | P95 | 0.2 | 1.9 % | 5.4 / 6.4 % | 9.9 / 3.2 % (+6.8) | 7.1 / 4.7 % |
+  | P99 | 0.1 | 0.5 % | 2.2 / 1.7 % | 3.9 / 1.6 % (+2.3) | 3.6 / 0.6 % |
+  | P99 | 0.2 | 0.3 % | 2.0 / 1.0 % | 2.5 / 0.4 % (+2.2) | 2.4 / 0.4 % |
+
+- **The twelve variants on the 12** (moved side newly above, frozen levels):
+  - newly failing m: 18.7 / 15.8 / 14.8 / 13.2 / 12.1 / 10.7 % (in the table's order);
+  - on lowered members: 34 / 30 / 27 / 23 / 15 / 12 %;
+  - **newly passing d: 0.0 % in every cell.**
+- **Recommendation (registered rule: passing i touched ≤ 10 %, then the largest m failing − passing):**
+  - **P95 with margin 0.1:** failing m patches are above 13.3 % vs 5.2 % for passing ones (2.6×, +8.1 points);
+    passing i pairs touched 9.3 %; 3.1 % of pixels above.
+  - P95 / 0.2 has a higher ratio (3.1×, +6.8 points) and touches fewer passing i (6.4 %) if a gentler setting is
+    wanted.
+- **Caveats:**
+  - The constraint does nothing for i: failing i pairs are above less often than passing ones at P90 and P95.
+  - For d it is neutral at P90 / P95, with a small excess at P99 (3.6 vs 0.6 %).
+  - A per-image percentile is relative by construction: every image has its top 5 % per channel.
+  - Analysis only.
+- **Outputs** (training/outputs/lit_check/; SHA-256 prefixes): labelfree.md `6f113dea59567839f349`, labelfree.json
+  `6315bf21c063bce83501`. Code: training/tools/lit_check2.py.
