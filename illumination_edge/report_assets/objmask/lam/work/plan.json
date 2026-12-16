@@ -1,0 +1,51 @@
+{
+ "acharya_mrudula_079": {
+  "base": "<Project>/report_assets/review/material_term/objmask/combo_full/work/acharya_mrudula_079_matoff.npz",
+  "rigid_instances": 2,
+  "inside_px": 5930,
+  "regions_sha256": "a4799c527b14a60c838ab007271e37ac6719934a76e762b73549e21484100218",
+  "w_sha256": "8c530e12eda00cbb2f82c89c6860d6e881c5cc0f6b505b00f264aeb1c1bd39a8"
+ },
+ "amir_adnan_037": {
+  "base": "<Project>/report_assets/review/material_term/objmask/combo/work/amir_adnan_037_q095.npz",
+  "rigid_instances": 13,
+  "inside_px": 23817,
+  "regions_sha256": "cb359cb36895be88972b71382eb48c45988a922d4f5cdd4ba99bb1749d3bef63",
+  "w_sha256": "4175dabdfd9ddce3c422044accae5b806b36f43d33df4addf6e6e314c96e3ea7"
+ },
+ "gade_surabhi_008": {
+  "base": "<Project>/report_assets/review/material_term/objmask/combo/work/gade_surabhi_008_q095.npz",
+  "rigid_instances": 10,
+  "inside_px": 48364,
+  "regions_sha256": "ab642c1f2d9ff09699c6e586548eb69b2f028c6a206bae4ee7f4c8197d00e6fe",
+  "w_sha256": "dcbca41da9f90df5a8bc9c0f87b4eefe116838edd820544576ca0ff9daa186f5"
+ },
+ "gade_surabhi_013": {
+  "base": "<Project>/report_assets/review/material_term/objmask/combo_full/work/gade_surabhi_013_matoff.npz",
+  "rigid_instances": 10,
+  "inside_px": 339904,
+  "regions_sha256": "cdccea4c1271b631b4978139fea597e62ed15bdd096abc9df7b60cc4b8fdbdf1",
+  "w_sha256": "ffb7510bffe240eaba7fdc01e6c7438353986f9ceaf755c86e19ef58f892404c"
+ },
+ "gade_surabhi_046": {
+  "base": "<Project>/report_assets/review/material_term/objmask/combo_full/work/gade_surabhi_046_matoff.npz",
+  "rigid_instances": 7,
+  "inside_px": 2971,
+  "regions_sha256": "2081e1fb74eaacf3d85a487b9902f899ef2855ba0f6ca93bd2294a44357f693d",
+  "w_sha256": "0798fb5d714a24f55801442238ac82e437440570c82529f009a886352aa07fab"
+ },
+ "visaria_keval_036": {
+  "base": "<Project>/report_assets/review/material_term/objmask/combo_full/work/visaria_keval_036_matoff.npz",
+  "rigid_instances": 1,
+  "inside_px": 439,
+  "regions_sha256": "a9152cc434ea5ad139ed5f511795a00f2c0dfcafd13170a9b87196fce8327947",
+  "w_sha256": "0bba597ad8af01ba3a5d0db06088aed340e8259ae203a8bcb39f60939c11eec4"
+ },
+ "visaria_keval_069": {
+  "base": "<Project>/report_assets/review/material_term/objmask/combo_full/work/visaria_keval_069_matoff.npz",
+  "rigid_instances": 12,
+  "inside_px": 91671,
+  "regions_sha256": "22ba45fe5c31698aa89706bbc6b287cb723873586e97e2ecf2170abd273ea37f",
+  "w_sha256": "65853a0bd45547d44595f5caa93b0d5ce694dcc513cde1210b211274dca100ce"
+ }
+}

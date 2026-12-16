@@ -12,6 +12,10 @@ per-pixel bounds (a copy of _step_bg with tensor bounds), and the float64 proble
 objective carries q as an (N, 1) tensor (ParamProblem's pinball, repair_y2 and gap use it elementwise). The anchor warm
 start uses, per region, the q of the majority of its eligible pixels. Parity: with q_p = 0.95 everywhere this must
 reproduce the corresponding scalar-q solve (checked by objmask_combo_report.py).
+Per-pixel lambda (owner 2026-12-15, lambda_in sweep; METRICS.md "Scaled material weight inside rigid-object masks"):
+an optional job key "lammap": [npz, key] gives lambda_p per pixel (default 1). The dual box becomes
+[-lam lambda_p q_p, lam lambda_p (1 - q_p)]; in the float64 problem the pinball sum is weighted by lam lambda_p (with the
+problem's own lam set to 1) and the dual repair uses the same per-pixel box. Without "lammap" the solve is as before.
 GPU wait: mt_common.yield_gpu (free memory >= need; never while a pipeline-study worker runs). Resumes (skips done jobs).
 """
 import json
@@ -94,7 +98,8 @@ def main():
         li = CM.loss_inputs(str(MT.bundle_dir("cfg3", stem).resolve()), stem)
         rep = {k: np.load(j[k][0])[j[k][1]] for k in ("regions", "w")}
         qmap = np.load(j["qmap"][0])[j["qmap"][1]].astype(np.float64)
-        assert rep["regions"].shape == li["regions"].shape and rep["w"].shape == li["w"].shape == qmap.shape
+        lammap = np.load(j["lammap"][0])[j["lammap"][1]].astype(np.float64) if j.get("lammap") else np.ones_like(qmap)
+        assert rep["regions"].shape == li["regions"].shape and rep["w"].shape == li["w"].shape == qmap.shape == lammap.shape
         regions, w = rep["regions"].astype(np.int64), rep["w"].astype(li["w"].dtype)
         K, IO, cfg = CM.grader_modules()
         lI = IO.load_image(cfg, stem, path=img)["lI"]
@@ -109,7 +114,23 @@ def main():
         c_hi = LS.region_order_stat(Pg.b, Pg.lab, Pg.R, 0.95)
         c_lo = LS.region_order_stat(Pg.b, Pg.lab, Pg.R, 0.5)
         warm = torch.where(q_reg_low[:, None], c_lo, c_hi) * torch.sqrt(Pg.Nr)[:, None]
+        le = (lam * torch.as_tensor(lammap.reshape(-1), device="cuda")[Pg.idx])[:, None].to(torch.float64)   # lam * lambda_p, (N, 1)
         Pg.q = qe[:, None].to(torch.float64)                                               # gap / objective / repair elementwise
+        Pg.lam = 1.0                                                                       # the weight lives in le
+
+        def pinball_sum(v, Pg=Pg, le=le):
+            return (le * LS.pinball(Pg.b - v, Pg.q)).sum()
+
+        def repair_y2(y2, Pg=Pg, le=le):
+            lo, hi = -le * Pg.q, le * (1 - Pg.q)
+            s_ = torch.zeros((Pg.R, Pg.C), dtype=y2.dtype, device=y2.device).index_add_(0, Pg.lab, y2)
+            sp = s_[Pg.lab]
+            slack = torch.where(sp > 0, y2 - lo, hi - y2)
+            tot = torch.zeros_like(s_).index_add_(0, Pg.lab, slack)
+            frac = torch.clamp(s_.abs() / tot.clamp_min(1e-30), max=1.0)
+            return y2 - torch.sign(sp) * slack * frac[Pg.lab]
+        Pg.pinball_sum = pinball_sum
+        Pg.repair_y2 = repair_y2
         t_setup = time.time() - t0
         sigma = ES.S / math.sqrt(Pf.normK2)
         tau = 0.99 / (Pf.L_f / 2 + Pf.normK2 * sigma)
@@ -123,8 +144,8 @@ def main():
         Np = st[4].shape[0]
         lo_t = torch.full((Np, 1), -lam * 0.95, dtype=Pf.dt, device="cuda")
         hi_t = torch.full((Np, 1), lam * 0.05, dtype=Pf.dt, device="cuda")
-        lo_t[:Pf.N, 0] = (-lam * qe).to(Pf.dt)
-        hi_t[:Pf.N, 0] = (lam * (1 - qe)).to(Pf.dt)
+        lo_t[:Pf.N, 0] = (-le[:, 0] * qe).to(Pf.dt)
+        hi_t[:Pf.N, 0] = (le[:, 0] * (1 - qe)).to(Pf.dt)
         d64 = lambda t: t.to(torch.float64)  # noqa: E731
         tc = time.time()
         f(*tuple(t.clone() for t in st), *data, lo_t, hi_t)
@@ -152,6 +173,7 @@ def main():
         np.savez_compressed(out / f"{stem}_optimum.npz", x=xn.astype(np.float32), c=(ct64 * Pg.isq[:, None]).float().cpu().numpy(),
                             log_R=logR.astype(np.float32), log_L=logL.astype(np.float32))
         rec = dict(stem=stem, model="an_bg", q="per-pixel map", q_inside_values=sorted(set(np.unique(qmap).round(4).tolist())), lam=lam,
+                   lambda_map_values=sorted(set(np.unique(lammap).round(4).tolist())), lammap_sha256=MT.sha_arr(lammap),
                    s=ES.S, delta=ES.DELTA, eta=ES.ETA, cap=ES.FROZEN_CAP, it=it, converged=bool(G["rel"] <= PD.TOL), gap_rel=G["rel"],
                    P_over_N=ob["total"], S=ob["S"], M=ob["M"], seconds=time.time() - t1, compile_seconds=compile_s, setup_seconds=t_setup,
                    job=j, replaced={k: MT.sha_arr(v) for k, v in rep.items()}, qmap_sha256=MT.sha_arr(qmap), image=str(img))

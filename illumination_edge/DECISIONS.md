@@ -13749,3 +13749,52 @@ confirmation.
     The summary records it by path and SHA-256 86f84fe5c66604f81410fab421e5a0597b9a09d0634a2ad18da657a903aa56b8,
     the hash in the 96207e6 entry; the script asserts it.
 - Val images only; no test-split image or result was read.
+
+## 2026-12-15: Object masks, λ_in sweep results: scaling the material weight inside rigid masks trades the objects' L share against shadow pairs on the visaria_keval_069 hydrant (owner; INFORMATION ONLY; val; definitions as registered in METRICS.md before solving, 03deec0; branch report-assets)
+
+- **Run:**
+  - Jobs: illumination_edge/report_assets/objmask_lam_jobs.py. Solver: objmask_qmap_solve.py, extended to a per-pixel λ
+    as registered.
+  - 21 solves (λ_in 0.1 / 0.25 / 0.5 on the 7 images with rigid instances) + 1 parity solve.
+  - Grading: objmask_lam_report.py grade (gate 0). A4: mt_a4.py. Report: objmask_lam_report.py report.
+  - Images without rigid instances take arm a's source (split alone or stored).
+- **Parity:** λ_in = 1 on gade_surabhi_008 reproduces the lit-side ±6 px solve: max |Δ log R| 1.6e-5, P/N 0.050263 in
+  both.
+- **Pooled passes** (shadow / material / distant / all three; shadow pairs lost with both ends inside a mask):
+  - Stored: 400 / 201 / 148 / 749.
+  - Split alone: 402 / 205 / 146 / 753.
+  - Arm a (λ_in 0): 394 / 221 / 149 / 764; 8 lost inside.
+  - λ_in 0.1: 395 / 215 / 145 / 755; 7.
+  - λ_in 0.25: 396 / 213 / 146 / 755; 6.
+  - λ_in 0.5: 400 / 212 / 146 / 758; 2.
+  - Every shadow pair lost inside a mask is on visaria_keval_069 (the fire hydrant). Shadow passes there: 27 split
+    alone; 19 / 20 / 21 / 25 at λ_in 0 / 0.1 / 0.25 / 0.5.
+- **A4 L share** (dark grey car / bin / silver car / blue car):
+  - Stored 1.21 / 0.99 / 1.05 / 0.41; split alone 0.90 / 0.86 / 0.83 / −0.12; arm a 0.11 / 0.01 / 0.01 / −0.11.
+  - λ_in 0.1: 0.58 / 0.09 / 0.43 / −0.20.
+  - λ_in 0.25: 1.01 / 0.41 / 0.36 / −0.18.
+  - λ_in 0.5: 0.99 / 0.54 / 0.29 / −0.17.
+  - For information against the earlier, unchanged criterion (≤ 0.61 / 0.49 / 0.52, ≤ 0.2): λ_in 0.1 meets all four;
+    0.25 and 0.5 fail on the dark grey car. The dark grey car is not monotone in λ_in.
+- **Per image:**
+  - Material gains shrink as λ_in grows: 079 25 / 25 / 24 / 22, 037 22 / 20 / 19 / 19, 008 12 / 10 / 10 / 10, 013
+    7 / 5 / 5 / 5 at λ_in 0 / 0.1 / 0.25 / 0.5.
+  - 069 material stays 30–31.
+  - 046 and 036 are unchanged.
+- **Gaps:** close to stored (008 0.013, 037 0.049–0.052, 013 0.035–0.040, 069 0.007).
+- **Outputs** (<Project>/report_assets/review/material_term/objmask/lam/ and combo_full/figs/; copies in
+  illumination_edge/report_assets/objmask/lam/ and objmask/combo_full/figs/; solves and maps not committed), SHA-256:
+  - lam/report.md 7040e23cf0cd6efa45a6291a7e6c29ebafa0d473cd9cf449ba170bb4d272d281
+  - lam/report.json 20536ad174e3fa2a2b54b6283d15c762ed8356853e15c53b8cd76dc1f7323d45
+  - lam/a4/part1.csv 21991bb5a493c9383e011e2edf7be7f58c432b2f8d45140194e18228eda03ff1
+  - lam/work/plan.json 788d86f70814bf877932fcd8aaea46ee1bec5cda6f3a752c9be278f6e2dd199e
+  - lam/work/jobs.json d55d237455c3b904e6602a8c937f6c3c2f90ac59ecf734e66d1d247e79d9072c
+  - lam/work/solve.log 3679c7937149f456591cae41937aff143b0d980190c1844473a0cb25174ceba7
+  - lam/work/*.npz, concatenated in name order: 2c04d25d1416b30fe25a8efcbc4da953372461d9e25f06f815e7bb877fe99303
+  - the 22 solves' *_optimum.npz, concatenated in path order:
+    6c05626a486c2dc9ae932f2a3a7f610f16b18c88f0be8a98d3ef7abc5859312f
+  - combo_full/figs/visaria_keval_069_lost_shadow_pairs.png
+    39b9a0f29f0e6abd6772cb8eeeea542be2b3fe0b4d7811be5071981892cb7b29
+  - <Project>/report_assets/review/material_term/work/grades_objmask_lam.json
+    757d0bff1090291234d64946c8cf25417f86ab11b8fae62e447d1ae62cb928a0
+- Val images only; no test-split image or result was read.
