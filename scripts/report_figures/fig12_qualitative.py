@@ -63,8 +63,11 @@ EVALS = {
     # results / rows recorded; no committed sidecar manifest lists its solves (7efc2a0 predates it)
     "cfcomb_val": dict(results="a4df977f", rows="5f43a409", entry="771faa6 (combined refit at the optimum; val scoring)",
                        pin="d05f4ac", solves=None),
-    # the four soft-step arms of the deviation (9a6d23a); pooled_rule.py @ d05f4ac reads eval/step4_val; not committed yet
-    "step4_val": dict(results=None, rows=None, entry=None, pin=None, solves=None),
+    # the four soft-step arms of the deviation (9a6d23a); pooled_rule.py @ d05f4ac reads eval/step4_val. results / rows
+    # recorded by 8-hex prefixes in c0580c0 (rule re-applied from them at 943b9d6); no committed record lists their val
+    # solve files with SHA-256 (no sidecar manifest after 7efc2a0; none on pipeline-study up to c82f9ee)
+    "step4_val": dict(results="4c8d5408", rows="d5dcf48c",
+                      entry="c0580c0 (the four step arms at the optimum; val scoring)", pin="c0580c0", solves=None),
 }
 RUNS = {  # plain name -> list of (evaluation folder, run id); the first that verifies is used
     "configuration 3": [("cfuse_val", "cfg3.batch20k"), ("stage6", "cfg3.batch20k")],

@@ -95,13 +95,12 @@ inconsistencies and the presentation mismatches; the "Methods facts" section was
 
 **A, B, U, V**
 
-- U3: the final rule output after the deviation (not committed at d05f4ac; placeholders laid out).
-- U2: solve completion of the four added arms (no commit up to d05f4ac records it).
 - B1: configuration 3's 40k solution on train scored by pipeline_eval (no committed scoring; nearest: Part M iteration
   table in DEC@ps 2026-12-01, Split at τ* 0.368 at 20k and 40k, 3 decimals; iters_cfg3/cap_40000 exists on disk).
 - U1b: the c_ceil / c_fuse / c_fcomb rows.json files are hash-recorded only by 8-hex prefixes (not MISSING; flagged).
 - V: (resolved at assembly) test counts are in C1 / C2, from tag annotations-v1.1.
-- V: final candidate's name (rule not re-applied at the pin).
+- U3: step4_train / step4_val rows.json are hash-recorded only by 8-hex prefixes (c0580c0); not MISSING (flagged; exact
+  self-check against the full-SHA pooled_rule and step4 results).
 
 **C–H**
 
@@ -2347,54 +2346,97 @@ Registration: all four registered in 9a6d23a (2026-12-15 08:20), before build or
 ee71882 08:21 extension). First result commit: none at d05f4ac. The step values (r0 0.5, k 8) were chosen on the
 12-image screen (756c4bd, 01:37), which was in-sample for the Sobel soft step arm.
 
-### U3. Final rule output (re-application under 9a6d23a): NOT COMMITTED at d05f4ac. Placeholder table
-d05f4ac's message says: "pooled_rule.py gains the four step arms' rows (deviation 9a6d23a; eval step4_train /
-step4_val); --check only, the rule not re-run". On disk, pipeline_study/eval/pooled_rule/ holds only the 01:10
-results.json (SHA-256 6e5e64f7c26a… matches 459d005) and tables.md (bb85063efbab… matches 459d005). A later pass fills
-the table below in place: same columns as U1, configuration 3 first, then the 16 eligible arms in pooled_rule.py's ARMS
-order.
+Solve completion (recorded after d05f4ac): c0580c0 (2026-12-15 13:58; DEC@ps @ c82f9ee lines 17056–17124) records 80 /
+80 solves per arm, failed 0, done 13:35 (ready/estep_val.json 3bedc642, ready/step4.json ca0369e0). Above G at 20k and
+continued to 40k: Sobel soft step r0 0.5, k 8 on 4 images (094, 026, 096, 005); each of the three other step arms on 5
+(094, 026, 096, 005, 018). Still above G at 40k: 094 and 096 for all four (0.051–0.054).
 
-Configuration 3 pooled S: [FILL]. Rule commit: [FILL hash, time]. Results SHA-256: [FILL] (must match a committed entry).
+### U3. Final rule output (re-application under 9a6d23a; 13:59, 2026-12-15; commit 943b9d6)
+Rule commit: 943b9d6 (2026-12-15 13:59:41 −0800; DEC@ps @ c82f9ee lines 17125–17176), applied at 13:59 with all 17 arms
+complete on the 79 (pooled_rule.py --check: 17 / 17), before the 8:00 PM cutoff (027b12f). Step-arm scoring: c0580c0
+(13:58:33; lines 17056–17124). Results: eval/pooled_rule/results.json SHA-256 802164a87f21… and tables.md 88a1bcabe96b…,
+both full SHA-256 recorded in 943b9d6, both match. The 01:10 outputs are kept as eval/pooled_rule_0110/ (results.json
+6e5e64f7c26a…, tables.md bb85063efbab…; match 459d005 and the 943b9d6 rename record). Configuration 3 pooled S:
+36.391859530885576. ΔS against configuration 3, paired image bootstrap over the 79, B 2000, numpy default_rng(0),
+percentile 95% CI. Configuration 3 first, then the 16 arms in pooled_rule.py's ARMS order (@ c82f9ee, unchanged since
+d05f4ac). Pooled S, ΔS [CI], kind, blocked by, passes and complete are the stored values (re-computed exactly by the
+derivation below); the 42 / the 38 columns are derived (pooled-79 members, n 41 / 38). Registration column: the arm's
+registration commit → its first result commit (dates in U1's registration table for the earlier arms).
 
-| arm | pooled S (79) | ΔS vs configuration 3 [95% CI] | kind | blocked by | passes | complete on 79 |
+| arm | pooled S (79) | ΔS vs configuration 3 [95% CI] | kind | blocked by | passes | complete on 79 | ΔS vs configuration 3, the 42 (41) [95% CI] | ΔS vs configuration 3, the 38 (38) [95% CI] | registration (arm: registration → first result) |
+|---|---|---|---|---|---|---|---|---|---|
+| configuration 3 (reference) | 36.391859530885576 | — | — | — | — | yes | — | — | reference |
+| soft step + confidence | 32.987498230986866 | -3.40436129989871 [-5.369357070751138, -1.5857878867352095] | weights | mean E i | no | yes | -2.4900422368541797 [-4.945752980515919, -0.12825272230432713] | -4.744048204892664 [-7.522864464442416, -1.9516340414670519] | 196a811 → 459d005 / 943b9d6 |
+| discrete + confidence | 34.041987921308355 | -2.349871609577221 [-3.7711560860361915, -1.0572912918702742] | weights | none | yes | yes | -2.2117962466487953 [-4.110021882533149, -0.5183814833613031] | -2.6238203033583716 [-4.584407476407412, -0.8714951383060661] | 196a811 → 459d005 / 943b9d6 |
+| Sobel continuous | 33.51927936441076 | -2.872580166474819 [-4.743395915437231, -1.0525005895820985] | weights | mean E i | no | yes | -1.7718728714294585 [-4.089027501165194, +0.3283316073430621] | -4.808678630403641 [-7.447620037109811, -2.2659985927909325] | 196a811 → 459d005 / 943b9d6 |
+| soft step + confidence, mixed loss | 34.15615194977749 | -2.2357075811080875 [-4.311002552357741, -0.3695770670807121] | weights | none | yes | yes | -1.7112015625681423 [-4.394239360948153, +0.7072361656340118] | -2.7507846417987096 [-5.3821891783084395, -0.1106287048242504] | 196a811 → 459d005 / 943b9d6 |
+| soft step + confidence, candidate regions | 31.635712187042543 | -4.756147343843033 [-6.885991761618711, -2.6495137727960354] | regions | mean E i, leaked fraction i, long-range not improved | no | yes | -3.429676915882652 [-6.029227293395327, -0.9504833124429567] | -7.218595190446507 [-11.00044149441043, -3.3822600303897037] | 196a811 → 459d005 / 943b9d6 |
+| + ceiling contour | 33.99922516296279 | -2.3926343679227884 [-3.903219433271084, -0.966266461234104] | weights | none | yes | yes | -2.1809719137700583 [-4.17838861413738, -0.33126697028353314] | -2.530975580416218 [-4.5889247824029615, -0.8554748008467005] | 23ca857 / 95fef91 → 20158c6 |
+| + level control | 33.131656550325964 | -3.2602029805596118 [-4.829728137731317, -1.7713855977023358] | weights | mean E i | no | yes | -2.470250759707035 [-4.544027672868996, -0.6247924668962569] | -4.71583390746148 [-7.160826272717469, -2.4718453659828] | 23ca857 / 95fef91 → 20158c6 |
+| cue fusion q02 | 33.61805622880202 | -2.7738033020835573 [-4.255730848887671, -1.3841538109357607] | weights | none | yes | yes | -2.489440786456541 [-4.465800218203552, -0.713158539995544] | -3.339566724626266 [-5.242890887854938, -1.5159829541888863] | d33241c → 471aaf2 |
+| cue fusion q05 | 33.1337923667037 | -3.258067164181874 [-4.797603165892474, -1.8638792730408158] | weights | mean E i | no | yes | -2.9422013686003794 [-5.0564441269434806, -1.104222091855035] | -3.9530636571416053 [-5.971738438722174, -2.129634328948099] | d33241c → 471aaf2 |
+| cue fusion q10 | 33.14578079689352 | -3.246078733992057 [-4.906526268627078, -1.6981395820047098] | weights | mean E i | no | yes | -2.6385065084451185 [-4.921256127725963, -0.6503542160334598] | -4.527191802543662 [-6.796001575677986, -2.5540093780458855] | d33241c → 471aaf2 |
+| combined refit q02 | 33.46190947927311 | -2.9299500516124652 [-4.420959452815969, -1.5891932552485786] | weights | mean E i | no | yes | -2.6966780390912675 [-4.685192870533272, -0.9789281727884448] | -3.4371138304736277 [-5.476787356884245, -1.5570301956990746] | bf091e9 / 74239df → 771faa6 |
+| combined refit q05 | 33.2167920483742 | -3.1750674825113734 [-4.6796112679591, -1.7866946692633534] | weights | mean E i | no | yes | -2.7958233780762356 [-4.794701161755145, -0.9827920326795434] | -3.9530636571416053 [-6.189615383651049, -2.1393720920039736] | bf091e9 / 74239df → 771faa6 |
+| Sobel soft step r0 0.5, k 8 | 33.09190250722556 | -3.2999570236600135 [-5.170410168790394, -1.463944082746078] | weights | mean E i | no | yes | -2.052299119326257 [-4.393245952153304, -0.003273405547252175] | -5.6895552420633635 [-8.559152515395413, -2.952955799730379] | 9a6d23a (2026-12-15 08:20) → c0580c0 (13:58) |
+| **cue fusion q02 + soft step** | **33.23858666158529** | **-3.153272869300288 [-4.613250624703253, -1.77629109195386]** | weights | none | **yes (final candidate)** | yes | -2.865629214851616 [-4.858391082154655, -1.171210784818334] | -3.8114453812757674 [-5.7565915615048455, -1.897435032920248] | 9a6d23a (2026-12-15 08:20) → c0580c0 (13:58) |
+| combined refit q02 + soft step | 33.24800282596365 | -3.143856704921923 [-4.574276491106401, -1.86438527230543] | weights | none | yes | yes | -2.921019037408712 [-4.81514810013036, -1.283854595153492] | -3.602244020865456 [-5.72638540634719, -1.6486035927146034] | 9a6d23a (2026-12-15 08:20) → c0580c0 (13:58) |
+| combined refit q05 + soft step | 33.02385354019922 | -3.368005990686356 [-4.788334475801, -2.0193425006625523] | weights | mean E i | no | yes | -2.907993877234958 [-4.804118080784651, -1.2453854325930507] | -4.415537547980712 [-6.572667894132501, -2.3458527543978094] | 9a6d23a (2026-12-15 08:20) → c0580c0 (13:58) |
+
+Final candidate: **cue fusion q02 + soft step** (bundle c_fuse_q02_step.g_none.r_frozen; weight manifest 6d90515c…, c85e707
+/ f29d8cd), the lowest pooled S among arms that pass every guard and the tolerance rule. Eligible order (stored):
+cue fusion q02 + soft step, combined refit q02 + soft step, cue fusion q02, + ceiling contour, discrete + confidence,
+soft step + confidence, mixed loss. Its margin over combined refit q02 + soft step is 33.23858666158529 against
+33.24800282596365 (point estimates; the rule has no paired comparison between them, as 943b9d6 states).
+
+Against configuration 3, pooled 79: −3.153272869300288 [−4.613250624703253, −1.77629109195386] (stored).
+Against discrete + confidence, pooled 79 (derived; equals eval/step4/results.json "c_fuse_q02_step - c" exactly):
+ΔS −0.8034012597230671 [−1.495024335706104, −0.08589895588683262]; ΔER_i −0.2943340691685059 [−1.1130273525226795,
++0.5066801290976457]; ΔER_m −1.3124684502776318 [−2.398830584707648, −0.09505134259440787]. Registration: "Each new arm
+against c and configuration 3" in 9a6d23a's Scoring (2026-12-15 08:20) → c0580c0 (13:58); registered before result.
+
+Closest guard against configuration 3 (pooled 79; worsening, points; margin 0.5; derived, equals the stored tolerance
+block): mean E i +1.3778841076877684 [+0.18168289136256613, +2.664793092217603], lower bound under 0.5. The other guard
+lower bounds: leak −2.6316780279010783; mean E m −5.8574943477831996; mean E s_random −0.8861411963754368; mean E d_R
+−1.1241760602005908; leaked fraction i −0.26820786158292004; leaked fraction m −7.304781920003407.
+
+Per split S (information; train, val without 084 and val 20 stored in results.json per_split_information; the 42 / the 38
+derived, members in the pooled 79 (train + val without 084), n = 41 / 38).
+
+| arm | train (60) | val without 084 (19) | val (20) | the 42 (41) | the 38 (38) | pooled 79 |
 |---|---|---|---|---|---|---|
-| configuration 3 (reference) | [FILL] | — | — | — | — | [FILL] |
-| soft step + confidence | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| discrete + confidence | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| Sobel continuous | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| soft step + confidence, mixed loss | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| soft step + confidence, candidate regions | [FILL] | [FILL] | regions | [FILL] | [FILL] | [FILL] |
-| + ceiling contour | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| + level control | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| cue fusion q02 | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| cue fusion q05 | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| cue fusion q10 | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| combined refit q02 | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| combined refit q05 | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| Sobel soft step r0 0.5, k 8 | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| cue fusion q02 + soft step | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| combined refit q02 + soft step | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
-| combined refit q05 + soft step | [FILL] | [FILL] | weights | [FILL] | [FILL] | [FILL] |
+| configuration 3 | 36.839652746760656 | 34.343988503291705 | 35.27251870391302 | 35.87427957519559 | 38.58458274553547 | 36.391859530885576 |
+| soft step + confidence | 32.243579312072036 | 35.776222010758744 | 36.27987243662199 | 33.38423733834141 | 33.84053454064281 | 32.987498230986866 |
+| discrete + confidence | 33.940013757174334 | 34.184258054492844 | 34.98893239679208 | 33.66248332854679 | 35.9607624421771 | 34.041987921308355 |
+| Sobel continuous | 33.17608375256937 | 34.74647039403414 | 36.061043382313365 | 34.10240670376613 | 33.77590411513183 | 33.51927936441076 |
+| soft step + confidence, mixed loss | 33.46335998208797 | 36.965704076282215 | 37.31514747833575 | 34.163078012627444 | 35.83379810373676 | 34.15615194977749 |
+| soft step + confidence, candidate regions | 31.149872411441077 | 33.56864039772397 | 34.32706281285322 | 32.444602659312935 | 31.365987555088964 | 31.635712187042543 |
+| + ceiling contour | 33.66442304696021 | 35.1440972559377 | 35.782334894235426 | 33.69330766142553 | 36.05360716511925 | 33.99922516296279 |
+| + level control | 32.67295722695991 | 34.88872273901307 | 35.82404865708596 | 33.40402881548855 | 33.86874883807399 | 33.131656550325964 |
+| cue fusion q02 | 33.621648275679 | 33.38075078165964 | 34.31427956294741 | 33.384838788739046 | 35.245016020909205 | 33.61805622880202 |
+| cue fusion q05 | 33.10020000992547 | 33.041384265822536 | 34.10722455460466 | 32.93207820659521 | 34.631519088393866 | 33.1337923667037 |
+| cue fusion q10 | 32.983792040459015 | 33.673509020643586 | 34.71712013563702 | 33.23577306675047 | 34.05739094299181 | 33.14578079689352 |
+| combined refit q02 | 33.38231152844284 | 33.49969898821199 | 34.22546961623338 | 33.17760153610432 | 35.14746891506184 | 33.46190947927311 |
+| combined refit q05 | 33.09317427177575 | 33.47639484978541 | 34.20192152430163 | 33.07845619711935 | 34.631519088393866 | 33.2167920483742 |
+| Sobel soft step r0 0.5, k 8 | 32.7694132542065 | 34.204163672732214 | 35.59933257979439 | 33.82198045586933 | 32.89502750347211 | 33.09190250722556 |
+| cue fusion q02 + soft step | 33.266408488822876 | 32.85009612957101 | 33.87022982937725 | 33.00865036034397 | 34.7731373642597 | 33.23858666158529 |
+| combined refit q02 + soft step | 33.291871379652996 | 32.74279999223195 | 33.686722912966246 | 32.953260537786875 | 34.982338724670015 | 33.24800282596365 |
+| combined refit q05 + soft step | 32.99407818276037 | 32.9224360592702 | 33.82902066849669 | 32.96628569796063 | 34.16904519755476 | 33.02385354019922 |
 
-Final candidate: [FILL]. Against discrete + confidence, pooled 79: [FILL]. Closest guard against configuration 3:
-[FILL].
+Step arms against their base arms (information; registered in 9a6d23a "Scoring"; pooled 79, paired image bootstrap B
+2000, rng 0; derived, each equal to eval/step4/results.json's "<step> - <base>" pooled79 entry exactly). ΔER in points.
 
-Per split S (information), to fill in place:
-
-Columns the 42 / the 38: members in the pooled 79 (train + val without 084), n = 41 / 38.
-
-| arm | train (60) | val without 084 (19) | val (20) | the 42 (41) | the 38 (38) |
+| step arm | base | ΔS (step − base), pooled 79 [95% CI] | ΔER_i [95% CI] | ΔER_m [95% CI] | registration |
 |---|---|---|---|---|---|
-| (17 rows, same order as above) | [FILL] | [FILL] | [FILL] | [FILL] | [FILL] |
+| Sobel soft step r0 0.5, k 8 | Sobel continuous | -0.4273768571851946 [-0.9083019144468659, +0.07426585282772949] | -0.5518763796909493 [-1.2734259641774681, +0.17485905567301135] | -0.3028773346794522 [-0.8130081300812997, +0.18225529216417458] | 9a6d23a "Scoring" (2026-12-15 08:20, information) → c0580c0 (13:58); registered before result |
+| cue fusion q02 + soft step | cue fusion q02 | -0.37946956721673075 [-0.7882881057959665, +0.05046486749064263] | -0.8094186902133899 [-1.4618374313320903, -0.11851986623236103] | +0.050479555779914254 [-0.3619740825357548, +0.46899118595675426] | 9a6d23a "Scoring" (2026-12-15 08:20, information) → c0580c0 (13:58); registered before result |
+| combined refit q02 + soft step | combined refit q02 | -0.2139066533094578 [-0.6361756274418464, +0.2264642155562584] | -0.4782928623988242 [-1.0725513593371463, +0.08061906093482674] | +0.0504795557799087 [-0.6236247104093796, +0.6809708732906415] | 9a6d23a "Scoring" (2026-12-15 08:20, information) → c0580c0 (13:58); registered before result |
+| combined refit q05 + soft step | combined refit q05 | -0.19293850817498281 [-0.6615106769662231, +0.26422263418441744] | -0.1839587932303155 [-0.9039961272573785, +0.5199323630515231] | -0.20191822311964036 [-0.7850320585780333, +0.3550057216509759] | 9a6d23a "Scoring" (2026-12-15 08:20, information) → c0580c0 (13:58); registered before result |
 
-Step arms against their base arms (information; registered in 9a6d23a "Scoring"):
-
-| step arm | base | ΔS (step − base), pooled 79 [95% CI] | ΔER_i | ΔER_m |
-|---|---|---|---|---|
-| Sobel soft step r0 0.5, k 8 | Sobel continuous | [FILL] | [FILL] | [FILL] |
-| cue fusion q02 + soft step | cue fusion q02 | [FILL] | [FILL] | [FILL] |
-| combined refit q02 + soft step | combined refit q02 | [FILL] | [FILL] | [FILL] |
-| combined refit q05 + soft step | combined refit q05 | [FILL] | [FILL] | [FILL] |
+Registration of U3: the rule application, 196a811 (2026-12-13 16:23) as amended through 9a6d23a (2026-12-15 08:20) and
+027b12f (13:44) → 943b9d6 (13:59); registered before result. The four step arms, 9a6d23a → c0580c0; registered before
+result (step values r0 0.5, k 8 chosen on the 12-image Sobel soft step screen, 756c4bd, in-sample for that arm). The 42 /
+the 38 columns: not registered for the rule (owner ruling 4d breakdown, derived after the result; post hoc, information).
 
 Sources:
 - illumination_edge/DECISIONS.md @ d05f4ac, 2026-12-15 (459d005 entry lines 16479–16545; 9a6d23a entry lines 16698–16774; ee71882, c85e707, e8e29d5, f29d8cd entries)
@@ -2402,6 +2444,12 @@ Sources:
 - <Project>/pipeline_study/eval/pooled_rule/tables.md (SHA-256 bb85063efbab matches the same entry)
 - training/tools/pooled_rule.py @ d05f4ac, 2026-12-15 (ARMS table incl. the four step arms; rule docstring)
 - git log d05f4ac (commit messages of 9a6d23a, d05f4ac)
+- illumination_edge/DECISIONS.md @ pipeline-study c82f9ee (head at the time of reading, 2026-12-15 18:54; DECISIONS.md last changed there), entries c0580c0 (lines 17056–17124: step arms scored, solve completion, step4 output SHA-256) and 943b9d6 (lines 17125–17176: the rule re-applied, final candidate, output SHA-256); later entries (db3855b, 3d7b584, 1cf4343, c82f9ee) read for the candidate's name only: unchanged, c_fuse_q02_step
+- <Project>/pipeline_study/eval/pooled_rule/results.json (SHA-256 802164a87f21 matches DEC@ps @ c82f9ee, entry 943b9d6, full SHA-256): U3 pooled S, ΔS, CI, kind, blocked_by, passes, complete, eligible order, final candidate, per-split S (no test field in the file)
+- <Project>/pipeline_study/eval/pooled_rule/tables.md (SHA-256 88a1bcabe96b matches the same entry, full)
+- <Project>/pipeline_study/eval/step4/results.json (SHA-256 85cca65a083c matches DEC@ps @ c82f9ee, entry c0580c0, full): self-check of the derived step-vs-base, step-vs-c and step-vs-configuration 3 values
+- <Project>/pipeline_study/eval/step4_train/rows.json (SHA-256 f3a9dd880b30…) and step4_val/rows.json (d5dcf48ccc62…): match c0580c0's 8-hex prefixes f3a9dd88 / d5dcf48c only (prefix-only record; the exact self-check against the two full-SHA files above covers every number taken from them)
+- training/tools/pooled_rule.py @ c82f9ee (last changed d05f4ac, 2026-12-15): ARMS (17 arms; sources of the four step arms)
 Notes:
 - derived (U1b): scripts/report_tables/U_rule_guards_by_scope.py; output report/derived/rule_guards/
   U_rule_guards_by_scope.json (SHA-256 f68ad78a97df…) and .md (a41de333c599…). Inputs (SHA-256, recorded in DEC@ps):
@@ -2414,6 +2462,18 @@ Notes:
   eval_manifests/summary.json @ 4b68b92, and the exact self-check covers their numbers.
 - The DECISIONS 459d005 table and tables.md agree in every number. "All 13 eligible arms" = configuration 3 + the 12
   rows.
+- derived (U3): scripts/report_tables/U_final_rule.py (imports U_rule_guards_by_scope.py's copy of pipeline_eval @ d05f4ac;
+  pipeline_eval.py unchanged to c82f9ee); output report/derived/final_rule/U_final_rule.json (SHA-256 140ecc1796a0…) and
+  .md (654fd8fcde77…). Self-check before any new value, all exact: every stored value in eval/pooled_rule/results.json
+  (802164a87f21…; S_cfg3, 16 × S, ΔS [CI], blocked_by, passes, complete, eligible order, final candidate, 3 × 17 per-split
+  S and blocked_by); all 1056 paired values (ΔS, ΔER_i, ΔER_m, Δmean E i over 44 pairs × 6 scopes) and every block S in
+  eval/step4/results.json (85cca65a083c…); the 12 earlier arms' pooled-79 the 42 / the 38 ΔS [CI] in
+  U_rule_guards_by_scope.json (f68ad78a97df…). Inputs as U1b, with pooled_rule/results.json now 802164a87f21… (943b9d6)
+  and step4_train / step4_val rows.json (8-hex prefixes, c0580c0).
+- The 943b9d6 and c0580c0 DECISIONS tables (2 decimals) agree with the full-precision values in every number.
+- U_rule_guards_by_scope.py (U1b) reads eval/pooled_rule/results.json and checks it against 459d005's 6e5e64f7…: since
+  943b9d6 that path holds the re-applied output, so the U1b script now stops at its hash check (by design); the 01:10
+  file is at eval/pooled_rule_0110/results.json. Its committed outputs are unchanged and were re-checked exactly above.
 
 ## V. Test (placeholders only; no test output opened)
 The registered protocol: 196a811 (2026-12-13 16:23), amended e3ff0f4 / e1748bd / 11b2899, restated 9a6d23a. Script:

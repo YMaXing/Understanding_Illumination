@@ -369,9 +369,34 @@ The rule was registered before any pooled number. However, the training and vali
 | soft step + confidence, mixed loss | 34.16 | −2.24 [−4.31, −0.37] | – | −1.71 [−4.39, +0.71] / −2.75 [−5.38, −0.11] |
 <!-- U1; group columns from I.1, I.2, M2, O2, Q1; candidate regions, + level control, + ceiling contour and mixed loss from U1b (report/derived/rule_guards, pooled-79 members of the 42 (41) and the 38 (38)) -->
 
-Reopening selection added four soft-step arms (Section 3.7). [FINAL RULE: the re-application over 16 arms. Fill Table 4.14 with the same columns plus "complete on 79", give the final candidate and its ΔS against configuration 3 and against discrete + confidence, and state each step arm against its base arm. Re-run Figure 12 with the final candidate.]
+Reopening selection added four soft-step arms (Section 3.7). Re-applied at 13:59 on 15 Dec, with all 16 arms complete on the 79 images, the pooled rule picked cue fusion q02 + soft step (Table 4.14). Its ΔS against configuration 3 was −3.15 [−4.61, −1.78]. Its ΔS against discrete + confidence was −0.80 [−1.50, −0.09]. Against their base arms, pooled over the 79 images:
+- Sobel soft step r0 0.5, k 8 had ΔS −0.43 [−0.91, +0.07] against Sobel continuous.
+- Cue fusion q02 + soft step had ΔS −0.38 [−0.79, +0.05] against cue fusion q02.
+- Combined refit q02 + soft step had ΔS −0.21 [−0.64, +0.23] against combined refit q02.
+- Combined refit q05 + soft step had ΔS −0.19 [−0.66, +0.26] against combined refit q05.
+<!-- U3 (tables_for_report item U3; re-application 943b9d6, step-arm scoring c0580c0, pipeline-study @ c82f9ee; eval/pooled_rule/results.json 802164a87f21… and eval/step4/results.json 85cca65a083c… match their entries' full SHA-256). Against discrete + confidence and the step-vs-base differences: derived, report/derived/final_rule/U_final_rule.json (scripts/report_tables/U_final_rule.py; paired image bootstrap, B 2000, rng 0), each equal to eval/step4/results.json exactly. -->
 
-*Table 4.14. [FINAL RULE]*
+*Table 4.14. The 13:59 re-application, against configuration 3 (pooled S 36.39).*
+
+| arm | pooled S | ΔS | blocked by | ΔS, the 42 / the 38 | complete on 79 |
+|---|---|---|---|---|---|
+| soft step + confidence, candidate regions | 31.64 | −4.76 [−6.89, −2.65] | shadow mean E, shadow leak, long-range not improved | −3.43 [−6.03, −0.95] / −7.22 [−11.00, −3.38] | yes |
+| soft step + confidence | 32.99 | −3.40 [−5.37, −1.59] | shadow mean E | −2.49 [−4.95, −0.13] / −4.74 [−7.52, −1.95] | yes |
+| combined refit q05 + soft step | 33.02 | −3.37 [−4.79, −2.02] | shadow mean E | −2.91 [−4.80, −1.25] / −4.42 [−6.57, −2.35] | yes |
+| Sobel soft step r0 0.5, k 8 | 33.09 | −3.30 [−5.17, −1.46] | shadow mean E | −2.05 [−4.39, −0.00] / −5.69 [−8.56, −2.95] | yes |
+| + level control | 33.13 | −3.26 [−4.83, −1.77] | shadow mean E | −2.47 [−4.54, −0.62] / −4.72 [−7.16, −2.47] | yes |
+| cue fusion q05 | 33.13 | −3.26 [−4.80, −1.86] | shadow mean E | −2.94 [−5.06, −1.10] / −3.95 [−5.97, −2.13] | yes |
+| cue fusion q10 | 33.15 | −3.25 [−4.91, −1.70] | shadow mean E | −2.64 [−4.92, −0.65] / −4.53 [−6.80, −2.55] | yes |
+| combined refit q05 | 33.22 | −3.18 [−4.68, −1.79] | shadow mean E | −2.80 [−4.79, −0.98] / −3.95 [−6.19, −2.14] | yes |
+| **cue fusion q02 + soft step** | **33.24** | **−3.15 [−4.61, −1.78]** | – | −2.87 [−4.86, −1.17] / −3.81 [−5.76, −1.90] | yes |
+| combined refit q02 + soft step | 33.25 | −3.14 [−4.57, −1.86] | – | −2.92 [−4.82, −1.28] / −3.60 [−5.73, −1.65] | yes |
+| combined refit q02 | 33.46 | −2.93 [−4.42, −1.59] | shadow mean E | −2.70 [−4.69, −0.98] / −3.44 [−5.48, −1.56] | yes |
+| Sobel continuous | 33.52 | −2.87 [−4.74, −1.05] | shadow mean E | −1.77 [−4.09, +0.33] / −4.81 [−7.45, −2.27] | yes |
+| cue fusion q02 | 33.62 | −2.77 [−4.26, −1.38] | – | −2.49 [−4.47, −0.71] / −3.34 [−5.24, −1.52] | yes |
+| + ceiling contour | 34.00 | −2.39 [−3.90, −0.97] | – | −2.18 [−4.18, −0.33] / −2.53 [−4.59, −0.86] | yes |
+| discrete + confidence | 34.04 | −2.35 [−3.77, −1.06] | – | −2.21 [−4.11, −0.52] / −2.62 [−4.58, −0.87] | yes |
+| soft step + confidence, mixed loss | 34.16 | −2.24 [−4.31, −0.37] | – | −1.71 [−4.39, +0.71] / −2.75 [−5.38, −0.11] | yes |
+<!-- U3; pooled S, ΔS and blocked by stored in eval/pooled_rule/results.json (943b9d6); the 42 (41) / the 38 (38) columns and complete on 79 from report/derived/final_rule/U_final_rule.json (pooled-79 members; the 12 earlier arms equal U1b exactly) -->
 
 Figure 12 shows R and L for configuration 3, discrete + confidence and the final candidate on three validation images, chosen by ΔS against configuration 3: largest gain, median and largest loss.
 
