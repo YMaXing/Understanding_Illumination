@@ -397,3 +397,70 @@ and all 8 were kept whole in batch 3.
 - codebase-prep-8r/edge_pipeline/outputs/{phase8r, phase8s} (53 files) → codebase-prep-8a/edge_pipeline/outputs/.
 - log_chromaticity.zip (the agent-checkpoint blob a37c532f, 960,027,358 bytes, SHA-256 48087f74…) extracted to
   <Project>/cleanup_holding/ before the refs were deleted; waiting for an off-disk destination.
+
+# Phase 2 Part A: paths, relocation, verification (2026-12-16; nothing deleted)
+
+## Paths
+
+- **project_paths.py** is the single source of truth for data roots: project, main, pipeline_study, report_assets,
+  artifacts, image_data, vit_weights, da3, scratch, plus the Windows tools chrome, powershell and win_temp.
+  - Values come from the untracked paths.local.json (template paths.example.json) or UI_PATH_<KEY> variables.
+  - legacy("codebase-x") is a removed worktree's relocated data.
+  - resolve_ref / portable handle "{codebase-x}/..." references in tracked configs.
+  - `setup` prepares a fresh clone; `link-artifacts` links relocated folders into a checkout.
+- **About 365 sites in about 155 files were rewritten.** The proof grep over tracked code, scripts and configs leaves
+  only the four files named in the frozen manifests (illumination_edge/annotate_pairs.py, failure_review.py,
+  optimize_patches.py, frozen_drafts/dperp/code/failure_review.py), which cannot change without breaking the frozen
+  gate. Record files (results json, csv, md) keep the paths they recorded.
+- **115 detector configs** now use "{codebase-sobel}/..." references. export_fields resolves them, and the five
+  config writers write portable references.
+- **Also fixed:**
+  - the 11 shell scripts committed without the executable bit (core.fileMode is off on NTFS);
+  - log_chromaticity/.python-version pins 3.12 (uv picked 3.14 and the offline sync failed).
+
+## Relocation: copied to <Project>/artifacts/ (every file SHA-256-verified; originals stay until Part B)
+
+Total 21.58 GB, 165 items, 0 mismatches. Copied symlinks that pointed into a removed worktree (1,907) were retargeted
+to their relocated copies; none in artifacts/ dangles. Manifest: artifacts/RELOCATED.tsv; per-item verification:
+artifacts/RELOCATED_verification.tsv.
+
+| worktree | item | size | destination (artifacts/...) |
+|---|---|---|---|
+| codebase-cbase | illumination_edge/outputs/cbase_p1 (job list frozen_gates.json, step6 inputs), cbase_p1b, cbase_p2a, cbase_p2b, cbase_diag | 0.25 GB | codebase-cbase/<same> |
+| codebase-confsub | illumination_edge/outputs/soft_step_conf, confidence_sub, soft_align | 0.78 GB | codebase-confsub/<same> |
+| codebase-contour | illumination_edge/outputs/ceiling_contour | 0.54 GB | codebase-contour/<same> |
+| codebase-contour-d | illumination_edge/outputs/contour_on_d | 1.73 GB | codebase-contour-d/<same> |
+| codebase-linking | edge_pipeline/outputs/region_linking2 | 0.63 GB | codebase-linking/<same> |
+| codebase-pipeline | edge_pipeline/outputs/test20 (test bundles), pipeline_study (weights exports, geometry prescreen), test20_validate_070, test20_validate_070_nocap | 6.56 GB | codebase-pipeline/<same> |
+| codebase-prep-8a | edge_pipeline/outputs/phase8f (score model, per-image score caches, the B and C bundles) | 5.48 GB | codebase-prep-8a/<same> |
+| codebase-prep-8a | phase8j/ext and phase8i/sam (read by codebase-3layer), phase8j annotation_queue and sam_log, every record file of phase8b/8e/8g/8i/8j, phase8a, 8c, 8d_rev, 8h, 8k–8s, segmodel records | 0.81 GB | codebase-prep-8a/<same> |
+| codebase-reflection | training/outputs (surface_picker, region_failure link lists, reflection_sizing / labels) | 3.18 GB | codebase-reflection/<same> |
+| codebase-sobel | illumination_edge/outputs (shadow_isd, fold_sign, cone_sweep, ceiling, ceiling2, isd_oracle, sobel_base, material_variants, shadow_guards, thin_veto, alpha, continuous_screen, ...) and the seven bundle folders' records | 1.62 GB | codebase-sobel/<same> |
+| codebase-report | report_assets/continuation/work/worker.log, report/derived/three_layer/logs | 0.0 MB | codebase-report/<same> |
+
+## Relocation: not copied
+
+| worktree | item | size | class | regenerate with |
+|---|---|---|---|---|
+| codebase-linking | edge_pipeline/outputs/region_linking | 6.14 GB | regenerable, not regen-tested | region-linking tools (in consolidated) |
+| codebase-contour | edge_pipeline/outputs/ceiling_contour_regions | 2.51 GB | regenerable, not regen-tested; these bundles failed their gate | ceiling-contour tools |
+| codebase-prep-8a | phase8j/bundles12 + bundles17, phase8e/bundles, phase8b/bundles, phase8i/bundles, phase8g/bundles | 11.12 GB | regenerable, not regen-tested | edge_pipeline/tools/phase8{j,e,b,i,g}.py |
+| codebase-prep-8a | segmodel/.venv | 5.6 GB | regenerable environment, not tested | pip install -r segmodel/packages.txt (record copied) |
+| codebase-report | 11 uncommitted report_assets scripts | 0.1 MB | committed (report-assets d1949dc, merged) | — |
+| codebase-report | report/final_report, final_report_md2tex.py, old_report.* | 9.6 MB | duplicate (identical in consolidated) | — |
+| codebase-consolidated | edge_pipeline/outputs/phase8f (restored copy), paths.local.json | 0.4 MB | duplicate of edge_pipeline/pinned / local config | project_paths.py setup |
+| all | __pycache__, .pytest_cache | < 1 MB | stale | — |
+
+## Verification (all from the relocated paths)
+
+- **Configuration 3 parity** (acharya_mrudula_048, acharya_mrudula_039; consolidated with `main` → the data
+  checkout): 19 / 19 pre-solve files bit-identical on both (step meta differs only in runtime_s). Solve max |Δ log R|
+  7.8e-5 and 5.0e-5, within the registered 1e-3 (DECISIONS 2026-12-03).
+- **reports/section4 map** (acharya_mrudula_048 ISD, chroma16, chroma8): bit-identical.
+- **Sobel regeneration** (baskar_akilan_051, scratch worktree at be67801 set up with `project_paths.py setup`, inputs
+  from artifacts/): all 105 files verified.
+  - 57 bundles reproduce their recorded content_hash when recomputed with the original metadata.
+  - 48 other .npz files have file SHA-256s listed in the original records.
+- **Fresh clone** of origin/consolidated (887bada), configured only with paths.local.json and `project_paths.py setup`;
+  environments from the committed uv.lock via `uv sync --frozen --offline`; configuration 3 on acharya_mrudula_048:
+  19 / 19 pre-solve files bit-identical, solve 8.5e-5 within 1e-3.

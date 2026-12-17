@@ -296,3 +296,5 @@ desktop.ini
 
 # Local data-root configuration (project_paths.py; copy paths.example.json)
 /paths.local.json
+# run logs of report/derived (kept in artifacts/codebase-report)
+/report/derived/three_layer/logs
