@@ -14,8 +14,8 @@ outputs/phase7m/M/ (base: e2e/, iters/, *.json; configuration 3: e2e_cfg3/, iter
 import sys as _pp_sys  # noqa: E402
 from pathlib import Path as _pp_Path  # noqa: E402
 _pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
-import project_paths as PP  # noqa: E402  (data roots: project_paths.py)
-_PROJ = str(PP.root("project")) + "/"  # worker processes run scripts under the project folder
+import project_paths as PJ  # noqa: E402  (data roots: project_paths.py; PP is another module here)
+_PROJ = str(PJ.root("project")) + "/"  # worker processes run scripts under the project folder
 
 import argparse
 import json

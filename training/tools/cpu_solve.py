@@ -8,6 +8,10 @@ pd_fast.solve / pd_terms.solve_fast and fails with no GPU). Never writes under <
     training/grade.sh tools/cpu_solve.py grade --cpu DIR --gpu DIR --stems ... --out FILE      (grader env)
 """
 
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PJ  # noqa: E402  (data roots: project_paths.py; PP is pd_param here)
 import argparse
 import json
 import os
@@ -23,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 def guard_out(out):
     from training import common as CM
-    ps = (PP.root("pipeline_study")).resolve()
+    ps = (PJ.root("pipeline_study")).resolve()
     o = Path(out).resolve()
     if o == ps or ps in o.parents:
         raise SystemExit(f"{o}: refused (nothing is written under {ps})")

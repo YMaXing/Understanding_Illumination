@@ -20,6 +20,10 @@ A manifest (JSON): {"images": {stem: entry}} (or a list of entries with "stem");
 n and the four masks from a bundle, or "regions" and the masks band / sky / saturated / small from an .npz.
 """
 
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PJ  # noqa: E402  (data roots: project_paths.py; PP is pd_param here)
 import argparse
 import hashlib
 import json
@@ -37,8 +41,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from training import common as CM  # noqa: E402
 
-PROJECT = PP.root("project")  # project folder (project_paths.py)
-PS = PP.root("pipeline_study")
+PROJECT = PJ.root("project")  # project folder (project_paths.py)
+PS = PJ.root("pipeline_study")
 RUNS = PS / "runs"
 READY = PS / "ready"
 ARMS = PS / "arms"
@@ -75,7 +79,7 @@ def enable_test():
     """Load the override from codebase-pipeline and require its token; from here on only the 20 test stems are admitted."""
     global TEST, TO
     import importlib.util
-    spec = importlib.util.spec_from_file_location("_to", PP.REPO / "edge_pipeline" / "edge_pipeline" / "test_override.py")
+    spec = importlib.util.spec_from_file_location("_to", PJ.REPO / "edge_pipeline" / "edge_pipeline" / "test_override.py")
     TO = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(TO)
     if not TO.active():

@@ -15,6 +15,10 @@ Stage 2: λ_m 0.5 and 2 on the best stage-1 configuration (only if the registere
 δ 1e-4, η 1e-6, s 0.25, tolerance pd_solver.TOL, cap 20,000, no alternation. Writes training/outputs/phase7m/L2/.
 """
 
+import sys as _pp_sys  # noqa: E402
+from pathlib import Path as _pp_Path  # noqa: E402
+_pp_sys.path.append(str(next(p for p in _pp_Path(__file__).resolve().parents if (p / "project_paths.py").exists())))
+import project_paths as PJ  # noqa: E402  (data roots: project_paths.py; PP is pd_param here)
 import argparse
 import hashlib
 import json
@@ -32,7 +36,7 @@ OUT = CM.OUT / "phase7m" / "L2"
 C3B = CM.EDGE / "outputs" / "phase7m" / "bundles" / "illum_only_regions_v3_soft_b4_g0.5"
 BASE_X = CM.OUT / "phase7m" / "M" / "iters_cfg3" / "cap_20000"
 INPUTS = OUT / "inputs"
-PREP_L2 = PP.legacy("codebase-prep-l2") / "edge_pipeline" / "outputs" / "phase7m_l2"
+PREP_L2 = PJ.legacy("codebase-prep-l2") / "edge_pipeline" / "outputs" / "phase7m_l2"
 CAP = 20000
 X084 = "taiwei_cui_084"
 G3 = np.ones(3) / np.sqrt(3)

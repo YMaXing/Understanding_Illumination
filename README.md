@@ -109,6 +109,26 @@ The `run.sh` wrappers (`edge_pipeline/run.sh`, `illumination_edge/run.sh`, `trai
 environment. Run Python with `PYTHONPATH` unset (`env -u PYTHONPATH ...`), as the wrappers do, so that system
 packages do not leak in. Image data is read and written with OpenCV and numpy only.
 
+The SAM 2.1, DINOv2 / DINOv3 and ADE20K segmentation scripts (`training/tools/dino_feats.py`, `semseg_maps.py`,
+`semseg_screen.py`, `edge_pipeline/tools/sam_dump.py`) use a separate pinned environment:
+
+```bash
+uv venv --python 3.12 segmodel/.venv && uv pip install --python segmodel/.venv/bin/python -r segmodel/requirements.txt
+```
+
+## Compatibility folders (temporary)
+
+The branch `three-layer` (an active prototype, checked out in the worktree `codebase-3layer`) reads three data paths
+inside two worktrees that were removed during the December 2026 cleanup. Small folders at those old paths keep it
+working. Each holds only links into `<Project>/artifacts/` and a `README_COMPAT.txt`:
+
+| folder | contents |
+|---|---|
+| `<Project>/codebase-prep-8a/` | `edge_pipeline/outputs/phase8j/ext/dms46` and `edge_pipeline/outputs/phase8i/sam/masks` (links) |
+| `<Project>/codebase-reflection/` | `training/outputs/surface_picker` (link), plus `.git`: a `--shared`, `--no-checkout` clone holding only branch `reflection-sizing`, for three-layer's `git -C codebase-reflection show reflection-sizing:...` gate |
+
+**Remove both folders when `three-layer` merges into `consolidated`** (after switching its paths to `project_paths`).
+
 ## Status
 
 Configuration 3 is frozen. Train, val and test numbers are in the final report and in `DECISIONS.md`. Pre-cleanup
