@@ -255,7 +255,9 @@ DA3/
 /metrics/annotate/cache/
 /metrics/annotations/.backups/
 /metrics/runs/
-/segmodel/
+/segmodel/.venv/
+/segmodel/*record*.json
+/segmodel/packages.txt
 **/cache/
 # reports/section4: scripts, notes and figures are tracked; the maps and bulky snapshots stay on disk
 /reports/section4/maps/*
