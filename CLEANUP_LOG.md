@@ -464,3 +464,210 @@ artifacts/RELOCATED_verification.tsv.
 - **Fresh clone** of origin/consolidated (887bada), configured only with paths.local.json and `project_paths.py setup`;
   environments from the committed uv.lock via `uv sync --frozen --offline`; configuration 3 on acharya_mrudula_048:
   19 / 19 pre-solve files bit-identical, solve 8.5e-5 within 1e-3.
+
+# Phase 2 Part B: worktree removal, regeneration tests, branches (2026-12-16)
+
+## Safety rules followed
+
+- **Before and after each removal or deletion:**
+  - no process runs from codebase-3layer;
+  - its 7 links resolve, and so do the 5 outside inputs its code reads;
+  - its git gate (`codebase-reflection`, branch reflection-sizing) answers;
+  - 0 of the 10,017 symlinks in kept locations dangle;
+  - `git fsck` passes.
+- **Order.** Each worktree was renamed `<name>.removing` first, checked, and only then deleted. Anything a kept
+  checkout reads was copied and verified before its original was removed.
+
+## Space freed
+
+| step | freed |
+|---|---|
+| 11 worktrees removed, including the regen-tested phase8/region_linking bundles, ceiling_contour_regions and the old segmodel env | 49.38 GB |
+| batch 1 re-evaluated: 4 uncited illumination_edge/outputs folders | 1.69 GB |
+| pipeline_study: arrays of 14 runs after passing one-image re-solves | 13.00 GB |
+| 12 branches (their objects stay reachable from the archive tags) | ~0 |
+| **gross** | **64.07 GB** |
+| added: record files copied to artifacts/ (0.27 GB), new segmodel/.venv in the main checkout (5.88 GB) | −6.15 GB |
+| **net in Part B** | **57.92 GB** |
+
+The 21.58 GB copied to artifacts/ in Part A was the price of removing the worktrees. Counted from the start of Phase 2,
+the net gain is 36.34 GB.
+
+## Regeneration tests (one train image, baskar_akilan_051; scratch worktree at a6a88d1; inputs from artifacts/)
+
+Pass means bit-identical: every regenerated bundle reproduces the content_hash in its original metadata. All
+passed, so only the arrays were deleted. Every record file (.json/.yaml/.log/.md/.png/.csv) of these folders is in
+artifacts/<worktree>/<same path> (copied and SHA-256-verified; listed in artifacts/RELOCATED.tsv).
+
+| folder (edge_pipeline/outputs/) | worktree | bundles tested | result | wall, one image | size deleted | regenerate with (consolidated, edge_pipeline/run_cpu.sh) |
+|---|---|---|---|---|---|---|
+| phase8b/bundles | prep-8a | 3 | bit-identical | 34 s | see note | `tools/phase8b_regions.py bundles` |
+| phase8e/bundles/C | prep-8a | 6 | bit-identical | 85 s | see note | `tools/phase8e.py bundles --part C` |
+| phase8g/bundles | prep-8a | 1 | bit-identical | 14 s | see note | `tools/phase8g.py bundles0` |
+| phase8i/bundles | prep-8a | 1 | bit-identical | 12 s | see note | `tools/phase8i.py bundles` |
+| phase8j/bundles12 | prep-8a | 6 | bit-identical | 35 s | see note | `tools/phase8j.py bundles12` (after phase8i) |
+| phase8j/bundles17 | prep-8a | 1 | bit-identical | 13 s | see note | `tools/phase8j.py bundles17` (after phase8i) |
+| region_linking (merge arms) | linking | 10 | bit-identical | 42 s (after the phi 1.5 region_sweep and combined_region prerequisites) | 6.14 GB | `tools/region_sweep.py run --phi 1.5`, `tools/combined_region.py build`, then `tools/region_linking.py merge_build` |
+| ceiling_contour_regions | contour | not tested (owner ruling; failed their gate) | — | — | 2.51 GB | ceiling-contour tools |
+
+The phase8 bundles together were 11.12 GB.
+- **Test driver** (scratchpad, not committed): it calls each tool's own per-image function on the job list cut to
+  one image.
+- **phase8j input.** bundles12 and bundles17 read the phase8i bundle; the test used the regenerated phase8i bundle,
+  which was already verified identical.
+- **region_linking `descr/` and `groups/`** were copied whole (small, and record-like).
+
+**segmodel environment** (owner rule: pin, rebuild, test, then delete the old copy).
+- **Pin:** segmodel/requirements.txt (the exact freeze of the old env, 60 packages, torch 2.14.1, transformers 5.5.4)
+  plus segmodel/.python-version (3.12), committed in d3c4594.
+- **Fresh env** at codebase/segmodel/.venv, built offline in 3 min 56 s
+  (`uv venv --python 3.12 segmodel/.venv && uv pip install --python segmodel/.venv/bin/python -r segmodel/requirements.txt`,
+  run with --offline here).
+  Its freeze equals the pin, and CUDA is available.
+- **Test:** `dino_feats.py --model dinov3_hplus --scale 2 --stems baskar_akilan_051`, output to scratch, ran in
+  6 min. Its features are bit-identical to pipeline_study/semseg/dinov3_vith16plus_s2/baskar_akilan_051.npz.
+- **Result:** pass, so the old env (5.6 GB) was deleted with codebase-prep-8a.
+
+## Worktrees removed (one at a time)
+
+| worktree | branch | size | 3layer check after | compatibility folder left |
+|---|---|---|---|---|
+| codebase-report | report-assets | 0.24 GB | ok | — |
+| codebase-consolidated | (detached) | 0.24 GB | ok | — |
+| codebase-prep-8a | prep-8q | 23.48 GB | ok | yes (see below) |
+| codebase-reflection | reflection-sizing | 3.36 GB | ok | yes (see below) |
+| codebase-pipeline | pipeline-study | 6.75 GB | ok | — |
+| codebase-contour-d | contour-on-d | 1.91 GB | ok | — |
+| codebase-contour | ceiling-contour | 3.23 GB | ok | — |
+| codebase-linking | region-linking | 6.95 GB | ok | — |
+| codebase-confsub | confidence-sub | 0.97 GB | FAIL once, then ok on rerun (see below) | — |
+| codebase-sobel | sobel-base | 1.81 GB | ok | — |
+| codebase-cbase | cbase-p1 | 0.44 GB | ok | — |
+| | **total** | **49.38 GB** | | |
+
+About 21.58 GB of this had been copied to artifacts/ in Part A, and 0.27 GB of record files were copied in Part B.
+The net disk gain is about 27.5 GB. The scratch regeneration worktree was also removed.
+
+**The confsub check failure** was transient: the rerun right after it passed, and nothing had been deleted in between.
+The script's output had been suppressed, so the cause is unknown. Since then the check logs its full output. An
+earlier false failure came from the check matching my own shell's command line; the check now skips its own process
+tree.
+
+## Compatibility folders (temporary; remove both when three-layer merges)
+
+codebase-3layer reads three paths inside removed worktrees, and its git gate reads a branch from one of them. These
+folders keep those paths working; each holds a README_COMPAT.txt.
+
+| folder | contents | why |
+|---|---|---|
+| <Project>/codebase-prep-8a/ | edge_pipeline/outputs/phase8j/ext/dms46 and phase8i/sam/masks, links to artifacts/codebase-prep-8a/... | inputs read by codebase-3layer by absolute path |
+| <Project>/codebase-reflection/ | training/outputs/surface_picker (link to artifacts), plus .git: a shared clone (45 KB) with branch reflection-sizing | input read by codebase-3layer; its git gate runs `git -C codebase-reflection show reflection-sizing:illumination_edge/DECISIONS.md` (manifest SHA a32e62b8c355 verified after the move) |
+
+## Branches deleted (each fully contained in consolidated; local archive/<branch> tags kept)
+
+cbase-p1 0e4e310, ceiling-contour b95ffba, confidence-sub 8c426ab, contour-on-d 872c20d, metrics-v1 65f8c5c,
+pipeline-study 7b96b55, prep-8q 11b05c9, reflection-sizing a99ebab, region-linking 6ed5b16, report-assets d1949dc,
+sobel-base 1f7c5c2, training 4969916. Remaining local branches: consolidated, prep-8d-first, three-layer. No remote
+branch was deleted.
+
+## Batch 1, re-evaluated
+
+**Deleted** (uncited; 1.69 GB):
+
+| folder (codebase/illumination_edge/outputs/) | size | regenerate with |
+|---|---|---|
+| p4 | 1.25 GB | `illumination_edge/run.sh illum_edges.py features` + `apply --tag p4` (DECISIONS Phase 4; synthetic benchmark + originals) |
+| stress_coincident | 0.23 GB | `illumination_edge/run.sh stress_coincident.py all` (seeded; build/detect/score) |
+| glossy_dev_annot_selftest | 0.12 GB | `illumination_edge/run.sh glossy_annot.py selftest` (headless Chrome) |
+| lightness_tag_selftest | 0.08 GB | annotate_pairs_v5.py --lightness-tag self-test (headless Chrome) |
+
+**Kept:**
+- **p4_v2, det_v2:** cited. They need the Phase 4 feature-cache machinery, and no one-image regeneration test was run.
+- **stress_lightness, stress_neutral_shadow, stress_partial:** cited, and only partly regenerable: their p4_cache
+  depends on p4 caches.
+- **geometry/dedicated/baseline_output_batch2:** GPU geometry, not regeneration-tested.
+- **e2e_cfg3_killed_visaria_keval_037, e2e_cfg3_keep_probe_timing:** deliberate records.
+- **7 __pycache__ folders:** still reachable through codebase-3layer's links.
+
+## pipeline_study arrays
+
+**Kept whole:**
+- the 16 runs cited by the final report (23.98 GB);
+- the 20 test20, Sobel-arm and parity runs (4.4 GB).
+
+**The 23 runs cited only in DECISIONS.md / METRICS.md (16.2 GB).** Pass needs two things:
+- **the pre-solve input is bit-identical:** the run's bundle file reproduces the content_hash recorded in its stored
+  _optimum.json, and the re-solve records the same content_hash;
+- **the solve is within the registered 1e-3:** max |Δ log R| ≤ 1e-3 (DECISIONS 2026-12-03).
+
+**Method.** `training/run.sh tools/pipeline_study.py worker --arm <PS>/arms/<run>.json --cap <cap> --imageset <set>
+--stems <stem> --wid 0 --out <scratch>`, with the cap and image set taken from the run's _status file; consolidated
+19be58e; one train stem per run; the cap40k c_disc_conf run holds only val stems, so it used one. All 14 tested runs
+passed, and their arrays (.npz, .tiff) were deleted.
+- **Kept:** every .json and .log.
+- **Added:** each run folder now holds `_ARRAYS_DELETED.tsv`, listing every deleted array's path, size and SHA-256, so
+  a regenerated array can be checked against it.
+
+Wall times were 5 to 20 min per image, because the GPU was shared with another program; the stored solves took 0.5 to
+3 min.
+
+| run (pipeline_study/runs/) | stem | max \|Δ log R\| | wall | arrays deleted |
+|---|---|---|---|---|
+| c_ceil.g_none.r_frozen.cap40k | amir_adnan_096 | 8.6e-6 | 557 s | 0.19 GB |
+| c_disc_conf.g_none.r_frozen.cap40k | acharya_mrudula_094 (val) | 2.2e-5 | 580 s | 0.12 GB |
+| c_disc_conf.g_none.r_frozen.l_hessian | acharya_mrudula_073 | 4.0e-4 | 1,181 s | 0.30 GB |
+| c_fuse_q02.g_none.r_frozen.cap40k | amir_adnan_096 | 1.9e-5 | 428 s | 0.19 GB |
+| c_fuse_q02_step_objmask.g_none.r_frozen | acharya_mrudula_048 | 2.2e-5 | 292 s | 0.84 GB |
+| d_ceil_a470.g_none.r_frozen | acharya_mrudula_076 | 1.4e-5 | 335 s | 0.43 GB |
+| d_cont_L20.g_none.r_frozen | acharya_mrudula_048 | 9.1e-6 | 294 s | 1.53 GB |
+| d_lvl_g.g_none.r_frozen | acharya_mrudula_076 | 3.1e-5 | 327 s | 0.43 GB |
+| d_lvl_h.g_none.r_frozen | acharya_mrudula_048 | 3.0e-5 | 326 s | 1.53 GB |
+| d_ratio_lo08.g_none.r_frozen | acharya_mrudula_048 | 2.4e-5 | 317 s | 1.53 GB |
+| d_soft_conf.g_none.r_candlink | acharya_mrudula_048 | 1.2e-5 | 303 s | 1.53 GB |
+| d_soft_conf.g_none.r_v2b_cand_c0.10_a200_g0.7 | acharya_mrudula_073 | 1.1e-5 | 314 s | 0.29 GB |
+| e_cand.g_none.r_frozen | acharya_mrudula_048 | 9.5e-6 | 320 s | 2.05 GB |
+| e_conf.g_none.r_frozen | acharya_mrudula_048 | 1.4e-5 | 300 s | 2.05 GB |
+| | | | **total** | **13.00 GB** |
+
+**Not tested, kept whole (9 runs, 3.20 GB):**
+- **the six test20 runs:** a_cfg3, c_disc_conf, c_fuse_q02_step, d_soft_conf.r_cand, d_soft_conf.l_mix and
+  d_soft_conf, each `.test20`. Re-solving a test image would be a second test look, which the protocol does not
+  allow.
+- **c_fuse_q02_step.detcheck and d_soft_conf.l_mix.overcap240k:** one-solve determinism and over-cap probes. The
+  arrays are the record.
+- **_conv:** convergence diagnostics from pipeline_conv.py, not worker solves, so the worker recipe does not apply.
+
+## Keep constraints found while removing (do not delete while three-layer is active)
+
+- **Read through codebase-3layer's links:**
+  - in the main checkout, edge_pipeline/outputs/{bundles, fresh38, geom_nolap, phase4b, phase4c, phase5, regions,
+    sizing};
+  - 71 illumination_edge/outputs folders;
+  - the cone_sweep and isd_oracle masks.
+- **Absolute paths in arm records.** 23 historical pipeline_study arm JSONs (pipeline_study/arms/) name
+  codebase-reflection link lists (17) and codebase-softlink lit_penalty files (6) by absolute path. They are
+  records and were left unedited. To re-run one of those arms, point it at artifacts/codebase-reflection/... or
+  regenerate the soft-link lit penalty.
+
+## Mistakes in this part
+
+- **A failed check went unnoticed.** Before the reflection removal, the check output was piped through `tail`, which
+  hid a failed pre-check. That failure was the self-matching false positive. Nothing was deleted: the worktree was
+  still at codebase-reflection.removing. The check now logs to a file and the script stops on a failure.
+- **Six files lost their import.** The Phase 2 path rewrite added no `project_paths` import to six files that
+  already used `PP` as the pd_param alias: illumination_edge/precision_char.py, training/tools/cpu_solve.py,
+  phase7m_L.py, phase7m_L2.py, phase7m_M.py and pipeline_study.py. Their path calls raised NameError, which is how
+  the first pipeline_study re-solves failed. Fixed with the alias PJ in 19be58e. A check over all 987 tracked .py
+  files now finds no unbound project_paths alias.
+
+## Final verification (after every removal and deletion)
+
+- **Configuration 3 parity from the main checkout** (consolidated 19be58e, acharya_mrudula_048,
+  `edge_pipeline/run.sh tools/e2e_optimum.py <image> --out <scratch> --set glossy_confirm`, 642 s):
+  - 19 / 19 pre-solve files are bit-identical. The step meta differs only in runtime_s.
+  - The solve's max |Δ log R| is 8.9e-5, within the registered 1e-3 (DECISIONS 2026-12-03). As in Part A, it lies
+    just outside the 7.7e-5 GPU rerun envelope; the GPU was shared during this run.
+- **Dangling symlinks:** 0 in codebase, codebase-3layer, artifacts, pipeline_study, report_assets and the two
+  compatibility folders.
+- **codebase-3layer check:** ok before and after the pipeline_study deletion. No process ran from it.
+- **Fast-forward check:** origin/main (066de2a) and origin/consolidated (a6a88d1) are both ancestors of consolidated.
